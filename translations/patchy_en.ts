@@ -16503,6 +16503,37 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37389,10 +37420,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -37456,6 +37483,21 @@ Locked: %1</source>
     </message>
     <message>
         <source>Style Presets...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

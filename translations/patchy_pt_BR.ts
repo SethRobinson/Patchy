@@ -16521,6 +16521,37 @@ Deseja substituí-lo?</translation>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Criado por %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Soltar na tela</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>Abrir %1 em uma nova aba ou inseri-lo em %2 como objeto inteligente?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>Abrir %n arquivo em uma nova aba ou inseri-lo em %1 como objeto inteligente?</numerusform>
+            <numerusform>Abrir %n arquivos em novas abas ou inseri-los em %1 como objetos inteligentes?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>Inserir como objeto inteligente incorpora o arquivo no documento, como Arquivo &gt; Inserir &gt; Inserir incorporado.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Abrir em nova aba</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Inserir como objeto inteligente</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Fazer isto daqui em diante com arquivos soltos em uma tela. Preferências &gt; Aplicativo pode ativar a pergunta novamente.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37473,10 +37504,6 @@ Bloqueado: %1</translation>
         <translation>Inserir como objeto inteligente</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>Inserir como objeto inteligente incorpora no documento a imagem solta sobre a tela dele, como Arquivo &gt; Inserir &gt; Inserir incorporado. Um arquivo solto sobre as abas dos documentos continua abrindo em uma nova aba, assim como PDFs e arquivos Camera Raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Arquivos soltos em uma tela:</translation>
     </message>
@@ -37541,6 +37568,21 @@ Bloqueado: %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Predefinições de estilo...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 inserido como objeto inteligente (altere em Preferências)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n arquivo inserido como objeto inteligente (altere em Preferências)</numerusform>
+            <numerusform>%n arquivos inseridos como objetos inteligentes (altere em Preferências)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>O que acontece com uma imagem solta sobre a tela de um documento. Inserir como objeto inteligente a incorpora nesse documento, como Arquivo &gt; Inserir &gt; Inserir incorporado; Perguntar sempre oferece as duas opções. Um arquivo solto sobre as abas dos documentos continua abrindo em uma nova aba, assim como PDFs e arquivos Camera Raw.</translation>
     </message>
 </context>
 <context>

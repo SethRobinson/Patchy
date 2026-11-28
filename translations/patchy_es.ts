@@ -16521,6 +16521,37 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Creado por %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Soltar en el lienzo</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>¿Abrir %1 en una pestaña nueva o colocarlo en %2 como objeto inteligente?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>¿Abrir %n archivo en una pestaña nueva o colocarlo en %1 como objeto inteligente?</numerusform>
+            <numerusform>¿Abrir %n archivos en pestañas nuevas o colocarlos en %1 como objetos inteligentes?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>Colocar como objeto inteligente incrusta el archivo en el documento, igual que Archivo &gt; Colocar &gt; Colocar incrustado.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Abrir en pestaña nueva</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Colocar como objeto inteligente</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Hacer esto a partir de ahora con los archivos soltados en un lienzo. En Preferencias &gt; Aplicación se puede volver a activar la pregunta.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37473,10 +37504,6 @@ Bloqueada: %1</translation>
         <translation>Colocar como objeto inteligente</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>Colocar como objeto inteligente incrusta en el documento la imagen que se suelta sobre su lienzo, igual que Archivo &gt; Colocar &gt; Colocar incrustado. Un archivo soltado sobre las pestañas de documentos se sigue abriendo en una pestaña nueva, igual que los PDF y los archivos Camera Raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Archivos soltados en un lienzo:</translation>
     </message>
@@ -37541,6 +37568,21 @@ Bloqueada: %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Estilos preestablecidos...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 colocado como objeto inteligente (se cambia en Preferencias)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n archivo colocado como objeto inteligente (se cambia en Preferencias)</numerusform>
+            <numerusform>%n archivos colocados como objetos inteligentes (se cambia en Preferencias)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Qué ocurre con una imagen soltada sobre el lienzo de un documento. Colocar como objeto inteligente la incrusta en ese documento, igual que Archivo &gt; Colocar &gt; Colocar incrustado; Preguntar siempre ofrece ambas opciones. Un archivo soltado sobre las pestañas de documentos se sigue abriendo en una pestaña nueva, igual que los PDF y los archivos Camera Raw.</translation>
     </message>
 </context>
 <context>

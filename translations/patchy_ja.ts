@@ -16465,6 +16465,36 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>作成: %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>キャンバスへのドロップ</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>%1 を新しいタブで開きますか、それとも %2 にスマートオブジェクトとして配置しますか?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>%n 個のファイルを新しいタブで開きますか、それとも %1 にスマートオブジェクトとして配置しますか?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>「スマートオブジェクトとして配置」は、「ファイル &gt; 配置 &gt; 埋め込みを配置」と同じようにファイルをドキュメントに埋め込みます。</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>新しいタブで開く</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>スマートオブジェクトとして配置</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>今後キャンバスにドロップしたファイルはこの方法で扱います。「環境設定 &gt; アプリケーション」で確認を再び有効にできます。</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37355,10 +37385,6 @@ Locked: %1</source>
         <translation>スマートオブジェクトとして配置</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>「スマートオブジェクトとして配置」は、ドキュメントのキャンバスにドロップした画像を、「ファイル &gt; 配置 &gt; 埋め込みを配置」と同じようにそのドキュメントに埋め込みます。ドキュメントのタブにドロップしたファイルは、これまでどおり新しいタブで開きます。PDF とカメラ Raw ファイルも同様です。</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>キャンバスにドロップしたファイル:</translation>
     </message>
@@ -37421,6 +37447,20 @@ Locked: %1</source>
     <message>
         <source>Style Presets...</source>
         <translation>スタイルプリセット...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 をスマートオブジェクトとして配置しました (環境設定で変更できます)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n 個のファイルをスマートオブジェクトとして配置しました (環境設定で変更できます)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>ドキュメントのキャンバスにドロップした画像の扱いです。「スマートオブジェクトとして配置」は、「ファイル &gt; 配置 &gt; 埋め込みを配置」と同じようにそのドキュメントに埋め込みます。「毎回確認する」はどちらにするかを確認します。ドキュメントのタブにドロップしたファイルは、これまでどおり新しいタブで開きます。PDF とカメラ Raw ファイルも同様です。</translation>
     </message>
 </context>
 <context>

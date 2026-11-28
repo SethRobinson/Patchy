@@ -114,10 +114,10 @@ already open"; nothing reloads and no prompt asks about unsaved changes (GitHub 
 Open Folder skips images already open the same way. Untitled and pathless sessions (browser
 picks, PDF pages after the first) never match; a renamed file matches by its new path.
 
-A file dropped on a document's canvas opens a tab the same way unless Preferences >
-Application "Files dropped on a canvas:" is "Place as Smart Object"; then it is embedded in
-that document instead, and only drops on the tab bar or outside a canvas open tabs
-([smart-object-editing.md](smart-object-editing.md), "Canvas drops").
+A file dropped on a document's canvas asks by default whether to open it this way or embed it
+in that document as a Smart Object (Preferences > Application "Files dropped on a canvas:" or
+the question's "Don't ask again" saves either answer); drops on the tab bar or outside a canvas
+always open tabs ([smart-object-editing.md](smart-object-editing.md), "Canvas drops").
 
 `OpenExisting::LoadCopy` keeps the old behavior: `app.open` in scripts (documented to return
 a new document), Edit Contents of a linked Smart Object (an open copy may belong to another

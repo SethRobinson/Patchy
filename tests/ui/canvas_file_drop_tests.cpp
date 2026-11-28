@@ -1,7 +1,7 @@
 // Files dropped on a document's canvas (GitHub issue 749): Preferences > Application
-// "Files dropped on a canvas" chooses between opening them in new tabs (the default) and
-// placing them in that document as embedded Smart Objects (docs/smart-object-editing.md,
-// "Canvas drops").
+// "Files dropped on a canvas" is "Ask every time" (the default: a question per drop, with
+// "Don't ask again"), "Open in a new tab" or "Place as Smart Object", which embeds the
+// files in that document (docs/smart-object-editing.md, "Canvas drops").
 #include "core/document.hpp"
 #include "core/smart_object.hpp"
 #include "ui/app_settings.hpp"
@@ -15,7 +15,10 @@
 #include "ui_test_support.hpp"
 #include "unicode_path_names.hpp"
 
+#include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QApplication>
+#include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
 #include <QDialog>
@@ -28,8 +31,11 @@
 #include <QImage>
 #include <QLinearGradient>
 #include <QList>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QPointer>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QString>
@@ -37,6 +43,8 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QTest>
+#include <QTimer>
 #include <QUrl>
 #include <QWidget>
 
@@ -57,6 +65,10 @@ using patchy::ui::MainWindowTestAccess;
 
 const QString kCanvasFileDropKey = QStringLiteral("imports/canvasFileDrop");
 
+// What a test stores under imports/canvasFileDrop: nothing (the "Ask every time" default)
+// or one of the saved answers.
+enum class StoredDrop { Absent, Tab, SmartObject };
+
 // Sets the canvas-drop preference for one test and puts the stored value back after it,
 // with the recent-file state that opening tabs touches.
 struct CanvasDropPreference {
@@ -65,15 +77,99 @@ struct CanvasDropPreference {
   SettingsValueRestorer recent_folders{QStringLiteral("recentFolders")};
   SettingsValueRestorer last_open{QStringLiteral("lastOpenDirectory")};
 
-  explicit CanvasDropPreference(bool place) {
+  explicit CanvasDropPreference(StoredDrop stored) {
     auto settings = patchy::ui::app_settings();
-    if (place) {
+    if (stored == StoredDrop::Tab) {
+      settings.setValue(kCanvasFileDropKey, QStringLiteral("tab"));
+    } else if (stored == StoredDrop::SmartObject) {
       settings.setValue(kCanvasFileDropKey, QStringLiteral("smartObject"));
     } else {
       settings.remove(kCanvasFileDropKey);
     }
     settings.sync();
   }
+};
+
+bool drop_setting_absent() {
+  return !patchy::ui::app_settings().contains(kCanvasFileDropKey);
+}
+
+QString drop_setting() {
+  return patchy::ui::app_settings().value(kCanvasFileDropKey).toString();
+}
+
+// Answers the drop question (canvasFileDropMessageBox) once it shows: ticks "Don't ask
+// again" when asked to, saves the box as an artifact when `capture` is set, then presses
+// the answer's button (Escape for Cancel). `Refuse` is for a drop that must not ask: a
+// question that shows anyway is a failure and is closed. Polls, because the question runs
+// in the drop's deferred call. Failures are recorded, never thrown through Qt.
+class DropQuestion {
+ public:
+  enum class Answer { Open, Place, Escape, Refuse };
+
+  explicit DropQuestion(Answer answer, bool dont_ask = false, std::string capture = {})
+      : answer_(answer), dont_ask_(dont_ask), capture_(std::move(capture)) {
+    timer_.setInterval(5);
+    QObject::connect(&timer_, &QTimer::timeout, [this] { poll(); });
+    timer_.start();
+  }
+
+  [[nodiscard]] int asked() const { return asked_; }
+  [[nodiscard]] const QString& text() const { return text_; }
+  [[nodiscard]] QWidget* parent_window() const { return parent_window_; }
+  [[nodiscard]] bool default_was_open() const { return default_was_open_; }
+
+ private:
+  void poll() {
+    auto* box = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("canvasFileDropMessageBox")));
+    if (box == nullptr || !box->isVisible()) {
+      return;
+    }
+    ++asked_;
+    text_ = box->text();
+    parent_window_ = box->parentWidget() != nullptr ? box->parentWidget()->window() : nullptr;
+    default_was_open_ = box->defaultButton() != nullptr &&
+                        box->defaultButton()->objectName() == QStringLiteral("canvasFileDropOpenButton");
+    if (answer_ == Answer::Refuse) {
+      patchy::test::report_failure("the drop asked canvasFileDropMessageBox although it must not");
+      box->reject();
+      return;
+    }
+    auto* check = box->findChild<QCheckBox*>(QStringLiteral("canvasFileDropDontAskCheck"));
+    if (check == nullptr) {
+      patchy::test::report_failure("canvasFileDropMessageBox has no Don't ask again box");
+    } else {
+      if (check->isChecked()) {
+        patchy::test::report_failure("Don't ask again starts ticked");
+      }
+      check->setChecked(dont_ask_);
+    }
+    if (!capture_.empty()) {
+      QApplication::processEvents();
+      save_widget_artifact(capture_, *box);
+    }
+    if (answer_ == Answer::Escape) {
+      QTest::keyClick(box, Qt::Key_Escape);
+      return;
+    }
+    const auto name = answer_ == Answer::Open ? QStringLiteral("canvasFileDropOpenButton")
+                                              : QStringLiteral("canvasFileDropPlaceButton");
+    if (auto* button = box->findChild<QAbstractButton*>(name); button != nullptr) {
+      button->click();
+    } else {
+      patchy::test::report_failure("canvasFileDropMessageBox has no button " + name.toStdString());
+      box->reject();
+    }
+  }
+
+  Answer answer_;
+  bool dont_ask_;
+  std::string capture_;
+  int asked_{0};
+  QString text_;
+  QPointer<QWidget> parent_window_;
+  bool default_was_open_{false};
+  QTimer timer_;
 };
 
 patchy::Document make_board_document(int width = 400, int height = 300, QColor color = QColor(236, 236, 232)) {
@@ -128,55 +224,220 @@ bool layer_has_block(const patchy::Layer& layer, const char* key) {
   return std::any_of(blocks.begin(), blocks.end(), [key](const auto& block) { return block.key == key; });
 }
 
-// Default preference: a file dropped on a canvas opens in a new tab, as it always has.
-void ui_canvas_file_drop_default_opens_a_tab() {
-  CanvasDropPreference preference(/*place=*/false);
-  QTemporaryDir temp;
-  CHECK(temp.isValid());
-  const auto art = write_art(temp.filePath(QStringLiteral("default-drop.png")));
-
+// A window with one 400 x 300 document, "Board".
+struct BoardWindow {
   patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
-  QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
+  patchy::ui::CanvasWidget* canvas{nullptr};
+  patchy::Document* board{nullptr};
+  std::size_t sessions{0};
 
-  const auto drop = send_file_drop(*canvas, canvas->rect().center(), {art});
-  CHECK(drop.entered && drop.drop_accepted);
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);  // nothing until the drop returns
-  QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions + 1);
-  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("default-drop.png"));
-  CHECK(layer_count(board) == 1U);
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 0);
-}
+  BoardWindow() {
+    show_window_empty(window);
+    window.add_document_session(make_board_document(), QStringLiteral("Board"));
+    QApplication::processEvents();
+    canvas = MainWindowTestAccess::canvas(window);
+    board = MainWindowTestAccess::document_for_canvas(window, canvas);
+    CHECK(canvas != nullptr && board != nullptr);
+    sessions = MainWindowTestAccess::session_count(window);
+  }
+  BoardWindow(const BoardWindow&) = delete;
+  BoardWindow& operator=(const BoardWindow&) = delete;
+};
 
-// "Place as Smart Object": the file lands in the dropped-on document as an embedded smart
-// object, exactly as File > Place > Place Embedded places it, and no tab opens.
-void ui_canvas_file_drop_places_smart_object() {
-  CanvasDropPreference preference(/*place=*/true);
+// The default, "Ask every time": a canvas drop of an image asks once. "Open in New Tab"
+// (the default button) opens a tab and places nothing; "Place as Smart Object" places one
+// smart object layer that one undo removes. Neither answer saves a setting.
+void ui_canvas_file_drop_asks_by_default() {
+  CanvasDropPreference preference(StoredDrop::Absent);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto art = write_art(temp.filePath(QStringLiteral("drop-art.png")));
+  BoardWindow fixture;
+  auto& window = fixture.window;
 
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
+  {
+    DropQuestion question(DropQuestion::Answer::Place, /*dont_ask=*/false, "canvas_file_drop_question");
+    const auto drop = send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art});
+    CHECK(drop.entered && drop.move_accepted && drop.drop_accepted);
+    CHECK(question.asked() == 0);  // never inside the native drop call
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+    CHECK(question.default_was_open());
+    CHECK(question.parent_window() == &window);
+    CHECK(question.text() ==
+          QStringLiteral("Open drop-art.png in a new tab, or place it in Board as a smart object?"));
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
+  CHECK(layer_count(fixture.board) == 2U);
+  CHECK(patchy::layer_is_smart_object(std::as_const(*fixture.board).layers().back()));
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 1);
+  // An answer from the question is not a saved setting: no Preferences note.
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Placed drop-art.png as a smart object"));
+  CHECK(drop_setting_absent());
+  MainWindowTestAccess::undo(window);
   QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
+  CHECK(layer_count(fixture.board) == 1U);
 
-  const auto drop = send_file_drop(*canvas, canvas->rect().center(), {art});
+  {
+    DropQuestion question(DropQuestion::Answer::Open);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("drop-art.png"));
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(drop_setting_absent());
+}
+
+// "Don't ask again" saves the answer as the setting (`tab` or `smartObject`), and the next
+// drop follows it without asking.
+void ui_canvas_file_drop_dont_ask_again_saves_the_answer() {
+  for (const bool place : {false, true}) {
+    CanvasDropPreference preference(StoredDrop::Absent);
+    QTemporaryDir temp;
+    CHECK(temp.isValid());
+    const auto first = write_art(temp.filePath(QStringLiteral("first.png")));
+    const auto second = write_art(temp.filePath(QStringLiteral("second.png")));
+    BoardWindow fixture;
+    auto& window = fixture.window;
+    {
+      DropQuestion question(place ? DropQuestion::Answer::Place : DropQuestion::Answer::Open, /*dont_ask=*/true);
+      CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {first}).drop_accepted);
+      QApplication::processEvents();
+      CHECK(question.asked() == 1);
+    }
+    CHECK(drop_setting() == (place ? QStringLiteral("smartObject") : QStringLiteral("tab")));
+    {
+      DropQuestion question(DropQuestion::Answer::Refuse);
+      CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {second}).drop_accepted);
+      QApplication::processEvents();
+      CHECK(question.asked() == 0);
+    }
+    if (place) {
+      CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
+      CHECK(layer_count(fixture.board) == 3U);
+      // The saved answer names where to change it.
+      CHECK(window.statusBar()->currentMessage() ==
+            QStringLiteral("Placed second.png as a smart object (change this in Preferences)"));
+    } else {
+      CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 2);
+      CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("second.png"));
+      CHECK(layer_count(fixture.board) == 1U);
+    }
+  }
+}
+
+// Escape (or closing the box) cancels the files the question was about: nothing opens,
+// nothing is placed, nothing is saved even with "Don't ask again" ticked. The rest of the
+// drop (here a folder) is handled as always.
+void ui_canvas_file_drop_escape_cancels_the_drop() {
+  CanvasDropPreference preference(StoredDrop::Absent);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto art = write_art(temp.filePath(QStringLiteral("cancelled.png")));
+  CHECK(QDir(temp.path()).mkdir(QStringLiteral("pages")));
+  write_art(temp.filePath(QStringLiteral("pages/page-1.png")), 16, 12, QColor(10, 10, 10));
+  BoardWindow fixture;
+  auto& window = fixture.window;
+  {
+    DropQuestion question(DropQuestion::Answer::Escape, /*dont_ask=*/true);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 0);
+  CHECK(drop_setting_absent());
+
+  {
+    DropQuestion question(DropQuestion::Answer::Escape);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(),
+                         {art, QDir::toNativeSeparators(temp.filePath(QStringLiteral("pages")))})
+              .drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+  }
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("page-1.png"));
+}
+
+// A drop with nothing Place Embedded takes never asks: a font goes to the font store (an
+// invalid one only reports), a folder opens like Open Folder.
+void ui_canvas_file_drop_without_placeable_files_never_asks() {
+  CanvasDropPreference preference(StoredDrop::Absent);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto font = QDir::toNativeSeparators(temp.filePath(QStringLiteral("not-a-font.ttf")));
+  {
+    QFile file(font);
+    CHECK(file.open(QIODevice::WriteOnly));
+    CHECK(file.write("not font bytes") > 0);
+  }
+  CHECK(QDir(temp.path()).mkdir(QStringLiteral("pages")));
+  write_art(temp.filePath(QStringLiteral("pages/page-1.png")), 16, 12, QColor(10, 10, 10));
+  BoardWindow fixture;
+  auto& window = fixture.window;
+  {
+    DropQuestion question(DropQuestion::Answer::Refuse);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {font}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 0);
+    CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Not a valid font file")));
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(),
+                         {QDir::toNativeSeparators(temp.filePath(QStringLiteral("pages")))})
+              .drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 0);
+  }
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
+}
+
+// A saved "Open in a new tab" (from Preferences or "Don't ask again"): a file dropped on a
+// canvas opens in a new tab without asking, as in Patchy 1.43.
+void ui_canvas_file_drop_saved_tab_opens_a_tab() {
+  CanvasDropPreference preference(StoredDrop::Tab);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto art = write_art(temp.filePath(QStringLiteral("default-drop.png")));
+  BoardWindow fixture;
+  auto& window = fixture.window;
+
+  DropQuestion question(DropQuestion::Answer::Refuse);
+  const auto drop = send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art});
+  CHECK(drop.entered && drop.drop_accepted);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);  // nothing until the drop returns
+  QApplication::processEvents();
+  CHECK(question.asked() == 0);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("default-drop.png"));
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 0);
+}
+
+// A saved "Place as Smart Object": the file lands in the dropped-on document as an embedded
+// smart object, exactly as File > Place > Place Embedded places it, without asking, and no
+// tab opens.
+void ui_canvas_file_drop_places_smart_object() {
+  CanvasDropPreference preference(StoredDrop::SmartObject);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto art = write_art(temp.filePath(QStringLiteral("drop-art.png")));
+  BoardWindow fixture;
+  auto& window = fixture.window;
+  auto* board = fixture.board;
+
+  DropQuestion question(DropQuestion::Answer::Refuse);
+  const auto drop = send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art});
   CHECK(drop.entered && drop.move_accepted && drop.drop_accepted);
   CHECK(layer_count(board) == 1U);  // the work is deferred past the native drop call
   QApplication::processEvents();
+  CHECK(question.asked() == 0);
 
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
   CHECK(layer_count(board) == 2U);
   {
     const auto& placed = std::as_const(*board).layers().back();
@@ -194,37 +455,32 @@ void ui_canvas_file_drop_places_smart_object() {
     }
     CHECK(std::as_const(*board).metadata().smart_objects.blocks.size() == 1U);
   }
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 1);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 1);
   CHECK(MainWindowTestAccess::current_history_label(window) == QStringLiteral("Place Embedded"));
-  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Placed drop-art.png as a smart object"));
+  CHECK(window.statusBar()->currentMessage() ==
+        QStringLiteral("Placed drop-art.png as a smart object (change this in Preferences)"));
 
   MainWindowTestAccess::undo(window);
   QApplication::processEvents();
   CHECK(layer_count(board) == 1U);
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
 }
 
 // Several placeable files in one drop: a smart object layer each, one undo step for all.
 void ui_canvas_file_drop_places_several_files_as_one_undo_step() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::SmartObject);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto first = write_art(temp.filePath(QStringLiteral("first.png")), 60, 40, QColor(220, 40, 40));
   const auto second = write_art(temp.filePath(QStringLiteral("second.jpg")), 80, 50, QColor(40, 160, 60));
   const auto third = write_art(temp.filePath(QStringLiteral("third.bmp")), 30, 30, QColor(40, 60, 220));
+  BoardWindow fixture;
+  auto& window = fixture.window;
+  auto* board = fixture.board;
 
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
+  CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {first, second, third}).drop_accepted);
   QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
-
-  CHECK(send_file_drop(*canvas, canvas->rect().center(), {first, second, third}).drop_accepted);
-  QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
   CHECK(layer_count(board) == 4U);
   {
     // Drop order, the last file on top and active.
@@ -235,50 +491,47 @@ void ui_canvas_file_drop_places_several_files_as_one_undo_step() {
     }
     CHECK(std::as_const(*board).active_layer_id() == layers[3].id());
   }
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 1);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 1);
   // English shows a count message's source text as written, like "Added 2 layer(s)".
-  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Placed 3 file(s) as smart objects"));
+  CHECK(window.statusBar()->currentMessage() ==
+        QStringLiteral("Placed 3 file(s) as smart objects (change this in Preferences)"));
 
   MainWindowTestAccess::undo(window);
   QApplication::processEvents();
   CHECK(layer_count(board) == 1U);
 }
 
-// Only a canvas places: the tab bar, the window around the canvas and a window with no
-// document keep opening tabs whatever the preference says.
+// Only a canvas asks or places: the tab bar, the window around the canvas and a window with
+// no document keep opening tabs without a question, whatever the preference says.
 void ui_canvas_file_drop_elsewhere_still_opens_tabs() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::Absent);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto on_tabs = write_art(temp.filePath(QStringLiteral("on-tabs.png")));
   const auto on_window = write_art(temp.filePath(QStringLiteral("on-window.png")));
   const auto on_empty = write_art(temp.filePath(QStringLiteral("on-empty.png")));
+  DropQuestion question(DropQuestion::Answer::Refuse);
 
   {
-    patchy::ui::MainWindow window;
-    show_window_empty(window);
-    window.add_document_session(make_board_document(), QStringLiteral("Board"));
-    QApplication::processEvents();
-    auto* board_canvas = MainWindowTestAccess::canvas(window);
-    auto* board = MainWindowTestAccess::document_for_canvas(window, board_canvas);
+    BoardWindow fixture;
+    auto& window = fixture.window;
     auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
-    CHECK(board != nullptr && tabs != nullptr);
-    const auto sessions = MainWindowTestAccess::session_count(window);
+    CHECK(tabs != nullptr);
 
     auto* tab_bar = tabs->tabBar();
     CHECK(send_file_drop(*tab_bar, tab_bar->tabRect(0).center(), {on_tabs}).drop_accepted);
     QApplication::processEvents();
-    CHECK(MainWindowTestAccess::session_count(window) == sessions + 1);
+    CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
     CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("on-tabs.png"));
-    CHECK(layer_count(board) == 1U);
+    CHECK(layer_count(fixture.board) == 1U);
 
     // The window itself (its chrome and panels), not a canvas.
     CHECK(send_file_drop(window, QPoint(50, 50), {on_window}).drop_accepted);
     QApplication::processEvents();
-    CHECK(MainWindowTestAccess::session_count(window) == sessions + 2);
+    CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 2);
     CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("on-window.png"));
-    CHECK(layer_count(board) == 1U);
-    CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, board_canvas) == 0);
+    CHECK(layer_count(fixture.board) == 1U);
+    CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 0);
   }
   {
     // No document open: the file opens.
@@ -291,12 +544,14 @@ void ui_canvas_file_drop_elsewhere_still_opens_tabs() {
     CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("on-empty.png"));
     CHECK(layer_count(&MainWindowTestAccess::document(window)) == 1U);
   }
+  CHECK(question.asked() == 0);
+  CHECK(drop_setting_absent());
 }
 
-// The file goes into the document under the pointer: a float window's canvas places into
-// the float's document, also while a tabbed document is the active one.
+// The file goes into the document under the pointer: a float window's canvas asks over the
+// float and places into the float's document, also while a tabbed document is active.
 void ui_canvas_file_drop_places_into_float_window_document() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::Absent);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto art = write_art(temp.filePath(QStringLiteral("float-art.png")));
@@ -311,7 +566,8 @@ void ui_canvas_file_drop_places_into_float_window_document() {
   auto* float_canvas = MainWindowTestAccess::canvas(window);
   require_action(window, "windowFloatDocumentAction")->trigger();
   QApplication::processEvents();
-  CHECK(window.findChild<QWidget*>(QStringLiteral("documentFloatWindow")) != nullptr);
+  auto* float_window = window.findChild<QWidget*>(QStringLiteral("documentFloatWindow"));
+  CHECK(float_window != nullptr);
   auto* tabbed = MainWindowTestAccess::document_for_canvas(window, tabbed_canvas);
   auto* floated = MainWindowTestAccess::document_for_canvas(window, float_canvas);
   CHECK(tabbed != nullptr && floated != nullptr && tabbed != floated);
@@ -322,9 +578,15 @@ void ui_canvas_file_drop_places_into_float_window_document() {
   CHECK(MainWindowTestAccess::canvas(window) == tabbed_canvas);
   const auto sessions = MainWindowTestAccess::session_count(window);
 
-  const auto drop = send_file_drop(*float_canvas, float_canvas->rect().center(), {art});
-  CHECK(drop.entered && drop.drop_accepted);
-  QApplication::processEvents();
+  {
+    DropQuestion question(DropQuestion::Answer::Place);
+    const auto drop = send_file_drop(*float_canvas, float_canvas->rect().center(), {art});
+    CHECK(drop.entered && drop.drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+    CHECK(question.parent_window() == float_window);
+    CHECK(question.text().contains(QStringLiteral("Floated")));
+  }
   CHECK(MainWindowTestAccess::session_count(window) == sessions);
   CHECK(layer_count(floated) == 2U);
   CHECK(layer_count(tabbed) == 1U);
@@ -348,49 +610,51 @@ void ui_canvas_file_drop_places_into_float_window_document() {
 
   // And the other way: a drop on the tabbed canvas while the float is active.
   CHECK(MainWindowTestAccess::canvas(window) == float_canvas);
-  CHECK(send_file_drop(*tabbed_canvas, tabbed_canvas->rect().center(), {art}).drop_accepted);
-  QApplication::processEvents();
+  {
+    DropQuestion question(DropQuestion::Answer::Place);
+    CHECK(send_file_drop(*tabbed_canvas, tabbed_canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+    CHECK(question.parent_window() == &window);
+  }
   CHECK(layer_count(tabbed) == 2U);
   CHECK(layer_count(floated) == 1U);
   CHECK(MainWindowTestAccess::canvas(window) == tabbed_canvas);
   CHECK(MainWindowTestAccess::session_count(window) == sessions);
 }
 
-// A mixed drop: the image places, the folder beside it opens like File > Open Folder.
+// A mixed drop asks once, for the image: it places, and the folder beside it opens like
+// File > Open Folder.
 void ui_canvas_file_drop_mixed_drop_keeps_other_handling() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::Absent);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto art = write_art(temp.filePath(QStringLiteral("mixed-art.png")));
   CHECK(QDir(temp.path()).mkdir(QStringLiteral("pages")));
   write_art(temp.filePath(QStringLiteral("pages/page-1.png")), 16, 12, QColor(10, 10, 10));
   write_art(temp.filePath(QStringLiteral("pages/page-2.png")), 16, 12, QColor(90, 90, 90));
+  BoardWindow fixture;
+  auto& window = fixture.window;
 
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
-  QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
-
-  const auto drop = send_file_drop(*canvas, canvas->rect().center(),
+  DropQuestion question(DropQuestion::Answer::Place);
+  const auto drop = send_file_drop(*fixture.canvas, fixture.canvas->rect().center(),
                                    {art, QDir::toNativeSeparators(temp.filePath(QStringLiteral("pages")))});
   CHECK(drop.entered && drop.drop_accepted);
   QApplication::processEvents();
-  CHECK(layer_count(board) == 2U);
-  CHECK(patchy::layer_is_smart_object(std::as_const(*board).layers().back()));
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 1);
-  CHECK(MainWindowTestAccess::session_count(window) == sessions + 2);
-  CHECK(MainWindowTestAccess::session_title(window, sessions) == QStringLiteral("page-1.png"));
-  CHECK(MainWindowTestAccess::session_title(window, sessions + 1) == QStringLiteral("page-2.png"));
+  CHECK(question.asked() == 1);
+  CHECK(question.text().contains(QStringLiteral("mixed-art.png")));
+  CHECK(layer_count(fixture.board) == 2U);
+  CHECK(patchy::layer_is_smart_object(std::as_const(*fixture.board).layers().back()));
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 1);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 2);
+  CHECK(MainWindowTestAccess::session_title(window, fixture.sessions) == QStringLiteral("page-1.png"));
+  CHECK(MainWindowTestAccess::session_title(window, fixture.sessions + 1) == QStringLiteral("page-2.png"));
 }
 
 // A file that looks placeable and is not reports the failure in Place Embedded's own
 // message box; it never opens as a tab instead, and the document is untouched.
 void ui_canvas_file_drop_reports_a_failed_place() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::SmartObject);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto whole = write_art(temp.filePath(QStringLiteral("whole.png")));
@@ -404,33 +668,34 @@ void ui_canvas_file_drop_reports_a_failed_place() {
     CHECK(target.open(QIODevice::WriteOnly));
     CHECK(target.write(bytes) == bytes.size());
   }
-
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
-  QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
+  BoardWindow fixture;
+  auto& window = fixture.window;
 
   bool saw_message = false;
   when_dialog_visible(QStringLiteral("placeEmbeddedFailedMessageBox"), [&saw_message](QDialog& dialog) {
     saw_message = true;
     dialog.accept();
   });
-  CHECK(send_file_drop(*canvas, canvas->rect().center(), {broken}).drop_accepted);
+  CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {broken}).drop_accepted);
   CHECK(process_events_until([&saw_message] { return saw_message; }));
   QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
-  CHECK(layer_count(board) == 1U);
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 0);
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
+  CHECK(layer_count(fixture.board) == 1U);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 0);
 }
 
-// Preferences > Application "Files dropped on a canvas:" stores imports/canvasFileDrop;
-// a new window reads it back and its canvas drops follow it.
+QComboBox* canvas_drop_combo(QDialog& dialog) {
+  auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesCanvasFileDropCombo"));
+  CHECK(combo != nullptr);
+  return combo;
+}
+
+// Preferences > Application "Files dropped on a canvas:" offers "Ask every time" first,
+// shown while imports/canvasFileDrop is absent. OK without touching the row leaves the key
+// absent, so the default is never pinned by pressing OK for another setting; a changed row
+// saves its token, and a new window reads it back.
 void ui_preferences_canvas_file_drop_combo_saves_the_choice() {
-  CanvasDropPreference preference(/*place=*/false);
+  CanvasDropPreference preference(StoredDrop::Absent);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto art = write_art(temp.filePath(QStringLiteral("after-preferences.png")));
@@ -438,21 +703,19 @@ void ui_preferences_canvas_file_drop_combo_saves_the_choice() {
     patchy::ui::MainWindow window;
     show_window(window);
     run_preferences_dialog(window, /*accept=*/true, [](QDialog& dialog) {
-      auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesCanvasFileDropCombo"));
-      CHECK(combo != nullptr);
+      auto* combo = canvas_drop_combo(dialog);
       if (combo == nullptr) {
         return;
       }
-      CHECK(combo->currentData().toString() == QStringLiteral("tab"));
-      CHECK(combo->currentText() == QStringLiteral("Open in a new tab"));
+      CHECK(combo->currentData().toString() == QStringLiteral("ask"));
+      CHECK(combo->currentText() == QStringLiteral("Ask every time"));
       QStringList values;
       for (int index = 0; index < combo->count(); ++index) {
         values << combo->itemData(index).toString();
       }
-      CHECK((values == QStringList{QStringLiteral("tab"), QStringLiteral("smartObject")}));
+      CHECK((values == QStringList{QStringLiteral("ask"), QStringLiteral("tab"), QStringLiteral("smartObject")}));
       CHECK(!combo->toolTip().isEmpty());
-      combo->setCurrentIndex(combo->findData(QStringLiteral("smartObject")));
-      // Visual record: the row in the Application page.
+      // Visual record: the row in the Application page with its list open.
       CHECK(select_preferences_page(dialog, QStringLiteral("Application")));
       dialog.resize(std::max(dialog.width(), 900), dialog.height());
       for (auto* parent = combo->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
@@ -463,60 +726,98 @@ void ui_preferences_canvas_file_drop_combo_saves_the_choice() {
       }
       QApplication::processEvents();
       save_widget_artifact("preferences_canvas_file_drop_combo", dialog);
+      combo->showPopup();
+      QApplication::processEvents();
+      if (auto* view = combo->view(); view != nullptr && view->isVisible()) {
+        // The list painted where it opened over the dialog. Qt's popup container around
+        // it is an unthemed native frame, so only the themed list is drawn.
+        auto shot = dialog.grab().toImage();
+        const auto list = view->grab().toImage();
+        QPainter painter(&shot);
+        painter.drawImage(dialog.mapFromGlobal(view->mapToGlobal(QPoint(0, 0))), list);
+        painter.end();
+        save_image_artifact("preferences_canvas_file_drop_choices", shot);
+      } else {
+        patchy::test::report_failure("the Files dropped on a canvas list did not open");
+      }
+      combo->hidePopup();
+      QApplication::processEvents();
     });
-    CHECK(patchy::ui::app_settings().value(kCanvasFileDropKey).toString() == QStringLiteral("smartObject"));
+    // OK with the row untouched: the key stays absent.
+    CHECK(drop_setting_absent());
+
+    run_preferences_dialog(window, /*accept=*/true, [](QDialog& dialog) {
+      if (auto* combo = canvas_drop_combo(dialog); combo != nullptr) {
+        combo->setCurrentIndex(combo->findData(QStringLiteral("smartObject")));
+      }
+    });
+    CHECK(drop_setting() == QStringLiteral("smartObject"));
   }
 
-  // A new window: Preferences shows the saved answer, and a canvas drop places.
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
-  QApplication::processEvents();
+  // A new window: Preferences shows the saved answer, and a canvas drop places without asking.
+  BoardWindow fixture;
+  auto& window = fixture.window;
   run_preferences_dialog(window, /*accept=*/false, [](QDialog& dialog) {
-    auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesCanvasFileDropCombo"));
+    auto* combo = canvas_drop_combo(dialog);
     CHECK(combo != nullptr && combo->currentData().toString() == QStringLiteral("smartObject"));
   });
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
-  CHECK(send_file_drop(*canvas, canvas->rect().center(), {art}).drop_accepted);
-  QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
-  CHECK(layer_count(board) == 2U);
+  {
+    DropQuestion question(DropQuestion::Answer::Refuse);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 0);
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
+  CHECK(layer_count(fixture.board) == 2U);
 
-  // Back to "Open in a new tab": the same drop opens a tab again.
+  // A stored value is written back on OK even when untouched.
+  run_preferences_dialog(window, /*accept=*/true, [](QDialog&) {});
+  CHECK(drop_setting() == QStringLiteral("smartObject"));
+
+  // "Open in a new tab": the same drop opens a tab without asking.
   run_preferences_dialog(window, /*accept=*/true, [](QDialog& dialog) {
-    auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesCanvasFileDropCombo"));
-    CHECK(combo != nullptr);
-    if (combo != nullptr) {
+    if (auto* combo = canvas_drop_combo(dialog); combo != nullptr) {
       combo->setCurrentIndex(combo->findData(QStringLiteral("tab")));
     }
   });
-  CHECK(patchy::ui::app_settings().value(kCanvasFileDropKey).toString() == QStringLiteral("tab"));
-  CHECK(send_file_drop(*canvas, canvas->rect().center(), {art}).drop_accepted);
-  QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions + 1);
-  CHECK(layer_count(board) == 2U);
+  CHECK(drop_setting() == QStringLiteral("tab"));
+  {
+    DropQuestion question(DropQuestion::Answer::Refuse);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 0);
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions + 1);
+  CHECK(layer_count(fixture.board) == 2U);
+
+  // "Ask every time" again: it is saved, and the next drop asks.
+  run_preferences_dialog(window, /*accept=*/true, [](QDialog& dialog) {
+    if (auto* combo = canvas_drop_combo(dialog); combo != nullptr) {
+      combo->setCurrentIndex(combo->findData(QStringLiteral("ask")));
+    }
+  });
+  CHECK(drop_setting() == QStringLiteral("ask"));
+  {
+    DropQuestion question(DropQuestion::Answer::Escape);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), {art}).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+  }
+  CHECK(layer_count(fixture.board) == 2U);
 }
 
-// Unicode and special-character file names place by a canvas drop: every character class
-// in the folder and the file name, the layer named after the file and the bytes embedded.
+// Unicode and special-character file names place through the question: every character
+// class in the folder and the file name, the layer named after the file and the bytes
+// embedded.
 void ui_unicode_canvas_file_drop_places_smart_object() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::Absent);
   const auto dir = std::filesystem::absolute(patchy::test::unicode_artifact_dir(u8"canvas-drop"));
   const auto to_q = [](std::u8string_view text) {
     return QString::fromUtf8(reinterpret_cast<const char*>(text.data()), static_cast<qsizetype>(text.size()));
   };
-
-  patchy::ui::MainWindow window;
-  show_window_empty(window);
-  window.add_document_session(make_board_document(), QStringLiteral("Board"));
-  QApplication::processEvents();
-  auto* canvas = MainWindowTestAccess::canvas(window);
-  auto* board = MainWindowTestAccess::document_for_canvas(window, canvas);
-  CHECK(canvas != nullptr && board != nullptr);
-  const auto sessions = MainWindowTestAccess::session_count(window);
+  BoardWindow fixture;
+  auto& window = fixture.window;
+  auto* board = fixture.board;
 
   QStringList paths;
   QStringList stems;
@@ -529,9 +830,15 @@ void ui_unicode_canvas_file_drop_places_smart_object() {
     paths.push_back(write_art(patchy::ui::to_qstring(file), 20 + static_cast<int>(index) * 4, 16));
   }
 
-  CHECK(send_file_drop(*canvas, canvas->rect().center(), paths).drop_accepted);
-  QApplication::processEvents();
-  CHECK(MainWindowTestAccess::session_count(window) == sessions);
+  {
+    DropQuestion question(DropQuestion::Answer::Place);
+    CHECK(send_file_drop(*fixture.canvas, fixture.canvas->rect().center(), paths).drop_accepted);
+    QApplication::processEvents();
+    CHECK(question.asked() == 1);
+    CHECK(question.text() == QStringLiteral("Open %1 file(s) in new tabs, or place them in Board as smart objects?")
+                                 .arg(stems.size()));
+  }
+  CHECK(MainWindowTestAccess::session_count(window) == fixture.sessions);
   CHECK(layer_count(board) == static_cast<std::size_t>(stems.size()) + 1U);
   const auto& layers = std::as_const(*board).layers();
   const auto& store = std::as_const(*board).metadata().smart_objects;
@@ -564,13 +871,13 @@ void ui_unicode_canvas_file_drop_places_smart_object() {
     }
     CHECK(found);
   }
-  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, canvas) == 1);
+  CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 1);
 }
 
 // Review capture for issue 749: a document with a dropped file placed as a smart object,
 // the Layers panel showing the new layer.
 void ui_canvas_file_drop_review_capture() {
-  CanvasDropPreference preference(/*place=*/true);
+  CanvasDropPreference preference(StoredDrop::SmartObject);
   QTemporaryDir temp;
   CHECK(temp.isValid());
   const auto photo_path = temp.filePath(QStringLiteral("sunset.png"));
@@ -617,7 +924,12 @@ void ui_canvas_file_drop_review_capture() {
 
 std::vector<patchy::test::TestCase> canvas_file_drop_tests() {
   return {
-      {"ui_canvas_file_drop_default_opens_a_tab", ui_canvas_file_drop_default_opens_a_tab},
+      {"ui_canvas_file_drop_asks_by_default", ui_canvas_file_drop_asks_by_default},
+      {"ui_canvas_file_drop_dont_ask_again_saves_the_answer", ui_canvas_file_drop_dont_ask_again_saves_the_answer},
+      {"ui_canvas_file_drop_escape_cancels_the_drop", ui_canvas_file_drop_escape_cancels_the_drop},
+      {"ui_canvas_file_drop_without_placeable_files_never_asks",
+       ui_canvas_file_drop_without_placeable_files_never_asks},
+      {"ui_canvas_file_drop_saved_tab_opens_a_tab", ui_canvas_file_drop_saved_tab_opens_a_tab},
       {"ui_canvas_file_drop_places_smart_object", ui_canvas_file_drop_places_smart_object},
       {"ui_canvas_file_drop_places_several_files_as_one_undo_step",
        ui_canvas_file_drop_places_several_files_as_one_undo_step},

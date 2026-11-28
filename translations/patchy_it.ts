@@ -16521,6 +16521,37 @@ Sostituirlo?</translation>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Creato da %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Rilascio sul quadro</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>Aprire %1 in una nuova scheda o inserirlo in %2 come oggetto avanzato?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>Aprire %n file in una nuova scheda o inserirlo in %1 come oggetto avanzato?</numerusform>
+            <numerusform>Aprire %n file in nuove schede o inserirli in %1 come oggetti avanzati?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>Inserisci come oggetto avanzato incorpora il file nel documento, come File &gt; Inserisci &gt; Inserisci elementi incorporati.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Apri in una nuova scheda</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Inserisci come oggetto avanzato</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Tratta così d&apos;ora in poi i file rilasciati su un quadro. Da Preferenze &gt; Applicazione puoi riattivare la domanda.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37473,10 +37504,6 @@ Bloccato: %1</translation>
         <translation>Inserisci come oggetto avanzato</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>Inserisci come oggetto avanzato incorpora nel documento l&apos;immagine rilasciata sul suo quadro, come File &gt; Inserisci &gt; Inserisci elementi incorporati. Un file rilasciato sulle schede dei documenti si apre comunque in una nuova scheda, così come i PDF e i file camera raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>File rilasciati su un quadro:</translation>
     </message>
@@ -37541,6 +37568,21 @@ Bloccato: %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Stili predefiniti...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 inserito come oggetto avanzato (modificabile nelle Preferenze)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n file inserito come oggetto avanzato (modificabile nelle Preferenze)</numerusform>
+            <numerusform>%n file inseriti come oggetti avanzati (modificabile nelle Preferenze)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Cosa succede a un&apos;immagine rilasciata sul quadro di un documento. Inserisci come oggetto avanzato la incorpora in quel documento, come File &gt; Inserisci &gt; Inserisci elementi incorporati; Chiedi ogni volta offre entrambe le scelte. Un file rilasciato sulle schede dei documenti si apre comunque in una nuova scheda, così come i PDF e i file camera raw.</translation>
     </message>
 </context>
 <context>

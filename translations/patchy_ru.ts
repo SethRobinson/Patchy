@@ -16577,6 +16577,38 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Автор: %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Перетаскивание на холст</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>Открыть %1 в новой вкладке или поместить в %2 как смарт-объект?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>Открыть %n файл в новой вкладке или поместить в %1 как смарт-объект?</numerusform>
+            <numerusform>Открыть %n файла в новых вкладках или поместить в %1 как смарт-объекты?</numerusform>
+            <numerusform>Открыть %n файлов в новых вкладках или поместить в %1 как смарт-объекты?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>«Поместить как смарт-объект» встраивает файл в документ, как Файл &gt; Поместить &gt; Поместить встроенное.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Открыть в новой вкладке</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Поместить как смарт-объект</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Отныне поступать так с файлами, перетащенными на холст. В разделе Настройки &gt; Приложение вопрос можно снова включить.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37591,10 +37623,6 @@ Locked: %1</source>
         <translation>Поместить как смарт-объект</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>«Поместить как смарт-объект» встраивает изображение, перетащенное на холст документа, в этот документ, как Файл &gt; Поместить &gt; Поместить встроенное. Файл, перетащенный на вкладки документов, по-прежнему открывается в новой вкладке, как и файлы PDF и Camera Raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Файлы, перетащенные на холст:</translation>
     </message>
@@ -37661,6 +37689,22 @@ Locked: %1</source>
     <message>
         <source>Style Presets...</source>
         <translation>Пресеты стилей...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>Размещен %1 как смарт-объект (изменить можно в настройках)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>Размещен %n файл как смарт-объект (изменить можно в настройках)</numerusform>
+            <numerusform>Размещено %n файла как смарт-объекты (изменить можно в настройках)</numerusform>
+            <numerusform>Размещено %n файлов как смарт-объекты (изменить можно в настройках)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Что происходит с изображением, перетащенным на холст документа. «Поместить как смарт-объект» встраивает его в этот документ, как Файл &gt; Поместить &gt; Поместить встроенное; «Спрашивать каждый раз» предлагает выбор. Файл, перетащенный на вкладки документов, по-прежнему открывается в новой вкладке, как и файлы PDF и Camera Raw.</translation>
     </message>
 </context>
 <context>

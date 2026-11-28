@@ -16465,6 +16465,36 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>제작: %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>캔버스에 놓기</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>%1을(를) 새 탭에서 열까요, 아니면 %2에 스마트 개체로 배치할까요?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>파일 %n개를 새 탭에서 열까요, 아니면 %1에 스마트 개체로 배치할까요?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>&apos;스마트 개체로 배치&apos;는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 파일을 문서에 포함합니다.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>새 탭에서 열기</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>스마트 개체로 배치</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>이제부터 캔버스에 놓은 파일을 이 방식으로 처리합니다. 환경설정 &gt; 애플리케이션에서 질문을 다시 켤 수 있습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37355,10 +37385,6 @@ Locked: %1</source>
         <translation>스마트 개체로 배치</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>&apos;스마트 개체로 배치&apos;는 문서의 캔버스에 놓은 이미지를 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 해당 문서에 포함합니다. 문서 탭에 놓은 파일은 계속 새 탭에서 열리며, PDF와 Camera Raw 파일도 마찬가지입니다.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>캔버스에 놓은 파일:</translation>
     </message>
@@ -37421,6 +37447,20 @@ Locked: %1</source>
     <message>
         <source>Style Presets...</source>
         <translation>스타일 사전 설정...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1을(를) 스마트 개체로 배치했습니다(환경설정에서 변경)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n개의 파일을 스마트 개체로 배치했습니다(환경설정에서 변경)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>문서의 캔버스에 놓은 이미지를 처리하는 방법입니다. &apos;스마트 개체로 배치&apos;는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 해당 문서에 포함하고, &apos;매번 물어보세요&apos;는 둘 중 하나를 묻습니다. 문서 탭에 놓은 파일은 계속 새 탭에서 열리며, PDF와 Camera Raw 파일도 마찬가지입니다.</translation>
     </message>
 </context>
 <context>

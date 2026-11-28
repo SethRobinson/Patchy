@@ -16465,6 +16465,36 @@ Do you want to replace it?</source>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>由 %1 製作</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>拖放到版面</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>要在新分頁中開啟 %1，還是將它作為智慧型物件置入 %2？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>要在新分頁中開啟 %n 個檔案，還是將它們作為智慧型物件置入 %1？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>「置入為智慧型物件」會將檔案嵌入文件，與「檔案 &gt; 置入 &gt; 置入嵌入的物件」相同。</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>在新分頁中開啟</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>置入為智慧型物件</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>今後拖放到版面上的檔案都這樣處理。可在「偏好設定 &gt; 應用程式」中重新開啟此詢問。</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37355,10 +37385,6 @@ Locked: %1</source>
         <translation>置入為智慧型物件</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>「置入為智慧型物件」會將拖放到文件版面上的影像嵌入該文件，與「檔案 &gt; 置入 &gt; 置入嵌入的物件」相同。拖放到文件分頁上的檔案仍會在新分頁中開啟，PDF 和相機原始檔也是如此。</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>拖放到版面上的檔案：</translation>
     </message>
@@ -37421,6 +37447,20 @@ Locked: %1</source>
     <message>
         <source>Style Presets...</source>
         <translation>樣式預設集...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>已將 %1 置入為智慧型物件(可在偏好設定中變更)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>已將 %n 個檔案置入為智慧型物件(可在偏好設定中變更)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>拖放到文件版面上的影像如何處理。「置入為智慧型物件」會將它嵌入該文件，與「檔案 &gt; 置入 &gt; 置入嵌入的物件」相同；「每次詢問」會讓你選擇。拖放到文件分頁上的檔案仍會在新分頁中開啟，PDF 和相機原始檔也是如此。</translation>
     </message>
 </context>
 <context>
