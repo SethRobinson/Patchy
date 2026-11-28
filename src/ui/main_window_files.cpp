@@ -3316,14 +3316,77 @@ bool MainWindow::accept_open_file_drag(QDropEvent* event) {
 
 namespace {
 
-// What a file dropped on a document's canvas does (GitHub issue 749): `tab`, the default,
-// opens it like every other drop; `smartObject` embeds it in that document. Set in
-// Preferences > Application. The key and its tokens are permanent.
+// What a file dropped on a document's canvas does (GitHub issue 749): `ask`, the default
+// (also any token Patchy does not know), asks once per drop; `tab` opens it like every
+// other drop; `smartObject` embeds it in that document. Set in Preferences > Application
+// or by the question's "Don't ask again" box. The key and its tokens are permanent.
 constexpr auto kCanvasFileDropKey = "imports/canvasFileDrop";
 
-bool canvas_file_drops_place_smart_objects() {
-  return app_settings().value(QString::fromLatin1(kCanvasFileDropKey), QStringLiteral("tab")).toString() ==
-         QStringLiteral("smartObject");
+enum class CanvasFileDropMode { Ask, Tab, SmartObject };
+
+// The mode a canvas drop follows. Unattended runs (scripts, the command line) never ask:
+// `ask` opens tabs there. The browser build always opens tabs (no drop target).
+CanvasFileDropMode canvas_file_drop_mode(bool unattended) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(unattended);
+  return CanvasFileDropMode::Tab;
+#else
+  const auto mode = app_settings().value(QString::fromLatin1(kCanvasFileDropKey), QStringLiteral("ask")).toString();
+  if (mode == QStringLiteral("tab")) {
+    return CanvasFileDropMode::Tab;
+  }
+  if (mode == QStringLiteral("smartObject")) {
+    return CanvasFileDropMode::SmartObject;
+  }
+  return unattended ? CanvasFileDropMode::Tab : CanvasFileDropMode::Ask;
+#endif
+}
+
+enum class CanvasFileDropAnswer { Open, Place, Cancel };
+
+// The question a canvas drop asks while the setting is "Ask every time", once for all the
+// placeable files of the drop. "Open in New Tab" is the default button, so Enter keeps the
+// behavior every other drop has. With "Don't ask again" ticked the answer is saved as the
+// setting (kCanvasFileDropKey); Cancel saves nothing.
+CanvasFileDropAnswer ask_canvas_file_drop(QWidget* parent, const QStringList& file_names,
+                                          const QString& document_title) {
+  QMessageBox box(parent);
+  box.setObjectName(QStringLiteral("canvasFileDropMessageBox"));
+  box.setIcon(QMessageBox::Question);
+  box.setWindowTitle(QObject::tr("Drop on Canvas"));
+  if (file_names.size() == 1) {
+    box.setText(QObject::tr("Open %1 in a new tab, or place it in %2 as a smart object?")
+                    .arg(file_names.front(), document_title));
+  } else {
+    box.setText(QObject::tr("Open %n file(s) in new tabs, or place them in %1 as smart objects?", nullptr,
+                            static_cast<int>(file_names.size()))
+                    .arg(document_title));
+  }
+  box.setInformativeText(QObject::tr("Place as Smart Object embeds the file in the document, as File > Place > "
+                                     "Place Embedded does."));
+  auto* open = box.addButton(QObject::tr("Open in New Tab"), QMessageBox::AcceptRole);
+  open->setObjectName(QStringLiteral("canvasFileDropOpenButton"));
+  auto* place = box.addButton(QObject::tr("Place as Smart Object"), QMessageBox::AcceptRole);
+  place->setObjectName(QStringLiteral("canvasFileDropPlaceButton"));
+  auto* cancel = box.addButton(QMessageBox::Cancel);
+  cancel->setObjectName(QStringLiteral("canvasFileDropCancelButton"));
+  box.setEscapeButton(cancel);
+  box.setDefaultButton(open);
+  auto* dont_ask = new QCheckBox(QObject::tr("Don't ask again"), &box);
+  dont_ask->setObjectName(QStringLiteral("canvasFileDropDontAskCheck"));
+  dont_ask->setToolTip(QObject::tr("Do this with files dropped on a canvas from now on. Preferences > "
+                                   "Application can turn the question back on."));
+  box.setCheckBox(dont_ask);
+  exec_dialog(box);
+  const auto* clicked = box.clickedButton();
+  if (clicked != open && clicked != place) {
+    return CanvasFileDropAnswer::Cancel;
+  }
+  if (dont_ask->isChecked()) {
+    app_settings().setValue(QString::fromLatin1(kCanvasFileDropKey),
+                            clicked == place ? QStringLiteral("smartObject") : QStringLiteral("tab"));
+  }
+  return clicked == place ? CanvasFileDropAnswer::Place : CanvasFileDropAnswer::Open;
 }
 
 // Formats whose open starts with an import dialog (the PDF page picker, the camera raw
@@ -3346,7 +3409,7 @@ bool MainWindow::handle_canvas_file_drop_event(QObject* watched, QEvent* event) 
     return false;
   }
   auto* canvas = qobject_cast<CanvasWidget*>(watched);
-  if (canvas == nullptr || !canvas_file_drops_place_smart_objects()) {
+  if (canvas == nullptr || canvas_file_drop_mode(unattended_automation()) == CanvasFileDropMode::Tab) {
     return false;
   }
   const auto* target = session_for_canvas(canvas);
@@ -3366,8 +3429,10 @@ bool MainWindow::handle_canvas_file_drop_event(QObject* watched, QEvent* event) 
 QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target_session_id,
                                                              const QStringList& paths) {
   // The document closed between the drop and this deferred call: nothing is left to
-  // place into, so the files open as they would with no document under the pointer.
-  if (session_with_id(target_session_id) == nullptr) {
+  // place into, so the files open as they would with no document under the pointer. The
+  // setting is read again here; one turned to `tab` since the drag opens tabs.
+  const auto mode = canvas_file_drop_mode(unattended_automation());
+  if (mode == CanvasFileDropMode::Tab || session_with_id(target_session_id) == nullptr) {
     return paths;
   }
   // Read each file once: the probe decides whether Place Embedded takes it and then is
@@ -3390,6 +3455,35 @@ QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target
   if (placeable.empty()) {
     return open_paths;
   }
+
+  if (mode == CanvasFileDropMode::Ask) {
+    // Asked here, in the deferred call, never inside the native drop (open_dropped_files).
+    // Over the window the drop landed in: the float's window for a float's canvas.
+    const auto* asking_for = session_with_id(target_session_id);
+    QWidget* parent = asking_for->canvas != nullptr ? asking_for->canvas->window() : this;
+    QStringList names;
+    for (const auto& entry : placeable) {
+      names.push_back(QFileInfo(entry.first).fileName());
+    }
+    const auto answer = ask_canvas_file_drop(parent, names, asking_for->title);
+    if (shutting_down_ || !isVisible()) {
+      return {};
+    }
+    if (answer == CanvasFileDropAnswer::Cancel) {
+      // Cancel drops only the files the question was about; the rest of the drop (PDFs,
+      // raws, files the probe could not decode) still opens.
+      return open_paths;
+    }
+    if (answer == CanvasFileDropAnswer::Open || session_with_id(target_session_id) == nullptr) {
+      return paths;  // every file opens, in drop order, as with the `tab` setting
+    }
+    if (preview_dialog_edit_locked()) {
+      show_preview_dialog_edit_lock_message();
+      return {};
+    }
+  }
+  // A saved answer names where to change it, the way the multi-page TIFF note does.
+  const bool saved_answer = mode == CanvasFileDropMode::SmartObject;
 
   // The dropped-on document becomes the active one (a float's window comes forward), so
   // the Layers panel, the canvas refresh and Undo all act on the document that changed.
@@ -3430,10 +3524,15 @@ QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target
     refresh_layer_controls();
     canvas_->document_changed();
     update_undo_redo_actions();
-    statusBar()->showMessage(placed_names.size() == 1
-                                 ? tr("Placed %1 as a smart object").arg(placed_names.front())
-                                 : tr("Placed %n file(s) as smart objects", nullptr,
-                                      static_cast<int>(placed_names.size())));
+    const auto count = static_cast<int>(placed_names.size());
+    if (saved_answer) {
+      statusBar()->showMessage(
+          count == 1 ? tr("Placed %1 as a smart object (change this in Preferences)").arg(placed_names.front())
+                     : tr("Placed %n file(s) as smart objects (change this in Preferences)", nullptr, count));
+    } else {
+      statusBar()->showMessage(count == 1 ? tr("Placed %1 as a smart object").arg(placed_names.front())
+                                          : tr("Placed %n file(s) as smart objects", nullptr, count));
+    }
   }
   if (!failures.isEmpty()) {
     // A file that looked placeable and was not is reported the way Place Embedded

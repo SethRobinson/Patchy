@@ -16521,6 +16521,37 @@ Voulez-vous le remplacer ?</translation>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Créé par %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Dépôt sur la zone de travail</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>Ouvrir %1 dans un nouvel onglet, ou l&apos;importer dans %2 comme objet dynamique ?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>Ouvrir %n fichier dans un nouvel onglet, ou l&apos;importer dans %1 comme objet dynamique ?</numerusform>
+            <numerusform>Ouvrir %n fichiers dans de nouveaux onglets, ou les importer dans %1 comme objets dynamiques ?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>Importer comme objet dynamique incorpore le fichier dans le document, comme Fichier &gt; Placer &gt; Importer et incorporer.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Ouvrir dans un nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Importer comme objet dynamique</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Traiter désormais ainsi les fichiers déposés sur une zone de travail. Préférences &gt; Application permet de réactiver la question.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37473,10 +37504,6 @@ Verrouillé : %1</translation>
         <translation>Importer comme objet dynamique</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>Importer comme objet dynamique incorpore dans le document l&apos;image déposée sur sa zone de travail, comme Fichier &gt; Placer &gt; Importer et incorporer. Un fichier déposé sur les onglets des documents s&apos;ouvre toujours dans un nouvel onglet, tout comme les PDF et les fichiers Camera Raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Fichiers déposés sur une zone de travail :</translation>
     </message>
@@ -37541,6 +37568,21 @@ Verrouillé : %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Styles prédéfinis...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 importé comme objet dynamique (modifiable dans les Préférences)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n fichier importé comme objet dynamique (modifiable dans les Préférences)</numerusform>
+            <numerusform>%n fichiers importés comme objets dynamiques (modifiable dans les Préférences)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Ce que devient une image déposée sur la zone de travail d&apos;un document. Importer comme objet dynamique l&apos;incorpore dans ce document, comme Fichier &gt; Placer &gt; Importer et incorporer ; Toujours demander propose les deux. Un fichier déposé sur les onglets des documents s&apos;ouvre toujours dans un nouvel onglet, tout comme les PDF et les fichiers Camera Raw.</translation>
     </message>
 </context>
 <context>

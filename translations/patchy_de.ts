@@ -16521,6 +16521,37 @@ Möchten Sie die Datei ersetzen?</translation>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Erstellt von %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Auf Arbeitsfläche gezogen</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>%1 in einem neuen Tab öffnen oder als Smartobjekt in %2 platzieren?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>%n Datei in einem neuen Tab öffnen oder als Smartobjekt in %1 platzieren?</numerusform>
+            <numerusform>%n Dateien in neuen Tabs öffnen oder als Smartobjekte in %1 platzieren?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>„Als Smartobjekt platzieren“ bettet die Datei in das Dokument ein, wie Datei &gt; Platzieren &gt; Eingebettet platzieren.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>In neuem Tab öffnen</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Als Smartobjekt platzieren</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Auf eine Arbeitsfläche gezogene Dateien ab jetzt immer so behandeln. Unter Voreinstellungen &gt; Anwendung lässt sich die Frage wieder einschalten.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37473,10 +37504,6 @@ Fixiert: %1</translation>
         <translation>Als Smartobjekt platzieren</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>„Als Smartobjekt platzieren“ bettet ein Bild, das auf die Arbeitsfläche eines Dokuments gezogen wird, in dieses Dokument ein, wie Datei &gt; Platzieren &gt; Eingebettet platzieren. Eine auf die Dokument-Tabs gezogene Datei wird weiterhin in einem neuen Tab geöffnet, ebenso PDFs und Camera-Raw-Dateien.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Auf eine Arbeitsfläche gezogene Dateien:</translation>
     </message>
@@ -37541,6 +37568,21 @@ Fixiert: %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Stilvorgaben...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>%1 als Smartobjekt platziert (in den Voreinstellungen änderbar)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>%n Datei als Smartobjekt platziert (in den Voreinstellungen änderbar)</numerusform>
+            <numerusform>%n Dateien als Smartobjekte platziert (in den Voreinstellungen änderbar)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Was mit einem Bild geschieht, das auf die Arbeitsfläche eines Dokuments gezogen wird. „Als Smartobjekt platzieren“ bettet es in dieses Dokument ein, wie Datei &gt; Platzieren &gt; Eingebettet platzieren; „Jedes Mal fragen“ bietet beides an. Eine auf die Dokument-Tabs gezogene Datei wird weiterhin in einem neuen Tab geöffnet, ebenso PDFs und Camera-Raw-Dateien.</translation>
     </message>
 </context>
 <context>

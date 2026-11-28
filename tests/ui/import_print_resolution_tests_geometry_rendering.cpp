@@ -1067,6 +1067,9 @@ void ui_ruler_unit_preference_changes_ruler_ticks() {
 }
 
 void ui_dragged_image_file_opens_document_tab() {
+  // A canvas drop asks open-or-place by default (GitHub issue 749); this pins the open path.
+  SettingsValueRestorer canvas_drop(QStringLiteral("imports/canvasFileDrop"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/canvasFileDrop"), QStringLiteral("tab"));
   ensure_artifact_dir();
   const auto image_path = std::filesystem::absolute(std::filesystem::path("test-artifacts") / "drag-open.png");
   const auto image_path_qt = QString::fromStdString(image_path.string());
@@ -1198,6 +1201,9 @@ QImage open_progress_title_capture(QWidget& dialog) {
 }
 
 void ui_open_progress_dialog_fits_title_or_elides_name_in_middle() {
+  // A canvas drop asks open-or-place by default (GitHub issue 749); this pins the open path.
+  SettingsValueRestorer canvas_drop(QStringLiteral("imports/canvasFileDrop"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/canvasFileDrop"), QStringLiteral("tab"));
   ensure_artifact_dir();
   const std::array<QString, 3> file_names = {
       QStringLiteral("psd-large.png"),
@@ -1260,6 +1266,9 @@ void ui_open_progress_dialog_fits_title_or_elides_name_in_middle() {
 }
 
 void ui_reported_psd_open_shows_progress_dialog_if_available() {
+  // A canvas drop asks open-or-place by default (GitHub issue 749); this pins the open path.
+  SettingsValueRestorer canvas_drop(QStringLiteral("imports/canvasFileDrop"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/canvasFileDrop"), QStringLiteral("tab"));
   const auto fixture_path =
       patchy::test::local_psd_fixture_path("C2Kyoto Nintendo NES Cartridge Label Template (Front).psd");
   patchy::test::skip_unless_exists(fixture_path);

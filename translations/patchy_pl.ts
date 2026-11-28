@@ -16577,6 +16577,38 @@ Czy chcesz go zastąpić?</translation>
         <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>Autor: %1</translation>
     </message>
+    <message>
+        <source>Drop on Canvas</source>
+        <translation>Upuszczenie na płótno</translation>
+    </message>
+    <message>
+        <source>Open %1 in a new tab, or place it in %2 as a smart object?</source>
+        <translation>Otworzyć %1 w nowej karcie czy umieścić w %2 jako obiekt inteligentny?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Open %n file(s) in new tabs, or place them in %1 as smart objects?</source>
+        <translation>
+            <numerusform>Otworzyć %n plik w nowej karcie czy umieścić w %1 jako obiekt inteligentny?</numerusform>
+            <numerusform>Otworzyć %n pliki w nowych kartach czy umieścić w %1 jako obiekty inteligentne?</numerusform>
+            <numerusform>Otworzyć %n plików w nowych kartach czy umieścić w %1 jako obiekty inteligentne?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
+        <translation>„Umieść jako obiekt inteligentny” osadza plik w dokumencie, tak jak Plik &gt; Umieść &gt; Umieść osadzone.</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Otwórz w nowej karcie</translation>
+    </message>
+    <message>
+        <source>Place as Smart Object</source>
+        <translation>Umieść jako obiekt inteligentny</translation>
+    </message>
+    <message>
+        <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
+        <translation>Od teraz postępuj tak z plikami upuszczonymi na płótno. W Preferencje &gt; Aplikacja można ponownie włączyć pytanie.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -37591,10 +37623,6 @@ Zablokowano: %1</translation>
         <translation>Umieść jako obiekt inteligentny</translation>
     </message>
     <message>
-        <source>Place as Smart Object embeds an image dropped on a document&apos;s canvas in that document, as File &gt; Place &gt; Place Embedded does. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>„Umieść jako obiekt inteligentny” osadza obraz upuszczony na płótno dokumentu w tym dokumencie, tak jak Plik &gt; Umieść &gt; Umieść osadzone. Plik upuszczony na karty dokumentów nadal otwiera się w nowej karcie, podobnie jak pliki PDF i Camera Raw.</translation>
-    </message>
-    <message>
         <source>Files dropped on a canvas:</source>
         <translation>Pliki upuszczone na płótno:</translation>
     </message>
@@ -37661,6 +37689,22 @@ Zablokowano: %1</translation>
     <message>
         <source>Style Presets...</source>
         <translation>Wstępne ustawienia stylu...</translation>
+    </message>
+    <message>
+        <source>Placed %1 as a smart object (change this in Preferences)</source>
+        <translation>Umieszczono %1 jako obiekt inteligentny (zmiana w Preferencjach)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as smart objects (change this in Preferences)</source>
+        <translation>
+            <numerusform>Umieszczono %n plik jako obiekt inteligentny (zmiana w Preferencjach)</numerusform>
+            <numerusform>Umieszczono %n pliki jako obiekty inteligentne (zmiana w Preferencjach)</numerusform>
+            <numerusform>Umieszczono %n plików jako obiekty inteligentne (zmiana w Preferencjach)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>Co dzieje się z obrazem upuszczonym na płótno dokumentu. „Umieść jako obiekt inteligentny” osadza go w tym dokumencie, tak jak Plik &gt; Umieść &gt; Umieść osadzone; „Zapytaj za każdym razem” daje wybór. Plik upuszczony na karty dokumentów nadal otwiera się w nowej karcie, podobnie jak pliki PDF i Camera Raw.</translation>
     </message>
 </context>
 <context>
