@@ -2332,6 +2332,59 @@ void ui_text_face_name_table_parser_prefers_windows_records() {
   CHECK(!patchy::ui::parse_opentype_face_names(QByteArray()).has_value());
   CHECK(patchy::ui::compact_text_family_key(QStringLiteral("FuturaBT-BoldCondensed")) ==
         patchy::ui::compact_text_family_key(QStringLiteral("Futura BT Bold Condensed")));
+
+  // font_file_face_names: a single sfnt gives one face, a `ttcf` collection one per face in order
+  // (each face's table directory sits at its own offset; table offsets count from the file start).
+  const auto put_u16 = [](QByteArray& out, quint16 value) {
+    out.append(static_cast<char>(value >> 8));
+    out.append(static_cast<char>(value & 0xff));
+  };
+  const auto put_u32 = [&put_u16](QByteArray& out, quint32 value) {
+    put_u16(out, static_cast<quint16>(value >> 16));
+    put_u16(out, static_cast<quint16>(value & 0xffff));
+  };
+  const auto sfnt_directory = [&](quint32 name_offset, quint32 name_length) {
+    QByteArray directory;
+    put_u32(directory, 0x00010000U);
+    put_u16(directory, 1);  // one table
+    put_u16(directory, 16);
+    put_u16(directory, 0);
+    put_u16(directory, 0);
+    directory.append("name", 4);
+    put_u32(directory, 0);  // checksum (not read)
+    put_u32(directory, name_offset);
+    put_u32(directory, name_length);
+    return directory;
+  };
+  const auto regular_table = build_table({{3, 1, 0x0409, 1, QStringLiteral("Probe Sans")},
+                                          {3, 1, 0x0409, 2, QStringLiteral("Regular")}});
+  const auto bold_table = build_table({{3, 1, 0x0409, 1, QStringLiteral("Probe Sans")},
+                                       {3, 1, 0x0409, 2, QStringLiteral("Bold")}});
+  const auto single = sfnt_directory(28, static_cast<quint32>(regular_table.size())) + regular_table;
+  const auto single_faces = patchy::ui::font_file_face_names(single);
+  CHECK(single_faces.size() == 1 && single_faces.front().subfamily == QStringLiteral("Regular"));
+  const quint32 header_bytes = 12 + 2 * 4;
+  const quint32 first_directory = header_bytes;
+  const quint32 second_directory = first_directory + 28;
+  const quint32 first_table = second_directory + 28;
+  const quint32 second_table = first_table + static_cast<quint32>(regular_table.size());
+  QByteArray collection("ttcf", 4);
+  put_u32(collection, 0x00010000U);
+  put_u32(collection, 2);
+  put_u32(collection, first_directory);
+  put_u32(collection, second_directory);
+  collection += sfnt_directory(first_table, static_cast<quint32>(regular_table.size()));
+  collection += sfnt_directory(second_table, static_cast<quint32>(bold_table.size()));
+  collection += regular_table + bold_table;
+  const auto collection_faces = patchy::ui::font_file_face_names(collection);
+  CHECK(collection_faces.size() == 2);
+  if (collection_faces.size() == 2) {
+    CHECK(collection_faces[0].family == QStringLiteral("Probe Sans"));
+    CHECK(collection_faces[0].subfamily == QStringLiteral("Regular"));
+    CHECK(collection_faces[1].subfamily == QStringLiteral("Bold"));
+  }
+  CHECK(patchy::ui::font_file_face_names(collection.left(static_cast<int>(second_table))).isEmpty());
+  CHECK(patchy::ui::font_file_face_names(QByteArray("ttcf")).isEmpty());
 }
 
 }  // namespace

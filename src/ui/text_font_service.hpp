@@ -107,4 +107,14 @@ QStringList missing_text_families_for_layer(const Layer& layer);
 TextFontProblems text_font_problems_for_layer(const Layer& layer);
 bool ensure_headless_system_fonts_loaded();
 
+#ifdef Q_OS_WIN
+// Windows font files the system knows about: the machine-wide and per-user
+// CurrentVersion\Fonts registry keys, with relative names resolved against %WINDIR%\Fonts.
+struct WindowsRegistryFont {
+  QString display_name;  // the full face name Windows shows, e.g. "Futura Extra Black BT (TrueType)"
+  QString file;
+};
+std::vector<WindowsRegistryFont> windows_registry_fonts();
+#endif
+
 }  // namespace patchy::ui

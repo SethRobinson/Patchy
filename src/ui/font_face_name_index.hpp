@@ -84,6 +84,11 @@ struct OpenTypeFaceNames {
 // One table of a single sfnt font (TrueType or CFF; not a `ttcf` collection). Empty when absent.
 [[nodiscard]] QByteArray opentype_table(const QByteArray& font, const char* tag);
 
+// The names of every face in a font file: one entry for a single sfnt, one per face (in
+// collection order) for a `ttcf` collection. Empty when any face's `name` table is missing or
+// malformed.
+[[nodiscard]] QList<OpenTypeFaceNames> font_file_face_names(const QByteArray& font);
+
 // A copy of a single sfnt font with its Macintosh-platform `name` records removed, when the
 // Macintosh family (id 1) differs from the Windows family; nullopt when the font is a
 // collection, has no such disagreement, or cannot be parsed. Glyphs, metrics and every other

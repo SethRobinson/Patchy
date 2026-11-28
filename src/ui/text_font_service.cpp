@@ -1122,15 +1122,9 @@ QString substituted_text_family(const QString& family, const QString& demanded) 
   return cannot_draw(ui_family) ? family : ui_family;
 }
 
-// Windows font files the system knows about: the machine-wide CurrentVersion\Fonts
-// key (relative names live in %WINDIR%\Fonts) plus the per-user key Windows fills
-// when a font is installed without elevation (absolute paths).
+// The machine-wide key's names are relative to %WINDIR%\Fonts; the per-user key Windows fills
+// when a font is installed without elevation holds absolute paths.
 #ifdef Q_OS_WIN
-struct WindowsRegistryFont {
-  QString display_name;  // the full face name Windows shows, e.g. "Futura Extra Black BT (TrueType)"
-  QString file;
-};
-
 std::vector<WindowsRegistryFont> windows_registry_fonts() {
   std::vector<WindowsRegistryFont> fonts_found;
   const QDir fonts_dir(QDir(QString::fromLocal8Bit(qgetenv("WINDIR"))).filePath(QStringLiteral("Fonts")));

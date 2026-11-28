@@ -1506,6 +1506,135 @@ void ui_headless_text_fonts_match_windowed_if_available() {
   }
 }
 
+// Card local-065: a user font that is a byte copy of an installed face (Futura Bold BT in the
+// report) was registered with Qt on every launch, and the native Windows database then listed
+// only that face for the family: a Medium paragraph re-rendered in Bold, heavier and wider. Such
+// a copy now stays in the store but is drawn from the system's own file. Pinned with a copy of
+// Arial Bold in a test-owned store against a Regular Arial paragraph saved by a run with an
+// empty store, in the real app on the native platform (the offscreen one lists no system font).
+void ui_user_font_copy_of_installed_face_keeps_family_styles() {
+#ifndef Q_OS_WIN
+  patchy::test::skip("Windows only: the native Windows font database");
+#else
+  QString exe;
+  const QDir build_dir(QCoreApplication::applicationDirPath());
+  if (QFileInfo(build_dir.filePath(QStringLiteral("patchy.exe"))).isExecutable()) {
+    exe = build_dir.filePath(QStringLiteral("patchy.exe"));
+  }
+  if (exe.isEmpty()) {
+    patchy::test::skip("the patchy executable is not built beside the suite");
+  }
+  QString regular;
+  QString bold;
+  for (const auto& path : patchy::test::test_font_candidates(patchy::test::TestFontRole::UiDefault)) {
+    const auto name = QFileInfo(path).fileName().toLower();
+    if (name == QLatin1String("arial.ttf") && QFileInfo::exists(path)) {
+      regular = path;
+    } else if (name == QLatin1String("arialbd.ttf") && QFileInfo::exists(path)) {
+      bold = path;
+    }
+  }
+  if (regular.isEmpty() || bold.isEmpty()) {
+    patchy::test::skip("Arial Regular and Bold are not installed on this machine");
+  }
+
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto empty_store = temp.filePath(QStringLiteral("empty-store"));
+  const auto copy_store = temp.filePath(QStringLiteral("copy-store"));
+  CHECK(QDir().mkpath(empty_store));
+  CHECK(QDir().mkpath(copy_store));
+  const auto stored_copy = QDir(copy_store).filePath(QStringLiteral("arialbd.ttf"));
+  CHECK(QFile::copy(bold, stored_copy));
+  const auto psd = temp.filePath(QStringLiteral("body.psd"));
+  const auto write_script = [&](const QString& name, const QByteArray& source) {
+    const auto path = temp.filePath(name);
+    QFile file(path);
+    CHECK(file.open(QIODevice::WriteOnly | QIODevice::Text));
+    file.write(source);
+    return path;
+  };
+  const auto create_script = write_script(QStringLiteral("create.js"), R"JS(
+    var doc = app.newDocument(900, 260);
+    var layer = doc.addTextLayer(['Sphinx of black quartz,', 'judge my vow.'].join(String.fromCharCode(10)),
+                                 {font: 'Arial', size: 57, x: 20, y: 20, color: '#241e25'});
+    layer.name = 'Body';
+    if (!doc.saveAs(patchy.args.psd)) throw new Error('save failed');
+  )JS");
+  // One line before and one after an unchanged-text re-render: faces, bounds; then the pixels
+  // the re-render changed.
+  const auto edit_script = write_script(QStringLiteral("edit.js"), R"JS(
+    var doc = app.open(patchy.args.psd);
+    var layer = doc.findLayer('Body');
+    function line(tag) {
+      var faces = layer.resolvedTextFonts().map(function (f) { return f.family + '/' + f.style; });
+      var b = layer.bounds;
+      console.log(tag + '\t' + faces.filter(function (f, i) { return faces.indexOf(f) === i; }).join(',') +
+                  '\t' + b.x + ',' + b.y + ',' + b.width + ',' + b.height);
+    }
+    line('before');
+    var original = new Uint8Array(doc.getCompositePixels().data);
+    layer.rerenderText();
+    line('after');
+    var edited = new Uint8Array(doc.getCompositePixels().data);
+    var changed = 0;
+    for (var i = 0; i < original.length; i += 4) {
+      if (original[i] !== edited[i] || original[i + 1] !== edited[i + 1] || original[i + 2] !== edited[i + 2] ||
+          original[i + 3] !== edited[i + 3]) ++changed;
+    }
+    console.log('changed\t' + changed + '\t' + (edited.length === original.length));
+  )JS");
+  const auto run_app = [&](const QString& store, const QString& script, const QString& label) {
+    const auto output_path = temp.filePath(label + QStringLiteral(".txt"));
+    QProcess process;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("PATCHY_SETTINGS_DIR"), temp.filePath(QStringLiteral("settings")));
+    environment.insert(QStringLiteral("PATCHY_USER_FONTS_DIR"), store);
+    environment.remove(QStringLiteral("PATCHY_HEADLESS"));
+    environment.remove(QStringLiteral("QT_QPA_PLATFORM"));
+    process.setProcessEnvironment(environment);
+    process.start(exe, {QStringLiteral("--headless"), QStringLiteral("-platform"), QStringLiteral("windows"),
+                        QStringLiteral("--run-script"), script, QStringLiteral("--script-output"), output_path,
+                        QStringLiteral("--script-arg"), QStringLiteral("psd=") + psd});
+    CHECK(process.waitForStarted(30000));
+    CHECK(process.waitForFinished(180000));
+    CHECK(process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0);
+    QFile output(output_path);
+    CHECK(output.open(QIODevice::ReadOnly | QIODevice::Text));
+    const auto text = QString::fromUtf8(output.readAll());
+    std::printf("  %s:\n%s\n", qPrintable(label), qPrintable(text));
+    std::fflush(stdout);
+    return text.split(QLatin1Char('\n'));
+  };
+  const auto field = [](const QStringList& lines, const QString& tag, int index) {
+    for (const auto& line : lines) {
+      const auto parts = line.split(QLatin1Char('\t'));
+      if (parts.size() > index && parts.front() == tag) {
+        return parts[index];
+      }
+    }
+    return QString();
+  };
+
+  run_app(empty_store, create_script, QStringLiteral("create"));
+  CHECK(QFileInfo::exists(psd));
+  const auto control = run_app(empty_store, edit_script, QStringLiteral("control"));
+  const auto with_copy = run_app(copy_store, edit_script, QStringLiteral("copy"));
+  for (const auto* lines : {&control, &with_copy}) {
+    CHECK(field(*lines, QStringLiteral("before"), 1) == QStringLiteral("Arial/Regular"));
+    CHECK(field(*lines, QStringLiteral("after"), 1) == QStringLiteral("Arial/Regular"));
+    CHECK(!field(*lines, QStringLiteral("before"), 2).isEmpty());
+    CHECK(field(*lines, QStringLiteral("before"), 2) == field(*lines, QStringLiteral("after"), 2));
+    CHECK(field(*lines, QStringLiteral("changed"), 1) == QStringLiteral("0"));
+    CHECK(field(*lines, QStringLiteral("changed"), 2) == QStringLiteral("true"));
+  }
+  CHECK(field(control, QStringLiteral("before"), 2) == field(with_copy, QStringLiteral("before"), 2));
+  // The copy is still an added font: kept in the store, not marked for removal.
+  CHECK(QFileInfo::exists(stored_copy));
+  CHECK(!QFileInfo::exists(QDir(copy_store).filePath(QStringLiteral(".remove-at-next-launch"))));
+#endif
+}
+
 void ui_script_active_layer_setter_reveals_row() {
   patchy::Document document(48, 36, patchy::PixelFormat::rgba8());
   document.add_layer(patchy::Layer(document.allocate_layer_id(), "Base", patchy::PixelBuffer{}));
@@ -2062,6 +2191,7 @@ std::vector<patchy::test::TestCase> scripting_tests_part3() {
       {"ui_script_ui_side_panels_expand_collapse_close", ui_script_ui_side_panels_expand_collapse_close},
       {"ui_script_ui_expand_panel_in_cli_capture", ui_script_ui_expand_panel_in_cli_capture},
       {"ui_headless_text_fonts_match_windowed_if_available", ui_headless_text_fonts_match_windowed_if_available},
+      {"ui_user_font_copy_of_installed_face_keeps_family_styles", ui_user_font_copy_of_installed_face_keeps_family_styles},
       {"ui_script_active_layer_setter_reveals_row", ui_script_active_layer_setter_reveals_row},
       {"ui_script_webp_animation_export_preserves_document_and_validates_options", ui_script_webp_animation_export_preserves_document_and_validates_options},
       {"ui_script_apng_animation_export_preserves_document_and_validates_options", ui_script_apng_animation_export_preserves_document_and_validates_options},

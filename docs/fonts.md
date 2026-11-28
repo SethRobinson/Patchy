@@ -134,6 +134,18 @@ window registers them for immediate use and persists them:
 - Dedupe: a session-wide SHA-256 content-hash set (seeded by the startup
   restore) makes re-drops count as duplicates; on-disk name collisions get a
   numeric suffix instead of overwriting a possibly-live file.
+- **Copies of installed fonts are never registered (Windows).** An application font registered
+  for a family the system installs replaces the system's faces of that family in Qt's listing:
+  a copy of Futura Bold BT left only "Bold" in "Futura Md BT", so a Medium paragraph re-rendered
+  in Bold on its first edit (card local-065). On the native `windows` platform,
+  `installed_system_font_copy_families` (src/ui/user_fonts.cpp) checks each dropped or restored
+  font against the registry's installed files (same size, then SHA-256, local paths only) and
+  against `QFontDatabase::styles`: when the bytes match and Qt lists every face of the file
+  (`font_file_face_names`, collections included) from the system, the store keeps the file
+  (listed, removable, restored on a machine without it) and nothing is registered. Different
+  bytes under the same names, a face Qt does not list, and the offscreen platform (which lists
+  no system font it has not registered) keep the plain registration. Pinned by
+  `ui_user_font_copy_of_installed_face_keeps_family_styles` (a copy of Arial Bold).
 - The wasm restore and store glue (`src/ui/user_fonts_wasm.cpp`) follows the
   pinned poll pattern: page-side JS only writes plain state or the database,
   and a QTimer drains it (see the platform findings in [wasm.md](wasm.md)).

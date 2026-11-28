@@ -160,20 +160,22 @@ struct TableLocation {
 };
 
 // A single sfnt's table record for `tag`; a collection or a malformed directory yields none.
-std::optional<TableLocation> locate_table(const QByteArray& font, const char* tag) {
-  if (font.size() < kSfntHeaderBytes || std::strlen(tag) != 4) {
+// `directory` is where the sfnt's table directory starts: 0 for a single font, a face's entry
+// of the `ttcf` header in a collection (whose table offsets still count from the file start).
+std::optional<TableLocation> locate_table(const QByteArray& font, const char* tag, int directory = 0) {
+  if (directory < 0 || directory > font.size() - kSfntHeaderBytes || std::strlen(tag) != 4) {
     return std::nullopt;
   }
-  const auto version = read_u32(font, 0);
+  const auto version = read_u32(font, directory);
   if (version != 0x00010000U && version != 0x74727565U /* 'true' */ && version != 0x4F54544FU /* 'OTTO' */) {
     return std::nullopt;
   }
-  const int count = read_u16(font, 4);
-  if (kSfntHeaderBytes + count * kSfntTableRecordBytes > font.size()) {
+  const int count = read_u16(font, directory + 4);
+  if (directory + kSfntHeaderBytes + count * kSfntTableRecordBytes > font.size()) {
     return std::nullopt;
   }
   for (int index = 0; index < count; ++index) {
-    const int entry = kSfntHeaderBytes + index * kSfntTableRecordBytes;
+    const int entry = directory + kSfntHeaderBytes + index * kSfntTableRecordBytes;
     if (std::memcmp(font.constData() + entry, tag, 4) != 0) {
       continue;
     }
@@ -447,6 +449,38 @@ std::optional<QString> variable_instance_postscript_name(const QByteArray& fvar_
 QByteArray opentype_table(const QByteArray& font, const char* tag) {
   const auto location = locate_table(font, tag);
   return location.has_value() ? font.mid(location->offset, location->length) : QByteArray();
+}
+
+QList<OpenTypeFaceNames> font_file_face_names(const QByteArray& font) {
+  QList<int> directories;
+  if (font.size() >= kSfntHeaderBytes && read_u32(font, 0) == 0x74746366U /* 'ttcf' */) {
+    const auto count = read_u32(font, 8);
+    if (count == 0 || count > static_cast<quint32>((font.size() - kSfntHeaderBytes) / 4)) {
+      return {};
+    }
+    for (quint32 face = 0; face < count; ++face) {
+      const auto directory = read_u32(font, kSfntHeaderBytes + static_cast<int>(face) * 4);
+      if (directory > static_cast<quint32>(font.size())) {
+        return {};
+      }
+      directories.push_back(static_cast<int>(directory));
+    }
+  } else {
+    directories.push_back(0);
+  }
+  QList<OpenTypeFaceNames> faces;
+  for (const auto directory : directories) {
+    const auto location = locate_table(font, "name", directory);
+    if (!location.has_value()) {
+      return {};
+    }
+    auto names = parse_opentype_face_names(font.mid(location->offset, location->length));
+    if (!names.has_value()) {
+      return {};
+    }
+    faces.push_back(*names);
+  }
+  return faces;
 }
 
 std::optional<QByteArray> windows_named_font_data(const QByteArray& font) {

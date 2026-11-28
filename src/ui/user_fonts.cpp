@@ -2,12 +2,17 @@
 
 #include "formats/font_zip.hpp"
 #include "ui/font_face_name_index.hpp"
+#ifdef Q_OS_WIN
+#include "support/network_path.hpp"
+#include "ui/text_font_service.hpp"
+#endif
 
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QHash>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -109,6 +114,89 @@ QString unique_target_path(const QString& directory, const QString& name) {
   }
 }
 
+#ifdef Q_OS_WIN
+// Installed font files by size, read once per process from the registry: a candidate for an
+// exact copy must have the same size, so only those few are ever read and hashed. Network
+// locations are left out (a stat of \\host\share signs in to that host).
+const QHash<qint64, QStringList>& installed_font_files_by_size() {
+  static const QHash<qint64, QStringList> by_size = [] {
+    QHash<qint64, QStringList> files;
+    for (const auto& entry : windows_registry_fonts()) {
+      if (classify_path_location(entry.file.toUtf8().toStdString()).kind !=
+          PathLocationKind::Local) {
+        continue;
+      }
+      const QFileInfo info(entry.file);
+      if (info.isFile() && !files.value(info.size()).contains(info.absoluteFilePath(), Qt::CaseInsensitive)) {
+        files[info.size()].push_back(info.absoluteFilePath());
+      }
+    }
+    return files;
+  }();
+  return by_size;
+}
+
+// The family the native database lists `family` + `style` under, or empty when it lists no such
+// face.
+QString native_family_listing_face(const QString& family, const QString& style) {
+  if (family.trimmed().isEmpty() || style.trimmed().isEmpty()) {
+    return {};
+  }
+  for (const auto& listed : font_families_without_foundries(QFontDatabase::families())) {
+    if (listed.compare(family.trimmed(), Qt::CaseInsensitive) != 0) {
+      continue;
+    }
+    for (const auto& available : QFontDatabase::styles(listed)) {
+      if (available.compare(style.trimmed(), Qt::CaseInsensitive) == 0) {
+        return listed;
+      }
+    }
+  }
+  return {};
+}
+
+// A user font that is a byte-identical copy of an installed Windows font, every face of which the
+// native font database already lists: the families it lists them under, else empty. Such a copy is
+// never registered with Qt. An application font registered for a family the system installs
+// replaces the system's faces of that family in Qt's listing: a copy of Futura Bold BT left only
+// "Bold" in "Futura Md BT", so a Medium run re-rendered in Bold (card local-065). It would also
+// stop that family embedding in an editable PDF (docs/fonts.md). Only the native Windows platform:
+// the offscreen one (--headless, the suites) lists no system font it has not registered itself.
+QStringList installed_system_font_copy_families(const QByteArray& bytes, const QByteArray& hash) {
+  if (QGuiApplication::platformName() != QLatin1String("windows")) {
+    return {};
+  }
+  const auto candidates = installed_font_files_by_size().value(bytes.size());
+  bool identical = false;
+  for (const auto& candidate : candidates) {
+    QFile installed(candidate);
+    if (installed.open(QIODevice::ReadOnly) &&
+        QCryptographicHash::hash(installed.readAll(), QCryptographicHash::Sha256) == hash) {
+      identical = true;
+      break;
+    }
+  }
+  if (!identical) {
+    return {};
+  }
+  const auto faces = font_file_face_names(bytes);
+  QStringList families;
+  for (const auto& face : faces) {
+    auto listed = native_family_listing_face(face.family, face.subfamily);
+    if (listed.isEmpty()) {
+      listed = native_family_listing_face(face.typographic_family, face.typographic_subfamily);
+    }
+    if (listed.isEmpty()) {
+      return {};  // a face Qt does not list from the system: register the copy as before
+    }
+    if (!families.contains(listed)) {
+      families.push_back(listed);
+    }
+  }
+  return families;
+}
+#endif
+
 struct RegisterOutcome {
   QStringList families;
   bool duplicate = false;
@@ -160,6 +248,16 @@ RegisterOutcome register_font_bytes(const QString& name, const QByteArray& bytes
       return outcome;
     }
   }
+#ifdef Q_OS_WIN
+  // An exact copy of an installed font is kept in the store (listed, removable, restored on a
+  // machine without it) but drawn from the system's own copy.
+  if (const auto installed = installed_system_font_copy_families(bytes, hash); !installed.isEmpty()) {
+    outcome.families = installed;
+    outcome.ok = true;
+    session_hashes().insert(hash, QFileInfo(path).fileName());
+    return outcome;
+  }
+#endif
   // Registered under the Windows names on macOS (ui/font_face_name_index.hpp): CoreText would
   // otherwise file a Bitstream "Futura BdCn BT" under Apple's "Futura", sharing one Qt style slot.
   const auto font_id = add_application_font_by_windows_names(path);
@@ -277,10 +375,17 @@ void restore_user_fonts_at_startup() {
     if (!file.open(QIODevice::ReadOnly)) {
       continue;
     }
-    const auto hash = QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256);
+    const auto bytes = file.readAll();
+    const auto hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
     if (session_hashes().contains(hash)) {
       continue;
     }
+#ifdef Q_OS_WIN
+    if (!installed_system_font_copy_families(bytes, hash).isEmpty()) {
+      session_hashes().insert(hash, entry.fileName());
+      continue;
+    }
+#endif
     if (add_application_font_by_windows_names(entry.absoluteFilePath()) >= 0) {
       session_hashes().insert(hash, entry.fileName());
     }
