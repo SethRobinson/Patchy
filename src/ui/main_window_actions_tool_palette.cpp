@@ -38,6 +38,7 @@
 #include "ui/tool_palette_customization.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/tool_palette_layout.hpp"
+#include "ui/wayland_popup_anchor.hpp"
 
 #include <QAction>
 #include <QActionGroup>
@@ -734,7 +735,8 @@ private:
 // and closes it once the pointer has been outside the button and the menu (and the gap
 // between them) for kHoverCloseMs; moving onto another tool group's button switches to that
 // group's flyout at once. A click on the button while its hovered flyout is open selects the
-// tool it shows.
+// tool it shows. On Wayland hover opens nothing until Patchy has had a press or key press
+// (wayland_popup_input_serial_ready, GitHub issue 757).
 // Press and hold, the double-click and the right-click open the flyout in every mode.
 // While a flyout is open, a left press on another tool palette button closes it and then
 // acts as a click there (GitHub issue 499): a plain button or a group selects its tool, and a
@@ -909,6 +911,11 @@ private:
         !button_->isVisible() || QApplication::activeWindow() == nullptr ||
         QApplication::activePopupWidget() != nullptr || QGuiApplication::mouseButtons() != Qt::NoButton ||
         !pointer_on_button()) {
+      return;
+    }
+    // On Wayland, before Patchy's first press or key press, Qt would map the menu as a
+    // decorated toplevel in the middle of the window (GitHub issue 757): hover waits for it.
+    if (!wayland_popup_input_serial_ready()) {
       return;
     }
     hover_session_ = true;

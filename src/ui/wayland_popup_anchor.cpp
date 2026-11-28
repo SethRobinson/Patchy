@@ -13,11 +13,14 @@
 #include <QStyleOptionComboBox>
 #include <QVariant>
 #include <QWindow>
+#include <QtGui/qguiapplication_platform.h>
 
 #include <cmath>
 
 namespace patchy::ui {
 namespace {
+
+std::optional<bool> forced_input_serial_ready;
 
 // Read by Qt's xdg-shell plug-in when it builds the popup's xdg_positioner; it replaces
 // the anchor rectangle Qt computed, unconverted, so it must already be in surface pixels.
@@ -147,6 +150,25 @@ void install_wayland_popup_anchor_fix() {
     return;
   }
   app->installEventFilter(create_wayland_popup_anchor_filter(scale_factor, app));
+}
+
+bool wayland_popup_input_serial_ready() {
+  if (forced_input_serial_ready.has_value()) {
+    return *forced_input_serial_ready;
+  }
+#if QT_CONFIG(wayland)
+  if (qGuiApp == nullptr || !QGuiApplication::platformName().startsWith(QStringLiteral("wayland"))) {
+    return true;
+  }
+  const auto* application = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+  return application == nullptr || application->lastInputSeat() != nullptr;
+#else
+  return true;
+#endif
+}
+
+void set_wayland_popup_input_serial_ready_for_tests(std::optional<bool> forced) {
+  forced_input_serial_ready = forced;
 }
 
 }  // namespace patchy::ui

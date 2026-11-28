@@ -44,4 +44,16 @@ QObject* create_wayland_popup_anchor_filter(double scale_factor, QObject* parent
 // the running platform, Qt and QT_SCALE_FACTOR. Call after the QApplication exists.
 void install_wayland_popup_anchor_fix();
 
+// GitHub issue 757 (docs/wayland.md, "Popups need an input serial"): QtWayland maps a
+// Qt::Popup such as a QMenu as a grabbing xdg_popup only once it has recorded an input serial
+// (Qt 6.8.3: from a press, key or touch; 6.11.3 also counts the pointer entering a window);
+// before that it maps it as a toplevel, which the compositor decorates and places itself. Whether a popup opened without
+// a press of its own (a hovered tool flyout) can open as a real popup now: always off
+// Wayland, and on Wayland once Qt has a last input seat
+// (QNativeInterface::QWaylandApplication::lastInputSeat, the check QtWayland makes).
+[[nodiscard]] bool wayland_popup_input_serial_ready();
+
+// Tests: forces wayland_popup_input_serial_ready()'s answer; nullopt restores the platform's.
+void set_wayland_popup_input_serial_ready_for_tests(std::optional<bool> forced);
+
 }  // namespace patchy::ui

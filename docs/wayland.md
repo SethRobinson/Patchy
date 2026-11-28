@@ -163,6 +163,23 @@ menu, submenu, the same menu as a context menu, combo list, QPushButton menu) an
 the property against the rectangles Qt computes. Offscreen cannot show the compositor's
 placement; the probe does.
 
+## Popups need an input serial (GitHub issue 757)
+
+QtWayland maps a `Qt::Popup` window (a QMenu, a combo list) as a grabbing `xdg_popup` only
+when it has a transient parent and the display has recorded a last input device. In Qt 6.8.3
+(the AppImage's aqt kit) only a pointer button, key or touch event records it;
+pointer motion and enter do not. Without one the plug-in maps the popup as an
+`xdg_toplevel`, which the compositor decorates ("Patchy" title bar) and places itself,
+mid-window. Qt 6.11.3 (the Flatpak) also records the pointer's enter, so there the problem
+does not arise once the pointer is over the window. Both checked on the
+[sway rig](wayland-test-rigs.md#measuring-popup-placement-headlessly) with the 1.43 builds.
+Anything that opens a popup without a press of its own must check
+`wayland_popup_input_serial_ready()` (`src/ui/wayland_popup_anchor.cpp`): true off Wayland,
+and on Wayland once `QNativeInterface::QWaylandApplication::lastInputSeat()` is set, the
+same condition the plug-in tests. The hovered tool flyout ([tool-flyouts.md](tool-flyouts.md))
+waits on it, so with Qt 6.8 hover opens nothing right after launch until the first click or
+key.
+
 ## A tool cursor over dialogs (GitHub issue 215)
 
 Before Qt 6.10, `QWaylandCursor::changeCursor` ignores the window whose cursor changed and

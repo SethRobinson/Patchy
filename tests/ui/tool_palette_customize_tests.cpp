@@ -19,6 +19,7 @@
 #include "ui/tool_palette_footer.hpp"
 #include "ui/tool_palette_layout.hpp"
 #include "ui/theme_palette.hpp"
+#include "ui/wayland_popup_anchor.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -2295,6 +2296,60 @@ void ui_tool_flyout_open_modes_click_and_hover() {
   QCursor::setPos(window.mapToGlobal(QPoint(window.width() / 2, window.height() / 2)));
 }
 
+// GitHub issue 757: on Wayland, before Patchy's first press or key press, Qt maps a menu as a
+// decorated toplevel, so a hovered flyout waits until Qt has an input serial. Off Wayland
+// (offscreen here) the gate is always open; the forced answer stands in for the Wayland seat.
+void ui_tool_flyout_hover_waits_for_wayland_input_serial() {
+  struct ForcedSerialReset {
+    ~ForcedSerialReset() { patchy::ui::set_wayland_popup_input_serial_ready_for_tests(std::nullopt); }
+  } forced_reset;
+  CHECK(patchy::ui::wayland_popup_input_serial_ready());
+  CustomizationSettingsGuard settings_guard;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.activateWindow();
+  settle();
+  CHECK(window.isActiveWindow());
+  auto* lasso_button = button_named(window, "lassoToolButton");
+  auto* brush = require_action(window, "toolBrushAction");
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hover);
+  brush->trigger();
+  settle();
+  auto* menu = lasso_button->menu();
+  int shows = 0;
+  const auto connection = QObject::connect(menu, &QMenu::aboutToShow, menu, [&] {
+    ++shows;
+    QTimer::singleShot(0, menu, [&] {
+      process_events_until([&] { return menu->isVisible(); }, 1000);
+      menu->close();
+    });
+  });
+  const QPoint off_button = window.mapToGlobal(QPoint(window.width() / 2, window.height() / 2));
+  const QPoint on_button = lasso_button->mapToGlobal(lasso_button->rect().center());
+
+  // No input serial yet: resting on the group opens nothing.
+  patchy::ui::set_wayland_popup_input_serial_ready_for_tests(false);
+  QCursor::setPos(off_button);
+  process_events_for(100);
+  QCursor::setPos(on_button);
+  process_events_for(1000);
+  CHECK(shows == 0);
+  CHECK(!menu->isVisible());
+  CHECK(brush->isChecked());
+
+  // Once Qt has one, the next hover opens the flyout as before.
+  patchy::ui::set_wayland_popup_input_serial_ready_for_tests(true);
+  QCursor::setPos(off_button);
+  process_events_for(100);
+  QCursor::setPos(on_button);
+  process_events_until([&] { return shows > 0 && !menu->isVisible(); }, 4000);
+  settle();
+  CHECK(shows == 1);
+  CHECK(brush->isChecked());
+  QObject::disconnect(connection);
+  QCursor::setPos(off_button);
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hold);
+}
+
 // patchy.ui.toolPalette reads and sets the choice (any subset of keys), applies it live and
 // saves it; unknown ids or layouts throw and change nothing.
 void ui_script_tool_palette_reads_and_sets() {
@@ -4237,6 +4292,7 @@ std::vector<patchy::test::TestCase> tool_palette_customize_tests() {
       {"ui_tool_group_plain_letter_walks_without_shift", ui_tool_group_plain_letter_walks_without_shift},
       {"ui_tool_palette_footer_items_hide_and_preview", ui_tool_palette_footer_items_hide_and_preview},
       {"ui_tool_flyout_open_modes_click_and_hover", ui_tool_flyout_open_modes_click_and_hover},
+      {"ui_tool_flyout_hover_waits_for_wayland_input_serial", ui_tool_flyout_hover_waits_for_wayland_input_serial},
       {"ui_layer_footer_optional_buttons_start_hidden", ui_layer_footer_optional_buttons_start_hidden},
       {"ui_layer_footer_move_and_merge_buttons_follow_modifiers",
        ui_layer_footer_move_and_merge_buttons_follow_modifiers},
