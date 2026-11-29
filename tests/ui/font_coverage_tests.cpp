@@ -141,6 +141,39 @@ void ui_wasm_cjk_fallback_order_follows_the_language() {
   }
 }
 
+void ui_windows_ui_font_adds_the_languages_cjk_family() {
+  using patchy::ui::windows_ui_font_families;
+  const auto arial = QStringLiteral("Arial");
+  const QStringList installed = {QStringLiteral("Arial"),         QStringLiteral("Microsoft JhengHei UI"),
+                                 QStringLiteral("Microsoft JhengHei"), QStringLiteral("microsoft yahei ui"),
+                                 QStringLiteral("Yu Gothic UI"),  QStringLiteral("Meiryo UI"),
+                                 QStringLiteral("Malgun Gothic"), QStringLiteral("MingLiU")};
+  CHECK(windows_ui_font_families(arial, QStringLiteral("zh_TW"), installed) ==
+        QStringList({arial, QStringLiteral("Microsoft JhengHei UI")}));
+  // The name as written in the candidate list, matched case-insensitively.
+  CHECK(windows_ui_font_families(arial, QStringLiteral("zh_CN"), installed) ==
+        QStringList({arial, QStringLiteral("Microsoft YaHei UI")}));
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ja"), installed) ==
+        QStringList({arial, QStringLiteral("Yu Gothic UI")}));
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ko"), installed) ==
+        QStringList({arial, QStringLiteral("Malgun Gothic")}));
+  // An older system without the UI variant takes the older family.
+  CHECK(windows_ui_font_families(arial, QStringLiteral("zh_TW"), {arial, QStringLiteral("Microsoft JhengHei")}) ==
+        QStringList({arial, QStringLiteral("Microsoft JhengHei")}));
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ja"), {arial, QStringLiteral("Meiryo UI")}) ==
+        QStringList({arial, QStringLiteral("Meiryo UI")}));
+  // None installed, or a language without CJK text: the Latin family alone, Qt's fallback as before.
+  CHECK(windows_ui_font_families(arial, QStringLiteral("zh_TW"), {arial, QStringLiteral("MingLiU")}) ==
+        QStringList({arial}));
+  for (const auto& language : patchy::ui::LocalizationManager::instance().languages()) {
+    const auto families = windows_ui_font_families(arial, language.code, installed);
+    const bool cjk = language.code.startsWith(QStringLiteral("zh")) || language.code.startsWith(QStringLiteral("ja")) ||
+                     language.code.startsWith(QStringLiteral("ko"));
+    CHECK(families.size() == (cjk ? 2 : 1));
+    CHECK(families.front() == arial);
+  }
+}
+
 void ui_bundled_web_fonts_cover_modern_korean_in_both_weights() {
   for (const auto* weight : {"Regular", "Bold"}) {
     const auto path = QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/nanum_gothic/NanumGothic-%1.ttf")
@@ -165,5 +198,6 @@ std::vector<patchy::test::TestCase> font_coverage_tests() {
       {"ui_bundled_web_fonts_cover_every_catalog_character", ui_bundled_web_fonts_cover_every_catalog_character},
       {"ui_bundled_web_fonts_cover_modern_korean_in_both_weights", ui_bundled_web_fonts_cover_modern_korean_in_both_weights},
       {"ui_wasm_cjk_fallback_order_follows_the_language", ui_wasm_cjk_fallback_order_follows_the_language},
+      {"ui_windows_ui_font_adds_the_languages_cjk_family", ui_windows_ui_font_adds_the_languages_cjk_family},
   };
 }

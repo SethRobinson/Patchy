@@ -25,6 +25,28 @@ QString installed_ui_font_family(const QStringList& installed_families) {
   return {};
 }
 
+QStringList windows_ui_font_families(const QString& latin_family, const QString& language_code,
+                                     const QStringList& installed_families) {
+  QStringList candidates;
+  if (language_code.startsWith(QStringLiteral("zh_TW")) || language_code.startsWith(QStringLiteral("zh_Hant"))) {
+    candidates = {QStringLiteral("Microsoft JhengHei UI"), QStringLiteral("Microsoft JhengHei")};
+  } else if (language_code.startsWith(QStringLiteral("zh"))) {
+    candidates = {QStringLiteral("Microsoft YaHei UI"), QStringLiteral("Microsoft YaHei")};
+  } else if (language_code.startsWith(QStringLiteral("ja"))) {
+    candidates = {QStringLiteral("Yu Gothic UI"), QStringLiteral("Meiryo UI")};
+  } else if (language_code.startsWith(QStringLiteral("ko"))) {
+    candidates = {QStringLiteral("Malgun Gothic")};
+  }
+  QStringList families{latin_family};
+  for (const auto& candidate : candidates) {
+    if (installed_families.contains(candidate, Qt::CaseInsensitive)) {
+      families.push_back(candidate);
+      break;
+    }
+  }
+  return families;
+}
+
 QStringList wasm_cjk_fallback_families(const QString& language_code) {
   static const QString jp = QStringLiteral("Noto Sans JP");
   static const QString sc = QStringLiteral("Noto Sans SC");

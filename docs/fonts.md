@@ -72,6 +72,25 @@ first installed UI-font candidate (Arial, Segoe UI, Calibri) and registers nothi
 `ui_font_bootstrap_never_registers_installed_families` pins it. Only a Windows install
 carrying none of them registers the first candidate's files, where having a UI font at all wins.
 
+For a Chinese, Japanese or Korean interface, `windows_ui_font_families` puts a second, installed
+family after the Latin one: the one Windows itself uses for that language's interface,
+Microsoft JhengHei UI (zh_TW), Microsoft YaHei UI (zh_CN), Yu Gothic UI then Meiryo UI (ja),
+Malgun Gothic (ko), with the non-UI JhengHei and YaHei as older fallbacks. Without it Qt's own
+fallback picks a face by the system's locale, not Patchy's language: MingLiU on a Taiwanese
+system (a user request, November 2026), MS UI Gothic (Japanese glyph shapes) for Chinese text on
+an English one. These are Windows' fonts: name the installed family, never register or ship
+its files (Microsoft's license does not allow redistributing them).
+
+- A language switch reapplies the list (`MainWindow` retranslation, skipped under the offscreen
+  platform so the suites keep the harness font). Qt 6.8 caches a font's fallback engine without
+  regard to the families after the first, so a switch straight from one CJK language to another
+  keeps the first one's family until restart (probed on the windows platform, November 2026);
+  a switch to or from any other language takes effect at once.
+- Test: `ui_windows_ui_font_adds_the_languages_cjk_family` (the choice). The suites run offscreen,
+  which lists no system fonts on Windows, so which face draws the glyphs is not testable there;
+  a standalone probe on the windows platform drew all four languages, regular and bold, in their
+  family.
+
 Bundled fonts (`load_bundled_fonts`) and user-added fonts are application fonts by
 nature (they are not installed), so text in those families still exports to PDF as
 outlines. That is a Qt limitation with no workaround short of writing the font

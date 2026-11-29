@@ -217,13 +217,11 @@ QFont application_font() {
       }
     }
   }
-  if (!family.isEmpty()) {
-    QFont font(family);
-    font.setPointSize(9);
-    return font;
-  }
-
-  auto font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+  auto font = family.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont) : QFont(family);
+  // A Chinese, Japanese or Korean interface draws its own script in the family Windows uses
+  // for it, not whatever Qt's fallback picks (MingLiU for Traditional Chinese).
+  font.setFamilies(patchy::ui::windows_ui_font_families(
+      font.family(), patchy::ui::LocalizationManager::instance().current_language(), installed));
   font.setPointSize(9);
   return font;
 #elif defined(Q_OS_WASM)
@@ -538,7 +536,8 @@ int main(int argc, char* argv[]) {
     patchy::ui::LocalizationManager::instance().set_language(QString::fromUtf8(language), /*persist=*/false);
   }
   localization_phase.end();
-  // After the language: on wasm the app font's CJK fallback order depends on it.
+  // After the language: the app font's CJK family (Windows) and fallback order (wasm)
+  // depend on it.
   patchy::startup_trace::Scope ui_font_phase("fonts.ui_family");
   // The interface text size (GitHub issue 495) before the first stylesheet is built: the
   // application font and every themed sheet's font sizes follow it. Read once; a change in

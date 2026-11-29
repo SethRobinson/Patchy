@@ -522,6 +522,19 @@ void MainWindow::retranslate_ui() {
       QApplication::setFont(font);
     }
   }
+#elif defined(Q_OS_WIN)
+  // The interface font's CJK family follows the language (windows_ui_font_families), so a
+  // switch to or from Chinese, Japanese or Korean takes effect without a restart. Offscreen
+  // runs keep the font their harness chose.
+  if (QGuiApplication::platformName() != QLatin1String("offscreen")) {
+    auto font = QApplication::font();
+    const auto families = windows_ui_font_families(
+        font.family(), LocalizationManager::instance().current_language(), QFontDatabase::families());
+    if (font.families() != families) {
+      font.setFamilies(families);
+      QApplication::setFont(font);
+    }
+  }
 #endif
 }
 

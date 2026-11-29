@@ -28,6 +28,22 @@ struct UiFontCandidate {
 // none is installed.
 [[nodiscard]] QString installed_ui_font_family(const QStringList& installed_families);
 
+// Windows: the family list for the interface font, the Latin UI family first and then,
+// for a Chinese, Japanese or Korean interface, the installed family Windows itself uses
+// for that language's interface (Microsoft JhengHei UI for Traditional Chinese,
+// Microsoft YaHei UI for Simplified, Yu Gothic UI for Japanese, Malgun Gothic for Korean;
+// an older name when that one is missing).
+//
+// THE RULE: Arial has no CJK glyphs, so without a second family Qt's own fallback picks
+// one, which for Traditional Chinese is MingLiU, a Ming (serif) face that reads poorly at
+// interface sizes. The family is a system font named, never a file registered or
+// bundled: Microsoft's fonts are licensed with Windows, and an application font cannot be
+// embedded in a PDF (the rule above). Other languages, and a system with none of the
+// language's families, get the Latin family alone, which leaves Qt's fallback as before.
+// `language_code` is a LocalizationManager catalog code.
+[[nodiscard]] QStringList windows_ui_font_families(const QString& latin_family, const QString& language_code,
+                                                   const QStringList& installed_families);
+
 // The bundled CJK families, ordered so the active UI language's own glyph shapes win
 // (wasm only; every other platform has system fonts and Qt's own fallback).
 //
