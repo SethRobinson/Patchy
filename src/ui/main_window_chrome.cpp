@@ -51,6 +51,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
+#include <QLayout>
 #include <QPointer>
 #include <QObject>
 #include <QPoint>
@@ -780,8 +781,27 @@ bool MainWindow::nativeEvent(const QByteArray& event_type, void* message, qintpt
 #endif
   return QMainWindow::nativeEvent(event_type, message, result);
 }
+
+void MainWindow::setVisible(bool visible) {
+  if (visible && !home_screen_chrome_ready_) {
+    // Everything the Home Screen hides exists now, with the stored layout applied. Before the
+    // window shows, so a hidden bar or panel is never laid out on screen first (the Layers
+    // panel's Opacity and Fill prefixes are decided by its first visible layout).
+    home_screen_chrome_ready_ = true;
+    sync_home_screen_chrome();
+  }
+  QMainWindow::setVisible(visible);
+}
+
 void MainWindow::showEvent(QShowEvent* event) {
   QMainWindow::showEvent(event);
+  if (home_screen_bars_pending_) {
+    // The Home Screen's bars, now that the window shows (set_home_screen_chrome_hidden).
+    home_screen_bars_pending_ = false;
+    if (home_screen_chrome_hidden_) {
+      hide_home_screen_bars();
+    }
+  }
   if (!brush_tool_windows_restored_) {
     // After the main window is on screen, so the floating brush windows sit above it.
     QTimer::singleShot(0, this, [this] { restore_brush_tool_windows(); });
@@ -1380,6 +1400,10 @@ void MainWindow::set_screen_mode(ScreenMode mode) {
     return;
   }
   const QScopedValueRollback applying(applying_screen_mode_, true);
+  // The Home Screen's hiding is lifted for the change and put back after it, so Standard
+  // records and restores the user's own bars, not the Home Screen's.
+  const bool home_chrome = home_screen_chrome_hidden_;
+  set_home_screen_chrome_hidden(false);
   // Hide Panels ends with any screen-mode change, so each mode records and restores the
   // bars the user really chose.
   set_panels_hidden(false);
@@ -1455,6 +1479,9 @@ void MainWindow::set_screen_mode(ScreenMode mode) {
 #endif
     }
     show_screen_mode_hint();
+  }
+  if (home_chrome) {
+    set_home_screen_chrome_hidden(true);
   }
   refresh_screen_mode_actions();
   if (canvas_ != nullptr && canvas_->window() == this && isActiveWindow()) {
@@ -1547,6 +1574,10 @@ void MainWindow::set_panels_hidden(bool hidden) {
     refresh_hide_panels_action();
     return;
   }
+  // On the Home Screen the bars are hidden already: the toggle works on the user's own bars
+  // (the Home Screen's hiding lifted for it), so a document opened later shows what it chose.
+  const bool home_chrome = home_screen_chrome_hidden_;
+  set_home_screen_chrome_hidden(false);
   if (hidden) {
     panels_hidden_by_toggle_.clear();
     for (auto* bar : findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
@@ -1566,14 +1597,8 @@ void MainWindow::set_panels_hidden(bool hidden) {
         continue;
       }
       widget->show();
-      if (widget.data() == static_cast<QWidget*>(panel_column_) && workspace_splitter_ != nullptr &&
-          panels_hidden_column_width_ > 0) {
-        // As apply_screen_mode_chrome: the splitter hands a re-shown column whatever width
-        // it computes, so give it back its own.
-        const auto total = workspace_splitter_->width() > 0 ? workspace_splitter_->width() : width();
-        workspace_splitter_->setSizes(
-            {std::max(0, total - workspace_splitter_->handleWidth() - panels_hidden_column_width_),
-             panels_hidden_column_width_});
+      if (widget.data() == static_cast<QWidget*>(panel_column_)) {
+        restore_panel_column_width(panels_hidden_column_width_);
       }
     }
     panels_hidden_by_toggle_.clear();
@@ -1581,10 +1606,126 @@ void MainWindow::set_panels_hidden(bool hidden) {
   panels_hidden_ = hidden;
   // Hidden bars no longer match their actions' shortcuts, so the window carries them.
   set_screen_mode_shortcut_host(hidden || screen_mode_ == ScreenMode::FullScreen);
+  if (home_chrome) {
+    set_home_screen_chrome_hidden(true);
+  }
   refresh_hide_panels_action();
   if (canvas_ != nullptr && canvas_->window() == this && isActiveWindow()) {
     canvas_->setFocus(Qt::OtherFocusReason);
   }
+}
+
+void MainWindow::restore_panel_column_width(int column_width) {
+  if (panel_column_ == nullptr || workspace_splitter_ == nullptr || column_width <= 0) {
+    return;
+  }
+  // As apply_screen_mode_chrome: the splitter hands a re-shown column whatever width it
+  // computes, so give it back its own.
+  const auto total = workspace_splitter_->width() > 0 ? workspace_splitter_->width() : width();
+  workspace_splitter_->setSizes(
+      {std::max(0, total - workspace_splitter_->handleWidth() - column_width), column_width});
+}
+
+void MainWindow::set_home_screen_chrome_hidden(bool hidden) {
+  if (hidden == home_screen_chrome_hidden_) {
+    return;
+  }
+  // Set first: hiding or showing a bar can come back here (a layout pass that re-checks the
+  // Home Screen), and must find the change already under way.
+  home_screen_chrome_hidden_ = hidden;
+  if (hidden) {
+    // Whatever shows now, the menu bar and the document tab area excepted: the toolbars (the
+    // tool palette and the options bar, docked or floating), the panel column and the status
+    // bar. A bar Hide Panels, a screen mode or the user hid is not ours to show later.
+    home_screen_hidden_chrome_.clear();
+    if (isVisible()) {
+      hide_home_screen_bars();
+    } else {
+      // Before the window's first show the bars wait for showEvent: a bar hidden before its
+      // main window was ever shown keeps its place in QMainWindow's layout (an empty strip under
+      // the menus). The column, in the splitter, goes now, before anything lays it out on screen.
+      home_screen_bars_pending_ = true;
+    }
+    if (panel_column_ != nullptr && !panel_column_->isHidden()) {
+      // Until its Show handler (handle_right_dock_resize_event) has fitted it once, the column
+      // has no width of its own yet (the Home Screen hides it at the window's first show); the
+      // handler fits it when it shows with the first document.
+      home_screen_hidden_column_width_ = right_dock_pinned_width_ > 0 ? panel_column_->width() : 0;
+      home_screen_hidden_chrome_.emplace_back(panel_column_);
+      panel_column_->hide();
+    }
+  } else {
+    home_screen_bars_pending_ = false;
+    for (const auto& widget : home_screen_hidden_chrome_) {
+      if (widget == nullptr) {
+        continue;
+      }
+      widget->show();
+      if (widget.data() == static_cast<QWidget*>(panel_column_)) {
+        restore_panel_column_width(home_screen_hidden_column_width_);
+      }
+      if (qobject_cast<QToolBar*>(widget.data()) != nullptr) {
+        // A bar's first layout, as it shows, may measure some controls' ink from font metrics
+        // (painted_ink_columns never runs inside its own render): lay it out again, shown.
+        for (auto* layout : widget->findChildren<QLayout*>()) {
+          layout->invalidate();
+        }
+      }
+    }
+    const bool column_back = std::any_of(home_screen_hidden_chrome_.begin(), home_screen_hidden_chrome_.end(),
+                                         [this](const QPointer<QWidget>& widget) {
+                                           return widget.data() == static_cast<QWidget*>(panel_column_);
+                                         });
+    home_screen_hidden_chrome_.clear();
+    if (isVisible()) {
+      // A document is about to be added: lay the window out now, with the bars and the column
+      // back and the column at its fitted width, so the canvas is fitted to the view it really
+      // gets (as at a window's first show, where the column's Show handler does this a pass
+      // later). Only layout requests are delivered here, no input.
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+      if (column_back && panel_column_ != nullptr) {
+        update_right_dock_minimum_width();
+        reapply_right_dock_stack_width();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+      }
+    }
+  }
+  // Hidden bars no longer match their actions' shortcuts, so the window carries them: the
+  // tool keys keep working on the Home Screen as they did with the palette showing.
+  set_screen_mode_shortcut_host(hidden || panels_hidden_ || screen_mode_ == ScreenMode::FullScreen);
+}
+
+void MainWindow::hide_home_screen_bars() {
+  for (auto* bar : findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+    if (!bar->isHidden()) {
+      home_screen_hidden_chrome_.emplace_back(bar);
+      bar->hide();
+    }
+  }
+  if (auto* status = statusBar(); status != nullptr && !status->isHidden()) {
+    home_screen_hidden_chrome_.emplace_back(status);
+    status->hide();
+  }
+}
+
+void MainWindow::release_home_screen_chrome(QWidget* widget) {
+  const auto found = std::find_if(home_screen_hidden_chrome_.begin(), home_screen_hidden_chrome_.end(),
+                                  [widget](const QPointer<QWidget>& hidden) { return hidden.data() == widget; });
+  if (widget == nullptr || found == home_screen_hidden_chrome_.end()) {
+    return;
+  }
+  home_screen_hidden_chrome_.erase(found);
+  widget->show();
+  if (widget == static_cast<QWidget*>(panel_column_)) {
+    restore_panel_column_width(home_screen_hidden_column_width_);
+  }
+}
+
+void MainWindow::sync_home_screen_chrome() {
+  if (!home_screen_chrome_ready_) {
+    return;
+  }
+  set_home_screen_chrome_hidden(sessions_.empty());
 }
 
 void MainWindow::refresh_hide_panels_action() {
@@ -1616,6 +1757,12 @@ bool MainWindow::canvas_key_command_yields(const QKeyEvent& event) const {
     return false;
   }
   const auto* focus = QApplication::focusWidget();
+  // On the Home Screen the panels are hidden already, and Tab moves between its controls
+  // as Shift+Tab does (GitHub issue 750 follow-up; StartPanel::focusNextPrevChild). View >
+  // Hide Panels still toggles from the menu.
+  if (start_screen_showing() && (focus == nullptr || focus->window() == this)) {
+    return true;
+  }
   if (focus == nullptr || qobject_cast<const CanvasWidget*>(focus) != nullptr) {
     return false;
   }
@@ -1716,11 +1863,16 @@ void MainWindow::sync_screen_mode_to_window_state() {
   // The window already left full screen (and may be maximized), so only the chrome and
   // the mode follow; the window state is the one the user or the system chose.
   const QScopedValueRollback applying(applying_screen_mode_, true);
+  const bool home_chrome = home_screen_chrome_hidden_;
+  set_home_screen_chrome_hidden(false);
   set_panels_hidden(false);
   restore_standard_screen_chrome();
   standard_screen_chrome_.reset();
   screen_mode_ = ScreenMode::Standard;
   screen_mode_changed_timer_.start();
+  if (home_chrome) {
+    set_home_screen_chrome_hidden(true);
+  }
   refresh_screen_mode_actions();
 }
 

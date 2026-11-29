@@ -5892,6 +5892,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   zoom_status_bar_->set_left_widget(zoom_status_controls_);
   refresh_document_info();
   statusBar()->showMessage(tr("Ready"));
+  // The Home Screen hides the bars from the window's first show on (setVisible): a document
+  // opened before that (a file on the command line) never hides and shows them.
 }
 
 bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* event) {
@@ -6368,9 +6370,11 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
   }
 
-  // The start panel is a manual overlay of the tab area (no layout owns it).
+  // The start panel is a manual overlay of the tab area (no layout owns it). Also before the
+  // window first shows: the Home Screen hides the bars around the tab area then, and the tab
+  // area's resize at the first show must reach the panel.
   if (watched == document_tabs_ && event->type() == QEvent::Resize && start_panel_ != nullptr &&
-      start_panel_->isVisible()) {
+      !start_panel_->isHidden()) {
     start_panel_->setGeometry(document_tabs_->rect());
   }
 
@@ -6998,7 +7002,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
   }
   // A full-screen mode's hidden bars and panels are not the layout to keep, and the
-  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels.
+  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels,
+  // nor the Home Screen's hiding.
+  set_home_screen_chrome_hidden(false);
   set_panels_hidden(false);
   restore_standard_screen_chrome();
   save_window_geometry();

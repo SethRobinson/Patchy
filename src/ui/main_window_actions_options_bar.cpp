@@ -95,6 +95,7 @@
 #include <QObject>
 #include <QOverload>
 #include <QPaintEvent>
+#include <QScopedValueRollback>
 #include <QStyleOptionComboBox>
 #include <QStylePainter>
 #include <QPainter>
@@ -153,6 +154,16 @@ std::optional<std::pair<int, int>> painted_ink_columns(const QWidget& widget, co
   if (widget.width() <= 0 || widget.height() <= 0) {
     return std::nullopt;
   }
+  // Not from inside a render of ours. The first show of a bar that was never shown (the Home
+  // Screen keeps it hidden from startup until a document opens) lays it out while its controls
+  // still wait for their first resize: render() sends it, the resize lays the bar out again, and
+  // that layout came back here without end. The inner pass measures from font metrics; the
+  // outer one finishes after it and places the separators from the painted ink.
+  static bool rendering = false;
+  if (rendering) {
+    return std::nullopt;
+  }
+  const QScopedValueRollback guard(rendering, true);
   const QColor background = theme().options_bar_bg;
   QImage image(widget.size(), QImage::Format_RGB32);
   image.fill(background);

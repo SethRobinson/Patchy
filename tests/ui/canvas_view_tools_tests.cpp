@@ -4570,6 +4570,9 @@ void ui_status_bar_document_info_drops_parts_when_narrow() {
   CHECK(full.startsWith(label->text()));
   CHECK(label->text().startsWith(info.parts.at(0)));
   CHECK(label->text().size() < full.size());
+  // A real resize lays the bar out again (the window may already be 1366 x 768).
+  window.resize(1300, 768);
+  QApplication::processEvents();
   window.resize(1366, 768);
   QApplication::processEvents();
   CHECK(label->text() == full);
@@ -4673,7 +4676,9 @@ void ui_status_bar_document_info_fits_at_1366() {
   show_window_empty(empty);
   empty.resize(1366, 768);
   QApplication::processEvents();
-  CHECK(bar->height() == empty.statusBar()->height());
+  // (The Home Screen hides that window's bar, so it is compared by the height it asks for.)
+  CHECK(empty.statusBar()->isHidden());
+  CHECK(bar->height() == empty.statusBar()->sizeHint().height());
 }
 
 // The document info field (issue 206 follow-up) sits between two separators and keeps
@@ -7423,10 +7428,23 @@ void ui_tool_flyout_left_hold_opens_menu() {
 // the choice is stored for the next launch, and the next document starts with it. Before,
 // every tool action was a document action, so the disabled palette dropped left clicks and
 // holds while right-click and double-click still opened a flyout whose picks did nothing.
+// The Home Screen hides the palette and the options bar (GitHub issue 750 follow-up); a user
+// who shows them from the Window menu there gets the tools as before.
 void ui_tools_work_with_no_document_open() {
   patchy::ui::MainWindow window;
   show_window_empty(window);
   CHECK(patchy::ui::MainWindowTestAccess::session_count(window) == 0);
+  for (const auto* name : {"toolPalette", "Options"}) {
+    auto* bar = window.findChild<QToolBar*>(QLatin1String(name));
+    CHECK(bar != nullptr);
+    if (bar == nullptr) {
+      return;
+    }
+    CHECK(bar->isHidden());
+    bar->toggleViewAction()->trigger();
+    QApplication::processEvents();
+    CHECK(bar->isVisible());
+  }
 
   auto* marquee_button = window.findChild<QToolButton*>(QStringLiteral("marqueeToolButton"));
   CHECK(marquee_button != nullptr);

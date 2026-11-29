@@ -1,9 +1,11 @@
 // The Home Screen's header layout and its Recent Files grid view with thumbnails (GitHub
-// issue 750; docs/ui-conventions-menus.md, "Recent file thumbnails").
+// issue 750; docs/ui-conventions-menus.md, "Recent file thumbnails"), the buttons beside the
+// header, the chrome it hides and Tab on it (the issue's follow-up; docs/screen-modes.md).
 
 #include "test_harness.hpp"
 #include "ui_test_groups.hpp"
 
+#include "core/document.hpp"
 #include "core/pdf_encrypted_fixture.hpp"
 #include "formats/format_registry.hpp"
 #include "formats/metadata/iptc_iim.hpp"
@@ -15,6 +17,7 @@
 #include "patchy_version.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/build_info.hpp"
+#include "ui/canvas_widget.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/network_mounts.hpp"
@@ -23,6 +26,7 @@
 #include "ui/recent_thumbnail_sources.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/start_panel.hpp"
+#include "ui/theme_palette.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
@@ -48,16 +52,20 @@
 #include <QMap>
 #include <QMarginsF>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
+#include <QPushButton>
 #include <QScrollBar>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTest>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTimer>
+#include <QToolBar>
 #include <QToolButton>
 
 #include <algorithm>
@@ -66,6 +74,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -505,13 +514,15 @@ void ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow() {
   CHECK(title->width() >= title_line);
   CHECK(title->height() < 2 * QFontMetrics(title->font()).lineSpacing());
 
-  // Order down the header: title, version, tagline, the credit line; all of it above the
-  // buttons.
+  // Order down the header: title, version, tagline, the credit line. The buttons stand in a
+  // column to the right of all of it (ui_start_panel_buttons_beside_header_or_under_it).
   CHECK(bottom_in_panel(title) <= top_in_panel(version));
   CHECK(bottom_in_panel(version) <= top_in_panel(tagline));
   CHECK(bottom_in_panel(tagline) <= top_in_panel(credit));
-  CHECK(bottom_in_panel(credit) <= top_in_panel(new_button));
-  CHECK(bottom_in_panel(github) <= top_in_panel(new_button));
+  CHECK(panel->buttons_beside_header());
+  const auto right_in_panel = [panel](const QWidget* widget) { return widget->mapTo(panel, QPoint(widget->width(), 0)).x(); };
+  CHECK(right_in_panel(github) <= new_button->mapTo(panel, QPoint(0, 0)).x());
+  CHECK(right_in_panel(tagline) <= new_button->mapTo(panel, QPoint(0, 0)).x());
   CHECK(column->isAncestorOf(credit) && column->isAncestorOf(github));
 
   // The version and build date sit directly under the title (Seth, November 26, 2026): in the
@@ -594,7 +605,7 @@ void ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow() {
   CHECK(credit->height() < 2 * QFontMetrics(credit->font()).lineSpacing());
   CHECK(clipped_labels(*panel).isEmpty());
   // The block stays compact and centered, and the header rows keep one left edge.
-  CHECK(column->width() <= patchy::ui::ui_text_length(560));
+  CHECK(column->width() <= patchy::ui::ui_text_length(560) + 28 + new_button->width());
   CHECK(std::abs((column->mapTo(panel, QPoint(0, 0)).x() + column->width() / 2) - panel->width() / 2) <= 1);
   CHECK(credit->mapTo(panel, QPoint(0, 0)).x() == tagline->mapTo(panel, QPoint(0, 0)).x());
   save_widget_artifact("ui_start_panel_header_wide", window);
@@ -612,12 +623,22 @@ void ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow() {
   };
   CHECK(parts_inside_row());
 
+  // The Home Screen hides the panels around it, so the panel is about as wide as the window.
+  // These steps size the panel itself: the widths the header had in an 900 and an 800 px
+  // window while the panels showed beside it.
+  const auto resize_panel = [&](int panel_width) {
+    window.resize(window.width() + panel_width - panel->width(), 800);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    std::cout << "[i750] panel " << panel->width() << " px (asked " << panel_width << ")\n";
+  };
+
   // A little less room than the line needs: it folds between its two parts. Two lines, the
-  // repository under the credit at the same left edge, each part whole and on one line.
-  window.resize(900, 800);
-  QApplication::processEvents();
-  QApplication::processEvents();
-  std::cout << "[i750] 900 px window: column " << column->width() << " px, row " << row->width() << " x "
+  // repository under the credit at the same left edge, each part whole and on one line. The
+  // buttons are a row under the header by now.
+  resize_panel(483);
+  CHECK(!panel->buttons_beside_header());
+  std::cout << "[i750] 483 px panel: column " << column->width() << " px, row " << row->width() << " x "
             << row->height() << " px\n";
   CHECK(row->width() < credit_line + gap + github_line);
   CHECK(top_in_panel(github) >= bottom_in_panel(credit));
@@ -632,10 +653,8 @@ void ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow() {
 
   // A small window: the header narrows with it. The tagline wraps instead of being cut, the
   // credit line folds, a part wider than what is left wraps inside it, and nothing reaches
-  // past the panel.
-  window.resize(800, 800);
-  QApplication::processEvents();
-  QApplication::processEvents();
+  // past the panel. (181 px beside the logo.)
+  resize_panel(383);
   std::cout << "[i750] small window: panel " << panel->width() << " px, column " << column->width()
             << " px, tagline label " << tagline->width() << " x " << tagline->height() << " px\n";
   CHECK(column->width() <= panel->width());
@@ -1144,6 +1163,7 @@ void ui_start_panel_recent_grid_filter_menu_and_remove() {
   save_widget_artifact("ui_start_panel_recent_grid_placeholder", window);
 
   // The name filter narrows the cells the way it narrows the rows.
+  process_events_for(100);  // the layout at rest first (it settles over a few passes)
   const QRect unfiltered_box = parts.list->geometry();
   const QPoint unfiltered_filter_place = parts.filter->mapTo(parts.panel, QPoint(0, 0));
   parts.filter->setText(QStringLiteral("grid-beta"));
@@ -1434,13 +1454,14 @@ void ui_start_panel_recent_section_grows_with_a_large_window() {
   using namespace patchy::test::ui;
   GridTestSettings settings;
   settings.set_grid(true);
-  const auto recent = seed_recent_pictures(settings, QStringLiteral("large"), 40);
+  // Enough that the grid outgrows a 3126 x 1283 window, buttons beside the header and all.
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("large"), 60);
 
   MainWindow window;
   show_window_empty(window);
   window.resize(1280, 860);
   auto parts = panel_parts(window);
-  CHECK(process_events_until([&] { return parts.list->count() == 40; }));
+  CHECK(process_events_until([&] { return parts.list->count() == 60; }));
   CHECK(parts.list->shows_cells());
   const auto grid_small = settled_shape(window, parts);
   check_section_fits(grid_small);
@@ -1627,6 +1648,506 @@ void ui_start_panel_recent_section_fits_a_small_window() {
   CHECK(shorter_with_status.box.height() >= patchy::ui::recent_row_height());
   CHECK(no_clipped_labels(*parts.panel));
   parts.panel->set_update_status(QString());
+}
+
+// --- The buttons beside the header, the chrome, Tab (GitHub issue 750 follow-up) -----------
+
+// New, Clipboard and Open stand in a column right of the header while the panel holds the
+// header at its one-line width beside them, else in a row under it. Both sides of the line.
+void ui_start_panel_buttons_beside_header_or_under_it() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("beside"), 24);
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  CHECK(process_events_until([&] { return parts.list->count() == 24; }));
+  auto* column = window.findChild<QWidget*>(QStringLiteral("startPanelColumn"));
+  auto* artwork = window.findChild<QWidget*>(QStringLiteral("startPanelArtwork"));
+  auto* tagline = window.findChild<QLabel*>(QStringLiteral("startPanelTagline"));
+  auto* github = window.findChild<QLabel*>(QStringLiteral("startPanelHome"));
+  auto* new_button = window.findChild<QPushButton*>(QStringLiteral("startPanelNewButton"));
+  auto* clipboard = window.findChild<QPushButton*>(QStringLiteral("startPanelClipboardButton"));
+  auto* open = window.findChild<QPushButton*>(QStringLiteral("startPanelOpenButton"));
+  CHECK(column != nullptr && artwork != nullptr && tagline != nullptr && github != nullptr);
+  CHECK(new_button != nullptr && clipboard != nullptr && open != nullptr);
+  if (column == nullptr || artwork == nullptr || tagline == nullptr || github == nullptr || new_button == nullptr ||
+      clipboard == nullptr || open == nullptr) {
+    return;
+  }
+  const auto rect_in_panel = [&](const QWidget* widget) {
+    return QRect(widget->mapTo(parts.panel, QPoint(0, 0)), widget->size());
+  };
+  const auto one_line = [](const QLabel* label) {
+    return label->height() < 2 * QFontMetrics(label->font()).lineSpacing();
+  };
+
+  // Beside: one column of equal buttons, in order, right of every header line and within the
+  // logo's height, and the grid starts under the header (no row of buttons in between).
+  const auto check_beside = [&] {
+    const auto grid = settled_shape(window, parts);
+    check_section_fits(grid);
+    CHECK(parts.panel->buttons_beside_header());
+    const auto n = rect_in_panel(new_button);
+    const auto c = rect_in_panel(clipboard);
+    const auto o = rect_in_panel(open);
+    const auto logo = rect_in_panel(artwork);
+    CHECK(n.left() == c.left() && c.left() == o.left());
+    CHECK(n.width() == c.width() && c.width() == o.width());
+    CHECK(n.bottom() < c.top() && c.bottom() < o.top());
+    CHECK(n.left() >= rect_in_panel(tagline).right() + 20);
+    CHECK(n.left() >= rect_in_panel(github).right() + 20);
+    CHECK(n.top() >= logo.top() && o.bottom() <= logo.bottom());
+    CHECK(one_line(tagline));
+    CHECK(grid.box.top() > logo.bottom());
+    CHECK(grid.box.top() - logo.bottom() < 80);
+    CHECK(no_clipped_labels(*parts.panel));
+    return grid;
+  };
+  // Under: a centered row, New, Clipboard, Open, under the whole header.
+  const auto check_under = [&] {
+    const auto grid = settled_shape(window, parts);
+    check_section_fits(grid);
+    CHECK(!parts.panel->buttons_beside_header());
+    const auto n = rect_in_panel(new_button);
+    const auto c = rect_in_panel(clipboard);
+    const auto o = rect_in_panel(open);
+    CHECK(n.top() == c.top() && c.top() == o.top());
+    CHECK(n.right() < c.left() && c.right() < o.left());
+    CHECK(n.top() > rect_in_panel(artwork).bottom());
+    CHECK(n.top() > rect_in_panel(github).bottom());
+    CHECK(std::abs((n.left() + o.right()) / 2 - parts.panel->width() / 2) <= 2);
+    CHECK(o.bottom() < grid.box.top());
+    CHECK(no_clipped_labels(*parts.panel));
+    return grid;
+  };
+
+  const auto beside_1280 = check_beside();
+  std::cout << "[i750] 1280 x 860: buttons beside the header, block " << beside_1280.block.width() << " px, box top "
+            << beside_1280.box.top() << ", " << beside_1280.rows_in_view << " whole rows\n";
+  save_widget_artifact("ui_start_panel_buttons_beside_header_1280", window);
+
+  // An 800 px window has the room too: the Home Screen hides the panels around it.
+  window.resize(800, 800);
+  const auto beside_800 = check_beside();
+  CHECK(beside_800.panel_width >= 760);
+  save_widget_artifact("ui_start_panel_buttons_beside_header_800", window);
+
+  // Find the narrowest panel that keeps the column, then one pixel less: the row, with the
+  // header still on one line (the row gives it the panel's whole width).
+  const auto set_panel_width = [&](int panel_width) {
+    window.resize(window.width() + panel_width - parts.panel->width(), 800);
+    process_events_for(20);
+  };
+  int low = 400;
+  int high = parts.panel->width();
+  while (high - low > 1) {
+    const int middle = (low + high) / 2;
+    set_panel_width(middle);
+    (parts.panel->buttons_beside_header() ? high : low) = middle;
+  }
+  set_panel_width(high);
+  CHECK(parts.panel->width() == high);
+  const auto at_line = check_beside();
+  const int header_line = rect_in_panel(github).right() + 1 - rect_in_panel(artwork).left();
+  std::cout << "[i750] buttons beside the header from a " << high << " px panel (header " << header_line
+            << " px, block " << at_line.block.width() << " px); a " << low << " px panel has the row\n";
+  CHECK(high >= 600 && high <= 760);
+  save_widget_artifact("ui_start_panel_buttons_beside_header_threshold", window);
+  set_panel_width(low);
+  CHECK(parts.panel->width() == low);
+  const auto under_line = check_under();
+  CHECK(one_line(tagline));
+  save_widget_artifact("ui_start_panel_buttons_under_header_threshold", window);
+  // The row costs height: the column leaves the grid more of it.
+  CHECK(under_line.box.top() > at_line.box.top());
+
+  // A small window keeps the row (nothing cut, the header wrapping as it did).
+  window.resize(560, 700);
+  check_under();
+  save_widget_artifact("ui_start_panel_buttons_under_header_560", window);
+  // And back: the column again, exactly as before.
+  window.resize(1280, 860);
+  CHECK(check_beside() == beside_1280);
+}
+
+namespace {
+
+struct HomeChrome {
+  QToolBar* tool_palette{nullptr};
+  QToolBar* options_bar{nullptr};
+  QWidget* column{nullptr};
+  QWidget* panel{nullptr};
+};
+
+HomeChrome home_chrome(MainWindow& window) {
+  HomeChrome chrome;
+  chrome.tool_palette = window.findChild<QToolBar*>(QStringLiteral("toolPalette"));
+  chrome.options_bar = window.findChild<QToolBar*>(QStringLiteral("Options"));
+  chrome.column = MainWindowTestAccess::panel_column(window);
+  chrome.panel = window.findChild<QWidget*>(QStringLiteral("startPanel"));
+  CHECK(chrome.tool_palette != nullptr && chrome.options_bar != nullptr && chrome.column != nullptr &&
+        chrome.panel != nullptr);
+  return chrome;
+}
+
+// The Home Screen: menus only. Every bar the panel column and the status bar hidden.
+bool home_chrome_hidden(MainWindow& window, const HomeChrome& chrome) {
+  return chrome.panel->isVisible() && window.menuBar()->isVisible() && chrome.tool_palette->isHidden() &&
+         chrome.options_bar->isHidden() && chrome.column->isHidden() && window.statusBar()->isHidden() &&
+         window.home_screen_chrome_hidden();
+}
+
+void open_document(MainWindow& window, const char* name) {
+  window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QString::fromLatin1(name));
+  QApplication::processEvents();
+}
+
+void close_documents(MainWindow& window) {
+  while (MainWindowTestAccess::session_count(window) > 0) {
+    CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+    QApplication::processEvents();
+  }
+  QApplication::processEvents();
+}
+
+}  // namespace
+
+// The tool palette, the options bar, the panel column and the status bar hide while the Home
+// Screen shows and come back when a document opens. Hide Panels, the user's own bars, a
+// screen mode on the way and the stored layout are all left as the user had them.
+void ui_home_screen_hides_the_panels_until_a_document_opens() {
+  using namespace patchy::test::ui;
+  // The layout the windows below store when they close (write_panel_layout's keys): cleared
+  // first and put back at the end, so no later test reads it.
+  std::vector<std::unique_ptr<SettingsValueRestorer>> layout_keys;
+  {
+    auto store = patchy::ui::app_settings();
+    for (const auto* key : {"window/panelLayoutVersion", "window/hiddenPanels", "window/collapsedPanels",
+                            "window/frontPanel", "window/frontPanels", "window/panelColumnWidth",
+                            "window/panelSplitterState", "window/panelOrder", "window/panelGroups",
+                            "window/showPanelTitles"}) {
+      layout_keys.push_back(std::make_unique<SettingsValueRestorer>(QString::fromLatin1(key)));
+      store.remove(QString::fromLatin1(key));
+    }
+    store.sync();
+  }
+  // Offscreen runs keep no layout unless asked (panel_layout_persists).
+  EnvironmentGuard layout_guard("PATCHY_PANEL_LAYOUT", QStringLiteral("1"));
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    QApplication::processEvents();
+    const auto chrome = home_chrome(window);
+    auto* hide_panels = require_action(window, "viewHidePanelsAction");
+    CHECK(home_chrome_hidden(window, chrome));
+    CHECK(!window.panels_hidden() && !hide_panels->isChecked());
+    // Nothing is left of the bars: the tab area (and the Home Screen over it) starts right
+    // under the menus.
+    const auto under_menus = [&window] {
+      const auto* menus = window.menuWidget() != nullptr ? window.menuWidget() : window.menuBar();
+      return menus->mapTo(&window, QPoint(0, menus->height())).y();
+    };
+    const auto tab_area_top = [&window] {
+      auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+      return tabs->mapTo(&window, QPoint(0, 0)).y();
+    };
+    // Measured after a grab, which lays the window out as a paint does: a bar hidden before
+    // the window first showed kept its strip in QMainWindow's layout until then.
+    const auto image = window.grab().toImage();
+    std::cout << "[i750] Home Screen: menus end at y " << under_menus() << ", tab area at y " << tab_area_top()
+              << "\n";
+    CHECK(tab_area_top() - under_menus() <= 2);
+    const auto panel_background = chrome.panel->grab().toImage().pixelColor(4, 4);
+    for (const int below : {4, 24, 44}) {
+      CHECK(image.pixelColor(window.width() / 2, under_menus() + below) == panel_background);
+    }
+    save_widget_artifact("ui_home_screen_hides_the_panels", window);
+
+    // A document: everything back, the column at a real width.
+    open_document(window, "Home chrome");
+    process_events_for(50);
+    CHECK(!window.home_screen_chrome_hidden());
+    CHECK(chrome.tool_palette->isVisible() && chrome.options_bar->isVisible() && chrome.column->isVisible());
+    CHECK(window.statusBar()->isVisible());
+    CHECK(chrome.column->width() >= 200);
+    const int column_width = chrome.column->width();
+    save_widget_artifact("ui_home_screen_panels_back_with_a_document", window);
+
+    // The last document closed: hidden again; another one opened: back, same column width.
+    close_documents(window);
+    CHECK(home_chrome_hidden(window, chrome));
+    open_document(window, "Home chrome again");
+    process_events_for(50);
+    CHECK(chrome.tool_palette->isVisible() && chrome.column->isVisible() && window.statusBar()->isVisible());
+    CHECK(chrome.column->width() == column_width);
+
+    // Hide Panels (Tab) stays the user's: hidden before the Home Screen, still hidden after it,
+    // with the status bar back as Hide Panels leaves it.
+    window.set_panels_hidden(true);
+    QApplication::processEvents();
+    CHECK(chrome.tool_palette->isHidden() && chrome.column->isHidden() && window.statusBar()->isVisible());
+    close_documents(window);
+    CHECK(home_chrome_hidden(window, chrome));
+    CHECK(window.panels_hidden() && hide_panels->isChecked());
+    open_document(window, "Hidden panels kept");
+    CHECK(window.panels_hidden() && hide_panels->isChecked());
+    CHECK(chrome.tool_palette->isHidden() && chrome.options_bar->isHidden() && chrome.column->isHidden());
+    CHECK(window.statusBar()->isVisible() && !window.home_screen_chrome_hidden());
+
+    // View > Hide Panels on the Home Screen changes what the next document gets, nothing on
+    // the Home Screen itself.
+    close_documents(window);
+    hide_panels->trigger();
+    QApplication::processEvents();
+    CHECK(!window.panels_hidden() && !hide_panels->isChecked());
+    CHECK(home_chrome_hidden(window, chrome));
+    open_document(window, "Panels shown again");
+    CHECK(chrome.tool_palette->isVisible() && chrome.options_bar->isVisible() && chrome.column->isVisible());
+    CHECK(chrome.column->width() == column_width);
+
+    // A bar the user hid stays hidden through the Home Screen.
+    chrome.options_bar->toggleViewAction()->trigger();
+    QApplication::processEvents();
+    CHECK(chrome.options_bar->isHidden());
+    close_documents(window);
+    CHECK(home_chrome_hidden(window, chrome));
+    open_document(window, "Options bar hidden");
+    CHECK(chrome.options_bar->isHidden() && chrome.tool_palette->isVisible());
+    // Window > Tool Options picked on the Home Screen is the user's choice for that bar: it
+    // shows there, and stays with the document.
+    close_documents(window);
+    chrome.options_bar->toggleViewAction()->trigger();
+    QApplication::processEvents();
+    CHECK(chrome.options_bar->isVisible() && chrome.tool_palette->isHidden());
+    open_document(window, "Options bar back");
+    CHECK(chrome.options_bar->isVisible() && chrome.tool_palette->isVisible());
+
+    // A screen mode entered and left on the Home Screen: Standard keeps the user's bars, and
+    // the Home Screen still hides them.
+    close_documents(window);
+    window.set_screen_mode(MainWindow::ScreenMode::FullScreenWithMenus);
+    process_events_for(50);
+    CHECK(home_chrome_hidden(window, chrome));
+    window.set_screen_mode(MainWindow::ScreenMode::Standard);
+    process_events_for(50);
+    CHECK(window.screen_mode() == MainWindow::ScreenMode::Standard);
+    CHECK(home_chrome_hidden(window, chrome));
+    open_document(window, "After a screen mode");
+    CHECK(chrome.tool_palette->isVisible() && chrome.options_bar->isVisible() && chrome.column->isVisible());
+    CHECK(window.statusBar()->isVisible());
+    close_documents(window);
+    CHECK(home_chrome_hidden(window, chrome));
+    // Closed on the Home Screen: the layout it stores is the user's, not the Home Screen's.
+    window.close();
+    QApplication::processEvents();
+  }
+  {
+    const auto stored = patchy::ui::app_settings().value(QStringLiteral("window/hiddenPanels")).toStringList();
+    CHECK(!stored.contains(QStringLiteral("toolPalette")));
+    CHECK(!stored.contains(QStringLiteral("Options")));
+  }
+  {
+    // The next start: the Home Screen hides them again, and a document shows them.
+    MainWindow window;
+    show_window_empty(window);
+    const auto chrome = home_chrome(window);
+    CHECK(home_chrome_hidden(window, chrome));
+    open_document(window, "Next start");
+    process_events_for(50);
+    CHECK(chrome.tool_palette->isVisible() && chrome.options_bar->isVisible() && chrome.column->isVisible());
+    CHECK(window.statusBar()->isVisible());
+    CHECK(chrome.column->width() >= 200);
+  }
+}
+
+// Tab on the Home Screen moves to the next of its controls, as Shift+Tab moves back, instead
+// of toggling Hide Panels; with a document open Tab toggles Hide Panels as before.
+void ui_home_screen_tab_moves_focus_between_its_controls() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("tab"), 6);
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  CHECK(process_events_until([&] { return parts.list->count() == 6; }));
+  auto* hide_panels = require_action(window, "viewHidePanelsAction");
+  auto* new_button = window.findChild<QPushButton*>(QStringLiteral("startPanelNewButton"));
+  auto* open = window.findChild<QPushButton*>(QStringLiteral("startPanelOpenButton"));
+  CHECK(new_button != nullptr && open != nullptr);
+  CHECK(hide_panels->shortcuts().contains(QKeySequence(Qt::Key_Tab)));
+  CHECK(window.hotkey_registry().find_command(QStringLiteral("view.hide_panels")) != nullptr);
+  // The panel opens with the filter focused.
+  CHECK(process_events_until([&] { return QApplication::focusWidget() == parts.filter; }));
+
+  const auto press = [&](Qt::KeyboardModifiers modifiers) {
+    auto* focus = QApplication::focusWidget();
+    CHECK(focus != nullptr);
+    if (focus != nullptr) {
+      QTest::keyClick(focus, Qt::Key_Tab, modifiers);
+    }
+    process_events_for(10);
+    return QApplication::focusWidget();
+  };
+  // Forward round the panel: every stop is one of its controls, it reaches the view buttons,
+  // New and Open, and it comes back to the filter. Hide Panels never toggles.
+  QList<QWidget*> forward;
+  for (int step = 0; step < 16; ++step) {
+    auto* focus = press(Qt::NoModifier);
+    CHECK(focus != nullptr && parts.panel->isAncestorOf(focus));
+    CHECK(!window.panels_hidden() && !hide_panels->isChecked());
+    forward << focus;
+    if (focus == parts.filter) {
+      break;
+    }
+  }
+  std::cout << "[i750] Tab stops on the Home Screen:";
+  for (const auto* stop : forward) {
+    std::cout << ' ' << stop->objectName().toStdString();
+  }
+  std::cout << "\n";
+  CHECK(!forward.isEmpty() && forward.back() == parts.filter);
+  CHECK(forward.size() >= 6);
+  // The List and Grid pair is one stop, as a button group is in Qt (the arrow keys move inside
+  // it), right after the filter; then the header's links, New and Open (Clipboard is off with
+  // no image on the clipboard), and the filter again.
+  CHECK(forward.value(0) == parts.list_button || forward.value(0) == parts.grid_button);
+  CHECK(forward.count(parts.list_button) + forward.count(parts.grid_button) == 1);
+  CHECK(forward.contains(new_button) && forward.contains(open));
+  CHECK(forward.indexOf(new_button) < forward.indexOf(open));
+  CHECK(forward.indexOf(open) == forward.size() - 2);
+  // Every stop shows that it has the keyboard: the List and Grid buttons and New included.
+  for (auto* button : {static_cast<QWidget*>(parts.list_button), static_cast<QWidget*>(parts.grid_button),
+                       static_cast<QWidget*>(new_button)}) {
+    button->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    CHECK(button->hasFocus());
+  }
+  // Shift+Tab walks the same ring backwards.
+  parts.filter->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  // Shift+Tab walks the same ring backwards (a label with a link may take two presses, one
+  // for the label and one for its link, so the stops are compared once each).
+  // (The pair's stop is whichever of the two last had the keyboard.)
+  const auto distinct = [&parts](const QList<QWidget*>& stops) {
+    QList<QWidget*> once;
+    for (auto* stop : stops) {
+      if (stop == parts.grid_button) {
+        stop = parts.list_button;
+      }
+      if (once.isEmpty() || once.back() != stop) {
+        once << stop;
+      }
+    }
+    return once;
+  };
+  QList<QWidget*> backward;
+  for (int step = 0; step < 16; ++step) {
+    auto* focus = press(Qt::ShiftModifier);
+    CHECK(focus != nullptr && parts.panel->isAncestorOf(focus));
+    backward << focus;
+    if (focus == parts.filter) {
+      break;
+    }
+  }
+  auto forward_once = distinct(forward);
+  forward_once.removeLast();
+  QList<QWidget*> reversed(forward_once.rbegin(), forward_once.rend());
+  reversed << parts.filter;
+  CHECK(distinct(backward) == reversed);
+  CHECK(!window.panels_hidden());
+
+  // The panel itself holding the keyboard (a click on its background, or Escape in the
+  // filter): Tab goes on to a control, not to Hide Panels.
+  parts.panel->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  auto* after_background = press(Qt::NoModifier);
+  CHECK(after_background != nullptr && parts.panel->isAncestorOf(after_background));
+  CHECK(!window.panels_hidden());
+
+  // With a document open, Tab on the canvas toggles Hide Panels as before.
+  window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QStringLiteral("Tab"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  canvas->setFocus();
+  QTest::keyClick(canvas, Qt::Key_Tab);
+  process_events_for(50);
+  CHECK(window.panels_hidden() && hide_panels->isChecked());
+  canvas->setFocus();
+  QTest::keyClick(canvas, Qt::Key_Tab);
+  process_events_for(50);
+  CHECK(!window.panels_hidden());
+}
+
+// The List and Grid buttons look like buttons when not checked, and the focused control is
+// the only one with the accent outline: New's own border is its fill color.
+void ui_start_panel_view_buttons_and_new_show_focus_only_when_focused() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("focus"), 4);
+  const auto run = [&](bool light) {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    CHECK(process_events_until([&] { return parts.list->count() == 4; }));
+    auto* new_button = window.findChild<QPushButton*>(QStringLiteral("startPanelNewButton"));
+    CHECK(new_button != nullptr);
+    if (new_button == nullptr) {
+      return;
+    }
+    const auto& palette = patchy::ui::theme();
+    // The middle of a button's top edge is its border line.
+    const auto border = [](QWidget& widget) {
+      const auto image = widget.grab().toImage();
+      return image.pixelColor(image.width() / 2, 0);
+    };
+    const auto background = parts.panel->grab().toImage().pixelColor(4, parts.panel->height() / 2);
+    const auto suffix = std::string(light ? "_light" : "");
+
+    parts.filter->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(parts.grid_button->isChecked() && !parts.list_button->isChecked());
+    // Unchecked List: a button's border, not the panel's background showing through.
+    const auto list_border = border(*parts.list_button);
+    std::cout << "[i750] " << (light ? "light" : "dark") << ": List border " << list_border.name().toStdString()
+              << ", panel " << background.name().toStdString() << ", field border "
+              << palette.field_border.name().toStdString() << "\n";
+    CHECK(near_color(list_border, palette.field_border, 16));
+    CHECK(!near_color(list_border, background, 10));
+    // Nothing but the filter has the accent: not New, not the view buttons.
+    CHECK(near_color(border(*new_button), palette.primary_bg, 16));
+    CHECK(!near_color(border(*new_button), palette.accent_bright, 30));
+    CHECK(!near_color(border(*parts.grid_button), palette.accent_bright, 30));
+    auto* pair = parts.list_button->parentWidget();
+    const auto pair_rect = parts.list_button->geometry().united(parts.grid_button->geometry()).adjusted(-6, -6, 6, 6);
+    save_image_artifact("ui_start_panel_view_buttons_unfocused" + suffix, pair->grab(pair_rect).toImage());
+
+    for (auto* button : {static_cast<QWidget*>(parts.list_button), static_cast<QWidget*>(parts.grid_button),
+                         static_cast<QWidget*>(new_button)}) {
+      button->setFocus(Qt::TabFocusReason);
+      QApplication::processEvents();
+      CHECK(near_color(border(*button), palette.accent_bright, 24));
+    }
+    parts.list_button->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    save_image_artifact("ui_start_panel_view_buttons_list_focused" + suffix, pair->grab(pair_rect).toImage());
+    CHECK(!near_color(border(*new_button), palette.accent_bright, 30));
+  };
+  run(false);
+  {
+    ColorSchemeRestorer light(patchy::ui::ColorSchemePreference::Light);
+    QApplication::processEvents();
+    run(true);
+  }
 }
 
 // The grid is what a profile that never chose gets (GitHub issue 750 follow-up).
@@ -2237,6 +2758,12 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
       {"ui_start_panel_recent_section_fits_a_small_window", ui_start_panel_recent_section_fits_a_small_window},
       {"ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow",
        ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow},
+      {"ui_start_panel_buttons_beside_header_or_under_it", ui_start_panel_buttons_beside_header_or_under_it},
+      {"ui_home_screen_hides_the_panels_until_a_document_opens",
+       ui_home_screen_hides_the_panels_until_a_document_opens},
+      {"ui_home_screen_tab_moves_focus_between_its_controls", ui_home_screen_tab_moves_focus_between_its_controls},
+      {"ui_start_panel_view_buttons_and_new_show_focus_only_when_focused",
+       ui_start_panel_view_buttons_and_new_show_focus_only_when_focused},
       {"ui_recent_thumbnails_cache_reads_and_writes_unicode_paths",
        ui_recent_thumbnails_cache_reads_and_writes_unicode_paths},
       {"ui_recent_thumbnails_skip_network_missing_and_unreadable_files",

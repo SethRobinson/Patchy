@@ -124,8 +124,15 @@ void MainWindow::create_actions() {
 // toggle-view actions for the Window menu.
 void MainWindow::bind_action_translations(ActionBuildContext& ctx) {
   // The toggles join the Window menu with the panels (install_window_panel_entries).
-  for (auto* toggle : {ctx.tool_palette->toggleViewAction(), ctx.options_toolbar->toggleViewAction()}) {
+  for (auto* bar : {ctx.tool_palette, ctx.options_toolbar}) {
+    auto* toggle = bar->toggleViewAction();
     toggle->setProperty(kWorksWithoutDocumentProperty, true);
+    // Picked on the Home Screen, the entry is the user's choice for that bar: the Home
+    // Screen no longer hides it or brings it back.
+    connect(toggle, &QAction::triggered, this, [this, bar = QPointer<QToolBar>(bar)] {
+      std::erase_if(home_screen_hidden_chrome_,
+                    [&bar](const QPointer<QWidget>& widget) { return widget == nullptr || widget.data() == bar.data(); });
+    });
   }
   // The "Tool Options" toggle would otherwise be captured by macOS's menu-text heuristic
   // (any menubar action containing "options" gets relocated as a Preferences item).

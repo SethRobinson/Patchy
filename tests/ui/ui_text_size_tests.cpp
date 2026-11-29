@@ -251,7 +251,7 @@ std::map<QString, int> text_font_sizes(QWidget& root) {
 // Each widget's size at `percent` is its 100% size times the factor, give or take the
 // whole-pixel rounding: never a second step.
 int count_off_scale_fonts(const QString& state, const std::map<QString, int>& base, const std::map<QString, int>& scaled,
-                          int percent) {
+                          int percent, int minimum_compared = 20) {
   int compared = 0;
   int off = 0;
   for (const auto& [path, base_px] : base) {
@@ -268,7 +268,7 @@ int count_off_scale_fonts(const QString& state, const std::map<QString, int>& ba
     }
   }
   std::cerr << state.toStdString() << ": " << compared << " text widgets compared at " << percent << "%\n";
-  CHECK(compared >= 20);
+  CHECK(compared >= minimum_compared);
   return off;
 }
 
@@ -324,7 +324,9 @@ void ui_text_size_scales_every_text_widget_once() {
   for (const int percent : kPercents) {
     scope.apply(percent);
     const auto scaled = measure(percent);
-    off += count_off_scale_fonts(QStringLiteral("start %1%").arg(percent), base.start, scaled.start, percent);
+    // The Home Screen shows its menus and itself only (GitHub issue 750 follow-up): fewer
+    // text widgets than the main window.
+    off += count_off_scale_fonts(QStringLiteral("start %1%").arg(percent), base.start, scaled.start, percent, 8);
     off += count_off_scale_fonts(QStringLiteral("main %1%").arg(percent), base.main, scaled.main, percent);
     off += count_off_scale_fonts(QStringLiteral("preferences %1%").arg(percent), base.preferences,
                                  scaled.preferences, percent);

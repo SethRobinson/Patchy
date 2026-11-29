@@ -87,6 +87,7 @@
 #include <QPushButton>
 #include <QRect>
 #include <QResizeEvent>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSize>
@@ -303,7 +304,11 @@ public:
     QLayout::setGeometry(rect);
     const auto area = contentsRect();
     const auto visible = visible_items();
-    const auto prefixes = prefixes_at(area.width());
+    // A row laid out while hidden (the Home Screen hides the panel column from the window's
+    // first show) keeps its prefixes: what it shows is decided once it is seen, so a hidden
+    // panel reads the same whether it was built in a language or switched to it.
+    const auto* owner = parentWidget();
+    const auto prefixes = owner == nullptr || owner->isVisible() ? prefixes_at(area.width()) : Prefixes::Shown;
     // Before any geometry: a dropped prefix lowers the widget's own minimum width.
     apply_prefixes(prefixes);
     const auto starts = line_starts(area.width());
@@ -934,6 +939,9 @@ void MainWindow::show_panel(const QString& panel_id) {
   if (panel_column_ == nullptr || !panel_column_->has_panel(panel_id)) {
     return;
   }
+  // A panel asked for on the Home Screen (Window menu, F6 to F8, a command that opens its
+  // panel) brings the column back there: the user's choice, kept when a document opens.
+  release_home_screen_chrome(panel_column_);
   panel_column_->set_panel_visible(panel_id, true);
   panel_column_->bring_to_front(panel_id);
   panel_column_->set_panel_expanded(panel_id, true);
@@ -1481,6 +1489,15 @@ void MainWindow::restore_panel_layout() {
 }
 
 void MainWindow::read_panel_layout() {
+  // A layout read on the Home Screen (after startup) applies to the user's own bars, which the
+  // Home Screen then keeps hidden until a document opens.
+  const bool home_chrome = home_screen_chrome_hidden_;
+  set_home_screen_chrome_hidden(false);
+  const auto hide_home_chrome_again = qScopeGuard([this, home_chrome] {
+    if (home_chrome) {
+      set_home_screen_chrome_hidden(true);
+    }
+  });
   const auto settings = app_settings();
   const auto version = settings.value(panel_layout_version_key(), 0).toInt();
   if (panel_column_ == nullptr) {
@@ -1600,6 +1617,10 @@ void MainWindow::reset_panels() {
   // default: GitHub issue 721). The window keeps its size and place.
   // Floors a short screen lowered stay lowered: putting them back would ask for more
   // height than the window has and grow it past the screen.
+  // On the Home Screen the reset works on the user's own bars and column, which stay hidden
+  // until a document opens.
+  const bool home_chrome = home_screen_chrome_hidden_;
+  set_home_screen_chrome_hidden(false);
   // The titles first, so the heights below are measured with the rows in place.
   set_panel_titles_visible(true);
   for (const auto& id : panel_column_->panel_ids()) {
@@ -1624,6 +1645,9 @@ void MainWindow::reset_panels() {
   update_right_dock_minimum_width();
   fit_right_dock_floors_to_screen();
   sort_window_panel_entries();
+  if (home_chrome) {
+    set_home_screen_chrome_hidden(true);
+  }
 }
 
 void MainWindow::create_docks() {
