@@ -443,6 +443,20 @@ void send_mouse(QWidget& widget, QEvent::Type type, QPoint position, Qt::MouseBu
   QApplication::processEvents();
 }
 
+void send_stroke_without_event_loop(QWidget& widget, const std::vector<QPoint>& widget_points) {
+  CHECK(widget_points.size() >= 2U);
+  const auto send = [&widget](QEvent::Type type, QPoint position, Qt::MouseButton button, Qt::MouseButtons buttons) {
+    QMouseEvent event(type, position, widget.mapToGlobal(position), button, buttons, Qt::NoModifier);
+    QApplication::sendEvent(&widget, &event);
+  };
+  send(QEvent::MouseButtonPress, widget_points.front(), Qt::LeftButton, Qt::LeftButton);
+  for (std::size_t index = 1; index < widget_points.size(); ++index) {
+    send(QEvent::MouseMove, widget_points[index], Qt::NoButton, Qt::LeftButton);
+  }
+  send(QEvent::MouseButtonRelease, widget_points.back(), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+}
+
 void click_widget_like_a_user(QWidget& widget, QPoint position, Qt::KeyboardModifiers modifiers) {
   // Two things the window system does that QApplication::sendEvent to a parent does NOT.
   //

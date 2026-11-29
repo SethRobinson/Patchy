@@ -431,6 +431,12 @@ void save_window_popup_artifact(const std::string& name, QWidget& window, QWidge
 
 void send_mouse(QWidget& widget, QEvent::Type type, QPoint position, Qt::MouseButton button, Qt::MouseButtons buttons,
                 Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+// A left-button stroke through `widget_points` (press, moves, release) sent with no event
+// loop between the events, then one processEvents. send_mouse processes events after every
+// event, so on a busy machine a slow move lets timers in mid-stroke (Airbrush build-up,
+// stabilizer catch-up) and the paint depends on the machine's speed; this stroke's paint
+// depends only on its points. Needs at least two points.
+void send_stroke_without_event_loop(QWidget& widget, const std::vector<QPoint>& widget_points);
 
 const QPointingDevice& tablet_test_device(QPointingDevice::PointerType pointer_type,
                                           QInputDevice::Capabilities capabilities);
