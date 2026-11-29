@@ -384,6 +384,42 @@ std::pair<int, int> options_row_extent(QWidget& options) {
   return {right, static_cast<int>(tops.size())};
 }
 
+// The Options bar's size, its visible controls' geometry and an open popup's geometry.
+QString options_bar_layout_signature(const QWidget& bar, const QWidget& options) {
+  QString signature = QStringLiteral("%1x%2;").arg(bar.width()).arg(bar.height());
+  for (auto* child : options.findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
+    if (!child->isVisible()) {
+      continue;
+    }
+    const auto geometry = child->geometry();
+    signature += QStringLiteral("%1,%2,%3,%4;").arg(geometry.x()).arg(geometry.y()).arg(geometry.width()).arg(geometry.height());
+  }
+  if (const auto* popup = QApplication::activePopupWidget()) {
+    const auto geometry = popup->geometry();
+    signature += QStringLiteral("popup %1,%2,%3,%4").arg(geometry.x()).arg(geometry.y()).arg(geometry.width()).arg(geometry.height());
+  }
+  return signature;
+}
+
+// Lets the Options bar finish laying out after a tool switch, a resize or a popup: pumps events
+// until two readings of its layout a pump apart agree (two pumps at least, 200 ms at most). It
+// replaced a fixed 20 ms wait per step that the bar tests below repeated hundreds of times.
+void settle_options_bar(const QWidget& bar, const QWidget& options) {
+  QApplication::processEvents();
+  auto last = options_bar_layout_signature(bar, options);
+  QElapsedTimer timer;
+  timer.start();
+  for (int pass = 0; timer.elapsed() < 200; ++pass) {
+    process_events_for(1);
+    auto now = options_bar_layout_signature(bar, options);
+    const bool stable = pass >= 1 && now == last;
+    last = std::move(now);
+    if (stable) {
+      return;
+    }
+  }
+}
+
 void ui_options_bar_keeps_one_height_across_tools() {
   // GitHub issue 91: on a 1366 px laptop screen the Brush and Text rows wrapped onto a
   // second line, so every switch to or from them moved the tool palette, the canvas and
@@ -397,10 +433,7 @@ void ui_options_bar_keeps_one_height_across_tools() {
   const auto tools = options_bar_test_tool_actions(window);
   CHECK(tools.size() >= 30);
 
-  const auto settle = [] {
-    QApplication::processEvents();
-    process_events_for(20);
-  };
+  const auto settle = [&] { settle_options_bar(*options_bar, *options); };
   window.resize(2600, 800);
   settle();
   int single_row_height = 0;
@@ -486,10 +519,7 @@ void ui_options_bar_sliders_collapse_per_tool() {
     return;
   }
   const auto tools = options_bar_test_tool_actions(window);
-  const auto settle = [] {
-    QApplication::processEvents();
-    process_events_for(20);
-  };
+  const auto settle = [&] { settle_options_bar(*options_bar, *options); };
   const auto shown_sliders = [&] {
     int count = 0;
     for (auto* child : options->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
@@ -581,8 +611,7 @@ void ui_options_bar_controls_sit_centered_on_the_strip() {
     int wrapped = 0;
     for (auto* action : tools) {
       action->trigger();
-      QApplication::processEvents();
-      process_events_for(20);
+      settle_options_bar(*options_bar, *options);
       int top = std::numeric_limits<int>::max();
       int bottom = 0;
       std::vector<QWidget*> visible;
@@ -1200,10 +1229,7 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
         stroke_only == nullptr || both == nullptr) {
       return;
     }
-    const auto settle = [] {
-      QApplication::processEvents();
-      process_events_for(20);
-    };
+    const auto settle = [&] { settle_options_bar(*options_bar, *options_content); };
     enum class Match { Exact, Prefix, Contains };
     // One row at both widths; all of it at 1600 px, all of it or the compact row at 1366 px.
     const auto check_row = [&](const std::string& name, const std::vector<QString>& expected, Match match) {
@@ -3075,11 +3101,9 @@ void ui_options_bar_lists_open_below_their_box() {
     auto&& [window, canvas] = ShownWindowFixture{};
     window.resize(1366, 738);
     auto* options_bar = window.findChild<QToolBar*>(QStringLiteral("Options"));
-    CHECK(options_bar != nullptr);
-    const auto settle = [] {
-      QApplication::processEvents();
-      process_events_for(20);
-    };
+    auto* options = window.findChild<QWidget*>(QStringLiteral("OptionsContent"));
+    CHECK(options_bar != nullptr && options != nullptr);
+    const auto settle = [&] { settle_options_bar(*options_bar, *options); };
     // Opens `combo`'s list with its last entry chosen (signals blocked: the bar must not
     // act on it) under `style` and checks where the list sits.
     const auto open_last_entry = [&](QComboBox& combo, QStyle* style, const std::string& label,
@@ -3221,10 +3245,7 @@ void ui_options_bars_follow_the_separator_rules() {
     if (options_bar == nullptr || options == nullptr) {
       return;
     }
-    const auto settle = [] {
-      QApplication::processEvents();
-      process_events_for(20);
-    };
+    const auto settle = [&] { settle_options_bar(*options_bar, *options); };
     const auto inspect = [&](const std::string& name) {
       settle();
       const auto tokens = options_row_tokens(*options);
@@ -3445,10 +3466,7 @@ void ui_options_bar_separators_sit_centered_in_their_gaps() {
     if (options_bar == nullptr || options == nullptr) {
       return;
     }
-    const auto settle = [] {
-      QApplication::processEvents();
-      process_events_for(20);
-    };
+    const auto settle = [&] { settle_options_bar(*options_bar, *options); };
     const auto inspect = [&](const std::string& name) {
       settle();
       const auto gaps = options_separator_gaps(*options);
@@ -12583,7 +12601,8 @@ void ui_layer_opacity_digit_keys_with_move_tool() {
   // A painting tool sets its own opacity, never the layer's.
   require_action_by_text(window, QStringLiteral("Brush"))->trigger();
   QApplication::processEvents();
-  process_events_for(900);
+  // No pair-window pause: the last digit pair closed, and a tool digit after a layer digit
+  // starts a new pair anyway.
   send_key(*canvas, Qt::Key_3);
   process_events_for(60);
   CHECK(canvas->brush_opacity() == 30);
@@ -12760,7 +12779,7 @@ void ui_brush_airbrush_flow_digit_flashes_flow_and_airbrush_box() {
   CHECK(canvas->brush_opacity() == 50);
   CHECK(!pulse_active("brushFlowSpin"));
   CHECK(!pulse_active("brushAirbrushCheck"));
-  process_events_for(900);
+  // No pause before the next digit: a Flow digit after an Opacity one starts a new pair.
 
   // Airbrush on: a bare digit sets Flow and flashes both controls.
   airbrush->setChecked(true);
@@ -12780,9 +12799,8 @@ void ui_brush_airbrush_flow_digit_flashes_flow_and_airbrush_box() {
   CHECK(QApplication::focusWidget() != flow_pulse);
   save_widget_artifact("ui_brush_airbrush_flow_digit_cue", *flow->parentWidget());
   // ...and fades out by itself.
-  process_events_for(1300);
-  CHECK(!pulse_active("brushFlowSpin"));
-  CHECK(!pulse_active("brushAirbrushCheck"));
+  CHECK(process_events_until([&] { return !pulse_active("brushFlowSpin") && !pulse_active("brushAirbrushCheck"); },
+                             5000));
 
   // Shift+digit sets Opacity under Airbrush: no flash.
   send_key(*canvas, Qt::Key_3, Qt::ShiftModifier);
@@ -12790,7 +12808,7 @@ void ui_brush_airbrush_flow_digit_flashes_flow_and_airbrush_box() {
   CHECK(canvas->brush_flow() == 40);
   CHECK(!pulse_active("brushFlowSpin"));
   CHECK(!pulse_active("brushAirbrushCheck"));
-  process_events_for(900);
+  // No pause: the bare Flow digit below starts a new pair after this Opacity one.
 
   // A repeat restarts the fade rather than stacking overlays.
   send_key(*canvas, Qt::Key_6);
@@ -12801,8 +12819,7 @@ void ui_brush_airbrush_flow_digit_flashes_flow_and_airbrush_box() {
   CHECK(window.findChildren<QWidget*>(QStringLiteral("brushFlowSpinAttentionPulse")).size() == 1);
   process_events_for(350);  // past the first press's second
   CHECK(pulse_active("brushFlowSpin"));
-  process_events_for(900);
-  CHECK(!pulse_active("brushFlowSpin"));
+  CHECK(process_events_until([&] { return !pulse_active("brushFlowSpin"); }, 5000));
 
   airbrush->setChecked(false);
   canvas->set_brush_opacity(100);
@@ -12814,18 +12831,29 @@ void ui_brush_airbrush_flow_digit_flashes_flow_and_airbrush_box() {
 // like any other: the options bar shows it, a tool switch keeps it, and the next session's
 // stored settings bring it back instead of clamping it to 1%.
 void ui_brush_zero_opacity_survives_tool_switch_and_reload() {
-  const auto set_both = [](patchy::ui::MainWindow& window, int opacity, int flow) {
+  // The debounced tool-settings save has written these values (a wait for the state, not a
+  // fixed pause; the key is checked present because a cleared key reads as 0).
+  const auto stored_brush_values_reach = [](int opacity, int flow) {
+    return process_events_until([opacity, flow] {
+      auto settings = patchy::ui::app_settings();
+      return settings.contains(QStringLiteral("tools/brushOpacity")) &&
+             settings.contains(QStringLiteral("tools/brushFlow")) &&
+             settings.value(QStringLiteral("tools/brushOpacity")).toInt() == opacity &&
+             settings.value(QStringLiteral("tools/brushFlow")).toInt() == flow;
+    }, 5000);
+  };
+  // A fresh canvas has no pending digit, and switching from Opacity to Shift (Flow) digits
+  // starts a new pair, so no pause is needed between the two pairs.
+  const auto set_both = [&stored_brush_values_reach](patchy::ui::MainWindow& window, int opacity, int flow) {
     auto* canvas = require_canvas(window);
     canvas->set_brush_opacity(opacity);
     canvas->set_brush_flow(flow);
     // Through the canvas's own change path, which syncs the bar and saves the settings.
-    QTest::qWait(900);
     send_key(*canvas, Qt::Key_0 + opacity / 10);
     send_key(*canvas, Qt::Key_0 + opacity % 10);
-    QTest::qWait(900);
     send_key(*canvas, Qt::Key_0 + flow / 10, Qt::ShiftModifier);
     send_key(*canvas, Qt::Key_0 + flow % 10, Qt::ShiftModifier);
-    QTest::qWait(900);
+    CHECK(stored_brush_values_reach(opacity, flow));
   };
   {
     patchy::ui::MainWindow window;
@@ -12868,10 +12896,9 @@ void ui_brush_zero_opacity_survives_tool_switch_and_reload() {
     canvas->set_brush_opacity(100);
     canvas->set_brush_flow(100);
     send_key(*canvas, Qt::Key_0);
-    QTest::qWait(900);
-    send_key(*canvas, Qt::Key_0, Qt::ShiftModifier);
-    QTest::qWait(900);
+    send_key(*canvas, Qt::Key_0, Qt::ShiftModifier);  // a Flow digit: a new pair, so 100%
     CHECK(canvas->brush_opacity() == 100 && canvas->brush_flow() == 100);
+    CHECK(stored_brush_values_reach(100, 100));
   }
 }
 
@@ -12916,7 +12943,6 @@ void ui_layer_blend_mode_fast_steps_render_only_the_landing_mode() {
   canvas->force_refresh();
   QApplication::processEvents();
   auto* next = require_hotkey_action(window, QStringLiteral("layer.blend_mode_next"));
-  auto* previous = require_hotkey_action(window, QStringLiteral("layer.blend_mode_previous"));
   auto* blend_combo = window.findChild<QComboBox*>(QStringLiteral("layerBlendModeCombo"));
   CHECK(blend_combo != nullptr);
   const auto blend_of_target = [&window, target_id] {
@@ -12938,25 +12964,9 @@ void ui_layer_blend_mode_fast_steps_render_only_the_landing_mode() {
     }
   };
 
-  // Timing, as a press followed by the event processing a real key gets (paints included).
-  {
-    const auto timing_baseline = canvas->render_cache_diagnostics().full_refreshes;
-    QElapsedTimer run;
-    run.start();
-    for (int step = 0; step < 7; ++step) {
-      QElapsedTimer press;
-      press.start();
-      next->trigger();
-      QApplication::processEvents();
-      std::printf("[blend-step] press %d: %lld ms\n", step + 1, static_cast<long long>(press.elapsed()));
-    }
-    std::printf("[blend-step] 7 presses: %lld ms\n", static_cast<long long>(run.elapsed()));
-    for (int step = 0; step < 7; ++step) {
-      previous->trigger();
-    }
-    settle(timing_baseline);
-    CHECK(blend_of_target() == patchy::BlendMode::Normal);
-  }
+  // The opening render lands before the counted presses, so it cannot count as theirs.
+  CHECK(process_events_until([canvas] { return canvas->render_settled(); }, 60000));
+  CHECK(blend_of_target() == patchy::BlendMode::Normal);
 
   // Each worker render sleeps this long first: presses that waited for one would take at
   // least that, so their bound is half of it.

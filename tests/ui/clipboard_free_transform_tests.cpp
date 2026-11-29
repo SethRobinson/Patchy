@@ -1111,11 +1111,13 @@ std::vector<std::string> prepare_paste_order_clipboard(patchy::ui::MainWindow& w
 void ui_paste_inserts_above_topmost_selected_layer() {
   for (const auto payload : {PasteOrderPayload::InternalPixels, PasteOrderPayload::LayerStack,
                              PasteOrderPayload::ExternalImage, PasteOrderPayload::SvgStack}) {
+    // One window and one clipboard per payload: each case pastes into a fresh document
+    // session of its own, so the window is not rebuilt and shown for every case.
+    patchy::ui::MainWindow window;
+    const auto pasted_names = prepare_paste_order_clipboard(window, payload);
     for (const bool in_place : {false, true}) {
       for (const bool nested : {false, true}) {
         for (const bool multiple : {false, true}) {
-          patchy::ui::MainWindow window;
-          const auto pasted_names = prepare_paste_order_clipboard(window, payload);
           patchy::Document target(48, 32, patchy::PixelFormat::rgba8());
           patchy::Layer folder(target.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
           const auto folder_id = folder.id();

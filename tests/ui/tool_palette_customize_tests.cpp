@@ -29,6 +29,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
@@ -4150,6 +4151,46 @@ void ui_tool_palette_customize_combos_show_their_entries() {
                           .intersected(shot.rect());
     save_image_artifact(name, shot.copy(crop));
   };
+  // Waits for the dialog's layout and any open list to hold still (two readings a pump apart
+  // agree; two pumps at least, 200 ms at most) in place of the file's fixed 40 ms settle, which
+  // this sweep repeated for every tab and every list open and close.
+  const auto settle_dialog = [](QDialog& dialog) {
+    const auto reading = [&dialog] {
+      QString signature;
+      for (auto* widget : dialog.findChildren<QWidget*>()) {
+        if (widget->isVisible()) {
+          const auto geometry = widget->geometry();
+          signature += QStringLiteral("%1,%2,%3,%4;")
+                           .arg(geometry.x())
+                           .arg(geometry.y())
+                           .arg(geometry.width())
+                           .arg(geometry.height());
+        }
+      }
+      if (const auto* popup = QApplication::activePopupWidget()) {
+        const auto geometry = popup->geometry();
+        signature += QStringLiteral("popup %1,%2,%3,%4")
+                         .arg(geometry.x())
+                         .arg(geometry.y())
+                         .arg(geometry.width())
+                         .arg(geometry.height());
+      }
+      return signature;
+    };
+    QApplication::processEvents();
+    auto last = reading();
+    QElapsedTimer timer;
+    timer.start();
+    for (int pass = 0; timer.elapsed() < 200; ++pass) {
+      process_events_for(1);
+      auto now = reading();
+      const bool stable = pass >= 1 && now == last;
+      last = std::move(now);
+      if (stable) {
+        return;
+      }
+    }
+  };
   const std::map<QString, std::string> captured_combos = {
       {QStringLiteral("layerFooterPresetCombo"), "preset"},
       {QStringLiteral("layerFooterIconSizeCombo"), "layers_icon_size"},
@@ -4186,7 +4227,7 @@ void ui_tool_palette_customize_combos_show_their_entries() {
           }
           for (int tab = 0; tab < tabs->count(); ++tab) {
             tabs->setCurrentIndex(tab);
-            settle();
+            settle_dialog(dialog);
             auto* page = tabs->widget(tab);
             if (tab == 1 && style_key.isEmpty() && (code == QStringLiteral("en") || code == QStringLiteral("de"))) {
               (void)capture_widget_artifact("ui_tool_palette_customize_layers_panel_tab_" + lang, dialog);
@@ -4203,7 +4244,7 @@ void ui_tool_palette_customize_combos_show_their_entries() {
                      where + "the box is squeezed: " + std::to_string(combo->width()) + " px, needs " +
                          std::to_string(combo->minimumSizeHint().width()));
               combo->showPopup();
-              settle();
+              settle_dialog(dialog);
               auto* view = combo->view();
               auto* popup = view->window();
               expect(popup->isVisible(), where + "the list did not open");
@@ -4247,7 +4288,9 @@ void ui_tool_palette_customize_combos_show_their_entries() {
                                   dialog, *combo, *popup);
               }
               combo->hidePopup();
-              settle();
+              // A style that flashes the chosen row hides the list a moment later.
+              (void)process_events_until([popup] { return !popup->isVisible(); }, 1000);
+              settle_dialog(dialog);
             }
           }
           expect(code != QStringLiteral("en") || tabs->tabText(1) == QStringLiteral("Layers Panel"),

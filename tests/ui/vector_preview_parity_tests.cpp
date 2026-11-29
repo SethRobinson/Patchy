@@ -29,6 +29,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDoubleSpinBox>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QItemSelectionModel>
 #include <QLabel>
@@ -927,6 +928,28 @@ void settle(CanvasWidget& canvas) {
   QApplication::processEvents();
 }
 
+// The per-field sweeps below wait for a render several times per change, and
+// process_events_until polls every 20 ms, so each of those waits cost a whole tick on a
+// 240 x 180 document that renders in a few. These wait for the same states, polling every 2 ms.
+bool process_events_until_soon(const std::function<bool()>& condition, int timeout_ms = 3000) {
+  QElapsedTimer timer;
+  timer.start();
+  while (!condition()) {
+    if (timer.elapsed() >= timeout_ms) {
+      return condition();
+    }
+    process_events_for(2);
+  }
+  return true;
+}
+
+void settle_soon(CanvasWidget& canvas) {
+  canvas.update();
+  CHECK(process_events_until_soon([&] { return canvas.render_settled() && !canvas.processing_operation_active(); },
+                                  60000));
+  QApplication::processEvents();
+}
+
 // The canvas shows the document's own color at each probe that the view holds.
 bool canvas_matches_document(CanvasWidget& canvas, const Document& doc, const std::vector<QPoint>& probes, int tolerance,
                              std::string* detail = nullptr) {
@@ -1184,7 +1207,7 @@ std::string state_problems(CanvasWidget& canvas, const Document& doc, LayerId id
     }
   }
   if (check_canvas) {
-    settle(canvas);
+    settle_soon(canvas);
     const auto shown = canvas.grab().toImage();
     if (sharp) {
       canvas.set_vector_preview_enabled(false);
@@ -1192,7 +1215,7 @@ std::string state_problems(CanvasWidget& canvas, const Document& doc, LayerId id
     } else {
       canvas.document_changed();
     }
-    settle(canvas);
+    settle_soon(canvas);
     if (canvas.grab().toImage() != shown) problems += " the canvas showed an older picture;";
   }
   return problems;
@@ -1288,7 +1311,7 @@ void drive_shape_appearance(const ShapeKind& kind, bool sharp, bool accept, std:
   select_layer(window, id);
   canvas->set_vector_preview_enabled(sharp);
   canvas->set_view_zoom_centered(2.0);
-  settle(*canvas);
+  settle_soon(*canvas);
   const Layer opened = *std::as_const(doc).find_layer(id);
   const auto layer_now = [&]() -> const Layer& { return *std::as_const(doc).find_layer(id); };
   const auto idle = [&] { return !canvas->processing_operation_active(); };
@@ -1303,9 +1326,9 @@ void drive_shape_appearance(const ShapeKind& kind, bool sharp, bool accept, std:
     std::vector<QString> visited{QStringLiteral("shapeAppearancePreviewCheck"),
                                  QStringLiteral("shapeGeometryCustomShapeCombo")};
     const auto landed = [&] {
-      (void)process_events_until(idle);
+      (void)process_events_until_soon(idle);
       QApplication::processEvents();
-      (void)process_events_until(idle);
+      (void)process_events_until_soon(idle);
     };
     const auto pass = [&] {
       for (int guard = 0; guard < 200; ++guard) {
@@ -1363,8 +1386,8 @@ void drive_shape_appearance(const ShapeKind& kind, bool sharp, bool accept, std:
     if (accept) dialog.accept(); else dialog.reject();
   });
   MainWindowTestAccess::edit_active_shape_appearance(window);
-  (void)process_events_until(idle);
-  settle(*canvas);
+  (void)process_events_until_soon(idle);
+  settle_soon(*canvas);
   if (changed < 4) failures.push_back(label + ": the dialog offered fewer than four fields");
   if (accept) {
     note("after OK", state_problems(*canvas, doc, id, sharp, true));
@@ -1372,7 +1395,7 @@ void drive_shape_appearance(const ShapeKind& kind, bool sharp, bool accept, std:
       failures.push_back(label + ": OK was not one undo step");
     } else {
       MainWindowTestAccess::undo(window);
-      settle(*canvas);
+      settle_soon(*canvas);
       if (!same_layer_content(layer_now(), opened)) failures.push_back(label + ": Undo did not restore the layer");
       note("after Undo", state_problems(*canvas, doc, id, sharp, true));
     }
@@ -1434,7 +1457,7 @@ void ui_shape_options_bar_fields_show_on_the_canvas() {
       select_layer(window, id);
       canvas->set_vector_preview_enabled(sharp);
       canvas->set_view_zoom_centered(2.0);
-      settle(*canvas);
+      settle_soon(*canvas);
       const std::string label = std::string(line ? "line" : "rectangle") + (sharp ? ", sharp view" : ", pixel view");
       const auto shape_now = [&]() -> const VectorShapeContent& { return *std::as_const(doc).find_layer(id)->vector_shape(); };
       const auto check = [&](const char* field, bool applied) {
@@ -1443,8 +1466,8 @@ void ui_shape_options_bar_fields_show_on_the_canvas() {
         if (!problems.empty()) failures.push_back(label + ", " + field + ":" + problems);
       };
       const auto wait = [&](const std::function<bool()>& done) {
-        const bool landed = process_events_until(done, 4000);
-        (void)process_events_until([&] { return !canvas->processing_operation_active(); });
+        const bool landed = process_events_until_soon(done, 4000);
+        (void)process_events_until_soon([&] { return !canvas->processing_operation_active(); });
         return landed;
       };
       const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
@@ -1493,7 +1516,7 @@ void ui_shape_options_bar_fields_show_on_the_canvas() {
       const auto steps = MainWindowTestAccess::active_session_undo_depth(window) - depth;
       if (steps < 5) failures.push_back(label + ": the edits left fewer undo steps than fields");
       for (std::size_t step = 0; step < steps; ++step) MainWindowTestAccess::undo(window);
-      settle(*canvas);
+      settle_soon(*canvas);
       check("Undo", shape_now().stroke.width == 3.0 && shape_now().stroke.dashes.empty());
       canvas->set_vector_preview_enabled(false);
     }

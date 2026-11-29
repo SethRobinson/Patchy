@@ -1520,9 +1520,11 @@ void ui_artboard_feature_interactions_match_photoshop() {
          trigger(w, "edit.paste"); return "pasted " + active_where(w); }, {"note=pasted Pasted Layer in root [800,400,900,500]"}},
       {"duplicate_artboard_B", [&](auto& w, auto, auto, auto bb) { Access::select_layers(w, {bb}, bb); trigger(w, "layer.duplicate"); return "duplicate " + active_where(w); }, {"AB B copy[800,0,1100,250]{B1820,20,920,120}"}},
   };
+  // One window for every case: each case runs on a fresh document session of its own (the
+  // commands act on the active session), so the window is not rebuilt and shown 21 times.
+  patchy::ui::MainWindow window;
+  show_window(window);
   for (const auto& entry : cases) {
-    patchy::ui::MainWindow window;
-    show_window(window);
     auto doc = board_document(1000, 600);
     patchy::LayerId a1 = 0;
     patchy::LayerId b1 = 0;

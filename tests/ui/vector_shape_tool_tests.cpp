@@ -9460,9 +9460,11 @@ void ui_polygon_and_custom_shape_paint_pixels() {
     CHECK(std::as_const(document).paths().empty());
     int red_pixels = 0;
     int blue_pixels = 0;
+    // One grab sampled 4,900 times (canvas_pixel grabs the whole canvas on every call).
+    const QImage frame = canvas->grab().toImage();
     for (int y = 96; y < 306; y += 3) {
       for (int x = 416; x < 626; x += 3) {
-        const QColor pixel = canvas_pixel(*canvas, QPoint(x, y));
+        const QColor pixel = frame.pixelColor(canvas->widget_position_for_document_point(QPoint(x, y)));
         red_pixels += color_close(pixel, red, 12) ? 1 : 0;
         blue_pixels += color_close(pixel, blue, 12) ? 1 : 0;
       }

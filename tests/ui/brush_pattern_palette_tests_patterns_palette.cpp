@@ -2139,12 +2139,8 @@ void ui_default_pattern_restore_stops_between_patterns() {
   CHECK(directory.isValid());
   const auto folder = directory.filePath(QStringLiteral("patterns"));
   int asked = 0;
-  int full = 0;
-  {
-    patchy::ui::PatternLibrary reference(directory.filePath(QStringLiteral("reference")));
-    full = reference.restore_default_patterns(0);
-  }
-  CHECK(full > 4);
+  // No separate full restore to count the set: the second restore below must complete it
+  // (default_patterns_match_factory) and add exactly what was missing (entries == 3 + its count).
   {
     patchy::ui::PatternLibrary library(folder);
     const int first = library.restore_default_patterns(0, [&asked] { return ++asked > 3; });
@@ -2158,7 +2154,9 @@ void ui_default_pattern_restore_stops_between_patterns() {
     CHECK(dir.entryList({QStringLiteral("*.json")}, QDir::Files).size() == 3);
     patchy::ui::PatternLibrary reopened(folder);
     CHECK(reopened.entries().size() == 3U);
-    CHECK(reopened.restore_default_patterns(0) == full - 3);
+    const int rest = reopened.restore_default_patterns(0);
+    CHECK(rest > 1);  // the full set has more than four patterns
+    CHECK(reopened.entries().size() == static_cast<std::size_t>(3 + rest));
     CHECK(reopened.has_all_default_patterns_introduced_after(0));
     CHECK(reopened.default_patterns_match_factory());
   }

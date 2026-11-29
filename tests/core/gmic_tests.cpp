@@ -2,12 +2,14 @@
 #include <array>
 #include <bit>
 #include <cctype>
+#include <condition_variable>
 #include <cstring>
 #include <exception>
 #include <cstdint>
 #include <functional>
 #include <iomanip>
 #include <iterator>
+#include <mutex>
 #include <limits>
 #include <numeric>
 #include <optional>
@@ -309,22 +311,30 @@ void gmic_allowlisted_filters_run_with_defaults() {
       images[1].name = "Layer 2";
     }
     gmic::RunControl control;
-    std::atomic<bool> finished{false};
+    std::mutex finished_mutex;
+    std::condition_variable finished_signal;
+    bool finished = false;
     // A filter that neither finishes nor fails within the limit is stopped. The limit
     // catches hangs, not slowness: at 10 s, fx_pack_sprites (about 12.5 s on a busy
-    // laptop host) raced the abort and failed only when G'MIC polled it first.
+    // laptop host) raced the abort and failed only when G'MIC polled it first. The
+    // limit thread waits on a condition variable, not a sleep poll: a poll left every
+    // one of the ~400 runs waiting half a tick for the join (about 10 s per suite run).
     constexpr int kLimitSeconds = 30;
     std::thread limit([&] {
-      for (int tick = 0; tick < kLimitSeconds * 20 && !finished.load(); ++tick) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      std::unique_lock lock(finished_mutex);
+      if (!finished_signal.wait_for(lock, std::chrono::seconds(kLimitSeconds), [&] { return finished; })) {
+        control.abort.store(true);
       }
-      control.abort.store(true);
     });
     const auto start = std::chrono::steady_clock::now();
     const auto result = engine.run(gmic::command_line(*filter, {}, false), images, &control);
     const double elapsed_ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    finished.store(true);
+    {
+      const std::scoped_lock lock(finished_mutex);
+      finished = true;
+    }
+    finished_signal.notify_one();
     limit.join();
     if (elapsed_ms > slowest_ms) {
       slowest_ms = elapsed_ms;

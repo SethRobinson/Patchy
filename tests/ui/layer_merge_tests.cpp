@@ -1412,7 +1412,9 @@ void ui_merge_visible_copy_little_everywhere_if_available() {
   });
   CHECK(layer_tree_count(std::as_const(doc).layers()) == 2362);
   CHECK(layer_tree_count(std::as_const(doc).layers().back().children()) == 305);
-  check_close_images(qimage_from_document(original, true), qimage_from_document(doc, true), 2);
+  // The original's composite (about 2,000 layers) is compared twice: render it once.
+  const auto original_image = qimage_from_document(original, true);
+  check_close_images(original_image, qimage_from_document(doc, true), 2);
   // Both complete vector copies exceed Photoshop's 8000 native records after
   // open-stroke expansion. Refuse the invalid export without changing history.
   bool rejected = false;
@@ -1424,7 +1426,7 @@ void ui_merge_visible_copy_little_everywhere_if_available() {
   copy_only.add_layer(std::as_const(doc).layers().back());
   const auto reread = psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(copy_only));
   CHECK(layer_tree_count(reread.layers()) == 306);
-  check_close_images(qimage_from_document(original, true), qimage_from_document(reread, true), 2);
+  check_close_images(original_image, qimage_from_document(reread, true), 2);
   MainWindowTestAccess::undo(window);
   CHECK(layer_tree_count(std::as_const(doc).layers()) == 2056);
 }

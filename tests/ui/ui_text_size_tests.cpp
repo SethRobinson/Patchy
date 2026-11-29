@@ -749,22 +749,63 @@ void check_dialog(SweepPass& pass, const QString& state, QWidget& top) {
   pass.check(state, top);
 }
 
+// The size of `top` and the geometry and text of every visible widget in it: two equal readings
+// a watcher tick apart mean its layout has settled.
+QString layout_signature(QWidget& top) {
+  QString signature = QStringLiteral("%1x%2").arg(top.width()).arg(top.height());
+  for (auto* widget : top.findChildren<QWidget*>()) {
+    if (!widget->isVisible()) {
+      continue;
+    }
+    const auto geometry = widget->geometry();
+    signature += QStringLiteral("|%1,%2,%3,%4")
+                     .arg(geometry.x())
+                     .arg(geometry.y())
+                     .arg(geometry.width())
+                     .arg(geometry.height());
+    if (auto* label = qobject_cast<QLabel*>(widget)) {
+      signature += label->text();
+    } else if (auto* button = qobject_cast<QAbstractButton*>(widget)) {
+      signature += button->text();
+    } else if (auto* combo = qobject_cast<QComboBox*>(widget)) {
+      signature += combo->currentText() + QString::number(combo->count());
+    }
+  }
+  return signature;
+}
+
 // Runs `trigger` and checks every window it opens, closing each one.
 void sweep_command(SweepPass& pass, const std::function<void()>& trigger, const QString& state,
                    const QSet<QWidget*>& before) {
   QSet<QWidget*> handled;
   int dialogs = 0;
   QTimer watcher;
-  watcher.setInterval(60);
+  // A dialog is measured once it has been up for kMinSettleTicks ticks (100 ms, past the 33 and
+  // 80 ms preview debounces) and its layout signature held for a tick, or after kMaxSettleTicks
+  // (240 ms, the fixed wait this replaced) if it keeps changing.
+  constexpr int kWatcherIntervalMs = 20;
+  constexpr int kMinSettleTicks = 5;
+  constexpr int kMaxSettleTicks = 12;
+  watcher.setInterval(kWatcherIntervalMs);
   std::map<QWidget*, int> seen_ticks;
+  std::map<QWidget*, QString> last_layout;
   QObject::connect(&watcher, &QTimer::timeout, [&] {
     for (auto* top : QApplication::topLevelWidgets()) {
       if (before.contains(top) || !is_dialog_window(top)) {
         continue;
       }
       // Let a dialog finish laying out (and fill lazily built parts) before measuring.
-      if (++seen_ticks[top] < 4) {
-        continue;
+      const int ticks = ++seen_ticks[top];
+      if (!handled.contains(top) && ticks < kMaxSettleTicks) {
+        if (ticks < kMinSettleTicks - 1) {
+          continue;
+        }
+        auto layout = layout_signature(*top);
+        const bool settled = ticks >= kMinSettleTicks && last_layout[top] == layout;
+        last_layout[top] = std::move(layout);
+        if (!settled) {
+          continue;
+        }
       }
       if (!handled.contains(top)) {
         handled.insert(top);

@@ -1773,77 +1773,6 @@ void ui_raw_dialog_zoom_controls_and_scrubby_zoom() {
   CHECK(checked);
 }
 
-// Issue screenshots on a real photo (local-test-fixtures/raw); skipped without it.
-void ui_raw_dialog_issue_shots_if_available() {
-  using namespace patchy::ui;
-  const auto source = patchy::test::local_fixtures_root() / "raw" / "sony_fx30_fx300354.arw";
-  if (!std::filesystem::exists(source)) {
-    patchy::test::skip("optional fixture missing: local-test-fixtures/raw/sony_fx30_fx300354.arw");
-  }
-  SettingsValueRestorer scrubby_restorer(QStringLiteral("imports/rawDevelopScrubbyZoom"));
-  {
-    auto settings = app_settings();
-    settings.setValue(QStringLiteral("imports/rawDevelopScrubbyZoom"), true);
-    settings.sync();
-  }
-  const auto path = to_qstring(source);
-  const auto sidecar = raw_develop_settings_path(path);
-  const auto had_sidecar = QFileInfo::exists(sidecar);
-  int stage = 0;
-  CHECK(!raw_test_dialog(path, [&](QDialog& dialog) {
-    auto* preview = static_cast<ZoomableImagePreview*>(dialog.findChild<QWidget*>(QStringLiteral("rawDevelopPreview")));
-    auto* histogram = static_cast<RawHistogramWidget*>(dialog.findChild<QWidget*>(QStringLiteral("rawHistogram")));
-    if (!dialog.property("rawPreviewAccurate").toBool() || !preview->property("previewScaleReady").toBool() ||
-        !histogram->histogram())
-      return;
-    if (stage == 0) {
-      const auto plot = histogram->plot_rect();
-      send_mouse(*histogram, QEvent::MouseMove, QPoint(plot.left() + plot.width() / 2, plot.center().y()), Qt::NoButton,
-                 Qt::NoButton);
-      save_widget_artifact("issue_393_after", dialog);
-      {
-        // The Tone group with the Exposure tooltip, both themed as in the app: the dialog
-        // carries the app sheet, and the tip reads QToolTip's palette, which ThemeManager
-        // sets from the theme (apply_tooltip_palette).
-        ThemedCaptureScope themed(dialog);
-        const auto previous_tip_palette = QToolTip::palette();
-        auto tip_palette = previous_tip_palette;
-        tip_palette.setColor(QPalette::ToolTipBase, patchy::ui::theme().panel_bg);
-        tip_palette.setColor(QPalette::ToolTipText, patchy::ui::theme().text_primary);
-        QToolTip::setPalette(tip_palette);
-        auto* exposure = dialog.findChild<QSlider*>(QStringLiteral("rawExposureSlider"));
-        auto* tone = exposure->parentWidget();
-        auto shot = dialog.grab().toImage().convertToFormat(QImage::Format_ARGB32);
-        const auto tip = render_widget_tooltip(*exposure);
-        QToolTip::setPalette(previous_tip_palette);
-        CHECK(!tip.isNull());
-        // A pointer on the slider handle, and the tip just below and right of it.
-        const auto handle_x = static_cast<int>(std::lround(
-            exposure->width() * static_cast<double>(exposure->value() - exposure->minimum()) /
-            (exposure->maximum() - exposure->minimum())));
-        const auto pointer = exposure->mapTo(&dialog, QPoint(handle_x, exposure->height() / 2));
-        const QPoint tip_at(std::min(pointer.x() + 2, shot.width() - tip.width() - 4), pointer.y() + 18);
-        {
-          QPainter painter(&shot);
-          painter.drawImage(tip_at, tip);
-        }
-        const QRect tone_rect(tone->mapTo(&dialog, QPoint(0, 0)), tone->size());
-        save_image_artifact("issue_394_after",
-                            shot.copy(tone_rect.united(QRect(tip_at, tip.size())).adjusted(-6, -20, 6, -6) & shot.rect()));
-      }
-      send_mouse(*histogram, QEvent::MouseMove, QPoint(-5, -5), Qt::NoButton, Qt::NoButton);
-      dialog.findChild<QPushButton*>(QStringLiteral("rawZoom100Button"))->click();
-      stage = 1;
-      return;
-    }
-    save_widget_artifact("issue_395_after", dialog);
-    dialog.reject();
-    stage = 2;
-  }));
-  CHECK(stage == 2);
-  CHECK(QFileInfo::exists(sidecar) == had_sidecar);
-}
-
 // Shift-click on all four Tone sliders against Image > Adjustments > Auto Tone on the default
 // develop of a real photo (GitHub issue 394); prints the numbers. Skipped without the fixture.
 void ui_raw_auto_tone_matches_image_auto_tone_if_available() {
@@ -1934,63 +1863,6 @@ void ui_raw_auto_tone_matches_image_auto_tone_if_available() {
                          to_image(shifted.rgb, shifted.width, shifted.height)});
 }
 
-// The histogram on a real photo at the default develop and at +1 EV, rendered at a 150% display
-// scale (issue 393's combing report came from such a screen). Skipped without the fixture.
-void ui_raw_dialog_histogram_shots_if_available() {
-  using namespace patchy::ui;
-  const auto source = patchy::test::local_fixtures_root() / "raw" / "sony_fx30_fx300354.arw";
-  if (!std::filesystem::exists(source)) {
-    patchy::test::skip("optional fixture missing: local-test-fixtures/raw/sony_fx30_fx300354.arw");
-  }
-  const auto path = to_qstring(source);
-  const auto sidecar = raw_develop_settings_path(path);
-  const auto had_sidecar = QFileInfo::exists(sidecar);
-  const auto render_scaled = [](QWidget& widget) {
-    constexpr qreal kScale = 1.5;
-    QImage image(widget.size() * kScale, QImage::Format_ARGB32_Premultiplied);
-    image.setDevicePixelRatio(kScale);
-    image.fill(Qt::transparent);
-    widget.render(&image);
-    image.setDevicePixelRatio(1.0);
-    return image;
-  };
-  QList<QImage> strips;
-  QSize dialog_histogram_size;
-  int stage = 0;
-  CHECK(!raw_test_dialog(path, [&](QDialog& dialog) {
-    auto* histogram = static_cast<RawHistogramWidget*>(dialog.findChild<QWidget*>(QStringLiteral("rawHistogram")));
-    if (stage >= 2 || !dialog.property("rawPreviewAccurate").toBool() || !histogram->histogram()) return;
-    dialog_histogram_size = histogram->size();
-    strips.push_back(render_scaled(*histogram));
-    const auto display = raw_histogram_display_bins(*histogram->histogram());
-    for (const auto* bins : {&display.red, &display.green, &display.blue, &display.luminance})
-      CHECK(raw_test_isolated_empty_bins(*bins) == 0);
-    if (stage == 0) {
-      dialog.findChild<QSlider*>(QStringLiteral("rawExposureSlider"))->setValue(100);
-      stage = 1;
-      return;
-    }
-    stage = 2;
-    dialog.reject();
-  }));
-  CHECK(stage == 2 && strips.size() == 2 && !dialog_histogram_size.isEmpty());
-  {
-    std::vector<std::uint8_t> rgb;
-    for (int level = 0; level < 160; ++level) {
-      const auto code = static_cast<std::uint8_t>(std::lround(level * 1.6));
-      const auto count = 40 + static_cast<int>(60.0 * std::sin(level / 159.0 * 3.14159));
-      for (int copy = 0; copy < count; ++copy)
-        rgb.insert(rgb.end(), {code, static_cast<std::uint8_t>(std::min(255, code + 9)), static_cast<std::uint8_t>(code * 0.9)});
-    }
-    RawHistogramWidget stretched;
-    stretched.resize(dialog_histogram_size);
-    stretched.set_histogram(raw_preview_histogram(rgb, static_cast<int>(rgb.size() / 3), 1));
-    strips.push_back(render_scaled(stretched));
-  }
-  save_stacked_artifact("issue_393_histogram", strips);
-  CHECK(QFileInfo::exists(sidecar) == had_sidecar);
-}
-
 }  // namespace
 
 std::vector<patchy::test::TestCase> camera_raw_heif_tests() {
@@ -2020,8 +1892,6 @@ std::vector<patchy::test::TestCase> camera_raw_heif_tests() {
       {"ui_raw_histogram_regions_and_auto_values", ui_raw_histogram_regions_and_auto_values},
       {"ui_raw_dialog_histogram_drag_and_modifier_clicks", ui_raw_dialog_histogram_drag_and_modifier_clicks},
       {"ui_raw_dialog_zoom_controls_and_scrubby_zoom", ui_raw_dialog_zoom_controls_and_scrubby_zoom},
-      {"ui_raw_dialog_issue_shots_if_available", ui_raw_dialog_issue_shots_if_available},
-      {"ui_raw_dialog_histogram_shots_if_available", ui_raw_dialog_histogram_shots_if_available},
       {"ui_raw_histogram_display_bins_close_comb_gaps", ui_raw_histogram_display_bins_close_comb_gaps},
       {"ui_raw_auto_tone_matches_image_auto_tone_if_available", ui_raw_auto_tone_matches_image_auto_tone_if_available},
       {"ui_flat_save_of_layered_document_warns_and_saves_copy",

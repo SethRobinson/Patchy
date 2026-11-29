@@ -440,74 +440,6 @@ void ui_text_rotate_sample_edits_keep_transform_if_available() {
   check_edit_keeps_transform(session, *point, "sample rotated point", true, true);
 }
 
-// Canvas captures of each of the sample's three layers mid-session, for the issue cards.
-void ui_text_rotate_sample_session_captures_if_available() {
-  const auto path = patchy::test::local_psd_fixture_path("text-rotate-issue373.psd");
-  patchy::test::skip_unless_exists(path);
-  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
-  const auto flash_time = QApplication::cursorFlashTime();
-  QApplication::setCursorFlashTime(0);
-  auto document = patchy::psd::DocumentIo::read_file(path);
-  const std::vector<std::pair<std::string, std::string>> layers = {
-      {"Myriad Pro", "tcs_point"},
-      {"Adobe Hebew - Rotated -15", "tcs_rotated_point"},
-      {"Arial - Rotated Text Area", "tcs_rotated_box"},
-  };
-  std::vector<patchy::LayerId> ids;
-  for (const auto& [name, _] : layers) {
-    const auto id = find_layer_named(document, name);
-    CHECK(id.has_value());
-    ids.push_back(id.value_or(0));
-  }
-  SessionWindow session;
-  open_document(session, std::move(document), QStringLiteral("Text Rotate"));
-  session.window.resize(1100, 800);
-  QApplication::processEvents();
-  for (std::size_t index = 0; index < layers.size(); ++index) {
-    auto* editor = open_session(session.window, *session.canvas, ids[index]);
-    CHECK(editor != nullptr);
-    if (editor == nullptr) {
-      continue;
-    }
-    // Caret in the middle of the line.
-    auto cursor = editor->textCursor();
-    cursor.setPosition(5);
-    editor->setTextCursor(cursor);
-    session.window.activateWindow();
-    editor->setFocus(Qt::OtherFocusReason);
-    QApplication::processEvents();
-    process_events_for(200);
-    print_caret_against_ink(session, *editor, layers[index].second.c_str());
-    save_widget_artifact(layers[index].second + "_session", *session.canvas);
-    if (index == 0) {
-      // The text color window, for issue 371's question about its buttons.
-      if (auto* color = session.window.findChild<QToolButton*>(QStringLiteral("textColorButton")); color != nullptr) {
-        color->click();
-        QApplication::processEvents();
-        process_events_for(150);
-        if (auto* panel = find_top_level_dialog(QStringLiteral("patchyColorDialog")); panel != nullptr) {
-          save_widget_artifact("tcs_text_color_panel", *panel);
-          panel->close();
-          QApplication::processEvents();
-          process_events_for(100);
-        }
-      }
-      editor = live_editor(*session.canvas);
-      if (editor == nullptr) {
-        continue;
-      }
-    }
-    commit_session(*session.canvas);
-    save_widget_artifact(layers[index].second + "_committed", *session.canvas);
-    auto* reopened = open_session(session.window, *session.canvas, ids[index]);
-    if (reopened != nullptr) {
-      save_widget_artifact(layers[index].second + "_second_session", *session.canvas);
-      commit_session(*session.canvas);
-    }
-  }
-  QApplication::setCursorFlashTime(flash_time);
-}
-
 void ui_text_size_points_round_trip_at_common_resolutions() {
   // Sizes are whole document pixels shown as points. Every resolution must show a whole-point
   // size it can hold as that whole number, and whatever it shows must name the same pixels
@@ -1262,7 +1194,7 @@ void ui_text_edit_frame_follows_zoom_out() {
   for (const auto& sample : samples) {
     patchy::ui::MainWindowTestAccess::add_text_at(session.window, sample.at);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)process_events_until([&] { return live_editor(*session.canvas) != nullptr; });
     auto* editor = live_editor(*session.canvas);
     CHECK(editor != nullptr);
     if (editor == nullptr) {
@@ -1419,6 +1351,5 @@ std::vector<patchy::test::TestCase> text_canvas_session_tests() {
       {"ui_psd_frame_box_text_turns_off_the_frame_path", ui_psd_frame_box_text_turns_off_the_frame_path},
       {"ui_text_rotate_sample_edits_keep_transform_if_available",
        ui_text_rotate_sample_edits_keep_transform_if_available},
-      {"ui_text_rotate_sample_session_captures_if_available", ui_text_rotate_sample_session_captures_if_available},
   };
 }

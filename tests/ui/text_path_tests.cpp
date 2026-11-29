@@ -1453,7 +1453,12 @@ ClickCarets carets_from_two_clicks(CanvasWidget& canvas, QPoint widget_point, bo
       }
     }
   } else {
-    process_events_for(30);
+    // Wait for the session's debounced preview, if one is queued, instead of a fixed pause:
+    // the sweeps open hundreds of sessions and most have nothing pending.
+    process_events_until([&canvas] {
+      const auto* open = session_editor(canvas);
+      return open == nullptr || !open->property("patchy.textPreviewPending").toBool();
+    }, 2000);
   }
   editor = session_editor(canvas);
   if (editor != nullptr && !on_a_mark) {

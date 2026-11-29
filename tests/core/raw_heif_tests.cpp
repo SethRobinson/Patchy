@@ -679,7 +679,7 @@ void raw_develop_rejects_non_raw_bytes() {
 void raw_decodes_real_camera_samples_if_available() {
   const auto directory = patchy::test::local_fixtures_root() / "raw";
   patchy::test::skip_unless_exists(directory);
-  std::size_t decoded = 0;
+  std::vector<std::filesystem::path> samples;
   for (const auto& entry : std::filesystem::directory_iterator(directory)) {
     if (!entry.is_regular_file()) {
       continue;
@@ -693,23 +693,45 @@ void raw_decodes_real_camera_samples_if_available() {
     if (!patchy::raw::is_camera_raw_extension(extension)) {
       continue;
     }
-    std::ifstream stream(entry.path(), std::ios::binary);
-    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)),
-                                    std::istreambuf_iterator<char>());
+    samples.push_back(entry.path());
+  }
+  // The samples develop on worker threads (LibRaw instances are independent: the build
+  // keeps its per-instance threading, CMakeLists.txt), four at a time to bound memory
+  // on 26 MP files; the checks and the report run here afterwards, in directory order.
+  struct Developed {
+    std::string make;
+    std::string model;
+    std::int32_t info_width{0};
+    std::int32_t info_height{0};
+    std::int32_t width{0};
+    std::int32_t height{0};
+  };
+  std::vector<Developed> results(samples.size());
+  patchy::test::for_each_index_in_parallel(samples.size(), 4, [&](std::size_t index) {
+    std::ifstream stream(samples[index], std::ios::binary);
+    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
     patchy::raw::DevelopSession session(std::move(bytes));
-    CHECK(session.info().output_width > 0);
-    CHECK(session.info().output_height > 0);
+    auto& result = results[index];
+    result.make = session.info().camera_make;
+    result.model = session.info().camera_model;
+    result.info_width = session.info().output_width;
+    result.info_height = session.info().output_height;
     patchy::raw::DevelopParams params;
     params.half_size = true;  // keep the suite fast on 40+ MP samples
     const auto developed = session.develop(params);
-    CHECK(developed.width > 0);
-    CHECK(developed.height > 0);
-    ++decoded;
-    std::cout << "[INFO] developed " << entry.path().filename().string() << " ("
-              << session.info().camera_make << ' ' << session.info().camera_model << ", "
-              << developed.width << 'x' << developed.height << " half size)\n";
+    result.width = developed.width;
+    result.height = developed.height;
+  });
+  for (std::size_t index = 0; index < samples.size(); ++index) {
+    const auto& result = results[index];
+    CHECK(result.info_width > 0);
+    CHECK(result.info_height > 0);
+    CHECK(result.width > 0);
+    CHECK(result.height > 0);
+    std::cout << "[INFO] developed " << samples[index].filename().string() << " (" << result.make << ' '
+              << result.model << ", " << result.width << 'x' << result.height << " half size)\n";
   }
-  CHECK(decoded > 0);
+  CHECK(!samples.empty());
 }
 
 void heif_extensions_sniff_and_registry_routing() {

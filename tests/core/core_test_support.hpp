@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <iosfwd>
 #include <span>
 #include <string>
@@ -89,5 +90,13 @@ std::uint64_t fnv1a_hash_bytes(std::span<const std::uint8_t> bytes);
 patchy::BrushTip make_bar_brush_tip();
 
 std::vector<std::uint8_t> read_binary_file(const std::filesystem::path& path);
+
+// Calls work(0) .. work(count - 1), each index once, on up to max_workers threads (also
+// bounded by the host's worker count and, on wasm, by max_blocking_fanout_workers; one
+// worker runs them in order on the calling thread). For corpus walks whose files are
+// independent. A throw stops the walk and the lowest-index exception is rethrown on the
+// calling thread after every worker joined. work must not CHECK, skip or print: collect
+// results into per-index slots and assert on the calling thread afterwards.
+void for_each_index_in_parallel(std::size_t count, int max_workers, const std::function<void(std::size_t)>& work);
 
 }  // namespace patchy::test

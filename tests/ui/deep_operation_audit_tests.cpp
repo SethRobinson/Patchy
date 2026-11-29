@@ -50,8 +50,10 @@ struct AuditOperation {
 };
 
 // A 160x120 Background of twelve 40x40 flat blocks plus an opaque 60x50 "Top" rectangle,
-// made at 8 bits and converted to BITS.
+// made at 8 bits and converted to BITS. Every run shares one window, so the setup first
+// closes whatever the previous run left open: each run starts from no documents.
 constexpr const char* kSetup = R"JS(
+  app.documents.forEach(function (d) { d.close(); });
   var doc = app.newDocument(160, 120);
   var base = doc.activeLayer;
   var palette = [[200,40,40],[40,180,60],[30,60,200],[240,220,40],[128,128,128],[20,20,20],
@@ -162,10 +164,11 @@ struct Result {
   patchy::PixelBuffer display;  // RGB8 display composite
 };
 
-Result run_at_depth(const std::string& operation_script, int bits, const QString& directory) {
+// Runs on the test's one shared window: constructing a MainWindow per run cost most of
+// the audit's time, and the setup script closes the previous run's documents.
+Result run_at_depth(patchy::ui::MainWindow& window, const std::string& operation_script, int bits,
+                    const QString& directory) {
   std::cout << "  [audit-run] " << bits << " bits: " << operation_script.substr(0, 60) << std::endl;
-  patchy::ui::MainWindow window;
-  show_window(window);
   auto script = QString::fromUtf8(kSetup).replace(QStringLiteral("BITS"), QString::number(bits)) +
                 QString::fromStdString(operation_script).replace(QStringLiteral("%DIR%"), directory);
   Result result;
@@ -256,9 +259,9 @@ Difference compare_display(const patchy::PixelBuffer& reference, const patchy::P
 }
 
 // One audited operation: run at 8/16/32 and compare. Returns the number of failures.
-int audit_one(const std::string& name, const std::string& script, Compare compare, int tolerance,
-              const QString& directory) {
-  const auto reference = run_at_depth(script, 8, directory);
+int audit_one(patchy::ui::MainWindow& window, const std::string& name, const std::string& script, Compare compare,
+              int tolerance, const QString& directory) {
+  const auto reference = run_at_depth(window, script, 8, directory);
   if (!reference.ran || !reference.error.empty()) {
     std::cout << "  [audit] " << name << ": the 8-bit run failed " << reference.error << "\n";
     return 1;
@@ -268,7 +271,7 @@ int audit_one(const std::string& name, const std::string& script, Compare compar
     if (bits == 32 && compare == Compare::SixteenOnly) {
       continue;
     }
-    const auto candidate = run_at_depth(script, bits, directory);
+    const auto candidate = run_at_depth(window, script, bits, directory);
     if (!candidate.ran) {
       // Filters a depth does not offer throw; anything else failing is a defect.
       std::cout << "  [audit] " << name << " at " << bits << " bits: the run threw (not offered at this depth?)\n";
@@ -315,9 +318,12 @@ void ui_deep_documents_match_8_bit_after_every_operation() {
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
   QTemporaryDir directory;
   CHECK(directory.isValid());
+  patchy::ui::MainWindow window;
+  show_window(window);
   int failures = 0;
   for (const auto& operation : audit_operations()) {
-    failures += audit_one(operation.name, operation.script, operation.compare, operation.tolerance, directory.path());
+    failures += audit_one(window, operation.name, operation.script, operation.compare, operation.tolerance,
+                          directory.path());
   }
   std::cout << "  [audit] operations: " << audit_operations().size() << ", failures " << failures << '\n';
   CHECK(failures == 0);
@@ -328,6 +334,8 @@ void ui_deep_documents_match_8_bit_after_every_filter() {
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
   QTemporaryDir directory;
   CHECK(directory.isValid());
+  patchy::ui::MainWindow window;
+  show_window(window);
   int failures = 0;
   for (const auto& id : audit_filters()) {
     const std::string script = "top.applyFilter('patchy.filters." + id + "'); base.applyFilter('patchy.filters." + id + "');";
@@ -340,7 +348,7 @@ void ui_deep_documents_match_8_bit_after_every_filter() {
     // Radial Blur averages along long arcs that cross several color blocks, so its 32-bit
     // linear-light mix differs from 8 bits even where the result looks flat.
     const auto compare = id == "radial_blur" ? Compare::SixteenOnly : Compare::Flat;
-    failures += audit_one("filter " + id, script, compare, 4, directory.path());
+    failures += audit_one(window, "filter " + id, script, compare, 4, directory.path());
   }
   std::cout << "  [audit] filters: " << audit_filters().size() << ", failures " << failures << '\n';
   CHECK(failures == 0);

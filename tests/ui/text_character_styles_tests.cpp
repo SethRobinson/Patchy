@@ -747,6 +747,8 @@ void ui_text_character_style_buttons_toggle_run_styles() {
 
 // Opens the text layer in the Type tool, selects [from, to), clicks `button` in the Character dialog
 // (checking it showed `checked_before` and flipped) and commits through Move, which re-renders.
+// The click opens the editor and the Move commit renders and detaches it synchronously
+// (add_text_at, commit_text_editor), so both wait for that state, not a fixed time.
 void edit_text_layer_style(patchy::ui::MainWindow& window, const patchy::Document& live, patchy::LayerId layer_id,
                            int from, int to, const char* button, bool checked_before) {
   auto* canvas = require_canvas(window);
@@ -756,8 +758,10 @@ void edit_text_layer_style(patchy::ui::MainWindow& window, const patchy::Documen
   send_mouse(*canvas, QEvent::MouseButtonPress, hit, Qt::LeftButton, Qt::LeftButton);
   send_mouse(*canvas, QEvent::MouseButtonRelease, hit, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
-  process_events_for(250);
-  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  const auto find_editor = [canvas] { return canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")); };
+  process_events_until([&] { return find_editor() != nullptr; });
+  QApplication::processEvents();
+  auto* editor = find_editor();
   CHECK(editor != nullptr);
   if (editor != nullptr && button != nullptr) {
     auto cursor = editor->textCursor();
@@ -791,7 +795,9 @@ void edit_text_layer_style(patchy::ui::MainWindow& window, const patchy::Documen
   }
   require_action_by_text(window, QStringLiteral("Move"))->trigger();
   QApplication::processEvents();
-  process_events_for(200);
+  // Not a CHECK: a throw with the editor still open can abort during unwind (docs/testing.md).
+  (void)process_events_until([&] { return find_editor() == nullptr; });
+  QApplication::processEvents();
 }
 
 // Issue 466 for every style button: with part of the line selected in a live session, each toggle
