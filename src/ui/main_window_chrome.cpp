@@ -1656,6 +1656,14 @@ void MainWindow::set_home_screen_chrome_hidden(bool hidden) {
     }
   } else {
     home_screen_bars_pending_ = false;
+    // The window keeps its size (QMainWindow grows by the bars it shows again otherwise), so a
+    // document opened from the Home Screen gets the same view as one opened in a window that
+    // always showed its bars.
+    const auto size_before = size();
+    const bool column_back = std::any_of(home_screen_hidden_chrome_.begin(), home_screen_hidden_chrome_.end(),
+                                         [this](const QPointer<QWidget>& widget) {
+                                           return widget.data() == static_cast<QWidget*>(panel_column_);
+                                         });
     for (const auto& widget : home_screen_hidden_chrome_) {
       if (widget == nullptr) {
         continue;
@@ -1672,20 +1680,25 @@ void MainWindow::set_home_screen_chrome_hidden(bool hidden) {
         }
       }
     }
-    const bool column_back = std::any_of(home_screen_hidden_chrome_.begin(), home_screen_hidden_chrome_.end(),
-                                         [this](const QPointer<QWidget>& widget) {
-                                           return widget.data() == static_cast<QWidget*>(panel_column_);
-                                         });
     home_screen_hidden_chrome_.clear();
     if (isVisible()) {
-      // A document is about to be added: lay the window out now, with the bars and the column
-      // back and the column at its fitted width, so the canvas is fitted to the view it really
-      // gets (as at a window's first show, where the column's Show handler does this a pass
-      // later). Only layout requests are delivered here, no input.
+      // A document is about to be added: lay the window out now, at its own size, with the bars
+      // and the column back and the column at its fitted width, so the canvas is fitted to the
+      // view it really gets (at a window's first show the column's Show handler does this a
+      // pass later). Only layout requests are delivered here, no input.
       QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       if (column_back && panel_column_ != nullptr) {
+        // What the column's Show handler does at a window's first show, now: its width, and its
+        // sections' floors fitted to the screen (their full floors would raise the window's
+        // minimum height for a moment and grow it).
         update_right_dock_minimum_width();
         reapply_right_dock_stack_width();
+        panel_column_->restore_floors();
+        fit_right_dock_floors_to_screen();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+      }
+      if (size() != size_before && !isMaximized() && !isFullScreen()) {
+        resize(size_before.expandedTo(minimumSize()));
         QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       }
     }

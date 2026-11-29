@@ -7002,9 +7002,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
   }
   // A full-screen mode's hidden bars and panels are not the layout to keep, and the
-  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels,
-  // nor the Home Screen's hiding.
-  set_home_screen_chrome_hidden(false);
+  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels. The
+  // Home Screen's hiding stays on (showing the bars now could grow the window before its
+  // geometry is saved): the layout record counts the bars it hid as shown.
   set_panels_hidden(false);
   restore_standard_screen_chrome();
   save_window_geometry();
@@ -7080,6 +7080,8 @@ MainWindow::~MainWindow() {
   // down; the commit path must see this flag and bail before touching any member
   // container (observed as an uncaught "No active document" on macOS teardown).
   shutting_down_ = true;
+  // The frameless edges' resize cursor is an application override: it would outlive the window.
+  clear_window_resize_cursor();
   // Delete the Edit in Default App temp copies (best effort: a bounded quit can skip this).
   while (!external_smart_object_edits_.empty()) {
     stop_external_smart_object_edits_for_session(external_smart_object_edits_.front().session_id);

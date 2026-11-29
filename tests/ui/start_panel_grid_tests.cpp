@@ -1868,14 +1868,28 @@ void ui_home_screen_hides_the_panels_until_a_document_opens() {
     }
     save_widget_artifact("ui_home_screen_hides_the_panels", window);
 
-    // A document: everything back, the column at a real width.
-    open_document(window, "Home chrome");
+    // A document opened from a file: everything back, the column at a real width.
+    const auto small = write_png(scratch_file(QStringLiteral("home-chrome-small.png")), QColor(200, 120, 40),
+                                 QSize(120, 80));
+    MainWindowTestAccess::open_document_path(window, small);
+    QApplication::processEvents();
     process_events_for(50);
     CHECK(!window.home_screen_chrome_hidden());
     CHECK(chrome.tool_palette->isVisible() && chrome.options_bar->isVisible() && chrome.column->isVisible());
     CHECK(window.statusBar()->isVisible());
     CHECK(chrome.column->width() >= 200);
     const int column_width = chrome.column->width();
+    {
+      // The document opens centered in the view it gets with the bars back, as in a window
+      // that always showed them.
+      auto* canvas = require_canvas(window);
+      const auto middle = canvas->widget_position_for_document_point(QPoint(60, 40));
+      const auto area = canvas->view_content_rect();
+      std::cout << "[i750] small file opened from the Home Screen: its middle at " << middle.x() << ','
+                << middle.y() << ", the view's at " << area.center().x() << ',' << area.center().y() << "\n";
+      CHECK(std::abs(middle.x() - area.center().x()) <= 2);
+      CHECK(std::abs(middle.y() - area.center().y()) <= 2);
+    }
     save_widget_artifact("ui_home_screen_panels_back_with_a_document", window);
 
     // The last document closed: hidden again; another one opened: back, same column width.

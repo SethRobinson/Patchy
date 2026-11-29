@@ -1458,7 +1458,11 @@ void MainWindow::write_panel_layout() {
     }
   }
   for (const auto& toolbar : kDefaultToolbars) {
-    if (auto* bar = findChild<QToolBar*>(QLatin1String(toolbar.name)); bar != nullptr && bar->isHidden()) {
+    // A bar the Home Screen hid is the user's shown bar.
+    if (auto* bar = findChild<QToolBar*>(QLatin1String(toolbar.name));
+        bar != nullptr && bar->isHidden() &&
+        std::none_of(home_screen_hidden_chrome_.begin(), home_screen_hidden_chrome_.end(),
+                     [bar](const QPointer<QWidget>& widget) { return widget.data() == bar; })) {
       hidden << QLatin1String(toolbar.name);
     }
   }
