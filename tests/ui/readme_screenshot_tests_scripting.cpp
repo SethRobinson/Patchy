@@ -195,10 +195,10 @@ public:
     // two is wider than one game frame's move (7 px per 16 ms, at most 50 ms a frame), so a
     // stop never overshoots far enough to start a move back.
     int direction = direction_;
-    if (!target_.has_value()) {
+    if (!has_target_) {
       direction = 0;
     } else {
-      const double offset = *target_ - (paddle->x + kPaddleWidth / 2.0);
+      const double offset = target_ - (paddle->x + kPaddleWidth / 2.0);
       constexpr double kStart = 18.0;
       constexpr double kStop = 5.0;
       if (direction_ == 0) {
@@ -247,7 +247,7 @@ private:
     }
     last_ball_ = QPoint(ball.x, ball.y);
     if (heading_dy_ <= 0 || ball.y + kBall > kPaddleY) {
-      target_.reset();
+      has_target_ = false;
       candidate_.reset();
       return;
     }
@@ -264,6 +264,7 @@ private:
     const double landing = folded + kBall / 2.0 - aim_;
     if (candidate_.has_value() && std::abs(*candidate_ - landing) < 10.0) {
       target_ = landing;
+      has_target_ = true;
     }
     candidate_ = landing;
   }
@@ -292,7 +293,11 @@ private:
   int heading_dy_{0};
   double aim_{10.0};
   std::optional<double> candidate_;
-  std::optional<double> target_;
+  // A plain double and a flag, not std::optional<double>: once steer() inlines into its one
+  // caller, the Flatpak SDK's GCC reports the optional's payload as maybe uninitialized
+  // (-Wmaybe-uninitialized) though it is read only after has_value().
+  double target_{0.0};
+  bool has_target_{false};
   int direction_{0};
 };
 
