@@ -308,6 +308,9 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   if (start_panel_ != nullptr) {
     start_panel_->hide();
   }
+  // The bars and panels come back before the canvas is sized, so the document is fitted to
+  // the view it really gets.
+  set_home_screen_chrome_hidden(false);
   {
     const QSignalBlocker blocker(document_tabs_);
     const auto tab_index = document_tabs_->addTab(canvas, tab_title);
@@ -410,6 +413,30 @@ void MainWindow::update_start_panel_visibility() {
     start_panel_->raise();
   }
   start_panel_->setVisible(show);
+  apply_home_screen_minimum_size();
+  sync_home_screen_chrome();
+}
+
+void MainWindow::apply_home_screen_minimum_size() {
+  if (start_panel_ == nullptr || document_tabs_ == nullptr) {
+    return;
+  }
+  // The Home Screen is a manual overlay, so its minimum does not reach the window by itself, and
+  // with the bars and the column hidden nothing else holds the window open (Seth, November 29,
+  // 2026: it could be dragged to a sliver). The tab area takes the panel's minimum while the
+  // Home Screen shows and gets its own back when a document opens.
+  if (sessions_.empty()) {
+    if (!document_tabs_minimum_before_home_.has_value()) {
+      document_tabs_minimum_before_home_ = document_tabs_->minimumSize();
+    }
+    const auto floor = start_panel_->minimumSizeHint().expandedTo(*document_tabs_minimum_before_home_);
+    if (document_tabs_->minimumSize() != floor) {
+      document_tabs_->setMinimumSize(floor);
+    }
+  } else if (document_tabs_minimum_before_home_.has_value()) {
+    document_tabs_->setMinimumSize(*document_tabs_minimum_before_home_);
+    document_tabs_minimum_before_home_.reset();
+  }
 }
 
 void MainWindow::activate_document_tab(int index) {

@@ -5536,6 +5536,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   connect(document_tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { close_document_tab(index); });
   start_panel_ = new StartPanel(document_tabs_);
   start_panel_->hide();
+  connect(start_panel_, &StartPanel::minimum_size_changed, this, [this] { apply_home_screen_minimum_size(); });
   connect(start_panel_, &StartPanel::new_document_requested, this, [this] { create_new_document(); });
   connect(start_panel_, &StartPanel::open_requested, this, [this] { open_document(); });
   connect(start_panel_, &StartPanel::recent_file_requested, this,
@@ -5892,6 +5893,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   zoom_status_bar_->set_left_widget(zoom_status_controls_);
   refresh_document_info();
   statusBar()->showMessage(tr("Ready"));
+  // The Home Screen hides the bars from the window's first show on (setVisible): a document
+  // opened before that (a file on the command line) never hides and shows them.
 }
 
 bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* event) {
@@ -6368,9 +6371,11 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
   }
 
-  // The start panel is a manual overlay of the tab area (no layout owns it).
+  // The start panel is a manual overlay of the tab area (no layout owns it). Also before the
+  // window first shows: the Home Screen hides the bars around the tab area then, and the tab
+  // area's resize at the first show must reach the panel.
   if (watched == document_tabs_ && event->type() == QEvent::Resize && start_panel_ != nullptr &&
-      start_panel_->isVisible()) {
+      !start_panel_->isHidden()) {
     start_panel_->setGeometry(document_tabs_->rect());
   }
 
@@ -6998,7 +7003,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
   }
   // A full-screen mode's hidden bars and panels are not the layout to keep, and the
-  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels.
+  // next start is always Standard (screen modes, GitHub issue 212); nor is Hide Panels. The
+  // Home Screen's hiding stays on (showing the bars now could grow the window before its
+  // geometry is saved): the layout record counts the bars it hid as shown.
   set_panels_hidden(false);
   restore_standard_screen_chrome();
   save_window_geometry();
@@ -7074,6 +7081,8 @@ MainWindow::~MainWindow() {
   // down; the commit path must see this flag and bail before touching any member
   // container (observed as an uncaught "No active document" on macOS teardown).
   shutting_down_ = true;
+  // The frameless edges' resize cursor is an application override: it would outlive the window.
+  clear_window_resize_cursor();
   // Delete the Edit in Default App temp copies (best effort: a bounded quit can skip this).
   while (!external_smart_object_edits_.empty()) {
     stop_external_smart_object_edits_for_session(external_smart_object_edits_.front().session_id);

@@ -6,6 +6,8 @@
 #include <functional>
 #include <vector>
 
+class QBoxLayout;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -60,6 +62,15 @@ class StartPanel final : public QWidget {
   // The pictures behind the grid. MainWindow gives it the composite of a document it just
   // opened or saved and tells it which entries left the stored recent list.
   [[nodiscard]] RecentThumbnailCache& recent_thumbnails() { return *recent_thumbnails_; }
+  // New, Clipboard and Open stand in a column beside the header while the panel has the room
+  // for both side by side, else in a row under the header (GitHub issue 750 follow-up).
+  [[nodiscard]] bool buttons_beside_header() const noexcept { return buttons_beside_header_; }
+  // The narrowest the panel can be with nothing cut: the New, Clipboard and Open row, the
+  // Recent Files header (its filter at its minimum, List and Grid) and the header with its
+  // title and tagline wrapped, each with the panel's margins; and the height that block and
+  // one row of recent files need at that width. MainWindow makes it the tab area's minimum
+  // while the Home Screen shows (it scales with the text size and the language).
+  QSize minimumSizeHint() const override;
 
  signals:
   void new_document_requested();
@@ -73,11 +84,16 @@ class StartPanel final : public QWidget {
   void recent_file_remove_requested(const QString& path);
   // The user switched between the list and the grid.
   void recent_grid_view_changed(bool grid);
+  // minimumSizeHint() changed (a language, the text size, the recent files appearing).
+  void minimum_size_changed();
 
  protected:
   void showEvent(QShowEvent* event) override;
   void changeEvent(QEvent* event) override;
   bool eventFilter(QObject* watched, QEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
+  // Tab and Shift+Tab cycle through the panel's own controls.
+  bool focusNextPrevChild(bool next) override;
   // The stylesheet background, then a theme package's backdrop image when the
   // active theme has one (the empty workspace is pasteboard, theme_backdrop.hpp).
   void paintEvent(QPaintEvent* event) override;
@@ -92,6 +108,13 @@ class StartPanel final : public QWidget {
   // Sets how wide the Recent Files section may grow: by view, and in the grid by how many
   // entries there are to fill a row.
   void update_recent_section_width();
+  // Puts the buttons beside the header or under it, by the panel's width.
+  void update_buttons_placement();
+  [[nodiscard]] bool buttons_fit_beside_header() const;
+  [[nodiscard]] int buttons_column_width() const;
+  // Emits minimum_size_changed when minimumSizeHint() differs from the last one.
+  void refresh_minimum_size();
+  [[nodiscard]] int required_width() const;
 
   // Every existing recent file, filter or no filter; the list widget holds only
   // the rows the filter currently keeps.
@@ -109,6 +132,15 @@ class StartPanel final : public QWidget {
   // The layout at the bottom of the panel that holds the status line (see the constructor).
   QVBoxLayout* update_status_area_{nullptr};
   QPushButton* clipboard_button_{nullptr};
+  QWidget* column_{nullptr};
+  QVBoxLayout* column_layout_{nullptr};
+  QHBoxLayout* header_row_{nullptr};
+  QVBoxLayout* header_text_{nullptr};
+  QWidget* buttons_{nullptr};
+  QBoxLayout* buttons_layout_{nullptr};
+  bool buttons_beside_header_{false};
+  QHBoxLayout* recent_header_{nullptr};
+  QSize last_minimum_size_;
 };
 
 }  // namespace patchy::ui
