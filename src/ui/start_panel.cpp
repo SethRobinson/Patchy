@@ -466,6 +466,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // Section header: the label on the left, then the name filter riding the empty space
   // and the List and Grid view buttons, which end at the list's right edge.
   auto* recent_header = new QHBoxLayout();
+  recent_header_ = recent_header;
   recent_header->setSpacing(10);
   recent_label_ = new QLabel(tr("Recent Files"), column);
   bind_translated_text(recent_label_, QT_TR_NOOP("Recent Files"), "patchy::ui::StartPanel");
@@ -878,6 +879,45 @@ void StartPanel::update_buttons_placement() {
     column_->setMaximumWidth(cap);
   }
   update_recent_section_width();
+  refresh_minimum_size();
+}
+
+int StartPanel::required_width() const {
+  // The row the three buttons fall back to under the header.
+  int buttons = 0;
+  int shown = 0;
+  for (auto* button : buttons_->findChildren<QPushButton*>(QString(), Qt::FindDirectChildrenOnly)) {
+    if (!button->isHidden()) {
+      button->ensurePolished();
+      buttons += button->sizeHint().width();
+      ++shown;
+    }
+  }
+  buttons += kButtonRowSpacing * std::max(0, shown - 1);
+  // The header with its text wrapped as far as it goes (the longest word of each line).
+  const int header = kArtworkSize + kHeaderSpacing + header_text_->minimumSize().width();
+  // The Recent Files header: the label, the filter at its minimum, List and Grid (while shown).
+  const int recent = recent_header_->minimumSize().width();
+  return std::max({buttons, header, recent}) + 2 * kPanelMargin;
+}
+
+QSize StartPanel::minimumSizeHint() const {
+  const int width = required_width();
+  // Down the panel at that width: the block, the gap, the Recent Files header and one row of
+  // its box, between the margins (the outer layout's own minimum for that width).
+  auto* outer = layout();
+  const int height = outer == nullptr ? 0
+                     : outer->hasHeightForWidth() ? outer->minimumHeightForWidth(width)
+                                                  : outer->minimumSize().height();
+  return {width, height};
+}
+
+void StartPanel::refresh_minimum_size() {
+  const auto size = minimumSizeHint();
+  if (size != last_minimum_size_) {
+    last_minimum_size_ = size;
+    emit minimum_size_changed();
+  }
 }
 
 void StartPanel::resizeEvent(QResizeEvent* event) {
@@ -1009,6 +1049,7 @@ void StartPanel::rebuild_recent_rows() {
   recent_grid_view_button_->setVisible(view_buttons);
   recent_list_->setVisible(has_entries);
   recent_list_->updateGeometry();  // RecentFileList sizes itself from the new row count
+  refresh_minimum_size();  // the Recent Files header shows or hides with the entries
 }
 
 void StartPanel::open_first_recent_match() {
@@ -1043,6 +1084,11 @@ void StartPanel::set_clipboard_available(bool available) {
 
 void StartPanel::changeEvent(QEvent* event) {
   QWidget::changeEvent(event);
+  if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+    // The text size setting and a theme change the controls' widths.
+    update_buttons_placement();
+    return;
+  }
   if (event->type() != QEvent::LanguageChange) return;
   for (auto* child : findChildren<QObject*>()) apply_bound_translation(child);
   for (const auto& callback : retranslation_callbacks_) callback();

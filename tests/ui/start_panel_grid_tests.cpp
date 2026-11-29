@@ -2164,6 +2164,114 @@ void ui_start_panel_view_buttons_and_new_show_focus_only_when_focused() {
   }
 }
 
+// The Home Screen holds the window open at the width its content needs (Seth, November 29,
+// 2026: with the bars and panels hidden it could be dragged to a sliver). The floor is the
+// panel's own minimum, so the button row and the filter row fit whole there; a document puts
+// the window's usual minimum back.
+void ui_home_screen_keeps_a_minimum_width() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("floor"), 6);
+  SettingsValueRestorer restore_geometry(QStringLiteral("window/normalGeometry"));
+  SettingsValueRestorer restore_maximized(QStringLiteral("window/maximized"));
+
+  // What the window's minimum is with a document, as it always was.
+  QSize document_minimum;
+  {
+    MainWindow reference;
+    show_window(reference);
+    process_events_for(50);
+    document_minimum = reference.minimumSize();
+  }
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  CHECK(process_events_until([&] { return parts.list->count() == 6; }));
+  auto* tabs = parts.tabs;
+  const auto floor = parts.panel->minimumSizeHint();
+  std::cout << "[i750] Home Screen floor " << floor.width() << " x " << floor.height() << ", window minimum "
+            << window.minimumSize().width() << " x " << window.minimumSize().height() << ", with a document "
+            << document_minimum.width() << " x " << document_minimum.height() << "\n";
+  CHECK(floor.width() >= 300 && floor.width() <= 480);
+  CHECK(tabs->minimumSize().width() >= floor.width());
+  CHECK(window.minimumSize().width() >= floor.width());
+
+  // Dragged as narrow as it goes: it stops at the floor, the buttons in their row under the
+  // header (the floor is below the width the column beside the header needs) and nothing cut.
+  window.resize(120, 860);
+  process_events_for(50);
+  std::cout << "[i750] narrowest Home Screen: window " << window.width() << " px, panel " << parts.panel->width()
+            << " px\n";
+  CHECK(window.width() == window.minimumSize().width());
+  CHECK(parts.panel->width() >= floor.width());
+  CHECK(!parts.panel->buttons_beside_header());
+  CHECK(no_clipped_labels(*parts.panel));
+  const auto inside_panel = [&](QWidget* widget, int wanted_width) {
+    const QRect rect(widget->mapTo(parts.panel, QPoint(0, 0)), widget->size());
+    const bool fits = rect.left() >= 0 && rect.right() < parts.panel->width() && widget->width() >= wanted_width;
+    if (!fits) {
+      std::cout << "[i750]   cut: " << widget->objectName().toStdString() << " at " << rect.left() << " width "
+                << widget->width() << " (wants " << wanted_width << ")\n";
+    }
+    return fits;
+  };
+  for (const char* name : {"startPanelNewButton", "startPanelClipboardButton", "startPanelOpenButton"}) {
+    auto* button = window.findChild<QPushButton*>(QLatin1String(name));
+    CHECK(button != nullptr && inside_panel(button, button->sizeHint().width()));
+  }
+  CHECK(inside_panel(parts.filter, parts.filter->minimumWidth()));
+  CHECK(inside_panel(parts.list_button, parts.list_button->sizeHint().width()));
+  CHECK(inside_panel(parts.grid_button, parts.grid_button->sizeHint().width()));
+  CHECK(parts.list->width() > 0 && parts.list->height() >= patchy::ui::recent_row_height());
+  save_widget_artifact("ui_home_screen_minimum_width", window);
+
+  // Short too: the block and one row of recent files.
+  window.resize(window.width(), 120);
+  process_events_for(50);
+  std::cout << "[i750] shortest Home Screen: window " << window.height() << " px, panel " << parts.panel->height()
+            << " px\n";
+  CHECK(parts.panel->height() >= floor.height());
+  CHECK(no_clipped_labels(*parts.panel));
+  window.resize(1280, 860);
+  process_events_for(20);
+
+  // A document: the window's usual minimum. Closed again: the floor.
+  MainWindowTestAccess::create_default_document(window);
+  process_events_for(50);
+  std::cout << "[i750] with a document again: window minimum " << window.minimumSize().width() << " x "
+            << window.minimumSize().height() << std::endl;
+  // (The height floor depends on the window's own size through the panel column's floors.)
+  CHECK(window.minimumSize().width() == document_minimum.width());
+  CHECK(tabs->minimumSize() == QSize(0, 0));
+  CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+  CHECK(process_events_until([&] { return parts.panel->isVisible(); }));
+  CHECK(tabs->minimumSize().width() >= floor.width());
+  CHECK(process_events_until([&] { return window.minimumSize().width() >= floor.width(); }));
+  window.close();
+  QApplication::processEvents();
+
+  // A window saved narrower than the floor opens at the floor.
+  {
+    auto store = patchy::ui::app_settings();
+    store.setValue(QStringLiteral("window/normalGeometry"), QRect(60, 60, 200, 700));
+    store.setValue(QStringLiteral("window/maximized"), false);
+    store.sync();
+  }
+  MainWindow narrow;
+  narrow.show();
+  QApplication::processEvents();
+  auto* narrow_panel = narrow.findChild<StartPanel*>(QStringLiteral("startPanel"));
+  CHECK(narrow_panel != nullptr);
+  if (narrow_panel != nullptr) {
+    std::cout << "[i750] saved 200 px wide, opens " << narrow.width() << " px wide\n";
+    CHECK(narrow.width() >= narrow_panel->minimumSizeHint().width());
+    CHECK(no_clipped_labels(*narrow_panel));
+  }
+}
+
 // The grid is what a profile that never chose gets (GitHub issue 750 follow-up).
 void ui_start_panel_recent_files_open_in_grid_by_default() {
   using namespace patchy::test::ui;
@@ -2773,6 +2881,7 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
       {"ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow",
        ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow},
       {"ui_start_panel_buttons_beside_header_or_under_it", ui_start_panel_buttons_beside_header_or_under_it},
+      {"ui_home_screen_keeps_a_minimum_width", ui_home_screen_keeps_a_minimum_width},
       {"ui_home_screen_hides_the_panels_until_a_document_opens",
        ui_home_screen_hides_the_panels_until_a_document_opens},
       {"ui_home_screen_tab_moves_focus_between_its_controls", ui_home_screen_tab_moves_focus_between_its_controls},
