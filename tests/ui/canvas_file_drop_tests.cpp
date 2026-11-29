@@ -122,9 +122,13 @@ class DropQuestion {
  private:
   void poll() {
     auto* box = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("canvasFileDropMessageBox")));
-    if (box == nullptr || !box->isVisible()) {
+    // Each question is answered once. On macOS Escape animates its click: the box closes
+    // 100 ms later, and every further press restarts that wait, so pressing it again on
+    // each poll kept the box open forever.
+    if (box == nullptr || !box->isVisible() || box == answered_.data()) {
       return;
     }
+    answered_ = box;
     ++asked_;
     text_ = box->text();
     parent_window_ = box->parentWidget() != nullptr ? box->parentWidget()->window() : nullptr;
@@ -168,6 +172,7 @@ class DropQuestion {
   int asked_{0};
   QString text_;
   QPointer<QWidget> parent_window_;
+  QPointer<QMessageBox> answered_;
   bool default_was_open_{false};
   QTimer timer_;
 };
