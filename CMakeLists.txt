@@ -936,6 +936,11 @@ if(PATCHY_BUILD_APP)
       add_dependencies(patchy_gmic_lrelease patchy_check_gmic_translation_catalogs)
     endif()
     add_custom_target(patchy_translations DEPENDS ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES})
+    if(PATCHY_ENABLE_GMIC)
+      # patchy_translations builds the G'MIC .qm files itself, so it too must wait for
+      # their check, as it does for Patchy's own catalogs below.
+      add_dependencies(patchy_translations patchy_check_gmic_translation_catalogs)
+    endif()
     # lupdate scans every Patchy-owned source on every platform (the macOS .mm scanner
     # included) so the template is identical whichever host regenerates it; vendored
     # code only produces parser noise. PATCHY_TRANSLATE_NOOP is the Qt-free marker from

@@ -70,7 +70,8 @@ filters are translated.
 
 ## Build gate and packaging
 
-`patchy_check_gmic_translation_catalogs` (CMakeLists.txt, before `patchy_gmic_lrelease`) runs
+`patchy_check_gmic_translation_catalogs` (CMakeLists.txt, before `patchy_gmic_lrelease` and
+`patchy_translations`, which compiles the same `.qm` files for the app) runs
 `gmic_translations.py check`: every catalog holds exactly the extracted keys, every entry is
 finished, and markup matches. It reruns when a catalog, the library, the allowlist, the
 contexts file or the script changes. Windows `build-release.bat` refuses a missing
