@@ -60,7 +60,12 @@ installed, so it cannot shadow Patchy's own strings. A miss shows the English te
 
 A translation keeps its source's tags with the same attributes (`<span color=...>`, `<a
 href=...>`, `<img src=...>`), its entities, the count of literal `\n` (two characters), and
-its `%N` placeholders, and has no real line break. `check` and `import` enforce this.
+its `%N` placeholders and its non-breaking spaces (U+00A0, spacing in the LUT credit lines),
+and has no real line break. `check` and `import` enforce this.
+
+Kept English on purpose: LUT, film-stock and preset names (except Polish and Russian, which
+translate descriptive preset names), operator and person names (Kuwahara, Retinex), and
+credit lines.
 
 ## Build gate and packaging
 

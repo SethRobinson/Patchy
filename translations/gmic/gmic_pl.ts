@@ -912,7 +912,7 @@
     <message>
         <source>Make Seamless [Diffusion]</source>
         <extracomment>filter; fx_make_seamless</extracomment>
-        <translation>Utwórz bezszwowy [dyfuzja]</translation>
+        <translation>Uczyń bezszwowym [dyfuzja]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Makes the image tileable using a diffusion method. </source>
@@ -2172,7 +2172,7 @@
     <message>
         <source>Highlight Bloom</source>
         <extracomment>filter; fx_highlight_bloom</extracomment>
-        <translation>Rozkwit świateł</translation>
+        <translation>Poświata świateł</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Enhances image highlights in a smooth, artistic way. </source>
@@ -2247,7 +2247,7 @@
     <message>
         <source>Value Action</source>
         <extracomment>label; fx_kuwahara, fx_rodilius, fx_channel_processing, fx_morphological (+16)</extracomment>
-        <translation>Działanie wartości</translation>
+        <translation>Działanie na wartościach</translation>
     </message>
     <message>
         <source>Cut</source>
@@ -2782,7 +2782,7 @@
     <message>
         <source>Branches</source>
         <extracomment>label; fx_shapeism, fx_stars, fx_twisted_rays</extracomment>
-        <translation>Gałęzie</translation>
+        <translation>Ramiona</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; Parameters &lt;i&gt;Branches&lt;/i&gt;, &lt;i&gt;Thickness&lt;/i&gt; and &lt;i&gt;Angle&lt;/i&gt; are used only for &lt;i&gt;Custom&lt;/i&gt; shapes.&lt;/small&gt;</source>
@@ -3082,7 +3082,7 @@
     <message>
         <source>Grain (Midtones)</source>
         <extracomment>label; fx_blackandwhite</extracomment>
-        <translation>Ziarno (półcienie)</translation>
+        <translation>Ziarno (półtony)</translation>
     </message>
     <message>
         <source>Grain (Highlights)</source>
@@ -3232,7 +3232,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; This filter needs two layers to work properly. The bottom layer must be a B&amp;W image, while the top layer contains color patches that will be extrapolated in a smart way (edge-directed) to fill the entire image. At the end, you get a completely recolored image.&lt;/small&gt;</source>
         <extracomment>note; fx_recolorize</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Ten filtr do prawidłowego działania potrzebuje dwóch warstw. Dolna warstwa musi być obrazem czarno-białym, a górna zawiera plamy koloru, które zostaną inteligentnie ekstrapolowane (z uwzględnieniem krawędzi) na cały obraz. W rezultacie otrzymasz całkowicie przebarwiony obraz.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Ten filtr do prawidłowego działania potrzebuje dwóch warstw. Dolna warstwa musi być obrazem czarno-białym, a górna zawiera plamy koloru, które zostaną inteligentnie ekstrapolowane (z uwzględnieniem krawędzi) na cały obraz. W rezultacie otrzymasz całkowicie pokolorowany obraz.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Colorize [with Colormap]</source>
@@ -3862,7 +3862,7 @@
     <message>
         <source>Mid-Tones</source>
         <extracomment>choice; fx_channel_processing, fx_mix_cmyk, fx_mix_hsv, fx_mix_lab (+2)</extracomment>
-        <translation>Półcienie</translation>
+        <translation>Półtony</translation>
     </message>
     <message>
         <source>Highlights</source>
@@ -3982,7 +3982,7 @@
     <message>
         <source>Color Presets</source>
         <extracomment>filter; fx_color_presets</extracomment>
-        <translation>Ustawienia kolorów</translation>
+        <translation>Ustawienia wstępne kolorów</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Applies various predefined color grading presets. </source>
@@ -5022,22 +5022,22 @@
     <message>
         <source>Tension Green 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Napięta zieleń 1</translation>
+        <translation>Tension Green 1</translation>
     </message>
     <message>
         <source>Tension Green 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Napięta zieleń 2</translation>
+        <translation>Tension Green 2</translation>
     </message>
     <message>
         <source> Tension Green 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Napięta zieleń 3</translation>
+        <translation> Tension Green 3</translation>
     </message>
     <message>
         <source>Tension Green 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Napięta zieleń 4</translation>
+        <translation>Tension Green 4</translation>
     </message>
     <message>
         <source> Cine-1</source>
@@ -6542,7 +6542,7 @@
     <message>
         <source>Neutral Pump</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Neutralne pompowanie</translation>
+        <translation>Neutral Pump</translation>
     </message>
     <message>
         <source>Shade King's Ink</source>
@@ -6572,7 +6572,7 @@
     <message>
         <source> 2-Strip Process</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Proces dwupasmowy</translation>
+        <translation> Proces dwubarwny</translation>
     </message>
     <message>
         <source>Aqua</source>
@@ -7127,7 +7127,7 @@
     <message>
         <source> TechnicalFX - Backlight Filter</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> TechnicalFX - Filtr podświetlenia</translation>
+        <translation> TechnicalFX - Filtr pod światło</translation>
     </message>
     <message>
         <source>ZilverFX - B&amp;W Solarization</source>
@@ -7792,7 +7792,7 @@
     <message>
         <source> Drop Green Tint 14</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zielony odcień 14</translation>
+        <translation> Drop Green Tint 14</translation>
     </message>
     <message>
         <source>Elegance 38</source>
@@ -7802,7 +7802,7 @@
     <message>
         <source>Golden Night Softner 43</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złota noc zmiękczająca 43</translation>
+        <translation>Golden Night Softner 43</translation>
     </message>
     <message>
         <source>Golden Sony 37</source>
@@ -8212,7 +8212,7 @@
     <message>
         <source>Rotated (crush)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Obrócony (zgnieciony)</translation>
+        <translation>Obrócony (mocne cienie)</translation>
     </message>
     <message>
         <source>Smooth crome-ish</source>
@@ -8372,7 +8372,7 @@
     <message>
         <source>Duplicate Left</source>
         <extracomment>choice; fx_color_presets, fx_colormap, fx_detect_skin, fx_equalize_hsv (+15)</extracomment>
-        <translation>Powiel lewo</translation>
+        <translation>Powiel lewą stronę</translation>
     </message>
     <message>
         <source>Duplicate Bottom</source>
@@ -8382,7 +8382,7 @@
     <message>
         <source>Duplicate Right</source>
         <extracomment>choice; fx_color_presets, fx_colormap, fx_detect_skin, fx_equalize_hsv (+15)</extracomment>
-        <translation>Powiel prawo</translation>
+        <translation>Powiel prawą stronę</translation>
     </message>
     <message>
         <source> Duplicate Horizontal</source>
@@ -8527,7 +8527,7 @@
     <message>
         <source>&lt;center&gt;&lt;img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA5FBMVEX/// 8AAABJSUnMzMzKysr39/fW1tb9/f3u7u7w8PD6+vrn5+d9fX2VlZXy8vKSkpKHh4e3t7eMjIz8/Pz7+/t2dnZra2tQUFD5+fn09PTq6urj4+PU1NSpqam amprt7e3c3NzY2NjR0dHDw8O/v7+vr6+ioqKDg4NFRUXOzs7GxsY1NTUqKioGBga5ubmmpqaenp56enphYWFcXFxNTU09PT3g4ODe3t61tbWxsbGrq6uP j49vb29lZWVXV1dCQkIKCgrAwMC8vLx+fn5zc3M5OTloaGgyMjIjIyMZGRkTExMeHh4Ueor/AAADBElEQVRYw+2X53LaQBSF74IaoghVQIjei023Daa4x 3be/31yV7vYBKyMCPlhe3JmgHMumk+rvbArATlRQM4iJ+gMARE4QZHvCxDFowFlwZcHkLtN9wl5NGo5YJIEpqyfVJ6kPUCS+LLF+Svh6tUYIMFzzE8pnh IfAzJjsqNr6zgA19mylZhxghwaUNV1jY2hlsIoX7b8VEcv6ANqNTax2QIN97pw2IUoP4xLp/FHyvfnaMfsG9lA76APAJjwJv+8V8wv0Bpv3EgMAgHwruw U84R5WeOwCh1WHMIA+EWUmDdxTl4rUJrhJEsQEuDSQpUH8Z6QjbvEShfCAkxaON+m2IqQn1hoQGgATHcBoET8NsERgKffARmCujwGQHYBWYdQTZXwgBwt dHgwDQwP+FrlQgMkWnB5KKC3rSG+t6ywgCLmNvd19JsYWDZ+JuVwAPcGc4F5j6DKtJm0M/NQAHX0/kPM99DeMdtHWwsGdLZJNGhcsAau0Wp84F30L14gg BiSiD5V95u+ov528UT9kK8HixmGXqERBEBNRmtulOAl7SYAsKulAscDRmSrx7oFfwEA5VZzHGc0qKrAVYkysYLKUycIEFr/Af8eoBuGQwGGYdxBKAVvrs UvClDib1I+w13atwOIirxXieUOABpZtycSOESDq+eN67afhVq/TXcCudHPZPJoPJrj7Z5Xstu9orkHUIkIlZkMBL2QMOV0FyAdBZQ0ToGQiQPP0SZcN0B NFz8ApIjpA6Co1zV5CxBGMlgVcQdwj/BS/gDQrbWawABiZpqDLSC3fqgrADuAzkuyasEB4K5WBg7ITsb8jD5O0Ppzaq45AFx9lYl/cAmwBQwbV0MOUEuK ApD31/RGne5sBTWugjxI/gFQtS050WGAfGLQknF2YqYoe7YJcsuLRQQAXdsDNNhG3iRziD7aimJvKl7ETiYfElkn0RwXoIyDGDrJJR5W6RWTs8s9wIXkV 8rSBbiSJIqSpCgSCnO2KlwA5CQLx1P1J78kdGJf67/w6QEnP3yfqF/1kj/apHwTgAAAAABJRU5ErkJggg=="&gt;   &lt;a href="https://discuss.pixls.us/t/help-to-create-a-set-of-pixls-us-color-luts"&gt;PIXLS.US Contributors&lt;/a&gt;&lt;/center&gt;</source>
         <extracomment>note; fx_color_presets</extracomment>
-        <translation>&lt;center&gt;&lt;img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA5FBMVEX/// 8AAABJSUnMzMzKysr39/fW1tb9/f3u7u7w8PD6+vrn5+d9fX2VlZXy8vKSkpKHh4e3t7eMjIz8/Pz7+/t2dnZra2tQUFD5+fn09PTq6urj4+PU1NSpqam amprt7e3c3NzY2NjR0dHDw8O/v7+vr6+ioqKDg4NFRUXOzs7GxsY1NTUqKioGBga5ubmmpqaenp56enphYWFcXFxNTU09PT3g4ODe3t61tbWxsbGrq6uP j49vb29lZWVXV1dCQkIKCgrAwMC8vLx+fn5zc3M5OTloaGgyMjIjIyMZGRkTExMeHh4Ueor/AAADBElEQVRYw+2X53LaQBSF74IaoghVQIjei023Daa4x 3be/31yV7vYBKyMCPlhe3JmgHMumk+rvbArATlRQM4iJ+gMARE4QZHvCxDFowFlwZcHkLtN9wl5NGo5YJIEpqyfVJ6kPUCS+LLF+Svh6tUYIMFzzE8pnh IfAzJjsqNr6zgA19mylZhxghwaUNV1jY2hlsIoX7b8VEcv6ANqNTax2QIN97pw2IUoP4xLp/FHyvfnaMfsG9lA76APAJjwJv+8V8wv0Bpv3EgMAgHwruw U84R5WeOwCh1WHMIA+EWUmDdxTl4rUJrhJEsQEuDSQpUH8Z6QjbvEShfCAkxaON+m2IqQn1hoQGgATHcBoET8NsERgKffARmCujwGQHYBWYdQTZXwgBwt dHgwDQwP+FrlQgMkWnB5KKC3rSG+t6ywgCLmNvd19JsYWDZ+JuVwAPcGc4F5j6DKtJm0M/NQAHX0/kPM99DeMdtHWwsGdLZJNGhcsAau0Wp84F30L14gg BiSiD5V95u+ov528UT9kK8HixmGXqERBEBNRmtulOAl7SYAsKulAscDRmSrx7oFfwEA5VZzHGc0qKrAVYkysYLKUycIEFr/Af8eoBuGQwGGYdxBKAVvrs UvClDib1I+w13atwOIirxXieUOABpZtycSOESDq+eN67afhVq/TXcCudHPZPJoPJrj7Z5Xstu9orkHUIkIlZkMBL2QMOV0FyAdBZQ0ToGQiQPP0SZcN0B NFz8ApIjpA6Co1zV5CxBGMlgVcQdwj/BS/gDQrbWawABiZpqDLSC3fqgrADuAzkuyasEB4K5WBg7ITsb8jD5O0Ppzaq45AFx9lYl/cAmwBQwbV0MOUEuK ApD31/RGne5sBTWugjxI/gFQtS050WGAfGLQknF2YqYoe7YJcsuLRQQAXdsDNNhG3iRziD7aimJvKl7ETiYfElkn0RwXoIyDGDrJJR5W6RWTs8s9wIXkV 8rSBbiSJIqSpCgSCnO2KlwA5CQLx1P1J78kdGJf67/w6QEnP3yfqF/1kj/apHwTgAAAAABJRU5ErkJggg=="&gt;   &lt;a href="https://discuss.pixls.us/t/help-to-create-a-set-of-pixls-us-color-luts"&gt;Współtwórcy PIXLS.US&lt;/a&gt;&lt;/center&gt;</translation>
+        <translation>&lt;center&gt;&lt;img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA5FBMVEX/// 8AAABJSUnMzMzKysr39/fW1tb9/f3u7u7w8PD6+vrn5+d9fX2VlZXy8vKSkpKHh4e3t7eMjIz8/Pz7+/t2dnZra2tQUFD5+fn09PTq6urj4+PU1NSpqam amprt7e3c3NzY2NjR0dHDw8O/v7+vr6+ioqKDg4NFRUXOzs7GxsY1NTUqKioGBga5ubmmpqaenp56enphYWFcXFxNTU09PT3g4ODe3t61tbWxsbGrq6uP j49vb29lZWVXV1dCQkIKCgrAwMC8vLx+fn5zc3M5OTloaGgyMjIjIyMZGRkTExMeHh4Ueor/AAADBElEQVRYw+2X53LaQBSF74IaoghVQIjei023Daa4x 3be/31yV7vYBKyMCPlhe3JmgHMumk+rvbArATlRQM4iJ+gMARE4QZHvCxDFowFlwZcHkLtN9wl5NGo5YJIEpqyfVJ6kPUCS+LLF+Svh6tUYIMFzzE8pnh IfAzJjsqNr6zgA19mylZhxghwaUNV1jY2hlsIoX7b8VEcv6ANqNTax2QIN97pw2IUoP4xLp/FHyvfnaMfsG9lA76APAJjwJv+8V8wv0Bpv3EgMAgHwruw U84R5WeOwCh1WHMIA+EWUmDdxTl4rUJrhJEsQEuDSQpUH8Z6QjbvEShfCAkxaON+m2IqQn1hoQGgATHcBoET8NsERgKffARmCujwGQHYBWYdQTZXwgBwt dHgwDQwP+FrlQgMkWnB5KKC3rSG+t6ywgCLmNvd19JsYWDZ+JuVwAPcGc4F5j6DKtJm0M/NQAHX0/kPM99DeMdtHWwsGdLZJNGhcsAau0Wp84F30L14gg BiSiD5V95u+ov528UT9kK8HixmGXqERBEBNRmtulOAl7SYAsKulAscDRmSrx7oFfwEA5VZzHGc0qKrAVYkysYLKUycIEFr/Af8eoBuGQwGGYdxBKAVvrs UvClDib1I+w13atwOIirxXieUOABpZtycSOESDq+eN67afhVq/TXcCudHPZPJoPJrj7Z5Xstu9orkHUIkIlZkMBL2QMOV0FyAdBZQ0ToGQiQPP0SZcN0B NFz8ApIjpA6Co1zV5CxBGMlgVcQdwj/BS/gDQrbWawABiZpqDLSC3fqgrADuAzkuyasEB4K5WBg7ITsb8jD5O0Ppzaq45AFx9lYl/cAmwBQwbV0MOUEuK ApD31/RGne5sBTWugjxI/gFQtS050WGAfGLQknF2YqYoe7YJcsuLRQQAXdsDNNhG3iRziD7aimJvKl7ETiYfElkn0RwXoIyDGDrJJR5W6RWTs8s9wIXkV 8rSBbiSJIqSpCgSCnO2KlwA5CQLx1P1J78kdGJf67/w6QEnP3yfqF/1kj/apHwTgAAAAABJRU5ErkJggg=="&gt;   &lt;a href="https://discuss.pixls.us/t/help-to-create-a-set-of-pixls-us-color-luts"&gt;Współtwórcy PIXLS.US&lt;/a&gt;&lt;/center&gt;</translation>
     </message>
     <message>
         <source>&lt;center&gt;&lt;img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAZlBMVEX18v ny7PauecS0g8jt5PPr4fHz7vju5/Tm2e7IptjXv+Pw6fXo2++wfMXMrdrj1OusdsPq3/C3icu6jc2yf8fdyOfUueDEn9Xl1u3ezOjaxeXStt/BmdK8ks/ h0OrPst2mbL6lar0clnGlAAABY0lEQVQ4y5WT2ZqDIAyFhbIp++JWt5n3f8kBtVorc1Eu+ID8JCcJFF8NwimlnPxn5oJZO9d1xzDImIGwXRmgmzyUbW9v bijT/tHQbb3AVvOrHQkl6zd3cUcv9zs/XuP2pnojgHbLZ0xmnucVMam7am30kZ/yubQHh/ZVZ9DKNUr1qVxPpZp04IZdQVmubkzZDLAgFRybZr2iH5tOH EScjOKRhUUYbTx74OQKil1vLFvd4sWDCBhe+W4DCjeTxM0hzvOvVBBF4Me0U7UDUw/WIoS1ltFvAigpyhfgNE3qLFwj7UAcByDxCmDJ8wCXOFmAHes88G wFSCJFPeaBqWdbJwBEOQBBirde46HNAeUgyN5MHvQdEBLj13NgDKJPAISekeNBiWdAV8B6xVIKJwH1BZDlZj8JLVt4An45/B86cGMiAABnrioYJrdvh1h HgJNSutIWJPszYyOZYMyi3ZyFCCm+HH88KhF9A33HkAAAAABJRU5ErkJggg=="&gt;   &lt;a href="https://purple11.com/free-luts/"&gt;Purple11 - Free LUTs&lt;/a&gt;&lt;/center&gt;</source>
@@ -11862,7 +11862,7 @@
     <message>
         <source>Color Correspondences</source>
         <extracomment>label; fx_transfer_colors</extracomment>
-        <translation>Odpowiedniości kolorów</translation>
+        <translation>Odpowiedniki kolorów</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Color Correspondences:&lt;/b&gt;&lt;/span&gt;</source>
@@ -12247,7 +12247,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; The kernel multiplier is only useful when the &lt;i&gt;Value range&lt;/i&gt; parameter  is set to &lt;i&gt;Cut&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; fx_convolve</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Mnożnik jądra jest przydatny tylko wtedy, gdy parametr &lt;i&gt;Zakres wartości&lt;/i&gt;  ma wartość &lt;i&gt;Obcięcie&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Mnożnik jądra jest przydatny tylko wtedy, gdy parametr &lt;i&gt;Zakres wartości&lt;/i&gt;  ma wartość &lt;i&gt;Przytnij&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Value Range</source>
@@ -12342,7 +12342,7 @@
     <message>
         <source>Squared-Euclidean</source>
         <extracomment>choice; fx_distance</extracomment>
-        <translation>Kwadrat euklidesowej</translation>
+        <translation>Euklidesowa do kwadratu</translation>
     </message>
     <message>
         <source>Normalization</source>
@@ -12497,7 +12497,7 @@
     <message>
         <source>Closing</source>
         <extracomment>choice; fx_morphological</extracomment>
-        <translation>Domknięcie</translation>
+        <translation>Zamknięcie</translation>
     </message>
     <message>
         <source>Original - Erosion</source>
@@ -12517,17 +12517,17 @@
     <message>
         <source>Closing - Original</source>
         <extracomment>choice; fx_morphological</extracomment>
-        <translation>Domknięcie - oryginał</translation>
+        <translation>Zamknięcie - oryginał</translation>
     </message>
     <message>
         <source>Original - (Opening + Closing)/2</source>
         <extracomment>choice; fx_morphological</extracomment>
-        <translation>Oryginał - (otwarcie + domknięcie)/2</translation>
+        <translation>Oryginał - (otwarcie + zamknięcie)/2</translation>
     </message>
     <message>
         <source>Closing - Opening</source>
         <extracomment>choice; fx_morphological</extracomment>
-        <translation>Domknięcie - otwarcie</translation>
+        <translation>Zamknięcie - otwarcie</translation>
     </message>
     <message>
         <source>Octagonal</source>
@@ -13892,7 +13892,7 @@
     <message>
         <source>Blur [Bloom]</source>
         <extracomment>filter; fx_blur_bloom</extracomment>
-        <translation>Rozmycie [rozkwit]</translation>
+        <translation>Rozmycie [poświata]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Creates a soft, glowing light effect. </source>
@@ -13967,12 +13967,12 @@
     <message>
         <source>Blur [Glow]</source>
         <extracomment>filter; fx_glow</extracomment>
-        <translation>Rozmycie [poświata]</translation>
+        <translation>Rozmycie [blask]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds a luminous glow blur. </source>
         <extracomment>note; fx_glow</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Dodaje świetliste rozmycie poświaty. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Dodaje świetlisty, rozmyty blask. </translation>
     </message>
     <message>
         <source>Blur [Linear]</source>
@@ -14217,17 +14217,17 @@
     <message>
         <source>Bloom Shape</source>
         <extracomment>label; fx_crt_scanlines</extracomment>
-        <translation>Kształt rozkwitu</translation>
+        <translation>Kształt poświaty</translation>
     </message>
     <message>
         <source>Bloom Threshold</source>
         <extracomment>label; fx_crt_scanlines</extracomment>
-        <translation>Próg rozkwitu</translation>
+        <translation>Próg poświaty</translation>
     </message>
     <message>
         <source>Use Luma For Bloom</source>
         <extracomment>label; fx_crt_scanlines</extracomment>
-        <translation>Użyj lumy dla rozkwitu</translation>
+        <translation>Użyj lumy dla poświaty</translation>
     </message>
     <message>
         <source>Fuzz Shape</source>
@@ -14572,7 +14572,7 @@
     <message>
         <source>Oldschool 8bits</source>
         <extracomment>filter; fx_8bits</extracomment>
-        <translation>Stara szkoła 8 bitów</translation>
+        <translation>Retro 8-bit</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Reduces color depth to simulate 8-bit graphics. </source>
@@ -14902,7 +14902,7 @@
     <message>
         <source>&lt;small&gt;Author: &lt;i&gt;&lt;a href="https://bsky.app/profile/glairedaggers.bsky.social"&gt; Hazel Stagner&lt;/a&gt;&lt;/i&gt;.      Latest Update: &lt;i&gt;2024/11/16&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; fx_vhs_filter</extracomment>
-        <translation>&lt;small&gt;Autor: &lt;i&gt;&lt;a href="https://bsky.app/profile/glairedaggers.bsky.social"&gt; Hazel Stagner&lt;/a&gt;&lt;/i&gt;.      Ostatnia aktualizacja: &lt;i&gt;2024/11/16&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;Autor: &lt;i&gt;&lt;a href="https://bsky.app/profile/glairedaggers.bsky.social"&gt; Hazel Stagner&lt;/a&gt;&lt;/i&gt;.      Ostatnia aktualizacja: &lt;i&gt;2024/11/16&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Warp by Intensity</source>
@@ -14962,7 +14962,7 @@
     <message>
         <source>Bilateral</source>
         <extracomment>choice; fx_equalize_details, fx_unsharp, fx_smooth_skin</extracomment>
-        <translation>Dwustronne</translation>
+        <translation>Bilateralne</translation>
     </message>
     <message>
         <source>Diffusion</source>
@@ -15247,7 +15247,7 @@
     <message>
         <source>Sharpen [Multiscale]</source>
         <extracomment>filter; fx_sharpen_multiscale</extracomment>
-        <translation>Wyostrz [wieloskalowe]</translation>
+        <translation>Wyostrz [wieloskalowo]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Sharpens details at multiple image scales. </source>
@@ -15262,7 +15262,7 @@
     <message>
         <source>Sharpen [Octave Sharpening]</source>
         <extracomment>filter; fx_unsharp_octave</extracomment>
-        <translation>Wyostrz [oktawowe]</translation>
+        <translation>Wyostrz [pasma oktawowe]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Sharpens the image using octave-based band separation. </source>
@@ -15332,7 +15332,7 @@
     <message>
         <source>Bilateral Radius</source>
         <extracomment>label; fx_unsharp</extracomment>
-        <translation>Promień dwustronny</translation>
+        <translation>Promień bilateralny</translation>
     </message>
     <message>
         <source>Darkness Level</source>
@@ -15687,7 +15687,7 @@
     <message>
         <source>Frame [Painting]</source>
         <extracomment>filter; fx_frame_painting</extracomment>
-        <translation>Ramka [obraz]</translation>
+        <translation>Ramka [malarska]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds a border that looks like a painting frame. </source>
@@ -16117,7 +16117,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Computes the median pixel value across layers (removes ghosts). </source>
         <extracomment>note; fx_blend_median</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Oblicza medianę wartości pikseli w warstwach (usuwa duchy). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Oblicza medianę wartości pikseli w warstwach (usuwa efekt duchów). </translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; This filter needs at least two layers to work properly. Set the &lt;i&gt;Input layers&lt;/i&gt; option to handle multiple input layers. &lt;/small&gt;</source>
@@ -16697,12 +16697,12 @@
     <message>
         <source>Start of Mid-Tones</source>
         <extracomment>label; fx_tones2layers</extracomment>
-        <translation>Początek półcieni</translation>
+        <translation>Początek półtonów</translation>
     </message>
     <message>
         <source>End of Mid-Tones</source>
         <extracomment>label; fx_tones2layers</extracomment>
-        <translation>Koniec półcieni</translation>
+        <translation>Koniec półtonów</translation>
     </message>
     <message>
         <source>Scalar</source>
@@ -16712,7 +16712,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Darkens areas to simulate the "burn" darkroom technique. </source>
         <extracomment>note; fx_burn</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Przyciemnia obszary, symulując ciemniową technikę „ściemniania”. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Opis:&lt;/b&gt;&lt;/span&gt;  Przyciemnia obszary, symulując ciemniową technikę „doświetlania”. </translation>
     </message>
     <message>
         <source>Drop Shadow</source>
@@ -16907,7 +16907,7 @@
     <message>
         <source>&lt;small&gt;Parameter &lt;i&gt;Minimal shape area&lt;/i&gt; is only active in &lt;i&gt;Multiple colored shapes&lt;/i&gt; input mode.&lt;/small&gt;</source>
         <extracomment>note; fx_illuminate_shape2d</extracomment>
-        <translation>&lt;small&gt;Parametr &lt;i&gt;Minimalna powierzchnia kształtu&lt;/i&gt; jest aktywny tylko w trybie wejściowym &lt;i&gt;Wiele kolorowych kształtów&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;Parametr &lt;i&gt;Minimalne pole kształtu&lt;/i&gt; jest aktywny tylko w trybie wejściowym &lt;i&gt;Wiele kolorowych kształtów&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Preview Detected Shapes</source>
@@ -17032,7 +17032,7 @@
     <message>
         <source>Light Patch</source>
         <extracomment>filter; fx_light_patch</extracomment>
-        <translation>Łata światła</translation>
+        <translation>Plama światła</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds localized patches of light. </source>
@@ -17062,7 +17062,7 @@
     <message>
         <source>Pop Shadows</source>
         <extracomment>filter; fx_pop_shadows</extracomment>
-        <translation>Wyskakujące cienie</translation>
+        <translation>Wyraziste cienie</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Enhances the density and color of shadows. </source>
@@ -17117,7 +17117,7 @@
     <message>
         <source>Shadow Patch</source>
         <extracomment>filter; fx_shadow_patch</extracomment>
-        <translation>Łata cienia</translation>
+        <translation>Plama cienia</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds localized patches of shadow. </source>
@@ -17167,7 +17167,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 1&lt;/b&gt; (shadows):&lt;/small&gt;</source>
         <extracomment>note; fx_slice_luminosity</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Przedział 1&lt;/b&gt; (cienie):&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Plaster 1&lt;/b&gt; (cienie):&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Enable Slice 1</source>
@@ -17197,7 +17197,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 2&lt;/b&gt; (low midtones):&lt;/small&gt;</source>
         <extracomment>note; fx_slice_luminosity</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Przedział 2&lt;/b&gt; (niskie półtony):&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Plaster 2&lt;/b&gt; (niskie półtony):&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Enable Slice 2</source>
@@ -17207,7 +17207,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 3&lt;/b&gt; (high midtones):&lt;/small&gt;</source>
         <extracomment>note; fx_slice_luminosity</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Przedział 3&lt;/b&gt; (wysokie półtony):&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Plaster 3&lt;/b&gt; (wysokie półtony):&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Enable Slice 3</source>
@@ -17217,7 +17217,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 4&lt;/b&gt; (highlights):&lt;/small&gt;</source>
         <extracomment>note; fx_slice_luminosity</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Przedział 4&lt;/b&gt; (światła):&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Plaster 4&lt;/b&gt; (światła):&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Enable Slice 4</source>
@@ -17757,7 +17757,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; If you set the parameter &lt;i&gt;Shape&lt;/i&gt; to &lt;i&gt;Custom layers&lt;/i&gt;, the different shapes used to map the pixel intensities will be defined as the &lt;i&gt;Number of scales&lt;/i&gt; top layers of your image. Don't forget to set also &lt;i&gt;Input layers&lt;/i&gt; to &lt;i&gt;All&lt;/i&gt; to be sure these layers are passed to the filter. &lt;/small&gt;</source>
         <extracomment>note; fx_shapes</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Jeśli ustawisz parametr &lt;i&gt;Kształt&lt;/i&gt; na &lt;i&gt;Warstwy niestandardowe&lt;/i&gt;, kształty używane do odwzorowania intensywności pikseli zostaną zdefiniowane przez górne warstwy obrazu w liczbie równej wartości &lt;i&gt;Liczba skal&lt;/i&gt;. Nie zapomnij również ustawić opcji &lt;i&gt;Warstwy wejściowe&lt;/i&gt; na &lt;i&gt;Wszystkie&lt;/i&gt;, aby te warstwy na pewno zostały przekazane do filtru. &lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Uwaga:&lt;/b&gt; Jeśli ustawisz parametr &lt;i&gt;Kształt&lt;/i&gt; na &lt;i&gt;Własne warstwy&lt;/i&gt;, kształty używane do odwzorowania intensywności pikseli zostaną zdefiniowane przez górne warstwy obrazu w liczbie równej wartości &lt;i&gt;Liczba skal&lt;/i&gt;. Nie zapomnij również ustawić opcji &lt;i&gt;Warstwy wejściowe&lt;/i&gt; na &lt;i&gt;Wszystkie&lt;/i&gt;, aby te warstwy na pewno zostały przekazane do filtru. &lt;/small&gt;</translation>
     </message>
     <message>
         <source>Organic Fibers</source>
@@ -18192,7 +18192,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Blue Settings:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_pills</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Ustawienia niebieskiego:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Ustawienia błękitu:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; This filter evaluates the awesome math formula proposed by Miloslav Číž (a.k.a. &lt;i&gt;DrummyFish&lt;/i&gt;) on &lt;a href=\"https://commons.wikimedia.org/wiki/File:2D_function_pills.png\"&gt;this Wikipedia page&lt;/a&gt;. &lt;/small&gt;</source>
@@ -19167,7 +19167,7 @@
     <message>
         <source>&lt;small&gt;Authors: &lt;i&gt;&lt;a href="https://www.memo.tv/"&gt;Memo Akten&lt;/a&gt;&lt;/i&gt; (algorithm) and  &lt;i&gt;&lt;a href="https://tschumperle.users.greyc.fr/"&gt;David Tschumperlé&lt;/a&gt;&lt;/i&gt; (G'MIC conversion)       Latest Update: &lt;i&gt;2022/08/09&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; fx_memoakten_algorithm_a</extracomment>
-        <translation>&lt;small&gt;Autorzy: &lt;i&gt;&lt;a href="https://www.memo.tv/"&gt;Memo Akten&lt;/a&gt;&lt;/i&gt; (algorytm) i  &lt;i&gt;&lt;a href="https://tschumperle.users.greyc.fr/"&gt;David Tschumperlé&lt;/a&gt;&lt;/i&gt; (konwersja do G'MIC)       Ostatnia aktualizacja: &lt;i&gt;2022/08/09&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;Autorzy: &lt;i&gt;&lt;a href="https://www.memo.tv/"&gt;Memo Akten&lt;/a&gt;&lt;/i&gt; (algorytm) i  &lt;i&gt;&lt;a href="https://tschumperle.users.greyc.fr/"&gt;David Tschumperlé&lt;/a&gt;&lt;/i&gt; (konwersja do G'MIC)       Ostatnia aktualizacja: &lt;i&gt;2022/08/09&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Ball</source>
@@ -19647,7 +19647,7 @@
     <message>
         <source>Number of Streaks</source>
         <extracomment>label; fx_lightning</extracomment>
-        <translation>Liczba smug</translation>
+        <translation>Liczba wyładowań</translation>
     </message>
     <message>
         <source>Randomness</source>
@@ -19887,7 +19887,7 @@
     <message>
         <source>Max iterations</source>
         <extracomment>label; fx_newton_fractal</extracomment>
-        <translation>Maks. iteracji</translation>
+        <translation>Maks. liczba iteracji</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Rendering:&lt;/b&gt;&lt;/span&gt;</source>
@@ -20092,7 +20092,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Slice Parameters:&lt;/b&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_pixel_stretch</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Parametry wycinka:&lt;/b&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Parametry plastra:&lt;/b&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Custom Slice</source>
@@ -21017,7 +21017,7 @@
     <message>
         <source>&lt;small&gt;Authors: &lt;i&gt;David Tschumperlé&lt;/i&gt; and  &lt;a href="https://forums.getpaint.net/topic/123611-how-do-i-create-multiple-lines-vanishing-in-a-spiral/ ?do=findComment&amp;comment=614424"&gt;&lt;i&gt;Frio &lt;/i&gt;&lt;/a&gt;.       Latest Update: &lt;i&gt;2023/10/24&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; fx_twisted_rays</extracomment>
-        <translation>&lt;small&gt;Autorzy: &lt;i&gt;David Tschumperlé&lt;/i&gt; i  &lt;a href="https://forums.getpaint.net/topic/123611-how-do-i-create-multiple-lines-vanishing-in-a-spiral/ ?do=findComment&amp;comment=614424"&gt;&lt;i&gt;Frio &lt;/i&gt;&lt;/a&gt;.       Ostatnia aktualizacja: &lt;i&gt;2023/10/24&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;Autorzy: &lt;i&gt;David Tschumperlé&lt;/i&gt; i  &lt;a href="https://forums.getpaint.net/topic/123611-how-do-i-create-multiple-lines-vanishing-in-a-spiral/ ?do=findComment&amp;comment=614424"&gt;&lt;i&gt;Frio &lt;/i&gt;&lt;/a&gt;.       Ostatnia aktualizacja: &lt;i&gt;2023/10/24&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Variable-Density Hilbert Curve</source>
@@ -21232,7 +21232,7 @@
     <message>
         <source>Smooth [Bilateral]</source>
         <extracomment>filter; fx_smooth_bilateral</extracomment>
-        <translation>Wygładzanie [dwustronne]</translation>
+        <translation>Wygładzanie [bilateralne]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Applies a bilateral filter for edge-preserving smoothing. </source>
@@ -21272,7 +21272,7 @@
     <message>
         <source>Guide As</source>
         <extracomment>label; fx_smooth_guided</extracomment>
-        <translation>Prowadnica jako</translation>
+        <translation>Obraz prowadzący</translation>
     </message>
     <message>
         <source>Smooth [Mean-Curvature]</source>

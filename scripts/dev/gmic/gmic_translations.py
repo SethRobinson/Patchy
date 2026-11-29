@@ -441,7 +441,8 @@ PLACEHOLDER = re.compile(r"%\d+")
 
 
 def markup_signature(text):
-    tags = sorted(re.sub(r"\s+", " ", tag) for tag in TAG.findall(text))
+    # Only ASCII whitespace folds: a non-breaking space inside a tag ("<img\u00a0src") breaks it.
+    tags = sorted(re.sub(r"[ \t\r\n]+", " ", tag) for tag in TAG.findall(text))
     entities = sorted(re.findall(r"&[a-zA-Z]+;|&#\d+;", text))
     return tags, entities, text.count("\\n"), sorted(PLACEHOLDER.findall(text))
 
@@ -459,6 +460,8 @@ def markup_problem(source, translation):
         return "entities differ from the source"
     if "\n" in translation:
         return "a real line break (use the literal \\n the source uses)"
+    if translation.count("\u00a0") < source.count("\u00a0"):
+        return "non-breaking spaces (U+00A0) of the source became ordinary spaces"
     return None
 
 

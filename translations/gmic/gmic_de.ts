@@ -37,12 +37,12 @@
     <message>
         <source>Fade Start (%)</source>
         <extracomment>label; fx_array_fade, fx_linear_gradient</extracomment>
-        <translation>Verblassen Anfang (%)</translation>
+        <translation>Beginn der Ausblendung (%)</translation>
     </message>
     <message>
         <source>Fade End (%)</source>
         <extracomment>label; fx_array_fade, fx_linear_gradient</extracomment>
-        <translation>Verblassen Ende (%)</translation>
+        <translation>Ende der Ausblendung (%)</translation>
     </message>
     <message>
         <source>Mirror</source>
@@ -2497,17 +2497,17 @@
     <message>
         <source>Hue Randomness (%)</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Farbton (%)</translation>
+        <translation>Farbton-Zufälligkeit (%)</translation>
     </message>
     <message>
         <source>Saturation Randomness (%)</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Sättigung (%)</translation>
+        <translation>Sättigungs-Zufälligkeit (%)</translation>
     </message>
     <message>
         <source>Value Randomness (%)</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Hellwert (%)</translation>
+        <translation>Hellwert-Zufälligkeit (%)</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Brush for Background:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
@@ -2532,17 +2532,17 @@
     <message>
         <source>Hue Randomness</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Farbton</translation>
+        <translation>Farbton-Zufälligkeit</translation>
     </message>
     <message>
         <source>Saturation Randomness</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Sättigung</translation>
+        <translation>Sättigungs-Zufälligkeit</translation>
     </message>
     <message>
         <source>Value Randomness</source>
         <extracomment>label; fx_paint_with_brush</extracomment>
-        <translation>Zufälligkeit Hellwert</translation>
+        <translation>Hellwert-Zufälligkeit</translation>
     </message>
     <message>
         <source>Spatial Step</source>
@@ -3092,7 +3092,7 @@
     <message>
         <source>Grain Tone Fading</source>
         <extracomment>label; fx_blackandwhite</extracomment>
-        <translation>Körnung Tonausblendung</translation>
+        <translation>Tonausblendung der Körnung</translation>
     </message>
     <message>
         <source>Grain Scale</source>
@@ -3687,7 +3687,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; Do not forget to set the &lt;i&gt;Input layers&lt;/i&gt; option if you select &lt;i&gt;Top layer&lt;/i&gt; or &lt;i&gt;Bottom layer&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; fx_apply_haldclut</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Hinweis:&lt;/b&gt; Vergessen Sie nicht, die Option &lt;i&gt;Eingabeebenen&lt;/i&gt; zu setzen, wenn Sie &lt;i&gt;Oberste Ebene&lt;/i&gt; oder &lt;i&gt;Unterste Ebene&lt;/i&gt; wählen.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Hinweis:&lt;/b&gt; Vergessen Sie nicht, die Option &lt;i&gt;Eingabeebenen&lt;/i&gt; zu setzen, wenn Sie &lt;i&gt;Obere Ebene&lt;/i&gt; oder &lt;i&gt;Untere Ebene&lt;/i&gt; wählen.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>HaldCLUT Filename</source>
@@ -11827,7 +11827,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Histogram Matching:&lt;/b&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_transfer_colors</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Histogrammabgleich:&lt;/b&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Histogrammanpassung:&lt;/b&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Number of Bins</source>
@@ -13727,7 +13727,7 @@
     <message>
         <source>\n&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; Enable &lt;i&gt;Displace Keypoints&lt;/i&gt; when your keypoints have been placed on  your image&lt;/small&gt;</source>
         <extracomment>note; fx_warp_rbf</extracomment>
-        <translation>\n&lt;small&gt;&lt;b&gt;Hinweis:&lt;/b&gt; Aktivieren Sie &lt;i&gt;Kontrollpunkte verschieben&lt;/i&gt;, sobald Ihre Kontrollpunkte auf  dem Bild platziert sind&lt;/small&gt;</translation>
+        <translation>\n&lt;small&gt;&lt;b&gt;Hinweis:&lt;/b&gt; Aktivieren Sie &lt;i&gt;Stützpunkte verschieben&lt;/i&gt;, sobald Ihre Stützpunkte auf  dem Bild platziert sind&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Lock Corners</source>
@@ -13997,7 +13997,7 @@
     <message>
         <source>Blur [Multidirectional]</source>
         <extracomment>filter; fx_blur_multidirectional</extracomment>
-        <translation>Weichzeichner [Mehrrichtungs]</translation>
+        <translation>Weichzeichner [Mehrere Richtungen]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Blurs in multiple directions simultaneously. </source>
@@ -14207,7 +14207,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds scanlines to mimic an old monitor. </source>
         <extracomment>note; fx_crt_scanlines</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Fügt Scanlines hinzu, um einen alten Monitor nachzuahmen. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Fügt Rasterzeilen hinzu, um einen alten Monitor nachzuahmen. </translation>
     </message>
     <message>
         <source>Neighborhood size</source>
@@ -14322,7 +14322,7 @@
     <message>
         <source>Patches</source>
         <extracomment>choice; fx_huffman_glitches</extracomment>
-        <translation>Flicken</translation>
+        <translation>Patches</translation>
     </message>
     <message>
         <source>Block Size (%)</source>
@@ -14332,7 +14332,7 @@
     <message>
         <source>Patch Overlap (%)</source>
         <extracomment>label; fx_huffman_glitches</extracomment>
-        <translation>Flickenüberlappung (%)</translation>
+        <translation>Patch-Überlappung (%)</translation>
     </message>
     <message>
         <source>OKLab</source>
@@ -14562,7 +14562,7 @@
     <message>
         <source>Old-Movie Stripes</source>
         <extracomment>filter; fx_stripes_y</extracomment>
-        <translation>Alte-Film-Streifen</translation>
+        <translation>Altfilm-Streifen</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds vertical scratches like old film. </source>
@@ -14757,7 +14757,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds simple horizontal scanlines. </source>
         <extracomment>note; fx_scanlines</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Fügt einfache horizontale Scanlines hinzu. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Fügt einfache horizontale Rasterzeilen hinzu. </translation>
     </message>
     <message>
         <source>Self Glitching</source>
@@ -15437,12 +15437,12 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  A faster implementation of tone mapping. </source>
         <extracomment>note; fx_map_tones_fast</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Eine schnellere Implementierung der Dynamikkompression. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Eine schnellere Implementierung des Tone-Mappings. </translation>
     </message>
     <message>
         <source>Power</source>
         <extracomment>label; fx_map_tones_fast</extracomment>
-        <translation>Potenz</translation>
+        <translation>Stärke</translation>
     </message>
     <message>
         <source>Droste</source>
@@ -15487,7 +15487,7 @@
     <message>
         <source>Replace (Sharpest)</source>
         <extracomment>choice; fx_droste</extracomment>
-        <translation>Ersetzen (schärfste)</translation>
+        <translation>Ersetzen (schärfste Version)</translation>
     </message>
     <message>
         <source>Behind</source>
@@ -15587,17 +15587,17 @@
     <message>
         <source>Mirror-X</source>
         <extracomment>choice; fx_frame_cube</extracomment>
-        <translation>Spiegeln-X</translation>
+        <translation>X spiegeln</translation>
     </message>
     <message>
         <source>Mirror-Y</source>
         <extracomment>choice; fx_frame_cube</extracomment>
-        <translation>Spiegeln-Y</translation>
+        <translation>Y spiegeln</translation>
     </message>
     <message>
         <source>Mirror-XY</source>
         <extracomment>choice; fx_frame_cube</extracomment>
-        <translation>Spiegeln-XY</translation>
+        <translation>XY spiegeln</translation>
     </message>
     <message>
         <source>Right Side Orientation</source>
@@ -16657,7 +16657,7 @@
     <message>
         <source>Output Stroke Layer On</source>
         <extracomment>label; fx_stroke</extracomment>
-        <translation>Konturebene ausgeben</translation>
+        <translation>Konturebene platzieren</translation>
     </message>
     <message>
         <source>Top</source>
@@ -17127,7 +17127,7 @@
     <message>
         <source>Slice Luminosity</source>
         <extracomment>filter; fx_slice_luminosity</extracomment>
-        <translation>Luminanz in Scheiben teilen</translation>
+        <translation>Luminanz in Schichten teilen</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Visualizes luminosity levels as topographic slices. </source>
@@ -17172,7 +17172,7 @@
     <message>
         <source>Enable Slice 1</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Scheibe 1 aktivieren</translation>
+        <translation>Schicht 1 aktivieren</translation>
     </message>
     <message>
         <source>Starting Value</source>
@@ -17187,12 +17187,12 @@
     <message>
         <source>Starting Feathering</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Weiche Kante Anfang</translation>
+        <translation>Weiche Kante (Anfang)</translation>
     </message>
     <message>
         <source>Ending Feathering</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Weiche Kante Ende</translation>
+        <translation>Weiche Kante (Ende)</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 2&lt;/b&gt; (low midtones):&lt;/small&gt;</source>
@@ -17202,7 +17202,7 @@
     <message>
         <source>Enable Slice 2</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Scheibe 2 aktivieren</translation>
+        <translation>Schicht 2 aktivieren</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 3&lt;/b&gt; (high midtones):&lt;/small&gt;</source>
@@ -17212,7 +17212,7 @@
     <message>
         <source>Enable Slice 3</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Scheibe 3 aktivieren</translation>
+        <translation>Schicht 3 aktivieren</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Slice 4&lt;/b&gt; (highlights):&lt;/small&gt;</source>
@@ -17222,7 +17222,7 @@
     <message>
         <source>Enable Slice 4</source>
         <extracomment>label; fx_slice_luminosity</extracomment>
-        <translation>Scheibe 4 aktivieren</translation>
+        <translation>Schicht 4 aktivieren</translation>
     </message>
     <message>
         <source>Bayer Filter</source>
@@ -18352,7 +18352,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a pattern of interfering shock waves. </source>
         <extracomment>note; fx_shockwaves</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Erzeugt ein Muster aus sich überlagernden Stoßwellen. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Erzeugt ein Muster aus sich überlagernden Schockwellen. </translation>
     </message>
     <message>
         <source>Frequency Range</source>
@@ -18627,7 +18627,7 @@
     <message>
         <source>Flat color</source>
         <extracomment>label; fx_voronoi</extracomment>
-        <translation>Flache Farbe</translation>
+        <translation>Einheitliche Farbe</translation>
     </message>
     <message>
         <source>Outline thickness</source>
@@ -18707,7 +18707,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Extrudes 2D shapes to simulate depth (2.5D). </source>
         <extracomment>note; fx_extrude25d</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Extrudiert 2D-Formen, um Tiefe zu simulieren (2.5D). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Extrudiert 2D-Formen, um Tiefe zu simulieren (2,5D). </translation>
     </message>
     <message>
         <source>Depth (%)</source>
@@ -18947,7 +18947,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Overlays a rendering of a 3D mesh over the image. </source>
         <extracomment>note; fx_mesh3d</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Überlagert das Bild mit einem gerenderten 3D-Mesh. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Überlagert das Bild mit einem gerenderten 3D-Netz. </translation>
     </message>
     <message>
         <source>3D Mesh Filename</source>
@@ -19347,7 +19347,7 @@
     <message>
         <source>Shade Back to First Color</source>
         <extracomment>label; fx_custom_gradient</extracomment>
-        <translation>Zur ersten Farbe zurückschattieren</translation>
+        <translation>Verlauf zurück zur ersten Farbe</translation>
     </message>
     <message>
         <source>Preview Gradient</source>
@@ -19412,22 +19412,22 @@
     <message>
         <source>Mid Point #1 (%)</source>
         <extracomment>label; fx_gradient_from_curve, fx_pixel_stretch</extracomment>
-        <translation>Mittelpunkt #1 (%)</translation>
+        <translation>Zwischenpunkt #1 (%)</translation>
     </message>
     <message>
         <source>Mid Point #2 (%)</source>
         <extracomment>label; fx_gradient_from_curve, fx_pixel_stretch</extracomment>
-        <translation>Mittelpunkt #2 (%)</translation>
+        <translation>Zwischenpunkt #2 (%)</translation>
     </message>
     <message>
         <source>Mid Point #3 (%)</source>
         <extracomment>label; fx_gradient_from_curve, fx_pixel_stretch</extracomment>
-        <translation>Mittelpunkt #3 (%)</translation>
+        <translation>Zwischenpunkt #3 (%)</translation>
     </message>
     <message>
         <source>Mid Point #4 (%)</source>
         <extracomment>label; fx_gradient_from_curve, fx_pixel_stretch</extracomment>
-        <translation>Mittelpunkt #4 (%)</translation>
+        <translation>Zwischenpunkt #4 (%)</translation>
     </message>
     <message>
         <source>Ending Point (%)</source>
@@ -19577,12 +19577,12 @@
     <message>
         <source>Fade Start</source>
         <extracomment>label; fx_radial_gradient</extracomment>
-        <translation>Verblassen Anfang</translation>
+        <translation>Beginn der Ausblendung</translation>
     </message>
     <message>
         <source>Fade End</source>
         <extracomment>label; fx_radial_gradient</extracomment>
-        <translation>Verblassen Ende</translation>
+        <translation>Ende der Ausblendung</translation>
     </message>
     <message>
         <source>Gradient [Random]</source>
@@ -19657,7 +19657,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Initial streak:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_lightning</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Hauptstrahl:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Hauptast:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>XY-Coordinates (%)</source>
@@ -19667,7 +19667,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Auxiliary streaks:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_lightning</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;Nebenstrahlen:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;Nebenäste:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Min Offset (%)</source>
@@ -19972,7 +19972,7 @@
     <message>
         <source>Post-Process</source>
         <extracomment>label; fx_newton_fractal</extracomment>
-        <translation>Nachbearbeitung</translation>
+        <translation>Nachverarbeitung</translation>
     </message>
     <message>
         <source>Equalization (%)</source>
@@ -20092,7 +20092,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Slice Parameters:&lt;/b&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_pixel_stretch</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Scheibenparameter:&lt;/b&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Abschnittsparameter:&lt;/b&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Custom Slice</source>
@@ -21312,7 +21312,7 @@
     <message>
         <source>Patch Size</source>
         <extracomment>label; fx_smooth_nlmeans</extracomment>
-        <translation>Flickengröße</translation>
+        <translation>Patch-Größe</translation>
     </message>
     <message>
         <source>Spatial Bandwidth</source>
@@ -21327,7 +21327,7 @@
     <message>
         <source>Patch Measure</source>
         <extracomment>label; fx_smooth_nlmeans</extracomment>
-        <translation>Flickenmaß</translation>
+        <translation>Patch-Maß</translation>
     </message>
     <message>
         <source>Linf-Norm</source>
@@ -21482,7 +21482,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Minimizes Total Variation (removes noise, keeps edges). </source>
         <extracomment>note; fx_smooth_tv</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Minimiert die Totalvariation (entfernt Rauschen, erhält Kanten). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;Beschreibung:&lt;/b&gt;&lt;/span&gt;  Minimiert die totale Variation (entfernt Rauschen, erhält Kanten). </translation>
     </message>
     <message>
         <source>Smooth [Wavelets]</source>
