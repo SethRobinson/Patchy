@@ -173,6 +173,17 @@ std::vector<std::unique_ptr<SettingsValueRestorer>> web_export_settings_restorer
   return restorers;
 }
 
+// Every row of the Export for Web format list shows its size: a row still encoding draws
+// its size column in italics (web_export.cpp), "select to encode" rows do not.
+bool readme_web_export_sizes_landed(const QTreeWidget& list) {
+  for (int row = 0; row < list.topLevelItemCount(); ++row) {
+    if (list.topLevelItem(row)->font(2).italic()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Export for Web making an animated GIF: eight frames of San Francisco from afternoon to
 // blue hour, one per layer, playing in the preview with the original on the left of the
 // split and the 16-color dithered GIF on the right. Every format's real encoded size is
@@ -212,8 +223,9 @@ void shot_readme_web_export() {
       CHECK(process_events_until(
           [&] { return preview->property("webExportShowsCurrent").toBool() && frames() == kTimelapseFrames; },
           120000));
-      // Let the other rows' sizes land (AVIF and JPEG XL wait to be selected).
-      process_events_for(4000);
+      // Let the other rows' sizes land (AVIF and JPEG XL wait to be selected): a row still
+      // encoding shows its size in italics. At most the 4 s the scene used to wait.
+      (void)process_events_until([list] { return readme_web_export_sizes_landed(*list); }, 4000);
       // Paused on the golden-hour frame, where the sky's gradient shows the dither.
       play->click();
       while (frame() != 3) {
@@ -287,8 +299,10 @@ void shot_readme_web_export_quad() {
                    quarter->property("webExportShowsCurrent").toBool();
           },
           180000));
-      // Let the other rows' sizes land (AVIF and JPEG XL wait to be selected).
-      process_events_for(4000);
+      // Let the other rows' sizes land (AVIF and JPEG XL wait to be selected), as above.
+      if (auto* list = dialog->findChild<QTreeWidget*>(QStringLiteral("webExportFormatList")); list != nullptr) {
+        (void)process_events_until([list] { return readme_web_export_sizes_landed(*list); }, 4000);
+      }
       zoom_100->click();
       if (timer->isActive()) {
         play->click();

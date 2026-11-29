@@ -641,11 +641,19 @@ void ui_layer_mask_brush_opacity_caps_per_stroke() {
   canvas->set_brush_opacity(40);
   canvas->set_brush_flow(20);
   canvas->set_brush_build_up(true);
+  // The test runs the build-up ticks itself: in a fixed 430 ms wait a busy machine delivers
+  // fewer 50 ms timer ticks than an idle one, and the mask came out lighter. Eight ticks are
+  // that wait at the 50 ms interval.
+  constexpr int kHeldTicks = 8;
+  canvas->set_airbrush_timer_enabled_for_testing(false);
   const auto airbrush_point = canvas->widget_position_for_document_point(QPoint(16, 16));
   send_mouse(*canvas, QEvent::MouseButtonPress, airbrush_point, Qt::LeftButton, Qt::LeftButton);
-  QTest::qWait(430);
+  for (int tick = 0; tick < kHeldTicks; ++tick) {
+    CHECK(canvas->airbrush_tick_for_testing());
+  }
   send_mouse(*canvas, QEvent::MouseButtonRelease, airbrush_point, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
+  canvas->set_airbrush_timer_enabled_for_testing(true);
   const auto airbrush_mask = canvas_pixel(*canvas, QPoint(16, 16));
   CHECK(airbrush_mask.red() >= 239);
   CHECK(airbrush_mask.red() <= 243);
@@ -1755,6 +1763,12 @@ void ui_airbrush_preset_builds_while_stationary() {
   CHECK(canvas->brush_opacity() == 100);
   CHECK(canvas->brush_flow() == 12);
 
+  // The test runs the build-up ticks itself (the 50 ms timer stays off), so the held paint is
+  // a function of the tick count, not of how many timer events a busy machine delivers in a
+  // fixed wait. Five ticks are the 260 ms hold this test used, at the 50 ms interval. The
+  // real timer's build-up is pinned by ui_brush_flow_builds_only_to_opacity_cap_and_round_trips_psd.
+  constexpr int kHeldTicks = 5;
+  canvas->set_airbrush_timer_enabled_for_testing(false);
   const auto center = canvas->widget_position_for_document_point(QPoint(150, 120));
   send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
   QApplication::processEvents();
@@ -1762,7 +1776,9 @@ void ui_airbrush_preset_builds_while_stationary() {
   CHECK(initial.red() >= 215);
   CHECK(initial.red() <= 232);
 
-  QTest::qWait(260);
+  for (int tick = 0; tick < kHeldTicks; ++tick) {
+    CHECK(canvas->airbrush_tick_for_testing());
+  }
   QApplication::processEvents();
   const auto held = canvas_pixel(*canvas, QPoint(150, 120));
   CHECK(held.red() < initial.red() - 40);
@@ -1771,7 +1787,8 @@ void ui_airbrush_preset_builds_while_stationary() {
   send_mouse(*canvas, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   const auto released = canvas_pixel(*canvas, QPoint(150, 120));
-  QTest::qWait(120);
+  // A tick after the release paints nothing (the timer stops on it).
+  CHECK(!canvas->airbrush_tick_for_testing());
   QApplication::processEvents();
   CHECK(color_close(canvas_pixel(*canvas, QPoint(150, 120)), released, 1));
 
@@ -1788,11 +1805,14 @@ void ui_airbrush_preset_builds_while_stationary() {
   const auto faded_initial = canvas_pixel(*canvas, QPoint(240, 120));
   CHECK(faded_initial.red() >= 215);
   CHECK(faded_initial.red() <= 232);
-  QTest::qWait(160);
+  for (int tick = 0; tick < 3; ++tick) {
+    CHECK(canvas->airbrush_tick_for_testing());
+  }
   QApplication::processEvents();
   CHECK(color_close(canvas_pixel(*canvas, QPoint(240, 120)), faded_initial, 1));
   send_mouse(*canvas, QEvent::MouseButtonRelease, faded_center, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
+  canvas->set_airbrush_timer_enabled_for_testing(true);
   CHECK(window.brush_tip_library().remove_tip(sampled_tip_id));
   save_widget_artifact("ui_airbrush_stationary_build_up", window);
 }
@@ -2288,17 +2308,18 @@ void ui_airbrush_fast_strokes_ignore_mouse_event_density() {
   brush_preset->setCurrentIndex(airbrush_index);
   QApplication::processEvents();
 
+  // Both strokes are instantaneous: no event loop runs between their events, so no build-up
+  // tick lands mid-stroke. With send_mouse a busy machine took longer over the 19 events of the
+  // dense stroke, let more 50 ms ticks in and darkened it past the tolerance. The tick count
+  // pins that premise; the pixels then compare the spatial cadence alone.
   auto send_stroke = [canvas](const std::vector<QPoint>& points) {
-    CHECK(points.size() >= 2U);
-    send_mouse(*canvas, QEvent::MouseButtonPress, canvas->widget_position_for_document_point(points.front()),
-               Qt::LeftButton, Qt::LeftButton);
-    for (std::size_t index = 1; index < points.size(); ++index) {
-      send_mouse(*canvas, QEvent::MouseMove, canvas->widget_position_for_document_point(points[index]),
-                 Qt::NoButton, Qt::LeftButton);
+    std::vector<QPoint> widget_points;
+    for (const auto point : points) {
+      widget_points.push_back(canvas->widget_position_for_document_point(point));
     }
-    send_mouse(*canvas, QEvent::MouseButtonRelease, canvas->widget_position_for_document_point(points.back()),
-               Qt::LeftButton, Qt::NoButton);
-    QApplication::processEvents();
+    const auto ticks_before = canvas->render_cache_diagnostics().airbrush_ticks;
+    send_stroke_without_event_loop(*canvas, widget_points);
+    CHECK(canvas->render_cache_diagnostics().airbrush_ticks == ticks_before);
   };
 
   send_stroke({QPoint(70, 112), QPoint(280, 112)});
@@ -2339,15 +2360,15 @@ void ui_airbrush_jittered_stroke_uses_smoothed_path() {
       QPoint(70, 150),  QPoint(100, 159), QPoint(130, 141), QPoint(160, 159),
       QPoint(190, 141), QPoint(220, 159), QPoint(250, 141), QPoint(280, 150),
   };
-  send_mouse(*canvas, QEvent::MouseButtonPress, canvas->widget_position_for_document_point(points.front()),
-             Qt::LeftButton, Qt::LeftButton);
-  for (std::size_t index = 1; index < points.size(); ++index) {
-    send_mouse(*canvas, QEvent::MouseMove, canvas->widget_position_for_document_point(points[index]), Qt::NoButton,
-               Qt::LeftButton);
+  // No event loop mid-stroke, so no build-up tick piles paint on whichever points a busy
+  // machine happened to be slow at (ui_airbrush_fast_strokes_ignore_mouse_event_density).
+  std::vector<QPoint> widget_points;
+  for (const auto point : points) {
+    widget_points.push_back(canvas->widget_position_for_document_point(point));
   }
-  send_mouse(*canvas, QEvent::MouseButtonRelease, canvas->widget_position_for_document_point(points.back()),
-             Qt::LeftButton, Qt::NoButton);
-  QApplication::processEvents();
+  const auto ticks_before = canvas->render_cache_diagnostics().airbrush_ticks;
+  send_stroke_without_event_loop(*canvas, widget_points);
+  CHECK(canvas->render_cache_diagnostics().airbrush_ticks == ticks_before);
 
   const auto image = canvas->grab().toImage();
   auto darkness_center_y = [canvas, &image](int x) {

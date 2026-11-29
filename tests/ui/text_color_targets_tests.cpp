@@ -57,7 +57,7 @@ void commit_session(patchy::ui::CanvasWidget& canvas) {
   if (auto* editor = live_editor(canvas); editor != nullptr) {
     send_key(*editor, Qt::Key_Return, Qt::ControlModifier);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)wait_for_text_editor_closed(canvas, 1000);
   }
 }
 
@@ -80,7 +80,7 @@ std::optional<patchy::LayerId> make_text_layer(patchy::ui::MainWindow& window, p
 QTextEdit* open_session(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget& canvas, patchy::LayerId id) {
   MainWindowTestAccess::edit_text_layer(window, id);
   QApplication::processEvents();
-  process_events_for(150);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   return live_editor(canvas);
 }
 

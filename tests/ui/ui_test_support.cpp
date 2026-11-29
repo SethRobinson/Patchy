@@ -443,6 +443,20 @@ void send_mouse(QWidget& widget, QEvent::Type type, QPoint position, Qt::MouseBu
   QApplication::processEvents();
 }
 
+void send_stroke_without_event_loop(QWidget& widget, const std::vector<QPoint>& widget_points) {
+  CHECK(widget_points.size() >= 2U);
+  const auto send = [&widget](QEvent::Type type, QPoint position, Qt::MouseButton button, Qt::MouseButtons buttons) {
+    QMouseEvent event(type, position, widget.mapToGlobal(position), button, buttons, Qt::NoModifier);
+    QApplication::sendEvent(&widget, &event);
+  };
+  send(QEvent::MouseButtonPress, widget_points.front(), Qt::LeftButton, Qt::LeftButton);
+  for (std::size_t index = 1; index < widget_points.size(); ++index) {
+    send(QEvent::MouseMove, widget_points[index], Qt::NoButton, Qt::LeftButton);
+  }
+  send(QEvent::MouseButtonRelease, widget_points.back(), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+}
+
 void click_widget_like_a_user(QWidget& widget, QPoint position, Qt::KeyboardModifiers modifiers) {
   // Two things the window system does that QApplication::sendEvent to a parent does NOT.
   //
@@ -1148,6 +1162,28 @@ bool process_events_until(const std::function<bool()>& condition, int timeout_ms
   return condition();
 }
 
+bool wait_for_text_editor_settled(patchy::ui::CanvasWidget& canvas, int timeout_ms) {
+  process_events_for(5);
+  return process_events_until(
+      [&canvas] {
+        const auto* editor = canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+        return editor != nullptr && !editor->property("patchy.textEditorFinished").toBool() &&
+               !editor->property("patchy.textPreviewPending").toBool() && canvas.render_settled();
+      },
+      timeout_ms);
+}
+
+bool wait_for_text_editor_closed(patchy::ui::CanvasWidget& canvas, int timeout_ms) {
+  process_events_for(5);
+  return process_events_until(
+      [&canvas] {
+        const auto* editor = canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+        return (editor == nullptr || editor->property("patchy.textEditorFinished").toBool()) &&
+               canvas.render_settled();
+      },
+      timeout_ms);
+}
+
 std::unique_ptr<QWidget> make_themed_dialog_parent() {
   auto parent = std::make_unique<QWidget>();
   parent->setObjectName(QStringLiteral("testThemedDialogParent"));
@@ -1688,6 +1724,12 @@ int count_pixels_close(const QImage& image, QRect region, QColor expected, int t
 QColor canvas_pixel(patchy::ui::CanvasWidget& canvas, QPoint document_point) {
   const auto widget_point = canvas.widget_position_for_document_point(document_point);
   return canvas.grab().toImage().pixelColor(widget_point);
+}
+
+CanvasGrab::CanvasGrab(patchy::ui::CanvasWidget& canvas) : canvas_(canvas), image_(canvas.grab().toImage()) {}
+
+QColor CanvasGrab::pixel(QPoint document_point) const {
+  return image_.pixelColor(canvas_.widget_position_for_document_point(document_point));
 }
 
 // The Fill command honors the dedicated Fill Opacity/Soft settings (default 100% / 0, so fills are

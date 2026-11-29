@@ -219,7 +219,9 @@ void tool_round_dab_skips_its_bounding_square_corners() {
 // asserted structurally: each reallocation shows as a bounds change, and under the
 // reserve there are a handful where exact growth makes one per segment.
 void tool_small_layer_grows_cheaply_under_a_long_stroke() {
-  constexpr std::int32_t side = 3000;
+  // 1600 px is long enough for several hundred leaving segments; exact growth is quadratic
+  // in the stroke, so a 3000 px canvas only made the suite slower, not the check stronger.
+  constexpr std::int32_t side = 1600;
   const auto paint = [](patchy::Document& document, patchy::LayerId layer_id) {
     auto options = tool_options(200, 40, 40);
     options.brush_size = 30;
@@ -278,7 +280,7 @@ void tool_small_layer_grows_cheaply_under_a_long_stroke() {
   std::printf("  small-layer stroke: exact %lld ms (%d reallocations), reserved %lld ms (%d reallocations)\n",
               static_cast<long long>(exact_ms), exact_regrowths, static_cast<long long>(reserved_ms),
               reserved_regrowths);
-  // Exact growth reallocates once per segment that leaves the layer (about 700); the
+  // Exact growth reallocates once per segment that leaves the layer (about 370); the
   // reserve grows by half again each time, so a few reallocations cover the canvas.
   CHECK(exact_regrowths > 200);
   CHECK(reserved_regrowths >= 1 && reserved_regrowths <= 24);
@@ -2199,10 +2201,12 @@ void tool_gradient_strips_survive_a_snapshot_in_a_progress_tick() {
 }
 
 // Prints what one Gradient tool paint costs on one thread and in strips, per style, depth
-// and selection. 1600 x 1200 by default; PATCHY_GRADIENT_PAINT_TIMING=1 times 3580 x 5370
-// and 8000 x 6000 (up to 0.8 GB per layer at 32 bits). Prints only.
+// and selection. PATCHY_GRADIENT_PAINT_TIMING=1 times 3580 x 5370 and 8000 x 6000 (up to
+// 0.8 GB per layer at 32 bits; the docs/gradients.md table). Prints only: the default run
+// paints 480 x 360, still past the strip threshold, so the cases run without the seconds a
+// size nobody reads cost (tool_gradient_strips_keep_bytes checks these cases' bytes).
 void tool_gradient_paint_timing() {
-  std::vector<std::pair<std::int32_t, std::int32_t>> sizes{{1600, 1200}};
+  std::vector<std::pair<std::int32_t, std::int32_t>> sizes{{480, 360}};
   if (patchy::environment_variable("PATCHY_GRADIENT_PAINT_TIMING").value_or("") == "1") {
     sizes = {{3580, 5370}, {8000, 6000}};
   }

@@ -198,11 +198,11 @@ void reedit_and_apply(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget& 
   send_mouse(canvas, QEvent::MouseButtonPress, click_widget, Qt::LeftButton, Qt::LeftButton);
   send_mouse(canvas, QEvent::MouseButtonRelease, click_widget, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
-  process_events_for(300);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   CHECK(canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr);
   require_action_by_text(window, QStringLiteral("Move"))->trigger();
   QApplication::processEvents();
-  process_events_for(120);
+  (void)wait_for_text_editor_closed(canvas, 1000);
   CHECK(canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
 }
 

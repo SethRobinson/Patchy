@@ -104,10 +104,11 @@ bool is_resize_shape(Qt::CursorShape shape) {
 // Hovers every `step`-th widget pixel of `area` and tints it by the cursor the
 // canvas shows there, over a grab of the canvas taken first. `zones` picks the
 // legend: transform zones (orange resize, green rotate) or the Move cursor
-// (blue where the four-way move cursor shows).
+// (blue where the four-way move cursor shows). The maps are review artifacts only (no check
+// reads them), so they sample every 4th pixel: a hover per pixel cost several seconds a map.
 enum class ZoneLegend { Transform, MoveCursor };
 
-QImage hover_zone_map(patchy::ui::CanvasWidget& canvas, QRect area, ZoneLegend legend, int step = 1) {
+QImage hover_zone_map(patchy::ui::CanvasWidget& canvas, QRect area, ZoneLegend legend, int step = 4) {
   hover(canvas, QPoint(1, 1));
   QApplication::processEvents();
   auto image = canvas.grab().toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
@@ -253,7 +254,7 @@ void ui_transform_zone_rotated_session_edges_follow_the_box() {
   save_image_artifact("ui_transform_zone_rotated_map",
                       scaled_up(hover_zone_map(*canvas,
                                                QRect(center.toPoint() - QPoint(150, 130), QSize(300, 260)),
-                                               ZoneLegend::Transform, 2),
+                                               ZoneLegend::Transform),
                                 2));
 
   // The top edge, 3 px outside and away from its handle: its outward normal
@@ -460,7 +461,7 @@ void ui_move_cursor_shows_drag_only_where_a_press_moves() {
   const auto pasteboard = origin - QPoint(30, -40);
   CHECK(canvas->rect().contains(pasteboard));
 
-  auto map = hover_zone_map(*canvas, QRect(origin - QPoint(40, 30), QSize(440, 320)), ZoneLegend::MoveCursor, 2);
+  auto map = hover_zone_map(*canvas, QRect(origin - QPoint(40, 30), QSize(440, 320)), ZoneLegend::MoveCursor);
   {
     // Show the cursor drawn at two sample spots: over empty canvas and the pasteboard.
     QPainter painter(&map);

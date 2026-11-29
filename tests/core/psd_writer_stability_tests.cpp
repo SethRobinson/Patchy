@@ -1681,8 +1681,11 @@ void psd_compound_vectors_repair_little_everywhere_if_available() {
   const auto before_pixels = Compositor{}.flatten_rgb8(document);
   const auto after_pixels = Compositor{}.flatten_rgb8(reopened);
   CHECK(std::equal(before_pixels.data().begin(), before_pixels.data().end(), after_pixels.data().begin(), after_pixels.data().end()));
+  // The artifact is the repaired save above (the writer is deterministic, so a second
+  // write_layered_rgb8_file of the same document only repeated that work).
   std::filesystem::create_directories("test-artifacts");
-  psd::DocumentIo::write_layered_rgb8_file(document, "test-artifacts/Little-Everywhere_merged_fixed.psd");
+  std::ofstream file(std::filesystem::path("test-artifacts") / "Little-Everywhere_merged_fixed.psd", std::ios::binary);
+  file.write(reinterpret_cast<const char*>(repaired.data()), static_cast<std::streamsize>(repaired.size()));
 }
 
 void psd_pinball_resave_writes_even_blocks_and_no_plad_if_available() {

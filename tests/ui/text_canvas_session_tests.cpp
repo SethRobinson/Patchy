@@ -99,23 +99,36 @@ QTextEdit* open_session(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget
   accept_missing_psd_text_font_warning_if_present();
   patchy::ui::MainWindowTestAccess::edit_text_layer(window, id);
   QApplication::processEvents();
-  process_events_for(350);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   auto* editor = live_editor(canvas);
   if (editor != nullptr) {
     auto cursor = editor->textCursor();
     cursor.movePosition(QTextCursor::End);
     editor->setTextCursor(cursor);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)wait_for_text_editor_settled(canvas, 1000);
   }
   return editor;
+}
+
+// After a zoom or pan: the canvas shows the document again, and an open session has laid out
+// for the new view with no live preview queued (handle_canvas_view_changed relayouts at once).
+void settle_view(patchy::ui::CanvasWidget& canvas) {
+  process_events_for(5);
+  (void)process_events_until(
+      [&canvas] {
+        const auto* editor = live_editor(canvas);
+        return canvas.render_settled() &&
+               (editor == nullptr || !editor->property("patchy.textPreviewPending").toBool());
+      },
+      1000);
 }
 
 void commit_session(patchy::ui::CanvasWidget& canvas) {
   if (auto* editor = live_editor(canvas); editor != nullptr) {
     send_key(*editor, Qt::Key_Return, Qt::ControlModifier);
     QApplication::processEvents();
-    process_events_for(250);
+    (void)wait_for_text_editor_closed(canvas, 1000);
   }
 }
 
@@ -304,7 +317,7 @@ void check_edit_keeps_transform(SessionWindow& session, patchy::LayerId id, cons
   QKeyEvent release(QEvent::KeyRelease, Qt::Key_S, Qt::NoModifier, QStringLiteral("s"));
   QApplication::sendEvent(editor, &release);
   QApplication::processEvents();
-  process_events_for(250);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   commit_session(*session.canvas);
   const auto* typed = std::as_const(document).find_layer(id);
   CHECK(typed != nullptr);
@@ -438,74 +451,6 @@ void ui_text_rotate_sample_edits_keep_transform_if_available() {
   open_document(session, std::move(document), QStringLiteral("Text Rotate"));
   check_edit_keeps_transform(session, *box, "sample rotated box", true, false);
   check_edit_keeps_transform(session, *point, "sample rotated point", true, true);
-}
-
-// Canvas captures of each of the sample's three layers mid-session, for the issue cards.
-void ui_text_rotate_sample_session_captures_if_available() {
-  const auto path = patchy::test::local_psd_fixture_path("text-rotate-issue373.psd");
-  patchy::test::skip_unless_exists(path);
-  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
-  const auto flash_time = QApplication::cursorFlashTime();
-  QApplication::setCursorFlashTime(0);
-  auto document = patchy::psd::DocumentIo::read_file(path);
-  const std::vector<std::pair<std::string, std::string>> layers = {
-      {"Myriad Pro", "tcs_point"},
-      {"Adobe Hebew - Rotated -15", "tcs_rotated_point"},
-      {"Arial - Rotated Text Area", "tcs_rotated_box"},
-  };
-  std::vector<patchy::LayerId> ids;
-  for (const auto& [name, _] : layers) {
-    const auto id = find_layer_named(document, name);
-    CHECK(id.has_value());
-    ids.push_back(id.value_or(0));
-  }
-  SessionWindow session;
-  open_document(session, std::move(document), QStringLiteral("Text Rotate"));
-  session.window.resize(1100, 800);
-  QApplication::processEvents();
-  for (std::size_t index = 0; index < layers.size(); ++index) {
-    auto* editor = open_session(session.window, *session.canvas, ids[index]);
-    CHECK(editor != nullptr);
-    if (editor == nullptr) {
-      continue;
-    }
-    // Caret in the middle of the line.
-    auto cursor = editor->textCursor();
-    cursor.setPosition(5);
-    editor->setTextCursor(cursor);
-    session.window.activateWindow();
-    editor->setFocus(Qt::OtherFocusReason);
-    QApplication::processEvents();
-    process_events_for(200);
-    print_caret_against_ink(session, *editor, layers[index].second.c_str());
-    save_widget_artifact(layers[index].second + "_session", *session.canvas);
-    if (index == 0) {
-      // The text color window, for issue 371's question about its buttons.
-      if (auto* color = session.window.findChild<QToolButton*>(QStringLiteral("textColorButton")); color != nullptr) {
-        color->click();
-        QApplication::processEvents();
-        process_events_for(150);
-        if (auto* panel = find_top_level_dialog(QStringLiteral("patchyColorDialog")); panel != nullptr) {
-          save_widget_artifact("tcs_text_color_panel", *panel);
-          panel->close();
-          QApplication::processEvents();
-          process_events_for(100);
-        }
-      }
-      editor = live_editor(*session.canvas);
-      if (editor == nullptr) {
-        continue;
-      }
-    }
-    commit_session(*session.canvas);
-    save_widget_artifact(layers[index].second + "_committed", *session.canvas);
-    auto* reopened = open_session(session.window, *session.canvas, ids[index]);
-    if (reopened != nullptr) {
-      save_widget_artifact(layers[index].second + "_second_session", *session.canvas);
-      commit_session(*session.canvas);
-    }
-  }
-  QApplication::setCursorFlashTime(flash_time);
 }
 
 void ui_text_size_points_round_trip_at_common_resolutions() {
@@ -729,7 +674,7 @@ QTextEdit* open_new_text_session(SessionWindow& session, const QString& title) {
   QApplication::processEvents();
   patchy::ui::MainWindowTestAccess::add_text_at(session.window, QPoint(60, 60));
   QApplication::processEvents();
-  process_events_for(300);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   return live_editor(*session.canvas);
 }
 
@@ -749,7 +694,7 @@ void ui_text_held_enter_relayouts_each_repeat() {
   cursor.movePosition(QTextCursor::Start);
   editor->setTextCursor(cursor);
   QApplication::processEvents();
-  process_events_for(300);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   auto previous_ink = preview_ink_canvas_rect(session, *editor);
   const auto first_caret = caret_canvas_polygon(*session.canvas, *editor).boundingRect();
   CHECK(previous_ink.has_value());
@@ -797,7 +742,7 @@ void ui_text_wheel_over_the_editor_moves_the_canvas() {
   auto* canvas = session.canvas;
   canvas->set_zoom(0.5);
   QApplication::processEvents();
-  process_events_for(300);
+  settle_view(*canvas);
   const auto origin = [&] { return canvas->widget_position_for_document_point(QPoint(0, 0)); };
   const auto inside = [&] { return editor->viewport()->rect().center(); };
   const QPoint outside(canvas->width() - 40, canvas->height() - 40);
@@ -1262,7 +1207,7 @@ void ui_text_edit_frame_follows_zoom_out() {
   for (const auto& sample : samples) {
     patchy::ui::MainWindowTestAccess::add_text_at(session.window, sample.at);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)process_events_until([&] { return live_editor(*session.canvas) != nullptr; });
     auto* editor = live_editor(*session.canvas);
     CHECK(editor != nullptr);
     if (editor == nullptr) {
@@ -1270,7 +1215,7 @@ void ui_text_edit_frame_follows_zoom_out() {
     }
     editor->setPlainText(sample.text);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)wait_for_text_editor_settled(*session.canvas, 1000);
     commit_session(*session.canvas);
   }
   const auto calibri = find_layer_id(std::as_const(patchy::ui::MainWindowTestAccess::document(session.window)),
@@ -1289,7 +1234,7 @@ void ui_text_edit_frame_follows_zoom_out() {
   const auto view_at = [&](double zoom) {
     session.canvas->set_zoom(zoom);
     QApplication::processEvents();
-    process_events_for(250);
+    settle_view(*session.canvas);
   };
   // The document without a session at each zoom, and where its origin sits.
   std::vector<QImage> references;
@@ -1419,6 +1364,5 @@ std::vector<patchy::test::TestCase> text_canvas_session_tests() {
       {"ui_psd_frame_box_text_turns_off_the_frame_path", ui_psd_frame_box_text_turns_off_the_frame_path},
       {"ui_text_rotate_sample_edits_keep_transform_if_available",
        ui_text_rotate_sample_edits_keep_transform_if_available},
-      {"ui_text_rotate_sample_session_captures_if_available", ui_text_rotate_sample_session_captures_if_available},
   };
 }

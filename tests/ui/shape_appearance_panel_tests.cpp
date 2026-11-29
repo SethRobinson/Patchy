@@ -38,7 +38,6 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSlider>
 #include <QSpinBox>
@@ -1773,57 +1772,10 @@ void ui_shape_appearance_fill_heads_the_left_column_without_a_layer_section() {
   CHECK(modal_checked);
 }
 
-// GitHub #565: the window on a shape with a solid fill and stroke (the Color rows, Density
-// and the stroke's Opacity) and with a pattern fill and a gradient stroke (the angle rows),
-// for the issue reply. The checks are in the two tests below.
-void ui_shape_appearance_window_issue565_shots() {
-  VectorSettingsGuard settings_guard;
-  SettingsValueRestorer size_setting{QStringLiteral("shapeAppearance/windowSize")};
-  SettingsValueRestorer sized_setting{QStringLiteral("shapeAppearance/windowUserSized")};
-  SettingsValueRestorer recent_setting{QStringLiteral("shapeAppearance/recentColors")};
-  SettingsValueRestorer pattern_version_restorer(QStringLiteral("patterns/defaultPatternsVersion"));
-  clear_pattern_test_state();
-  {
-    auto settings = patchy::ui::app_settings();
-    settings.remove(QStringLiteral("shapeAppearance/windowSize"));
-    settings.remove(QStringLiteral("shapeAppearance/windowUserSized"));
-    settings.setValue(QStringLiteral("patterns/defaultPatternsVersion"), 0);
-    settings.setValue(QStringLiteral("shapeAppearance/recentColors"),
-                      QStringList{QStringLiteral("#d9482b"), QStringLiteral("#2b7fd9"), QStringLiteral("#3fae5a"),
-                                  QStringLiteral("#f2c230"), QStringLiteral("#7a3fd9")});
-    settings.sync();
-  }
-  const auto clear_seeded_patterns = qScopeGuard([] { clear_pattern_test_state(); });
-  auto&& [window, canvas] = ShownWindowFixture{};
-  auto& document = Access::document(window);
-  const auto id = make_rect(window, *canvas, QPoint(100, 100), QPoint(300, 220));
-  auto* panel = open_panel(window);
-  if (panel == nullptr) return;
-  const auto settle = [&] {
-    QTest::qWait(700);  // past the gesture's idle time: the page is rebased
-    QApplication::processEvents();
-  };
-  field<QDoubleSpinBox>(*panel, "shapeStrokeWidthSpin")->setValue(6.0);
-  settle();
-  CHECK(shape_of(document, id).stroke.enabled);
-  save_widget_artifact("issue565_shape_appearance_solid", *panel);
-
-  auto* fill_kind = field<QComboBox>(*panel, "shapeFillKindCombo");
-  fill_kind->setCurrentIndex(fill_kind->findData(static_cast<int>(VectorFillKind::Pattern)));
-  settle();
-  auto* stroke_paint = field<QComboBox>(*panel, "shapeStrokePaintCombo");
-  stroke_paint->setCurrentIndex(stroke_paint->findData(static_cast<int>(VectorFillKind::Gradient)));
-  settle();
-  CHECK(shape_of(document, id).fill.kind == VectorFillKind::Pattern);
-  CHECK(shape_of(document, id).stroke.content.kind == VectorFillKind::Gradient);
-  save_widget_artifact("issue565_shape_appearance_paints", *panel);
-}
-
 }  // namespace
 
 std::vector<patchy::test::TestCase> shape_appearance_panel_tests() {
   return {
-      {"ui_shape_appearance_window_issue565_shots", ui_shape_appearance_window_issue565_shots},
       {"ui_shape_appearance_fill_heads_the_left_column_without_a_layer_section",
        ui_shape_appearance_fill_heads_the_left_column_without_a_layer_section},
       {"ui_shape_appearance_rows_have_sliders_that_follow_their_fields",

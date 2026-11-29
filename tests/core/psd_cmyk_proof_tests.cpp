@@ -29,9 +29,11 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -72,8 +74,8 @@ psd::WriteOptions proof_options(std::shared_ptr<const CmykWorkingSpace> space, b
 
 // What the writer must store for `pixels`: the RGB channels at `depth` separated through
 // `profile`, as big-endian PSD planes (255 = no ink).
-Planes expected_planes(const PixelBuffer& pixels, BitDepth depth, std::span<const std::uint8_t> profile,
-                       RenderingIntent intent = RenderingIntent::RelativeColorimetric, bool bpc = true) {
+Planes separate_planes(const PixelBuffer& pixels, BitDepth depth, std::span<const std::uint8_t> profile,
+                       RenderingIntent intent, bool bpc) {
   const auto at_depth = convert_pixel_buffer_depth(pixels, depth, SampleKind::Color);
   PixelBuffer rgb(at_depth.width(), at_depth.height(), with_bit_depth(PixelFormat::rgb8(), depth));
   const auto bytes = depth == BitDepth::UInt8 ? 1U : 2U;
@@ -83,6 +85,29 @@ Planes expected_planes(const PixelBuffer& pixels, BitDepth depth, std::span<cons
   CHECK(inks.has_value());
   Planes planes;
   for (std::size_t c = 0; c < 4; ++c) planes[c] = psd::big_endian_plane(*inks, c);
+  return planes;
+}
+
+// separate_planes, remembered: each call builds a Little CMS transform for a press profile
+// (tens of milliseconds), and the tests ask for the same layer's planes again for the PSD
+// and the PSB save. The key holds the pixels' bytes and shape, the depth, intent and black
+// point compensation, and the profile's size and 64-bit FNV-1a hash.
+Planes expected_planes(const PixelBuffer& pixels, BitDepth depth, std::span<const std::uint8_t> profile,
+                       RenderingIntent intent = RenderingIntent::RelativeColorimetric, bool bpc = true) {
+  static std::map<std::string, Planes> remembered;
+  std::ostringstream header;
+  header << pixels.width() << 'x' << pixels.height() << ' ' << static_cast<int>(pixels.format().color_mode) << ' '
+         << static_cast<int>(pixels.format().bit_depth) << ' ' << pixels.format().channels << ' '
+         << static_cast<int>(depth) << ' ' << static_cast<int>(intent) << ' ' << (bpc ? 1 : 0) << ' '
+         << profile.size() << ' ' << patchy::test::fnv1a_hash_bytes(profile) << '|';
+  auto key = header.str();
+  const auto bytes = pixels.data();
+  key.append(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+  if (const auto found = remembered.find(key); found != remembered.end()) {
+    return found->second;
+  }
+  auto planes = separate_planes(pixels, depth, profile, intent, bpc);
+  remembered.emplace(std::move(key), planes);
   return planes;
 }
 

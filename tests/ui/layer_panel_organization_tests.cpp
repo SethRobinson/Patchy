@@ -6903,6 +6903,11 @@ void ui_layer_eye_sweep_survives_folder_row_rebuild() {
   // Each worker render sleeps this long first: a press that waited for one would take at
   // least that, so the press bound is half of it.
   constexpr qint64 kEyeSweepRenderDelayMs = 4000;
+  // The other three variants skip the elapsed bound and run with a shorter delay that still
+  // keeps the render pending through the press and sweep, so their processing-overlay count
+  // (any GUI wait on a render shows the overlay at a 1-pixel threshold) still proves the
+  // press and sweep never waited; each settle then costs 1 s, not 4.
+  constexpr qint64 kEyeSweepPendingOnlyDelayMs = 1000;
   EnvironmentVariableRestorer restore_delay{"PATCHY_PROCESSING_RENDER_TEST_DELAY_MS"};
   EnvironmentVariableRestorer restore_threshold{"PATCHY_PROCESSING_OVERLAY_MIN_PIXELS"};
   for (const bool collapsed : {false, true}) {
@@ -6934,7 +6939,9 @@ void ui_layer_eye_sweep_survives_folder_row_rebuild() {
       auto* canvas = require_canvas(window);
       canvas->force_refresh();
       const auto overlays_before = canvas->render_cache_diagnostics().processing_overlays_shown;
-      qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kEyeSweepRenderDelayMs));
+      const bool timed_variant = !collapsed && QString::fromLatin1(start_name) == QStringLiteral("Folder");
+      qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS",
+              QByteArray::number(timed_variant ? kEyeSweepRenderDelayMs : kEyeSweepPendingOnlyDelayMs));
       qputenv("PATCHY_PROCESSING_OVERLAY_MIN_PIXELS", QByteArray("1"));
       const auto selected_before = layer_list->selectedItems().size();
       const auto current_id_before = layer_list->currentItem()->data(Qt::UserRole).toULongLong();
@@ -6956,7 +6963,9 @@ void ui_layer_eye_sweep_survives_folder_row_rebuild() {
       QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
       const auto press_ms = std::chrono::duration<double, std::milli>(
           std::chrono::steady_clock::now() - press_started).count();
-      CHECK(press_ms < kEyeSweepRenderDelayMs / 2);  // the press never waited for the injected render
+      if (timed_variant) {
+        CHECK(press_ms < kEyeSweepRenderDelayMs / 2);  // the press never waited for the injected render
+      }
 
       QPoint last_position(column_x, 0);
       for (const auto* name : {"Folder", "Child B", "Child A", "Background"}) {

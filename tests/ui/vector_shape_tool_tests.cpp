@@ -9184,8 +9184,9 @@ void ui_shape_pixels_mode_paints_a_saved_stroke_preset() {
   int dashes = 0;
   int gaps = 0;
   bool in_dash = false;
+  const CanvasGrab dash_row(*canvas);
   for (int x = 110; x < 290; ++x) {
-    const QColor pixel = canvas_pixel(*canvas, QPoint(x, 97));
+    const QColor pixel = dash_row.pixel(QPoint(x, 97));
     const bool dash = color_close(pixel, blue, 12);
     const bool gap = color_close(pixel, Qt::white, 12);
     if (dash && !in_dash) {
@@ -9296,8 +9297,9 @@ void ui_shape_pixels_mode_paints_gradient_pattern_and_foreground() {
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
   int green_pixels = 0;
   int yellow_pixels = 0;
+  const CanvasGrab fill_row(*canvas);
   for (int x = 60; x < 220; ++x) {
-    const QColor pixel = canvas_pixel(*canvas, QPoint(x, 250));
+    const QColor pixel = fill_row.pixel(QPoint(x, 250));
     green_pixels += color_close(pixel, green, 12) ? 1 : 0;
     yellow_pixels += color_close(pixel, yellow, 12) ? 1 : 0;
   }
@@ -9460,9 +9462,11 @@ void ui_polygon_and_custom_shape_paint_pixels() {
     CHECK(std::as_const(document).paths().empty());
     int red_pixels = 0;
     int blue_pixels = 0;
+    // One grab sampled 4,900 times (canvas_pixel grabs the whole canvas on every call).
+    const QImage frame = canvas->grab().toImage();
     for (int y = 96; y < 306; y += 3) {
       for (int x = 416; x < 626; x += 3) {
-        const QColor pixel = canvas_pixel(*canvas, QPoint(x, y));
+        const QColor pixel = frame.pixelColor(canvas->widget_position_for_document_point(QPoint(x, y)));
         red_pixels += color_close(pixel, red, 12) ? 1 : 0;
         blue_pixels += color_close(pixel, blue, 12) ? 1 : 0;
       }
@@ -10417,8 +10421,11 @@ void ui_pending_pixel_shape_turned_pixels_match_a_turned_shape_layer() {
   CHECK(canvas->pending_pixel_shape_angle() == 30.0);
   // The preview, read before the commit along the shape's middle row and column.
   std::vector<QColor> preview;
-  for (int x = 70; x <= 330; x += 4) {
-    preview.push_back(canvas_pixel(*canvas, QPoint(x, 160)));
+  {
+    const CanvasGrab shown(*canvas);
+    for (int x = 70; x <= 330; x += 4) {
+      preview.push_back(shown.pixel(QPoint(x, 160)));
+    }
   }
   send_key(*canvas, Qt::Key_Return);
   QApplication::processEvents();
@@ -10428,11 +10435,12 @@ void ui_pending_pixel_shape_turned_pixels_match_a_turned_shape_layer() {
   // What was shown is what was painted (the antialiased edge samples aside).
   std::size_t index = 0;
   int solid_samples = 0;
+  const CanvasGrab painted(*canvas);
   for (int x = 70; x <= 330; x += 4, ++index) {
     const bool solid = color_close(preview[index], red, 6) || color_close(preview[index], Qt::white, 6);
     if (solid) {
       ++solid_samples;
-      CHECK(color_close(canvas_pixel(*canvas, QPoint(x, 160)), preview[index], 6));
+      CHECK(color_close(painted.pixel(QPoint(x, 160)), preview[index], 6));
     }
   }
   CHECK(solid_samples > 55);

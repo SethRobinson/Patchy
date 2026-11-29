@@ -14,6 +14,7 @@
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/web_export.hpp"
 #include "ui/zoomable_image_preview.hpp"
+#include "scripting_test_support.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -1394,7 +1395,13 @@ void ui_web_export_dialog_previews_and_saves() {
   const auto photo = patchy::test::committed_format_fixture_path("readme", "havana_vintage_car_cc0.jpg");
   MainWindowTestAccess::open_document_path(window, patchy::ui::to_qstring(photo));
   QApplication::processEvents();
+  // Half size (988 x 1500): every format in the dialog encodes the whole picture, AVIF and
+  // JPEG XL twice, and at 1975 x 3000 those encodes were most of the test. Resized in place,
+  // so the document keeps the photo's metadata for the no-metadata default below.
+  CHECK(patchy::test::ui::scripting_support::run_script(
+      window, QStringLiteral("app.activeDocument.resizeImage(988, 1500, {method: 'bicubic'});")));
   const auto& opened = MainWindowTestAccess::document(window);
+  CHECK(opened.width() == 988 && opened.height() == 1500);
   const QSize photo_size(opened.width(), opened.height());
   const auto target = artifact_dir() + QStringLiteral("/web-export-dialog.jpg");
   QFile::remove(target);

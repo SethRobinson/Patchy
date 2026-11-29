@@ -2443,8 +2443,15 @@ void xcf_corpus_opens_if_available() {
       std::string compared;
       if (std::filesystem::exists(reference)) {
         const auto composite = composite_rgba8(document);
-        write_png_artifact("xcf-corpus-renders", render_name, composite);
-        if (const auto difference = compare_with_png(composite, reference)) {
+        // The render goes to test-artifacts only when it is worth a look beside GIMP's:
+        // a mean over one level, or no comparison at all. Encoding a PNG of every close
+        // match (most of the corpus, the 3840 x 2606 splash screens among them) was a
+        // large share of the walk.
+        const auto difference = compare_with_png(composite, reference);
+        if (!difference.has_value() || difference->mean > 1.0) {
+          write_png_artifact("xcf-corpus-renders", render_name, composite);
+        }
+        if (difference.has_value()) {
           std::ostringstream text;
           text << std::fixed << std::setprecision(2) << " | vs GIMP mean " << difference->mean << " worst "
                << difference->worst << " bad " << std::setprecision(4) << difference->bad_fraction;
