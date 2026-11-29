@@ -37,6 +37,9 @@ The list lives in exactly two places that must agree: the table in
 - `build/<preset>/translations/qtbase_<code>.qm`: Qt's own dialog and button strings, copied
   from the Qt kit for every language that has one. A missing one leaves Qt's dialogs in
   English for that language, matching the per-string fallback.
+- `translations/gmic/gmic_<code>.ts`: G'MIC's filter text, a separate CeCILL-C catalog set
+  with its own extractor and build check, compiled to `gmic_<code>.qm` beside these
+  ([gmic-translations.md](gmic-translations.md)). lupdate and `check-translations.py` never read it.
 - `build/<preset>/translations/lupdate-manifest.txt` and `languages.txt`: written by CMake
   for the catalog tests and the release packager (lupdate path, options, source list,
   language codes).

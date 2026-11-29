@@ -906,7 +906,36 @@ if(PATCHY_BUILD_APP)
       LRELEASE_TARGET patchy_lrelease
       QM_FILES_OUTPUT_VARIABLE PATCHY_QM_FILES
     )
-    add_custom_target(patchy_translations DEPENDS ${PATCHY_QM_FILES})
+    # G'MIC's filter text (docs/gmic-translations.md): its own catalogs, kept by
+    # scripts/dev/gmic/gmic_translations.py and compiled only where the engine is built.
+    # The check fails on a catalog that no longer matches the library, an unfinished
+    # entry or broken markup.
+    set(PATCHY_GMIC_QM_FILES)
+    if(PATCHY_ENABLE_GMIC)
+      set(PATCHY_GMIC_TS_FILES)
+      foreach(language IN LISTS PATCHY_TRANSLATED_LANGUAGES)
+        list(APPEND PATCHY_GMIC_TS_FILES "${PROJECT_SOURCE_DIR}/translations/gmic/gmic_${language}.ts")
+      endforeach()
+      set_source_files_properties(${PATCHY_GMIC_TS_FILES}
+        PROPERTIES OUTPUT_LOCATION "${PATCHY_TRANSLATION_OUTPUT_DIR}"
+      )
+      qt_add_lrelease(
+        TS_FILES ${PATCHY_GMIC_TS_FILES}
+        LRELEASE_TARGET patchy_gmic_lrelease
+        QM_FILES_OUTPUT_VARIABLE PATCHY_GMIC_QM_FILES
+      )
+      patchy_add_success_check(patchy_check_gmic_translation_catalogs
+        STAMP "${PATCHY_TRANSLATION_OUTPUT_DIR}/gmic-catalog-check.stamp"
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/dev/gmic/gmic_translations.py" check
+        DEPENDS ${PATCHY_GMIC_TS_FILES} "${PROJECT_SOURCE_DIR}/scripts/dev/gmic/gmic_translations.py"
+                "${PROJECT_SOURCE_DIR}/translations/gmic/gmic_contexts.txt"
+                "${PROJECT_SOURCE_DIR}/src/filters/gmic/gmic_stdlib.gmic"
+                "${PROJECT_SOURCE_DIR}/src/filters/gmic/patchy_filters_allowlist.txt" "${Python3_EXECUTABLE}"
+        COMMENT "Checking the G'MIC filter text catalogs"
+      )
+      add_dependencies(patchy_gmic_lrelease patchy_check_gmic_translation_catalogs)
+    endif()
+    add_custom_target(patchy_translations DEPENDS ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES})
     # lupdate scans every Patchy-owned source on every platform (the macOS .mm scanner
     # included) so the template is identical whichever host regenerates it; vendored
     # code only produces parser noise. PATCHY_TRANSLATE_NOOP is the Qt-free marker from
@@ -1878,6 +1907,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     # The G'MIC Filter Library (docs/gmic.md). Its interface compiles in every build;
     # the filter library text is embedded only when the engine is built.
     target_sources(patchy_ui PRIVATE
+      src/ui/gmic_display_text.cpp
       src/ui/gmic_filter_library_dialog.cpp
       src/ui/gmic_library.cpp
       src/ui/gmic_parameter_panel.cpp
@@ -2407,7 +2437,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       # accumulated in Resources/scripts this way).
       set(PATCHY_BUNDLE_RESOURCES_STAMP
           "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_bundle_resources.stamp")
-      set(PATCHY_BUNDLE_RESOURCE_DEPS patchy patchy-mcp patchy-gegl-host "${PATCHY_AGENT_KIT_STAMP}" ${PATCHY_QM_FILES})
+      set(PATCHY_BUNDLE_RESOURCE_DEPS patchy patchy-mcp patchy-gegl-host "${PATCHY_AGENT_KIT_STAMP}" ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES})
       list(APPEND PATCHY_BUNDLE_RESOURCE_DEPS ${PATCHY_QT_BASE_QM_FILES})
       if(DEFINED PATCHY_FONTS_STAMP)
         list(APPEND PATCHY_BUNDLE_RESOURCE_DEPS "${PATCHY_FONTS_STAMP}")
@@ -2539,7 +2569,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
         install(DIRECTORY "${PATCHY_BUNDLED_SCRIPTS_DIR}/"
                 DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/scripts")
       endif()
-      install(FILES ${PATCHY_QM_FILES}
+      install(FILES ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES}
               DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/translations")
       if(PATCHY_AI_SELECTION_BUILT)
         # The models and their license texts; the ONNX Runtime library itself comes from

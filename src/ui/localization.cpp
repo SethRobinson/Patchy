@@ -71,6 +71,10 @@ QString translate_data_text(const std::string& english) {
   return translate_data_text(english.c_str());
 }
 
+QString find_translation_file(const QString& file_name) {
+  return find_in_directories(file_name, translation_directories());
+}
+
 LocalizationManager& LocalizationManager::instance() {
   static LocalizationManager manager;
   return manager;

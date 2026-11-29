@@ -31,6 +31,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/filter_workflows.hpp"
+#include "ui/gmic_display_text.hpp"
 #include "ui/gmic_filter_library_dialog.hpp"
 #include "ui/gmic_library.hpp"
 #include "ui/memory_info.hpp"
@@ -1174,7 +1175,7 @@ bool MainWindow::apply_gmic_filter(const std::string& filter_id, const std::vect
     show_status_error(tr("This G'MIC filter is not available"));
     return false;
   }
-  const QString name = gmic_text(filter->name);
+  const QString name = gmic_display_text(filter->id, filter->name);
   const auto active = gmic_target_layer(name);
   if (!active.has_value()) {
     return false;
@@ -1204,7 +1205,7 @@ MainWindow::GmicApplyStatus MainWindow::apply_gmic_filter_to_layer(DocumentSessi
   if (filter == nullptr) {
     return fail(tr("This G'MIC filter is not available"));
   }
-  const QString name = gmic_text(filter->name);
+  const QString name = gmic_display_text(filter->id, filter->name);
   const auto& doc = std::as_const(session.document);
   const auto* layer = doc.find_layer(layer_id);
   if (!editable_rgb_layer_any_depth(layer) || layer->pixels().width() <= 0 || layer->pixels().height() <= 0) {
@@ -1460,7 +1461,7 @@ void MainWindow::gmic_filter_library_dialog() {
       shown->full_control = control;
       shown->full_result = promise->get_future().share();
     }
-    const QString name = gmic_text(filter->name);
+    const QString name = gmic_display_text(filter->id, filter->name);
     const LayerId active_id = input.active;
     const int document_width = input.document_width;
     const int document_height = input.document_height;
@@ -1806,7 +1807,7 @@ void MainWindow::gmic_filter_library_dialog() {
   last_gmic_values_ = choice->values;
   gmic::release_button_values(*filter, last_gmic_values_);
   last_gmic_input_mode_ = choice->input_mode;
-  const QString name = gmic_text(filter->name);
+  const QString name = gmic_display_text(filter->id, filter->name);
   // Last Filter runs the accepted choice again on whichever layer is active then.
   last_filter_ = LastFilter{};
   last_filter_.kind = LastFilter::Kind::Gmic;

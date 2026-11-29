@@ -28,10 +28,12 @@
 #include "filters/gmic/gmic_engine.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/color_panel.hpp"
+#include "ui/gmic_display_text.hpp"
 #include "ui/gmic_filter_library_dialog.hpp"
 #include "ui/gmic_library.hpp"
 #include "ui/gmic_parameter_panel.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/script_engine.hpp"
 #include "local_psd_fixtures.hpp"
@@ -1755,6 +1757,205 @@ void ui_gmic_library_dialog_puts_point_handles_on_the_canvas() {
   // The tool's own cursor comes back with the dialog gone.
   CHECK(canvas->cursor().shape() == brush_cursor);
 }
+
+// The filters the dialog offers: the library with the allowlist applied.
+const gmic::Catalog& offered_catalog() {
+  static const gmic::Catalog catalog = [] {
+    std::ifstream in(patchy::test::source_root_path() / "src" / "filters" / "gmic" / "patchy_filters_allowlist.txt",
+                     std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    auto offered = whole_catalog();
+    gmic::retain_allowed(offered, gmic::parse_allowlist(text.str()));
+    return offered;
+  }();
+  return catalog;
+}
+
+// Puts the UI back in English however a test ends.
+struct EnglishUiAfterwards {
+  EnglishUiAfterwards() = default;
+  EnglishUiAfterwards(const EnglishUiAfterwards&) = delete;
+  EnglishUiAfterwards& operator=(const EnglishUiAfterwards&) = delete;
+  ~EnglishUiAfterwards() { (void)patchy::ui::LocalizationManager::instance().set_language(QStringLiteral("en"), false); }
+};
+
+// G'MIC's filter text in the UI language (docs/gmic-translations.md): English with no
+// catalog, the zh_TW catalog in the dialog, English for any text the catalog lacks, credit
+// lines filled from their template, search by either name, and every string an offered
+// filter shows translated in every language.
+void ui_gmic_text_follows_the_ui_language_and_falls_back_to_english() {
+  using patchy::ui::gmic_display_note;
+  using patchy::ui::gmic_display_text;
+  using patchy::ui::gmic_text_needs_translation;
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  const EnglishUiAfterwards english_afterwards;
+  CHECK(manager.set_language(QStringLiteral("en"), false));
+  const std::string credit = "<small>Author: <i>David Tschumperlé</i>.      Latest Update: <i>2014/04/16</i>.</small>";
+  CHECK(gmic_display_text("fx_sepia", "Sepia") == QStringLiteral("Sepia"));
+  CHECK(gmic_display_note("fx_sepia", credit) == QString::fromStdString(credit));
+  // Numbers, sizes, single letters and units stay as G'MIC writes them.
+  for (const char* kept : {"1x1", "50%", "R", "45 deg.", "x 2", "<b>3</b>", "128 px"}) {
+    CHECK(!gmic_text_needs_translation(QString::fromUtf8(kept)));
+  }
+  CHECK(gmic_text_needs_translation(QStringLiteral("Sepia")));
+  CHECK(gmic_text_needs_translation(QStringLiteral("2nd")));
+  if (!gmic::engine_available()) {
+    patchy::test::skip("build without the G'MIC engine: the G'MIC catalogs are compiled only with it");
+  }
+
+  CHECK(manager.set_language(QStringLiteral("zh_TW"), false));
+  const QString sepia = gmic_display_text("fx_sepia", "Sepia");
+  CHECK(!sepia.isEmpty() && sepia != QStringLiteral("Sepia"));
+  CHECK(gmic_display_text("fx_sepia", "Text No Catalog Holds") == QStringLiteral("Text No Catalog Holds"));
+  CHECK(gmic_display_text("fx_sepia", "1x1") == QStringLiteral("1x1"));
+  const QString translated_credit = gmic_display_note("fx_sepia", credit);
+  CHECK(translated_credit != QString::fromStdString(credit));
+  CHECK(translated_credit.contains(QStringLiteral("David Tschumperlé")));
+  CHECK(translated_credit.contains(QStringLiteral("2014/04/16")));
+  CHECK(!translated_credit.contains(QStringLiteral("%1")) && !translated_credit.contains(QStringLiteral("%2")));
+  const QString brightness = gmic_display_text("fx_sepia", "Brightness (%)");
+  CHECK(brightness != QStringLiteral("Brightness (%)"));
+
+  {
+    patchy::ui::GmicFilterLibraryDialog dialog(offered_catalog(), QStringLiteral("4.0.5"));
+    auto* title = dialog.findChild<QLabel*>(QStringLiteral("gmicFilterTitle"));
+    auto* folder = dialog.findChild<QLabel*>(QStringLiteral("gmicFilterFolder"));
+    auto* tree = dialog.findChild<QTreeWidget*>(QStringLiteral("gmicFilterTree"));
+    CHECK(title != nullptr && folder != nullptr && tree != nullptr);
+    if (title == nullptr || folder == nullptr || tree == nullptr) {
+      return;
+    }
+    CHECK(dialog.select_filter("fx_sepia"));
+    CHECK(title->text() == sepia);
+    CHECK(folder->text() == patchy::ui::gmic_display_folder("Colors"));
+    CHECK(tree->currentItem() != nullptr && tree->currentItem()->text(0) == sepia);
+    bool label_shown = false;
+    for (const auto* label : dialog.findChildren<QLabel*>()) {
+      label_shown = label_shown || label->text() == brightness + QLatin1Char(':');
+    }
+    CHECK(label_shown);
+    // The values the filter runs with are G'MIC's, whatever the labels say.
+    const auto choice = dialog.choice();
+    CHECK(choice.has_value() && choice->filter_id == "fx_sepia" &&
+          choice->values == gmic::default_values(*offered_catalog().find("fx_sepia")));
+    // Search finds a filter by its shown name and by G'MIC's English one.
+    dialog.set_search_text(sepia);
+    CHECK(dialog.visible_filter_count() >= 1);
+    dialog.set_search_text(QStringLiteral("sepia"));
+    CHECK(dialog.visible_filter_count() >= 1);
+    dialog.set_search_text(QStringLiteral("colors sepia"));
+    CHECK(dialog.visible_filter_count() == 1);
+    dialog.set_search_text(patchy::ui::gmic_display_folder("Colors") + QLatin1Char(' ') + sepia);
+    CHECK(dialog.visible_filter_count() == 1);
+  }
+
+  // Every string an offered filter shows has a translation in every language: the same
+  // set scripts/dev/gmic/gmic_translations.py extracts.
+  for (const auto& language : manager.languages()) {
+    if (language.code == patchy::ui::LocalizationManager::source_language()) {
+      continue;
+    }
+    CHECK(manager.set_language(language.code, false));
+    int missing = 0;
+    const auto expect = [&](std::string_view filter_id, const std::string& text, bool note) {
+      if (text.empty() || !gmic_text_needs_translation(QString::fromStdString(text)) ||
+          patchy::ui::gmic_display_text_is_translated(filter_id, text, note)) {
+        return;
+      }
+      if (++missing <= 5) {
+        std::cerr << "  " << language.code.toStdString() << " " << filter_id << ": no translation for \""
+                  << text.substr(0, 80) << "\"\n";
+      }
+    };
+    for (const auto& filter : offered_catalog().filters) {
+      for (const auto& folder_name : filter.folder_path) {
+        if (!patchy::ui::gmic_folder_is_translated(folder_name) && ++missing <= 5) {
+          std::cerr << "  " << language.code.toStdString() << ": no translation for the folder \"" << folder_name
+                    << "\"\n";
+        }
+      }
+      expect(filter.id, filter.name, false);
+      for (const auto& parameter : filter.parameters) {
+        switch (parameter.type) {
+          case gmic::ParameterType::Note:
+            expect(filter.id, parameter.text, true);
+            break;
+          case gmic::ParameterType::Link:
+            if (parameter.text != parameter.url) {
+              expect(filter.id, parameter.text, false);
+            }
+            break;
+          case gmic::ParameterType::Separator:
+          case gmic::ParameterType::Value:
+            break;
+          default:
+            expect(filter.id, parameter.name, false);
+            for (const auto& entry : parameter.choices) {
+              expect(filter.id, entry, false);
+            }
+            break;
+        }
+      }
+    }
+    CHECK(missing == 0);
+  }
+}
+
+// In a translated UI the script API still reports and takes G'MIC's English names:
+// filter names and folders, parameter names and choice labels (docs/gmic.md, "Scripting").
+void ui_gmic_script_api_stays_english_in_a_translated_ui() {
+  if (!gmic::engine_available()) {
+    patchy::test::skip("build without the G'MIC engine (PATCHY_ENABLE_GMIC off)");
+  }
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  const EnglishUiAfterwards english_afterwards;
+  CHECK(manager.set_language(QStringLiteral("zh_TW"), false));
+  CHECK(patchy::ui::gmic_display_text("fx_sepia", "Sepia") != QStringLiteral("Sepia"));
+  const auto* channels = offered_catalog().find("fx_channels2layers");
+  CHECK(channels != nullptr && !channels->parameters.empty());
+  if (channels == nullptr) {
+    return;
+  }
+  QStringList english_choices;
+  for (const auto& parameter : channels->parameters) {
+    if (parameter.type == gmic::ParameterType::Choice) {
+      for (const auto& entry : parameter.choices) {
+        english_choices << QStringLiteral("'%1'").arg(QString::fromStdString(entry));
+      }
+      break;
+    }
+  }
+  CHECK(english_choices.size() == 3);
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(run_script(window, QStringLiteral("app.activeDocument.activeLayer.fillRect(0, 0, 200, 200, '#c03020');")));
+  auto& document = MainWindowTestAccess::document(window);
+  const auto layers_before = document.layers().size();
+  const QString find = QStringLiteral(
+      "var filters = patchy.gmic.list(), sepia = null, channels = null;"
+      "for (var i = 0; i < filters.length; ++i) {"
+      "  if (filters[i].id === 'fx_sepia') sepia = filters[i];"
+      "  if (filters[i].id === 'fx_channels2layers') channels = filters[i];"
+      "}");
+  CHECK(run_script(window, find + QStringLiteral("if (!sepia || sepia.name !== 'Sepia' || sepia.folder !== 'Colors')"
+                                                 "  throw new Error('sepia entry');")));
+  CHECK(run_script(window, find + QStringLiteral("if (sepia.parameters[0].name !== 'Brightness (%)')"
+                                                 "  throw new Error('sepia parameter name');")));
+  CHECK(run_script(window, find + QStringLiteral("if (!channels || channels.name !== 'Channels to Layers' ||"
+                                                 "    channels.parameters[0].name !== 'Color Space')"
+                                                 "  throw new Error('channels entry');")));
+  CHECK(run_script(window, find + QStringLiteral("if (JSON.stringify(channels.parameters[0].choices) !== "
+                                                 "    JSON.stringify([%1])) throw new Error('choices');")
+                                      .arg(english_choices.join(QLatin1Char(',')))));
+  // A choice given by its English label applies whatever the combo box shows. HSV makes a
+  // color and a value image: the layer and one new layer.
+  CHECK(run_script(window, QStringLiteral("var n = app.activeDocument.activeLayer.applyGmic('fx_channels2layers',"
+                                          "                                {'Color Space': 'HSV'});"
+                                          "if (n !== 1) throw new Error('expected one new layer, got ' + n);")));
+  CHECK(document.layers().size() == layers_before + 1U);
+}
 }  // namespace
 
 std::vector<patchy::test::TestCase> gmic_ui_tests() {
@@ -1788,5 +1989,8 @@ std::vector<patchy::test::TestCase> gmic_ui_tests() {
        ui_gmic_library_dialog_previews_every_chosen_layer_and_explains_the_result},
       {"ui_gmic_library_dialog_puts_point_handles_on_the_canvas",
        ui_gmic_library_dialog_puts_point_handles_on_the_canvas},
+      {"ui_gmic_text_follows_the_ui_language_and_falls_back_to_english",
+       ui_gmic_text_follows_the_ui_language_and_falls_back_to_english},
+      {"ui_gmic_script_api_stays_english_in_a_translated_ui", ui_gmic_script_api_stays_english_in_a_translated_ui},
   };
 }

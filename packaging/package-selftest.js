@@ -118,6 +118,9 @@ if (pluginsFolder) {
   for (var c = 0; c < catalogs.length; c++) {
     var qtCatalog = "qtbase_" + catalogs[c].slice("patchy_".length);
     check(patchy.io.fileExists(root + "translations/" + qtCatalog), "missing " + qtCatalog);
+    // The G'MIC filter text (docs/gmic-translations.md) ships wherever the engine does.
+    var gmicCatalog = "gmic_" + catalogs[c].slice("patchy_".length);
+    check(!patchy.gmic.available || patchy.io.fileExists(root + "translations/" + gmicCatalog), "missing " + gmicCatalog);
   }
   console.log("layout ok: " + required.length + " files, " + catalogs.length + " languages");
 }

@@ -31,6 +31,10 @@ constexpr const char* kDataTranslationContext = "QObject";
 [[nodiscard]] QString translate_data_text(const char* english);
 [[nodiscard]] QString translate_data_text(const std::string& english);
 
+// The path of a compiled catalog (`patchy_de.qm`, `gmic_de.qm`) in the first translation
+// directory that holds it, or empty.
+[[nodiscard]] QString find_translation_file(const QString& file_name);
+
 class LocalizationManager final {
 public:
   static LocalizationManager& instance();
