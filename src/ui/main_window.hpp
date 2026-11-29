@@ -636,12 +636,19 @@ public:
   // screen-mode change and closing the window show them first.
   [[nodiscard]] bool panels_hidden() const noexcept { return panels_hidden_; }
   void set_panels_hidden(bool hidden);
+  // The Home Screen hides the toolbars, the panel column and the status bar while it shows
+  // (GitHub issue 750 follow-up; docs/screen-modes.md, "Home Screen"), apart from Hide Panels
+  // and never persisted.
+  [[nodiscard]] bool home_screen_chrome_hidden() const noexcept { return home_screen_chrome_hidden_; }
   // File > Revert (F12, GitHub issue 584): reloads the active document from its file,
   // dropping unsaved changes after one question, in the same tab position.
   [[nodiscard]] bool active_document_can_revert() const;
   void revert_active_document();
   // The same rule for any open document (the document tab's Revert, issue 619).
   [[nodiscard]] bool session_can_revert(const DocumentSession& target_session) const;
+
+  // The first show starts the Home Screen's hiding (home_screen_chrome_ready_).
+  void setVisible(bool visible) override;
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override;
@@ -4765,6 +4772,24 @@ private:
   bool panels_hidden_{false};
   std::vector<QPointer<QWidget>> panels_hidden_by_toggle_;
   int panels_hidden_column_width_{0};
+  // The Home Screen's own hiding: what it hid, shown again when a document opens. Lifted
+  // around every other chrome change (Hide Panels, screen modes, Reset Panels, quit), so
+  // those see and record the user's own bars. Off until the window first shows (setVisible).
+  bool home_screen_chrome_hidden_{false};
+  bool home_screen_chrome_ready_{false};
+  std::vector<QPointer<QWidget>> home_screen_hidden_chrome_;
+  int home_screen_hidden_column_width_{0};
+  void set_home_screen_chrome_hidden(bool hidden);
+  // The toolbars and the status bar of the Home Screen's hiding (the column is separate).
+  void hide_home_screen_bars();
+  bool home_screen_bars_pending_{false};
+  // Takes `widget` out of the Home Screen's record and shows it: the user asked for it there.
+  void release_home_screen_chrome(QWidget* widget);
+  // Hides or shows the Home Screen's chrome by whether any document is open.
+  void sync_home_screen_chrome();
+  // Gives a re-shown panel column its own width back (the splitter hands it whatever it
+  // computes).
+  void restore_panel_column_width(int width);
   QAction* hide_panels_action_{nullptr};
   QAction* revert_action_{nullptr};
   // The keys that act on the view only while the canvas (or nothing that takes keys) has

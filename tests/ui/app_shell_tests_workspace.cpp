@@ -316,8 +316,11 @@ void ui_start_panel_clipboard_button_follows_open_from_clipboard() {
   CHECK(clipboard_button->text() == QStringLiteral("Clipboard"));
   CHECK(!clipboard_button->toolTip().isEmpty());
   CHECK(clipboard_button->isVisible());
-  // The three buttons fit the column side by side; checked again below in every language,
+  // The three buttons fit the column, side by side in a row under the header or one under
+  // the other beside it (GitHub issue 750 follow-up); checked again below in every language,
   // Light theme included.
+  auto* start_panel = qobject_cast<patchy::ui::StartPanel*>(panel);
+  CHECK(start_panel != nullptr);
   const auto check_button_row = [&](const QString& context) {
     for (auto* button : {new_button, clipboard_button, open_button}) {
       const auto fits = button->width() >= button->sizeHint().width() &&
@@ -329,8 +332,13 @@ void ui_start_panel_clipboard_button_follows_open_from_clipboard() {
       }
       CHECK(fits);
     }
-    CHECK(new_button->geometry().right() < clipboard_button->geometry().left());
-    CHECK(clipboard_button->geometry().right() < open_button->geometry().left());
+    if (start_panel != nullptr && start_panel->buttons_beside_header()) {
+      CHECK(new_button->geometry().bottom() < clipboard_button->geometry().top());
+      CHECK(clipboard_button->geometry().bottom() < open_button->geometry().top());
+    } else {
+      CHECK(new_button->geometry().right() < clipboard_button->geometry().left());
+      CHECK(clipboard_button->geometry().right() < open_button->geometry().left());
+    }
   };
   QApplication::processEvents();
   check_button_row(QStringLiteral("en"));
@@ -553,8 +561,9 @@ void ui_start_panel_recent_files_scroll_and_context_menu() {
   CHECK(recent_list->verticalScrollBar()->maximum() == 0);
   CHECK(box_bottom() <= panel_floor());
 
-  // In between, more rows show than the old cap of eight, and the rest scroll.
-  window.resize(1180, 1000);
+  // In between, more rows show than the old cap of eight, and the rest scroll. (The Home
+  // Screen has the window's height without the options bar and the status bar.)
+  window.resize(1180, 780);
   QApplication::processEvents();
   CHECK(process_events_until([&] { return recent_list->height() < kSeededFiles * 40 + 14; }));
   CHECK(recent_list->count() == kSeededFiles);
@@ -1752,7 +1761,12 @@ void ui_panel_column_short_window_keeps_sections_apart() {
     if (with_document) {
       show_window(window);
     } else {
+      // The Home Screen hides the column (GitHub issue 750 follow-up): it first shows with the
+      // first document, and must lay its sections out then as at a window's first show.
       show_window_empty(window);
+      CHECK(patchy::ui::MainWindowTestAccess::panel_column(window)->isHidden());
+      patchy::ui::MainWindowTestAccess::create_default_document(window);
+      QApplication::processEvents();
     }
     auto* column = patchy::ui::MainWindowTestAccess::panel_column(window);
     CHECK(column != nullptr);

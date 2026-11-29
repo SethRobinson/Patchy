@@ -24,6 +24,7 @@
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QFont>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QFontMetrics>
 #include <QHBoxLayout>
@@ -32,6 +33,7 @@
 #include <QLayoutItem>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QResizeEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
@@ -91,6 +93,16 @@ constexpr int kRecentSectionTopGap = 28;
 #endif
 // Space over the update status line at the bottom of the panel, while it shows.
 constexpr int kUpdateStatusTopGap = 10;
+// New, Clipboard and Open: a row under the header, or a column beside it (GitHub issue 750
+// follow-up). Beside the header the column starts this far right of the header's text and
+// its buttons are this far apart; in the row the buttons are kButtonRowSpacing apart and the
+// row sits kButtonRowTopGap under the header.
+constexpr int kButtonColumnGap = 28;
+constexpr int kButtonColumnSpacing = 8;
+constexpr int kButtonRowSpacing = 10;
+constexpr int kButtonRowTopGap = 8;
+// The panel's margins (all four sides).
+constexpr int kPanelMargin = 24;
 
 // A word-wrapped label whose preferred size is its text on ONE line. QLabel's own hint for
 // wrapped text is a narrower box of several lines, so a layout never offered the tagline the
@@ -210,7 +222,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   setFocusPolicy(Qt::ClickFocus);
 
   auto* outer = new QVBoxLayout(this);
-  outer->setContentsMargins(24, 24, 24, 24);
+  outer->setContentsMargins(kPanelMargin, kPanelMargin, kPanelMargin, kPanelMargin);
   auto* content_layout = outer;
 #ifdef Q_OS_WASM
   // Keep the card and browser actions reachable at 100% scale in short windows.
@@ -229,6 +241,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #endif
 
   auto* column = new QWidget(this);
+  column_ = column;
   column->setObjectName(QStringLiteral("startPanelColumn"));
   column->setMaximumWidth(ui_text_length(kColumnMaxWidth));
   // No minimum width of its own: the panel's layout works out the block's height for the
@@ -237,6 +250,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // cut its last line.
   column->setMinimumWidth(1);
   auto* column_layout = new QVBoxLayout(column);
+  column_layout_ = column_layout;
   column_layout->setContentsMargins(0, 0, 0, 0);
   column_layout->setSpacing(14);
 
@@ -261,6 +275,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // line (GitHub issue 750 moved the credit and the links up from the footer, then onto one
   // line, then the version up under the title).
   auto* header_row = new QHBoxLayout();
+  header_row_ = header_row;
   header_row->setSpacing(kHeaderSpacing);
   auto* artwork = new SplashArtwork(column);
   artwork->setObjectName(QStringLiteral("startPanelArtwork"));
@@ -268,6 +283,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   header_row->addStretch(1);
   header_row->addWidget(artwork);
   auto* header_text = new QVBoxLayout();
+  header_text_ = header_text;
   header_text->setSpacing(4);
   auto* title = new OneLineFirstLabel(tr("Patchy Image Editor"), column);
   bind_translated_text(title, QT_TR_NOOP("Patchy Image Editor"), "patchy::ui::StartPanel");
@@ -335,11 +351,19 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   header_row->addLayout(header_text);
   header_row->addStretch(1);
   column_layout->addLayout(header_row);
-  column_layout->addSpacing(8);
 
-  auto* buttons_row = new QHBoxLayout();
-  buttons_row->setSpacing(10);
-  auto* new_button = new QPushButton(tr("New..."), column);
+  // The three buttons share one box, which update_buttons_placement turns into a column
+  // beside the header or a row under it and moves between the two places. Both are layouts of
+  // `column`, so the buttons never change parent (and are never hidden by a move).
+  buttons_ = new QWidget(column);
+  buttons_->setObjectName(QStringLiteral("startPanelButtons"));
+  // Never narrower than the buttons ask for: beside a header at the block's cap (a long
+  // translation) the header gives way, not the buttons.
+  buttons_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+  buttons_layout_ = new QBoxLayout(QBoxLayout::LeftToRight, buttons_);
+  buttons_layout_->setSpacing(kButtonRowSpacing);
+  buttons_layout_->setContentsMargins(0, kButtonRowTopGap, 0, 0);
+  auto* new_button = new QPushButton(tr("New..."), buttons_);
   bind_translated_text(new_button, QT_TR_NOOP("New..."), "patchy::ui::StartPanel");
   new_button->setObjectName(QStringLiteral("startPanelNewButton"));
   new_button->setCursor(Qt::PointingHandCursor);
@@ -347,7 +371,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // MainWindow wires both through set_clipboard_available and open_clipboard_requested.
   // The browser build hides that command (its clipboard cache can be stale), so the
   // button is hidden there too.
-  clipboard_button_ = new QPushButton(tr("Clipboard"), column);
+  clipboard_button_ = new QPushButton(tr("Clipboard"), buttons_);
   bind_translated_text(clipboard_button_, QT_TR_NOOP("Clipboard"), "patchy::ui::StartPanel");
   clipboard_button_->setToolTip(tr("New document from the image on the clipboard"));
   bind_translated_tooltip(clipboard_button_, QT_TR_NOOP("New document from the image on the clipboard"),
@@ -358,17 +382,19 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #ifdef Q_OS_WASM
   clipboard_button_->setVisible(false);
 #endif
-  auto* open_button = new QPushButton(tr("Open..."), column);
+  auto* open_button = new QPushButton(tr("Open..."), buttons_);
   bind_translated_text(open_button, QT_TR_NOOP("Open..."), "patchy::ui::StartPanel");
   open_button->setObjectName(QStringLiteral("startPanelOpenButton"));
   open_button->setCursor(Qt::PointingHandCursor);
-  buttons_row->addWidget(new_button);
-  buttons_row->addWidget(clipboard_button_);
-  buttons_row->addWidget(open_button);
-  column_layout->addLayout(buttons_row);
-  // Centered as a row of its own width (no stretches, whose spacing cost 20 px): the three
-  // buttons fit the panel of an 800 px window, where the last one used to be cut.
-  column_layout->setAlignment(buttons_row, Qt::AlignHCenter);
+  for (auto* button : {new_button, clipboard_button_, open_button}) {
+    // Tab reaches them; a click does not take the keyboard from the filter field, so only
+    // the control Tab or the panel itself put there shows the focus outline.
+    button->setFocusPolicy(Qt::TabFocus);
+    buttons_layout_->addWidget(button);
+  }
+  // Under the header to start with: a row of its own width (no stretches, whose spacing cost
+  // 20 px), centered. The first resize decides where it belongs.
+  column_layout->addWidget(buttons_, 0, Qt::AlignHCenter);
 #ifdef Q_OS_WASM
   column_layout->addSpacing(6);
 #endif
@@ -613,7 +639,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       background: @window_bg;
     }
     QWidget#startPanelColumn, QWidget#startPanelArtwork, QWidget#startPanelHomeRow,
-    QWidget#startPanelRecentSection {
+    QWidget#startPanelButtons, QWidget#startPanelRecentSection {
       background: transparent;
     }
     QScrollArea#startPanelWebScroll, QWidget#startPanelWebContent {
@@ -679,13 +705,23 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       border-color: @field_border_disabled;
       color: @field_text_disabled;
     }
+    QWidget#startPanel QPushButton:focus {
+      border-color: @accent_bright;
+    }
+    /* New is the primary button by its fill alone. Its border is the fill's own color, so the
+       accent outline only ever means the keyboard focus (GitHub issue 750 follow-up: the
+       primary border read as a second focused control beside the filter field). */
     QWidget#startPanel QPushButton#startPanelNewButton {
       background: @primary_bg;
-      border: 1px solid @primary_border;
+      border: 1px solid @primary_bg;
       font-weight: 700;
     }
     QWidget#startPanel QPushButton#startPanelNewButton:hover {
       background: @primary_hover_bg;
+      border-color: @primary_hover_bg;
+    }
+    QWidget#startPanel QPushButton#startPanelNewButton:focus {
+      border-color: @accent_bright;
     }
     QWidget#startPanelDesktopCard {
       background: @list_surface_bg;
@@ -744,26 +780,138 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     QLineEdit#startPanelRecentFilterEdit:focus {
       border-color: @accent_bright;
     }
+    /* The view pair looks like the panel's other buttons while unchecked (GitHub issue 750
+       follow-up: a borderless label did not read as a button), the current view in the
+       selection colors, and the focused one with the filter field's focus border. */
     QToolButton#startPanelRecentListViewButton, QToolButton#startPanelRecentGridViewButton {
-      background: transparent;
-      border: 1px solid transparent;
+      background: @button_bg;
+      border: 1px solid @field_border;
       border-radius: 5px;
       color: @start_panel_section_text;
       font-size: 11px;
       padding: 0 7px;
     }
     QToolButton#startPanelRecentListViewButton:hover, QToolButton#startPanelRecentGridViewButton:hover {
-      background: @start_panel_row_hover_bg;
+      background: @neutral_button_hover_bg;
+      border-color: @neutral_button_hover_border;
       color: @text_primary;
     }
     QToolButton#startPanelRecentListViewButton:checked, QToolButton#startPanelRecentGridViewButton:checked {
-      background: @list_surface_bg;
-      border-color: @list_surface_border;
+      background: @selection_soft_bg;
+      border-color: @list_selection_border;
       color: @text_primary;
+    }
+    QToolButton#startPanelRecentListViewButton:focus, QToolButton#startPanelRecentGridViewButton:focus {
+      border-color: @accent_bright;
     }
   )"));
   apply_recent_view();
   rebuild_recent_rows();  // no entries yet: hides the Recent section
+  update_buttons_placement();
+  // Tab order in reading order (the layouts reparent some controls, which moves them in the
+  // focus chain): the header's links, New, Clipboard, Open, the filter, List, Grid.
+  QWidget* previous = nullptr;
+  for (auto* widget : std::initializer_list<QWidget*>{
+           findChild<QLabel*>(QStringLiteral("startPanelCredit")), findChild<QLabel*>(QStringLiteral("startPanelHome")),
+           new_button, clipboard_button_, open_button, recent_filter_edit_, recent_list_view_button_,
+           recent_grid_view_button_}) {
+    if (widget == nullptr) {
+      continue;
+    }
+    if (previous != nullptr) {
+      setTabOrder(previous, widget);
+    }
+    previous = widget;
+  }
+}
+
+int StartPanel::buttons_column_width() const {
+  int widest = 0;
+  for (auto* button : buttons_->findChildren<QPushButton*>(QString(), Qt::FindDirectChildrenOnly)) {
+    if (!button->isHidden()) {
+      button->ensurePolished();
+      widest = std::max(widest, button->sizeHint().width());
+    }
+  }
+  return widest;
+}
+
+bool StartPanel::buttons_fit_beside_header() const {
+#ifdef Q_OS_WASM
+  return false;  // the browser build keeps its row, over the desktop card
+#else
+  // Beside the header when the panel holds the header at its one-line width (or at the
+  // block's cap, where a long translation or a large text size wraps it anyway), the gap and
+  // the column. Otherwise (a narrow window, a larger text size) the buttons are a row under it.
+  const int header = std::min(kArtworkSize + kHeaderSpacing + header_text_->sizeHint().width(),
+                              ui_text_length(kColumnMaxWidth));
+  const int needed = header + kButtonColumnGap + buttons_column_width();
+  return width() - 2 * kPanelMargin >= needed;
+#endif
+}
+
+void StartPanel::update_buttons_placement() {
+  const bool beside = buttons_fit_beside_header();
+  buttons_beside_header_ = beside;
+  if ((beside ? header_row_->indexOf(buttons_) : column_layout_->indexOf(buttons_)) < 0) {
+    header_row_->removeWidget(buttons_);
+    column_layout_->removeWidget(buttons_);
+    if (beside) {
+      // A column of equal-width buttons right of the header's text, centered on its height;
+      // the trailing stretch stays last, so the header and the column center together.
+      buttons_layout_->setDirection(QBoxLayout::TopToBottom);
+      buttons_layout_->setSpacing(kButtonColumnSpacing);
+      buttons_layout_->setContentsMargins(kButtonColumnGap - kHeaderSpacing, 0, 0, 0);
+      header_row_->insertWidget(header_row_->count() - 1, buttons_, 0, Qt::AlignVCenter);
+    } else {
+      buttons_layout_->setDirection(QBoxLayout::LeftToRight);
+      buttons_layout_->setSpacing(kButtonRowSpacing);
+      buttons_layout_->setContentsMargins(0, kButtonRowTopGap, 0, 0);
+      // Right under the header: index 1, before the browser build's card and notes.
+      column_layout_->insertWidget(1, buttons_, 0, Qt::AlignHCenter);
+    }
+  }
+  // Every pass, not only on a move: a language change or the first polish changes the
+  // buttons' widths, and the block's cap and the grid's floor follow them.
+  const int cap = ui_text_length(kColumnMaxWidth) + (beside ? kButtonColumnGap + buttons_column_width() : 0);
+  if (column_->maximumWidth() != cap) {
+    column_->setMaximumWidth(cap);
+  }
+  update_recent_section_width();
+}
+
+void StartPanel::resizeEvent(QResizeEvent* event) {
+  QWidget::resizeEvent(event);
+  update_buttons_placement();
+}
+
+bool StartPanel::focusNextPrevChild(bool next) {
+  // Tab and Shift+Tab go round the panel's own controls (GitHub issue 750 follow-up): the
+  // Home Screen hides the panels around it, and MainWindow lets Tab through to here instead
+  // of toggling Hide Panels. The window's focus chain is a ring, so walking it from the
+  // focused control finds the next control of the panel, wrapping at its end.
+  // Qt also asks here while the panel is being hidden with the focus inside it (a document
+  // opening): the focus must then leave the panel, which Qt's own walk does.
+  if (!isVisible()) {
+    return QWidget::focusNextPrevChild(next);
+  }
+  auto* start = QApplication::focusWidget();
+  if (start == nullptr || (start != this && !isAncestorOf(start))) {
+    start = this;
+  }
+  auto* candidate = start;
+  for (int guard = 0; guard < 4096; ++guard) {
+    candidate = next ? candidate->nextInFocusChain() : candidate->previousInFocusChain();
+    if (candidate == nullptr || candidate == start) {
+      break;
+    }
+    if (isAncestorOf(candidate) && candidate->isVisible() && candidate->isEnabled() &&
+        (candidate->focusPolicy() & Qt::TabFocus) == Qt::TabFocus && candidate->focusProxy() == nullptr) {
+      candidate->setFocus(next ? Qt::TabFocusReason : Qt::BacktabFocusReason);
+      return true;
+    }
+  }
+  return QWidget::focusNextPrevChild(next);
 }
 
 void StartPanel::set_recent_grid_view(bool grid) {
@@ -803,7 +951,10 @@ void StartPanel::update_recent_section_width() {
     // compact block above. From the unfiltered count, so the filter never resizes the box.
     recent_list_->ensurePolished();
     const int entries = std::max(1, static_cast<int>(recent_paths_.size()));
-    cap = std::clamp(recent_list_->width_for_grid_columns(entries), ui_text_length(kColumnMaxWidth),
+    // The block is wider with the buttons beside its header: its cap then (set with the
+    // placement, so typing a filter never moves it).
+    const int block = buttons_beside_header_ ? column_->maximumWidth() : ui_text_length(kColumnMaxWidth);
+    cap = std::clamp(recent_list_->width_for_grid_columns(entries), std::min(block, kRecentGridSectionMaxWidth),
                      kRecentGridSectionMaxWidth);
   }
   if (recent_section_->maximumWidth() != cap) {
@@ -896,6 +1047,7 @@ void StartPanel::changeEvent(QEvent* event) {
   for (auto* child : findChildren<QObject*>()) apply_bound_translation(child);
   for (const auto& callback : retranslation_callbacks_) callback();
   rebuild_recent_rows();
+  update_buttons_placement();  // a translation's header or buttons may need more room
 }
 
 void StartPanel::paintEvent(QPaintEvent* event) {
@@ -917,6 +1069,9 @@ void StartPanel::showEvent(QShowEvent* event) {
   recent_thumbnails_->refresh_all();
   if (!recent_paths_.isEmpty()) {
     recent_filter_edit_->setFocus(Qt::OtherFocusReason);
+  } else if (auto* focus = QApplication::focusWidget(); focus == nullptr || !isAncestorOf(focus)) {
+    // Nothing to filter: the panel itself holds the keyboard, so the first Tab reaches New.
+    setFocus(Qt::OtherFocusReason);
   }
 }
 
