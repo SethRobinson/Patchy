@@ -52,7 +52,8 @@ struct InnerRun {
   std::string err;
 };
 
-inline InnerRun run_inner_suite(const std::vector<TestCase>& tests) {
+// `arguments` follow the program name on the inner command line.
+inline InnerRun run_inner_suite(const std::vector<TestCase>& tests, std::vector<std::string> arguments = {}) {
   std::ostringstream out;
   std::ostringstream err;
   auto* old_out = std::cout.rdbuf(out.rdbuf());
@@ -60,11 +61,15 @@ inline InnerRun run_inner_suite(const std::vector<TestCase>& tests) {
   TestSuiteOptions options;
   options.timeout_seconds = 0;
   options.suite_name = "harness_selftest";
-  char program[] = "harness_selftest";
-  char* argv[] = {program, nullptr};
+  std::string program = "harness_selftest";
+  std::vector<char*> argv{program.data()};
+  for (auto& argument : arguments) {
+    argv.push_back(argument.data());
+  }
+  argv.push_back(nullptr);
   InnerRun run;
   try {
-    run.exit_code = run_test_suite(tests, 1, argv, options);
+    run.exit_code = run_test_suite(tests, static_cast<int>(argv.size()) - 1, argv.data(), options);
   } catch (...) {
     std::cout.rdbuf(old_out);
     std::cerr.rdbuf(old_err);
@@ -196,6 +201,56 @@ inline std::vector<TestCase> test_harness_selftests() {
          CHECK(contains(run.err, "[FAIL] lost_fixture: required fixture missing (PATCHY_REQUIRE_FIXTURES=1): "));
          CHECK(contains(run.err, "[FAIL] named_fixture: required fixture missing (PATCHY_REQUIRE_FIXTURES=1): "));
          CHECK(contains(run.out, "[SKIP] platform_skip: macOS only"));
+       }},
+      {"test_harness_filter_file_selects_whole_names_in_registration_order",
+       [] {
+         std::error_code error;
+         std::filesystem::create_directories("test-artifacts", error);
+         const auto write_names = [](const std::string& file_name, const std::string& text) {
+           const auto path = std::filesystem::path("test-artifacts") / file_name;
+           std::ofstream out(path, std::ios::binary | std::ios::trunc);
+           out << text;
+           return path.generic_string();
+         };
+         std::string ran;
+         const std::vector<TestCase> tests = {
+             {"alpha", [&ran] { ran += "alpha "; }},
+             {"alpha_long", [&ran] { ran += "alpha_long "; }},
+             {"beta", [&ran] { ran += "beta "; }},
+             {"gamma", [&ran] { ran += "gamma "; }},
+         };
+         // Out of order, a comment, a blank line, CRLF and padding: the selection still runs
+         // in registration order, matches whole names only ("alpha" is not "alpha_long") and
+         // runs a name given twice once.
+         const auto names = write_names("harness_selftest_names.txt",
+                                        "# shard 1\r\ngamma\r\n\r\n  alpha \r\ngamma\r\n");
+         const auto run = run_inner_suite(tests, {"--filter-file", names});
+         CHECK(run.exit_code == 0);
+         CHECK(ran == "alpha gamma ");
+         CHECK(contains(run.out, "[SUMMARY] executed 2, passed 2, failed 0, skipped 0 in "));
+
+         const auto listed = run_inner_suite(tests, {"--list", "--filter-file", names});
+         CHECK(listed.exit_code == 0);
+         CHECK(listed.out == "alpha\ngamma\n");
+         CHECK(ran == "alpha gamma ");
+
+         // A name no test has fails the run before anything runs.
+         const auto typo = write_names("harness_selftest_typo.txt", "beta\ndelta\n");
+         const auto unmatched = run_inner_suite(tests, {"--filter-file", typo});
+         CHECK(unmatched.exit_code == kTestUsageExitCode);
+         CHECK(contains(unmatched.err, "[FAIL] filter: no test is named \"delta\""));
+         CHECK(ran == "alpha gamma ");
+
+         // Not with a positional filter, not twice, not without a readable file, not empty.
+         CHECK(run_inner_suite(tests, {"--filter-file", names, "beta"}).exit_code == kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file", names, "--filter-file", names}).exit_code ==
+               kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file"}).exit_code == kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file", "test-artifacts/harness_selftest_absent.txt"}).exit_code ==
+               kTestUsageExitCode);
+         const auto empty = write_names("harness_selftest_empty.txt", "# nothing\n\n");
+         CHECK(run_inner_suite(tests, {"--filter-file", empty}).exit_code == kTestUsageExitCode);
+         CHECK(ran == "alpha gamma ");
        }},
       {"test_harness_local_fixtures_dir_and_time_scale_overrides",
        [] {

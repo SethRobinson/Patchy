@@ -487,11 +487,32 @@ private:
 };
 
 inline void print_test_suite_usage(const char* program) {
-  std::cerr << "usage: " << (program != nullptr ? program : "tests") << " [--list] [--exact] [filter]\n"
-            << "  filter   comma-separated name substrings; a test runs when its name contains any of them\n"
-            << "  --exact  each filter item is a whole test name instead of a substring\n"
-            << "  --list   print the selected test names instead of running them\n"
-            << "A filter item that selects no test fails the run (exit " << kTestUsageExitCode << ").\n";
+  std::cerr << "usage: " << (program != nullptr ? program : "tests")
+            << " [--list] [--exact] [filter | --filter-file <path>]\n"
+            << "  filter         comma-separated name substrings; a test runs when its name contains any of them\n"
+            << "  --exact        each filter item is a whole test name instead of a substring\n"
+            << "  --filter-file  one whole test name per line (blank lines and # lines ignored)\n"
+            << "  --list         print the selected test names instead of running them\n"
+            << "Tests run in registration order. A filter item or file line that selects no test fails the run (exit "
+            << kTestUsageExitCode << ").\n";
+}
+
+// The names in a --filter-file: one whole test name per line, surrounding spaces and a CR
+// trimmed, blank lines and lines starting with # left out. False when the file cannot be read.
+inline bool read_test_filter_file(const std::filesystem::path& path, std::vector<std::string>& names) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    return false;
+  }
+  for (std::string line; std::getline(in, line);) {
+    const auto first = line.find_first_not_of(" \t\r");
+    if (first == std::string::npos || line[first] == '#') {
+      continue;
+    }
+    const auto last = line.find_last_not_of(" \t\r");
+    names.push_back(line.substr(first, last - first + 1));
+  }
+  return true;
 }
 
 // The runner loop shared by patchy_core_tests (native and wasm) and patchy_ui_visual_tests.
@@ -506,6 +527,8 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
   bool list = false;
   bool exact = false;
   bool have_filter = false;
+  bool have_filter_file = false;
+  std::string filter_file;
   std::string filter = options.default_filter;
   for (int index = 1; index < argc; ++index) {
     const std::string_view argument = argv[index] != nullptr ? argv[index] : "";
@@ -516,6 +539,14 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
     } else if (argument == "--help" || argument == "-h") {
       print_test_suite_usage(argv[0]);
       return 0;
+    } else if (argument == "--filter-file") {
+      if (have_filter_file || index + 1 >= argc || argv[index + 1] == nullptr) {
+        std::cerr << "[FAIL] command line: --filter-file needs one file path\n";
+        print_test_suite_usage(argv[0]);
+        return kTestUsageExitCode;
+      }
+      filter_file = argv[++index];
+      have_filter_file = true;
     } else if (argument.starts_with("--") || have_filter) {
       std::cerr << "[FAIL] command line: unexpected argument \"" << argument << "\"\n";
       print_test_suite_usage(argv[0]);
@@ -527,16 +558,34 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
   }
 
   std::vector<std::string> items;
-  for (std::size_t start = 0; start <= filter.size();) {
-    const auto comma = filter.find(',', start);
-    const auto end = comma == std::string::npos ? filter.size() : comma;
-    if (end > start) {
-      items.push_back(filter.substr(start, end - start));
+  if (have_filter_file) {
+    // A file of whole names replaces the filter (the environment's default too); both on one
+    // command line would leave it unclear which selection ran.
+    if (have_filter) {
+      std::cerr << "[FAIL] command line: --filter-file cannot be combined with a filter\n";
+      return kTestUsageExitCode;
     }
-    if (comma == std::string::npos) {
-      break;
+    if (!read_test_filter_file(filter_file, items)) {
+      std::cerr << "[FAIL] command line: cannot read the filter file \"" << filter_file << "\"\n";
+      return kTestUsageExitCode;
     }
-    start = comma + 1;
+    if (items.empty()) {
+      std::cerr << "[FAIL] command line: the filter file \"" << filter_file << "\" names no test\n";
+      return kTestUsageExitCode;
+    }
+    exact = true;
+  } else {
+    for (std::size_t start = 0; start <= filter.size();) {
+      const auto comma = filter.find(',', start);
+      const auto end = comma == std::string::npos ? filter.size() : comma;
+      if (end > start) {
+        items.push_back(filter.substr(start, end - start));
+      }
+      if (comma == std::string::npos) {
+        break;
+      }
+      start = comma + 1;
+    }
   }
   if (exact && items.empty()) {
     std::cerr << "[FAIL] command line: --exact needs a filter naming the tests\n";
