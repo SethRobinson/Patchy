@@ -4162,12 +4162,12 @@
     <message>
         <source>Blue House</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieski dom</translation>
+        <translation>Blue House</translation>
     </message>
     <message>
         <source>Blue Ice</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieski lód</translation>
+        <translation>Blue Ice</translation>
     </message>
     <message>
         <source>Caribe</source>
@@ -4177,37 +4177,37 @@
     <message>
         <source>Cinema</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino</translation>
+        <translation>Cinema</translation>
     </message>
     <message>
         <source>Cinema 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino 2</translation>
+        <translation>Cinema 2</translation>
     </message>
     <message>
         <source>Cinema 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino 3</translation>
+        <translation>Cinema 3</translation>
     </message>
     <message>
         <source>Cinema 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino 4</translation>
+        <translation>Cinema 4</translation>
     </message>
     <message>
         <source>Cinema 5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino 5</translation>
+        <translation>Cinema 5</translation>
     </message>
     <message>
         <source> Cinema Noir</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kino noir</translation>
+        <translation> Cinema Noir</translation>
     </message>
     <message>
         <source>Cinematic for Flog</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy dla Flog</translation>
+        <translation>Cinematic for Flog</translation>
     </message>
     <message>
         <source>Day4Nite</source>
@@ -4217,12 +4217,12 @@
     <message>
         <source>Eterna for Flog</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Eterna dla Flog</translation>
+        <translation>Eterna for Flog</translation>
     </message>
     <message>
         <source>Filmic</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Filmowy</translation>
+        <translation>Filmic</translation>
     </message>
     <message>
         <source>Fuji HDR</source>
@@ -4242,172 +4242,172 @@
     <message>
         <source>Monochrome 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Monochromatyczny 1</translation>
+        <translation>Monochrome 1</translation>
     </message>
     <message>
         <source>Monochrome 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Monochromatyczny 2</translation>
+        <translation>Monochrome 2</translation>
     </message>
     <message>
         <source>Old West</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dziki Zachód</translation>
+        <translation>Old West</translation>
     </message>
     <message>
         <source>Science Fiction</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Science fiction</translation>
+        <translation>Science Fiction</translation>
     </message>
     <message>
         <source> Action Magenta 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Akcja magenta 01</translation>
+        <translation> Action Magenta 01</translation>
     </message>
     <message>
         <source>Action Red 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Akcja czerwony 01</translation>
+        <translation>Action Red 01</translation>
     </message>
     <message>
         <source>Adventure 1453</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przygoda 1453</translation>
+        <translation>Adventure 1453</translation>
     </message>
     <message>
         <source>Aggressive Highlights Recovery 5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Agresywne odzyskiwanie świateł 5</translation>
+        <translation>Aggressive Highlights Recovery 5</translation>
     </message>
     <message>
         <source> Bleech Bypass Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Bleach bypass zielony</translation>
+        <translation> Bleech Bypass Green</translation>
     </message>
     <message>
         <source>Bleech Bypass Yellow 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bleach bypass żółty 01</translation>
+        <translation>Bleech Bypass Yellow 01</translation>
     </message>
     <message>
         <source>Blue Dark</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieski ciemny</translation>
+        <translation>Blue Dark</translation>
     </message>
     <message>
         <source>Blue Shadows 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieskie cienie 01</translation>
+        <translation>Blue Shadows 01</translation>
     </message>
     <message>
         <source>Bright Green 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Jasnozielony 01</translation>
+        <translation>Bright Green 01</translation>
     </message>
     <message>
         <source> Brownish</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Brązowawy</translation>
+        <translation> Brownish</translation>
     </message>
     <message>
         <source>Colorful 0209</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kolorowy 0209</translation>
+        <translation>Colorful 0209</translation>
     </message>
     <message>
         <source>Conflict 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Konflikt 01</translation>
+        <translation>Conflict 01</translation>
     </message>
     <message>
         <source>Contrast with Highlights Protection</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kontrast z ochroną świateł</translation>
+        <translation>Contrast with Highlights Protection</translation>
     </message>
     <message>
         <source>Contrasty Afternoon</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kontrastowe popołudnie</translation>
+        <translation>Contrasty Afternoon</translation>
     </message>
     <message>
         <source> Contrasty Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kontrastowy zielony</translation>
+        <translation> Contrasty Green</translation>
     </message>
     <message>
         <source>Cross Process CP 130</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 130</translation>
+        <translation>Cross Process CP 130</translation>
     </message>
     <message>
         <source>Cross Process CP 14</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 14</translation>
+        <translation>Cross Process CP 14</translation>
     </message>
     <message>
         <source>Cross Process CP 15</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 15</translation>
+        <translation>Cross Process CP 15</translation>
     </message>
     <message>
         <source> Cross Process CP 16</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Cross process CP 16</translation>
+        <translation> Cross Process CP 16</translation>
     </message>
     <message>
         <source>Cross Process CP 18</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 18</translation>
+        <translation>Cross Process CP 18</translation>
     </message>
     <message>
         <source>Cross Process CP 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 3</translation>
+        <translation>Cross Process CP 3</translation>
     </message>
     <message>
         <source>Cross Process CP 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cross process CP 4</translation>
+        <translation>Cross Process CP 4</translation>
     </message>
     <message>
         <source> Cross Process CP 6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Cross process CP 6</translation>
+        <translation> Cross Process CP 6</translation>
     </message>
     <message>
         <source>Dark Green 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemnozielony 02</translation>
+        <translation>Dark Green 02</translation>
     </message>
     <message>
         <source>Dark Green 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemnozielony 1</translation>
+        <translation>Dark Green 1</translation>
     </message>
     <message>
         <source>Dark Place 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemne miejsce 01</translation>
+        <translation>Dark Place 01</translation>
     </message>
     <message>
         <source>Dream 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Sen 1</translation>
+        <translation>Dream 1</translation>
     </message>
     <message>
         <source>Dream 85</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Sen 85</translation>
+        <translation>Dream 85</translation>
     </message>
     <message>
         <source> Faded Retro 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Wyblakłe retro 01</translation>
+        <translation> Faded Retro 01</translation>
     </message>
     <message>
         <source>Faded Retro 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakłe retro 02</translation>
+        <translation>Faded Retro 02</translation>
     </message>
     <message>
         <source>Film 0987</source>
@@ -4422,237 +4422,237 @@
     <message>
         <source>Film Highlight Contrast</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kontrast świateł filmu</translation>
+        <translation>Film Highlight Contrast</translation>
     </message>
     <message>
         <source>Flat 30</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Płaski 30</translation>
+        <translation>Flat 30</translation>
     </message>
     <message>
         <source> Green 2025</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zielony 2025</translation>
+        <translation> Green 2025</translation>
     </message>
     <message>
         <source>Green Action</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielona akcja</translation>
+        <translation>Green Action</translation>
     </message>
     <message>
         <source>Green Afternoon</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielone popołudnie</translation>
+        <translation>Green Afternoon</translation>
     </message>
     <message>
         <source>Green Conflict</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony konflikt</translation>
+        <translation>Green Conflict</translation>
     </message>
     <message>
         <source>Green Day 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony dzień 01</translation>
+        <translation>Green Day 01</translation>
     </message>
     <message>
         <source>Green Day 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony dzień 02</translation>
+        <translation>Green Day 02</translation>
     </message>
     <message>
         <source> Green G09</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zielony G09</translation>
+        <translation> Green G09</translation>
     </message>
     <message>
         <source>Green Indoor</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielone wnętrze</translation>
+        <translation>Green Indoor</translation>
     </message>
     <message>
         <source>Green Light</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielone światło</translation>
+        <translation>Green Light</translation>
     </message>
     <message>
         <source>Harsh Day</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ostry dzień</translation>
+        <translation>Harsh Day</translation>
     </message>
     <message>
         <source>Harsh Sunset</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ostry zachód słońca</translation>
+        <translation>Harsh Sunset</translation>
     </message>
     <message>
         <source>Highlights Protection</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ochrona świateł</translation>
+        <translation>Highlights Protection</translation>
     </message>
     <message>
         <source> Indoor Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Niebieskie wnętrze</translation>
+        <translation> Indoor Blue</translation>
     </message>
     <message>
         <source>Low Contrast Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niski kontrast niebieski</translation>
+        <translation>Low Contrast Blue</translation>
     </message>
     <message>
         <source>Low Key 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Low key 01</translation>
+        <translation>Low Key 01</translation>
     </message>
     <message>
         <source>Magenta Day</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dzień magenta</translation>
+        <translation>Magenta Day</translation>
     </message>
     <message>
         <source>Magenta Day 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dzień magenta 01</translation>
+        <translation>Magenta Day 01</translation>
     </message>
     <message>
         <source>Magenta Dream</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Sen magenta</translation>
+        <translation>Magenta Dream</translation>
     </message>
     <message>
         <source> Memories</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Wspomnienia</translation>
+        <translation> Memories</translation>
     </message>
     <message>
         <source>Moonlight 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Światło księżyca 01</translation>
+        <translation>Moonlight 01</translation>
     </message>
     <message>
         <source>Mostly Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Głównie niebieski</translation>
+        <translation>Mostly Blue</translation>
     </message>
     <message>
         <source>Muted 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Stonowany 01</translation>
+        <translation>Muted 01</translation>
     </message>
     <message>
         <source>Night 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc 01</translation>
+        <translation>Night 01</translation>
     </message>
     <message>
         <source>Only Red</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Tylko czerwony</translation>
+        <translation>Only Red</translation>
     </message>
     <message>
         <source>Only Red and Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Tylko czerwony i niebieski</translation>
+        <translation>Only Red and Blue</translation>
     </message>
     <message>
         <source> Operation Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Operacja żółty</translation>
+        <translation> Operation Yellow</translation>
     </message>
     <message>
         <source>Orange Dark 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy ciemny 4</translation>
+        <translation>Orange Dark 4</translation>
     </message>
     <message>
         <source>Orange Dark 7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy ciemny 7</translation>
+        <translation>Orange Dark 7</translation>
     </message>
     <message>
         <source>Orange Dark Look</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy ciemny look</translation>
+        <translation>Orange Dark Look</translation>
     </message>
     <message>
         <source>Orange Underexposed</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy niedoświetlony</translation>
+        <translation>Orange Underexposed</translation>
     </message>
     <message>
         <source> Protect Highlights 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Ochrona świateł 01</translation>
+        <translation> Protect Highlights 01</translation>
     </message>
     <message>
         <source>Red Afternoon 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwone popołudnie 01</translation>
+        <translation>Red Afternoon 01</translation>
     </message>
     <message>
         <source>Red Day 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwony dzień 01</translation>
+        <translation>Red Day 01</translation>
     </message>
     <message>
         <source>Red Dream 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwony sen 01</translation>
+        <translation>Red Dream 01</translation>
     </message>
     <message>
         <source>Retro Brown 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Retro brązowy 01</translation>
+        <translation>Retro Brown 01</translation>
     </message>
     <message>
         <source> Retro Magenta 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Retro magenta 01</translation>
+        <translation> Retro Magenta 01</translation>
     </message>
     <message>
         <source>Retro Yellow 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Retro żółty 01</translation>
+        <translation>Retro Yellow 01</translation>
     </message>
     <message>
         <source>Saturated Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nasycony niebieski</translation>
+        <translation>Saturated Blue</translation>
     </message>
     <message>
         <source>Smart Contrast</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Inteligentny kontrast</translation>
+        <translation>Smart Contrast</translation>
     </message>
     <message>
         <source>Subtle Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Subtelny niebieski</translation>
+        <translation>Subtle Blue</translation>
     </message>
     <message>
         <source> Subtle Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Subtelny zielony</translation>
+        <translation> Subtle Green</translation>
     </message>
     <message>
         <source>Yellow 55B</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żółty 55B</translation>
+        <translation>Yellow 55B</translation>
     </message>
     <message>
         <source>Yellow Film 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żółty film 01</translation>
+        <translation>Yellow Film 01</translation>
     </message>
     <message>
         <source> Brown BM</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Brązowy BM</translation>
+        <translation> Brown BM</translation>
     </message>
     <message>
         <source>Cine Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy niebieski</translation>
+        <translation>Cine Blue</translation>
     </message>
     <message>
         <source>Cine BM4k</source>
@@ -4662,12 +4662,12 @@
     <message>
         <source>Golden Time</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złota godzina</translation>
+        <translation>Golden Time</translation>
     </message>
     <message>
         <source>Green and Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony i pomarańczowy</translation>
+        <translation>Green and Orange</translation>
     </message>
     <message>
         <source>Sevsuz</source>
@@ -4677,7 +4677,7 @@
     <message>
         <source>Sunlight Love</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miłość do słońca</translation>
+        <translation>Sunlight Love</translation>
     </message>
     <message>
         <source> Western</source>
@@ -4687,22 +4687,22 @@
     <message>
         <source>Western Lut 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Western LUT 2</translation>
+        <translation>Western Lut 2</translation>
     </message>
     <message>
         <source> Deep</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Głęboki</translation>
+        <translation> Deep</translation>
     </message>
     <message>
         <source>Dimension</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wymiar</translation>
+        <translation>Dimension</translation>
     </message>
     <message>
         <source>Enchanted</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zaczarowany</translation>
+        <translation>Enchanted</translation>
     </message>
     <message>
         <source>Flavin</source>
@@ -4712,167 +4712,167 @@
     <message>
         <source>Frosted</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Oszroniony</translation>
+        <translation>Frosted</translation>
     </message>
     <message>
         <source>Shine</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Blask</translation>
+        <translation>Shine</translation>
     </message>
     <message>
         <source>Ultra Water</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ultra woda</translation>
+        <translation>Ultra Water</translation>
     </message>
     <message>
         <source>Wipe</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przetarcie</translation>
+        <translation>Wipe</translation>
     </message>
     <message>
         <source> Blue Cold Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Niebieskie zimne wyblaknięcie</translation>
+        <translation> Blue Cold Fade</translation>
     </message>
     <message>
         <source>Bright Teal Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Jasny turkusowo-pomarańczowy</translation>
+        <translation>Bright Teal Orange</translation>
     </message>
     <message>
         <source>Bright Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Jasny ciepły</translation>
+        <translation>Bright Warm</translation>
     </message>
     <message>
         <source>Clear Teal Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czyste turkusowe wyblaknięcie</translation>
+        <translation>Clear Teal Fade</translation>
     </message>
     <message>
         <source>Cold Clear Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zimny czysty niebieski</translation>
+        <translation>Cold Clear Blue</translation>
     </message>
     <message>
         <source>Cold Clear Blue 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zimny czysty niebieski 1</translation>
+        <translation>Cold Clear Blue 1</translation>
     </message>
     <message>
         <source> Deep Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Głęboki niebieski</translation>
+        <translation> Deep Blue</translation>
     </message>
     <message>
         <source>Deep Dark Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Głęboki ciemny ciepły</translation>
+        <translation>Deep Dark Warm</translation>
     </message>
     <message>
         <source>Deep High Contrast</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Głęboki wysoki kontrast</translation>
+        <translation>Deep High Contrast</translation>
     </message>
     <message>
         <source>Deep Teal Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Głębokie turkusowe wyblaknięcie</translation>
+        <translation>Deep Teal Fade</translation>
     </message>
     <message>
         <source>Deep Warm Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Głębokie ciepłe wyblaknięcie</translation>
+        <translation>Deep Warm Fade</translation>
     </message>
     <message>
         <source>Faded Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakła zieleń</translation>
+        <translation>Faded Green</translation>
     </message>
     <message>
         <source> Greenish Contrasty</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zielonkawy kontrastowy</translation>
+        <translation> Greenish Contrasty</translation>
     </message>
     <message>
         <source>Greenish Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielonkawe wyblaknięcie</translation>
+        <translation>Greenish Fade</translation>
     </message>
     <message>
         <source>Greenish Fade 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielonkawe wyblaknięcie 1</translation>
+        <translation>Greenish Fade 1</translation>
     </message>
     <message>
         <source>Hard Teal Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ostry turkusowo-pomarańczowy</translation>
+        <translation>Hard Teal Orange</translation>
     </message>
     <message>
         <source>Neutral Teal Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Neutralny turkusowo-pomarańczowy</translation>
+        <translation>Neutral Teal Orange</translation>
     </message>
     <message>
         <source> Neutral Warm Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Neutralne ciepłe wyblaknięcie</translation>
+        <translation> Neutral Warm Fade</translation>
     </message>
     <message>
         <source>Smooth Clear</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gładki czysty</translation>
+        <translation>Smooth Clear</translation>
     </message>
     <message>
         <source>Smooth Green Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gładki zielono-pomarańczowy</translation>
+        <translation>Smooth Green Orange</translation>
     </message>
     <message>
         <source>Smooth Teal Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gładki turkusowo-pomarańczowy</translation>
+        <translation>Smooth Teal Orange</translation>
     </message>
     <message>
         <source>Teal Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkusowe wyblaknięcie</translation>
+        <translation>Teal Fade</translation>
     </message>
     <message>
         <source>Very Warm Greenish</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bardzo ciepły zielonkawy</translation>
+        <translation>Very Warm Greenish</translation>
     </message>
     <message>
         <source> Warm Dark Contrasty</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Ciepły ciemny kontrastowy</translation>
+        <translation> Warm Dark Contrasty</translation>
     </message>
     <message>
         <source>Warm Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepłe wyblaknięcie</translation>
+        <translation>Warm Fade</translation>
     </message>
     <message>
         <source>Warm Fade 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepłe wyblaknięcie 1</translation>
+        <translation>Warm Fade 1</translation>
     </message>
     <message>
         <source>Warm Neutral</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły neutralny</translation>
+        <translation>Warm Neutral</translation>
     </message>
     <message>
         <source>Warm Sunset Red</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepła czerwień zachodu</translation>
+        <translation>Warm Sunset Red</translation>
     </message>
     <message>
         <source>Warm Teal</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły turkus</translation>
+        <translation>Warm Teal</translation>
     </message>
     <message>
         <source> Anime</source>
@@ -4882,142 +4882,142 @@
     <message>
         <source>Bleach Bypass 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bleach bypass 1</translation>
+        <translation>Bleach Bypass 1</translation>
     </message>
     <message>
         <source>Bleach Bypass 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bleach bypass 2</translation>
+        <translation>Bleach Bypass 2</translation>
     </message>
     <message>
         <source>Bleach Bypass 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bleach bypass 3</translation>
+        <translation>Bleach Bypass 3</translation>
     </message>
     <message>
         <source>Bleach Bypass 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bleach bypass 4</translation>
+        <translation>Bleach Bypass 4</translation>
     </message>
     <message>
         <source>Candle Light</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Światło świecy</translation>
+        <translation>Candle Light</translation>
     </message>
     <message>
         <source> Color Negative</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Negatyw kolorowy</translation>
+        <translation> Color Negative</translation>
     </message>
     <message>
         <source>Crisp Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Rześki ciepły</translation>
+        <translation>Crisp Warm</translation>
     </message>
     <message>
         <source>Crip Winter</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Rześka zima</translation>
+        <translation>Crip Winter</translation>
     </message>
     <message>
         <source>Drop Blues</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krople błękitu</translation>
+        <translation>Drop Blues</translation>
     </message>
     <message>
         <source>Edgy Ember</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zadziorny żar</translation>
+        <translation>Edgy Ember</translation>
     </message>
     <message>
         <source>Fall Colors</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Jesienne kolory</translation>
+        <translation>Fall Colors</translation>
     </message>
     <message>
         <source>Foggy Night</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Mglista noc</translation>
+        <translation>Foggy Night</translation>
     </message>
     <message>
         <source> Futuristic Bleak 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Futurystyczny ponury 1</translation>
+        <translation> Futuristic Bleak 1</translation>
     </message>
     <message>
         <source>Futuristic Bleak 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Futurystyczny ponury 2</translation>
+        <translation>Futuristic Bleak 2</translation>
     </message>
     <message>
         <source>Futuristic Bleak 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Futurystyczny ponury 3</translation>
+        <translation>Futuristic Bleak 3</translation>
     </message>
     <message>
         <source>Futuristic Bleak 4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Futurystyczny ponury 4</translation>
+        <translation>Futuristic Bleak 4</translation>
     </message>
     <message>
         <source>Horror Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieski horror</translation>
+        <translation>Horror Blue</translation>
     </message>
     <message>
         <source> Late Sunset</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Późny zachód słońca</translation>
+        <translation> Late Sunset</translation>
     </message>
     <message>
         <source>Moonlight</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Światło księżyca</translation>
+        <translation>Moonlight</translation>
     </message>
     <message>
         <source>Night From Day</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc z dnia</translation>
+        <translation>Night From Day</translation>
     </message>
     <message>
         <source>Red Blue Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwony niebieski żółty</translation>
+        <translation>Red Blue Yellow</translation>
     </message>
     <message>
         <source>Smokey</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zadymiony</translation>
+        <translation>Smokey</translation>
     </message>
     <message>
         <source>Soft Warming</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Łagodne ocieplenie</translation>
+        <translation>Soft Warming</translation>
     </message>
     <message>
         <source>Teal Magenta Gold</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkus magenta złoto</translation>
+        <translation>Teal Magenta Gold</translation>
     </message>
     <message>
         <source> Teal Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Turkusowo-pomarańczowy</translation>
+        <translation> Teal Orange</translation>
     </message>
     <message>
         <source>Teal Orange 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkusowo-pomarańczowy 1</translation>
+        <translation>Teal Orange 1</translation>
     </message>
     <message>
         <source>Teal Orange 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkusowo-pomarańczowy 2</translation>
+        <translation>Teal Orange 2</translation>
     </message>
     <message>
         <source>Teal Orange 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkusowo-pomarańczowy 3</translation>
+        <translation>Teal Orange 3</translation>
     </message>
     <message>
         <source>Tension Green 1</source>
@@ -5562,42 +5562,42 @@
     <message>
         <source> Cine Basic</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kino podstawowy</translation>
+        <translation> Cine Basic</translation>
     </message>
     <message>
         <source>Cine Bright</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino jasny</translation>
+        <translation>Cine Bright</translation>
     </message>
     <message>
         <source>Cine Cold</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino zimny</translation>
+        <translation>Cine Cold</translation>
     </message>
     <message>
         <source>Cine Drama</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino dramat</translation>
+        <translation>Cine Drama</translation>
     </message>
     <message>
         <source>Cine Teal Orange 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino turkusowo-pomarańczowy 1</translation>
+        <translation>Cine Teal Orange 1</translation>
     </message>
     <message>
         <source>Cine Teal Orange 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino turkusowo-pomarańczowy 2</translation>
+        <translation>Cine Teal Orange 2</translation>
     </message>
     <message>
         <source> Cine Vibrant</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kino żywy</translation>
+        <translation> Cine Vibrant</translation>
     </message>
     <message>
         <source>Cine Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kino ciepły</translation>
+        <translation>Cine Warm</translation>
     </message>
     <message>
         <source> 12 Years a Slave</source>
@@ -6037,12 +6037,12 @@
     <message>
         <source> Bright Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Jaskrawa zieleń</translation>
+        <translation> Bright Green</translation>
     </message>
     <message>
         <source>Crisp Romance</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Rześki romans</translation>
+        <translation>Crisp Romance</translation>
     </message>
     <message>
         <source>Crushin</source>
@@ -6052,57 +6052,57 @@
     <message>
         <source>Frosted Beach Picnic</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Oszroniony piknik na plaży</translation>
+        <translation>Frosted Beach Picnic</translation>
     </message>
     <message>
         <source>Just Peachy</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Brzoskwiniowo</translation>
+        <translation>Just Peachy</translation>
     </message>
     <message>
         <source>Late Afternoon Wanderlust</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Późnopopołudniowa włóczęga</translation>
+        <translation>Late Afternoon Wanderlust</translation>
     </message>
     <message>
         <source> Lush Green Summer</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Bujne zielone lato</translation>
+        <translation> Lush Green Summer</translation>
     </message>
     <message>
         <source>Magenta Coffee</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kawa z magentą</translation>
+        <translation>Magenta Coffee</translation>
     </message>
     <message>
         <source>Minimalist Caffeination</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Minimalistyczna kofeina</translation>
+        <translation>Minimalist Caffeination</translation>
     </message>
     <message>
         <source>Mystic Purple Sunset</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Mistyczny fioletowy zachód</translation>
+        <translation>Mystic Purple Sunset</translation>
     </message>
     <message>
         <source>Nostalgia Honey</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miodowa nostalgia</translation>
+        <translation>Nostalgia Honey</translation>
     </message>
     <message>
         <source> Spring Morning</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Wiosenny poranek</translation>
+        <translation> Spring Morning</translation>
     </message>
     <message>
         <source>Toasted Garden</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Opiekany ogród</translation>
+        <translation>Toasted Garden</translation>
     </message>
     <message>
         <source>Winter Lighthouse</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zimowa latarnia morska</translation>
+        <translation>Winter Lighthouse</translation>
     </message>
     <message>
         <source> KH 1</source>
@@ -6192,12 +6192,12 @@
     <message>
         <source> Deep Skin Tones 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Ciemne odcienie skóry 2</translation>
+        <translation> Deep Skin Tones 2</translation>
     </message>
     <message>
         <source>Deep Skin Tones 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemne odcienie skóry 3</translation>
+        <translation>Deep Skin Tones 3</translation>
     </message>
     <message>
         <source> Moviz 1</source>
@@ -6442,7 +6442,7 @@
     <message>
         <source> Cold Simplicity 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zimna prostota 2</translation>
+        <translation> Cold Simplicity 2</translation>
     </message>
     <message>
         <source>D and O 1</source>
@@ -6452,92 +6452,92 @@
     <message>
         <source>Retro Summer 3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Retro lato 3</translation>
+        <translation>Retro Summer 3</translation>
     </message>
     <message>
         <source>Subtle Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Subtelny żółty</translation>
+        <translation>Subtle Yellow</translation>
     </message>
     <message>
         <source>Teal Moonlight</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Turkusowe światło księżyca</translation>
+        <translation>Teal Moonlight</translation>
     </message>
     <message>
         <source>True Colors 8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Prawdziwe kolory 8</translation>
+        <translation>True Colors 8</translation>
     </message>
     <message>
         <source> Vintage Warmth 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Ciepło vintage 1</translation>
+        <translation> Vintage Warmth 1</translation>
     </message>
     <message>
         <source> Analog Film 1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Film analogowy 1</translation>
+        <translation> Analog Film 1</translation>
     </message>
     <message>
         <source>Atomic Pink</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Atomowy róż</translation>
+        <translation>Atomic Pink</translation>
     </message>
     <message>
         <source>Beach Aqua Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Plaża akwamaryna i pomarańcz</translation>
+        <translation>Beach Aqua Orange</translation>
     </message>
     <message>
         <source>Beach Faded Analog</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Plaża wyblakły analog</translation>
+        <translation>Beach Faded Analog</translation>
     </message>
     <message>
         <source>BW but Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>CZ-B, ale żółty</translation>
+        <translation>BW but Yellow</translation>
     </message>
     <message>
         <source>City Dust</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski kurz</translation>
+        <translation>City Dust</translation>
     </message>
     <message>
         <source> Dark Orange Teal</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Ciemny pomarańczowo-turkusowy</translation>
+        <translation> Dark Orange Teal</translation>
     </message>
     <message>
         <source>Day to Night King's Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dzień na noc, królewski błękit</translation>
+        <translation>Day to Night King's Blue</translation>
     </message>
     <message>
         <source>DuoTone Blue Red</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Duotone niebiesko-czerwony</translation>
+        <translation>DuoTone Blue Red</translation>
     </message>
     <message>
         <source>Faded Pink-ish</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły różowawy</translation>
+        <translation>Faded Pink-ish</translation>
     </message>
     <message>
         <source>Flat Blue Moon</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Płaski niebieski księżyc</translation>
+        <translation>Flat Blue Moon</translation>
     </message>
     <message>
         <source> Honey Light</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Miodowe światło</translation>
+        <translation> Honey Light</translation>
     </message>
     <message>
         <source>Infrared - Dust Pink</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Podczerwień - pudrowy róż</translation>
+        <translation>Infrared - Dust Pink</translation>
     </message>
     <message>
         <source>Neutral Pump</source>
@@ -6547,797 +6547,797 @@
     <message>
         <source>Shade King's Ink</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Cień królewskiego atramentu</translation>
+        <translation>Shade King's Ink</translation>
     </message>
     <message>
         <source>Sunset Aqua Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zachód akwamaryna i pomarańcz</translation>
+        <translation>Sunset Aqua Orange</translation>
     </message>
     <message>
         <source> Sunset Intense Violet Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Zachód intensywny fioletowy błękit</translation>
+        <translation> Sunset Intense Violet Blue</translation>
     </message>
     <message>
         <source>Sunset Violet Mood</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Fioletowy nastrój zachodu</translation>
+        <translation>Sunset Violet Mood</translation>
     </message>
     <message>
         <source>Violet Taste</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Fioletowy smak</translation>
+        <translation>Violet Taste</translation>
     </message>
     <message>
         <source> 2-Strip Process</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Proces dwubarwny</translation>
+        <translation> 2-Strip Process</translation>
     </message>
     <message>
         <source>Aqua</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Akwamaryna</translation>
+        <translation>Aqua</translation>
     </message>
     <message>
         <source>Aqua and Orange Dark</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Akwamaryna i ciemny pomarańcz</translation>
+        <translation>Aqua and Orange Dark</translation>
     </message>
     <message>
         <source>Berlin Sky</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebo Berlina</translation>
+        <translation>Berlin Sky</translation>
     </message>
     <message>
         <source>Blues</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Błękity</translation>
+        <translation>Blues</translation>
     </message>
     <message>
         <source> Black &amp; White-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Czarno-białe 1</translation>
+        <translation> Black &amp; White-1</translation>
     </message>
     <message>
         <source>Black &amp; White-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 2</translation>
+        <translation>Black &amp; White-2</translation>
     </message>
     <message>
         <source>Black &amp; White-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 3</translation>
+        <translation>Black &amp; White-3</translation>
     </message>
     <message>
         <source>Black &amp; White-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 4</translation>
+        <translation>Black &amp; White-4</translation>
     </message>
     <message>
         <source>Black &amp; White-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 5</translation>
+        <translation>Black &amp; White-5</translation>
     </message>
     <message>
         <source> Black &amp; White-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Czarno-białe 6</translation>
+        <translation> Black &amp; White-6</translation>
     </message>
     <message>
         <source>Black &amp; White-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 7</translation>
+        <translation>Black &amp; White-7</translation>
     </message>
     <message>
         <source>Black &amp; White-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 8</translation>
+        <translation>Black &amp; White-8</translation>
     </message>
     <message>
         <source>Black &amp; White-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 9</translation>
+        <translation>Black &amp; White-9</translation>
     </message>
     <message>
         <source>Black &amp; White-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 10</translation>
+        <translation>Black &amp; White-10</translation>
     </message>
     <message>
         <source>Chrome 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Chrom 01</translation>
+        <translation>Chrome 01</translation>
     </message>
     <message>
         <source> Cinematic-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kinowy 1</translation>
+        <translation> Cinematic-1</translation>
     </message>
     <message>
         <source>Cinematic-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 2</translation>
+        <translation>Cinematic-2</translation>
     </message>
     <message>
         <source>Cinematic-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 3</translation>
+        <translation>Cinematic-3</translation>
     </message>
     <message>
         <source>Cinematic-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 4</translation>
+        <translation>Cinematic-4</translation>
     </message>
     <message>
         <source>Cinematic-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 5</translation>
+        <translation>Cinematic-5</translation>
     </message>
     <message>
         <source>Cinematic-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 6</translation>
+        <translation>Cinematic-6</translation>
     </message>
     <message>
         <source>Cinematic-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 7</translation>
+        <translation>Cinematic-7</translation>
     </message>
     <message>
         <source> Cinematic-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kinowy 8</translation>
+        <translation> Cinematic-8</translation>
     </message>
     <message>
         <source>Cinematic-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 9</translation>
+        <translation>Cinematic-9</translation>
     </message>
     <message>
         <source>Cinematic-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 10</translation>
+        <translation>Cinematic-10</translation>
     </message>
     <message>
         <source>Classic Teal and Orange</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Klasyczny turkus i pomarańcz</translation>
+        <translation>Classic Teal and Orange</translation>
     </message>
     <message>
         <source>Earth Tone Boost</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wzmocnienie tonów ziemi</translation>
+        <translation>Earth Tone Boost</translation>
     </message>
     <message>
         <source>Fade to Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przejście w zieleń</translation>
+        <translation>Fade to Green</translation>
     </message>
     <message>
         <source> Film Print 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kopia filmowa 01</translation>
+        <translation> Film Print 01</translation>
     </message>
     <message>
         <source>Film Print 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kopia filmowa 02</translation>
+        <translation>Film Print 02</translation>
     </message>
     <message>
         <source>French Comedy</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Francuska komedia</translation>
+        <translation>French Comedy</translation>
     </message>
     <message>
         <source>Green Blues</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielone błękity</translation>
+        <translation>Green Blues</translation>
     </message>
     <message>
         <source>Green Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielonożółty</translation>
+        <translation>Green Yellow</translation>
     </message>
     <message>
         <source>Landscape-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 1</translation>
+        <translation>Landscape-1</translation>
     </message>
     <message>
         <source>Landscape-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 2</translation>
+        <translation>Landscape-2</translation>
     </message>
     <message>
         <source> Landscape-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Krajobraz 3</translation>
+        <translation> Landscape-3</translation>
     </message>
     <message>
         <source>Landscape-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 4</translation>
+        <translation>Landscape-4</translation>
     </message>
     <message>
         <source>Landscape-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 5</translation>
+        <translation>Landscape-5</translation>
     </message>
     <message>
         <source>Landscape-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 6</translation>
+        <translation>Landscape-6</translation>
     </message>
     <message>
         <source>Landscape-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 7</translation>
+        <translation>Landscape-7</translation>
     </message>
     <message>
         <source>Landscape-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 8</translation>
+        <translation>Landscape-8</translation>
     </message>
     <message>
         <source>Landscape-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 9</translation>
+        <translation>Landscape-9</translation>
     </message>
     <message>
         <source> Landscape-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Krajobraz 10</translation>
+        <translation> Landscape-10</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 1</translation>
+        <translation>Lifestyle &amp; Commercial-1</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 2</translation>
+        <translation>Lifestyle &amp; Commercial-2</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 3</translation>
+        <translation>Lifestyle &amp; Commercial-3</translation>
     </message>
     <message>
         <source> Lifestyle &amp; Commercial-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Lifestyle i reklama 4</translation>
+        <translation> Lifestyle &amp; Commercial-4</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 5</translation>
+        <translation>Lifestyle &amp; Commercial-5</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 6</translation>
+        <translation>Lifestyle &amp; Commercial-6</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 7</translation>
+        <translation>Lifestyle &amp; Commercial-7</translation>
     </message>
     <message>
         <source> Lifestyle &amp; Commercial-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Lifestyle i reklama 8</translation>
+        <translation> Lifestyle &amp; Commercial-8</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 9</translation>
+        <translation>Lifestyle &amp; Commercial-9</translation>
     </message>
     <message>
         <source>Lifestyle &amp; Commercial-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lifestyle i reklama 10</translation>
+        <translation>Lifestyle &amp; Commercial-10</translation>
     </message>
     <message>
         <source>Moody-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 1</translation>
+        <translation>Moody-1</translation>
     </message>
     <message>
         <source>Moody-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 2</translation>
+        <translation>Moody-2</translation>
     </message>
     <message>
         <source> Moody-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Nastrojowy 3</translation>
+        <translation> Moody-3</translation>
     </message>
     <message>
         <source>Moody-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 4</translation>
+        <translation>Moody-4</translation>
     </message>
     <message>
         <source>Moody-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 5</translation>
+        <translation>Moody-5</translation>
     </message>
     <message>
         <source>Moody-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 6</translation>
+        <translation>Moody-6</translation>
     </message>
     <message>
         <source>Moody-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 7</translation>
+        <translation>Moody-7</translation>
     </message>
     <message>
         <source>Moody-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 8</translation>
+        <translation>Moody-8</translation>
     </message>
     <message>
         <source>Moody-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 9</translation>
+        <translation>Moody-9</translation>
     </message>
     <message>
         <source>Moody-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nastrojowy 10</translation>
+        <translation>Moody-10</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 1</translation>
+        <translation>Nature &amp; Wildlife-1</translation>
     </message>
     <message>
         <source> Nature &amp; Wildlife-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Przyroda i dzika fauna 2</translation>
+        <translation> Nature &amp; Wildlife-2</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 3</translation>
+        <translation>Nature &amp; Wildlife-3</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 4</translation>
+        <translation>Nature &amp; Wildlife-4</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 5</translation>
+        <translation>Nature &amp; Wildlife-5</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 6</translation>
+        <translation>Nature &amp; Wildlife-6</translation>
     </message>
     <message>
         <source> Nature &amp; Wildlife-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Przyroda i dzika fauna 7</translation>
+        <translation> Nature &amp; Wildlife-7</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 8</translation>
+        <translation>Nature &amp; Wildlife-8</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 9</translation>
+        <translation>Nature &amp; Wildlife-9</translation>
     </message>
     <message>
         <source>Nature &amp; Wildlife-10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przyroda i dzika fauna 10</translation>
+        <translation>Nature &amp; Wildlife-10</translation>
     </message>
     <message>
         <source>Oranges</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańcze</translation>
+        <translation>Oranges</translation>
     </message>
     <message>
         <source>Portrait-1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 1</translation>
+        <translation>Portrait-1</translation>
     </message>
     <message>
         <source> Portrait-2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Portret 2</translation>
+        <translation> Portrait-2</translation>
     </message>
     <message>
         <source>Portrait-3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 3</translation>
+        <translation>Portrait-3</translation>
     </message>
     <message>
         <source>Portrait-4</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 4</translation>
+        <translation>Portrait-4</translation>
     </message>
     <message>
         <source>Portrait-5</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 5</translation>
+        <translation>Portrait-5</translation>
     </message>
     <message>
         <source>Portrait-6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 6</translation>
+        <translation>Portrait-6</translation>
     </message>
     <message>
         <source>Portrait-7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 7</translation>
+        <translation>Portrait-7</translation>
     </message>
     <message>
         <source>Portrait-8</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 8</translation>
+        <translation>Portrait-8</translation>
     </message>
     <message>
         <source>Portrait-9</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Portret 9</translation>
+        <translation>Portrait-9</translation>
     </message>
     <message>
         <source> Portrait10</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Portret 10</translation>
+        <translation> Portrait10</translation>
     </message>
     <message>
         <source>Purple</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Fiolet</translation>
+        <translation>Purple</translation>
     </message>
     <message>
         <source>Reds</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwienie</translation>
+        <translation>Reds</translation>
     </message>
     <message>
         <source>Reds Oranges Yellows</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czerwienie, pomarańcze, żółcie</translation>
+        <translation>Reds Oranges Yellows</translation>
     </message>
     <message>
         <source>Studio Skin Tone Shaper</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Studyjne kształtowanie odcieni skóry</translation>
+        <translation>Studio Skin Tone Shaper</translation>
     </message>
     <message>
         <source>Vintage Chrome</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Chrom vintage</translation>
+        <translation>Vintage Chrome</translation>
     </message>
     <message>
         <source> AnalogFX - Anno 1870 Color</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> AnalogFX - Anno 1870, kolor</translation>
+        <translation> AnalogFX - Anno 1870 Color</translation>
     </message>
     <message>
         <source>AnalogFX - Old Style I</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>AnalogFX - Stary styl I</translation>
+        <translation>AnalogFX - Old Style I</translation>
     </message>
     <message>
         <source>AnalogFX - Old Style II</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>AnalogFX - Stary styl II</translation>
+        <translation>AnalogFX - Old Style II</translation>
     </message>
     <message>
         <source>AnalogFX - Old Style III</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>AnalogFX - Stary styl III</translation>
+        <translation>AnalogFX - Old Style III</translation>
     </message>
     <message>
         <source> AnalogFX - Sepia Color</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> AnalogFX - Sepia kolor</translation>
+        <translation> AnalogFX - Sepia Color</translation>
     </message>
     <message>
         <source>AnalogFX - Soft Sepia I</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>AnalogFX - Łagodna sepia I</translation>
+        <translation>AnalogFX - Soft Sepia I</translation>
     </message>
     <message>
         <source>AnalogFX - Soft Sepia II</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>AnalogFX - Łagodna sepia II</translation>
+        <translation>AnalogFX - Soft Sepia II</translation>
     </message>
     <message>
         <source> PictureFX - Faux Infrared B&amp;W1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> PictureFX - Fałszywa podczerwień cz.-b. 1</translation>
+        <translation> PictureFX - Faux Infrared B&amp;W1</translation>
     </message>
     <message>
         <source>PictureFX - Faux Infrared Color P2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>PictureFX - Fałszywa podczerwień kolor P2</translation>
+        <translation>PictureFX - Faux Infrared Color P2</translation>
     </message>
     <message>
         <source>PictureFX - Faux Infrared Color P3</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>PictureFX - Fałszywa podczerwień kolor P3</translation>
+        <translation>PictureFX - Faux Infrared Color P3</translation>
     </message>
     <message>
         <source> PictureFX - Faux Infrared R0a</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> PictureFX - Fałszywa podczerwień R0a</translation>
+        <translation> PictureFX - Faux Infrared R0a</translation>
     </message>
     <message>
         <source>PictureFX - Faux Infrared R0b</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>PictureFX - Fałszywa podczerwień R0b</translation>
+        <translation>PictureFX - Faux Infrared R0b</translation>
     </message>
     <message>
         <source>PictureFX - Faux Infrared YP1</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>PictureFX - Fałszywa podczerwień YP1</translation>
+        <translation>PictureFX - Faux Infrared YP1</translation>
     </message>
     <message>
         <source> GoldFX - Bright Spring Breeze</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> GoldFX - Jasna wiosenna bryza</translation>
+        <translation> GoldFX - Bright Spring Breeze</translation>
     </message>
     <message>
         <source>GoldFX - Bright Summer Heat</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>GoldFX - Jasny letni upał</translation>
+        <translation>GoldFX - Bright Summer Heat</translation>
     </message>
     <message>
         <source>GoldFX - Hot Summer Heat</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>GoldFX - Gorący letni upał</translation>
+        <translation>GoldFX - Hot Summer Heat</translation>
     </message>
     <message>
         <source> GoldFX - Perfect Sunset 01min</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> GoldFX - Idealny zachód 01 min</translation>
+        <translation> GoldFX - Perfect Sunset 01min</translation>
     </message>
     <message>
         <source>GoldFX - Perfect Sunset 05min</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>GoldFX - Idealny zachód 05 min</translation>
+        <translation>GoldFX - Perfect Sunset 05min</translation>
     </message>
     <message>
         <source>GoldFX - Perfect Sunset 10min</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>GoldFX - Idealny zachód 10 min</translation>
+        <translation>GoldFX - Perfect Sunset 10min</translation>
     </message>
     <message>
         <source> GoldFX - Spring Breeze</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> GoldFX - Wiosenna bryza</translation>
+        <translation> GoldFX - Spring Breeze</translation>
     </message>
     <message>
         <source>GoldFX - Summer Heat</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>GoldFX - Letni upał</translation>
+        <translation>GoldFX - Summer Heat</translation>
     </message>
     <message>
         <source> TechnicalFX - Backlight Filter</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> TechnicalFX - Filtr pod światło</translation>
+        <translation> TechnicalFX - Backlight Filter</translation>
     </message>
     <message>
         <source>ZilverFX - B&amp;W Solarization</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>ZilverFX - Solaryzacja cz.-b.</translation>
+        <translation>ZilverFX - B&amp;W Solarization</translation>
     </message>
     <message>
         <source>ZilverFX - InfraRed</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>ZilverFX - Podczerwień</translation>
+        <translation>ZilverFX - InfraRed</translation>
     </message>
     <message>
         <source> ZilverFX - Vintage B&amp;W</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> ZilverFX - Vintage cz.-b.</translation>
+        <translation> ZilverFX - Vintage B&amp;W</translation>
     </message>
     <message>
         <source> Black &amp; White 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Czarno-białe 01</translation>
+        <translation> Black &amp; White 01</translation>
     </message>
     <message>
         <source>Black &amp; White 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 02</translation>
+        <translation>Black &amp; White 02</translation>
     </message>
     <message>
         <source>Black &amp; White 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 03</translation>
+        <translation>Black &amp; White 03</translation>
     </message>
     <message>
         <source>Black &amp; White 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 04</translation>
+        <translation>Black &amp; White 04</translation>
     </message>
     <message>
         <source>Black &amp; White 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Czarno-białe 05</translation>
+        <translation>Black &amp; White 05</translation>
     </message>
     <message>
         <source> Black &amp; White 06</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Czarno-białe 06</translation>
+        <translation> Black &amp; White 06</translation>
     </message>
     <message>
         <source>Cinematic 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 01</translation>
+        <translation>Cinematic 01</translation>
     </message>
     <message>
         <source>Cinematic 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 02</translation>
+        <translation>Cinematic 02</translation>
     </message>
     <message>
         <source>Cinematic 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 03</translation>
+        <translation>Cinematic 03</translation>
     </message>
     <message>
         <source>Cinematic 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 04</translation>
+        <translation>Cinematic 04</translation>
     </message>
     <message>
         <source>Cinematic 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 05</translation>
+        <translation>Cinematic 05</translation>
     </message>
     <message>
         <source> Cinematic 06</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kinowy 06</translation>
+        <translation> Cinematic 06</translation>
     </message>
     <message>
         <source>Cinematic 07</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 07</translation>
+        <translation>Cinematic 07</translation>
     </message>
     <message>
         <source>Classic Films 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Klasyczne filmy 01</translation>
+        <translation>Classic Films 01</translation>
     </message>
     <message>
         <source>Classic Films 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Klasyczne filmy 02</translation>
+        <translation>Classic Films 02</translation>
     </message>
     <message>
         <source>Classic Films 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Klasyczne filmy 03</translation>
+        <translation>Classic Films 03</translation>
     </message>
     <message>
         <source>Classic Films 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Klasyczne filmy 04</translation>
+        <translation>Classic Films 04</translation>
     </message>
     <message>
         <source> Classic Films 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Klasyczne filmy 05</translation>
+        <translation> Classic Films 05</translation>
     </message>
     <message>
         <source>Landscape 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 01</translation>
+        <translation>Landscape 01</translation>
     </message>
     <message>
         <source>Landscape 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 02</translation>
+        <translation>Landscape 02</translation>
     </message>
     <message>
         <source>Landscape 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 03</translation>
+        <translation>Landscape 03</translation>
     </message>
     <message>
         <source>Landscape 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 04</translation>
+        <translation>Landscape 04</translation>
     </message>
     <message>
         <source>Landscape 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Krajobraz 05</translation>
+        <translation>Landscape 05</translation>
     </message>
     <message>
         <source> Modern Films 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Nowoczesne filmy 01</translation>
+        <translation> Modern Films 01</translation>
     </message>
     <message>
         <source>Modern Films 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nowoczesne filmy 02</translation>
+        <translation>Modern Films 02</translation>
     </message>
     <message>
         <source>Modern Films 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nowoczesne filmy 03</translation>
+        <translation>Modern Films 03</translation>
     </message>
     <message>
         <source>Modern Films 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nowoczesne filmy 04</translation>
+        <translation>Modern Films 04</translation>
     </message>
     <message>
         <source>Modern Films 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nowoczesne filmy 05</translation>
+        <translation>Modern Films 05</translation>
     </message>
     <message>
         <source>Modern Films 06</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nowoczesne filmy 06</translation>
+        <translation>Modern Films 06</translation>
     </message>
     <message>
         <source> Modern Films 07</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Nowoczesne filmy 07</translation>
+        <translation> Modern Films 07</translation>
     </message>
     <message>
         <source>Night 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc 02</translation>
+        <translation>Night 02</translation>
     </message>
     <message>
         <source>Night 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc 03</translation>
+        <translation>Night 03</translation>
     </message>
     <message>
         <source>Night 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc 04</translation>
+        <translation>Night 04</translation>
     </message>
     <message>
         <source>Night 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Noc 05</translation>
+        <translation>Night 05</translation>
     </message>
     <message>
         <source>Urban 01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski 01</translation>
+        <translation>Urban 01</translation>
     </message>
     <message>
         <source>Urban 02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski 02</translation>
+        <translation>Urban 02</translation>
     </message>
     <message>
         <source>Urban 03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski 03</translation>
+        <translation>Urban 03</translation>
     </message>
     <message>
         <source> Urban 04</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Miejski 04</translation>
+        <translation> Urban 04</translation>
     </message>
     <message>
         <source>Urban 05</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski 05</translation>
+        <translation>Urban 05</translation>
     </message>
     <message>
         <source>Vintage 01</source>
@@ -7382,17 +7382,17 @@
     <message>
         <source>Cinematic Lady Bird</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy Lady Bird</translation>
+        <translation>Cinematic Lady Bird</translation>
     </message>
     <message>
         <source>Cinematic Mexico</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy Meksyk</translation>
+        <translation>Cinematic Mexico</translation>
     </message>
     <message>
         <source>Dark Blues in Sunlight</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemne błękity w słońcu</translation>
+        <translation>Dark Blues in Sunlight</translation>
     </message>
     <message>
         <source> Delicatessen</source>
@@ -7402,17 +7402,17 @@
     <message>
         <source>Expired 69</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przeterminowany 69</translation>
+        <translation>Expired 69</translation>
     </message>
     <message>
         <source>Faded Look</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły wygląd</translation>
+        <translation>Faded Look</translation>
     </message>
     <message>
         <source>Faded Print</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły wydruk</translation>
+        <translation>Faded Print</translation>
     </message>
     <message>
         <source>Hypressen</source>
@@ -7422,7 +7422,7 @@
     <message>
         <source>Magenta Yellow</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Magenta i żółty</translation>
+        <translation>Magenta Yellow</translation>
     </message>
     <message>
         <source>Metropolis</source>
@@ -7432,17 +7432,17 @@
     <message>
         <source> Modern Film</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Nowoczesny film</translation>
+        <translation> Modern Film</translation>
     </message>
     <message>
         <source>Newspaper</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gazeta</translation>
+        <translation>Newspaper</translation>
     </message>
     <message>
         <source>Night Spy</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nocny szpieg</translation>
+        <translation>Night Spy</translation>
     </message>
     <message>
         <source>Progressen</source>
@@ -7452,32 +7452,32 @@
     <message>
         <source>Prussian Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Błękit pruski</translation>
+        <translation>Prussian Blue</translation>
     </message>
     <message>
         <source>Seventies Magazine</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Magazyn z lat 70.</translation>
+        <translation>Seventies Magazine</translation>
     </message>
     <message>
         <source>Street</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ulica</translation>
+        <translation>Street</translation>
     </message>
     <message>
         <source> Sweet Bubblegum</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Słodka guma balonowa</translation>
+        <translation> Sweet Bubblegum</translation>
     </message>
     <message>
         <source>Sweet Gelatto</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Słodkie gelato</translation>
+        <translation>Sweet Gelatto</translation>
     </message>
     <message>
         <source>Taiga</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Tajga</translation>
+        <translation>Taiga</translation>
     </message>
     <message>
         <source>Tarraco</source>
@@ -7487,22 +7487,22 @@
     <message>
         <source>Unknown</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nieznany</translation>
+        <translation>Unknown</translation>
     </message>
     <message>
         <source>Uzbek Bukhara</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Uzbekistan Buchara</translation>
+        <translation>Uzbek Bukhara</translation>
     </message>
     <message>
         <source>Uzbek Marriage</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Uzbecki ślub</translation>
+        <translation>Uzbek Marriage</translation>
     </message>
     <message>
         <source> Uzbek Samarcande</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Uzbekistan Samarkanda</translation>
+        <translation> Uzbek Samarcande</translation>
     </message>
     <message>
         <source>Velvetia</source>
@@ -7512,72 +7512,72 @@
     <message>
         <source>Warm Vintage</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły vintage</translation>
+        <translation>Warm Vintage</translation>
     </message>
     <message>
         <source>Whiter Whites</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bielsza biel</translation>
+        <translation>Whiter Whites</translation>
     </message>
     <message>
         <source> Going for a Walk</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Na spacer</translation>
+        <translation> Going for a Walk</translation>
     </message>
     <message>
         <source>Good Morning</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dzień dobry</translation>
+        <translation>Good Morning</translation>
     </message>
     <message>
         <source>Nah</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nie</translation>
+        <translation>Nah</translation>
     </message>
     <message>
         <source>Once Upon a Time</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dawno, dawno temu</translation>
+        <translation>Once Upon a Time</translation>
     </message>
     <message>
         <source>Passing By</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przechodząc obok</translation>
+        <translation>Passing By</translation>
     </message>
     <message>
         <source>Serenity</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Spokój</translation>
+        <translation>Serenity</translation>
     </message>
     <message>
         <source> Smooth Sailing</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Gładka żegluga</translation>
+        <translation> Smooth Sailing</translation>
     </message>
     <message>
         <source>Undeniable</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niezaprzeczalny</translation>
+        <translation>Undeniable</translation>
     </message>
     <message>
         <source>Undeniable 2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niezaprzeczalny 2</translation>
+        <translation>Undeniable 2</translation>
     </message>
     <message>
         <source>Urban Cowboy</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miejski kowboj</translation>
+        <translation>Urban Cowboy</translation>
     </message>
     <message>
         <source>We'll See</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zobaczymy</translation>
+        <translation>We'll See</translation>
     </message>
     <message>
         <source>You Can Do It</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dasz radę</translation>
+        <translation>You Can Do It</translation>
     </message>
     <message>
         <source> Arabica 12</source>
@@ -7757,37 +7757,37 @@
     <message>
         <source> City 7</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Miasto 7</translation>
+        <translation> City 7</translation>
     </message>
     <message>
         <source>Coffee 44</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kawa 44</translation>
+        <translation>Coffee 44</translation>
     </message>
     <message>
         <source>Date 39</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Randka 39</translation>
+        <translation>Date 39</translation>
     </message>
     <message>
         <source>Day for Night</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Dzień na noc</translation>
+        <translation>Day for Night</translation>
     </message>
     <message>
         <source>Denoise Simple 40</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Proste odszumianie 40</translation>
+        <translation>Denoise Simple 40</translation>
     </message>
     <message>
         <source>Desert Gold 37</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pustynne złoto 37</translation>
+        <translation>Desert Gold 37</translation>
     </message>
     <message>
         <source>Directions 23</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kierunki 23</translation>
+        <translation>Directions 23</translation>
     </message>
     <message>
         <source> Drop Green Tint 14</source>
@@ -7797,7 +7797,7 @@
     <message>
         <source>Elegance 38</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Elegancja 38</translation>
+        <translation>Elegance 38</translation>
     </message>
     <message>
         <source>Golden Night Softner 43</source>
@@ -7807,17 +7807,17 @@
     <message>
         <source>Golden Sony 37</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złoty Sony 37</translation>
+        <translation>Golden Sony 37</translation>
     </message>
     <message>
         <source>Green 15</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony 15</translation>
+        <translation>Green 15</translation>
     </message>
     <message>
         <source>Happyness 133</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Szczęście 133</translation>
+        <translation>Happyness 133</translation>
     </message>
     <message>
         <source> HLG 1</source>
@@ -7827,37 +7827,37 @@
     <message>
         <source>Industrial 33</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przemysłowy 33</translation>
+        <translation>Industrial 33</translation>
     </message>
     <message>
         <source>Morning 6</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Poranek 6</translation>
+        <translation>Morning 6</translation>
     </message>
     <message>
         <source>Morroco 16</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Maroko 16</translation>
+        <translation>Morroco 16</translation>
     </message>
     <message>
         <source>Night King 141</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Król nocy 141</translation>
+        <translation>Night King 141</translation>
     </message>
     <message>
         <source>Rest 33</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Odpoczynek 33</translation>
+        <translation>Rest 33</translation>
     </message>
     <message>
         <source>Shadow King 39</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Król cieni 39</translation>
+        <translation>Shadow King 39</translation>
     </message>
     <message>
         <source>Spy 29</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Szpieg 29</translation>
+        <translation>Spy 29</translation>
     </message>
     <message>
         <source> Thriller 2</source>
@@ -7877,7 +7877,7 @@
     <message>
         <source>Wooden Gold 20</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Drewniane złoto 20</translation>
+        <translation>Wooden Gold 20</translation>
     </message>
     <message>
         <source> Apocalypse This Very Moment</source>
@@ -7917,77 +7917,77 @@
     <message>
         <source> Blue Architecture</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Niebieska architektura</translation>
+        <translation> Blue Architecture</translation>
     </message>
     <message>
         <source>Blue Hour</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieska godzina</translation>
+        <translation>Blue Hour</translation>
     </message>
     <message>
         <source>Cold Chrome</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zimny chrom</translation>
+        <translation>Cold Chrome</translation>
     </message>
     <message>
         <source>Crisp Autumn</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Rześka jesień</translation>
+        <translation>Crisp Autumn</translation>
     </message>
     <message>
         <source>Dark And Somber</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciemny i posępny</translation>
+        <translation>Dark And Somber</translation>
     </message>
     <message>
         <source>Hard Boost</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Mocne wzmocnienie</translation>
+        <translation>Hard Boost</translation>
     </message>
     <message>
         <source> Long Beach Morning</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Poranek w Long Beach</translation>
+        <translation> Long Beach Morning</translation>
     </message>
     <message>
         <source>Lush Green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bujna zieleń</translation>
+        <translation>Lush Green</translation>
     </message>
     <message>
         <source>Magic Hour</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Magiczna godzina</translation>
+        <translation>Magic Hour</translation>
     </message>
     <message>
         <source>Natural Boost</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Naturalne wzmocnienie</translation>
+        <translation>Natural Boost</translation>
     </message>
     <message>
         <source>Orange And Blue</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy i niebieski</translation>
+        <translation>Orange And Blue</translation>
     </message>
     <message>
         <source>Soft Black And White</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Łagodne czarno-białe</translation>
+        <translation>Soft Black And White</translation>
     </message>
     <message>
         <source> Waves</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Fale</translation>
+        <translation> Waves</translation>
     </message>
     <message>
         <source> Cinematic Forest</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kinowy las</translation>
+        <translation> Cinematic Forest</translation>
     </message>
     <message>
         <source>City</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Miasto</translation>
+        <translation>City</translation>
     </message>
     <message>
         <source>Darkness</source>
@@ -7997,27 +7997,27 @@
     <message>
         <source>Hallowen Dark</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Mroczne Halloween</translation>
+        <translation>Hallowen Dark</translation>
     </message>
     <message>
         <source>Sea</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Morze</translation>
+        <translation>Sea</translation>
     </message>
     <message>
         <source>60's (faded)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lata 60. (wyblakłe)</translation>
+        <translation>60's (faded)</translation>
     </message>
     <message>
         <source>60's (faded alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lata 60. (wyblakłe, wariant)</translation>
+        <translation>60's (faded alt)</translation>
     </message>
     <message>
         <source>Alien green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Obca zieleń</translation>
+        <translation>Alien green</translation>
     </message>
     <message>
         <source>Bleach bypass</source>
@@ -8027,112 +8027,112 @@
     <message>
         <source>Blue mono</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Niebieski mono</translation>
+        <translation>Blue mono</translation>
     </message>
     <message>
         <source> Cinematic-01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kinowy 01</translation>
+        <translation> Cinematic-01</translation>
     </message>
     <message>
         <source>Cinematic-02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 02</translation>
+        <translation>Cinematic-02</translation>
     </message>
     <message>
         <source>Cinematic-03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Kinowy 03</translation>
+        <translation>Cinematic-03</translation>
     </message>
     <message>
         <source> Color (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Kolor (bogaty)</translation>
+        <translation> Color (rich)</translation>
     </message>
     <message>
         <source>Faded</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły</translation>
+        <translation>Faded</translation>
     </message>
     <message>
         <source>Faded (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły (wariant)</translation>
+        <translation>Faded (alt)</translation>
     </message>
     <message>
         <source>Faded (analog)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły (analogowy)</translation>
+        <translation>Faded (analog)</translation>
     </message>
     <message>
         <source>Faded (extreme)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły (ekstremalny)</translation>
+        <translation>Faded (extreme)</translation>
     </message>
     <message>
         <source>Faded (vivid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblakły (żywy)</translation>
+        <translation>Faded (vivid)</translation>
     </message>
     <message>
         <source>Expired (fade)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Przeterminowany (wyblakły)</translation>
+        <translation>Expired (fade)</translation>
     </message>
     <message>
         <source> Expired (polaroid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Przeterminowany (polaroid)</translation>
+        <translation> Expired (polaroid)</translation>
     </message>
     <message>
         <source>Extreme</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ekstremalny</translation>
+        <translation>Extreme</translation>
     </message>
     <message>
         <source>Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Wyblaknięcie</translation>
+        <translation>Fade</translation>
     </message>
     <message>
         <source>Faux infrared</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Fałszywa podczerwień</translation>
+        <translation>Faux infrared</translation>
     </message>
     <message>
         <source>Golden</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złoty</translation>
+        <translation>Golden</translation>
     </message>
     <message>
         <source>Golden (bright)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złoty (jasny)</translation>
+        <translation>Golden (bright)</translation>
     </message>
     <message>
         <source>Golden (fade)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złoty (wyblakły)</translation>
+        <translation>Golden (fade)</translation>
     </message>
     <message>
         <source> Golden (mono)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Złoty (mono)</translation>
+        <translation> Golden (mono)</translation>
     </message>
     <message>
         <source>Golden (vibrant)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Złoty (żywy)</translation>
+        <translation>Golden (vibrant)</translation>
     </message>
     <message>
         <source>Green mono</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Zielony mono</translation>
+        <translation>Green mono</translation>
     </message>
     <message>
         <source>Hong Kong</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Hongkong</translation>
+        <translation>Hong Kong</translation>
     </message>
     <message>
         <source>Instant-C</source>
@@ -8147,7 +8147,7 @@
     <message>
         <source> Light (blown)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Światło (prześwietlone)</translation>
+        <translation> Light (blown)</translation>
     </message>
     <message>
         <source>Lomo</source>
@@ -8157,37 +8157,37 @@
     <message>
         <source>Mono tinted</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Mono zabarwione</translation>
+        <translation>Mono tinted</translation>
     </message>
     <message>
         <source>Muted fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Stonowane wyblaknięcie</translation>
+        <translation>Muted fade</translation>
     </message>
     <message>
         <source> Mute shift</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Stonowane przesunięcie</translation>
+        <translation> Mute shift</translation>
     </message>
     <message>
         <source>Natural (vivid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Naturalny (żywy)</translation>
+        <translation>Natural (vivid)</translation>
     </message>
     <message>
         <source>Nostalgic</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Nostalgiczny</translation>
+        <translation>Nostalgic</translation>
     </message>
     <message>
         <source>Orange tone</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Pomarańczowy ton</translation>
+        <translation>Orange tone</translation>
     </message>
     <message>
         <source>Pink fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Różowe wyblaknięcie</translation>
+        <translation>Pink fade</translation>
     </message>
     <message>
         <source>Retro</source>
@@ -8197,87 +8197,87 @@
     <message>
         <source>Rotate (muted)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Obrót (stonowany)</translation>
+        <translation>Rotate (muted)</translation>
     </message>
     <message>
         <source> Rotate (vibrant)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Obrót (żywy)</translation>
+        <translation> Rotate (vibrant)</translation>
     </message>
     <message>
         <source>Rotated</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Obrócony</translation>
+        <translation>Rotated</translation>
     </message>
     <message>
         <source>Rotated (crush)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Obrócony (mocne cienie)</translation>
+        <translation>Rotated (crush)</translation>
     </message>
     <message>
         <source>Smooth crome-ish</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gładki chromowany</translation>
+        <translation>Smooth crome-ish</translation>
     </message>
     <message>
         <source>Smooth fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Gładkie wyblaknięcie</translation>
+        <translation>Smooth fade</translation>
     </message>
     <message>
         <source>Soft fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Łagodne wyblaknięcie</translation>
+        <translation>Soft fade</translation>
     </message>
     <message>
         <source>Solarize color</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Solaryzacja koloru</translation>
+        <translation>Solarize color</translation>
     </message>
     <message>
         <source> Solarized color2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Solaryzacja koloru 2</translation>
+        <translation> Solarized color2</translation>
     </message>
     <message>
         <source>Summer</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lato</translation>
+        <translation>Summer</translation>
     </message>
     <message>
         <source>Summer (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Lato (wariant)</translation>
+        <translation>Summer (alt)</translation>
     </message>
     <message>
         <source>Sunny</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Słoneczny</translation>
+        <translation>Sunny</translation>
     </message>
     <message>
         <source>Sunny (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Słoneczny (wariant)</translation>
+        <translation>Sunny (alt)</translation>
     </message>
     <message>
         <source>Sunny (warm)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Słoneczny (ciepły)</translation>
+        <translation>Sunny (warm)</translation>
     </message>
     <message>
         <source>Sunny (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Słoneczny (bogaty)</translation>
+        <translation>Sunny (rich)</translation>
     </message>
     <message>
         <source>Super warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Bardzo ciepły</translation>
+        <translation>Super warm</translation>
     </message>
     <message>
         <source> Super warm (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Bardzo ciepły (bogaty)</translation>
+        <translation> Super warm (rich)</translation>
     </message>
     <message>
         <source>Sutro FX</source>
@@ -8287,22 +8287,22 @@
     <message>
         <source>Vibrant</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żywy</translation>
+        <translation>Vibrant</translation>
     </message>
     <message>
         <source>Vibrant (alien)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żywy (obcy)</translation>
+        <translation>Vibrant (alien)</translation>
     </message>
     <message>
         <source>Vibrant (contrast)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żywy (kontrast)</translation>
+        <translation>Vibrant (contrast)</translation>
     </message>
     <message>
         <source>Vibrant (crome-ish)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Żywy (chromowany)</translation>
+        <translation>Vibrant (crome-ish)</translation>
     </message>
     <message>
         <source> Vintage</source>
@@ -8312,27 +8312,27 @@
     <message>
         <source>Vintage (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Vintage (wariant)</translation>
+        <translation>Vintage (alt)</translation>
     </message>
     <message>
         <source>Vintage (brighter)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Vintage (jaśniejszy)</translation>
+        <translation>Vintage (brighter)</translation>
     </message>
     <message>
         <source>Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły</translation>
+        <translation>Warm</translation>
     </message>
     <message>
         <source>Warm (highlight)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły (światła)</translation>
+        <translation>Warm (highlight)</translation>
     </message>
     <message>
         <source>Warm (yellow)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ciepły (żółty)</translation>
+        <translation>Warm (yellow)</translation>
     </message>
     <message>
         <source>Thumbnail Size</source>
@@ -10357,62 +10357,62 @@
     <message>
         <source> Polaroid PX-100UV+ Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ zimny --</translation>
+        <translation> Polaroid PX-100UV+ Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ zimny -</translation>
+        <translation>Polaroid PX-100UV+ Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ zimny</translation>
+        <translation>Polaroid PX-100UV+ Cold</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ zimny +</translation>
+        <translation> Polaroid PX-100UV+ Cold +</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ zimny ++</translation>
+        <translation>Polaroid PX-100UV+ Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ zimny +++</translation>
+        <translation>Polaroid PX-100UV+ Cold +++</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ ciepły --</translation>
+        <translation> Polaroid PX-100UV+ Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ ciepły -</translation>
+        <translation>Polaroid PX-100UV+ Warm -</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ ciepły</translation>
+        <translation>Polaroid PX-100UV+ Warm</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ ciepły +</translation>
+        <translation> Polaroid PX-100UV+ Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ ciepły ++</translation>
+        <translation>Polaroid PX-100UV+ Warm ++</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ ciepły +++</translation>
+        <translation>Polaroid PX-100UV+ Warm +++</translation>
     </message>
     <message>
         <source> Polaroid PX-680 --</source>
@@ -10442,57 +10442,57 @@
     <message>
         <source> Polaroid PX-680 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 zimny --</translation>
+        <translation> Polaroid PX-680 Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 zimny -</translation>
+        <translation>Polaroid PX-680 Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 zimny</translation>
+        <translation>Polaroid PX-680 Cold</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 zimny +</translation>
+        <translation>Polaroid PX-680 Cold +</translation>
     </message>
     <message>
         <source> Polaroid PX-680 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 zimny ++</translation>
+        <translation> Polaroid PX-680 Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold ++a</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 zimny ++a</translation>
+        <translation>Polaroid PX-680 Cold ++a</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 ciepły --</translation>
+        <translation>Polaroid PX-680 Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 ciepły -</translation>
+        <translation>Polaroid PX-680 Warm -</translation>
     </message>
     <message>
         <source> Polaroid PX-680 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 ciepły</translation>
+        <translation> Polaroid PX-680 Warm</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 ciepły +</translation>
+        <translation>Polaroid PX-680 Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 ciepły ++</translation>
+        <translation>Polaroid PX-680 Warm ++</translation>
     </message>
     <message>
         <source>Polaroid PX-70 --</source>
@@ -10527,102 +10527,102 @@
     <message>
         <source> Polaroid PX-70 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 zimny --</translation>
+        <translation> Polaroid PX-70 Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 zimny -</translation>
+        <translation>Polaroid PX-70 Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 zimny</translation>
+        <translation>Polaroid PX-70 Cold</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 zimny +</translation>
+        <translation>Polaroid PX-70 Cold +</translation>
     </message>
     <message>
         <source> Polaroid PX-70 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 zimny ++</translation>
+        <translation> Polaroid PX-70 Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 ciepły --</translation>
+        <translation>Polaroid PX-70 Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 ciepły -</translation>
+        <translation>Polaroid PX-70 Warm -</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 ciepły</translation>
+        <translation>Polaroid PX-70 Warm</translation>
     </message>
     <message>
         <source> Polaroid PX-70 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 ciepły +</translation>
+        <translation> Polaroid PX-70 Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 ciepły ++</translation>
+        <translation>Polaroid PX-70 Warm ++</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) ---</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany) ---</translation>
+        <translation>Polaroid Time Zero (Expired) ---</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (przeterminowany) --</translation>
+        <translation> Polaroid Time Zero (Expired) --</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany) -</translation>
+        <translation>Polaroid Time Zero (Expired) -</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany)</translation>
+        <translation>Polaroid Time Zero (Expired)</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (przeterminowany) +</translation>
+        <translation> Polaroid Time Zero (Expired) +</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany) ++</translation>
+        <translation>Polaroid Time Zero (Expired) ++</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) Cold ---</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany) zimny ---</translation>
+        <translation>Polaroid Time Zero (Expired) Cold ---</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (przeterminowany) zimny --</translation>
+        <translation> Polaroid Time Zero (Expired) Cold --</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (przeterminowany) zimny -</translation>
+        <translation>Polaroid Time Zero (Expired) Cold -</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (przeterminowany) zimny</translation>
+        <translation> Polaroid Time Zero (Expired) Cold</translation>
     </message>
     <message>
         <source> Fuji FP-100c --</source>
@@ -10642,7 +10642,7 @@
     <message>
         <source>Fuji FP-100c (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c (wariant)</translation>
+        <translation>Fuji FP-100c (alt)</translation>
     </message>
     <message>
         <source>Fuji FP-100c +</source>
@@ -10667,62 +10667,62 @@
     <message>
         <source> Fuji FP-100c Cool --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c chłodny --</translation>
+        <translation> Fuji FP-100c Cool --</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c chłodny -</translation>
+        <translation>Fuji FP-100c Cool -</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c chłodny</translation>
+        <translation>Fuji FP-100c Cool</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c chłodny +</translation>
+        <translation>Fuji FP-100c Cool +</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c chłodny ++</translation>
+        <translation>Fuji FP-100c Cool ++</translation>
     </message>
     <message>
         <source> Fuji FP-100c Negative --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c negatyw --</translation>
+        <translation> Fuji FP-100c Negative --</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c negatyw -</translation>
+        <translation>Fuji FP-100c Negative -</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c negatyw</translation>
+        <translation>Fuji FP-100c Negative</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c negatyw +</translation>
+        <translation>Fuji FP-100c Negative +</translation>
     </message>
     <message>
         <source> Fuji FP-100c Negative ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c negatyw ++</translation>
+        <translation> Fuji FP-100c Negative ++</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative ++a</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c negatyw ++a</translation>
+        <translation>Fuji FP-100c Negative ++a</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c negatyw +++</translation>
+        <translation>Fuji FP-100c Negative +++</translation>
     </message>
     <message>
         <source> Fuji FP-3000b --</source>
@@ -10762,37 +10762,37 @@
     <message>
         <source>Fuji FP-3000b Negative --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b negatyw --</translation>
+        <translation>Fuji FP-3000b Negative --</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b negatyw -</translation>
+        <translation>Fuji FP-3000b Negative -</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b negatyw</translation>
+        <translation>Fuji FP-3000b Negative</translation>
     </message>
     <message>
         <source> Fuji FP-3000b Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-3000b negatyw +</translation>
+        <translation> Fuji FP-3000b Negative +</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b negatyw ++</translation>
+        <translation>Fuji FP-3000b Negative ++</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b negatyw +++</translation>
+        <translation>Fuji FP-3000b Negative +++</translation>
     </message>
     <message>
         <source> Fuji FP-3000b Negative Early</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-3000b negatyw wczesny</translation>
+        <translation> Fuji FP-3000b Negative Early</translation>
     </message>
     <message>
         <source>Polaroid 665 --</source>
@@ -10822,22 +10822,22 @@
     <message>
         <source>Polaroid 665 Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 negatyw -</translation>
+        <translation>Polaroid 665 Negative -</translation>
     </message>
     <message>
         <source>Polaroid 665 Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 negatyw</translation>
+        <translation>Polaroid 665 Negative</translation>
     </message>
     <message>
         <source>Polaroid 665 Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 negatyw +</translation>
+        <translation>Polaroid 665 Negative +</translation>
     </message>
     <message>
         <source> Polaroid 665 Negative HC</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 665 negatyw HC</translation>
+        <translation> Polaroid 665 Negative HC</translation>
     </message>
     <message>
         <source>Polaroid 669 --</source>
@@ -10872,22 +10872,22 @@
     <message>
         <source>Polaroid 669 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 zimny --</translation>
+        <translation>Polaroid 669 Cold --</translation>
     </message>
     <message>
         <source>Polaroid 669 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 zimny -</translation>
+        <translation>Polaroid 669 Cold -</translation>
     </message>
     <message>
         <source>Polaroid 669 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 zimny</translation>
+        <translation>Polaroid 669 Cold</translation>
     </message>
     <message>
         <source> Polaroid 669 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 669 zimny +</translation>
+        <translation> Polaroid 669 Cold +</translation>
     </message>
     <message>
         <source>Polaroid 690 --</source>
@@ -10917,52 +10917,52 @@
     <message>
         <source> Polaroid 690 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 690 zimny --</translation>
+        <translation> Polaroid 690 Cold --</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 zimny -</translation>
+        <translation>Polaroid 690 Cold -</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 zimny</translation>
+        <translation>Polaroid 690 Cold</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 zimny +</translation>
+        <translation>Polaroid 690 Cold +</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 zimny ++</translation>
+        <translation>Polaroid 690 Cold ++</translation>
     </message>
     <message>
         <source> Polaroid 690 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 690 ciepły --</translation>
+        <translation> Polaroid 690 Warm --</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 ciepły -</translation>
+        <translation>Polaroid 690 Warm -</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 ciepły</translation>
+        <translation>Polaroid 690 Warm</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 ciepły +</translation>
+        <translation>Polaroid 690 Warm +</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 ciepły ++</translation>
+        <translation>Polaroid 690 Warm ++</translation>
     </message>
     <message>
         <source> Acros</source>
@@ -11267,7 +11267,7 @@
     <message>
         <source>Kodak T-MAX 3200 (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Kodak T-MAX 3200 (wariant)</translation>
+        <translation>Kodak T-MAX 3200 (alt)</translation>
     </message>
     <message>
         <source> Kodak TRI-X 400 -</source>
@@ -11292,7 +11292,7 @@
     <message>
         <source>Kodak TRI-X 400 (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Kodak TRI-X 400 (wariant)</translation>
+        <translation>Kodak TRI-X 400 (alt)</translation>
     </message>
     <message>
         <source> Fuji Ilford Delta 3200 -</source>

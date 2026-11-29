@@ -8007,127 +8007,127 @@
     <message>
         <source>60's (faded)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>60-е (выцветший)</translation>
+        <translation>60's (faded)</translation>
     </message>
     <message>
         <source>60's (faded alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>60-е (выцветший, вариант)</translation>
+        <translation>60's (faded alt)</translation>
     </message>
     <message>
         <source>Alien green</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Инопланетный зелёный</translation>
+        <translation>Alien green</translation>
     </message>
     <message>
         <source>Bleach bypass</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Пропуск отбеливания</translation>
+        <translation>Bleach bypass</translation>
     </message>
     <message>
         <source>Blue mono</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Синий монохром</translation>
+        <translation>Blue mono</translation>
     </message>
     <message>
         <source> Cinematic-01</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Кинематографичный-01</translation>
+        <translation> Cinematic-01</translation>
     </message>
     <message>
         <source>Cinematic-02</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Кинематографичный-02</translation>
+        <translation>Cinematic-02</translation>
     </message>
     <message>
         <source>Cinematic-03</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Кинематографичный-03</translation>
+        <translation>Cinematic-03</translation>
     </message>
     <message>
         <source> Color (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Цвет (насыщенный)</translation>
+        <translation> Color (rich)</translation>
     </message>
     <message>
         <source>Faded</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветший</translation>
+        <translation>Faded</translation>
     </message>
     <message>
         <source>Faded (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветший (вариант)</translation>
+        <translation>Faded (alt)</translation>
     </message>
     <message>
         <source>Faded (analog)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветший (аналоговый)</translation>
+        <translation>Faded (analog)</translation>
     </message>
     <message>
         <source>Faded (extreme)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветший (экстремальный)</translation>
+        <translation>Faded (extreme)</translation>
     </message>
     <message>
         <source>Faded (vivid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветший (яркий)</translation>
+        <translation>Faded (vivid)</translation>
     </message>
     <message>
         <source>Expired (fade)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Просроченный (выцветание)</translation>
+        <translation>Expired (fade)</translation>
     </message>
     <message>
         <source> Expired (polaroid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Просроченный (Polaroid)</translation>
+        <translation> Expired (polaroid)</translation>
     </message>
     <message>
         <source>Extreme</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Экстремальный</translation>
+        <translation>Extreme</translation>
     </message>
     <message>
         <source>Fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Выцветание</translation>
+        <translation>Fade</translation>
     </message>
     <message>
         <source>Faux infrared</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ложный инфракрасный</translation>
+        <translation>Faux infrared</translation>
     </message>
     <message>
         <source>Golden</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Золотистый</translation>
+        <translation>Golden</translation>
     </message>
     <message>
         <source>Golden (bright)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Золотистый (светлый)</translation>
+        <translation>Golden (bright)</translation>
     </message>
     <message>
         <source>Golden (fade)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Золотистый (выцветший)</translation>
+        <translation>Golden (fade)</translation>
     </message>
     <message>
         <source> Golden (mono)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Золотистый (монохром)</translation>
+        <translation> Golden (mono)</translation>
     </message>
     <message>
         <source>Golden (vibrant)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Золотистый (яркий)</translation>
+        <translation>Golden (vibrant)</translation>
     </message>
     <message>
         <source>Green mono</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Зелёный монохром</translation>
+        <translation>Green mono</translation>
     </message>
     <message>
         <source>Hong Kong</source>
@@ -8147,7 +8147,7 @@
     <message>
         <source> Light (blown)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Свет (пересвеченный)</translation>
+        <translation> Light (blown)</translation>
     </message>
     <message>
         <source>Lomo</source>
@@ -8157,127 +8157,127 @@
     <message>
         <source>Mono tinted</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Тонированный монохром</translation>
+        <translation>Mono tinted</translation>
     </message>
     <message>
         <source>Muted fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Приглушённое выцветание</translation>
+        <translation>Muted fade</translation>
     </message>
     <message>
         <source> Mute shift</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Приглушённый сдвиг</translation>
+        <translation> Mute shift</translation>
     </message>
     <message>
         <source>Natural (vivid)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Естественный (яркий)</translation>
+        <translation>Natural (vivid)</translation>
     </message>
     <message>
         <source>Nostalgic</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ностальгический</translation>
+        <translation>Nostalgic</translation>
     </message>
     <message>
         <source>Orange tone</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Оранжевый тон</translation>
+        <translation>Orange tone</translation>
     </message>
     <message>
         <source>Pink fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Розовое выцветание</translation>
+        <translation>Pink fade</translation>
     </message>
     <message>
         <source>Retro</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Ретро</translation>
+        <translation>Retro</translation>
     </message>
     <message>
         <source>Rotate (muted)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Повёрнутый (приглушённый)</translation>
+        <translation>Rotate (muted)</translation>
     </message>
     <message>
         <source> Rotate (vibrant)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Повёрнутый (яркий)</translation>
+        <translation> Rotate (vibrant)</translation>
     </message>
     <message>
         <source>Rotated</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Повёрнутый</translation>
+        <translation>Rotated</translation>
     </message>
     <message>
         <source>Rotated (crush)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Повёрнутый (заваленные тени)</translation>
+        <translation>Rotated (crush)</translation>
     </message>
     <message>
         <source>Smooth crome-ish</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Гладкий, под хром</translation>
+        <translation>Smooth crome-ish</translation>
     </message>
     <message>
         <source>Smooth fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Гладкое выцветание</translation>
+        <translation>Smooth fade</translation>
     </message>
     <message>
         <source>Soft fade</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Мягкое выцветание</translation>
+        <translation>Soft fade</translation>
     </message>
     <message>
         <source>Solarize color</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Соляризованный цвет</translation>
+        <translation>Solarize color</translation>
     </message>
     <message>
         <source> Solarized color2</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Соляризованный цвет 2</translation>
+        <translation> Solarized color2</translation>
     </message>
     <message>
         <source>Summer</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Лето</translation>
+        <translation>Summer</translation>
     </message>
     <message>
         <source>Summer (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Лето (вариант)</translation>
+        <translation>Summer (alt)</translation>
     </message>
     <message>
         <source>Sunny</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Солнечный</translation>
+        <translation>Sunny</translation>
     </message>
     <message>
         <source>Sunny (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Солнечный (вариант)</translation>
+        <translation>Sunny (alt)</translation>
     </message>
     <message>
         <source>Sunny (warm)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Солнечный (тёплый)</translation>
+        <translation>Sunny (warm)</translation>
     </message>
     <message>
         <source>Sunny (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Солнечный (насыщенный)</translation>
+        <translation>Sunny (rich)</translation>
     </message>
     <message>
         <source>Super warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Очень тёплый</translation>
+        <translation>Super warm</translation>
     </message>
     <message>
         <source> Super warm (rich)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Очень тёплый (насыщенный)</translation>
+        <translation> Super warm (rich)</translation>
     </message>
     <message>
         <source>Sutro FX</source>
@@ -8287,52 +8287,52 @@
     <message>
         <source>Vibrant</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Яркий</translation>
+        <translation>Vibrant</translation>
     </message>
     <message>
         <source>Vibrant (alien)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Яркий (инопланетный)</translation>
+        <translation>Vibrant (alien)</translation>
     </message>
     <message>
         <source>Vibrant (contrast)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Яркий (контрастный)</translation>
+        <translation>Vibrant (contrast)</translation>
     </message>
     <message>
         <source>Vibrant (crome-ish)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Яркий (под хром)</translation>
+        <translation>Vibrant (crome-ish)</translation>
     </message>
     <message>
         <source> Vintage</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation> Винтаж</translation>
+        <translation> Vintage</translation>
     </message>
     <message>
         <source>Vintage (alt)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Винтаж (вариант)</translation>
+        <translation>Vintage (alt)</translation>
     </message>
     <message>
         <source>Vintage (brighter)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Винтаж (светлее)</translation>
+        <translation>Vintage (brighter)</translation>
     </message>
     <message>
         <source>Warm</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Тёплый</translation>
+        <translation>Warm</translation>
     </message>
     <message>
         <source>Warm (highlight)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Тёплый (светлые тона)</translation>
+        <translation>Warm (highlight)</translation>
     </message>
     <message>
         <source>Warm (yellow)</source>
         <extracomment>choice; fx_color_presets</extracomment>
-        <translation>Тёплый (жёлтый)</translation>
+        <translation>Warm (yellow)</translation>
     </message>
     <message>
         <source>Thumbnail Size</source>
@@ -10357,62 +10357,62 @@
     <message>
         <source> Polaroid PX-100UV+ Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ холодная --</translation>
+        <translation> Polaroid PX-100UV+ Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ холодная -</translation>
+        <translation>Polaroid PX-100UV+ Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ холодная</translation>
+        <translation>Polaroid PX-100UV+ Cold</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ холодная +</translation>
+        <translation> Polaroid PX-100UV+ Cold +</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ холодная ++</translation>
+        <translation>Polaroid PX-100UV+ Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Cold +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ холодная +++</translation>
+        <translation>Polaroid PX-100UV+ Cold +++</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ тёплая --</translation>
+        <translation> Polaroid PX-100UV+ Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ тёплая -</translation>
+        <translation>Polaroid PX-100UV+ Warm -</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ тёплая</translation>
+        <translation>Polaroid PX-100UV+ Warm</translation>
     </message>
     <message>
         <source> Polaroid PX-100UV+ Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-100UV+ тёплая +</translation>
+        <translation> Polaroid PX-100UV+ Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ тёплая ++</translation>
+        <translation>Polaroid PX-100UV+ Warm ++</translation>
     </message>
     <message>
         <source>Polaroid PX-100UV+ Warm +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-100UV+ тёплая +++</translation>
+        <translation>Polaroid PX-100UV+ Warm +++</translation>
     </message>
     <message>
         <source> Polaroid PX-680 --</source>
@@ -10442,57 +10442,57 @@
     <message>
         <source> Polaroid PX-680 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 холодная --</translation>
+        <translation> Polaroid PX-680 Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 холодная -</translation>
+        <translation>Polaroid PX-680 Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 холодная</translation>
+        <translation>Polaroid PX-680 Cold</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 холодная +</translation>
+        <translation>Polaroid PX-680 Cold +</translation>
     </message>
     <message>
         <source> Polaroid PX-680 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 холодная ++</translation>
+        <translation> Polaroid PX-680 Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Cold ++a</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 холодная ++a</translation>
+        <translation>Polaroid PX-680 Cold ++a</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 тёплая --</translation>
+        <translation>Polaroid PX-680 Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 тёплая -</translation>
+        <translation>Polaroid PX-680 Warm -</translation>
     </message>
     <message>
         <source> Polaroid PX-680 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-680 тёплая</translation>
+        <translation> Polaroid PX-680 Warm</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 тёплая +</translation>
+        <translation>Polaroid PX-680 Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-680 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-680 тёплая ++</translation>
+        <translation>Polaroid PX-680 Warm ++</translation>
     </message>
     <message>
         <source>Polaroid PX-70 --</source>
@@ -10527,102 +10527,102 @@
     <message>
         <source> Polaroid PX-70 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 холодная --</translation>
+        <translation> Polaroid PX-70 Cold --</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 холодная -</translation>
+        <translation>Polaroid PX-70 Cold -</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 холодная</translation>
+        <translation>Polaroid PX-70 Cold</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 холодная +</translation>
+        <translation>Polaroid PX-70 Cold +</translation>
     </message>
     <message>
         <source> Polaroid PX-70 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 холодная ++</translation>
+        <translation> Polaroid PX-70 Cold ++</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 тёплая --</translation>
+        <translation>Polaroid PX-70 Warm --</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 тёплая -</translation>
+        <translation>Polaroid PX-70 Warm -</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 тёплая</translation>
+        <translation>Polaroid PX-70 Warm</translation>
     </message>
     <message>
         <source> Polaroid PX-70 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid PX-70 тёплая +</translation>
+        <translation> Polaroid PX-70 Warm +</translation>
     </message>
     <message>
         <source>Polaroid PX-70 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid PX-70 тёплая ++</translation>
+        <translation>Polaroid PX-70 Warm ++</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) ---</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная) ---</translation>
+        <translation>Polaroid Time Zero (Expired) ---</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (просроченная) --</translation>
+        <translation> Polaroid Time Zero (Expired) --</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная) -</translation>
+        <translation>Polaroid Time Zero (Expired) -</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная)</translation>
+        <translation>Polaroid Time Zero (Expired)</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (просроченная) +</translation>
+        <translation> Polaroid Time Zero (Expired) +</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная) ++</translation>
+        <translation>Polaroid Time Zero (Expired) ++</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) Cold ---</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная) холодная ---</translation>
+        <translation>Polaroid Time Zero (Expired) Cold ---</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (просроченная) холодная --</translation>
+        <translation> Polaroid Time Zero (Expired) Cold --</translation>
     </message>
     <message>
         <source>Polaroid Time Zero (Expired) Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid Time Zero (просроченная) холодная -</translation>
+        <translation>Polaroid Time Zero (Expired) Cold -</translation>
     </message>
     <message>
         <source> Polaroid Time Zero (Expired) Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid Time Zero (просроченная) холодная</translation>
+        <translation> Polaroid Time Zero (Expired) Cold</translation>
     </message>
     <message>
         <source> Fuji FP-100c --</source>
@@ -10642,7 +10642,7 @@
     <message>
         <source>Fuji FP-100c (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c (вариант)</translation>
+        <translation>Fuji FP-100c (alt)</translation>
     </message>
     <message>
         <source>Fuji FP-100c +</source>
@@ -10667,62 +10667,62 @@
     <message>
         <source> Fuji FP-100c Cool --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c прохладная --</translation>
+        <translation> Fuji FP-100c Cool --</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c прохладная -</translation>
+        <translation>Fuji FP-100c Cool -</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c прохладная</translation>
+        <translation>Fuji FP-100c Cool</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c прохладная +</translation>
+        <translation>Fuji FP-100c Cool +</translation>
     </message>
     <message>
         <source>Fuji FP-100c Cool ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c прохладная ++</translation>
+        <translation>Fuji FP-100c Cool ++</translation>
     </message>
     <message>
         <source> Fuji FP-100c Negative --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c негатив --</translation>
+        <translation> Fuji FP-100c Negative --</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c негатив -</translation>
+        <translation>Fuji FP-100c Negative -</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c негатив</translation>
+        <translation>Fuji FP-100c Negative</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c негатив +</translation>
+        <translation>Fuji FP-100c Negative +</translation>
     </message>
     <message>
         <source> Fuji FP-100c Negative ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-100c негатив ++</translation>
+        <translation> Fuji FP-100c Negative ++</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative ++a</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c негатив ++a</translation>
+        <translation>Fuji FP-100c Negative ++a</translation>
     </message>
     <message>
         <source>Fuji FP-100c Negative +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-100c негатив +++</translation>
+        <translation>Fuji FP-100c Negative +++</translation>
     </message>
     <message>
         <source> Fuji FP-3000b --</source>
@@ -10762,37 +10762,37 @@
     <message>
         <source>Fuji FP-3000b Negative --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b негатив --</translation>
+        <translation>Fuji FP-3000b Negative --</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b негатив -</translation>
+        <translation>Fuji FP-3000b Negative -</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b негатив</translation>
+        <translation>Fuji FP-3000b Negative</translation>
     </message>
     <message>
         <source> Fuji FP-3000b Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-3000b негатив +</translation>
+        <translation> Fuji FP-3000b Negative +</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b негатив ++</translation>
+        <translation>Fuji FP-3000b Negative ++</translation>
     </message>
     <message>
         <source>Fuji FP-3000b Negative +++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Fuji FP-3000b негатив +++</translation>
+        <translation>Fuji FP-3000b Negative +++</translation>
     </message>
     <message>
         <source> Fuji FP-3000b Negative Early</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Fuji FP-3000b негатив, ранняя</translation>
+        <translation> Fuji FP-3000b Negative Early</translation>
     </message>
     <message>
         <source>Polaroid 665 --</source>
@@ -10822,22 +10822,22 @@
     <message>
         <source>Polaroid 665 Negative -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 негатив -</translation>
+        <translation>Polaroid 665 Negative -</translation>
     </message>
     <message>
         <source>Polaroid 665 Negative</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 негатив</translation>
+        <translation>Polaroid 665 Negative</translation>
     </message>
     <message>
         <source>Polaroid 665 Negative +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 665 негатив +</translation>
+        <translation>Polaroid 665 Negative +</translation>
     </message>
     <message>
         <source> Polaroid 665 Negative HC</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 665 негатив HC</translation>
+        <translation> Polaroid 665 Negative HC</translation>
     </message>
     <message>
         <source>Polaroid 669 --</source>
@@ -10872,22 +10872,22 @@
     <message>
         <source>Polaroid 669 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 холодная --</translation>
+        <translation>Polaroid 669 Cold --</translation>
     </message>
     <message>
         <source>Polaroid 669 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 холодная -</translation>
+        <translation>Polaroid 669 Cold -</translation>
     </message>
     <message>
         <source>Polaroid 669 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 669 холодная</translation>
+        <translation>Polaroid 669 Cold</translation>
     </message>
     <message>
         <source> Polaroid 669 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 669 холодная +</translation>
+        <translation> Polaroid 669 Cold +</translation>
     </message>
     <message>
         <source>Polaroid 690 --</source>
@@ -10917,52 +10917,52 @@
     <message>
         <source> Polaroid 690 Cold --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 690 холодная --</translation>
+        <translation> Polaroid 690 Cold --</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 холодная -</translation>
+        <translation>Polaroid 690 Cold -</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 холодная</translation>
+        <translation>Polaroid 690 Cold</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 холодная +</translation>
+        <translation>Polaroid 690 Cold +</translation>
     </message>
     <message>
         <source>Polaroid 690 Cold ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 холодная ++</translation>
+        <translation>Polaroid 690 Cold ++</translation>
     </message>
     <message>
         <source> Polaroid 690 Warm --</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation> Polaroid 690 тёплая --</translation>
+        <translation> Polaroid 690 Warm --</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm -</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 тёплая -</translation>
+        <translation>Polaroid 690 Warm -</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 тёплая</translation>
+        <translation>Polaroid 690 Warm</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm +</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 тёплая +</translation>
+        <translation>Polaroid 690 Warm +</translation>
     </message>
     <message>
         <source>Polaroid 690 Warm ++</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Polaroid 690 тёплая ++</translation>
+        <translation>Polaroid 690 Warm ++</translation>
     </message>
     <message>
         <source> Acros</source>
@@ -11267,7 +11267,7 @@
     <message>
         <source>Kodak T-MAX 3200 (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Kodak T-MAX 3200 (вариант)</translation>
+        <translation>Kodak T-MAX 3200 (alt)</translation>
     </message>
     <message>
         <source> Kodak TRI-X 400 -</source>
@@ -11292,7 +11292,7 @@
     <message>
         <source>Kodak TRI-X 400 (alt)</source>
         <extracomment>choice; fx_simulate_film</extracomment>
-        <translation>Kodak TRI-X 400 (вариант)</translation>
+        <translation>Kodak TRI-X 400 (alt)</translation>
     </message>
     <message>
         <source> Fuji Ilford Delta 3200 -</source>

@@ -63,9 +63,10 @@ href=...>`, `<img src=...>`), its entities, the count of literal `\n` (two chara
 its `%N` placeholders and its non-breaking spaces (U+00A0, spacing in the LUT credit lines),
 and has no real line break. `check` and `import` enforce this.
 
-Kept English on purpose: LUT, film-stock and preset names (except Polish and Russian, which
-translate descriptive preset names), operator and person names (Kuwahara, Retinex), and
-credit lines.
+Kept English on purpose, in every language: LUT, film-stock and preset names (the Color
+Presets and Simulate Film choices, so they match the names used online), operator and person
+names (Kuwahara, Retinex), and credit lines. Category entries and colour schemes in other
+filters are translated.
 
 ## Build gate and packaging
 
