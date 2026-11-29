@@ -929,7 +929,7 @@ void settle(CanvasWidget& canvas) {
 }
 
 // The per-field sweeps below wait for a render several times per change, and
-// process_events_until polls every 20 ms, so each of those waits cost a whole tick on a
+// process_events_until's slice grows toward 20 ms as a wait goes on, a coarse tick for a
 // 240 x 180 document that renders in a few. These wait for the same states, polling every 2 ms.
 bool process_events_until_soon(const std::function<bool()>& condition, int timeout_ms = 3000) {
   QElapsedTimer timer;

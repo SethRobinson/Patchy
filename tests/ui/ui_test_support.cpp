@@ -1148,6 +1148,28 @@ bool process_events_until(const std::function<bool()>& condition, int timeout_ms
   return condition();
 }
 
+bool wait_for_text_editor_settled(patchy::ui::CanvasWidget& canvas, int timeout_ms) {
+  process_events_for(5);
+  return process_events_until(
+      [&canvas] {
+        const auto* editor = canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+        return editor != nullptr && !editor->property("patchy.textEditorFinished").toBool() &&
+               !editor->property("patchy.textPreviewPending").toBool() && canvas.render_settled();
+      },
+      timeout_ms);
+}
+
+bool wait_for_text_editor_closed(patchy::ui::CanvasWidget& canvas, int timeout_ms) {
+  process_events_for(5);
+  return process_events_until(
+      [&canvas] {
+        const auto* editor = canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+        return (editor == nullptr || editor->property("patchy.textEditorFinished").toBool()) &&
+               canvas.render_settled();
+      },
+      timeout_ms);
+}
+
 std::unique_ptr<QWidget> make_themed_dialog_parent() {
   auto parent = std::make_unique<QWidget>();
   parent->setObjectName(QStringLiteral("testThemedDialogParent"));
@@ -1688,6 +1710,12 @@ int count_pixels_close(const QImage& image, QRect region, QColor expected, int t
 QColor canvas_pixel(patchy::ui::CanvasWidget& canvas, QPoint document_point) {
   const auto widget_point = canvas.widget_position_for_document_point(document_point);
   return canvas.grab().toImage().pixelColor(widget_point);
+}
+
+CanvasGrab::CanvasGrab(patchy::ui::CanvasWidget& canvas) : canvas_(canvas), image_(canvas.grab().toImage()) {}
+
+QColor CanvasGrab::pixel(QPoint document_point) const {
+  return image_.pixelColor(canvas_.widget_position_for_document_point(document_point));
 }
 
 // The Fill command honors the dedicated Fill Opacity/Soft settings (default 100% / 0, so fills are

@@ -121,9 +121,52 @@ QToolButton* button_named(patchy::ui::MainWindow& window, const char* name) {
   return button;
 }
 
+// The geometry and visibility of every visible window and widget, folded into one number.
+std::size_t visible_layout_hash() {
+  std::size_t hash = 0;
+  const auto mix = [&hash](int value) {
+    hash ^= static_cast<std::size_t>(static_cast<unsigned>(value)) + 0x9e3779b97f4a7c15ULL + (hash << 6U) + (hash >> 2U);
+  };
+  for (auto* top : QApplication::topLevelWidgets()) {
+    if (!top->isVisible()) {
+      continue;
+    }
+    for (auto* widget : top->findChildren<QWidget*>()) {
+      if (!widget->isVisible()) {
+        continue;
+      }
+      const auto geometry = widget->geometry();
+      mix(geometry.x());
+      mix(geometry.y());
+      mix(geometry.width());
+      mix(geometry.height());
+    }
+    const auto geometry = top->geometry();
+    mix(geometry.x());
+    mix(geometry.y());
+    mix(geometry.width());
+    mix(geometry.height());
+  }
+  return hash;
+}
+
+// Lets queued layout and zero-delay work land: two pumps at least, then until two readings of
+// every visible widget's geometry a pump apart agree (200 ms at most, past the 40 ms fixed wait
+// this replaced). Hover and other timer-driven steps wait for their own state instead.
 void settle() {
   QApplication::processEvents();
-  process_events_for(40);
+  auto last = visible_layout_hash();
+  QElapsedTimer timer;
+  timer.start();
+  for (int pass = 0; timer.elapsed() < 200; ++pass) {
+    process_events_for(1);
+    const auto now = visible_layout_hash();
+    const bool stable = pass >= 1 && now == last;
+    last = now;
+    if (stable) {
+      return;
+    }
+  }
 }
 
 // Shrinks the window until the palette is `shortage` px shorter than its tools need.

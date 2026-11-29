@@ -99,23 +99,36 @@ QTextEdit* open_session(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget
   accept_missing_psd_text_font_warning_if_present();
   patchy::ui::MainWindowTestAccess::edit_text_layer(window, id);
   QApplication::processEvents();
-  process_events_for(350);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   auto* editor = live_editor(canvas);
   if (editor != nullptr) {
     auto cursor = editor->textCursor();
     cursor.movePosition(QTextCursor::End);
     editor->setTextCursor(cursor);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)wait_for_text_editor_settled(canvas, 1000);
   }
   return editor;
+}
+
+// After a zoom or pan: the canvas shows the document again, and an open session has laid out
+// for the new view with no live preview queued (handle_canvas_view_changed relayouts at once).
+void settle_view(patchy::ui::CanvasWidget& canvas) {
+  process_events_for(5);
+  (void)process_events_until(
+      [&canvas] {
+        const auto* editor = live_editor(canvas);
+        return canvas.render_settled() &&
+               (editor == nullptr || !editor->property("patchy.textPreviewPending").toBool());
+      },
+      1000);
 }
 
 void commit_session(patchy::ui::CanvasWidget& canvas) {
   if (auto* editor = live_editor(canvas); editor != nullptr) {
     send_key(*editor, Qt::Key_Return, Qt::ControlModifier);
     QApplication::processEvents();
-    process_events_for(250);
+    (void)wait_for_text_editor_closed(canvas, 1000);
   }
 }
 
@@ -304,7 +317,7 @@ void check_edit_keeps_transform(SessionWindow& session, patchy::LayerId id, cons
   QKeyEvent release(QEvent::KeyRelease, Qt::Key_S, Qt::NoModifier, QStringLiteral("s"));
   QApplication::sendEvent(editor, &release);
   QApplication::processEvents();
-  process_events_for(250);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   commit_session(*session.canvas);
   const auto* typed = std::as_const(document).find_layer(id);
   CHECK(typed != nullptr);
@@ -661,7 +674,7 @@ QTextEdit* open_new_text_session(SessionWindow& session, const QString& title) {
   QApplication::processEvents();
   patchy::ui::MainWindowTestAccess::add_text_at(session.window, QPoint(60, 60));
   QApplication::processEvents();
-  process_events_for(300);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   return live_editor(*session.canvas);
 }
 
@@ -681,7 +694,7 @@ void ui_text_held_enter_relayouts_each_repeat() {
   cursor.movePosition(QTextCursor::Start);
   editor->setTextCursor(cursor);
   QApplication::processEvents();
-  process_events_for(300);
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
   auto previous_ink = preview_ink_canvas_rect(session, *editor);
   const auto first_caret = caret_canvas_polygon(*session.canvas, *editor).boundingRect();
   CHECK(previous_ink.has_value());
@@ -729,7 +742,7 @@ void ui_text_wheel_over_the_editor_moves_the_canvas() {
   auto* canvas = session.canvas;
   canvas->set_zoom(0.5);
   QApplication::processEvents();
-  process_events_for(300);
+  settle_view(*canvas);
   const auto origin = [&] { return canvas->widget_position_for_document_point(QPoint(0, 0)); };
   const auto inside = [&] { return editor->viewport()->rect().center(); };
   const QPoint outside(canvas->width() - 40, canvas->height() - 40);
@@ -1202,7 +1215,7 @@ void ui_text_edit_frame_follows_zoom_out() {
     }
     editor->setPlainText(sample.text);
     QApplication::processEvents();
-    process_events_for(150);
+    (void)wait_for_text_editor_settled(*session.canvas, 1000);
     commit_session(*session.canvas);
   }
   const auto calibri = find_layer_id(std::as_const(patchy::ui::MainWindowTestAccess::document(session.window)),
@@ -1221,7 +1234,7 @@ void ui_text_edit_frame_follows_zoom_out() {
   const auto view_at = [&](double zoom) {
     session.canvas->set_zoom(zoom);
     QApplication::processEvents();
-    process_events_for(250);
+    settle_view(*session.canvas);
   };
   // The document without a session at each zoom, and where its origin sits.
   std::vector<QImage> references;

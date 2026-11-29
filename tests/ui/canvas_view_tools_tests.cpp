@@ -1969,9 +1969,12 @@ void ui_shape_pixel_styled_shape_is_one_undo_step() {
   CHECK(std::as_const(document).paths().empty());
   // The stamp painted something inside its box.
   int painted = 0;
-  for (int y = 60; y < 240; y += 6) {
-    for (int x = 430; x < 610; x += 6) {
-      painted += color_close(canvas_pixel(*canvas, QPoint(x, y)), Qt::white, 10) ? 0 : 1;
+  {
+    const CanvasGrab grab(*canvas);
+    for (int y = 60; y < 240; y += 6) {
+      for (int x = 430; x < 610; x += 6) {
+        painted += color_close(grab.pixel(QPoint(x, y)), Qt::white, 10) ? 0 : 1;
+      }
     }
   }
   CHECK(painted > 40);
@@ -1979,9 +1982,12 @@ void ui_shape_pixel_styled_shape_is_one_undo_step() {
   require_action_by_text(window, QStringLiteral("Undo"))->trigger();
   QApplication::processEvents();
   painted = 0;
-  for (int y = 60; y < 240; y += 6) {
-    for (int x = 430; x < 610; x += 6) {
-      painted += color_close(canvas_pixel(*canvas, QPoint(x, y)), Qt::white, 10) ? 0 : 1;
+  {
+    const CanvasGrab grab(*canvas);
+    for (int y = 60; y < 240; y += 6) {
+      for (int x = 430; x < 610; x += 6) {
+        painted += color_close(grab.pixel(QPoint(x, y)), Qt::white, 10) ? 0 : 1;
+      }
     }
   }
   CHECK(painted == 0);

@@ -39,6 +39,8 @@ using patchy::test::ui::require_action;
 using patchy::test::ui::require_canvas;
 using patchy::test::ui::send_key;
 using patchy::test::ui::send_mouse;
+using patchy::test::ui::wait_for_text_editor_closed;
+using patchy::test::ui::wait_for_text_editor_settled;
 using patchy::ui::CanvasTool;
 using patchy::ui::CanvasWidget;
 using patchy::ui::MainWindow;
@@ -63,10 +65,10 @@ void type_and_commit(CanvasWidget& canvas, QTextEdit& editor, const QString& tex
   editor.selectAll();
   editor.insertPlainText(text);
   editor.moveCursor(QTextCursor::End);
-  process_events_for(250);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   send_key(editor, Qt::Key_Return, Qt::ControlModifier);
   QApplication::processEvents();
-  process_events_for(150);
+  (void)wait_for_text_editor_closed(canvas, 1000);
   CHECK(live_editor(canvas) == nullptr);
 }
 

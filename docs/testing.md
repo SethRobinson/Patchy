@@ -112,7 +112,15 @@ On macOS a menu popped up with `QMenu::popup` leaves the window's shortcuts unma
   this rule are scaled by `PATCHY_TEST_TIME_SCALE` (`patchy::test::time_budget_ms`: default 1,
   4 in Debug; raise it on a slow host) and listed in the lint's allowlist; never add one.
   Never sleep to synchronize; wait for the state (`process_events_until`, or a script's
-  marker file as `protocol_edges` in `tests/mcp_client_tests.py` does).
+  marker file as `protocol_edges` in `tests/mcp_client_tests.py` does). An inline text session
+  settles through `wait_for_text_editor_settled` / `wait_for_text_editor_closed`
+  (ui_test_support.hpp). Keep a fixed wait only to prove nothing happens, or to cross a timer
+  with no observable state (a debounce, a digit-pair window).
+- Suite time: a test that loops over cases reuses one shown window with a new document per
+  case unless the window itself is under test (a `MainWindow` costs about 0.25 s to build and
+  show), and a loop that samples many canvas pixels grabs once with `CanvasGrab`
+  (`canvas_pixel` grabs the whole widget on every call). A capture kept only for a closed
+  issue's reply is removed once a checking test covers the behavior.
 - Every test runs under a per-test timeout (`TestWatchdog`, tests/test_harness.hpp):
   300 s core, 600 s UI, four times that in Debug; `PATCHY_TEST_TIMEOUT_SECONDS` overrides,
   0 disables. On expiry the run prints `[FAIL] <test>: timed out`, the UI suite lists its

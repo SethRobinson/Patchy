@@ -443,18 +443,16 @@ struct PhotoshopTextCommitProbe {
 // will not lay the text out with it (see missing_psd_text_face_reason). Stopping BEFORE the
 // session also keeps a machine without the face out of the Missing Font prompt, which nothing
 // can answer under offscreen. A caller that needs the probe for the whole test skips on nullopt.
-// A null `artifact_name` saves no canvas capture. `settle_by_state` replaces the fixed waits
-// after each step with waits for the state the next step needs: the editor open with no live
-// preview queued, then the editor gone and the layer holding Patchy's raster (the sweeps, which
-// run the probe dozens of times).
+// A null `artifact_name` saves no canvas capture. Each step waits for the state the next one
+// needs: the editor open with no live preview queued, then the editor gone, the layer holding
+// Patchy's raster and the canvas showing it.
 std::optional<PhotoshopTextCommitProbe> run_photoshop_text_commit_probe(const std::filesystem::path& path,
                                                                         const char* needle,
                                                                         double zoom,
                                                                         const char* artifact_name,
                                                                         const char* required_family = nullptr,
                                                                         int commit_cycles = 1,
-                                                                        bool edit_and_restore = false,
-                                                                        bool settle_by_state = false) {
+                                                                        bool edit_and_restore = false) {
   auto document = patchy::psd::DocumentIo::read_file(path);
   patchy::LayerId layer_id = 0;
   bool found = false;
@@ -517,19 +515,7 @@ std::optional<PhotoshopTextCommitProbe> run_photoshop_text_commit_probe(const st
                                     original_visible->width(), original_visible->height()};
   probe.original_layer = *original;
   // The open editor, with no live preview waiting on its debounce.
-  const auto editor_settled = [canvas] {
-    auto* open = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
-    return open != nullptr && !open->property("patchy.textPreviewPending").toBool();
-  };
-  const auto settle_editor = [&](int fixed_ms) {
-    if (!settle_by_state) {
-      process_events_for(fixed_ms);
-      return;
-    }
-    // One short pump first, so zero-delay work queued by the step runs before the check.
-    process_events_for(20);
-    (void)process_events_until(editor_settled, 2000);
-  };
+  const auto settle_editor = [canvas] { (void)wait_for_text_editor_settled(*canvas, 2000); };
 
   for (int cycle = 0; cycle < commit_cycles; ++cycle) {
     auto* live_layer = live_document.find_layer(layer_id);
@@ -549,7 +535,7 @@ std::optional<PhotoshopTextCommitProbe> run_photoshop_text_commit_probe(const st
     send_mouse(*canvas, QEvent::MouseButtonPress, hit_point, Qt::LeftButton, Qt::LeftButton);
     send_mouse(*canvas, QEvent::MouseButtonRelease, hit_point, Qt::LeftButton, Qt::NoButton);
     QApplication::processEvents();
-    settle_editor(250);
+    settle_editor();
     auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
     CHECK(editor != nullptr);
     if (editor == nullptr) {
@@ -566,34 +552,31 @@ std::optional<PhotoshopTextCommitProbe> run_photoshop_text_commit_probe(const st
       cursor.insertText(QStringLiteral("x"));
       editor->setTextCursor(cursor);
       QApplication::processEvents();
-      settle_editor(150);
+      settle_editor();
       cursor.deletePreviousChar();
       editor->setTextCursor(cursor);
       QApplication::processEvents();
-      settle_editor(150);
+      settle_editor();
     }
     // Applying the unchanged session commits Patchy's own render of the layer (point text shows
     // the live layout from entry; see commit_text_editor).
     require_action_by_text(window, QStringLiteral("Move"))->trigger();
     QApplication::processEvents();
-    if (settle_by_state) {
-      process_events_for(20);
-      (void)process_events_until(
-          [&] {
-            if (canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr) {
-              return false;
-            }
-            const auto* layer = std::as_const(live_document).find_layer(layer_id);
-            if (layer == nullptr) {
-              return false;
-            }
-            const auto status = layer->metadata().find(patchy::kLayerMetadataTextRasterStatus);
-            return status != layer->metadata().end() && status->second == "patchy_raster";
-          },
-          2000);
-    } else {
-      process_events_for(150);
-    }
+    process_events_for(5);
+    (void)process_events_until(
+        [&] {
+          if (canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr ||
+              !canvas->render_settled()) {
+            return false;
+          }
+          const auto* layer = std::as_const(live_document).find_layer(layer_id);
+          if (layer == nullptr) {
+            return false;
+          }
+          const auto status = layer->metadata().find(patchy::kLayerMetadataTextRasterStatus);
+          return status != layer->metadata().end() && status->second == "patchy_raster";
+        },
+        2000);
     CHECK(canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
     if (auto* cycled = live_document.find_layer(layer_id); cycled != nullptr) {
       auto bands = alpha_row_bands(cycled->pixels());
@@ -1324,8 +1307,7 @@ void ui_psd_tracked_text_sweep_matches_photoshop_if_available() {
     const auto stem = patchy::path_to_utf8(file.stem());
     // An edited session (the path layer.rerenderText and Testy take), not the unchanged apply.
     // No canvas capture: the alpha images below are this sweep's record.
-    const auto probe = run_photoshop_text_commit_probe(file, "T", 1.0, nullptr, "Arial", 1, /*edit_and_restore*/ true,
-                                                       /*settle_by_state*/ true);
+    const auto probe = run_photoshop_text_commit_probe(file, "T", 1.0, nullptr, "Arial", 1, /*edit_and_restore*/ true);
     if (!probe.has_value()) {
       patchy::test::skip("Arial is not available for the sweep's type");
     }
@@ -1532,7 +1514,7 @@ void ui_psd_small_tracking_sweep_matches_photoshop_if_available() {
     const char* needle = stem.rfind("a_", 0) == 0 ? "A" : stem.rfind("wAV", 0) == 0 ? "AV" : "TEXT";
     // No canvas capture: the printed offsets are this sweep's record.
     const auto probe = run_photoshop_text_commit_probe(file, needle, 1.0, nullptr, "Arial", 1,
-                                                       /*edit_and_restore*/ true, /*settle_by_state*/ true);
+                                                       /*edit_and_restore*/ true);
     if (!probe.has_value()) {
       patchy::test::skip("Arial is not available for the sweep's type");
     }

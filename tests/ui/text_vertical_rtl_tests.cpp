@@ -179,11 +179,11 @@ void rerender_through_edit_session(patchy::ui::MainWindow& window, patchy::ui::C
   send_mouse(canvas, QEvent::MouseButtonPress, hit, Qt::LeftButton, Qt::LeftButton);
   send_mouse(canvas, QEvent::MouseButtonRelease, hit, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
-  process_events_for(250);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   CHECK(canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr);
   require_action_by_text(window, QStringLiteral("Move"))->trigger();
   QApplication::processEvents();
-  process_events_for(200);
+  (void)wait_for_text_editor_closed(canvas, 1000);
 }
 
 // photoshop-text-vertical-point.psd is the ps2026_vtext capture vt_point_ja_multi (MS Gothic,
@@ -296,10 +296,10 @@ ToolLayer create_vertical_layer_with_tool(patchy::ui::MainWindow& window, patchy
       button->click();
     }
   }
-  process_events_for(250);
+  (void)wait_for_text_editor_settled(canvas, 1000);
   require_action_by_text(window, QStringLiteral("Move"))->trigger();
   QApplication::processEvents();
-  process_events_for(200);
+  (void)wait_for_text_editor_closed(canvas, 1000);
   result.id = patchy::ui::MainWindowTestAccess::document(window).active_layer_id();
   return result;
 }

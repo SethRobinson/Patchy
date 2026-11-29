@@ -781,7 +781,7 @@ void edit_text_layer_style(patchy::ui::MainWindow& window, const patchy::Documen
           CHECK(toggle->isEnabled());
           CHECK(toggle->isChecked() == checked_before);
           toggle->click();
-          process_events_for(50);
+          (void)wait_for_text_editor_settled(*canvas, 500);
           flipped = toggle->isChecked() != checked_before;
         }
         dialog->close();

@@ -1333,9 +1333,19 @@ void deselect_field_text(const LayerSizeFields& fields) {
   QApplication::processEvents();
 }
 
-// The debounce (250 ms) and the apply.
+// The debounce (250 ms) and the apply, as a fixed wait: for a step that must prove nothing
+// applies (an unchanged value, a selection change).
 void settle_layer_size_edit() {
   process_events_for(450);
+}
+
+// The debounce and the apply of an edit that adds an undo step: waits for that step, bounded
+// well past the fixed wait above.
+void settle_layer_size_edit_applied(patchy::ui::MainWindow& window) {
+  const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  (void)process_events_until(
+      [&] { return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) != depth; }, 1500);
+  QApplication::processEvents();
 }
 
 void type_in_field(QDoubleSpinBox& spin, const QString& text) {
@@ -1426,7 +1436,7 @@ void ui_properties_layer_size_fields_resize_and_move_a_pixel_layer() {
   // Linked: W 240 doubles H; the top-left corner stays. One undo step, undone exactly.
   fields.width->setValue(240.0);
   CHECK(std::abs(fields.height->value() - 160.0) < 0.05);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(60, 40, 240, 160));
   CHECK(fields_show(fields, QRectF(60, 40, 240, 160)));
   CHECK(Access::active_session_undo_depth(window) == depth + 1);
@@ -1442,10 +1452,10 @@ void ui_properties_layer_size_fields_resize_and_move_a_pixel_layer() {
   // Typed units at the document's resolution; unlinked, the other side stays.
   fields.link->setChecked(false);
   type_in_field(*fields.height, QStringLiteral("1 in"));
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(60, 40, 120, 100));
   type_in_field(*fields.width, QStringLiteral("2 cm"));
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(60, 40, 79, 100));
   CHECK(Access::active_session_undo_depth(window) == depth + 2);
   // Each field keeps the unit that was typed into it.
@@ -1456,9 +1466,9 @@ void ui_properties_layer_size_fields_resize_and_move_a_pixel_layer() {
   const auto resized_pixels = layer_pixel_bytes(photo_layer());
   const auto resized_revision = photo_layer().pixel_revision();
   type_in_field(*fields.x, QStringLiteral("10 px"));
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   type_in_field(*fields.y, QStringLiteral("0.5 in"));
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(10, 50, 79, 100));
   CHECK(photo_layer().pixel_revision() == resized_revision);
   CHECK(layer_pixel_bytes(photo_layer()) == resized_pixels);
@@ -1523,7 +1533,7 @@ void ui_properties_layer_size_fields_keep_text_and_smart_objects_live() {
   const auto depth = Access::active_session_undo_depth(window);
   const auto wanted_smart_width = std::round(smart_frame.width() * 1.5);
   fields.width->setValue(wanted_smart_width);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(Access::active_session_undo_depth(window) == depth + 1);
   CHECK(Access::current_history_label(window) == QStringLiteral("Resize layer"));
   CHECK(patchy::layer_is_smart_object(smart_layer()));
@@ -1547,7 +1557,7 @@ void ui_properties_layer_size_fields_keep_text_and_smart_objects_live() {
   CHECK(layer_pixel_bytes(smart_layer()) == smart_pixels_before);
   // Again, for the saved file below.
   fields.width->setValue(wanted_smart_width);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   const auto placement_after = patchy::smart_object_placement_from_layer(smart_layer());
   resized_smart_frame = layer_frame(*canvas);
 
@@ -1583,7 +1593,7 @@ void ui_properties_layer_size_fields_keep_text_and_smart_objects_live() {
   const auto text_depth = Access::active_session_undo_depth(window);
   const auto wanted_text_height = std::round(text_frame.height() * 0.5);
   fields.height->setValue(wanted_text_height);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(Access::active_session_undo_depth(window) == text_depth + 1);
   CHECK(patchy::layer_is_text(text_layer()));
   CHECK(text_layer().metadata().count(patchy::kLayerMetadataTextTransform) == 1U);
@@ -1596,7 +1606,7 @@ void ui_properties_layer_size_fields_keep_text_and_smart_objects_live() {
   CHECK(text_layer().metadata() == text_metadata_before);
   CHECK(text_layer().bounds() == text_bounds_before);
   fields.height->setValue(wanted_text_height);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(patchy::layer_is_text(text_layer()));
   if (auto* panel = window.findChild<QWidget*>(QStringLiteral("propertiesPanel")); panel != nullptr) {
     Access::set_ruler_unit_preference(window, patchy::ui::MeasurementUnit::Centimeters);
@@ -1725,7 +1735,7 @@ void ui_properties_layer_size_fields_folders_links_masks_and_locks() {
   CHECK(fields_show(fields, QRectF(40, 40, 120, 80)));
   auto depth = Access::active_session_undo_depth(window);
   fields.width->setValue(240.0);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(40, 40, 240, 80));
   CHECK(bounds_of(left_id) == (patchy::Rect{40, 40, 120, 40}));
   CHECK(bounds_of(right_id) == (patchy::Rect{200, 60, 80, 60}));
@@ -1737,7 +1747,7 @@ void ui_properties_layer_size_fields_folders_links_masks_and_locks() {
   CHECK(bounds_of(right_id) == (patchy::Rect{120, 60, 40, 60}));
   // X moves every child.
   fields.x->setValue(20.0);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(bounds_of(left_id) == (patchy::Rect{20, 40, 60, 40}));
   CHECK(bounds_of(right_id) == (patchy::Rect{100, 60, 40, 60}));
   CHECK(Access::current_history_label(window) == QStringLiteral("Move layers"));
@@ -1755,7 +1765,7 @@ void ui_properties_layer_size_fields_folders_links_masks_and_locks() {
   QApplication::processEvents();
   CHECK(fields_show(fields, QRectF(220, 40, 80, 60)));
   fields.width->setValue(160.0);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(layer_frame(*canvas) == QRectF(220, 40, 160, 60));
   {
     const auto& mask = std::as_const(document).find_layer(masked_id)->mask();
@@ -1778,7 +1788,7 @@ void ui_properties_layer_size_fields_folders_links_masks_and_locks() {
   QApplication::processEvents();
   CHECK(fields_show(fields, QRectF(220, 40, 80, 200)));
   fields.y->setValue(20.0);
-  settle_layer_size_edit();
+  settle_layer_size_edit_applied(window);
   CHECK(bounds_of(masked_id) == (patchy::Rect{220, 20, 80, 60}));
   CHECK(bounds_of(partner_id) == (patchy::Rect{220, 180, 40, 40}));
   Access::undo(window);

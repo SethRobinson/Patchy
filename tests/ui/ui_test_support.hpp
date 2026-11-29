@@ -634,6 +634,16 @@ void process_events_for(int milliseconds);
 
 bool process_events_until(const std::function<bool()>& condition, int timeout_ms = 3000);
 
+// Waits for the canvas's inline text session to settle: the editor is open, no live preview
+// waits on its debounce (patchy.textPreviewPending) and the canvas shows the document
+// (render_settled). A short pump runs first, so zero-delay work the caller's step queued lands
+// before the check. False on timeout; the caller's CHECK on the editor reports it.
+bool wait_for_text_editor_settled(patchy::ui::CanvasWidget& canvas, int timeout_ms = 2000);
+
+// Waits for the canvas's inline text session to end (no editor, or the one left marked
+// finished) and the canvas to show the committed document (render_settled). False on timeout.
+bool wait_for_text_editor_closed(patchy::ui::CanvasWidget& canvas, int timeout_ms = 2000);
+
 QDialog* find_top_level_dialog(const QString& object_name);
 
 // Runs `drive` from inside the event loop of the top-level dialog `object_name` once it is
@@ -795,6 +805,20 @@ QImage grab_widget_window_image(QWidget& widget);
 int count_pixels_close(const QImage& image, QRect region, QColor expected, int tolerance);
 
 QColor canvas_pixel(patchy::ui::CanvasWidget& canvas, QPoint document_point);
+
+// One grab of the canvas widget, sampled at many document points: canvas_pixel grabs the whole
+// widget on every call. Take a new grab after anything that can change the canvas or its view.
+class CanvasGrab {
+ public:
+  explicit CanvasGrab(patchy::ui::CanvasWidget& canvas);
+  // canvas_pixel(canvas, document_point), read from this grab.
+  [[nodiscard]] QColor pixel(QPoint document_point) const;
+  [[nodiscard]] const QImage& image() const noexcept { return image_; }
+
+ private:
+  patchy::ui::CanvasWidget& canvas_;
+  QImage image_;
+};
 
 void use_solid_fill_settings(patchy::ui::CanvasWidget* canvas);
 
