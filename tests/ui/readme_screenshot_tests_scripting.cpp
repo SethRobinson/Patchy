@@ -303,70 +303,6 @@ void stop_breakout(patchy::ui::MainWindow& window) {
   CHECK(!host.run_active());
 }
 
-// The Script Manager running the bundled Breakout: the game plays on a real
-// document canvas (bricks/paddle/ball are layers, several bricks already
-// knocked out) while the manager shows breakout.js loaded from the tree, its
-// console line, and the live run status - spinner, elapsed time, and the
-// enabled stop button - with the controller window parked below.
-void shot_readme_script_manager() {
-  EnvironmentVariableRestorer sound_restorer("PATCHY_NO_SOUND");
-  qputenv("PATCHY_NO_SOUND", "1");
-  // Isolate the user scripts folder so a developer-machine shadow override
-  // can never relabel the bundled Breakout row.
-  const StandardPathsTestMode test_paths;
-  patchy::ui::MainWindow window;
-  show_readme_shot_window(window);
-
-  patchy::ui::ScriptEditorDialog dialog(window, window.script_engine_host());
-  dialog.show();
-  QApplication::processEvents();
-  auto* pad = start_bundled_breakout(window, dialog);
-  if (pad == nullptr) {
-    return;
-  }
-  const auto full_bricks = breakout_bricks_opaque(window);
-  CHECK(full_bricks > 0);
-
-  // The shot should read mid-game: lives left, ball in flight, gaps knocked in the wall.
-  // Six cleared bricks plus the ball and paddle sitting in the playfield's right side (the
-  // part the Script Manager overlay leaves visible) is the composition target; one
-  // cleared brick is the hard CHECK floor.
-  const auto composition_ready = [&] {
-    if (breakout_bricks_opaque(window) > full_bricks - 6 * kBreakoutBrickPixels) {
-      return false;
-    }
-    const auto ball = breakout_layer_bounds(window, "Ball");
-    const auto paddle = breakout_layer_bounds(window, "Paddle");
-    return ball.has_value() && paddle.has_value() && ball->x >= 240 && ball->y >= 90 &&
-           ball->y <= 310 && paddle->x >= 230;
-  };
-  {
-    BreakoutAutopilot autopilot(window, *pad);
-    QElapsedTimer play_timer;
-    play_timer.start();
-    while (play_timer.elapsed() < 25000 && !composition_ready()) {
-      autopilot.play_for(30);
-    }
-    CHECK(breakout_bricks_opaque(window) <= full_bricks - kBreakoutBrickPixels);
-    CHECK(window.script_engine_host().run_active());
-
-    const QPoint dialog_offset(48, 108);
-    dialog.resize(600, 788);
-    dialog.move(window.geometry().topLeft() + dialog_offset);
-    const QPoint pad_offset(1040, 630);
-    pad->move(window.geometry().topLeft() + pad_offset);
-    QApplication::processEvents();
-    reset_readme_status_bar(window);
-    auto base = window.grab().toImage();
-    draw_readme_overlay(base, dialog.grab().toImage(), dialog_offset);
-    draw_readme_overlay(base, pad->grab().toImage(), pad_offset);
-    save_readme_shot("shot_readme_script_manager", base);
-  }
-  stop_breakout(window);
-  dialog.close();
-  QApplication::processEvents();
-}
-
 // An animated WebP of the bundled Breakout being played (breakout.webp), framed to show how
 // it works: the Script Manager on the left with Breakout chosen in its tree, breakout.js in
 // the editor and the live run status; the playfield zoomed into the canvas space to its
@@ -632,7 +568,6 @@ void shot_readme_affinity_import() {
 
 std::vector<patchy::test::TestCase> readme_screenshot_tests_part2() {
   return {
-      {"shot_readme_script_manager", shot_readme_script_manager},
       {"shot_readme_breakout", shot_readme_breakout},
       {"shot_readme_script_options", shot_readme_script_options},
       {"shot_readme_affinity_import", shot_readme_affinity_import},

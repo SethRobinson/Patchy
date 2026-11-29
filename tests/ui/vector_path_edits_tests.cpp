@@ -502,7 +502,9 @@ void check_break_renders_cleanly(bool with_stroke, patchy::VectorStrokeAlignment
     for (const double zoom : {1.0, 3.0}) {
       canvas->set_view_zoom_centered(zoom);
       QApplication::processEvents();
-      process_events_for(200);
+      // Wait for the canvas to be current (the stress runner's settle), not a fixed 200 ms.
+      canvas->repaint();
+      CHECK(process_events_until([canvas] { return canvas->render_settled(); }, 30000));
       const auto image = canvas->grab().toImage();
       save_image_artifact("ui_i555_break_" + std::string(with_stroke ? "stroke" : "fill") +
                               std::to_string(static_cast<int>(alignment)) + "_run" + std::to_string(run) + "_zoom" +

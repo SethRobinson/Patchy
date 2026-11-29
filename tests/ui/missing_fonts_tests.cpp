@@ -1071,7 +1071,10 @@ void trigger_type_action(MainWindow& window, const char* object_name) {
     CHECK(action->isEnabled() && action->shortcut().isEmpty());
     action->trigger();
   }
-  process_events_for(200);
+  // The Type menu commands commit their layers synchronously; what follows is the repaint.
+  process_events_for(5);
+  auto* canvas = require_canvas(window);
+  (void)process_events_until([canvas] { return canvas == nullptr || canvas->render_settled(); }, 1000);
 }
 
 // GitHub issue 686: Type > Update All Text Layers commits every text layer whose fonts are

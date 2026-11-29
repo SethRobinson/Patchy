@@ -2022,7 +2022,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
         if (!dirty.isEmpty()) {
           active_edit_target_changed_impl(QRegion(dirty), DocumentChangeReason::BrushStrokePreview);
         }
-        if (effective_tool == CanvasTool::Brush && brush_build_up_) {
+        if (effective_tool == CanvasTool::Brush && brush_build_up_ && airbrush_timer_enabled_) {
           airbrush_timer_.start(kAirbrushTimerIntervalMs, this);
         }
       } else {
@@ -5756,6 +5756,24 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
   QWidget::focusOutEvent(event);
 }
 
+// One Airbrush build-up tick: one copy of the current flat stamp at the held position (the
+// patent boundary is in timerEvent). False, painting nothing, when no Brush stroke with
+// Airbrush on is in progress; the timer then stops.
+bool CanvasWidget::run_airbrush_tick() {
+  if (!painting_ || !brush_build_up_ || effective_tool_for_input() != CanvasTool::Brush) {
+    return false;
+  }
+  const auto started = std::chrono::steady_clock::now();
+  const auto dirty = draw_airbrush_dab(last_document_position_f_);
+  if (!dirty.isEmpty()) {
+    active_edit_target_changed_impl(QRegion(dirty), DocumentChangeReason::BrushStrokePreview);
+  }
+  ++render_cache_diagnostics_.airbrush_ticks;
+  render_cache_diagnostics_.airbrush_tick_ms +=
+      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+  return true;
+}
+
 void CanvasWidget::timerEvent(QTimerEvent* event) {
   if (event->timerId() == toning_tail_timer_.timerId()) {
     toning_tail_timer_.stop();
@@ -5764,24 +5782,14 @@ void CanvasWidget::timerEvent(QTimerEvent* event) {
     return;
   }
   if (event->timerId() == airbrush_timer_.timerId()) {
-    if (!painting_ || !brush_build_up_ || effective_tool_for_input() != CanvasTool::Brush) {
+    // Patent boundary (July 2026): classic Airbrush is only a fixed-rate
+    // repetition of one current flat 2D brush stamp. Shape and Transfer
+    // dynamics advance, but stationary ticks suppress Scattering and Count;
+    // they do not model particles, a 3D spray cone or stylus pose,
+    // velocity-dependent flow, bristles, fluid surfaces, wet paint, or
+    // bidirectional paint transfer. The tick body is run_airbrush_tick.
+    if (!run_airbrush_tick()) {
       airbrush_timer_.stop();
-    } else {
-      // Patent boundary (July 2026): classic Airbrush is only a fixed-rate
-      // repetition of one current flat 2D brush stamp. Shape and Transfer
-      // dynamics advance, but stationary ticks suppress Scattering and Count;
-      // they do not model particles, a 3D spray cone or stylus pose,
-      // velocity-dependent flow, bristles, fluid surfaces, wet paint, or
-      // bidirectional paint transfer.
-      const auto started = std::chrono::steady_clock::now();
-      const auto dirty = draw_airbrush_dab(last_document_position_f_);
-      if (!dirty.isEmpty()) {
-        active_edit_target_changed_impl(QRegion(dirty),
-                                        DocumentChangeReason::BrushStrokePreview);
-      }
-      ++render_cache_diagnostics_.airbrush_ticks;
-      render_cache_diagnostics_.airbrush_tick_ms +=
-          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
     }
     event->accept();
     return;

@@ -981,8 +981,11 @@ void ui_vector_preview_cost_follows_viewport_not_zoom() {
   double ratio_1600 = ratio_800;
   for (int round = 0; round < 2; ++round) {
     const double before = timed(1.0);
-    timed(2.0);
-    timed(4.0);
+    if (round == 0) {
+      // No ratio reads these: one round checks that 200% and 400% render without a fallback.
+      timed(2.0);
+      timed(4.0);
+    }
     const double at_800 = timed(8.0);
     const double at_1600 = timed(16.0);
     const double reference = std::max({before, timed(1.0), 100.0});

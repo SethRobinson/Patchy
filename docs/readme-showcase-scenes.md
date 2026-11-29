@@ -21,7 +21,7 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
   second (only its timer changes). `ReadmeAnimationWriter` encodes on a worker thread, so the
   capture runs near 38 fps: at a slow capture rate breakout.js takes long steps, and the ball
   can pass through the paddle's 12 px hit band.
-- The Breakout autopilot (`BreakoutAutopilot`, shared with `shot_readme_script_manager`) holds
+- The Breakout autopilot (`BreakoutAutopilot`) holds
   Space, keeps the paddle still while the ball climbs, and on each descent glides once to where
   the ball will cross the paddle line (folded off the walls), aiming 10 px off center,
   alternating sides, so the rally works across the wall. A target counts only once two game

@@ -43,6 +43,7 @@
 #include <new>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -716,6 +717,26 @@ std::vector<std::uint8_t> rgba_bytes(const Layer& layer) {
     out[i * 4U + 2U] = source[i * 3U + 2U];
   }
   return out;
+}
+
+// Lower-case hex MD5 of every layer's RGBA bytes (rgba_bytes order), the form pypdn's
+// oracles store. The corpus hashes about 17 GB of pixels, more time than its decodes,
+// so the layers hash on worker threads (each digest is independent; the result is the
+// same as a sequential walk). A four-channel layer hashes its own bytes without a copy.
+std::vector<std::string> layer_md5_hexes(const std::vector<Layer>& layers) {
+  std::vector<std::string> hexes(layers.size());
+  const auto hash_one = [&](std::size_t index) {
+    const auto& pixels = std::as_const(layers[index]).pixels();
+    const auto digest = pixels.format().channels == 4 ? patchy::pdf::md5(pixels.data())
+                                                      : patchy::pdf::md5(rgba_bytes(layers[index]));
+    std::ostringstream hex;
+    for (const auto byte : digest) {
+      hex << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte);
+    }
+    hexes[index] = hex.str();
+  };
+  patchy::test::for_each_index_in_parallel(layers.size(), 16, hash_one);
+  return hexes;
 }
 
 std::optional<BlendMode> expected_blend(int index) {
@@ -1697,14 +1718,10 @@ void pdn_corpus_matches_pypdn_if_available() {
         detail = "size or layer count differs";
       } else {
         result = "pass";
+        const auto hexes = layer_md5_hexes(document.layers());
         for (std::size_t i = 0; i < expected.size(); ++i) {
           const auto& layer = document.layers()[i];
           const auto& want = expected[i];
-          const auto digest = patchy::pdf::md5(rgba_bytes(layer));
-          std::ostringstream hex;
-          for (const auto byte : digest) {
-            hex << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte);
-          }
           std::string why;
           if (layer.name() != want.name) {
             why = "name";
@@ -1714,7 +1731,7 @@ void pdn_corpus_matches_pypdn_if_available() {
             why = "opacity";
           } else if (layer.blend_mode() != expected_blend(want.blend)) {
             why = "blend " + std::to_string(want.blend);
-          } else if (hex.str() != want.md5) {
+          } else if (hexes[i] != want.md5) {
             why = "pixels";
           }
           if (!why.empty()) {

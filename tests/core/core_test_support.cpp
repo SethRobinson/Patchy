@@ -1,11 +1,14 @@
 #include "core/smart_filter.hpp"
 #include "core/document.hpp"
 #include "core/pixel_tools.hpp"
+#include "core/worker_budget.hpp"
 #include "render/compositor.hpp"
 #include "test_harness.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <cstdint>
 #include <fstream>
@@ -16,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 #include "core_test_support.hpp"
@@ -330,6 +334,47 @@ std::vector<std::uint8_t> read_binary_file(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   CHECK(static_cast<bool>(file));
   return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(file)), {});
+}
+
+void for_each_index_in_parallel(std::size_t count, int max_workers, const std::function<void(std::size_t)>& work) {
+  const std::size_t host = static_cast<std::size_t>(std::max(1, patchy::hardware_worker_threads()));
+  const std::size_t cap = std::min({count, host, static_cast<std::size_t>(std::max(1, max_workers))});
+  const int workers = patchy::max_blocking_fanout_workers(static_cast<int>(cap));
+  if (workers < 2) {
+    for (std::size_t index = 0; index < count; ++index) {
+      work(index);
+    }
+    return;
+  }
+  std::vector<std::exception_ptr> errors(count);
+  std::atomic<std::size_t> next{0};
+  std::atomic<bool> stop{false};
+  std::vector<std::thread> threads;
+  threads.reserve(static_cast<std::size_t>(workers));
+  for (int worker = 0; worker < workers; ++worker) {
+    threads.emplace_back([&] {
+      while (!stop.load()) {
+        const std::size_t index = next.fetch_add(1);
+        if (index >= count) {
+          break;
+        }
+        try {
+          work(index);
+        } catch (...) {
+          errors[index] = std::current_exception();
+          stop.store(true);
+        }
+      }
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  for (const auto& error : errors) {
+    if (error) {
+      std::rethrow_exception(error);
+    }
+  }
 }
 
 }  // namespace patchy::test

@@ -1,0 +1,34 @@
+# Order and sharing rules for scripts\run-ui-suite-sharded.ps1 (docs/testing-shards.md).
+#
+# The launcher splits the ordered UI suite into contiguous ranges of the registration order.
+# A rule takes tests out of those ranges:
+#
+#   together <lane> <pattern>   every test matching a pattern of <lane> runs in one extra process
+#                               of its own, beside the shards, in registration order
+#   tail <pattern>              runs after every shard has finished, serially, in a folder that
+#                               holds the shards' merged top-level test-artifacts files
+#
+# A pattern is a whole test name or a PowerShell wildcard (* and ?). A test may match only one
+# rule. Every rule says on its comment line which dependency it encodes.
+
+# QStandardPaths test mode writes the per-user qttest folders, which every process on the
+# machine shares and Windows cannot redirect: two shards must never run these at once.
+together qt ui_about_dialog_lists_shared_settings_and_data_folder_once
+together qt ui_user_fonts_add_persist_and_clear
+together qt ui_user_fonts_store_is_private_to_the_process
+together qt ui_font_drop_registers_instead_of_opening
+together qt ui_font_picker_style_and_language_filters_persist
+together qt ui_font_picker_filter_lists_scroll_keep_enter_and_offer_other
+together qt ui_script_editor_tree_shadow_override
+together qt ui_script_manager_single_click_loads_and_preserves_edits
+together qt ui_script_manager_set_icon_from_document
+together qt ui_script_manager_cli_example_dialog
+together qt ui_script_editor_save_failure_keeps_file_and_modified_flag
+together qt ui_companion_menu_lists_manifests_and_launches
+together qt ui_companion_protocol_range_is_checked
+together qt ui_companion_launch_guard_bundles_and_manifest_problems
+together qt ui_companion_menu_quits_attached_companion
+together qt shot_readme_breakout
+
+# The contact sheet reads the PNG artifacts that tests all over the suite write.
+tail visual_contact_sheet_contains_new_feature_artifacts

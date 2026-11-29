@@ -6,6 +6,8 @@
 
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
+#include "test_scratch_remove.hpp"
+#include "unicode_path_names.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -52,7 +54,8 @@ struct InnerRun {
   std::string err;
 };
 
-inline InnerRun run_inner_suite(const std::vector<TestCase>& tests) {
+// `arguments` follow the program name on the inner command line.
+inline InnerRun run_inner_suite(const std::vector<TestCase>& tests, std::vector<std::string> arguments = {}) {
   std::ostringstream out;
   std::ostringstream err;
   auto* old_out = std::cout.rdbuf(out.rdbuf());
@@ -60,11 +63,15 @@ inline InnerRun run_inner_suite(const std::vector<TestCase>& tests) {
   TestSuiteOptions options;
   options.timeout_seconds = 0;
   options.suite_name = "harness_selftest";
-  char program[] = "harness_selftest";
-  char* argv[] = {program, nullptr};
+  std::string program = "harness_selftest";
+  std::vector<char*> argv{program.data()};
+  for (auto& argument : arguments) {
+    argv.push_back(argument.data());
+  }
+  argv.push_back(nullptr);
   InnerRun run;
   try {
-    run.exit_code = run_test_suite(tests, 1, argv, options);
+    run.exit_code = run_test_suite(tests, static_cast<int>(argv.size()) - 1, argv.data(), options);
   } catch (...) {
     std::cout.rdbuf(old_out);
     std::cerr.rdbuf(old_err);
@@ -197,6 +204,56 @@ inline std::vector<TestCase> test_harness_selftests() {
          CHECK(contains(run.err, "[FAIL] named_fixture: required fixture missing (PATCHY_REQUIRE_FIXTURES=1): "));
          CHECK(contains(run.out, "[SKIP] platform_skip: macOS only"));
        }},
+      {"test_harness_filter_file_selects_whole_names_in_registration_order",
+       [] {
+         std::error_code error;
+         std::filesystem::create_directories("test-artifacts", error);
+         const auto write_names = [](const std::string& file_name, const std::string& text) {
+           const auto path = std::filesystem::path("test-artifacts") / file_name;
+           std::ofstream out(path, std::ios::binary | std::ios::trunc);
+           out << text;
+           return path.generic_string();
+         };
+         std::string ran;
+         const std::vector<TestCase> tests = {
+             {"alpha", [&ran] { ran += "alpha "; }},
+             {"alpha_long", [&ran] { ran += "alpha_long "; }},
+             {"beta", [&ran] { ran += "beta "; }},
+             {"gamma", [&ran] { ran += "gamma "; }},
+         };
+         // Out of order, a comment, a blank line, CRLF and padding: the selection still runs
+         // in registration order, matches whole names only ("alpha" is not "alpha_long") and
+         // runs a name given twice once.
+         const auto names = write_names("harness_selftest_names.txt",
+                                        "# shard 1\r\ngamma\r\n\r\n  alpha \r\ngamma\r\n");
+         const auto run = run_inner_suite(tests, {"--filter-file", names});
+         CHECK(run.exit_code == 0);
+         CHECK(ran == "alpha gamma ");
+         CHECK(contains(run.out, "[SUMMARY] executed 2, passed 2, failed 0, skipped 0 in "));
+
+         const auto listed = run_inner_suite(tests, {"--list", "--filter-file", names});
+         CHECK(listed.exit_code == 0);
+         CHECK(listed.out == "alpha\ngamma\n");
+         CHECK(ran == "alpha gamma ");
+
+         // A name no test has fails the run before anything runs.
+         const auto typo = write_names("harness_selftest_typo.txt", "beta\ndelta\n");
+         const auto unmatched = run_inner_suite(tests, {"--filter-file", typo});
+         CHECK(unmatched.exit_code == kTestUsageExitCode);
+         CHECK(contains(unmatched.err, "[FAIL] filter: no test is named \"delta\""));
+         CHECK(ran == "alpha gamma ");
+
+         // Not with a positional filter, not twice, not without a readable file, not empty.
+         CHECK(run_inner_suite(tests, {"--filter-file", names, "beta"}).exit_code == kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file", names, "--filter-file", names}).exit_code ==
+               kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file"}).exit_code == kTestUsageExitCode);
+         CHECK(run_inner_suite(tests, {"--filter-file", "test-artifacts/harness_selftest_absent.txt"}).exit_code ==
+               kTestUsageExitCode);
+         const auto empty = write_names("harness_selftest_empty.txt", "# nothing\n\n");
+         CHECK(run_inner_suite(tests, {"--filter-file", empty}).exit_code == kTestUsageExitCode);
+         CHECK(ran == "alpha gamma ");
+       }},
       {"test_harness_local_fixtures_dir_and_time_scale_overrides",
        [] {
          const auto root_before = local_fixtures_root();
@@ -211,6 +268,56 @@ inline std::vector<TestCase> test_harness_selftests() {
            const ScopedEnvironment scale("PATCHY_TEST_TIME_SCALE", "2.5");
            CHECK(time_budget_ms(1000) == 2500);
          }
+       }},
+      {"test_harness_working_folder_depth_guard",
+       [] {
+         // A path is the folder, one separator and the relative path: with a 100-character
+         // relative path and a 259-character limit the folder may be 158 long.
+         const auto fits = working_folder_depth(158, 100, 259);
+         CHECK(fits.fits);
+         CHECK(fits.deepest_allowed == 158U);
+         CHECK(fits.excess() == 0U);
+         const auto deep = working_folder_depth(170, 100, 259);
+         CHECK(!deep.fits);
+         CHECK(deep.deepest_allowed == 158U);
+         CHECK(deep.excess() == 12U);
+         // A relative path that reaches the limit by itself leaves no folder that fits.
+         CHECK(!working_folder_depth(1, 258, 259).fits);
+         CHECK(working_folder_depth(0, 258, 259).fits);
+         // The suite's own numbers leave room for a working folder at all.
+         CHECK(working_folder_depth(0).deepest_allowed > 0U);
+
+         const auto message = working_folder_depth_message("D:\\deep\\folder", deep, 100);
+         CHECK(message.starts_with("[FAIL] working folder too deep"));
+         CHECK(contains(message, "\n  working folder:  D:\\deep\\folder\n"));
+         CHECK(contains(message, "\n  its length:      170 characters\n"));
+         CHECK(contains(message, "\n  limit:           158 characters (the suite writes paths up to 100 characters"));
+         CHECK(contains(message, "\n  too deep by:     12 characters\n"));
+         CHECK(contains(message, "shallower checkout or build folder"));
+         CHECK(contains(message, "(exit 2)"));
+
+         // The honesty walk reports the longest FILE path: a longer, empty directory does not count.
+         const auto root = std::filesystem::path("test-artifacts") / "harness_selftest_paths";
+         remove_test_scratch_tree(root);
+         std::filesystem::create_directories(root / "an_empty_directory_whose_name_is_longer_than_every_file");
+         std::filesystem::create_directories(root / "d");
+         { std::ofstream(root / "short.txt") << "x"; }
+         { std::ofstream(root / "d" / "longer_name.txt") << "x"; }
+         const auto longest = longest_file_path_under(root);
+         CHECK(longest.path == root / "d" / "longer_name.txt");
+         CHECK(longest.length == (root / "d" / "longer_name.txt").native().size());
+         CHECK(longest_file_path_under(root / "absent").length == 0U);
+         // A Unicode path test's file counts its write temporary.
+         const auto unicode_file = root / unicode_path_piece(kUnicodePathStems[0]);
+         { std::ofstream(unicode_file) << "x"; }
+         CHECK(is_unicode_path_test_file(unicode_file));
+         CHECK(!is_unicode_path_test_file(root / "d" / "longer_name.txt"));
+         const auto counted = longest_file_path_under(root, [](const std::filesystem::path& path) {
+           return is_unicode_path_test_file(path) ? kTemporaryNameGrowth : std::size_t{0};
+         });
+         CHECK(counted.path == unicode_file);
+         CHECK(counted.length == unicode_file.native().size() + kTemporaryNameGrowth);
+         remove_test_scratch_tree(root);
        }},
   };
 }

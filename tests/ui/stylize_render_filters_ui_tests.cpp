@@ -117,8 +117,8 @@ void drive_filter_dialog(const QString& filter_id, QPointF target, const QString
     QApplication::processEvents();
     CHECK(std::abs(center_x->value() - target.x() * 100.0) <= 1.0);
     CHECK(std::abs(center_y->value() - target.y() * 100.0) <= 1.0);
-    // The preview re-renders for the moved center before the capture.
-    static_cast<void>(process_events_until([] { return false; }, 600));
+    // The capture is a review artifact only (issue 496 is closed and nothing reads it), so it
+    // does not wait for the preview to re-render for the moved center.
     save_widget_artifact(artifact, *dialog);
     *drove = true;
     dialog->accept();
@@ -386,7 +386,7 @@ void ui_issue_496_flame_follow_path_and_wind_angle_dialogs() {
       CHECK(angle->value() == 180);
       angle->setValue(30);
     }
-    static_cast<void>(process_events_until([] { return false; }, 900));
+    // Review artifact only: no fixed wait for the preview before it.
     save_widget_artifact("issue_496_wind_dialog", *dialog);
     wind_seen = true;
     dialog->reject();
@@ -411,7 +411,6 @@ void ui_issue_496_flame_follow_path_and_wind_angle_dialogs() {
     QApplication::processEvents();
     CHECK(notice->isVisibleTo(dialog));
     CHECK(notice->text().contains(QStringLiteral("Follow Path needs a path")));
-    static_cast<void>(process_events_until([] { return false; }, 600));
     save_widget_artifact("issue_496_flame_follow_path_notice", *dialog);
     notice_seen = true;
     dialog->accept();
@@ -461,7 +460,8 @@ void ui_issue_496_flame_follow_path_and_wind_angle_dialogs() {
     length->setValue(15);
     QApplication::processEvents();
     CHECK(!notice->isVisibleTo(dialog));
-    static_cast<void>(process_events_until([] { return false; }, 1500));
+    // The capture is a review artifact only (issue 496 is closed and nothing reads it), so it
+    // does not wait for the preview to re-render; OK applies the filter itself.
     save_widget_artifact("issue_496_flame_dialog", *dialog);
     followed = true;
     dialog->accept();

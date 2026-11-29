@@ -88,8 +88,9 @@ and anchor editing with gradient paint, a dashed pattern stroke, and rounded cor
 
 The separate Levels, brush-dynamics, shape-appearance, Affinity, Script Manager and
 script-options images are retired from the gallery (Breakout's animation shows the Script
-Manager). Their existing scenes remain regression coverage; the driver (`$retiredScenes`)
-does not publish those artifacts. Brush dynamics are described with brush tips.
+Manager). Their existing scenes remain regression coverage, except the Script Manager
+scene, removed because `shot_readme_breakout` starts and checks the same run; the driver
+(`$retiredScenes`) does not publish those artifacts. Brush dynamics are described with brush tips.
 Keep the README to six cards, so Download and Features stay near the top; new
 captures go to the gallery. The README's cards favor game art, layered files and things
 other editors lack. Cards sit in pairs at the same size, in the README and the gallery

@@ -1078,6 +1078,13 @@ public:
   void set_drag_move_coalescing_for_testing(DragMoveCoalescing mode) noexcept { drag_move_coalescing_mode_ = mode; }
   [[nodiscard]] QPoint move_drag_delta_for_testing() const noexcept { return move_preview_delta_; }
   [[nodiscard]] QTransform free_transform_preview_delta_for_testing() const { return free_transform_preview_delta(); }
+  // Off: a Brush press with Airbrush on starts no build-up timer, so a held stroke builds up
+  // only through airbrush_tick_for_testing and a test gets the same paint for the same ticks
+  // however many timer events a busy machine would have delivered.
+  void set_airbrush_timer_enabled_for_testing(bool enabled) noexcept { airbrush_timer_enabled_ = enabled; }
+  // Runs one Airbrush build-up tick, the body of the 50 ms timer. False when no stroke is
+  // building up (nothing painted).
+  bool airbrush_tick_for_testing() { return run_airbrush_tick(); }
   // Built display mip levels (0 when the chain was dropped), and whether every built
   // level equals one rebuilt from the render cache now (patch_display_mip_cache exactness).
   [[nodiscard]] int display_mip_levels_for_testing() const noexcept;
@@ -2860,6 +2867,7 @@ private:
                                          bool stamp_endpoint = false);
   [[nodiscard]] QRect draw_brush_at(QPoint point, bool erase);
   [[nodiscard]] QRect draw_airbrush_dab(QPointF point);
+  [[nodiscard]] bool run_airbrush_tick();
   // Stamps the first dab a Direction-controlled stroke still holds at its end (a click).
   [[nodiscard]] QRect finish_brush_tip_stroke(bool erase);
   void remember_held_first_dab_pen_sample(bool was_holding);
@@ -4535,6 +4543,7 @@ private:
   CoalescedMousePositionsProvider coalesced_mouse_positions_provider_{};
   UncompressedPointerInputScope stroke_input_scope_{};
   QBasicTimer airbrush_timer_;
+  bool airbrush_timer_enabled_{true};
   bool brush_adjust_dragging_{false};
   QPoint brush_adjust_origin_widget_{};
   QPoint brush_adjust_current_widget_{};

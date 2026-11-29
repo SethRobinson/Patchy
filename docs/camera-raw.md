@@ -218,7 +218,7 @@ and `rawScrubbyZoomCheck` (`imports/rawDevelopScrubbyZoom`, default off). Scrubb
 ([view-navigation-zoom-tool.md](view-navigation-zoom-tool.md)), a click steps in and Alt-click out; Space or the
 middle button pans then. The middle button pans in every preview. Tests:
 `ui_raw_histogram_regions_and_auto_values`, `ui_raw_dialog_histogram_drag_and_modifier_clicks`,
-`ui_raw_dialog_zoom_controls_and_scrubby_zoom`, `ui_raw_dialog_issue_shots_if_available`.
+`ui_raw_dialog_zoom_controls_and_scrubby_zoom`.
 
 ## Camera Raw Filter
 

@@ -5233,6 +5233,10 @@ void ui_text_reedit_preserves_rich_text_spacing() {
 // waited for the worker would take the whole delay, so "did not wait" is elapsed below
 // half of it: far above the step's own cost on a loaded host.
 constexpr int kDeferredMoveRenderDelayMs = 4000;
+// Tests that never compare an elapsed time with the delay only need the job to stay
+// pending across a few event passes (the badge test's 300 ms window is the longest),
+// so they run with this shorter delay; each settle then waits 1 s, not 4.
+constexpr int kDeferredMovePendingOnlyDelayMs = 1000;
 
 struct DeferredMoveScene {
   patchy::ui::MainWindow window;
@@ -5241,7 +5245,7 @@ struct DeferredMoveScene {
   EnvironmentVariableRestorer restore_render_delay{"PATCHY_PROCESSING_RENDER_TEST_DELAY_MS"};
   EnvironmentVariableRestorer restore_latch{"PATCHY_MOVE_LIVE_LATCH_MS"};
 
-  DeferredMoveScene() {
+  explicit DeferredMoveScene(int render_delay_ms = kDeferredMoveRenderDelayMs) {
     patchy::Document document(400, 300, patchy::PixelFormat::rgba8());
     document.add_pixel_layer("Background",
                              solid_pixels(400, 300, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
@@ -5265,7 +5269,7 @@ struct DeferredMoveScene {
     QApplication::processEvents();
     settle();
     qputenv("PATCHY_MOVE_LIVE_LATCH_MS", QByteArray("0"));
-    qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kDeferredMoveRenderDelayMs));
+    qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(render_delay_ms));
   }
 
   void settle() {
@@ -5335,7 +5339,7 @@ void ui_move_release_defers_accurate_patches_behind_a_hold() {
 // Move, Undo, or Redo to catch up, and the frozen frame read as broken).
 void ui_move_deferred_commit_shows_processing_badge_after_delay() {
   EnvironmentVariableRestorer restore_overlay_delay{"PATCHY_PROCESSING_OVERLAY_DELAY_MS"};
-  DeferredMoveScene scene;
+  DeferredMoveScene scene(kDeferredMovePendingOnlyDelayMs);
   qputenv("PATCHY_PROCESSING_OVERLAY_DELAY_MS", QByteArray("100"));
   scene.drag_right(QPoint(70, 70));
   CHECK(scene.canvas->move_commit_job_pending());
@@ -5359,7 +5363,7 @@ void ui_move_deferred_commit_shows_processing_badge_after_delay() {
 // A document change while the job is pending (Undo here) drops the job and
 // refreshes the stale region itself.
 void ui_move_deferred_commit_yields_to_undo() {
-  DeferredMoveScene scene;
+  DeferredMoveScene scene(kDeferredMovePendingOnlyDelayMs);
   scene.drag_right(QPoint(70, 70));
   CHECK(scene.canvas->move_commit_job_pending());
   patchy::ui::MainWindowTestAccess::undo(scene.window);
@@ -5570,7 +5574,7 @@ void ui_background_refresh_lands_while_processing_badge_animates() {
 // Readers that need exact pixels (the Magic Wand with Sample All Layers reads
 // the composite) wait for the pending job instead of sampling the stale region.
 void ui_move_deferred_commit_serves_exact_pixels_to_readers() {
-  DeferredMoveScene scene;
+  DeferredMoveScene scene(kDeferredMovePendingOnlyDelayMs);
   scene.drag_right(QPoint(70, 70));
   CHECK(scene.canvas->move_commit_job_pending());
   scene.canvas->set_tool(patchy::ui::CanvasTool::MagicWand);
@@ -5586,7 +5590,7 @@ void ui_move_deferred_commit_serves_exact_pixels_to_readers() {
 // A second drag of the same layer while the first job is pending restarts one
 // job over both regions; the cache ends exact and both moves are undoable.
 void ui_move_second_drag_while_commit_pending_merges_jobs() {
-  DeferredMoveScene scene;
+  DeferredMoveScene scene(kDeferredMovePendingOnlyDelayMs);
   const auto undo_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(scene.window);
   const auto before = scene.canvas->render_cache_diagnostics();
   scene.drag_right(QPoint(70, 70));
@@ -5611,6 +5615,12 @@ void ui_move_second_drag_while_commit_pending_merges_jobs() {
 
 void ui_move_cold_preview_is_async_and_uses_latest_delta() {
   DeferredMoveScene scene;
+  // Only the steps that compare an elapsed time with kDeferredMoveRenderDelayMs, and the
+  // Undo racing those workers, run with the long delay. Plain settles run without one and
+  // the untimed cancel and commit with this shorter delay, which still keeps their work
+  // pending across the checks made right after the input.
+  constexpr int kUntimedDelayMs = 1000;
+  qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray("0"));
   auto& doc = patchy::ui::MainWindowTestAccess::document(scene.window);
   // Deep but small: exercises the production async threshold without a large
   // fixture or a timing dependency on the compositor's natural speed.
@@ -5648,6 +5658,8 @@ void ui_move_cold_preview_is_async_and_uses_latest_delta() {
   }, kDeferredMoveRenderDelayMs / 2));
   CHECK(scene.canvas->render_cache_diagnostics().move_proxy_previews == before.move_proxy_previews);
   CHECK(!images_equal_rgba(first_badge, render_widget_image(*scene.canvas).copy(badge_area)));
+  // The running preview worker keeps its 4 s; only work launched from here on is shorter.
+  qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kUntimedDelayMs));
   scene.settle();
   CHECK(scene.canvas->render_cache_diagnostics().move_proxy_previews == before.move_proxy_previews + 1);
   CHECK(images_equal_rgba(no_badge, render_widget_image(*scene.canvas).copy(badge_area)));
@@ -5660,6 +5672,7 @@ void ui_move_cold_preview_is_async_and_uses_latest_delta() {
 
   // Release before preparation finishes, then Undo while both workers may be
   // alive. Neither completion may install the abandoned preview/document.
+  qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray("0"));
   scene.canvas->document_changed();
   scene.settle();
   qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kDeferredMoveRenderDelayMs));
@@ -5675,7 +5688,7 @@ void ui_move_cold_preview_is_async_and_uses_latest_delta() {
 
   scene.canvas->document_changed();
   scene.settle();
-  qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kDeferredMoveRenderDelayMs));
+  qputenv("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS", QByteArray::number(kUntimedDelayMs));
   const auto cancel_start = scene.canvas->widget_position_for_document_point(QPoint(120, 70));
   send_mouse(*scene.canvas, QEvent::MouseButtonPress, cancel_start, Qt::LeftButton, Qt::LeftButton);
   send_mouse(*scene.canvas, QEvent::MouseMove, cancel_start + QPoint(20, 0), Qt::NoButton, Qt::LeftButton);

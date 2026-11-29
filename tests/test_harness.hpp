@@ -4,6 +4,7 @@
 #include <array>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -13,6 +14,7 @@
 #include <initializer_list>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -21,6 +23,8 @@
 #ifndef __EMSCRIPTEN__
 #include <thread>
 #endif
+
+#include "unicode_path_names.hpp"
 
 namespace patchy::test {
 
@@ -182,6 +186,11 @@ void suppress_crash_dialogs() noexcept;
 // Windows counts it in 15.625 ms clock ticks, so a short span reads up to one tick high or low.
 double current_thread_cpu_ms() noexcept;
 
+// True when Windows lifts MAX_PATH for this process: its manifest declares longPathAware and
+// the LongPathsEnabled policy is on (ntdll's RtlAreLongPathsEnabled). False on other platforms
+// and when Windows cannot tell.
+bool process_is_long_path_aware() noexcept;
+
 // Exit code of a run a test timeout ended (the same value as coreutils `timeout`).
 inline constexpr int kTestTimeoutExitCode = 124;
 
@@ -324,6 +333,163 @@ private:
 // Exit code of a run whose command line is wrong or whose filter selects no test.
 inline constexpr int kTestUsageExitCode = 2;
 
+// Working folder depth (docs/testing.md#working-folder-depth). A process that is not long-path
+// aware cannot use a file path of MAX_PATH (260) UTF-16 code units or more, the NUL included.
+// Every path a test writes below its working folder is relative to it, so the folder's own
+// length decides whether the longest fits; past the limit a write fails with nothing but
+// "Could not open ... for writing", or a message box nobody answers.
+inline constexpr std::size_t kWindowsMaxPathCharacters = 259;
+// The longest path either suite creates below its working folder, temporaries included. Full
+// runs of both suites in November 2026 measured 156: a Recent-thumbnail cache file and a saved
+// adjustment preset below test-artifacts, each 120 characters, while their atomic-write temporary
+// with a 5-digit pid exists. 157 allows a 6-digit pid. check_test_artifact_path_lengths keeps it
+// honest.
+inline constexpr std::size_t kLongestTestRelativePath = 157;
+// What a writer's temporary adds to its target's name: the atomic writer's
+// ".<pid>-<attempt>-<16 hex digits>.patchy-tmp" (src/support/atomic_file_write.cpp) with a
+// 6-digit pid and a 1-digit attempt. QSaveFile's ".XXXXXX" is shorter.
+inline constexpr std::size_t kTemporaryNameGrowth = 37;
+
+struct WorkingFolderDepth {
+  std::size_t folder_length = 0;
+  // The longest working folder whose paths all fit.
+  std::size_t deepest_allowed = 0;
+  bool fits = true;
+  [[nodiscard]] std::size_t excess() const { return fits ? 0 : folder_length - deepest_allowed; }
+};
+
+// The decision alone: a test's path is the folder, one separator and the relative path.
+inline WorkingFolderDepth working_folder_depth(std::size_t folder_length,
+                                               std::size_t longest_relative = kLongestTestRelativePath,
+                                               std::size_t limit = kWindowsMaxPathCharacters) {
+  WorkingFolderDepth depth;
+  depth.folder_length = folder_length;
+  depth.deepest_allowed = limit > longest_relative + 1 ? limit - longest_relative - 1 : 0;
+  depth.fits = folder_length <= depth.deepest_allowed;
+  return depth;
+}
+
+inline std::string working_folder_depth_message(const std::string& folder, const WorkingFolderDepth& depth,
+                                                std::size_t longest_relative = kLongestTestRelativePath) {
+  const auto number = [](std::size_t value) { return std::to_string(value); };
+  std::string text;
+  text += "[FAIL] working folder too deep: this run would write paths past the Windows path limit\n";
+  text += "  working folder:  " + folder + "\n";
+  text += "  its length:      " + number(depth.folder_length) + " characters\n";
+  text += "  limit:           " + number(depth.deepest_allowed) + " characters (the suite writes paths up to " +
+          number(longest_relative) + " characters below its working folder, and a whole path must stay under " +
+          number(kWindowsMaxPathCharacters + 1) + ")\n";
+  text += "  too deep by:     " + number(depth.excess()) + " characters\n";
+  text += "  what to do:      run from a shallower checkout or build folder: a shorter path to the build\n";
+  text += "                   directory, or a checkout or worktree nearer the drive root\n";
+  text += "  Nothing ran (exit " + std::to_string(kTestUsageExitCode) + ").\n";
+  return text;
+}
+
+// First thing in each suite's main, before anything is written. `--path-headroom` as the only
+// argument prints what scripts\run-ui-suite-sharded.ps1 checks its shard folders against
+// ("longest-relative-path N", "path-limit N", "long-path-aware 0|1") and exits 0. Otherwise, on
+// Windows unless the process is long-path aware, a working folder too deep for the suite's
+// paths prints the message above on stderr and exits kTestUsageExitCode. Empty: run the suite.
+inline std::optional<int> working_folder_startup_check(int argc, char** argv) {
+  if (argc == 2 && argv[1] != nullptr && std::string_view(argv[1]) == "--path-headroom") {
+    std::cout << "longest-relative-path " << kLongestTestRelativePath << "\npath-limit " << kWindowsMaxPathCharacters
+              << "\nlong-path-aware " << (process_is_long_path_aware() ? 1 : 0) << std::endl;
+    return 0;
+  }
+#ifdef _WIN32
+  if (process_is_long_path_aware()) {
+    return std::nullopt;
+  }
+  std::error_code error;
+  const auto folder = std::filesystem::current_path(error);
+  if (error) {
+    return std::nullopt;
+  }
+  const auto depth = working_folder_depth(folder.native().size());
+  if (depth.fits) {
+    return std::nullopt;
+  }
+  const auto shown = folder.u8string();
+  std::cerr << working_folder_depth_message(std::string(shown.begin(), shown.end()), depth) << std::flush;
+  return kTestUsageExitCode;
+#else
+  return std::nullopt;
+#endif
+}
+
+struct LongestPath {
+  std::filesystem::path path;
+  // In the platform's path units: UTF-16 code units on Windows.
+  std::size_t length = 0;
+};
+
+// The longest file path under `root`, spelled as the walk spells it (relative when `root` is),
+// each file's length plus `extra(path)`. Directory links are not followed.
+template <typename Extra>
+LongestPath longest_file_path_under(const std::filesystem::path& root, Extra extra) {
+  LongestPath longest;
+  std::error_code error;
+  std::filesystem::recursive_directory_iterator it(root, std::filesystem::directory_options::skip_permission_denied,
+                                                   error);
+  for (const std::filesystem::recursive_directory_iterator end; !error && it != end; it.increment(error)) {
+    std::error_code type_error;
+    if (it->is_directory(type_error)) {
+      continue;
+    }
+    if (const auto length = it->path().native().size() + extra(it->path()); length > longest.length) {
+      longest = {it->path(), length};
+    }
+  }
+  return longest;
+}
+
+inline LongestPath longest_file_path_under(const std::filesystem::path& root) {
+  return longest_file_path_under(root, [](const std::filesystem::path&) { return std::size_t{0}; });
+}
+
+// True for a file the Unicode path tests wrote: below their folder, or named with one of their
+// stems. They write through atomic temporaries, so their names exist kTemporaryNameGrowth longer
+// while they are written.
+inline bool is_unicode_path_test_file(const std::filesystem::path& path) {
+  const auto text = path.u8string();
+  const auto holds = [&text](std::u8string_view part) { return text.find(part) != std::u8string::npos; };
+  if (holds(kUnicodeDirName) || holds(kUnicodeCombinedStem)) {
+    return true;
+  }
+  for (const auto stem : kUnicodePathStems) {
+    if (holds(stem)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Keeps kLongestTestRelativePath honest at the end of a run (Windows only, where the limit
+// applies): every file left in the working folder's test-artifacts must fit it, a Unicode path
+// test's file with its write temporary's kTemporaryNameGrowth added. False, with a [FAIL] line on
+// stderr naming the file and the number to raise the constant to.
+inline bool check_test_artifact_path_lengths() {
+#ifdef _WIN32
+  const auto longest = longest_file_path_under("test-artifacts", [](const std::filesystem::path& path) {
+    return is_unicode_path_test_file(path) ? kTemporaryNameGrowth : std::size_t{0};
+  });
+  if (longest.length <= kLongestTestRelativePath) {
+    return true;
+  }
+  const auto shown = longest.path.u8string();
+  std::cerr << "[FAIL] harness: " << std::string(shown.begin(), shown.end()) << " needs " << longest.length
+            << " characters below the working folder (a Unicode path test's file counts its write temporary)"
+            << ", past kLongestTestRelativePath (" << kLongestTestRelativePath
+            << ") in tests/test_harness.hpp: raise it to at least " << longest.length
+            << " so the startup depth check covers the suite's paths (docs/testing.md#working-folder-depth)"
+            << std::endl;
+  return false;
+#else
+  return true;
+#endif
+}
+
 struct TestSuiteOptions {
   // Used when the command line names no filter (the UI suite's PATCHY_UI_TEST_FILTER).
   std::string default_filter;
@@ -333,6 +499,8 @@ struct TestSuiteOptions {
   std::function<void()> around_each;
   // Names test-artifacts/skipped-<suite_name>.txt; empty takes argv[0]'s stem.
   std::string suite_name;
+  // A suite's own runs: after the tests, check_test_artifact_path_lengths (a failure exits 1).
+  bool check_artifact_path_lengths = false;
 };
 
 struct SkippedTestRecord {
@@ -487,11 +655,32 @@ private:
 };
 
 inline void print_test_suite_usage(const char* program) {
-  std::cerr << "usage: " << (program != nullptr ? program : "tests") << " [--list] [--exact] [filter]\n"
-            << "  filter   comma-separated name substrings; a test runs when its name contains any of them\n"
-            << "  --exact  each filter item is a whole test name instead of a substring\n"
-            << "  --list   print the selected test names instead of running them\n"
-            << "A filter item that selects no test fails the run (exit " << kTestUsageExitCode << ").\n";
+  std::cerr << "usage: " << (program != nullptr ? program : "tests")
+            << " [--list] [--exact] [filter | --filter-file <path>]\n"
+            << "  filter         comma-separated name substrings; a test runs when its name contains any of them\n"
+            << "  --exact        each filter item is a whole test name instead of a substring\n"
+            << "  --filter-file  one whole test name per line (blank lines and # lines ignored)\n"
+            << "  --list         print the selected test names instead of running them\n"
+            << "Tests run in registration order. A filter item or file line that selects no test fails the run (exit "
+            << kTestUsageExitCode << ").\n";
+}
+
+// The names in a --filter-file: one whole test name per line, surrounding spaces and a CR
+// trimmed, blank lines and lines starting with # left out. False when the file cannot be read.
+inline bool read_test_filter_file(const std::filesystem::path& path, std::vector<std::string>& names) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    return false;
+  }
+  for (std::string line; std::getline(in, line);) {
+    const auto first = line.find_first_not_of(" \t\r");
+    if (first == std::string::npos || line[first] == '#') {
+      continue;
+    }
+    const auto last = line.find_last_not_of(" \t\r");
+    names.push_back(line.substr(first, last - first + 1));
+  }
+  return true;
 }
 
 // The runner loop shared by patchy_core_tests (native and wasm) and patchy_ui_visual_tests.
@@ -506,6 +695,8 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
   bool list = false;
   bool exact = false;
   bool have_filter = false;
+  bool have_filter_file = false;
+  std::string filter_file;
   std::string filter = options.default_filter;
   for (int index = 1; index < argc; ++index) {
     const std::string_view argument = argv[index] != nullptr ? argv[index] : "";
@@ -516,6 +707,14 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
     } else if (argument == "--help" || argument == "-h") {
       print_test_suite_usage(argv[0]);
       return 0;
+    } else if (argument == "--filter-file") {
+      if (have_filter_file || index + 1 >= argc || argv[index + 1] == nullptr) {
+        std::cerr << "[FAIL] command line: --filter-file needs one file path\n";
+        print_test_suite_usage(argv[0]);
+        return kTestUsageExitCode;
+      }
+      filter_file = argv[++index];
+      have_filter_file = true;
     } else if (argument.starts_with("--") || have_filter) {
       std::cerr << "[FAIL] command line: unexpected argument \"" << argument << "\"\n";
       print_test_suite_usage(argv[0]);
@@ -527,16 +726,34 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
   }
 
   std::vector<std::string> items;
-  for (std::size_t start = 0; start <= filter.size();) {
-    const auto comma = filter.find(',', start);
-    const auto end = comma == std::string::npos ? filter.size() : comma;
-    if (end > start) {
-      items.push_back(filter.substr(start, end - start));
+  if (have_filter_file) {
+    // A file of whole names replaces the filter (the environment's default too); both on one
+    // command line would leave it unclear which selection ran.
+    if (have_filter) {
+      std::cerr << "[FAIL] command line: --filter-file cannot be combined with a filter\n";
+      return kTestUsageExitCode;
     }
-    if (comma == std::string::npos) {
-      break;
+    if (!read_test_filter_file(filter_file, items)) {
+      std::cerr << "[FAIL] command line: cannot read the filter file \"" << filter_file << "\"\n";
+      return kTestUsageExitCode;
     }
-    start = comma + 1;
+    if (items.empty()) {
+      std::cerr << "[FAIL] command line: the filter file \"" << filter_file << "\" names no test\n";
+      return kTestUsageExitCode;
+    }
+    exact = true;
+  } else {
+    for (std::size_t start = 0; start <= filter.size();) {
+      const auto comma = filter.find(',', start);
+      const auto end = comma == std::string::npos ? filter.size() : comma;
+      if (end > start) {
+        items.push_back(filter.substr(start, end - start));
+      }
+      if (comma == std::string::npos) {
+        break;
+      }
+      start = comma + 1;
+    }
   }
   if (exact && items.empty()) {
     std::cerr << "[FAIL] command line: --exact needs a filter naming the tests\n";
@@ -685,8 +902,9 @@ inline int run_test_suite(const std::vector<TestCase>& tests, int argc, char** a
   for (const auto& name : failed) {
     std::cerr << "  failed: " << name << '\n';
   }
+  const bool artifact_paths_fit = !options.check_artifact_path_lengths || check_test_artifact_path_lengths();
   std::cerr.flush();
-  return failed.empty() ? 0 : 1;
+  return failed.empty() && artifact_paths_fit ? 0 : 1;
 }
 
 }  // namespace patchy::test

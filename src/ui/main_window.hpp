@@ -3841,6 +3841,10 @@ private:
   // activates it for real through load_tool_settings (GitHub issue 254).
   void restore_startup_tool_selection();
   void update_start_panel_visibility();
+  // The Home Screen's minimum size on the tab area while it shows (StartPanel::minimumSizeHint),
+  // the tab area's own minimum otherwise.
+  void apply_home_screen_minimum_size();
+  std::optional<QSize> document_tabs_minimum_before_home_;
   // Re-reads the options-bar controls create_actions initialized from the startup
   // defaults donor; runs after the deferred load_tool_settings.
   void sync_tool_option_controls_from_canvas();

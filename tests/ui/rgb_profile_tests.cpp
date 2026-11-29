@@ -27,6 +27,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTimer>
 
 #include <algorithm>
@@ -115,15 +116,23 @@ struct Opened {
   patchy::BitDepth depth{patchy::BitDepth::UInt8};
 };
 
-Opened open_with(const QString& path, bool convert) {
+// Opens `path` in the test's shared window (a window per open cost most of the test's time).
+// The status bar is cleared first so an earlier open's note cannot answer for this one;
+// `close_after` closes the tab again so the same path can be opened anew.
+Opened open_with(patchy::ui::MainWindow& window, const QString& path, bool convert, bool close_after) {
   set_convert_setting(convert);
-  patchy::ui::MainWindow window;
-  show_window(window);
+  window.statusBar()->clearMessage();
   MainWindowTestAccess::open_document_path(window, path);
   QApplication::processEvents();
   const auto& document = std::as_const(MainWindowTestAccess::document(window));
-  return Opened{document.color_state().embedded_icc_profile, first_pixel(window), window.statusBar()->currentMessage(),
+  Opened opened{document.color_state().embedded_icc_profile, first_pixel(window), window.statusBar()->currentMessage(),
                 document.color_state().bit_depth};
+  if (close_after) {
+    auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+    CHECK(tabs != nullptr && MainWindowTestAccess::close_document_tab(window, tabs->currentIndex()));
+    QApplication::processEvents();
+  }
+  return opened;
 }
 
 void ui_open_converts_rgb_profiles_to_srgb() {
@@ -149,17 +158,19 @@ void ui_open_converts_rgb_profiles_to_srgb() {
   if (patchy::avif::is_available()) {
     cases.push_back({QStringLiteral("p3.avif"), false, std::nullopt});
   }
+  patchy::ui::MainWindow window;
+  show_window(window);
   for (const auto& test : cases) {
     std::cerr << "  [rgb-profiles] " << test.name.toStdString() << '\n';
     const auto path = write_tagged_file(test.name, test.layered, test.depth);
     // Off: today's behavior, the file's values with its profile.
-    const auto kept = open_with(path, false);
+    const auto kept = open_with(window, path, false, true);
     // JPEG XL hands back a profile libjxl synthesizes from its encoded color space.
     const bool exact_profile = !test.name.endsWith(QStringLiteral(".jxl"));
     CHECK(exact_profile ? kept.profile == display_p3() : patchy::rgb_profile_needs_conversion(kept.profile));
     CHECK(!kept.status.contains(QStringLiteral("Converted from the color profile")));
     // On (the default): converted pixels, no profile, an import note.
-    const auto converted = open_with(path, true);
+    const auto converted = open_with(window, path, true, false);
     CHECK(converted.profile.empty());
     CHECK(converted.status.contains(exact_profile
                                         ? QStringLiteral("Converted from the color profile Display P3 (test) to sRGB")
