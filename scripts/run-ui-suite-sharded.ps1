@@ -7,7 +7,7 @@ working folder, and merges their results. docs/testing-shards.md has the details
 
 Every per-run root of the suite (test-artifacts, the QSettings store, recovery, user scripts,
 assets, thumbnails, presets, the font store, the timings and skipped files) derives from the
-working directory, so a shard started in <BuildDir>\shards\NN is isolated from the
+working directory, so a shard started in <BuildDir>\s\NN is isolated from the
 others. The shards are contiguous ranges of the registration order, balanced by the last known
 per-test times; tests\ui\shard-rules.txt takes tests that must not run beside each other into
 lanes of their own, and tests that read other tests' artifacts into a serial tail.
@@ -59,12 +59,47 @@ $throttled = Join-Path $repo 'scripts\run-throttled.bat'
 if (-not $RulesFile) { $RulesFile = Join-Path $repo 'tests\ui\shard-rules.txt' }
 if (-not (Test-Path -LiteralPath $RulesFile)) { Fail-Setup "no rules file $RulesFile" }
 # The shards' parent folder. Its last path part is spelled here and again at the delete.
-$shardRoot = Join-Path $build 'shards'
+$shardRoot = Join-Path $build 's'
 # This launcher's own last merged timings: outside shards, so a clean keeps them.
 $ownTimings = Join-Path $build 'shards-timings.tsv'
 
 if ($Shards -le 0) {
   $Shards = [Math]::Max(2, [Math]::Min(12, [int][Math]::Floor([Environment]::ProcessorCount * 3 / 8)))
+}
+
+# --- Path depth ------------------------------------------------------------------------------
+
+# Every process writes paths up to the suite's longest relative path below its own folder, and
+# the suite is not long-path aware: past MAX_PATH a write fails with nothing but "Could not open
+# ... for writing" (docs/testing.md#working-folder-depth). The suite reports its own numbers; the
+# deepest folder is the longest folder name under shards. Checked before anything is touched.
+$headroom = @{}
+foreach ($line in @(& $exe --path-headroom 2>&1)) {
+  if ("$line" -match '^([a-z-]+) (\d+)$') { $headroom[$Matches[1]] = [int]$Matches[2] }
+}
+foreach ($key in 'longest-relative-path', 'path-limit', 'long-path-aware') {
+  if (-not $headroom.ContainsKey($key)) { Fail-Setup "$exe --path-headroom did not report $key" }
+}
+if ($headroom['long-path-aware'] -eq 0) {
+  $leaves = @('list', 'tail', ('{0:D2}' -f $Shards))
+  foreach ($line in Get-Content -LiteralPath $RulesFile) {
+    if ($line -match '^\s*together\s+(\S+)') { $leaves += $Matches[1] }
+  }
+  $deepest = Join-Path $shardRoot ($leaves | Sort-Object Length -Descending | Select-Object -First 1)
+  $allowed = $headroom['path-limit'] - $headroom['longest-relative-path'] - 1
+  if ($deepest.Length -gt $allowed) {
+    Write-Host "[FAIL] sharded run: shard folders too deep: the shards would write paths past the Windows path limit"
+    Write-Host "  deepest folder:  $deepest"
+    Write-Host "  its length:      $($deepest.Length) characters"
+    Write-Host ("  limit:           $allowed characters (the suite writes paths up to " +
+      "$($headroom['longest-relative-path']) characters below its working folder, and a whole path must stay " +
+      "under $($headroom['path-limit'] + 1))")
+    Write-Host "  too deep by:     $($deepest.Length - $allowed) characters"
+    Write-Host "  what to do:      run from a shallower checkout or build folder: a shorter -BuildDir, or a"
+    Write-Host "                   checkout or worktree nearer the drive root"
+    Write-Host "  Nothing ran (exit 2)."
+    exit 2
+  }
 }
 
 # One UI suite at a time: runs in other folders still share the per-user qttest folders, and a
@@ -132,18 +167,18 @@ function Remove-TreeWithoutFollowingLinks([string]$Path) {
 # The previous run's shard folders. Checked before the recursive delete: the repository root
 # holds CMakeLists.txt, the build folder is set, exists and holds the suite, and the target is
 # that build folder's literal shards child. The folder names are short on purpose: every
-# artifact path grows by them, and the Unicode path tests already come within about 20 characters of
-# MAX_PATH under a deep worktree (docs/testing-shards.md).
+# artifact path grows by them, and the suite's longest paths leave a working folder at most 101
+# characters (the path-depth check above; docs/testing-shards.md).
 if (-not $build -or -not (Test-Path -LiteralPath (Join-Path $repo 'CMakeLists.txt')) -or
     -not (Test-Path -LiteralPath (Join-Path $build "$suite.exe"))) {
   Fail-Setup 'refusing to clean: the build folder check failed'
 }
-$cleanTarget = Join-Path $build 'shards'
-if ((Split-Path -Leaf $cleanTarget) -ne 'shards' -or (Split-Path -Parent $cleanTarget) -ne $build) {
+$cleanTarget = Join-Path $build 's'
+if ((Split-Path -Leaf $cleanTarget) -ne 's' -or (Split-Path -Parent $cleanTarget) -ne $build) {
   Fail-Setup "refusing to clean $cleanTarget"
 }
-if (Test-Path -LiteralPath (Join-Path $build 'shards')) {
-  Remove-TreeWithoutFollowingLinks (Join-Path $build 'shards')
+if (Test-Path -LiteralPath (Join-Path $build 's')) {
+  Remove-TreeWithoutFollowingLinks (Join-Path $build 's')
 }
 [void][IO.Directory]::CreateDirectory($shardRoot)
 

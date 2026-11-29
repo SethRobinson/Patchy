@@ -64,6 +64,12 @@ The `test-artifacts` tree, the QSettings store included, also persists across ru
 
 Tests save PNG artifacts through `save_widget_artifact` / `capture_widget_artifact` into `test-artifacts/`. The app QSS is on the MainWindow, so a nullptr-parent dialog would grab Qt's default light widgets: every capture helper first prepends the active theme's sheet to such a window (`ensure_capture_themed`; pixel checks made before a capture need `make_themed_dialog_parent()`), then validates the tree with `capture_theme_mismatch` (unpolished widget, window without the app sheet unless a QTipLabel, a background or text color that is Qt's default or the other scheme's and no active palette role) and records the offender's class and objectName through `patchy::test::report_failure` instead of saving (never a throw: Qt's event dispatch); the sheet goes back after the grab. Exempt with their children (document content, user colors): objectName `inlineTextEditor`, `*ColorButton`, `*ColorSwatch`. New capture code uses these helpers, never a bare `grab()`; `ui_offscreen_dialog_sweep_is_themed_in_both_schemes` covers both schemes. Renaming an artifact means updating the contact-sheet list in `tests/ui/readme_screenshot_tests_classic.cpp`.
 
+## Working folder depth
+
+The test executables and `patchy.exe` carry no `longPathAware` manifest entry, so Windows refuses any path of 260 UTF-16 code units or more (MAX_PATH, the NUL included) whatever the `LongPathsEnabled` policy says, and a test path is its working folder plus a relative path. Past the limit a write fails with nothing but "Could not open ... for writing", or a message box nobody answers until the watchdog. Both runners therefore check their working folder first (`working_folder_startup_check`, tests/test_harness.hpp, Windows only, skipped for a long-path-aware process): a folder longer than `259 - 1 - kLongestTestRelativePath` stops the run before anything is written, with a multi-line `[FAIL] working folder too deep` message (folder, its length, the limit, how far over, what to do) and exit 2. The fix is a shallower checkout or build folder.
+
+`kLongestTestRelativePath` (157) is the longest path either suite creates below its working folder, temporaries included: full runs in November 2026 measured 156, a 120-character Recent-thumbnail cache file or saved adjustment preset (Unicode names) while its atomic-write temporary exists, whose `.<pid>-<attempt>-<16 hex>.patchy-tmp` adds 36 with a 5-digit pid; 157 allows a 6-digit pid (`kTemporaryNameGrowth`, 37; QSaveFile's `.XXXXXX` is shorter). A working folder may therefore be at most 101 characters long (259 - 1 - 157). Every run of either suite ends by walking its `test-artifacts` (`check_test_artifact_path_lengths`): a file longer than the constant, or a Unicode path test's file (`is_unicode_path_test_file`) longer once its temporary's growth is added, fails the run with a `[FAIL] harness:` line naming the file and the number to raise the constant to, so the guard cannot fall behind the tests. `<binary> --path-headroom` prints the numbers for scripts; the sharded runner checks its deepest shard folder against them ([testing-shards.md](testing-shards.md#how-it-splits-the-suite)). The guard counts UTF-16 code units, as Windows does (the emoji in the Unicode names count 2).
+
 ## Driving dialogs
 
 - A test that answers a modal dialog arms `when_dialog_visible(name, drive)` (tests/ui/ui_test_support.hpp) before the action that opens it. Never arm a fixed-delay `QTimer::singleShot(N, ...)` that looks the dialog up: when the opener defers through the event loop (the smart filter Edit button posts a 0 ms timer, then builds the dialog) or pumps events before showing it, the delay fires first on a slow host and finds nothing. `ui_test_harness_when_dialog_visible_waits_for_a_deferred_opener` reproduces the race. The smart filter tests use the helper; the older fixed-delay drivers elsewhere are converted when they are next touched or when one flakes.
@@ -80,6 +86,12 @@ Tests save PNG artifacts through `save_widget_artifact` / `capture_widget_artifa
 
 - Timer-driven checks wait for observable state with a bounded deadline: a busy machine
   delivers fewer timer ticks than a fixed sleep assumes (the Airbrush opacity-cap test).
+  When the result depends on how many ticks ran, the test runs them itself: the Airbrush
+  tests turn the build-up timer off (`set_airbrush_timer_enabled_for_testing(false)`) and call
+  `airbrush_tick_for_testing()` a fixed number of times. A stroke whose paint must not depend
+  on timers goes through `send_stroke_without_event_loop` (ui_test_support.hpp): `send_mouse`
+  processes events after every event, so on a loaded machine a slow move lets timer ticks in
+  mid-stroke (`ui_airbrush_fast_strokes_ignore_mouse_event_density` failed that way under load).
 - A wall-clock limit in a test is a hang guard, never a performance bound: give it
   minutes (`patchy::test::kWallClockBackstopMs`, 120 s; `kRawDialogDeadlineMs` in
   `camera_raw_heif_tests.cpp`). Assert the structural property instead: renders the GUI

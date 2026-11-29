@@ -6,6 +6,8 @@
 
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
+#include "test_scratch_remove.hpp"
+#include "unicode_path_names.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -266,6 +268,56 @@ inline std::vector<TestCase> test_harness_selftests() {
            const ScopedEnvironment scale("PATCHY_TEST_TIME_SCALE", "2.5");
            CHECK(time_budget_ms(1000) == 2500);
          }
+       }},
+      {"test_harness_working_folder_depth_guard",
+       [] {
+         // A path is the folder, one separator and the relative path: with a 100-character
+         // relative path and a 259-character limit the folder may be 158 long.
+         const auto fits = working_folder_depth(158, 100, 259);
+         CHECK(fits.fits);
+         CHECK(fits.deepest_allowed == 158U);
+         CHECK(fits.excess() == 0U);
+         const auto deep = working_folder_depth(170, 100, 259);
+         CHECK(!deep.fits);
+         CHECK(deep.deepest_allowed == 158U);
+         CHECK(deep.excess() == 12U);
+         // A relative path that reaches the limit by itself leaves no folder that fits.
+         CHECK(!working_folder_depth(1, 258, 259).fits);
+         CHECK(working_folder_depth(0, 258, 259).fits);
+         // The suite's own numbers leave room for a working folder at all.
+         CHECK(working_folder_depth(0).deepest_allowed > 0U);
+
+         const auto message = working_folder_depth_message("D:\\deep\\folder", deep, 100);
+         CHECK(message.starts_with("[FAIL] working folder too deep"));
+         CHECK(contains(message, "\n  working folder:  D:\\deep\\folder\n"));
+         CHECK(contains(message, "\n  its length:      170 characters\n"));
+         CHECK(contains(message, "\n  limit:           158 characters (the suite writes paths up to 100 characters"));
+         CHECK(contains(message, "\n  too deep by:     12 characters\n"));
+         CHECK(contains(message, "shallower checkout or build folder"));
+         CHECK(contains(message, "(exit 2)"));
+
+         // The honesty walk reports the longest FILE path: a longer, empty directory does not count.
+         const auto root = std::filesystem::path("test-artifacts") / "harness_selftest_paths";
+         remove_test_scratch_tree(root);
+         std::filesystem::create_directories(root / "an_empty_directory_whose_name_is_longer_than_every_file");
+         std::filesystem::create_directories(root / "d");
+         { std::ofstream(root / "short.txt") << "x"; }
+         { std::ofstream(root / "d" / "longer_name.txt") << "x"; }
+         const auto longest = longest_file_path_under(root);
+         CHECK(longest.path == root / "d" / "longer_name.txt");
+         CHECK(longest.length == (root / "d" / "longer_name.txt").native().size());
+         CHECK(longest_file_path_under(root / "absent").length == 0U);
+         // A Unicode path test's file counts its write temporary.
+         const auto unicode_file = root / unicode_path_piece(kUnicodePathStems[0]);
+         { std::ofstream(unicode_file) << "x"; }
+         CHECK(is_unicode_path_test_file(unicode_file));
+         CHECK(!is_unicode_path_test_file(root / "d" / "longer_name.txt"));
+         const auto counted = longest_file_path_under(root, [](const std::filesystem::path& path) {
+           return is_unicode_path_test_file(path) ? kTemporaryNameGrowth : std::size_t{0};
+         });
+         CHECK(counted.path == unicode_file);
+         CHECK(counted.length == unicode_file.native().size() + kTemporaryNameGrowth);
+         remove_test_scratch_tree(root);
        }},
   };
 }

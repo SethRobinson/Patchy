@@ -217,6 +217,11 @@ extern "C" void report_fatal_signal(int signal_number, siginfo_t* info, void*) {
 
 int main(int argc, char* argv[]) {
   patchy::test::suppress_crash_dialogs();
+  // A working folder too deep for the suite's paths stops here, before anything is written
+  // (docs/testing.md#working-folder-depth).
+  if (const auto exit_code = patchy::test::working_folder_startup_check(argc, argv)) {
+    return *exit_code;
+  }
   // Tests written for 8-bit opening keep it; deep tests override the gate themselves.
   patchy::set_deep_editing_default(false);
 #ifdef Q_OS_WIN
@@ -625,6 +630,7 @@ int main(int argc, char* argv[]) {
   options.timeout_seconds = patchy::test::test_timeout_seconds(600);
   options.timeout_report = report_open_windows;
   options.around_each = cleanup_after_visual_test;
+  options.check_artifact_path_lengths = true;
   const int result = patchy::test::run_test_suite(tests, argc, argv, options);
 
   // Detached preview/render workers capture the QApplication pointer; wait

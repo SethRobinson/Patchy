@@ -43,4 +43,23 @@ double current_thread_cpu_ms() noexcept {
 #endif
 }
 
+bool process_is_long_path_aware() noexcept {
+#ifdef _WIN32
+  // Exported by ntdll since Windows 10 1607: TRUE only when the policy is on and the
+  // executable's manifest opts in, the two conditions that lift MAX_PATH for Win32 calls.
+  using AreLongPathsEnabled = BOOLEAN(NTAPI*)();
+  const auto module = GetModuleHandleW(L"ntdll.dll");
+  if (module == nullptr) {
+    return false;
+  }
+  const auto found = GetProcAddress(module, "RtlAreLongPathsEnabled");
+  if (found == nullptr) {
+    return false;
+  }
+  return reinterpret_cast<AreLongPathsEnabled>(reinterpret_cast<void*>(found))() != FALSE;
+#else
+  return false;
+#endif
+}
+
 }  // namespace patchy::test
