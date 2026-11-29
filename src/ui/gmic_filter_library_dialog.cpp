@@ -2,6 +2,7 @@
 
 #include "ui/coalesced_preview_emitter.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/gmic_display_text.hpp"
 #include "ui/gmic_parameter_panel.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -31,6 +32,8 @@ namespace patchy::ui {
 namespace {
 
 constexpr int kFilterIdRole = Qt::UserRole + 1;
+// G'MIC's English name, which search matches as well as the shown (translated) one.
+constexpr int kEnglishNameRole = Qt::UserRole + 2;
 
 [[nodiscard]] QString from_gmic(const std::string& text) {
   return QString::fromUtf8(text.c_str(), static_cast<qsizetype>(text.size()));
@@ -338,7 +341,8 @@ void GmicFilterLibraryDialog::rebuild_tree() {
       auto found = folders.find(prefix);
       if (found == folders.end()) {
         auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(tree_);
-        item->setText(0, from_gmic(name));
+        item->setText(0, gmic_display_folder(name));
+        item->setData(0, kEnglishNameRole, from_gmic(name));
         item->setFlags(Qt::ItemIsEnabled);
         found = folders.emplace(prefix, item).first;
       }
@@ -349,7 +353,8 @@ void GmicFilterLibraryDialog::rebuild_tree() {
   for (const auto& filter : catalog_.filters) {
     auto* parent = folder_item(filter.folder_path);
     auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(tree_);
-    item->setText(0, from_gmic(filter.name));
+    item->setText(0, gmic_display_text(filter.id, filter.name));
+    item->setData(0, kEnglishNameRole, from_gmic(filter.name));
     item->setData(0, kFilterIdRole, QByteArray::fromStdString(filter.id));
   }
 }
@@ -366,9 +371,10 @@ void GmicFilterLibraryDialog::apply_search() {
     if (!is_filter_item(item)) {
       continue;
     }
-    QString haystack = item->text(0);
-    for (auto* parent = item->parent(); parent != nullptr; parent = parent->parent()) {
-      haystack += QLatin1Char(' ') + parent->text(0);
+    // Every word must match the shown or the English name of the filter or a folder.
+    QString haystack;
+    for (auto* level = item; level != nullptr; level = level->parent()) {
+      haystack += QLatin1Char(' ') + level->text(0) + QLatin1Char(' ') + level->data(0, kEnglishNameRole).toString();
     }
     bool matches = true;
     for (const auto& word : words) {
@@ -431,10 +437,10 @@ void GmicFilterLibraryDialog::show_filter(const gmic::Filter* filter, const std:
     request_preview(true);
     return;
   }
-  title_->setText(from_gmic(filter->name));
+  title_->setText(gmic_display_text(filter->id, filter->name));
   QStringList path;
   for (const auto& name : filter->folder_path) {
-    path << from_gmic(name);
+    path << gmic_display_folder(name);
   }
   folder_->setText(path.join(QStringLiteral(" / ")));
   panel_->set_filter(*filter, values);

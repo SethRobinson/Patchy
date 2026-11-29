@@ -11,6 +11,7 @@ Remaining gaps are under "Known gaps".
 Related documents:
 
 - [gmic-dialog.md](gmic-dialog.md): the G'MIC Filter Library dialog.
+- [gmic-translations.md](gmic-translations.md): the filter text in the UI language (CeCILL-C catalogs, extractor, build check).
 
 ## What is vendored
 
@@ -19,7 +20,8 @@ Related documents:
 `CImg.h`, `gmic_stdlib.gmic` and `COPYING`. All four sources are dual-licensed CeCILL-C or
 CeCILL 2.1; Patchy uses them under CeCILL-C (LGPL-like: linking is allowed, changes to the
 library are published, which this repository does). Nothing from G'MIC-Qt (GPL 3) is used,
-including its filter translations.
+including its filter translations; Patchy's own translations of the filter text are in
+[gmic-translations.md](gmic-translations.md).
 
 Not vendored: the community filters and upstream's compressed `gmic_stdlib_community.h`;
 `patchy_stub/` replaces it with an empty array and the engine installs the text itself.
@@ -65,7 +67,9 @@ To update G'MIC: replace the five files from the new tarball, reapply these chan
 `apply-patchy-fft.ps1` and `apply-command-policy.ps1` with the same argument; all refuse when a line
 they expect has moved), rerun
 `scripts/dev/gmic/build_allowlist.py` and the `gmic_` tests, and compare the regenerated
-lists with the committed ones.
+lists with the committed ones. Then run `python scripts/dev/gmic/gmic_translations.py update`,
+which reports per language how many filter strings are new, and fill them before building
+(the build refuses unfinished catalogs; [gmic-translations.md](gmic-translations.md#updating-gmic-upgrade-or-allowlist-change)).
 
 ## Build
 
@@ -129,7 +133,8 @@ lists with the committed ones.
     and the filter splits it itself (`...=${1-11}` then yields twelve values). Passing it
     unquoted shifts every later argument by one; Stereographic Projection and Heightfield
     Warp failed that way until October 2026.
-  - `#@gui_xx` (per-language) lines are ignored.
+  - `#@gui_xx` (per-language) lines are ignored; translations come from Patchy's own
+    catalogs ([gmic-translations.md](gmic-translations.md)).
   - `Filter::id` is the apply command, with `#2`, `#3` for later filters on the same command.
     It becomes a persisted identifier once scripts or presets can name a filter.
 - `gmic_engine.{hpp,cpp}`: `Engine::run(command_line, images, control)` runs one command line

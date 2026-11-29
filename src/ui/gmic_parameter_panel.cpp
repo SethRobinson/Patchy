@@ -2,6 +2,7 @@
 
 #include "ui/color_panel.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/gmic_display_text.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -84,7 +85,10 @@ constexpr int kSliderSpinWidth = 116;
 }  // namespace
 
 QString gmic_note_rich_text(const std::string& note) {
-  QString text = from_gmic(note);
+  return gmic_note_rich_text(from_gmic(note));
+}
+
+QString gmic_note_rich_text(QString text) {
   text.replace(QStringLiteral("\\n"), QStringLiteral("<br>"));
   // Pango's <span color="..."> / foreground="..." is CSS color in Qt rich text.
   static const QRegularExpression span_color(
@@ -160,7 +164,7 @@ void GmicParameterPanel::set_filter(const gmic::Filter& filter, const std::vecto
   int index = 0;
   for (const auto& parameter : filter.parameters) {
     const QString object_stem = QStringLiteral("gmicParameter%1").arg(index++);
-    const QString label = from_gmic(parameter.name);
+    const QString label = gmic_display_text(filter.id, parameter.name);
     QWidget* field = nullptr;   // the row's field, or the whole row for layout-only types
     bool spans_row = false;
     Binding binding;
@@ -172,7 +176,7 @@ void GmicParameterPanel::set_filter(const gmic::Filter& filter, const std::vecto
         auto* note = new QLabel(this);
         note->setTextFormat(Qt::RichText);
         note->setWordWrap(true);
-        note->setText(gmic_note_rich_text(parameter.text));
+        note->setText(gmic_note_rich_text(gmic_display_note(filter.id, parameter.text)));
         note->setTextInteractionFlags(Qt::TextBrowserInteraction);
         note->setOpenExternalLinks(true);
         field = note;
@@ -185,7 +189,7 @@ void GmicParameterPanel::set_filter(const gmic::Filter& filter, const std::vecto
         link->setOpenExternalLinks(true);
         set_themed_label_text(*link, QStringLiteral("<a style=\"color:@accent\" href=\"%1\">%2</a>")
                                          .arg(from_gmic(parameter.url).toHtmlEscaped(),
-                                              gmic_note_rich_text(parameter.text)));
+                                              gmic_note_rich_text(gmic_display_text(filter.id, parameter.text))));
         field = link;
         spans_row = true;
         break;
@@ -223,7 +227,7 @@ void GmicParameterPanel::set_filter(const gmic::Filter& filter, const std::vecto
       case gmic::ParameterType::Choice: {
         auto* combo = new QComboBox(this);
         for (const auto& choice : parameter.choices) {
-          combo->addItem(from_gmic(choice));
+          combo->addItem(gmic_display_text(filter.id, choice));
         }
         fit_combo_to_entries(*combo);  // every choice whole, closed and open (GitHub issue 655)
         connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, live](int) { changed(live); });

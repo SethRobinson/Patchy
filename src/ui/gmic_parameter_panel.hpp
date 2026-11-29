@@ -3,8 +3,8 @@
 // The controls of one G'MIC filter, generated from its declared parameters
 // (gmic_catalog.hpp): sliders, choices, check boxes, color swatches, text, point
 // coordinates and buttons, with the filter's notes, links and separators laid
-// out between them. Parameter names and note text are G'MIC's own and stay in
-// English (docs/gmic.md). The engine is not involved.
+// out between them. Labels, choices and notes show in the UI language through
+// gmic_display_text.hpp; values stay G'MIC's (a choice is its index). The engine is not involved.
 
 #include "filters/gmic/gmic_catalog.hpp"
 
@@ -86,5 +86,6 @@ private:
 
 // G'MIC note text (Pango-style markup) as Qt rich text.
 [[nodiscard]] QString gmic_note_rich_text(const std::string& note);
+[[nodiscard]] QString gmic_note_rich_text(QString note);
 
 }  // namespace patchy::ui

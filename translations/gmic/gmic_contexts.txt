@@ -1,0 +1,4 @@
+# Strings that need a different translation in one filter than everywhere else.
+# One per line: <filter id><TAB><English text exactly as the library writes it>.
+# Each gets the context gmic:<filter id> in translations/gmic/gmic_<code>.ts; rerun
+# scripts/dev/gmic/gmic_translations.py update after editing. See docs/gmic-translations.md.

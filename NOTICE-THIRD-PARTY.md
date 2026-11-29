@@ -856,6 +856,13 @@ desktop packages as `gmic-COPYING.txt` (in `licenses\gmic` on Windows,
 `Contents/Resources/licenses` on macOS and `share/licenses/com.rtsoft.patchy`
 on Linux). The web build does not contain this code.
 
+`translations/gmic/gmic_<code>.ts` translate the standard filter library's
+interface text (filter and folder names, parameter labels, choice entries and
+notes) into Patchy's other languages. As translations of that CeCILL-C text
+they are released under CeCILL-C too (`translations/gmic/README.md`); the
+desktop packages ship them compiled as `translations/gmic_<code>.qm`. They are
+not taken from G'MIC-Qt.
+
 ## pocketfft (desktop builds)
 
 The G'MIC engine computes its Fourier transforms with pocketfft

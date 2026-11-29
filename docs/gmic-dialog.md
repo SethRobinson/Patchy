@@ -19,10 +19,11 @@ a row under the same object name, with no hotkey, that only offers the desktop d
   value hidden. Notes are rich text (`gmic_note_rich_text` turns Pango
   `<span color=...>` and the literal `\n` into Qt markup), links open externally, separators
   are a themed rule. `values()` returns one G'MIC argument per value-carrying parameter.
-  Parameter names, choices and notes are G'MIC's English text, deliberately untranslated;
-  Patchy's own labels around them are translated.
-- `src/ui/gmic_filter_library_dialog.{hpp,cpp}`: search field (every word must match the name
-  or a folder; Enter picks the first match, and `keyPressEvent` keeps that Enter from the
+  Parameter names, choices, notes and link labels show in the UI language through
+  `gmic_display_text.hpp`, falling back to G'MIC's English
+  ([gmic-translations.md](gmic-translations.md)); values stay G'MIC's (a choice is its index).
+- `src/ui/gmic_filter_library_dialog.{hpp,cpp}`: search field (every word must match the shown
+  or the English name of the filter or a folder; Enter picks the first match, and `keyPressEvent` keeps that Enter from the
   default OK button), folder tree in library order, the panel in a scroll area, Reset, Preview,
   About G'MIC, OK and Cancel, plus an Input layers combo (tooltip explains the layer rules)
   that starts from the filter's declared `input_mode` and is part of the `GmicFilterChoice`.
