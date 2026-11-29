@@ -19,11 +19,11 @@ QString contributors_link_html(const QString& link_color) {
   // and the README's copy from GitHub (docs/release-process.md), so never edit
   // them by hand.
   static constexpr Contributor kContributors[] = {
-      {"philipzae", "https://github.com/philipzae", 553},
+      {"philipzae", "https://github.com/philipzae", 554},
       {"malnaanah", "https://github.com/malnaanah", 26},
       {"KevDoy", "https://github.com/KevDoy", 22},
+      {"gabi2d", "https://github.com/gabi2d", 14},
       {"lucastucious", "https://github.com/lucastucious", 12},
-      {"gabi2d", "https://github.com/gabi2d", 12},
       {"egofree71", "https://github.com/egofree71", 11},
       {"YuFu-Onship", "https://github.com/YuFu-Onship", 10},
       {"mcapogna", "https://github.com/mcapogna", 7},
@@ -33,11 +33,11 @@ QString contributors_link_html(const QString& link_color) {
       {"fivetenth", "https://github.com/fivetenth", 4},
       {"revae", "https://github.com/revae", 3},
       {"c-sanchez", "https://github.com/c-sanchez", 3},
+      {"aamacl", "https://github.com/aamacl", 3},
       {"alexanderadam", "https://github.com/alexanderadam", 2},
       {"WinterTreat", "https://github.com/WinterTreat", 2},
       {"heshmatagha", "https://github.com/heshmatagha", 2},
       {"Oppa-YA", "https://github.com/Oppa-YA", 2},
-      {"aamacl", "https://github.com/aamacl", 2},
       {"csbun", "https://github.com/csbun", 1},
       {"softwaregames1", "https://github.com/softwaregames1", 1},
       {"chiddekel", "https://github.com/chiddekel", 1},
@@ -54,6 +54,7 @@ QString contributors_link_html(const QString& link_color) {
       {"EFIShell0", "https://github.com/EFIShell0", 1},
       {"marshmallows0", "https://github.com/marshmallows0", 1},
       {"sysman2007", "https://github.com/sysman2007", 1},
+      {"UrQty1", "https://github.com/UrQty1", 1},
   };
 
   QStringList links;

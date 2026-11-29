@@ -147,6 +147,16 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.44" date="2026-11-30">
+      <description>
+        <ul>
+          <li>Use the G'MIC Filter Library in any of the translated interface languages.</li>
+          <li>Choose between a new tab and a Smart Object when you drop a file on a canvas.</li>
+          <li>Open saved and imported layer styles from the new Style Presets entry.</li>
+          <li>Snap Polygon drags to 15 degree steps with Shift.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.43" date="2026-11-27">
       <description>
         <ul>

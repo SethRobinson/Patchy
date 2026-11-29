@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.43 - November 27, 2026
+
+- **Assets panel.** Window > Assets keeps layers for reuse in any document. Add the selected layers (pixel, text, shape, groups and Smart Objects, with their masks and styles) or drag them in from the Layers panel, sort them into categories and search by name. Drag an asset onto a canvas or a document tab, or double-click it, to place an independent copy that stays editable. Assets are stored on your computer only. ([Issue 751](https://github.com/SethRobinson/Patchy/issues/751))
+- **Home Screen.** Recent files show as a grid of thumbnails, with List and Grid buttons beside the filter. Every kind of file Patchy opens has a thumbnail, including PDF, GIMP, Krita, OpenRaster, camera raw and SVG files. The recent files area grows with the window, and the version and build date sit under the title. ([Issue 750](https://github.com/SethRobinson/Patchy/issues/750))
+- **Selection tools.** Ctrl+drag with any selection tool moves the selected pixels without switching tools, or the layer when the drag starts outside the selection. With the GIMP-style shortcut set the key is Alt. ([Issue 753](https://github.com/SethRobinson/Patchy/issues/753))
+- **Dropped files.** Preferences > Application has a choice that places files dropped on a canvas into that document as Smart Objects instead of opening them in new tabs. ([Issue 749](https://github.com/SethRobinson/Patchy/issues/749))
+- **Scan a Book to PDF.** Each page is cut at a divider you can drag, with a binding margin that keeps the dark strip by the binding off the pages. An option reuses one scan's outline and divider for the following scans, and Top of the book is remembered for new books. On Windows the scanner's own Scan button can start each scan when its driver reports the button.
+- **Fixes.** Layer Via Copy names the new layer after its source ("Photo copy", then "Photo copy 2"), as Duplicate Layer does. Help > About links the creator's name to his GitHub profile. ([Issue 752](https://github.com/SethRobinson/Patchy/issues/752), [issue 740](https://github.com/SethRobinson/Patchy/issues/740))
+
 ## 1.42 - November 23, 2026
 
 - **Layer styles.** An Inner Glow can be filled with an editable gradient, and Photoshop files and .asl libraries keep it. Inner Glow and Inner Shadow on soft-edged layers match Photoshop more closely, including Precise glows and Choke. A + button beside the Pattern Overlay and Bevel Texture pattern pickers saves a pattern that came with a document to your pattern library. ([Issue 746](https://github.com/SethRobinson/Patchy/issues/746), [issue 748](https://github.com/SethRobinson/Patchy/issues/748))
