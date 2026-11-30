@@ -44,4 +44,17 @@ namespace patchy::ui {
   return key;
 }
 
+// Two spellings of one stored path, compared as text without touching the disk. Windows and
+// macOS volumes compare names without case, so a session or recent entry saved as
+// "photo.psd" is the file a case-only rename moved.
+[[nodiscard]] inline bool same_stored_path(const QString& left, const QString& right) {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  constexpr auto sensitivity = Qt::CaseInsensitive;
+#else
+  constexpr auto sensitivity = Qt::CaseSensitive;
+#endif
+  return !left.isEmpty() && !right.isEmpty() &&
+         QFileInfo(left).absoluteFilePath().compare(QFileInfo(right).absoluteFilePath(), sensitivity) == 0;
+}
+
 }  // namespace patchy::ui

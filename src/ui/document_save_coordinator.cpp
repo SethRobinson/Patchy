@@ -16,6 +16,7 @@
 #include "formats/svg_document_io.hpp"
 #include "formats/xcf_document_io.hpp"
 #include "ui/document_session.hpp"
+#include "ui/file_stamp.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/pdf_import.hpp"
@@ -338,13 +339,21 @@ std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
                                             effective_image_options, &writer_notices);
                     });
   }
+  // Every writer has replaced the file by now (a worker's too: run_write waits for it), so
+  // this is the version Patchy wrote and its own save never reads as a change on disk.
+  const auto written = file_stamp(path);
   host_.offer_download(path);
   target = host_.find_session(session_id);
   if (target == nullptr) return std::nullopt;
   const bool saved_flattened_copy =
       discards_layers && !(target->smart_object_link.has_value() && target->smart_object_link->external);
   if (saved_flattened_copy || export_copy) {
-    // A copy does not take ownership of the session path or clear its modified state.
+    // A copy does not take ownership of the session path or clear its modified state. A
+    // flattened copy saved over the document's own file is still Patchy's save of it, so
+    // opening that file asks nothing; an export over it counts as any other program's write.
+    if (!export_copy && same_stored_path(target->path, path)) {
+      target->disk_stamp = written;
+    }
     if (!quiet) {
       host_.remember_directory(path);
       if (image_save_options_apply_to_extension(extension)) {
@@ -355,6 +364,7 @@ std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
     return DocumentSaveResult{saved_flattened_copy, std::move(writer_notices)};
   }
   target->path = path;
+  target->disk_stamp = written;
   target->title = QFileInfo(path).fileName();
   target->content_extension.clear();
   target->import_requires_save_as = false;

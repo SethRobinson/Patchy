@@ -44,6 +44,7 @@
 #include "ui/network_mounts.hpp"
 #include "ui/model_download_dialog.hpp"
 #include "ui/object_selection_model_download.hpp"
+#include "ui/file_stamp.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/clipboard_text_paths.hpp"
 #include "ui/clipboard_format_probe.hpp"
@@ -2807,6 +2808,7 @@ int MainWindow::open_folder_path(const QString& directory) {
     try {
       const bool allow_raw_dialog = !script_engine_host_ || !script_engine_host_->run_active() ||
                                     script_engine_host_->manual_edit_pause();
+      const auto disk_stamp = file_stamp(path);
       auto loaded = load_document_interactive(this, path, !unattended_automation(), allow_raw_dialog);
       if (!loaded.has_value()) {
         continue;  // cancelled in a per-file dialog (a raw develop, say)
@@ -2820,6 +2822,7 @@ int MainWindow::open_folder_path(const QString& directory) {
       record_text_layout_metrics_for_reopened_text(loaded->document);
       add_document_session(std::move(loaded->document), loaded->file_name, path, tr("Open"),
                            SessionActivation::Background);
+      (**sessions_.rbegin()).disk_stamp = disk_stamp;
       (**sessions_.rbegin()).content_extension = loaded->content_extension;
       (**sessions_.rbegin()).import_requires_save_as = loaded->import_requires_save_as;
       offer_painted_gimp_text_conversion(**sessions_.rbegin(), loaded->import_notices);
@@ -3827,10 +3830,13 @@ void MainWindow::run_or_hold_open_prompts(std::int64_t session_id, std::function
 // A batch's prompts run in open order, each with its own file's tab active (the notes
 // and questions are about that file, and the palette, missing-link and missing-font
 // dialogs act on the active document), then the tab the batch ended on is active again.
+// They are a batch themselves: the notices of a file one of them reloads wait for the rest.
 void MainWindow::run_held_open_prompts(std::vector<std::pair<std::int64_t, std::function<void()>>> held) {
   if (shutting_down_) {
     return;
   }
+  begin_open_batch();
+  const auto open_batch = qScopeGuard([this] { end_open_batch(); });
   const auto* landed = active_session();
   const auto landed_id = landed != nullptr ? landed->session_id : 0;
   bool switched = false;
@@ -3879,12 +3885,27 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
   constexpr bool browser_transfer = false;
 #endif
   // A file that is already open switches to its document instead of loading a second
-  // copy (GitHub issue 560), unsaved changes and all: no reload prompt.
+  // copy (GitHub issue 560), unsaved changes and all. Only when the disk copy changed since
+  // Patchy loaded or saved it does the user get to choose Reload or Keep.
   if (existing == OpenExisting::Activate && !browser_transfer) {
     if (auto* open_session = session_for_file_path(path); open_session != nullptr) {
+      bool changed = changed_file_prompt_allowed() && session_file_changed_on_disk(*open_session);
+      if (changed) {
+        if (auto* current = session_matching_disk(*open_session); current != nullptr) {
+          open_session = current;
+          changed = false;
+        }
+      }
+      const auto open_session_id = open_session->session_id;
       activate_document_session(*open_session);
       add_recent_file(open_session->path);
       statusBar()->showMessage(tr("%1 is already open").arg(QFileInfo(open_session->path).fileName()));
+      if (changed) {
+        // Like an open's own prompts: once the document is in front, and after the rest of
+        // a batch is open.
+        run_or_hold_open_prompts(open_session_id,
+                                 [this, open_session_id] { ask_to_reload_changed_file(open_session_id); });
+      }
 #ifdef Q_OS_WASM
       wasm_files::publish_open_probe(QStringLiteral("opened"), path);
 #endif
@@ -3898,6 +3919,8 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     // The Import PDF dialog's text recognition options start on the Type tool's font.
     PdfImportDialogStart pdf_start = pdf_import_start_ != nullptr ? *pdf_import_start_ : PdfImportDialogStart{};
     pdf_start.type_tool_family = default_ocr_layer_style().family;
+    // Before the read, so a write while it runs still counts as a change.
+    const auto disk_stamp = browser_transfer ? std::nullopt : file_stamp(path);
     auto loaded = load_document_interactive(dialog_parent, path, !unattended_automation(), allow_raw_dialog,
                                             &pdf_start);
     if (!loaded.has_value()) {
@@ -3967,6 +3990,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
       const UiProfileScope profile_scope("open.add_session");
       add_document_session(std::move(loaded->document), first_title, session_path, tr("Open"));
     }
+    session().disk_stamp = disk_stamp;
     session().content_extension = loaded->content_extension;
     session().import_requires_save_as = loaded->import_requires_save_as;
     {
@@ -4131,9 +4155,139 @@ void MainWindow::refresh_revert_action() {
   }
 }
 
-// Revert (GitHub issue 584; F12 and the document tab's menu since issue 619). The file is loaded as a new session first, so a file
-// that no longer opens leaves the document as it was; then the old session closes without
-// a save prompt and the new tab takes its place. The file on disk is only read.
+// The reload Revert and the changed-file prompt share, once the user has agreed to it. The
+// file is loaded as a new session first, so a file that no longer opens, or an import the
+// user cancels, leaves the document as it was; then the old session closes without a save
+// prompt and the new tab takes its place. The file on disk is only read.
+bool MainWindow::replace_session_with_its_file(std::int64_t session_id) {
+  auto* current = session_with_id(session_id);
+  if (current == nullptr) {
+    return false;
+  }
+  const auto path = current->path;
+  const int tab_index =
+      current->float_window == nullptr && document_tabs_ != nullptr ? document_tabs_->indexOf(current->canvas) : -1;
+  const auto first_new_id = next_session_id_;
+  open_document_path(path, OpenExisting::LoadCopy);
+  // Found by id and file, not by what is active: a dialog the load showed may have let
+  // another file open, and that one must never stand in for a load that failed.
+  const auto reloaded = std::find_if(sessions_.begin(), sessions_.end(), [&](const auto& candidate) {
+    return candidate != nullptr && candidate->session_id >= first_new_id && same_stored_path(candidate->path, path);
+  });
+  if (reloaded == sessions_.end()) {
+    return false;  // the file did not open (the reader said why): keep the document
+  }
+  auto* reloaded_canvas = (*reloaded)->canvas;
+  if (auto* old_session = session_with_id(session_id); old_session != nullptr) {
+    (void)close_document_session(*old_session, CloseConfirmation::AlreadyConfirmed);
+  }
+  if (tab_index >= 0 && document_tabs_ != nullptr) {
+    if (const auto new_index = document_tabs_->indexOf(reloaded_canvas); new_index >= 0 && new_index != tab_index) {
+      document_tabs_->tabBar()->moveTab(new_index, std::min(tab_index, document_tabs_->count() - 1));
+    }
+  }
+  return true;
+}
+
+bool MainWindow::changed_file_prompt_allowed() const {
+  // Nobody may be there to answer an unattended run, and a script's documents are its own.
+  // Reload closes a document: never under a dialog or a save or filter wait that may go on
+  // with it once its nested event loop ends.
+  return !shutting_down_ && !unattended_automation() &&
+         (script_engine_host_ == nullptr || !script_engine_host_->run_active()) && !preview_dialog_edit_locked() &&
+         !document_processing_wait_active() && QApplication::activeModalWidget() == nullptr;
+}
+
+bool MainWindow::session_file_changed_on_disk(const DocumentSession& target_session) const {
+  if (!target_session.disk_stamp.has_value() || !session_can_revert(target_session)) {
+    return false;
+  }
+  const auto on_disk = file_stamp(target_session.path);
+  if (!on_disk.has_value() || *on_disk == *target_session.disk_stamp) {
+    return false;
+  }
+  // Locked by the program writing it, or not ours to read: nothing a Reload could load.
+  QFile readable(target_session.path);
+  return readable.open(QIODevice::ReadOnly);
+}
+
+MainWindow::DocumentSession* MainWindow::session_matching_disk(const DocumentSession& stale_session) {
+  const auto on_disk = file_stamp(stale_session.path);
+  if (!on_disk.has_value()) {
+    return nullptr;
+  }
+  for (const auto& candidate : sessions_) {
+    if (candidate != nullptr && candidate->disk_stamp == on_disk &&
+        same_stored_path(candidate->path, stale_session.path)) {
+      return candidate.get();
+    }
+  }
+  return nullptr;
+}
+
+void MainWindow::ask_to_reload_changed_file(std::int64_t session_id) {
+  auto* target = session_with_id(session_id);
+  // Asked an event-loop turn (or a whole batch) after the open: a save may have caught up with
+  // the file, or a dialog or a script may have started.
+  if (target == nullptr || !changed_file_prompt_allowed() || !session_file_changed_on_disk(*target)) {
+    return;
+  }
+  if (target != active_session()) {
+    activate_document_session(*target);
+  }
+  finish_pending_shape_appearance_edit();
+  finish_active_text_editor();
+  target = session_with_id(session_id);
+  if (target == nullptr) {
+    return;
+  }
+  const auto path = target->path;
+  const auto file_name = QFileInfo(path).fileName();
+  if (!open_smart_object_child_sessions(session_id).empty()) {
+    show_status_error(
+        tr("%1 changed on disk. To reload it, close its open smart object contents, then open the file again")
+            .arg(file_name));
+    return;
+  }
+  const bool modified = session_is_modified(*target);
+  bool reload = false;
+  {
+    QMessageBox box(this);
+    box.setObjectName(QStringLiteral("changedFileMessageBox"));
+    box.setIcon(modified ? QMessageBox::Warning : QMessageBox::Question);
+    box.setWindowTitle(tr("File Changed on Disk"));
+    box.setTextFormat(Qt::PlainText);  // a file name may look like markup
+    box.setText(tr("%1 was changed on disk while it was open in Patchy.").arg(file_name));
+    box.setInformativeText(
+        modified ? tr("This document has unsaved changes. Reload shows the version on disk, and your unsaved "
+                      "changes will be lost. Keep leaves the open document as it is.")
+                 : tr("Reload shows the version on disk. Keep leaves the open document as it is."));
+    auto* reload_button = box.addButton(tr("Reload"), QMessageBox::DestructiveRole);
+    auto* keep_button = box.addButton(tr("Keep"), QMessageBox::RejectRole);
+    // Keep even without unsaved changes: a reload cannot be undone, and the Enter that opened
+    // the file can still be down.
+    box.setDefaultButton(keep_button);
+    box.setEscapeButton(keep_button);
+    exec_dialog(box);
+    reload = box.clickedButton() == reload_button;
+  }
+  if (!reload) {
+    return;
+  }
+  target = session_with_id(session_id);
+  if (target == nullptr || !changed_file_prompt_allowed()) {
+    return;
+  }
+  if (!QFileInfo::exists(path)) {
+    show_status_error(tr("%1 is no longer on disk").arg(QDir::toNativeSeparators(path)));
+    return;
+  }
+  if (replace_session_with_its_file(session_id)) {
+    statusBar()->showMessage(tr("Reloaded %1").arg(file_name));
+  }
+}
+
+// Revert (GitHub issue 584; F12 and the document tab's menu since issue 619).
 void MainWindow::revert_active_document() {
   if (preview_dialog_edit_locked()) {
     show_preview_dialog_edit_lock_message();
@@ -4167,27 +4321,9 @@ void MainWindow::revert_active_document() {
       return;
     }
   }
-  current = session_with_id(old_id);
-  if (current == nullptr) {
-    return;
+  if (replace_session_with_its_file(old_id)) {
+    statusBar()->showMessage(tr("Reverted %1").arg(file_name));
   }
-  const int tab_index =
-      current->float_window == nullptr && document_tabs_ != nullptr ? document_tabs_->indexOf(current->canvas) : -1;
-  open_document_path(path, OpenExisting::LoadCopy);
-  const auto* reloaded = active_session();
-  if (reloaded == nullptr || reloaded->session_id == old_id) {
-    return;  // the file did not open (the reader said why): keep the document
-  }
-  auto* reloaded_canvas = reloaded->canvas;
-  if (auto* old_session = session_with_id(old_id); old_session != nullptr) {
-    (void)close_document_session(*old_session, CloseConfirmation::AlreadyConfirmed);
-  }
-  if (tab_index >= 0 && document_tabs_ != nullptr) {
-    if (const auto new_index = document_tabs_->indexOf(reloaded_canvas); new_index >= 0 && new_index != tab_index) {
-      document_tabs_->tabBar()->moveTab(new_index, std::min(tab_index, document_tabs_->count() - 1));
-    }
-  }
-  statusBar()->showMessage(tr("Reverted %1").arg(file_name));
 }
 
 namespace {
@@ -4612,6 +4748,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
                                   script_engine_host_->manual_edit_pause();
     PdfImportDialogStart pdf_start;
     pdf_start.type_tool_family = default_ocr_layer_style().family;
+    const auto disk_stamp = file_stamp(path);  // before the read, as in open_document_path
     auto loaded = load_document_interactive(this, path, !unattended_automation(), allow_raw_dialog, &pdf_start);
     if (!loaded.has_value()) {
       return;
@@ -4660,6 +4797,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     channel_thumbnail_cache_.clear();
     target_session.document = std::move(loaded->document);
     (void)adopt_library_patterns(target_session.document);  // as add_document_session does
+    target_session.disk_stamp = disk_stamp;
     target_session.content_extension = loaded->content_extension;
     target_session.import_requires_save_as = loaded->import_requires_save_as;
     target_session.import_notes = loaded->import_notices;
@@ -4702,23 +4840,6 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     show_open_failed_message_box(this, translated_file_message(error.what()), QDir::toNativeSeparators(path));
   }
 }
-
-namespace {
-
-// Two spellings of one stored path. Windows and macOS volumes compare names without
-// case, so a session or recent entry saved as "photo.psd" is the file a case-only
-// rename moved.
-bool same_stored_path(const QString& left, const QString& right) {
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-  constexpr auto sensitivity = Qt::CaseInsensitive;
-#else
-  constexpr auto sensitivity = Qt::CaseSensitive;
-#endif
-  return !left.isEmpty() && !right.isEmpty() &&
-         QFileInfo(left).absoluteFilePath().compare(QFileInfo(right).absoluteFilePath(), sensitivity) == 0;
-}
-
-}  // namespace
 
 void MainWindow::rename_document_file(std::int64_t session_id) {
   const auto* target_session = session_with_id(session_id);
@@ -5258,6 +5379,7 @@ bool MainWindow::run_divide_photos_flow(std::shared_ptr<const PixelBuffer> sourc
         // real file name.
         add_document_session(std::move(photo_document), QFileInfo(path).fileName(), path,
                              tr("Divide scanned photos"));
+        session().disk_stamp = file_stamp(path);
         canvas_->fit_to_view_without_enlarging();
       }
       refresh_layer_list();
@@ -7900,7 +8022,9 @@ void MainWindow::capture_recent_thumbnail(const QString& path, int attempt) {
   }
   // The canvas composite is the display image (8-bit, a deep document already encoded), and
   // the reduced copy costs about a megapixel however large the document is.
-  start_panel_->recent_thumbnails().store(path, recent_thumbnail_source(composite));
+  // With the version of the file this document shows: not its picture once another program
+  // has saved the file.
+  start_panel_->recent_thumbnails().store(path, recent_thumbnail_source(composite), session->disk_stamp);
 #endif
 }
 

@@ -646,6 +646,19 @@ public:
   void revert_active_document();
   // The same rule for any open document (the document tab's Revert, issue 619).
   [[nodiscard]] bool session_can_revert(const DocumentSession& target_session) const;
+  // Opening a file again after its disk copy changed (docs/document-tabs.md, "A file that
+  // changed on disk"). False for a script, an unattended run, and while a dialog, a preview
+  // or a save or filter wait is up: the open then only switches to the document.
+  [[nodiscard]] bool changed_file_prompt_allowed() const;
+  // Whether a document that can reload shows another version of its file than the disk
+  // holds. Stats and opens that file, so only for a file the user is opening.
+  [[nodiscard]] bool session_file_changed_on_disk(const DocumentSession& target_session) const;
+  // Another document of `stale_session`'s file that does match the disk, else null.
+  [[nodiscard]] DocumentSession* session_matching_disk(const DocumentSession& stale_session);
+  void ask_to_reload_changed_file(std::int64_t session_id);
+  // Revert's and Reload's shared steps after the question. False when the file did not
+  // open, with the document untouched.
+  bool replace_session_with_its_file(std::int64_t session_id);
 
   // The first show starts the Home Screen's hiding (home_screen_chrome_ready_).
   void setVisible(bool visible) override;
@@ -1197,8 +1210,8 @@ private:
   void rerender_text_layers_through_transforms(DocumentSession& target);
   void open_document();
   // What open_document_path does with a file a document already shows (GitHub issue 560):
-  // switch to that document (File > Open, Open Recent, drops, a second launch), or load
-  // another copy (app.open in scripts, which returns a new document, and Edit Contents).
+  // switch to that document, asking Reload or Keep when the file changed on disk (File >
+  // Open, Open Recent, drops, a second launch), or load another copy (app.open in scripts, which returns a new document, and Edit Contents).
   enum class OpenExisting { Activate, LoadCopy };
   // A PDF opened interactively shows in the PDF viewer (docs/pdf-viewer.md) unless `pdf`
   // is Import (Open Folder, tests that drive the Import PDF dialog, the viewer's Edit...)

@@ -20,6 +20,8 @@
 // - One picture per file, in one size, each in a file of its own (docs/legal-constraints.md,
 //   "Home Screen recent files").
 
+#include "ui/file_stamp.hpp"
+
 #include <QHash>
 #include <QImage>
 #include <QObject>
@@ -28,6 +30,7 @@
 #include <QStringList>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace patchy::ui {
@@ -89,8 +92,10 @@ class RecentThumbnailCache final : public QObject {
   // Stores the picture of a document Patchy has open, as the thumbnail of the file it was just
   // opened from or saved to. `composite` is an 8-bit display image (never linear floats). A
   // file the worker draws (recent_thumbnail_is_drawn: an SVG) keeps its drawing, made now if
-  // there is none; `composite` is stored only when it cannot be drawn.
-  void store(const QString& path, const QImage& composite);
+  // there is none; `composite` is stored only when it cannot be drawn. With `pictured` (the
+  // version of the file `composite` shows), the worker drops `composite` when the file on
+  // disk is another version by now and makes the picture from the file.
+  void store(const QString& path, const QImage& composite, std::optional<FileStamp> pictured = std::nullopt);
   // Deletes the cached thumbnails and markers of `paths` (a removed or cleared recent entry) and
   // forgets them.
   void forget(const QStringList& paths);

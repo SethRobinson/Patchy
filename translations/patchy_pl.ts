@@ -37714,6 +37714,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>Plik %1 zmienił się na dysku. Aby wczytać go ponownie, zamknij otwartą zawartość jego inteligentnego obiektu, a następnie ponownie otwórz plik</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>Plik zmieniony na dysku</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>Plik %1 został zmieniony na dysku, gdy był otwarty w Patchy.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>Ten dokument zawiera niezapisane zmiany. „Wczytaj ponownie” pokaże wersję z dysku, a niezapisane zmiany zostaną utracone. „Zachowaj” pozostawi otwarty dokument bez zmian.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>„Wczytaj ponownie” pokaże wersję z dysku. „Zachowaj” pozostawi otwarty dokument bez zmian.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Wczytaj ponownie</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Zachowaj</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>Ponownie wczytano %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

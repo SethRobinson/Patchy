@@ -110,11 +110,6 @@ QImage fitted(const QImage& image, QSize box) {
   return image.scaled(box, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
 
-struct SourceStamp {
-  qint64 bytes{0};
-  qint64 modified_ms{0};
-};
-
 // The picture as the list draws it: premultiplied with its alpha when a pixel lets anything
 // through, else without an alpha channel, so a cell knows from the format alone whether to
 // draw the checkerboard behind it.
@@ -141,7 +136,7 @@ bool source_location_allowed(const QString& path, const std::vector<MountEntry>&
   return classify_path_location(path_to_utf8(to_filesystem_path(path))).kind == PathLocationKind::Local;
 }
 
-bool write_cache_file(const QString& directory, const QString& file, const QImage& image, const SourceStamp& stamp) {
+bool write_cache_file(const QString& directory, const QString& file, const QImage& image, const FileStamp& stamp) {
   QByteArray bytes;
   {
     QBuffer buffer(&bytes);
@@ -176,7 +171,7 @@ bool write_cache_file(const QString& directory, const QString& file, const QImag
 // issue 759) and no 12-bit or lossless JPEGs.
 constexpr auto kMarkerVersionLine = "PatchyNoThumbnail 2";
 
-bool marker_matches(const QString& file, const SourceStamp& stamp) {
+bool marker_matches(const QString& file, const FileStamp& stamp) {
   QFile marker(file);
   if (!marker.open(QIODevice::ReadOnly)) {
     return false;
@@ -186,7 +181,7 @@ bool marker_matches(const QString& file, const SourceStamp& stamp) {
          lines[2] == QByteArray::number(stamp.modified_ms);
 }
 
-void write_marker(const QString& directory, const QString& file, const SourceStamp& stamp) {
+void write_marker(const QString& directory, const QString& file, const FileStamp& stamp) {
   const QByteArray bytes = QByteArray(kMarkerVersionLine) + '\n' + QByteArray::number(stamp.bytes) + '\n' +
                            QByteArray::number(stamp.modified_ms) + '\n';
   if (!QDir().mkpath(directory)) {
@@ -208,7 +203,7 @@ struct CachedPicture {
   bool current{false};  // written at the current stored size
 };
 
-CachedPicture read_cache_file(const QString& file, const SourceStamp& stamp) {
+CachedPicture read_cache_file(const QString& file, const FileStamp& stamp) {
   QImage image;
   if (!QFileInfo::exists(file) || !image.load(file, "PNG")) {
     return {};
@@ -263,6 +258,7 @@ struct RecentThumbnailCache::Job {
   bool slow{false};   // load, or store of a file the worker draws: this is the slow pass
   QString key;        // load, store: the clean absolute path
   QImage image;       // store
+  std::optional<FileStamp> pictured;  // store: the version of the file `image` shows, when known
   QStringList keys;   // forget, retain
   QSize display_box;  // load, store
 };
@@ -290,8 +286,9 @@ struct LoadResult {
 
 // Runs on the worker. Returns the picture for the grid, no picture, or (from the quick pass
 // only) the word that the slow pass has to look.
-LoadResult make_thumbnail(const QString& directory, const QString& key, const QImage& stored_source,
-                          QSize display_box, const std::vector<MountEntry>& mounts, RecentThumbnailPass pass) {
+LoadResult make_thumbnail(const QString& directory, const QString& key, const QImage& composite,
+                          const std::optional<FileStamp>& pictured, QSize display_box,
+                          const std::vector<MountEntry>& mounts, RecentThumbnailPass pass) {
   if (directory.isEmpty() || !source_location_allowed(key, mounts)) {
     return {};
   }
@@ -299,7 +296,10 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
   if (!info.isFile()) {
     return {};
   }
-  const SourceStamp stamp{info.size(), info.lastModified().toMSecsSinceEpoch()};
+  const auto stamp = stamp_of(info);
+  // Another program saved the file after Patchy loaded or saved it: the open document shows an
+  // older version, which must not become this one's picture.
+  const QImage stored_source = !pictured.has_value() || *pictured == stamp ? composite : QImage();
   const QDir folder(directory);
   const auto file = folder.filePath(cache_file_name(key));
   const auto marker = folder.filePath(marker_file_name(key));
@@ -456,7 +456,7 @@ void RecentThumbnailCache::set_display_box(QSize device_pixels) {
                        (device_pixels.height() + kStep - 1) / kStep * kStep);
 }
 
-void RecentThumbnailCache::store(const QString& path, const QImage& composite) {
+void RecentThumbnailCache::store(const QString& path, const QImage& composite, std::optional<FileStamp> pictured) {
   const auto key = thumbnail_key(path);
   if (key.isEmpty() || composite.isNull()) {
     return;
@@ -466,6 +466,7 @@ void RecentThumbnailCache::store(const QString& path, const QImage& composite) {
   job.kind = Job::Kind::store;
   job.key = key;
   job.image = composite;
+  job.pictured = pictured;
   job.display_box = display_box_;
   enqueue(std::move(job));
 }
@@ -691,7 +692,7 @@ void RecentThumbnailCache::send_to_worker(std::vector<Job> jobs) {
           break;
         case Job::Kind::load:
         case Job::Kind::store: {
-          auto result = make_thumbnail(shared->directory, job.key, job.image, job.display_box, mounts,
+          auto result = make_thumbnail(shared->directory, job.key, job.image, job.pictured, job.display_box, mounts,
                                        job.slow ? RecentThumbnailPass::slow : RecentThumbnailPass::quick);
           if (result.needs_slow) {
             // Asked again after everything quick. A deletion queued since this load was taken

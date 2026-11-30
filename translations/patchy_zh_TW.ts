@@ -37470,6 +37470,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 此操作無法復原。檔案本身不會被刪除。</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1 在磁碟上已變更。若要重新載入，請先關閉其開啟的智慧型物件內容，然後再次開啟該檔案</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>磁碟上的檔案已變更</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1 在 Patchy 中開啟期間，磁碟上的檔案已遭變更。</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>此文件有未儲存的變更。「重新載入」會顯示磁碟上的版本，未儲存的變更將會遺失。「保留」會讓開啟的文件維持原狀。</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>「重新載入」會顯示磁碟上的版本。「保留」會讓開啟的文件維持原狀。</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>重新載入</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>已重新載入 %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

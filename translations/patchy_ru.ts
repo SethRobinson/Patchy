@@ -37714,6 +37714,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 Это действие нельзя отменить. Сами файлы не удаляются.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>Файл %1 изменился на диске. Чтобы перезагрузить его, закройте открытое содержимое смарт-объекта и снова откройте файл</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>Файл изменён на диске</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>Файл %1 был изменён на диске, пока был открыт в Patchy.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>В этом документе есть несохранённые изменения. «Перезагрузить» покажет версию с диска, и несохранённые изменения будут потеряны. «Оставить» сохранит открытый документ без изменений.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>«Перезагрузить» покажет версию с диска. «Оставить» сохранит открытый документ без изменений.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Перезагрузить</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>Файл %1 перезагружен</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

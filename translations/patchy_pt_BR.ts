@@ -37592,6 +37592,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1 foi alterado no disco. Para recarregá-lo, feche o conteúdo aberto do objeto inteligente e abra o arquivo novamente</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>Arquivo alterado no disco</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1 foi alterado no disco enquanto estava aberto no Patchy.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>Este documento tem alterações não salvas. &quot;Recarregar&quot; mostra a versão do disco, e as alterações não salvas serão perdidas. &quot;Manter&quot; deixa o documento aberto como está.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>&quot;Recarregar&quot; mostra a versão do disco. &quot;Manter&quot; deixa o documento aberto como está.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Recarregar</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>%1 recarregado</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

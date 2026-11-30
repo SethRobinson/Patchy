@@ -2912,6 +2912,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/canvas_file_drop_tests.cpp
       tests/ui/assets_panel_tests.cpp
       tests/ui/document_rename_tests.cpp
+      tests/ui/changed_file_reload_tests.cpp
       tests/ui/vector_shape_tool_tests.cpp
       tests/ui/vector_mask_editing_tests.cpp
       tests/ui/batch_appearance_tests.cpp

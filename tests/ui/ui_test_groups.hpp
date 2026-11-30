@@ -123,6 +123,7 @@ std::vector<patchy::test::TestCase> scripting_tests();
 std::vector<patchy::test::TestCase> script_move_tests();
 std::vector<patchy::test::TestCase> document_recovery_tests();
 std::vector<patchy::test::TestCase> document_rename_tests();
+std::vector<patchy::test::TestCase> changed_file_reload_tests();
 std::vector<patchy::test::TestCase> mcp_tests();
 std::vector<patchy::test::TestCase> companion_tests();
 std::vector<patchy::test::TestCase> single_instance_tests();

@@ -37470,6 +37470,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 この操作は取り消せません。ファイル自体は削除されません。</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1 はディスク上で変更されています。再読み込みするには、開いているスマートオブジェクトの内容を閉じてから、ファイルをもう一度開いてください</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>ディスク上のファイルの変更</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1 は Patchy で開いている間にディスク上で変更されました。</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>このドキュメントには未保存の変更があります。「再読み込み」を選ぶとディスク上のバージョンが表示され、未保存の変更は失われます。「保持」を選ぶと、開いているドキュメントはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>「再読み込み」を選ぶとディスク上のバージョンが表示されます。「保持」を選ぶと、開いているドキュメントはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>再読み込み</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>保持</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>%1 を再読み込みしました</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

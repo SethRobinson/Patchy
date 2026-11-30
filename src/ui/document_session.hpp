@@ -12,6 +12,7 @@
 #include "core/perspective_planes.hpp"
 #include "ui/session_history.hpp"
 #include "ui/canvas_types.hpp"
+#include "ui/file_stamp.hpp"
 #include "ui/image_save_options.hpp"
 
 #include <QString>
@@ -68,6 +69,12 @@ struct DocumentSession {
   Document document;
   QString title;
   QString path;
+  // The version of the file at `path` this document was loaded from or last saved as, which
+  // opening the file again compares with the disk (docs/document-tabs.md, "A file that
+  // changed on disk"). Taken before a load reads the file and right after a save replaced
+  // it. Empty for a document without a file, and for a recovered one until its first save:
+  // its pixels never came from the file.
+  std::optional<FileStamp> disk_stamp;
   // A script's disposable working copy returns to this tab when closed. It never
   // needs a recovery file or a save prompt, even when the script is interrupted.
   std::optional<std::int64_t> script_copy_return_session;

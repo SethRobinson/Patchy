@@ -37470,6 +37470,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 이 작업은 되돌릴 수 없습니다. 파일 자체는 삭제되지 않습니다.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1이(가) 디스크에서 변경되었습니다. 새로고침하려면 열려 있는 스마트 개체 콘텐츠를 닫은 다음 파일을 다시 여십시오</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>디스크에서 파일이 변경됨</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1이(가) Patchy에서 열려 있는 동안 디스크에서 변경되었습니다.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>이 문서에 저장하지 않은 변경 내용이 있습니다. &quot;새로고침&quot;을 선택하면 디스크에 있는 버전이 표시되고 저장하지 않은 변경 내용은 사라집니다. &quot;유지&quot;를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>&quot;새로고침&quot;을 선택하면 디스크에 있는 버전이 표시됩니다. &quot;유지&quot;를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>새로고침</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>유지</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>%1을(를) 새로고침했습니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

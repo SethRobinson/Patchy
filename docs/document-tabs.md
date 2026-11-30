@@ -1,7 +1,8 @@
 # Document tab context menu
 
 Read this before changing the menu a right-click on a document tab opens, Rename File, Revert,
-the full-path tab tooltips and Properties File line, or what opening an already open file does.
+the full-path tab tooltips and Properties File line, or what opening an already open file
+does, the Reload or Keep question included.
 Floating a document (also on this menu) is in [float-windows.md](float-windows.md).
 
 `MainWindow::show_document_tab_context_menu` (src/ui/main_window_sessions.cpp) builds the
@@ -110,8 +111,8 @@ second launch's forwarded files all go through, first looks for a session showin
 path when the file exists, else the cleaned absolute path, case-folded on Windows and macOS
 only). A match is activated (`activate_document_session`, so a floating document's window
 comes forward), the file moves to the top of Open Recent and the status bar says "<name> is
-already open"; nothing reloads and no prompt asks about unsaved changes (GitHub issue 560).
-Open Folder skips images already open the same way. Untitled and pathless sessions (browser
+already open" (GitHub issue 560). Nothing else happens unless the file changed on disk (next
+section). Open Folder skips images already open and never asks, changed or not. Untitled and pathless sessions (browser
 picks, PDF pages after the first) never match; a renamed file matches by its new path.
 
 A file dropped on a document's canvas asks by default whether to open it this way or embed it
@@ -124,6 +125,55 @@ a new document), Edit Contents of a linked Smart Object (an open copy may belong
 parent), the stress test's PSD reloads, and the test helper `MainWindowTestAccess::open_document_path`
 (tests reopen files they just saved; `open_document_path_as_user` takes the user path).
 UI tests: `ui_open_already_open_file_switches_to_its_tab`, `ui_unicode_open_twice_keeps_one_document`.
+
+## A file that changed on disk
+
+Opening an already open file whose disk copy changed since Patchy loaded or saved it brings its
+document forward, then asks Reload or Keep (`changedFileMessageBox`,
+`MainWindow::ask_to_reload_changed_file`). Nothing watches files, and nothing is compared at any
+other time: no polling, no stat on activation or before Save.
+
+- **What is compared**: `DocumentSession::disk_stamp`, a `FileStamp` (src/ui/file_stamp.hpp:
+  size and modified time in milliseconds). A change that keeps both (a tool that restores the
+  time, a second write within the file system's time step) is not seen; a new time alone
+  counts as a change. Only the file the user is opening is compared.
+- **When it is taken**: before a load reads the file (open, Open Folder, Reopen Document,
+  Revert, Reload), so a write during the read still counts; in
+  `DocumentSaveCoordinator::write_prepared` right after the writer replaced the file (a
+  worker's write is waited for), which covers Save, Save As, scripted saves and a linked
+  Smart Object's tab; after Divide Scanned Photos saves and opens its photos. A rename keeps
+  size and time, so it keeps the stamp and cannot hide another program's change. A recovered
+  document has none until its first save (its pixels never came from the file, and recovery
+  must not stat a path nobody asked to open), so it only switches.
+- **Copies**: an export to another file leaves the stamp alone. A flattened copy saved over
+  the document's own file is Patchy's save of it and updates the stamp; an export over it
+  (Export Flat Image, a script's `exportAs`) does not, so the next open asks.
+- **The prompt**: with unsaved changes it warns that Reload loses them. Keep is the default
+  and the answer to Esc and closing the box, with or without unsaved changes: a reload
+  cannot be undone, and the Enter that opened the file may still be down. Keep changes
+  nothing, the stamp included, so every later open of a file that still differs asks again.
+- **Reload** is Revert's reload (`replace_session_with_its_file`), asked once. Pending text
+  and shape edits are finished before the unsaved-changes check. A file that went away
+  meanwhile reports it, and one that does not open reports why; both keep the document.
+- **Only a switch, no prompt**: a missing, unreadable or locked file; a document
+  `session_can_revert` refuses (a linked or embedded Smart Object's tab); scripts and
+  unattended runs; while a preview dialog, another modal dialog, a save or a filter wait is
+  up (`changed_file_prompt_allowed`, checked at the open, before the prompt and after the
+  answer), because what is up may go on with the document a Reload would close. A document
+  whose Smart Object contents are open says to close them instead of offering Reload.
+- **Several documents of one file**: when the first match no longer fits the disk but
+  another one does (Save As onto an open file, a second copy), that one is activated and
+  nothing asks (`session_matching_disk`).
+- **Several files**: the prompt is an open-time prompt (`run_or_hold_open_prompts`). The whole
+  batch opens, then each changed file asks with its own tab in front, then the tab the batch
+  ended on comes back. The prompts of a batch are themselves a batch, so a reloaded file's
+  notices wait for the remaining questions.
+- **Home Screen pictures**: the stamp goes with the picture an open document hands the
+  thumbnail cache; the worker uses the file instead when it is another version, so an
+  outdated document never becomes the new file's picture (after Keep, Reload or a close).
+
+UI filters `ui_changed_file_` and `ui_unicode_changed_file_reloads`
+(tests/ui/changed_file_reload_tests.cpp); captures `changed_file_*`.
 
 ## Tests
 
@@ -139,4 +189,4 @@ Watermarks: `ui_document_tab_scan_for_watermarks` (tests/ui/file_info_tests.cpp,
 
 ## Revert
 
-`file.revert` (F12, GitHub issue 584; `MainWindow::revert_active_document` in main_window_files.cpp) reloads the active document from its file. It has no menu-bar row (issue 619): the window carries `fileRevertAction` (F12, Search Commands), and the tab menu's Revert (enabled by `session_can_revert` for the clicked tab's document, off under a preview dialog) activates that document after the menu closes and runs the same command (`ui_issue_619_preferences_in_edit_and_revert_in_tab_menu`). Enabled for a document with a file in a format File > Open reads (or one opened by its content), never for an untitled document or an Edit Contents tab (`active_document_can_revert`). A modified document asks first (`revertDocumentMessageBox`); one with open smart object contents is refused. The file opens as a new session before the old one closes without a save prompt, so a file that no longer opens leaves the document as it was; the new tab moves to the old tab's place. Not undoable; the file is only read. Test: `ui_issue_584_revert_reloads_the_saved_file`.
+`file.revert` (F12, GitHub issue 584; `MainWindow::revert_active_document` in main_window_files.cpp) reloads the active document from its file. It has no menu-bar row (issue 619): the window carries `fileRevertAction` (F12, Search Commands), and the tab menu's Revert (enabled by `session_can_revert` for the clicked tab's document, off under a preview dialog) activates that document after the menu closes and runs the same command (`ui_issue_619_preferences_in_edit_and_revert_in_tab_menu`). Enabled for a document with a file in a format File > Open reads (or one opened by its content), never for an untitled document or an Edit Contents tab (`active_document_can_revert`). A modified document asks first (`revertDocumentMessageBox`); one with open smart object contents is refused. The file opens as a new session before the old one closes without a save prompt, so a file that no longer opens leaves the document as it was; the new tab moves to the old tab's place. Not undoable; the file is only read. A floated document comes back as the last tab: only a docked one has a place to return to. The load and swap are `replace_session_with_its_file`, shared with Reload above. Test: `ui_issue_584_revert_reloads_the_saved_file`.

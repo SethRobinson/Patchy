@@ -37592,6 +37592,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 L&apos;operazione non può essere annullata. I file stessi non vengono eliminati.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1 è cambiato sul disco. Per ricaricarlo, chiudi il contenuto aperto del suo oggetto avanzato, poi riapri il file</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>File modificato sul disco</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1 è stato modificato sul disco mentre era aperto in Patchy.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>Questo documento contiene modifiche non salvate. &quot;Ricarica&quot; mostra la versione sul disco e le modifiche non salvate andranno perse. &quot;Mantieni&quot; lascia il documento aperto così com&apos;è.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>&quot;Ricarica&quot; mostra la versione sul disco. &quot;Mantieni&quot; lascia il documento aperto così com&apos;è.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Ricarica</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Mantieni</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>%1 ricaricato</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

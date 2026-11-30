@@ -37592,6 +37592,38 @@ This cannot be undone. The files themselves are not deleted.</source>
 
 Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.</translation>
     </message>
+    <message>
+        <source>%1 changed on disk. To reload it, close its open smart object contents, then open the file again</source>
+        <translation>%1 a été modifié sur le disque. Pour le recharger, fermez le contenu ouvert de son objet dynamique, puis rouvrez le fichier</translation>
+    </message>
+    <message>
+        <source>File Changed on Disk</source>
+        <translation>Fichier modifié sur le disque</translation>
+    </message>
+    <message>
+        <source>%1 was changed on disk while it was open in Patchy.</source>
+        <translation>%1 a été modifié sur le disque alors qu&apos;il était ouvert dans Patchy.</translation>
+    </message>
+    <message>
+        <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
+        <translation>Ce document contient des modifications non enregistrées. « Recharger » affiche la version du disque et vos modifications non enregistrées seront perdues. « Conserver » laisse le document ouvert tel quel.</translation>
+    </message>
+    <message>
+        <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
+        <translation>« Recharger » affiche la version du disque. « Conserver » laisse le document ouvert tel quel.</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Recharger</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Conserver</translation>
+    </message>
+    <message>
+        <source>Reloaded %1</source>
+        <translation>%1 rechargé</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

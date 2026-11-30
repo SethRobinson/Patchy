@@ -538,6 +538,7 @@ int main(int argc, char* argv[]) {
            script_move_tests,
            document_recovery_tests,
            document_rename_tests,
+           changed_file_reload_tests,
            mcp_tests,
            companion_tests,
            single_instance_tests,
