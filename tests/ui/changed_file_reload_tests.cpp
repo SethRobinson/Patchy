@@ -33,6 +33,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QTabBar>
@@ -130,6 +131,9 @@ struct Outcome {
 Outcome run_open(MainWindow& window, const std::function<void()>& open, const std::vector<Answer>& answers = {},
                  const std::function<void(QMessageBox&)>& inspect = {}) {
   Outcome outcome;
+  // Each box is answered once: on macOS Qt animates Esc's click, so the box stays up for
+  // a few timer ticks after it. A new box clears the pointer even at the same address.
+  QPointer<QMessageBox> answered;
   QTimer driver;
   driver.setInterval(10);
   QObject::connect(&driver, &QTimer::timeout, guarded([&] {
@@ -140,9 +144,10 @@ Outcome run_open(MainWindow& window, const std::function<void()>& open, const st
       return;
     }
     auto* box = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("changedFileMessageBox")));
-    if (box == nullptr || !box->isVisible()) {
+    if (box == nullptr || !box->isVisible() || box == answered) {
       return;
     }
+    answered = box;
     Prompt prompt;
     prompt.text = box->text();
     prompt.detail = box->informativeText();
