@@ -4,6 +4,7 @@
 #include "core/contour_editing.hpp"
 #include "core/contour_presets.hpp"
 #include "core/document.hpp"
+#include "core/layer_metadata.hpp"
 #include "core/style_contour.hpp"
 #include "psd/shc_io.hpp"
 #include "ui/contour_editor_dialog.hpp"
@@ -1889,8 +1890,14 @@ void ui_layer_style_swatch_sample_follows_layer_kind() {
   stroke.color = patchy::RgbColor{240, 200, 60};
   stroke.size = 2.0F;
   pixel_layer.layer_style().strokes.push_back(stroke);
-  auto text_layer = patchy::Layer(document.allocate_layer_id(), "Text: Title", patchy::LayerKind::Text);
+  // What the Type tool and every file reader make: a pixel layer that carries its text as
+  // metadata. Nothing in the app makes a LayerKind::Text layer, but the swatch accepts one.
+  auto text_layer = contour_test_layer(document);
+  text_layer.metadata()[patchy::kLayerMetadataText] = "Title";
   text_layer.layer_style() = pixel_layer.layer_style();
+  CHECK(text_layer.kind() == patchy::LayerKind::Pixel);
+  auto text_kind_layer = patchy::Layer(document.allocate_layer_id(), "Text: Title", patchy::LayerKind::Text);
+  text_kind_layer.layer_style() = pixel_layer.layer_style();
   const auto& style = std::as_const(pixel_layer).layer_style();
   const auto letters = patchy::ui::render_style_preview(
                            style, patchy::psd::AslBlendSettings{100, pixel_layer.blend_mode(), {}, 100}, {}, 72)
@@ -1919,14 +1926,15 @@ void ui_layer_style_swatch_sample_follows_layer_kind() {
       if (swatch != nullptr) {
         image = swatch->pixmap().toImage();
       }
-      (void)capture_widget_artifact(layer.kind() == patchy::LayerKind::Text ? "ui_layer_style_swatch_text_layer"
-                                                                             : "ui_layer_style_swatch_pixel_layer",
+      (void)capture_widget_artifact(patchy::layer_is_text(layer) ? "ui_layer_style_swatch_text_layer"
+                                                                 : "ui_layer_style_swatch_pixel_layer",
                                     dialog);
       dialog.reject();
     });
     (void)patchy::ui::request_layer_style_settings(nullptr, layer, {});
     return image;
   };
+  CHECK(swatch_for(text_kind_layer) == letters);
   CHECK(swatch_for(pixel_layer) == square);
   CHECK(swatch_for(text_layer) == letters);
 

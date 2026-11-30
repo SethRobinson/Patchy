@@ -7,6 +7,7 @@
 
 #include "core/contour_editing.hpp"
 #include "core/contour_presets.hpp"
+#include "core/layer_metadata.hpp"
 #include "core/pattern_presets.hpp"
 #include "core/style_contour.hpp"
 #include "ui/blend_if_range_editor.hpp"
@@ -1640,9 +1641,11 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   category_actions->addWidget(style_swatch);
   // A text layer keeps the presets' "Aa" sample; every other layer, a group
   // or a multi-layer edit led by a non-text layer included, shows a plain
-  // square (GitHub issue 732).
-  const auto swatch_sample =
-      layer.kind() == LayerKind::Text ? StylePreviewSample::Letters : StylePreviewSample::Square;
+  // square (GitHub issue 732). A text layer is a pixel layer that carries its
+  // text as metadata, so its kind alone does not tell.
+  const auto swatch_sample = layer.kind() == LayerKind::Text || layer_is_text(layer)
+                                 ? StylePreviewSample::Letters
+                                 : StylePreviewSample::Square;
   const auto render_style_swatch = [style_swatch, document_patterns, pattern_library,
                                     swatch_sample](const LayerStyleSettings& settings) {
     std::vector<PatternResource> swatch_patterns;
