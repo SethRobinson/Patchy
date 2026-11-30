@@ -115,6 +115,23 @@ struct SourceStamp {
   qint64 modified_ms{0};
 };
 
+// The picture as the list draws it: premultiplied with its alpha when a pixel lets anything
+// through, else without an alpha channel, so a cell knows from the format alone whether to
+// draw the checkerboard behind it.
+QImage drawable_image(const QImage& image) {
+  if (!image.hasAlphaChannel()) {
+    return image.convertToFormat(QImage::Format_RGB32);
+  }
+  auto drawable = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+  for (int y = 0; y < drawable.height(); ++y) {
+    const auto* row = reinterpret_cast<const QRgb*>(drawable.constScanLine(y));
+    if (std::any_of(row, row + drawable.width(), [](QRgb pixel) { return qAlpha(pixel) != 255; })) {
+      return drawable;
+    }
+  }
+  return drawable.convertToFormat(QImage::Format_RGB32);
+}
+
 // Whether a thumbnail may be made for `path` at all: a network or device location never is.
 bool source_location_allowed(const QString& path, const std::vector<MountEntry>& mounts) {
   if (path_is_on_network_location(path, mounts) ||
@@ -243,7 +260,7 @@ QImage recent_thumbnail_source(const QImage& composite) {
 struct RecentThumbnailCache::Job {
   enum class Kind { load, store, forget, retain };
   Kind kind{Kind::load};
-  bool slow{false};   // load: the quick pass found no picture; this is the slow pass
+  bool slow{false};   // load, or store of a file the worker draws: this is the slow pass
   QString key;        // load, store: the clean absolute path
   QImage image;       // store
   QStringList keys;   // forget, retain
@@ -286,13 +303,23 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
   const QDir folder(directory);
   const auto file = folder.filePath(cache_file_name(key));
   const auto marker = folder.filePath(marker_file_name(key));
+  // The canvas picture of an opened document is the file's picture, except for a file the
+  // worker draws (an SVG): its drawing fills the cell however small the document is, so the
+  // canvas picture is kept only when it cannot be drawn (GitHub issue 750).
+  const bool drawn = recent_thumbnail_is_drawn(key);
+  const bool store_composite = !stored_source.isNull() && !drawn;
   CachedPicture cached;
-  if (stored_source.isNull()) {
+  if (!store_composite) {
     cached = read_cache_file(file, stamp);
+    // A drawing always has the stored size on its long side. A smaller picture is a canvas
+    // picture: one an earlier build stored over the drawing, which is drawn again here, or
+    // the stand-in for a file that cannot be drawn, whose marker says so.
+    cached.current = cached.current &&
+                     (!drawn || std::max(cached.image.width(), cached.image.height()) >= kRecentThumbnailStoredSide);
   }
   QImage image = cached.current ? cached.image : QImage();
   if (image.isNull()) {
-    if (!stored_source.isNull()) {
+    if (store_composite) {
       image = stored_source;
     } else if (!marker_matches(marker, stamp)) {
       auto read = read_recent_thumbnail(key, stamp.bytes, pass);
@@ -315,9 +342,15 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
           break;  // locked or gone just now: the next look tries again
       }
     }
+    // A stand-in keeps the marker, so the file is not drawn in vain at every look.
+    const bool stand_in = image.isNull() && !stored_source.isNull();
+    if (stand_in) {
+      image = stored_source;
+    }
     if (!image.isNull()) {
       image = fitted(display_image(std::move(image)), {kRecentThumbnailStoredSide, kRecentThumbnailStoredSide});
-      if (write_cache_file(directory, file, image, stamp)) {  // one file per path: an older picture is replaced
+      // One file per path: an older picture is replaced.
+      if (write_cache_file(directory, file, image, stamp) && !stand_in) {
         QFile::remove(marker);
       }
     } else {
@@ -331,7 +364,7 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
   }
   auto shown = fitted(image, display_box);
   const bool reduced = shown.size() != image.size();
-  return {shown.convertToFormat(QImage::Format_ARGB32_Premultiplied), true, reduced, false};
+  return {drawable_image(shown), true, reduced, false};
 }
 
 void delete_cache_files(const QString& directory, const QStringList& keys) {
@@ -591,10 +624,11 @@ void RecentThumbnailCache::send_to_worker(std::vector<Job> jobs) {
       if (job.kind == Job::Kind::forget || job.kind == Job::Kind::retain) {
         const QSet<QString> named(job.keys.cbegin(), job.keys.cend());
         const bool deletes_named = job.kind == Job::Kind::forget;
-        const auto before = shared_->slow_jobs.size();
-        std::erase_if(shared_->slow_jobs,
-                      [&](const Job& slow) { return named.contains(slow.key) == deletes_named; });
-        dropped_loads += static_cast<int>(before - shared_->slow_jobs.size());
+        std::erase_if(shared_->slow_jobs, [&](const Job& slow) {
+          const bool dropped = named.contains(slow.key) == deletes_named;
+          dropped_loads += dropped && slow.kind == Job::Kind::load ? 1 : 0;
+          return dropped;
+        });
       }
       shared_->jobs.push_back(std::move(job));
     }

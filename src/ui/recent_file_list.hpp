@@ -76,6 +76,18 @@ class RecentFileList final : public QListWidget {
   // Repaints the cell or row of `path` when it is in view. False when no row has that path.
   bool update_path(const QString& path);
 
+  // Keyboard use of the Home Screen's list (GitHub issue 750 follow-up): Tab reaches it while
+  // it holds a real row (a click never takes the keyboard from the filter), the arrow keys
+  // move its selected row or cell, and the selection is drawn only while the list has the
+  // keyboard. The Open Recent menus' lists never take focus and always draw theirs.
+  void enable_keyboard_rows();
+  [[nodiscard]] bool keyboard_rows() const noexcept { return keyboard_rows_; }
+  // The path of the row the keyboard is on; empty while the list has no keyboard focus.
+  [[nodiscard]] QString keyboard_path() const;
+  // Puts the keyboard on the row of `path`, or on row `fallback_row` (the nearest there is)
+  // when no row has it, and scrolls it into view.
+  void select_keyboard_path(const QString& path, int fallback_row = 0);
+
   QSize sizeHint() const override;
   QSize minimumSizeHint() const override;
 
@@ -98,6 +110,7 @@ class RecentFileList final : public QListWidget {
   void mouseReleaseEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void leaveEvent(QEvent* event) override;
+  void focusInEvent(QFocusEvent* event) override;
   bool viewportEvent(QEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
 
@@ -117,6 +130,7 @@ class RecentFileList final : public QListWidget {
   int fixed_rows_{0};
   bool grid_view_{false};
   bool cells_{false};
+  bool keyboard_rows_{false};
   int visible_grid_rows_{3};
   int grid_height_laid_out_{0};
   RecentThumbnailCache* thumbnails_{nullptr};

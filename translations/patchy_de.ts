@@ -37584,6 +37584,14 @@ Fixiert: %1</translation>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>Was mit einem Bild geschieht, das auf die Arbeitsfläche eines Dokuments gezogen wird. „Als Smartobjekt platzieren“ bettet es in dieses Dokument ein, wie Datei &gt; Platzieren &gt; Eingebettet platzieren; „Jedes Mal fragen“ bietet beides an. Eine auf die Dokument-Tabs gezogene Datei wird weiterhin in einem neuen Tab geöffnet, ebenso PDFs und Camera-Raw-Dateien.</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>Alle Dateien aus der Liste der zuletzt verwendeten Dateien entfernen?
+
+Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gelöscht.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41221,6 +41229,14 @@ Fixiert: %1</translation>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>Zuletzt verwendete Dateien als Raster aus Miniaturen anzeigen</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>Zuletzt verwendete Dateien löschen</translation>
     </message>
 </context>
 <context>

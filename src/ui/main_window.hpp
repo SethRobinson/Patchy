@@ -3697,6 +3697,13 @@ private:
   // the canvas's own composite (GitHub issue 750). Tries again a few times while the first
   // render is still on its way; nothing happens while Recent Files is in list view.
   void capture_recent_thumbnail(const QString& path, int attempt = 0);
+  // Deletes the grid's cached pictures (on their worker) when Recent Files is in list view:
+  // as Patchy quits, or after the next start in list view when that quit never came.
+  void delete_recent_thumbnails_for_list_view();
+  // File > Open Recent File > Clear Recent Files, and the Home Screen's Clear button, which
+  // asks first.
+  void clear_recent_files();
+  void confirm_clear_recent_files();
   // A renamed file: its entry takes the new path where it stands (no move to the top).
   void replace_recent_file(const QString& old_path, const QString& new_path);
   void rebuild_recent_files_menu();

@@ -37584,6 +37584,14 @@ Bloqueado: %1</translation>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>O que acontece com uma imagem solta sobre a tela de um documento. Inserir como objeto inteligente a incorpora nesse documento, como Arquivo &gt; Inserir &gt; Inserir incorporado; Perguntar sempre oferece as duas opções. Um arquivo solto sobre as abas dos documentos continua abrindo em uma nova aba, assim como PDFs e arquivos Camera Raw.</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>Remover todos os arquivos da lista de arquivos recentes?
+
+Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41221,6 +41229,14 @@ Bloqueado: %1</translation>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>Mostrar os arquivos recentes como grade de miniaturas</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>Limpar arquivos recentes</translation>
     </message>
 </context>
 <context>

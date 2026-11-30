@@ -8,6 +8,7 @@
 #include "core/document.hpp"
 #include "core/pdf_encrypted_fixture.hpp"
 #include "formats/format_registry.hpp"
+#include "formats/jpeg_deep_reader.hpp"
 #include "formats/metadata/iptc_iim.hpp"
 #include "formats/ora_document_io.hpp"
 #include "formats/xcf_document_io.hpp"
@@ -16,6 +17,7 @@
 #include "psd/psd_tiff.hpp"
 #include "patchy_version.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/background_workers.hpp"
 #include "ui/build_info.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/image_document_io.hpp"
@@ -27,6 +29,8 @@
 #include "ui/recent_thumbnails.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/theme_palette.hpp"
+#include "ui/tiff_jpeg_reader.hpp"
+#include "ui/transparency_checkerboard.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
@@ -53,6 +57,7 @@
 #include <QMarginsF>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
@@ -69,6 +74,7 @@
 #include <QToolButton>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -1078,8 +1084,8 @@ void ui_start_panel_recent_grid_view_toggles_and_persists() {
     CHECK(parts.list->shows_cells());
 
     // Back to the list: stored as an explicit value (a missing key means the default, which
-    // is the grid), rows again, and the cached pictures are deleted: the list keeps none of
-    // the user's files as pictures on disk.
+    // is the grid) and rows again. The cached pictures stay while Patchy runs
+    // (ui_start_panel_recent_list_deletes_the_pictures_at_quit has their end).
     for (const auto& path : recent) {
       CHECK(QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path)));
     }
@@ -1088,19 +1094,11 @@ void ui_start_panel_recent_grid_view_toggles_and_persists() {
     CHECK(!patchy::ui::stored_start_panel_recent_grid_view());
     CHECK(patchy::ui::app_settings().contains(QStringLiteral("startPanel/recentFilesGridView")));
     CHECK(!patchy::ui::app_settings().value(QStringLiteral("startPanel/recentFilesGridView")).toBool());
-    CHECK(process_events_until(
-        [&] {
-          for (const auto& path : recent) {
-            if (QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path))) {
-              return false;
-            }
-          }
-          return true;
-        },
-        8000));
+    process_events_for(100);
+    CHECK(wait_until_idle(parts.panel->recent_thumbnails()));
     for (const auto& path : recent) {
-      CHECK(parts.panel->recent_thumbnails().state(path) == RecentThumbnailState::unknown);
-      CHECK(QFileInfo::exists(path));  // the pictures go, never the files themselves
+      CHECK(QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path)));
+      CHECK(QFileInfo::exists(path));
     }
     CHECK(!parts.list->shows_cells());
     QApplication::processEvents();
@@ -2010,72 +2008,64 @@ void ui_home_screen_tab_moves_focus_between_its_controls() {
     process_events_for(10);
     return QApplication::focusWidget();
   };
-  // Forward round the panel: every stop is one of its controls, it reaches the view buttons,
-  // New and Open, and it comes back to the filter. Hide Panels never toggles.
-  QList<QWidget*> forward;
-  for (int step = 0; step < 16; ++step) {
-    auto* focus = press(Qt::NoModifier);
-    CHECK(focus != nullptr && parts.panel->isAncestorOf(focus));
-    CHECK(!window.panels_hidden() && !hide_panels->isChecked());
-    forward << focus;
-    if (focus == parts.filter) {
-      break;
-    }
+  auto* clear = window.findChild<QToolButton*>(QStringLiteral("startPanelRecentClearButton"));
+  auto* credit = window.findChild<QLabel*>(QStringLiteral("startPanelCredit"));
+  auto* home = window.findChild<QLabel*>(QStringLiteral("startPanelHome"));
+  CHECK(clear != nullptr && credit != nullptr && home != nullptr);
+  // Enter on a link opens it: caught here, no browser.
+  QStringList activated;
+  for (auto* label : {credit, home}) {
+    label->setOpenExternalLinks(false);
+    QObject::connect(label, &QLabel::linkActivated, &window,
+                     [&activated](const QString& address) { activated << address; });
   }
+  // Once round the panel from the filter. Each stop shows that it has the keyboard: a link is
+  // outlined (Qt selects its text for that) the moment its label is reached, and only then.
+  const auto walk = [&](Qt::KeyboardModifiers modifiers) {
+    QList<QWidget*> stops;
+    for (int step = 0; step < 16; ++step) {
+      auto* focus = press(modifiers);
+      CHECK(focus != nullptr && parts.panel->isAncestorOf(focus));
+      CHECK(!window.panels_hidden() && !hide_panels->isChecked());
+      CHECK(credit->selectedText() == (focus == credit ? QStringLiteral("rtsoft.com") : QString()));
+      CHECK(home->selectedText() == (focus == home ? QStringLiteral("SethRobinson/Patchy") : QString()));
+      if (focus == credit || focus == home) {
+        QTest::keyClick(focus, Qt::Key_Return);
+      }
+      CHECK(parts.list->keyboard_path() == (focus == parts.list ? recent[0] : QString()));
+      // The List and Grid pair is one stop, as a button group is in Qt (the arrow keys move
+      // inside it): whichever of the two last had the keyboard.
+      stops << (focus == parts.grid_button ? parts.list_button : focus);
+      if (focus == parts.filter) {
+        break;
+      }
+    }
+    return stops;
+  };
+  const auto forward = walk(Qt::NoModifier);
   std::cout << "[i750] Tab stops on the Home Screen:";
   for (const auto* stop : forward) {
     std::cout << ' ' << stop->objectName().toStdString();
   }
   std::cout << "\n";
-  CHECK(!forward.isEmpty() && forward.back() == parts.filter);
-  CHECK(forward.size() >= 6);
-  // The List and Grid pair is one stop, as a button group is in Qt (the arrow keys move inside
-  // it), right after the filter; then the header's links, New and Open (Clipboard is off with
-  // no image on the clipboard), and the filter again.
-  CHECK(forward.value(0) == parts.list_button || forward.value(0) == parts.grid_button);
-  CHECK(forward.count(parts.list_button) + forward.count(parts.grid_button) == 1);
-  CHECK(forward.contains(new_button) && forward.contains(open));
-  CHECK(forward.indexOf(new_button) < forward.indexOf(open));
-  CHECK(forward.indexOf(open) == forward.size() - 2);
-  // Every stop shows that it has the keyboard: the List and Grid buttons and New included.
+  // The pair, the recent files, the header's links, New and Open (Clipboard is off with no
+  // image on the clipboard), Clear, and the filter again.
+  CHECK(forward == (QList<QWidget*>{parts.list_button, parts.list, credit, home, new_button, open, clear, parts.filter}));
+  CHECK(activated == QStringList({QStringLiteral("https://rtsoft.com"),
+                                  QStringLiteral("https://github.com/SethRobinson/Patchy")}));
+  // Shift+Tab walks the same stops backwards.
+  activated.clear();
+  QList<QWidget*> reversed(forward.rbegin() + 1, forward.rend());
+  reversed << parts.filter;
+  CHECK(walk(Qt::ShiftModifier) == reversed);
+  CHECK(activated.size() == 2);
+  // Every button can hold it: the List and Grid buttons, New and Clear.
   for (auto* button : {static_cast<QWidget*>(parts.list_button), static_cast<QWidget*>(parts.grid_button),
-                       static_cast<QWidget*>(new_button)}) {
+                       static_cast<QWidget*>(new_button), static_cast<QWidget*>(clear)}) {
     button->setFocus(Qt::TabFocusReason);
     QApplication::processEvents();
     CHECK(button->hasFocus());
   }
-  // Shift+Tab walks the same ring backwards.
-  parts.filter->setFocus(Qt::OtherFocusReason);
-  QApplication::processEvents();
-  // Shift+Tab walks the same ring backwards (a label with a link may take two presses, one
-  // for the label and one for its link, so the stops are compared once each).
-  // (The pair's stop is whichever of the two last had the keyboard.)
-  const auto distinct = [&parts](const QList<QWidget*>& stops) {
-    QList<QWidget*> once;
-    for (auto* stop : stops) {
-      if (stop == parts.grid_button) {
-        stop = parts.list_button;
-      }
-      if (once.isEmpty() || once.back() != stop) {
-        once << stop;
-      }
-    }
-    return once;
-  };
-  QList<QWidget*> backward;
-  for (int step = 0; step < 16; ++step) {
-    auto* focus = press(Qt::ShiftModifier);
-    CHECK(focus != nullptr && parts.panel->isAncestorOf(focus));
-    backward << focus;
-    if (focus == parts.filter) {
-      break;
-    }
-  }
-  auto forward_once = distinct(forward);
-  forward_once.removeLast();
-  QList<QWidget*> reversed(forward_once.rbegin(), forward_once.rend());
-  reversed << parts.filter;
-  CHECK(distinct(backward) == reversed);
   CHECK(!window.panels_hidden());
 
   // The panel itself holding the keyboard (a click on its background, or Escape in the
@@ -2223,6 +2213,8 @@ void ui_home_screen_keeps_a_minimum_width() {
     CHECK(button != nullptr && inside_panel(button, button->sizeHint().width()));
   }
   CHECK(inside_panel(parts.filter, parts.filter->minimumWidth()));
+  auto* clear_button = window.findChild<QToolButton*>(QStringLiteral("startPanelRecentClearButton"));
+  CHECK(clear_button != nullptr && inside_panel(clear_button, clear_button->sizeHint().width()));
   CHECK(inside_panel(parts.list_button, parts.list_button->sizeHint().width()));
   CHECK(inside_panel(parts.grid_button, parts.grid_button->sizeHint().width()));
   CHECK(parts.list->width() > 0 && parts.list->height() >= patchy::ui::recent_row_height());
@@ -2680,7 +2672,7 @@ void ui_recent_thumbnails_damaged_files_get_a_marker_and_no_retry() {
     CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads + 1);
 
     // Removing an entry deletes its marker; the sweep deletes the markers no entry owns;
-    // choosing the list (clear) deletes the rest. Never anything that is not the cache's.
+    // clear (a quit in list view) deletes the rest. Never anything that is not the cache's.
     const auto foreign = cache_dir + QStringLiteral("/notes.none");
     write_bytes(foreign, QByteArray("mine"));
     next.forget({damaged[1]});
@@ -2855,8 +2847,739 @@ void ui_recent_thumbnails_new_kinds_read_unicode_paths() {
 #endif
 }
 
+// --- GitHub issue 759 and the second follow-up of 750 -------------------------------------------
+
+// A little-endian TIFF of one JPEG-compressed strip (compression 7), which Qt's bundled libtiff
+// cannot decode. `claimed` is the size its directory gives; the strip is `jpeg` as it stands.
+QByteArray jpeg_tiff_bytes(const QByteArray& jpeg, QSize claimed) {
+  QByteArray tiff("II", 2);
+  const auto put16 = [&tiff](unsigned value) {
+    tiff.append(static_cast<char>(value & 0xFFU));
+    tiff.append(static_cast<char>((value >> 8U) & 0xFFU));
+  };
+  const auto put32 = [&put16](unsigned value) {
+    put16(value & 0xFFFFU);
+    put16(value >> 16U);
+  };
+  constexpr unsigned kEntries = 10;
+  constexpr unsigned kBitsAt = 8 + 2 + kEntries * 12 + 4;
+  constexpr unsigned kStripAt = kBitsAt + 6;
+  put16(42);
+  put32(8);
+  put16(kEntries);
+  const auto entry = [&](unsigned tag, unsigned type, unsigned count, unsigned value) {
+    put16(tag);
+    put16(type);
+    put32(count);
+    put32(value);  // a lone 16-bit value sits in the low half, which little-endian puts first
+  };
+  entry(256, 4, 1, static_cast<unsigned>(claimed.width()));
+  entry(257, 4, 1, static_cast<unsigned>(claimed.height()));
+  entry(258, 3, 3, kBitsAt);
+  entry(259, 3, 1, 7);
+  entry(262, 3, 1, 6);
+  entry(273, 4, 1, kStripAt);
+  entry(277, 3, 1, 3);
+  entry(278, 4, 1, static_cast<unsigned>(claimed.height()));
+  entry(279, 4, 1, static_cast<unsigned>(jpeg.size()));
+  entry(284, 3, 1, 1);
+  put32(0);
+  put16(8);
+  put16(8);
+  put16(8);
+  tiff.append(jpeg);
+  return tiff;
+}
+
+QByteArray jpeg_bytes(QColor color, QSize size) {
+  QImage image(size, QImage::Format_RGB32);
+  image.fill(color);
+  QByteArray bytes;
+  QBuffer buffer(&bytes);
+  CHECK(buffer.open(QIODevice::WriteOnly));
+  CHECK(image.save(&buffer, "JPG", 95));
+  return bytes;
+}
+
+// `jpeg` with the size in its frame header replaced; its data stays what it was.
+QByteArray with_frame_size(QByteArray jpeg, int width, int height) {
+  qsizetype at = 2;
+  while (at + 9 < jpeg.size()) {
+    const auto marker = static_cast<unsigned char>(jpeg[at + 1]);
+    if (marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
+      jpeg[at + 5] = static_cast<char>(height >> 8);
+      jpeg[at + 6] = static_cast<char>(height);
+      jpeg[at + 7] = static_cast<char>(width >> 8);
+      jpeg[at + 8] = static_cast<char>(width);
+      return jpeg;
+    }
+    at += 2 + ((static_cast<unsigned char>(jpeg[at + 2]) << 8) | static_cast<unsigned char>(jpeg[at + 3]));
+  }
+  CHECK(false);
+  return jpeg;
+}
+
+// The marker an earlier build left beside a file it could not picture.
+void write_old_marker(const QString& path) {
+  const QFileInfo info(path);
+  CHECK(QDir().mkpath(QFileInfo(marker_file(path)).absolutePath()));
+  write_bytes(marker_file(path), QByteArray("PatchyNoThumbnail 1\n") + QByteArray::number(info.size()) + '\n' +
+                                     QByteArray::number(info.lastModified().toMSecsSinceEpoch()) + '\n');
+}
+
+// A cache file as this build writes them (text key version 2), holding `image`.
+void write_cache_picture(const QString& path, const QImage& image) {
+  const QFileInfo info(path);
+  auto stamped = image;
+  stamped.setText(QStringLiteral("PatchyThumbnail"), QStringLiteral("2"));
+  stamped.setText(QStringLiteral("PatchySourceSize"), QString::number(info.size()));
+  stamped.setText(QStringLiteral("PatchySourceModified"), QString::number(info.lastModified().toMSecsSinceEpoch()));
+  const auto file = patchy::ui::recent_thumbnail_cache_file(path);
+  CHECK(QDir().mkpath(QFileInfo(file).absolutePath()));
+  CHECK(stamped.save(file, "PNG"));
+}
+
+QSize stored_size(const QString& path) {
+  QImage stored;
+  return stored.load(patchy::ui::recent_thumbnail_cache_file(path), "PNG") ? stored.size() : QSize();
+}
+
+// The grid pictures the TIFFs and JPEGs Qt's readers refuse, through the decoders a file is
+// opened with, and looks again at the ones an earlier build gave up on.
+void ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs() {
+  using namespace patchy::test::ui;
+  const auto root = QFileInfo(patchy::ui::to_qstring(patchy::test::unicode_artifact_dir(u8"recent-thumbnail-jpegs")))
+                        .absoluteFilePath();
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("jpeg-kinds-cache")));
+  const auto named = [&](const char* suffix) {
+    return root + QLatin1Char('/') + q(patchy::test::kUnicodeCombinedStem) + QString::fromLatin1(suffix);
+  };
+  const QColor color(40, 110, 200);
+  const auto tiff = write_bytes(named("1.tif"), jpeg_tiff_bytes(jpeg_bytes(color, QSize(96, 48)), QSize(96, 48)));
+  const auto twelve_bit = copy_fixture("jpeg", "testorig12.jpg", named("2.jpg"));
+  const auto lossless = copy_fixture("jpeg", "lossless16-rgb.jpg", named("3.jpg"));
+  const auto lossless_gray = copy_fixture("jpeg", "lossless12-gray.jpg", named("4.jpg"));
+  for (const auto& path : {tiff, twelve_bit, lossless, lossless_gray}) {
+    write_old_marker(path);
+  }
+
+  RecentThumbnailCache cache;
+  // stored_picture also checks that the marker is gone.
+  CHECK(near_color(center_color(stored_picture(cache, tiff, QSize(96, 48))), color));
+  for (const auto& path : {twelve_bit, lossless, lossless_gray}) {
+    const auto decoded = patchy::jpeg_deep::read_deep_jpeg(to_vector(read_bytes(path)));
+    stored_picture(cache, path, QSize(decoded.width, decoded.height));
+  }
+
+  // Past the worker's pixel cap, told from the headers: a TIFF that says so, one whose strip
+  // does, and a 12-bit JPEG. None is decoded; each has a marker and no picture.
+  const auto small_jpeg = jpeg_bytes(color, QSize(96, 48));
+  const auto refused_jpeg = write_bytes(
+      named("5.jpg"),
+      with_frame_size(read_bytes(patchy::ui::to_qstring(
+                          patchy::test::committed_format_fixture_path("jpeg", "testorig12.jpg"))),
+                      9000, 9000));
+  for (const auto& path :
+       {write_bytes(named("6.tif"), jpeg_tiff_bytes(small_jpeg, QSize(9000, 9000))),
+        write_bytes(named("7.tif"),
+                    jpeg_tiff_bytes(with_frame_size(small_jpeg, 9000, 9000), QSize(96, 48))),
+        refused_jpeg, write_bytes(named("8.jpg"), read_bytes(twelve_bit).left(200))}) {
+    if (settled_state(cache, path) != RecentThumbnailState::unavailable) {
+      std::cerr << "a picture was made for " << path.toStdString() << std::endl;
+      CHECK(false);
+    }
+    CHECK(wait_until_idle(cache));
+    CHECK(QFileInfo::exists(marker_file(path)));
+  }
+}
+
+// The five files of GitHub issue 759 (third-party, so local only).
+void ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available() {
+  using namespace patchy::test::ui;
+  const std::vector<const char*> names{"attached-blue-jpg-mac-pyramid.tif", "convertico-blue-tiff-jpeg-comp.tif",
+                                       "shapes_jpg.tif", "shapes_gray_jpg.tif", "shapes_ycbcr_jpg.tif"};
+  for (const auto* name : names) {
+    patchy::test::skip_unless_exists(patchy::test::local_format_fixture_path("tiff-jpeg", name));
+  }
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("issue-759-cache")));
+  const auto root = scratch_file(QStringLiteral("issue-759"));
+  CHECK(QDir().mkpath(root));
+  RecentThumbnailCache cache;
+  for (const auto* name : names) {
+    const auto path = root + QLatin1Char('/') + QString::fromLatin1(name);
+    QFile::remove(path);
+    CHECK(QFile::copy(patchy::ui::to_qstring(patchy::test::local_format_fixture_path("tiff-jpeg", name)), path));
+    write_old_marker(path);
+    const auto decoded = patchy::ui::tiff_jpeg::read_jpeg_compressed_tiff(to_vector(read_bytes(path)));
+    stored_picture(cache, path, decoded.image.size());
+  }
+}
+
+// An SVG keeps the worker's drawing, which fills the cell, after Patchy opened it; a small
+// canvas picture an earlier build stored is replaced, and nothing else is made again.
+void ui_recent_thumbnails_opened_svg_keeps_its_drawing() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("svg-cache")));
+  const auto root = scratch_file(QStringLiteral("svg-pictures"));
+  CHECK(QDir().mkpath(root));
+  const auto in_root = [&](const char* name) { return root + QLatin1Char('/') + QString::fromLatin1(name); };
+  constexpr int kSide = patchy::ui::kRecentThumbnailStoredSide;
+  const auto opened = write_bytes(in_root("opened.svg"), QByteArray(kSvgText));
+  const auto earlier = write_bytes(in_root("earlier.svgz"), gzip_bytes(QByteArray(kSvgText)));
+  const auto png = write_png(in_root("small.png"), QColor(90, 160, 60), QSize(40, 20));
+  settings.set_recent({opened, earlier, png});
+  // What an earlier build left: the canvas picture over the drawing. The PNG's picture is as
+  // small, and current: only drawn kinds are looked at again.
+  QImage canvas_picture(40, 20, QImage::Format_RGB32);
+  canvas_picture.fill(QColor(200, 30, 30));
+  write_cache_picture(earlier, canvas_picture);
+  write_cache_picture(png, canvas_picture);
+
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    auto& thumbnails = parts.panel->recent_thumbnails();
+    CHECK(process_events_until([&] { return parts.list->count() == 3; }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(thumbnails));
+    CHECK(stored_size(opened) == QSize(kSide, kSide / 2));
+    CHECK(stored_size(earlier) == QSize(kSide, kSide / 2));
+    CHECK(near_color(center_color(*thumbnails.image(earlier)), QColor(0x20, 0x60, 0xd0)));
+    CHECK(stored_size(png) == QSize(40, 20));
+    CHECK(near_color(center_color(*thumbnails.image(png)), QColor(200, 30, 30)));
+
+    // Opened and closed: the picture is still the drawing, on disk and in the cell.
+    MainWindowTestAccess::open_document_path(window, opened);
+    CHECK(parts.tabs->count() == 1);
+    CHECK(process_events_until([&] { return !require_canvas(window)->current_composite().isNull(); }, 10000));
+    CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+    CHECK(process_events_until([&] { return parts.panel->isVisible(); }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(thumbnails));
+    process_events_for(50);
+    CHECK(stored_size(opened) == QSize(kSide, kSide / 2));
+    CHECK(thumbnails.image(opened) != nullptr && thumbnails.image(opened)->width() > 40);
+  }
+
+  // The cache alone. A document picture stored before anything was drawn gives the drawing.
+  RecentThumbnailCache cache;
+  const auto fresh = write_bytes(in_root("fresh.svg"), QByteArray(kSvgText) + "<!-- fresh -->");
+  cache.store(fresh, canvas_picture);
+  CHECK(wait_until_idle(cache));
+  CHECK(process_events_until([&] { return cache.state(fresh) == RecentThumbnailState::ready; }));
+  CHECK(stored_size(fresh) == QSize(kSide, kSide / 2));
+  CHECK(cache.loads_in_flight() == 0);
+
+  // An SVG the worker does not draw (it may name another file) shows the document picture, and
+  // later looks neither lose it nor try to draw the file again.
+  const auto undrawable = write_bytes(
+      in_root("undrawable.svg"),
+      QByteArray("<!DOCTYPE svg [<!ENTITY e \"x\">]><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" "
+                 "height=\"20\"><rect width=\"40\" height=\"20\" fill=\"red\"/></svg>"));
+  cache.store(undrawable, canvas_picture);
+  CHECK(wait_until_idle(cache));
+  CHECK(process_events_until([&] { return cache.state(undrawable) == RecentThumbnailState::ready; }));
+  CHECK(stored_size(undrawable) == QSize(40, 20));
+  const int reads = patchy::ui::recent_thumbnail_document_reads_for_testing();
+  RecentThumbnailCache next;
+  CHECK(settled_state(next, undrawable) == RecentThumbnailState::ready);
+  CHECK(near_color(center_color(*next.image(undrawable)), QColor(200, 30, 30)));
+  CHECK(wait_until_idle(next));
+  CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads);
+
+  // Removing the entry while its stored picture waits for the drawing leaves nothing behind.
+  const auto removed = write_bytes(in_root("removed.svg"), QByteArray(kSvgText) + "<!-- removed -->");
+  next.store(removed, canvas_picture);
+  next.forget({removed});
+  CHECK(wait_until_idle(next));
+  process_events_for(50);
+  CHECK(stored_size(removed).isEmpty());
+  CHECK(next.loads_in_flight() == 0);
+}
+
+// The cell draws the transparency checkerboard behind a transparent picture's own area, and
+// behind nothing else.
+void ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("checker-cache")));
+  // Wide pictures, so the box has room above and below them. The left half is clear.
+  QImage half(400, 100, QImage::Format_ARGB32_Premultiplied);
+  half.fill(Qt::transparent);
+  {
+    QPainter painter(&half);
+    painter.fillRect(QRect(200, 0, 200, 100), QColor(210, 60, 60));
+  }
+  const auto transparent = scratch_file(QStringLiteral("checker-transparent.png"));
+  CHECK(half.save(transparent, "PNG"));
+  const auto opaque = write_png(scratch_file(QStringLiteral("checker-opaque.png")), QColor(60, 90, 210), QSize(400, 100));
+  settings.set_recent({transparent, opaque});
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  auto& thumbnails = parts.panel->recent_thumbnails();
+  CHECK(process_events_until([&] { return parts.list->count() == 2; }));
+  CHECK(all_thumbnails_settled(parts));
+  // Told from the loaded picture's format, so a paint never scans pixels.
+  CHECK(thumbnails.image(transparent)->hasAlphaChannel());
+  CHECK(!thumbnails.image(opaque)->hasAlphaChannel());
+
+  const auto check_theme = [&](const char* artifact) {
+    parts.list->viewport()->repaint();
+    const QImage shot = parts.list->viewport()->grab().toImage().convertToFormat(QImage::Format_RGB32);
+    const auto dark = patchy::ui::checkerboard_dark_square();
+    const auto light = patchy::ui::checkerboard_light_square();
+    const auto count_squares = [&](const QRect& area) {
+      int dark_pixels = 0;
+      int light_pixels = 0;
+      for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+          dark_pixels += shot.pixelColor(x, y) == dark ? 1 : 0;
+          light_pixels += shot.pixelColor(x, y) == light ? 1 : 0;
+        }
+      }
+      return std::pair(dark_pixels, light_pixels);
+    };
+    const auto box = RecentFileList::grid_picture_rect(parts.list->visualItemRect(parts.list->item(0)));
+    const int picture_height = (box.width() - 2) / 4;
+    const QRect clear_half(box.left() + 4, box.center().y() - picture_height / 2 + 3, box.width() / 2 - 8,
+                           picture_height - 6);
+    const auto [dark_pixels, light_pixels] = count_squares(clear_half);
+    const int pixels = clear_half.width() * clear_half.height();
+    CHECK(dark_pixels + light_pixels == pixels);  // nothing but the two squares
+    CHECK(dark_pixels > pixels / 3 && light_pixels > pixels / 3);
+    // Above and below the picture the box keeps its own background.
+    const QRect above(box.left() + 2, box.top() + 2, box.width() - 4, box.height() / 2 - picture_height / 2 - 6);
+    const QRect below(box.left() + 2, box.center().y() + picture_height / 2 + 4, box.width() - 4, above.height());
+    CHECK(count_squares(above) == std::pair(0, 0));
+    CHECK(count_squares(below) == std::pair(0, 0));
+    CHECK(near_color(shot.pixelColor(box.left() + box.width() * 3 / 4, box.center().y()), QColor(210, 60, 60)));
+    // An opaque picture has none, its edges included.
+    const auto other = RecentFileList::grid_picture_rect(parts.list->visualItemRect(parts.list->item(1)));
+    CHECK(count_squares(other) == std::pair(0, 0));
+    save_widget_artifact(artifact, window);
+  };
+  check_theme("ui_start_panel_recent_grid_checkerboard");
+}
+
+// List, then Grid: the pictures are still there, on disk and loaded, and nothing is asked for
+// or decoded again. Loads still queued when the list is chosen finish.
+void ui_start_panel_recent_list_then_grid_keeps_the_pictures() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto cache_dir = fresh_cache_dir(QStringLiteral("list-then-grid-cache"));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", cache_dir);
+  QStringList recent;
+  for (int index = 0; index < 5; ++index) {
+    recent << write_png(scratch_file(QStringLiteral("keep-%1.png").arg(index)),
+                        QColor::fromHsv(index * 60, 170, 210), QSize(1600, 1200));
+  }
+  recent << copy_fixture("xcf", "groups.xcf", scratch_file(QStringLiteral("keep.xcf")));
+  settings.set_recent(recent);
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  auto& thumbnails = parts.panel->recent_thumbnails();
+  CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+  CHECK(all_thumbnails_settled(parts));
+  CHECK(wait_until_idle(thumbnails));
+  const int requests = thumbnails.requests_made();
+  const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+  for (int round = 0; round < 2; ++round) {
+    click(*parts.list_button, parts.list_button->rect().center());
+    CHECK(!parts.panel->recent_grid_view() && !patchy::ui::stored_start_panel_recent_grid_view());
+    process_events_for(150);
+    CHECK(wait_until_idle(thumbnails));
+    for (const auto& path : recent) {
+      CHECK(QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path)));
+      CHECK(thumbnails.image(path) != nullptr);
+    }
+    click(*parts.grid_button, parts.grid_button->rect().center());
+    // The first paint of the grid already has every picture.
+    for (const auto& path : recent) {
+      CHECK(thumbnails.state(path) == RecentThumbnailState::ready && thumbnails.image(path) != nullptr);
+    }
+    process_events_for(50);
+    CHECK(wait_until_idle(thumbnails));
+  }
+  CHECK(thumbnails.requests_made() == requests);
+  CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+
+  // In the list a removed entry still takes its picture with it.
+  click(*parts.list_button, parts.list_button->rect().center());
+  auto without_first = recent;
+  without_first.removeFirst();
+  settings.set_recent(without_first);
+  CHECK(process_events_until(
+      [&] { return !QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(recent[0])); }, 8000));
+  CHECK(QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(recent[1])));
+}
+
+// Quitting in list view deletes the pictures; quitting in the grid keeps them; a quit that
+// never came is made up for after the next start in list view. An unattended run, and a window
+// in the list while another Patchy has since chosen the grid, delete nothing.
+void ui_start_panel_recent_list_deletes_the_pictures_at_quit() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  const auto cache_dir = fresh_cache_dir(QStringLiteral("quit-cache"));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", cache_dir);
+  auto recent = seed_recent_pictures(settings, QStringLiteral("quit"), 3);
+  // One file without a picture: its marker goes with the pictures.
+  recent << write_bytes(scratch_file(QStringLiteral("quit-broken.png")), QByteArray(2048, 'z'));
+  settings.set_recent(recent);
+  const auto cached = [&] { return QDir(cache_dir).entryList({QStringLiteral("*.png"), QStringLiteral("*.none")}, QDir::Files).size(); };
+  const auto foreign = cache_dir + QStringLiteral("/notes.txt");
+  const auto fill = [&](MainWindow& window, PanelParts& parts) {
+    show_window_empty(window);
+    window.resize(1280, 860);
+    parts = panel_parts(window);
+    CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(parts.panel->recent_thumbnails()));
+    CHECK(cached() == recent.size());
+  };
+  const auto quit = [](MainWindow& window) {
+    CHECK(window.close());
+    // What main() waits for after the event loop.
+    CHECK(patchy::ui::wait_for_tracked_background_workers(std::chrono::seconds(8)));
+  };
+
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    write_bytes(foreign, QByteArray("mine"));
+    quit(window);
+    CHECK(cached() == recent.size());  // the grid keeps them for the next start
+  }
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    // Another Patchy chooses the grid: its pictures stay.
+    settings.set_grid(true);
+    quit(window);
+    CHECK(cached() == recent.size());
+  }
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    CHECK(cached() == recent.size());
+    window.set_cli_automation_mode(true);
+    quit(window);
+    CHECK(cached() == recent.size());
+    window.set_cli_automation_mode(false);
+    settings.set_grid(true);
+  }
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    quit(window);
+    CHECK(cached() == 0);
+    CHECK(QFileInfo::exists(foreign));  // only what the cache wrote
+    for (const auto& path : recent) {
+      CHECK(QFileInfo::exists(path));
+    }
+    settings.set_grid(true);
+  }
+
+  // A quit that never came (the window goes without a close event).
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+  }
+  CHECK(cached() == recent.size());
+  {
+    MainWindow window;
+    show_window_empty(window);
+    auto parts = panel_parts(window);
+    CHECK(!parts.panel->recent_grid_view());
+    process_events_for(300);
+    CHECK(cached() == recent.size());  // housekeeping, so never during startup
+    CHECK(process_events_until([&] { return cached() == 0; }, patchy::ui::kRecentThumbnailSweepDelayMs + 6000));
+    CHECK(QFileInfo::exists(foreign));
+  }
+
+  // The same start, but the grid is shown before that moment: its pictures stay until quit.
+  settings.set_grid(true);
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+  }
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+    click(*parts.grid_button, parts.grid_button->rect().center());
+    CHECK(all_thumbnails_settled(parts));
+    click(*parts.list_button, parts.list_button->rect().center());
+    process_events_for(patchy::ui::kRecentThumbnailSweepDelayMs + 800);
+    CHECK(wait_until_idle(parts.panel->recent_thumbnails()));
+    CHECK(cached() == recent.size());
+    quit(window);
+    CHECK(cached() == 0);
+  }
+}
+
+// The Clear button beside the heading asks first; Cancel (the default) changes nothing, and
+// Clear Recent Files does what the menu's command does, which still never asks.
+void ui_start_panel_clear_button_asks_before_clearing() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("clear-cache")));
+  const auto recent = seed_recent_pictures(settings, QStringLiteral("clear"), 4);
+  const auto stored = [] {
+    auto store = patchy::ui::app_settings();
+    store.sync();
+    return store.value(QStringLiteral("recentFiles")).toStringList();
+  };
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = panel_parts(window);
+  auto* clear = window.findChild<QToolButton*>(QStringLiteral("startPanelRecentClearButton"));
+  auto* heading = window.findChild<QLabel*>(QStringLiteral("startPanelRecentLabel"));
+  CHECK(clear != nullptr && heading != nullptr);
+  CHECK(process_events_until([&] { return parts.list->count() == 4; }));
+  CHECK(all_thumbnails_settled(parts));
+  CHECK(wait_until_idle(parts.panel->recent_thumbnails()));
+  CHECK(clear->isVisible());
+  CHECK(clear->text() == QStringLiteral("Clear"));
+  CHECK(clear->toolTip() == QStringLiteral("Clear Recent Files"));
+  // Beside the heading, with the filter between it and List and Grid.
+  const auto left = [&](const QWidget* widget) { return widget->mapTo(parts.panel, QPoint(0, 0)).x(); };
+  CHECK(left(clear) >= left(heading) + heading->width());
+  CHECK(left(clear) - (left(heading) + heading->width()) <= 16);
+  CHECK(left(parts.filter) > left(clear) + clear->width());
+  CHECK(left(parts.list_button) > left(parts.filter) + parts.filter->width() - 1);
+
+  // Clears the whole list, whatever the filter shows.
+  parts.filter->setText(QStringLiteral("clear-02"));
+  QApplication::processEvents();
+  CHECK(parts.list->count() == 1);
+  int asked = 0;
+  const auto answer_with = [&](bool accept) {
+    QTimer::singleShot(0, guarded([&, accept] {
+      auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+      CHECK(box != nullptr && box->objectName() == QStringLiteral("clearRecentFilesMessageBox"));
+      if (box == nullptr) {
+        return;
+      }
+      ++asked;
+      auto* cancel = box->button(QMessageBox::Cancel);
+      auto* confirm = box->findChild<QPushButton*>(QStringLiteral("clearRecentFilesConfirmButton"));
+      CHECK(cancel != nullptr && confirm != nullptr);
+      CHECK(box->defaultButton() == cancel);
+      save_widget_artifact("ui_start_panel_clear_recent_files", *box);
+      (accept ? static_cast<QAbstractButton*>(confirm) : cancel)->click();
+    }));
+    clear->click();
+    QApplication::processEvents();
+  };
+  answer_with(false);
+  CHECK(asked == 1);
+  CHECK(stored() == recent);
+  CHECK(parts.list->count() == 1 && parts.filter->text() == QStringLiteral("clear-02"));
+  for (const auto& path : recent) {
+    CHECK(QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path)));
+  }
+
+  answer_with(true);
+  CHECK(asked == 2);
+  CHECK(stored().isEmpty());
+  CHECK(!clear->isVisible() && !parts.list->isVisible() && !parts.filter->isVisible());
+  CHECK(window.findChild<QAction*>(QStringLiteral("fileClearRecentAction")) == nullptr);
+  CHECK(process_events_until(
+      [&] {
+        return std::none_of(recent.cbegin(), recent.cend(), [](const QString& path) {
+          return QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path));
+        });
+      },
+      8000));
+  for (const auto& path : recent) {
+    CHECK(QFileInfo::exists(path));  // the files themselves stay
+  }
+  // The keyboard is still on something visible of the Home Screen, so Tab goes on from there
+  // (the window's own focus: offscreen, no window is active after a modal dialog).
+  auto* focus = window.focusWidget();
+  std::cout << "[i750] focus after clearing: "
+            << (focus != nullptr ? focus->objectName().toStdString() : std::string("none")) << ", active window "
+            << (QApplication::activeWindow() == &window ? "yes" : "no") << "\n";
+  CHECK(focus != nullptr && focus->isVisible() && (focus == parts.panel || parts.panel->isAncestorOf(focus)));
+}
+
+// Tab to the recent files, then the arrow keys and Enter, in the grid and in the list.
+void ui_home_screen_arrow_keys_and_enter_open_recent_files() {
+  using namespace patchy::test::ui;
+  for (const bool grid : {true, false}) {
+    GridTestSettings settings;
+    settings.set_grid(grid);
+    EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("keys-cache")));
+    const auto recent = seed_recent_pictures(settings, QStringLiteral("keys"), 40);
+
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    CHECK(process_events_until([&] { return parts.list->count() == 40; }));
+    CHECK(!grid || all_thumbnails_settled(parts));  // the list asks for no picture
+    CHECK(process_events_until([&] { return QApplication::focusWidget() == parts.filter; }));
+    // The plate of a row or cell shows at its left edge, inside the outline.
+    const auto plate_color = [&](int row) {
+      parts.list->viewport()->repaint();
+      const auto rect = parts.list->visualItemRect(parts.list->item(row));
+      return parts.list->viewport()->grab().toImage().pixelColor(rect.left() + 5, rect.center().y());
+    };
+    const auto shows_selected = [&](int row) {
+      return near_color(plate_color(row), patchy::ui::theme().selection_soft_bg, 3);
+    };
+    const auto key = [](Qt::Key value) {
+      QTest::keyClick(QApplication::focusWidget(), value);
+      QApplication::processEvents();
+    };
+
+    // A press on a file takes no focus into the list and shows no selection.
+    const auto second = parts.list->visualItemRect(parts.list->item(1)).center();
+    QTest::mousePress(parts.list->viewport(), Qt::LeftButton, Qt::NoModifier, second);
+    CHECK(QApplication::focusWidget() != parts.list);
+    QTest::mouseRelease(parts.list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(-40, -40));
+    QApplication::processEvents();
+    CHECK(parts.tabs->count() == 0);
+    CHECK(!shows_selected(2));
+    parts.list->setCurrentRow(-1);
+
+    parts.filter->setFocus(Qt::OtherFocusReason);
+    key(Qt::Key_Tab);
+    key(Qt::Key_Tab);
+    CHECK(QApplication::focusWidget() == parts.list);
+    CHECK(parts.list->currentRow() == 0);
+    CHECK(shows_selected(0) && !shows_selected(1));
+
+    if (grid) {
+      int columns = 1;
+      while (parts.list->visualItemRect(parts.list->item(columns)).top() ==
+             parts.list->visualItemRect(parts.list->item(0)).top()) {
+        ++columns;
+      }
+      key(Qt::Key_Right);
+      CHECK(parts.list->currentRow() == 1);
+      key(Qt::Key_Down);
+      CHECK(parts.list->currentRow() == 1 + columns);
+      key(Qt::Key_Left);
+      CHECK(parts.list->currentRow() == columns);
+      key(Qt::Key_Up);
+      CHECK(parts.list->currentRow() == 0);
+      key(Qt::Key_Right);
+    } else {
+      key(Qt::Key_Down);
+      key(Qt::Key_Down);
+      CHECK(parts.list->currentRow() == 2);
+      key(Qt::Key_Up);
+    }
+    CHECK(parts.list->currentRow() == 1);
+    CHECK(shows_selected(1) && !shows_selected(0));
+    save_widget_artifact(grid ? "ui_home_screen_keyboard_grid" : "ui_home_screen_keyboard_list", window);
+    // The selection stays in view.
+    key(Qt::Key_End);
+    CHECK(parts.list->currentRow() == 39);
+    CHECK(parts.list->viewport()->rect().contains(parts.list->visualItemRect(parts.list->item(39)).center()));
+    key(Qt::Key_Home);
+    CHECK(parts.list->currentRow() == 0);
+    CHECK(parts.list->viewport()->rect().contains(parts.list->visualItemRect(parts.list->item(0)).center()));
+
+    // The other view keeps the row; away from the list nothing is drawn selected.
+    key(Qt::Key_Right);
+    key(Qt::Key_Down);
+    const int kept = parts.list->currentRow();
+    const auto kept_path = parts.list->item(kept)->data(kRecentPathRole).toString();
+    parts.filter->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(!shows_selected(kept));
+    parts.list->setFocus(Qt::BacktabFocusReason);
+    QApplication::processEvents();
+    CHECK(parts.list->currentRow() == kept && shows_selected(kept));
+
+    // An entry that goes (removed here by another Patchy) leaves the keyboard on its file.
+    auto without_first = recent;
+    without_first.removeFirst();
+    settings.set_recent(without_first);
+    CHECK(process_events_until([&] { return parts.list->count() == 39; }, 6000));
+    CHECK(QApplication::focusWidget() == parts.list);
+    CHECK(parts.list->currentRow() == kept - 1);
+    CHECK(parts.list->currentItem()->data(kRecentPathRole).toString() == kept_path);
+    CHECK(shows_selected(kept - 1));
+
+    key(Qt::Key_Return);
+    CHECK(process_events_until([&] { return parts.tabs->count() == 1; }));
+    CHECK(MainWindowTestAccess::active_session_path(window) == kept_path);
+    CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+    CHECK(process_events_until([&] { return parts.panel->isVisible(); }));
+    CHECK(parts.tabs->count() == 0);  // one document, not one per signal
+    // Back on the Home Screen the filter has the keyboard, and Tab starts at the first file.
+    std::cout << "[i750] focus after closing the document: "
+              << (window.focusWidget() != nullptr ? window.focusWidget()->objectName().toStdString() : std::string("none"))
+              << ", active window " << (QApplication::activeWindow() == &window ? "yes" : "no") << "\n";
+    CHECK(process_events_until([&] { return window.focusWidget() == parts.filter; }));
+    window.activateWindow();
+    CHECK(process_events_until([&] { return QApplication::focusWidget() == parts.filter; }));
+    key(Qt::Key_Tab);
+    key(Qt::Key_Tab);
+    CHECK(QApplication::focusWidget() == parts.list && parts.list->currentRow() == 0);
+    CHECK(parts.list->item(0)->data(kRecentPathRole).toString() == kept_path);
+
+    // Nothing matches the filter: the placeholder is no Tab stop.
+    parts.filter->setFocus(Qt::OtherFocusReason);
+    parts.filter->setText(QStringLiteral("zzz-no-such-file"));
+    QApplication::processEvents();
+    key(Qt::Key_Tab);
+    key(Qt::Key_Tab);
+    CHECK(QApplication::focusWidget() != parts.list);
+    CHECK(!window.panels_hidden());
+  }
+}
+
 std::vector<patchy::test::TestCase> start_panel_grid_tests() {
   return {
+      {"ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs",
+       ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs},
+      {"ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available",
+       ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available},
+      {"ui_recent_thumbnails_opened_svg_keeps_its_drawing",
+       ui_recent_thumbnails_opened_svg_keeps_its_drawing},
+      {"ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard",
+       ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard},
+      {"ui_start_panel_recent_list_then_grid_keeps_the_pictures",
+       ui_start_panel_recent_list_then_grid_keeps_the_pictures},
+      {"ui_start_panel_recent_list_deletes_the_pictures_at_quit",
+       ui_start_panel_recent_list_deletes_the_pictures_at_quit},
+      {"ui_start_panel_clear_button_asks_before_clearing",
+       ui_start_panel_clear_button_asks_before_clearing},
+      {"ui_home_screen_arrow_keys_and_enter_open_recent_files",
+       ui_home_screen_arrow_keys_and_enter_open_recent_files},
       {"ui_recent_thumbnails_picture_every_kind_patchy_opens", ui_recent_thumbnails_picture_every_kind_patchy_opens},
       {"ui_recent_thumbnails_use_the_preview_a_file_carries", ui_recent_thumbnails_use_the_preview_a_file_carries},
       {"ui_recent_thumbnails_camera_raw_and_refused_tiff_use_local_fixtures",

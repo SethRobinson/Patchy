@@ -13,7 +13,9 @@
 #include "ui/recent_thumbnails.hpp"
 #include "ui/ui_text_size.hpp"
 
+#include <QAbstractTextDocumentLayout>
 #include <QEvent>
+#include <QFocusEvent>
 #include <QKeyEvent>
 #include <QPaintEvent>
 #include <QPainter>
@@ -40,7 +42,9 @@
 #include <QShowEvent>
 #include <QStyledItemDelegate>
 #include <QStyleOptionViewItem>
+#include <QTextBlock>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QUrl>
@@ -109,7 +113,7 @@ constexpr int kPanelMargin = 24;
 // line it fits on (GitHub issue 750). With this hint the text takes one line whenever the
 // column has the room and still wraps when a long translation, a large text size or a narrow
 // window leaves less: the minimum stays QLabel's, the width of the longest word.
-class OneLineFirstLabel final : public QLabel {
+class OneLineFirstLabel : public QLabel {
  public:
   using QLabel::QLabel;
 
@@ -130,6 +134,61 @@ class OneLineFirstLabel final : public QLabel {
     // Two pixels of slack: the advance and the wrapped bounding box round differently.
     const int line = advance + margins.left() + margins.right() + 2 * margin() + 2;
     return {line, heightForWidth(line)};
+  }
+};
+
+// A label holding one link, which is one Tab stop: arriving by Tab or Shift+Tab goes straight
+// to the link, which Enter opens. A plain QLabel takes the first press for itself and shows
+// nothing, so the keyboard seemed lost for one Tab (GitHub issue 750). Qt marks the link with
+// a faint dotted line the label's edges cut off; this one has the accent outline of every
+// other focused control.
+class LinkLabel final : public OneLineFirstLabel {
+ public:
+  using OneLineFirstLabel::OneLineFirstLabel;
+
+ protected:
+  void focusInEvent(QFocusEvent* event) override {
+    OneLineFirstLabel::focusInEvent(event);
+    if (event->reason() == Qt::TabFocusReason || event->reason() == Qt::BacktabFocusReason) {
+      // Qt's own step to the label's next link; with one link it never leaves the label here.
+      focusNextPrevChild(event->reason() == Qt::TabFocusReason);
+    }
+  }
+
+  void paintEvent(QPaintEvent* event) override {
+    OneLineFirstLabel::paintEvent(event);
+    if (!hasFocus() || !hasSelectedText()) {
+      return;
+    }
+    // Where the link is: the text laid out as the label lays it out (only while focused).
+    const QRectF area = contentsRect();
+    QTextDocument document;
+    document.setDefaultFont(font());
+    document.setDocumentMargin(0);
+    document.setHtml(text());
+    document.setTextWidth(area.width());
+    const qreal top = area.top() + (area.height() - document.size().height()) / 2.0;
+    const auto block = document.findBlock(selectionStart());
+    const auto block_rect = document.documentLayout()->blockBoundingRect(block);
+    const int from = selectionStart() - block.position();
+    const int to = from + static_cast<int>(selectedText().size());
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(theme().accent_bright);
+    for (int index = 0; block.layout() != nullptr && index < block.layout()->lineCount(); ++index) {
+      const auto line = block.layout()->lineAt(index);
+      const int first = std::max(from, line.textStart());
+      const int last = std::min(to, line.textStart() + line.textLength());
+      if (first >= last) {
+        continue;
+      }
+      const QRectF link(QPointF(area.left() + block_rect.left() + line.cursorToX(first),
+                                top + block_rect.top() + line.y()),
+                        QPointF(area.left() + block_rect.left() + line.cursorToX(last),
+                                top + block_rect.top() + line.y() + line.height()));
+      const QRectF bounds = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+      painter.drawRoundedRect(link.adjusted(-1.5, 0.0, 1.5, 0.0).intersected(bounds), 2.0, 2.0);
+    }
   }
 };
 
@@ -314,7 +373,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // name with the website in parentheses goes into the credit's %1. The contributor credits
   // live in the About dialog only (Seth, October 2026).
   const auto make_credit_label = [this, column](const char* object_name, const char* source, const QString& argument) {
-    auto* label = new OneLineFirstLabel(column);
+    auto* label = new LinkLabel(column);
     label->setObjectName(QString::fromLatin1(object_name));
     label->setTextFormat(Qt::RichText);
     label->setWordWrap(true);  // only when the row is narrower than this part alone
@@ -463,8 +522,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   recent_section_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
 #endif
 
-  // Section header: the label on the left, then the name filter riding the empty space
-  // and the List and Grid view buttons, which end at the list's right edge.
+  // Section header: the label and the Clear button on the left, then the name filter riding
+  // the empty space and the List and Grid view buttons, which end at the list's right edge.
   auto* recent_header = new QHBoxLayout();
   recent_header_ = recent_header;
   recent_header->setSpacing(10);
@@ -472,6 +531,20 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   bind_translated_text(recent_label_, QT_TR_NOOP("Recent Files"), "patchy::ui::StartPanel");
   recent_label_->setObjectName(QStringLiteral("startPanelRecentLabel"));
   recent_header->addWidget(recent_label_);
+  // Away from List and Grid, so a click meant for them never clears the list; MainWindow asks
+  // first all the same, because the list cannot be brought back.
+  recent_clear_button_ = new QToolButton(column);
+  recent_clear_button_->setObjectName(QStringLiteral("startPanelRecentClearButton"));
+  recent_clear_button_->setText(tr("Clear"));
+  bind_translated_text(recent_clear_button_, QT_TR_NOOP("Clear"), "patchy::ui::StartPanel");
+  recent_clear_button_->setToolTip(tr("Clear Recent Files"));
+  bind_translated_tooltip(recent_clear_button_, QT_TR_NOOP("Clear Recent Files"), "patchy::ui::StartPanel");
+  recent_clear_button_->setAutoRaise(true);
+  recent_clear_button_->setCursor(Qt::PointingHandCursor);
+  recent_clear_button_->setFixedHeight(ui_text_length(24));
+  recent_clear_button_->setFocusPolicy(Qt::TabFocus);
+  connect(recent_clear_button_, &QToolButton::clicked, this, &StartPanel::clear_recent_files_requested);
+  recent_header->addWidget(recent_clear_button_);
   recent_header->addStretch(1);
   recent_filter_edit_ = new QLineEdit(column);
   recent_filter_edit_->setObjectName(QStringLiteral("startPanelRecentFilterEdit"));
@@ -536,8 +609,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
 #ifndef Q_OS_WASM
   recent_grid_view_ = stored_start_panel_recent_grid_view();
 #endif
-  recent_list_->setSelectionMode(QAbstractItemView::NoSelection);
-  recent_list_->setFocusPolicy(Qt::NoFocus);
+  recent_list_->enable_keyboard_rows();
+  recent_list_->installEventFilter(this);  // Enter opens the selected file
   section_layout->addWidget(recent_list_);
 #ifdef Q_OS_WASM
   column_layout->addWidget(recent_section_);
@@ -781,9 +854,10 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     QLineEdit#startPanelRecentFilterEdit:focus {
       border-color: @accent_bright;
     }
-    /* The view pair looks like the panel's other buttons while unchecked (GitHub issue 750
+    /* Clear and the view pair look like the panel's other buttons while unchecked (GitHub issue 750
        follow-up: a borderless label did not read as a button), the current view in the
        selection colors, and the focused one with the filter field's focus border. */
+    QToolButton#startPanelRecentClearButton,
     QToolButton#startPanelRecentListViewButton, QToolButton#startPanelRecentGridViewButton {
       background: @button_bg;
       border: 1px solid @field_border;
@@ -792,6 +866,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       font-size: 11px;
       padding: 0 7px;
     }
+    QToolButton#startPanelRecentClearButton:hover,
     QToolButton#startPanelRecentListViewButton:hover, QToolButton#startPanelRecentGridViewButton:hover {
       background: @neutral_button_hover_bg;
       border-color: @neutral_button_hover_border;
@@ -802,6 +877,7 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       border-color: @list_selection_border;
       color: @text_primary;
     }
+    QToolButton#startPanelRecentClearButton:focus,
     QToolButton#startPanelRecentListViewButton:focus, QToolButton#startPanelRecentGridViewButton:focus {
       border-color: @accent_bright;
     }
@@ -810,12 +886,13 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   rebuild_recent_rows();  // no entries yet: hides the Recent section
   update_buttons_placement();
   // Tab order in reading order (the layouts reparent some controls, which moves them in the
-  // focus chain): the header's links, New, Clipboard, Open, the filter, List, Grid.
+  // focus chain): the header's links, New, Clipboard, Open, Clear, the filter, List, Grid, the
+  // recent files.
   QWidget* previous = nullptr;
   for (auto* widget : std::initializer_list<QWidget*>{
            findChild<QLabel*>(QStringLiteral("startPanelCredit")), findChild<QLabel*>(QStringLiteral("startPanelHome")),
-           new_button, clipboard_button_, open_button, recent_filter_edit_, recent_list_view_button_,
-           recent_grid_view_button_}) {
+           new_button, clipboard_button_, open_button, recent_clear_button_, recent_filter_edit_,
+           recent_list_view_button_, recent_grid_view_button_, recent_list_}) {
     if (widget == nullptr) {
       continue;
     }
@@ -851,7 +928,20 @@ bool StartPanel::buttons_fit_beside_header() const {
 #endif
 }
 
+void StartPanel::pin_recent_header_buttons() {
+  // The application's QToolButton rule gives every tool button a small minimum width, which a
+  // layout takes over the width its text needs: a narrow panel cut the text. A style change
+  // puts that minimum back, so this runs again after one.
+  for (auto* button : {recent_clear_button_, recent_list_view_button_, recent_grid_view_button_}) {
+    button->ensurePolished();
+    if (const int width = button->sizeHint().width(); button->minimumWidth() != width) {
+      button->setMinimumWidth(width);
+    }
+  }
+}
+
 void StartPanel::update_buttons_placement() {
+  pin_recent_header_buttons();
   const bool beside = buttons_fit_beside_header();
   buttons_beside_header_ = beside;
   if ((beside ? header_row_->indexOf(buttons_) : column_layout_->indexOf(buttons_)) < 0) {
@@ -896,7 +986,8 @@ int StartPanel::required_width() const {
   buttons += kButtonRowSpacing * std::max(0, shown - 1);
   // The header with its text wrapped as far as it goes (the longest word of each line).
   const int header = kArtworkSize + kHeaderSpacing + header_text_->minimumSize().width();
-  // The Recent Files header: the label, the filter at its minimum, List and Grid (while shown).
+  // The Recent Files header: the label, Clear, the filter at its minimum, List and Grid (while
+  // shown; pin_recent_header_buttons has set the buttons' minimum widths).
   const int recent = recent_header_->minimumSize().width();
   return std::max({buttons, header, recent}) + 2 * kPanelMargin;
 }
@@ -964,12 +1055,10 @@ void StartPanel::set_recent_grid_view(bool grid) {
   }
   recent_grid_view_ = grid;
   set_stored_start_panel_recent_grid_view(grid);
-  if (!grid) {
-    // The list shows no pictures, so none stay on disk either: the cached thumbnails are
-    // deleted (on the worker) when the list is chosen. The grid is the default, so the cache
-    // is no longer something a user asked for by pressing Grid; choosing List gives it up.
-    recent_thumbnails_->clear();
-  }
+  // The list shows no pictures, but the grid's stay while Patchy runs, so going back to the
+  // grid shows them without making them again (GitHub issue 750). Quitting with the list
+  // still chosen deletes them: choosing List is how a user keeps no pictures of their files
+  // on disk (MainWindow::delete_recent_thumbnails_for_list_view).
   apply_recent_view();
   emit recent_grid_view_changed(grid);
 }
@@ -1034,9 +1123,23 @@ void StartPanel::rebuild_recent_rows() {
   // The box keeps the height of the whole list while a filter narrows it: typing must not
   // resize the box or move the header (the Open Recent menus pin theirs the same way).
   recent_list_->set_fixed_rows(static_cast<int>(recent_paths_.size()));
+  const auto keyboard_path = recent_list_->keyboard_path();
+  const int keyboard_row = recent_list_->currentRow();
   fill_recent_file_list(*recent_list_, recent_paths_, recent_filter_edit_->text(), tr("No matching recent files"));
+  if (!keyboard_path.isEmpty()) {
+    // The keyboard is in the list (an entry was removed, another Patchy opened a file): it
+    // stays on its file, or on the row that took a removed one's place.
+    recent_list_->select_keyboard_path(keyboard_path, keyboard_row);
+  }
   update_recent_section_width();
   const bool has_entries = !recent_paths_.isEmpty();
+  if (const auto* focus = window()->focusWidget();
+      !has_entries && isVisible() && focus != nullptr && recent_section_->isAncestorOf(focus)) {
+    // The list was emptied with the keyboard in the section (Clear, or its last entry removed).
+    // It goes to the panel, as it does when the panel shows with no files: Qt leaves it on the
+    // hidden control while a dialog is closing and the window is not active yet.
+    setFocus(Qt::OtherFocusReason);
+  }
   recent_section_->setVisible(has_entries);
   recent_label_->setVisible(has_entries);
   recent_filter_edit_->setVisible(has_entries);
@@ -1045,6 +1148,7 @@ void StartPanel::rebuild_recent_rows() {
 #else
   const bool view_buttons = has_entries;
 #endif
+  recent_clear_button_->setVisible(view_buttons);
   recent_list_view_button_->setVisible(view_buttons);
   recent_grid_view_button_->setVisible(view_buttons);
   recent_list_->setVisible(has_entries);
@@ -1070,6 +1174,16 @@ bool StartPanel::eventFilter(QObject* watched, QEvent* event) {
     if (key_event->key() == Qt::Key_Escape && key_event->modifiers() == Qt::NoModifier &&
         recent_filter_edit_->hasFocus()) {
       setFocus(Qt::OtherFocusReason);
+    }
+  }
+  if (watched == recent_list_ && event->type() == QEvent::KeyPress) {
+    const auto* key_event = static_cast<QKeyEvent*>(event);
+    const auto path = recent_list_->keyboard_path();
+    if ((key_event->key() == Qt::Key_Return || key_event->key() == Qt::Key_Enter) &&
+        (key_event->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier && !key_event->isAutoRepeat() &&
+        !path.isEmpty()) {
+      emit recent_file_requested(path);
+      return true;
     }
   }
   return QWidget::eventFilter(watched, event);
@@ -1110,6 +1224,7 @@ void StartPanel::showEvent(QShowEvent* event) {
   // found by typing its name without clicking first, and at the top of the list,
   // where the file just closed is.
   show_newest_recent_file();
+  recent_list_->setCurrentRow(-1);  // Tab into the list starts at that file
   // A file may have changed while a document was open: each picture gets one more look at
   // its file's size and time (on the worker) the next time its cell is painted.
   recent_thumbnails_->refresh_all();

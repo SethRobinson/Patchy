@@ -5547,6 +5547,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
           });
   connect(start_panel_, &StartPanel::recent_file_remove_requested, this,
           [this](const QString& path) { remove_recent_path(path, /*is_folder=*/false); });
+  connect(start_panel_, &StartPanel::clear_recent_files_requested, this, [this] { confirm_clear_recent_files(); });
   // Turning the grid on sweeps the thumbnail folder down to the stored recent entries: what
   // another process removed, or a session that ended early left, goes.
   connect(start_panel_, &StartPanel::recent_grid_view_changed, this, [this](bool grid) {
@@ -5620,10 +5621,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   QTimer::singleShot(0, this, [this] { schedule_recent_history_check(true); });
   // The sweep of the thumbnail folder (the same one as turning the grid on) is housekeeping: it
   // waits until startup is well over, so no worker starts and no folder is listed while the
-  // window is being built or painting for the first time (docs/startup-performance.md).
+  // window is being built or painting for the first time (docs/startup-performance.md). With
+  // the list chosen it deletes the pictures a quit should have (a crash, a killed process),
+  // unless the grid was shown since this start: those pictures stay until quit.
   QTimer::singleShot(kRecentThumbnailSweepDelayMs, this, [this] {
-    if (start_panel_ != nullptr && start_panel_->recent_grid_view()) {
+    if (start_panel_ == nullptr) {
+      return;
+    }
+    if (start_panel_->recent_grid_view()) {
       start_panel_->recent_thumbnails().retain_only(recent_files_stored_);
+    } else if (start_panel_->recent_thumbnails().requests_made() == 0) {
+      delete_recent_thumbnails_for_list_view();
     }
   });
   auto* recent_history_timer = new QTimer(this);
@@ -7054,6 +7062,10 @@ void MainWindow::closeEvent(QCloseEvent* event) {
       target_session->float_window->hide();
     }
   }
+  // The quit is settled. Queued on the thumbnail worker, which still runs its deletions while
+  // quit waits for the tracked workers; a quit that never gets here is made up for after the
+  // next start (the sweep in the constructor).
+  delete_recent_thumbnails_for_list_view();
   event->accept();
 }
 

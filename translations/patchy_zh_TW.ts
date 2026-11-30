@@ -37462,6 +37462,14 @@ Locked: %1</source>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>拖放到文件版面上的影像如何處理。「置入為智慧型物件」會將它嵌入該文件，與「檔案 &gt; 置入 &gt; 置入嵌入的物件」相同；「每次詢問」會讓你選擇。拖放到文件分頁上的檔案仍會在新分頁中開啟，PDF 和相機原始檔也是如此。</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>要從最近使用的檔案清單中移除所有檔案嗎？
+
+此操作無法復原。檔案本身不會被刪除。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41094,6 +41102,14 @@ Locked: %1</source>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>以縮圖格線顯示最近使用的檔案</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>清除最近使用的檔案</translation>
     </message>
 </context>
 <context>

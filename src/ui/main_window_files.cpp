@@ -7904,6 +7904,45 @@ void MainWindow::capture_recent_thumbnail(const QString& path, int attempt) {
 #endif
 }
 
+void MainWindow::delete_recent_thumbnails_for_list_view() {
+#ifndef Q_OS_WASM
+  // Never from an unattended run: it may end while the user's own Patchy still shows them.
+  if (start_panel_ == nullptr || start_panel_->recent_grid_view() || unattended_automation()) {
+    return;
+  }
+  // Another Patchy may have chosen the grid since this one chose the list: the stored choice
+  // is the latest, and its pictures stay. (Deleting them under another process that still
+  // shows its own copies costs it a new picture per cell, nothing else.)
+  auto settings = app_settings();
+  settings.sync();
+  if (stored_start_panel_recent_grid_view()) {
+    return;
+  }
+  start_panel_->recent_thumbnails().clear();
+#endif
+}
+
+void MainWindow::clear_recent_files() {
+  set_recent_files_from_stored(update_recent_history(QStringLiteral("recentFiles"), kMaxRecentFiles,
+      [](QStringList& paths) { paths.clear(); }));
+  rebuild_recent_files_menu();
+}
+
+void MainWindow::confirm_clear_recent_files() {
+  QMessageBox box(QMessageBox::Question, tr("Clear Recent Files"),
+                  tr("Remove every file from the Recent Files list?\n\n"
+                     "This cannot be undone. The files themselves are not deleted."),
+                  QMessageBox::NoButton, this);
+  box.setObjectName(QStringLiteral("clearRecentFilesMessageBox"));
+  auto* clear_button = box.addButton(tr("Clear Recent Files"), QMessageBox::AcceptRole);
+  clear_button->setObjectName(QStringLiteral("clearRecentFilesConfirmButton"));
+  box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+  exec_dialog(box);
+  if (box.clickedButton() == clear_button) {
+    clear_recent_files();
+  }
+}
+
 void MainWindow::replace_recent_file(const QString& old_path, const QString& new_path) {
   const auto target = QFileInfo(new_path).absoluteFilePath();
   if (target.isEmpty()) {
@@ -7974,11 +8013,7 @@ void MainWindow::rebuild_recent_files_menu() {
     recent_files_menu_->addSeparator();
     auto* clear_action = recent_files_menu_->addAction(tr("Clear Recent Files"));
     clear_action->setObjectName(QStringLiteral("fileClearRecentAction"));
-    connect(clear_action, &QAction::triggered, this, [this] {
-      set_recent_files_from_stored(update_recent_history(QStringLiteral("recentFiles"), kMaxRecentFiles,
-          [](QStringList& paths) { paths.clear(); }));
-      rebuild_recent_files_menu();
-    });
+    connect(clear_action, &QAction::triggered, this, [this] { clear_recent_files(); });
   }
 }
 

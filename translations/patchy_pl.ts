@@ -37706,6 +37706,14 @@ Zablokowano: %1</translation>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>Co dzieje się z obrazem upuszczonym na płótno dokumentu. „Umieść jako obiekt inteligentny” osadza go w tym dokumencie, tak jak Plik &gt; Umieść &gt; Umieść osadzone; „Zapytaj za każdym razem” daje wybór. Plik upuszczony na karty dokumentów nadal otwiera się w nowej karcie, podobnie jak pliki PDF i Camera Raw.</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>Usunąć wszystkie pliki z listy ostatnich plików?
+
+Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41348,6 +41356,14 @@ Zablokowano: %1</translation>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>Pokaż ostatnie pliki jako siatkę miniatur</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Wyczyść</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>Wyczyść ostatnie pliki</translation>
     </message>
 </context>
 <context>

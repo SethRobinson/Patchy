@@ -74,6 +74,7 @@ class RecentThumbnailCache final : public QObject {
 
   [[nodiscard]] RecentThumbnailState state(const QString& path) const;
   // The loaded thumbnail, or null. Still returned while a refresh of the same path is pending.
+  // It has an alpha channel only when some of it is transparent.
   [[nodiscard]] const QImage* image(const QString& path) const;
   // Queues the load of a path whose state is unknown, or whose loaded picture was scaled down for
   // a smaller box than the current one; anything else is a hash lookup, so a delegate may call
@@ -86,7 +87,9 @@ class RecentThumbnailCache final : public QObject {
   [[nodiscard]] QSize display_box() const noexcept { return display_box_; }
 
   // Stores the picture of a document Patchy has open, as the thumbnail of the file it was just
-  // opened from or saved to. `composite` is an 8-bit display image (never linear floats).
+  // opened from or saved to. `composite` is an 8-bit display image (never linear floats). A
+  // file the worker draws (recent_thumbnail_is_drawn: an SVG) keeps its drawing, made now if
+  // there is none; `composite` is stored only when it cannot be drawn.
   void store(const QString& path, const QImage& composite);
   // Deletes the cached thumbnails and markers of `paths` (a removed or cleared recent entry) and
   // forgets them.
@@ -94,8 +97,9 @@ class RecentThumbnailCache final : public QObject {
   // Deletes every cache file (picture or "no picture" marker) that belongs to none of `paths`:
   // what bounds the folder to one thumbnail per recent entry.
   void retain_only(const QStringList& paths);
-  // Forgets every loaded picture and deletes every cache file: Recent Files went to list view,
-  // which keeps no pictures of the user's files on disk.
+  // Forgets every loaded picture and deletes every cache file. MainWindow calls it when
+  // Patchy quits with Recent Files in list view, which leaves no pictures of the user's files
+  // on disk, or after the next start in list view when that quit never came.
   void clear();
   // Drops the loaded images of paths outside `paths`; the cache files stay.
   void keep_loaded_only(const QStringList& paths);

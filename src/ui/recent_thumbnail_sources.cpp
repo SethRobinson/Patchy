@@ -720,6 +720,14 @@ RecentThumbnailRead read_recent_thumbnail(const QString& path, qint64 source_byt
   }
 }
 
+bool recent_thumbnail_is_drawn(const QString& path) {
+  try {
+    return source_for(path).kind == Kind::svg;
+  } catch (const std::exception&) {
+    return false;
+  }
+}
+
 int recent_thumbnail_document_reads_for_testing() noexcept {
   return g_document_reads.load();
 }

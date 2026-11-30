@@ -37462,6 +37462,14 @@ Locked: %1</source>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>ドキュメントのキャンバスにドロップした画像の扱いです。「スマートオブジェクトとして配置」は、「ファイル &gt; 配置 &gt; 埋め込みを配置」と同じようにそのドキュメントに埋め込みます。「毎回確認する」はどちらにするかを確認します。ドキュメントのタブにドロップしたファイルは、これまでどおり新しいタブで開きます。PDF とカメラ Raw ファイルも同様です。</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>最近使用したファイルのリストからすべてのファイルを削除しますか?
+
+この操作は取り消せません。ファイル自体は削除されません。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41094,6 +41102,14 @@ Locked: %1</source>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>最近使用したファイルをサムネイルのグリッドで表示</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>クリア</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>最近使ったファイルをクリア</translation>
     </message>
 </context>
 <context>

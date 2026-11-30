@@ -37584,6 +37584,14 @@ Verrouillé : %1</translation>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>Ce que devient une image déposée sur la zone de travail d&apos;un document. Importer comme objet dynamique l&apos;incorpore dans ce document, comme Fichier &gt; Placer &gt; Importer et incorporer ; Toujours demander propose les deux. Un fichier déposé sur les onglets des documents s&apos;ouvre toujours dans un nouvel onglet, tout comme les PDF et les fichiers Camera Raw.</translation>
     </message>
+    <message>
+        <source>Remove every file from the Recent Files list?
+
+This cannot be undone. The files themselves are not deleted.</source>
+        <translation>Retirer tous les fichiers de la liste des fichiers récents ?
+
+Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41221,6 +41229,14 @@ Verrouillé : %1</translation>
     <message>
         <source>Show the recent files as a grid of thumbnails</source>
         <translation>Afficher les fichiers récents en grille de vignettes</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>Clear Recent Files</source>
+        <translation>Effacer les fichiers récents</translation>
     </message>
 </context>
 <context>

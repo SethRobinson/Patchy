@@ -3,9 +3,12 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/theme_palette.hpp"
+#include "ui/transparency_checkerboard.hpp"
 #include "ui/ui_text_size.hpp"
 
+#include <QBrush>
 #include <QDir>
+#include <QFocusEvent>
 #include <QListWidget>
 #include <QFileInfo>
 #include <QFontMetrics>
@@ -18,6 +21,7 @@
 #include <QStyle>
 #include <QToolTip>
 #include <QStyleOptionViewItem>
+#include <QTransform>
 
 #include <algorithm>
 
@@ -103,8 +107,48 @@ void RecentFileList::set_grid_view(bool grid, RecentThumbnailCache* thumbnails, 
 
 void RecentFileList::rows_changed() {
   // The no-match placeholder (an empty path) is one full-width row in either view.
-  cells_ = grid_view_ && count() > 0 && !item(0)->data(kRecentPathRole).toString().isEmpty();
+  const bool real_rows = count() > 0 && !item(0)->data(kRecentPathRole).toString().isEmpty();
+  cells_ = grid_view_ && real_rows;
+  if (keyboard_rows_) {
+    // Nothing to select in the placeholder: a Tab stop there would show nothing.
+    setFocusPolicy(real_rows ? Qt::TabFocus : Qt::NoFocus);
+  }
   apply_view_layout();
+}
+
+void RecentFileList::enable_keyboard_rows() {
+  keyboard_rows_ = true;
+  setSelectionMode(QAbstractItemView::SingleSelection);
+  rows_changed();
+}
+
+QString RecentFileList::keyboard_path() const {
+  const auto* current = keyboard_rows_ && hasFocus() ? currentItem() : nullptr;
+  return current != nullptr ? current->data(kRecentPathRole).toString() : QString();
+}
+
+void RecentFileList::select_keyboard_path(const QString& path, int fallback_row) {
+  if (count() == 0) {
+    return;
+  }
+  int row = std::clamp(fallback_row, 0, count() - 1);
+  for (int index = 0; !path.isEmpty() && index < count(); ++index) {
+    if (item(index)->data(kRecentPathRole).toString() == path) {
+      row = index;
+      break;
+    }
+  }
+  setCurrentRow(row, QItemSelectionModel::ClearAndSelect);
+  scrollToItem(item(row));
+}
+
+void RecentFileList::focusInEvent(QFocusEvent* event) {
+  // Qt makes the first row current here but does not select it: read the row before it does.
+  const int row = currentRow();
+  QListWidget::focusInEvent(event);
+  if (keyboard_rows_) {
+    select_keyboard_path(QString(), row);
+  }
 }
 
 int RecentFileList::grid_layout_width() const {
@@ -332,19 +376,53 @@ void paint_remove_button(QPainter* painter, const QRect& button, bool hovered, b
   painter->setRenderHint(QPainter::Antialiasing, false);
 }
 
+// Whether the item is drawn selected: the Home Screen's only while its list has the keyboard.
+bool draws_selected(const QStyleOptionViewItem& option, const RecentFileList* list) {
+  return (option.state & QStyle::State_Selected) != 0 &&
+         (list == nullptr || !list->keyboard_rows() || list->hasFocus());
+}
+
+// The plate behind a selected or hovered row or cell. The row the keyboard is on also has the
+// accent outline every focused control of the Home Screen has.
+void paint_item_plate(QPainter* painter, const QRect& plate, bool selected, bool keyboard) {
+  painter->setRenderHint(QPainter::Antialiasing, true);
+  painter->setPen(keyboard ? QPen(theme().accent_bright) : QPen(Qt::NoPen));
+  painter->setBrush(selected ? theme().selection_soft_bg : theme().start_panel_row_hover_bg);
+  if (keyboard) {
+    painter->drawRoundedRect(QRectF(plate).adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+  } else {
+    painter->drawRoundedRect(plate, 4.0, 4.0);
+  }
+  painter->setRenderHint(QPainter::Antialiasing, false);
+}
+
+// The transparency checkerboard behind a picture's own area: one fill with a repeated tile.
+void paint_checkerboard(QPainter* painter, const QRectF& area) {
+  constexpr int kSquare = 8;
+  static const QImage tile = [] {
+    QImage image(kSquare * 2, kSquare * 2, QImage::Format_RGB32);
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        const bool dark = (x / kSquare + y / kSquare) % 2 == 0;
+        image.setPixelColor(x, y, dark ? checkerboard_dark_square() : checkerboard_light_square());
+      }
+    }
+    return image;
+  }();
+  QBrush squares(tile);
+  squares.setTransform(QTransform::fromTranslate(area.x(), area.y()));
+  painter->fillRect(area, squares);
+}
+
 // One grid cell: the picture box (the thumbnail, or the file's extension when it has none)
 // over the file name. Asking the cache is a hash lookup; the first ask for a path queues its
 // load on the worker and the cell is repainted when the picture arrives.
 void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index,
                      const RecentFileList& list, const QString& path) {
-  const bool selected = (option.state & QStyle::State_Selected) != 0;
+  const bool selected = draws_selected(option, &list);
   const bool hovered = (option.state & QStyle::State_MouseOver) != 0;
   if (selected || hovered) {
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(selected ? theme().selection_soft_bg : theme().start_panel_row_hover_bg);
-    painter->drawRoundedRect(option.rect.adjusted(2, 2, -2, -2), 4.0, 4.0);
-    painter->setRenderHint(QPainter::Antialiasing, false);
+    paint_item_plate(painter, option.rect.adjusted(2, 2, -2, -2), selected, selected && list.keyboard_rows());
   }
 
   const QRect picture = RecentFileList::grid_picture_rect(option.rect);
@@ -369,6 +447,9 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
     }
     const QRectF target(inner.center().x() + 0.5 - size.width() / 2.0, inner.center().y() + 0.5 - size.height() / 2.0,
                         size.width(), size.height());
+    if (image->hasAlphaChannel()) {
+      paint_checkerboard(painter, target);
+    }
     painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter->drawImage(target, *image);
     painter->setRenderHint(QPainter::SmoothPixmapTransform, false);
@@ -383,7 +464,7 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
   }
 
   const bool remove_hovered = list.remove_button_hovered(index.row());
-  if (list.has_remove_button() && (hovered || selected || remove_hovered)) {
+  if (list.has_remove_button() && (hovered || (selected && !list.keyboard_rows()) || remove_hovered)) {
     paint_remove_button(painter, RecentFileList::grid_remove_button_rect(option.rect), remove_hovered, true);
   }
 
@@ -439,23 +520,20 @@ void RecentFileDelegate::paint(QPainter* painter, const QStyleOptionViewItem& op
     return;
   }
 
-  const bool selected = (option.state & QStyle::State_Selected) != 0;
+  const auto* list = dynamic_cast<const RecentFileList*>(option.widget);
+  const bool selected = draws_selected(option, list);
   const bool hovered = (option.state & QStyle::State_MouseOver) != 0;
+  const bool keyboard = selected && list != nullptr && list->keyboard_rows();
   if (selected || hovered) {
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(selected ? theme().selection_soft_bg : theme().start_panel_row_hover_bg);
-    painter->drawRoundedRect(row, 4.0, 4.0);
-    painter->setRenderHint(QPainter::Antialiasing, false);
+    paint_item_plate(painter, row, selected, keyboard);
   }
 
   // The remove button of a list that offers one, drawn on the hovered row only;
   // the text gives up the button's width while it shows.
-  const auto* list = dynamic_cast<const RecentFileList*>(option.widget);
   // The Open Recent menus highlight the row under the mouse as their current row,
   // so a selected row counts as hovered there.
   const bool show_remove = list != nullptr && list->has_remove_button() &&
-                           (hovered || selected || list->remove_button_hovered(index.row()));
+                           (hovered || (selected && !keyboard) || list->remove_button_hovered(index.row()));
   int text_right_inset = 12;  // from option.rect: the row's 2 px inset plus the usual 10
   if (show_remove) {
     const QRect button = RecentFileList::remove_button_rect(option.rect);
