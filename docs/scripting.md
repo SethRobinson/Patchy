@@ -275,8 +275,7 @@ decides the mode and handles the requests.
   otherwise listens. Exactly one process becomes the instance; the others, queued on the
   lock, forward to it and exit without building a window. A socket nothing answers on (a
   crashed instance's, Unix only) is removed only inside the claim: outside the lock a
-  starting process could delete the socket another had just made, which is how every
-  process used to stay.
+  starting process could delete the socket another had just made.
 - **Lock rules.** It is held for milliseconds. A lock not taken within `lock_wait_ms` (6 s)
   is skipped and the claim goes on without it, so a start is delayed at worst, never
   blocked. A lock older than `stale_lock_ms` whose owner is gone is removed; a live owner

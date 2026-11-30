@@ -53,7 +53,7 @@ or `-Scene plugin_kpt5`. It requires the Windows 32-bit legacy helper.
 | [8bf plug-in dialog](images/screenshots/plugin_dialog.png) (reference capture) | `scripts/dev/readme-shots/plugin-dialog.js` | `local-test-fixtures/photoshop-plugins/mehdi` (Mehdi's Absolute Color, not committed; skipped when absent) and the CC0 city photograph |
 | `object_select.png` | `scripts/dev/readme-shots/object-select.js` | `test-fixtures/readme/havana_vintage_car_cc0.jpg` (CC0), cropped in the script; needs the High Quality model (the script downloads it when missing) |
 | `artboards.png` | `scripts/dev/readme-shots/artboards.js`, with isolated Light settings | `test-fixtures/readme/havana_vintage_car_cc0.jpg` (CC0), placed as a smart object on each artboard; generated type and vector shapes |
-| `layered_import.png` | `scripts/dev/readme-shots/layered-import.js` | Existing local `psd/mow_master.psd` and `af-spike/corpus/tips.af`; local CC0 corpus files `kra-corpus/gdquest-dan.kra` (GDquest) and `xcf-corpus/opengameart/gas-giant-rings.xcf`; committed `test-fixtures/pdn/demo.pdn`; generated ORA, layered TIFF, and Aseprite files |
+| `layered_import.png` | `scripts/dev/readme-shots/layered-import.js` | Machine-local, untracked files under `local-test-fixtures/`: `psd/mow_master.psd`, `af-spike/corpus/tips.af`, and the CC0 corpus files `kra-corpus/gdquest-dan.kra` (GDquest) and `xcf-corpus/opengameart/gas-giant-rings.xcf`; committed `test-fixtures/pdn/demo.pdn`; generated ORA, layered TIFF, and Aseprite files |
 | `smart_objects.png` | `shot_readme_smart_objects` | Local PSD fixtures used by the existing scene |
 | `vector_tools.png` | `shot_readme_vector_tools` | Generated vector artwork with gradient fill, rounded corners, and a dashed pattern stroke |
 | `warp_text.png` | `shot_readme_warp_text` | Generated editable type; Japanese-capable font required |
@@ -236,8 +236,8 @@ Only task-owned processes may be stopped after a timeout. Never close a user's
 documents or attach this capture workflow to an unrelated running instance.
 
 Capture conventions, fixture requirements, and the separate Mehdi plug-in recipe are in
-"README screenshots: capture conventions" below. The photograph's source and
-license are recorded in [NOTICE-THIRD-PARTY.md](../NOTICE-THIRD-PARTY.md).
+"README screenshots: capture conventions" below. The committed CC0 photographs' sources and
+licenses are recorded in [NOTICE-THIRD-PARTY.md](../NOTICE-THIRD-PARTY.md).
 
 ## The video poster
 

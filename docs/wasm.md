@@ -302,10 +302,6 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   every command: one prompt each, no handler, the download URL. The rows only wasm
   creates need a look in the browser.
 
-### Web file access, threads and blocking
-
-File open/save in the browser, the worker threads and the blocking rules are in [wasm-files-threads.md](wasm-files-threads.md).
-
 ### Browser UI fit
 
 - **Desktop download card** (web start panel only): below New Document / Open;

@@ -39,9 +39,8 @@ The shipped allocator is dlmalloc. Mimalloc's modest warm-stress throughput
 win is outweighed by retained-segment growth on a real 350 MB, 415-layer PSD:
 it reaches the wasm32 4 GB ceiling and throws `std::bad_alloc`, while the same
 threaded build with dlmalloc opens the document. The browser transfer path
-also streams into MEMFS without a full wasm `QByteArray` and releases the
-source after import, removing another source-sized heap allocation and a
-session-long JS file backing store.
+keeps a source-sized copy out of the heap too
+([wasm-files-threads.md](wasm-files-threads.md#web-file-access)).
 
 `ui/wasm_memory_telemetry.cpp` (installed from the MainWindow constructor)
 can publish the same picture to `globalThis.patchyMemStats` every second

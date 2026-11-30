@@ -31,7 +31,7 @@ Seth, November 26, 2026: anything time consuming is backgrounded so the user fee
 
 - **The library's worker** (`AssetLibrary::Shared`) runs three kinds of job, one at a time and in order:
   - *Load* (`load_in_background`, from the panel's `showEvent`): reads `index.json` and nothing else, so its cost does not depend on the asset files. `changed()` follows and the grid shows the names. With no usable index it rebuilds the list from the files instead, which parses every asset (the names are in the PSDs); the grid stays empty until that is done.
-  - *File check*: after an index load, the signature of every listed file. Entries whose file is gone or is not a PSD are then left out (`assets_removed`, `changed()`), in memory only, as a load always has done.
+  - *File check*: after an index load, the signature of every listed file. Entries whose file is gone or is not a PSD are then left out (`assets_removed`, `changed()`), in memory only.
   - *Add* (`add_asset_in_background`): encodes the PSD, renders the thumbnail and writes both files; the asset is listed on the UI thread when they are whole (`asset_added` carries its picture, so nothing is read back). Queued adds are listed in the order they were queued, and `background_adds_finished` reports the batch to the status bar.
 - **Needing the library now.** A change, placing or `ensure_loaded()` while a load is in flight waits for that one read and adopts it; nothing is read twice, and because every change goes through it, an index write can never precede or race the background read. `load()` is the synchronous form (index, then the file check, on the calling thread) for tests and tools.
 - **Stale answers.** Each job is a shared record the library also holds. An answer for a job the library no longer holds (a later `load()` did the file check itself), for an asset deleted meanwhile, or for a library that has been destroyed changes nothing.
@@ -45,28 +45,30 @@ Seth, November 26, 2026: anything time consuming is backgrounded so the user fee
 
 Measured with `patchy_perf_tests assets` (`tests/perf_assets.cpp`): it writes libraries of 0, 100, 1000 and 5000 assets (small ones of about 56 KB plus twenty 4000 x 3000 ones of about 5 MB, in four categories with one holding seven tenths) into `test-artifacts/perf-assets`, points Patchy at them with `PATCHY_ASSETS_DIR` and times each step. On an offload host: `scripts\remote\remote-build.ps1 -Target windows -WindowsHost <host> -Preset opt-dev -BuildTarget patchy_perf_tests -SkipTests -PerfScenario assets`. "Stall" is the longest stretch the UI thread spent without returning to the event loop; cold means the file cache was purged first.
 
-An i7-1360P laptop, opt-dev build, November 26, 2026, milliseconds, before the background loading and after it:
+An i7-1360P laptop, opt-dev build, November 26, 2026, milliseconds:
 
 | Step | 100 assets | 1000 assets | 5000 assets |
 |---|---|---|---|
-| App launch to ready, panel closed, warm | 272 -> 272 | 274 -> 271 | 268 -> 267 |
-| App launch to ready, panel open, warm | 276 -> 269 | 319 -> 268 | 538 -> 266 |
-| App launch to ready, panel open, cold | 455 -> 341 | 759 -> 341 | 2319 -> 346 |
-| Open the panel, stall, warm | 13 -> 21 | 84 -> 13 | 1040 -> 15 |
-| Open the panel, stall, cold | 77 -> 74 | 634 -> 56 | 2992 -> 62 |
-| Switch to the big category, stall | 40 -> 7 | 372 -> 13 | 2047 -> 17 |
-| First search keystroke, stall | 5 -> 2 | 54 -> 4 | 306 -> 13 |
-| Thumbnails deleted: open the panel, stall | 133 -> 26 | 1114 -> 18 | 5990 -> 21 |
-| Thumbnails deleted: a category of large assets, stall | 5767 -> 17 | 26873 -> 16 | 31742 -> 13 |
-| Index deleted: open the panel, stall | 4645 -> 21 | 25834 -> 18 | 43028 -> 19 |
-| Rename, add or delete one asset, stall | 12 -> 14 | 26 -> 12 | 27 -> 31 |
-| Memory after every asset was shown once | | | 80 MB -> 2 MB of pictures |
+| App launch to ready, panel closed, warm | 272 | 271 | 267 |
+| App launch to ready, panel open, warm | 269 | 268 | 266 |
+| App launch to ready, panel open, cold | 341 | 341 | 346 |
+| Open the panel, stall, warm | 21 | 13 | 15 |
+| Open the panel, stall, cold | 74 | 56 | 62 |
+| Switch to the big category, stall | 7 | 13 | 17 |
+| First search keystroke, stall | 2 | 4 | 13 |
+| Thumbnails deleted: open the panel, stall | 26 | 18 | 21 |
+| Thumbnails deleted: a category of large assets, stall | 17 | 16 | 13 |
+| Index deleted: open the panel, stall | 21 | 18 | 19 |
+| Rename, add or delete one asset, stall | 14 | 12 | 31 |
+| Memory after every asset was shown once | | | 2 MB of pictures |
 
-Adding a 4000 x 3000 layer stalled 1021 ms (2233 ms for a group of three such layers) and now stalls 6 ms (13 ms); the asset appears about as much later as the stall used to last. Duplicate Layer to Document takes about 80 to 100 ms on the same layers.
+With every read on the UI thread instead, opening the panel at 5000 assets stalled 1040 ms warm and 2992 ms cold, 5990 ms with the thumbnails deleted and 43028 ms with the index deleted, and the pictures held 80 MB.
+
+Adding a 4000 x 3000 layer stalls 6 ms (13 ms for a group of three such layers); the asset is listed about 1 second later (2.2 seconds). Duplicate Layer to Document takes about 80 to 100 ms on the same layers.
 
 What still takes time, off the UI thread: with a cold file cache the grid of a 5000-asset library is complete about 3 seconds after the panel shows; a deleted index is rebuilt in 5 to 38 seconds, during which the grid is empty; a large asset's missing thumbnail arrives about a quarter second after its cell is first painted. The stall of 55 to 75 ms on a cold first open is the same with an empty library: the panel's own first layout.
 
-Placing is unchanged and stays on the UI thread, because it changes the document and makes an undo step in order, like every command that reads a file into a document: 390 to 800 ms for the 4000 x 3000 asset and 1740 ms for the group, against 680 to 1140 ms and 2300 ms for Files as Layers on the same content. If that should become a background read later, do it for Files as Layers and placed assets together.
+Placing stays on the UI thread, because it changes the document and makes an undo step in order, like every command that reads a file into a document: 390 to 800 ms for the 4000 x 3000 asset and 1740 ms for the group, against 680 to 1140 ms and 2300 ms for Files as Layers on the same content. If that should become a background read later, do it for Files as Layers and placed assets together.
 
 ## What an asset holds
 

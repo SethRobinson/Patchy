@@ -98,4 +98,4 @@ Coverage: `compositor_knockout_*`, `psd_tools_knockout_matches_photoshop_if_avai
 `knockout_preview_preserves_alpha_depth_and_partial_bounds`, and
 `hidden_knockout_does_not_change_rgb_matte_blending`.
 Effect/Blend If/channel-restriction combinations beyond these captures are not
-calibrated. No non-knockout byte baseline is changed.
+calibrated.

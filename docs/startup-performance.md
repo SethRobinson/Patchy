@@ -115,8 +115,6 @@ Measured on an idle desktop (i7-12700KF, 20 threads, Windows 11 26H2, release pr
 | clipboard fix only | 385 (24 launches) | 295 | 698 to 800 | |
 | clipboard fix and GPU warm-up | 287 (24 launches, three batches: 285, 350, 285) | 205 | 618 to 899 | 197 |
 
-A dev box under load (i9-12900KS, a video playing and builds running, November 6 build) measured 738 ms warm before the fix, with `winId` at 141 ms of `mw.status_bar`'s 151 ms; it had no locked clipboard, so only the warm-up applies there.
-
 ## Baseline: an offload host, October 2026
 
 i7-1360P laptop (16 threads), Windows 11 26H2, release preset (LTCG), Qt 6.8.3, headless, update check off, no Defender exclusion for the build folder. Medians in ms, measured before the library preloads, which cut ready to 161 ms warm, 258 ms cold and 301 ms on a first launch ("Preloaded libraries" below); the host's current baseline is in its `local-test-fixtures/startup-baselines/`.
@@ -160,7 +158,7 @@ Off the startup path already: the legacy plug-in scan (14 ms, on a worker after 
 - The seeding version gates are read on the GUI thread before the worker starts and written back after adoption, as the synchronous path did; adoption emits the library's `changed` when the worker seeded, like the seeding itself did.
 - The Pattern Stamp list stays empty until the library exists: the pattern worker posts its adoption to the GUI as soon as it finishes (`adopt_preloaded_pattern_library`), and the first click, key or wheel on the list adopts it at once (`FirstUseHook`). A language change adopts it first (`retranslate_ui`), because the list is rebuilt with translated names and a switch made before the worker lands must still list every pattern; the build-time translation check (`ui_translation_language_switch_matches_fresh_windows`, a fresh profile whose first worker seeds the factory set) compares a switched window against a fresh one. `ui_pattern_stamp_list_fills_on_language_switch_before_preload_lands` pins it through the test seam `MainWindowTestAccess::hold_pattern_preload`, which keeps a window's pattern worker from publishing until the window asks for the library, is destroyed, or the hold is cleared.
 - A window destroyed before adopting waits for its workers (`~StartupLibraryPreloads`), so no worker keeps writing into a settings folder a test is about to delete.
-- `BrushAutomationLibrary`'s first refresh no longer reloads the tip library it was handed when the folder matches what that library read (`loaded_signature`, the same `preset_storage_signature` the 1 s watcher compares); later changes by another process still reload it.
+- `BrushAutomationLibrary`'s first refresh does not reload the tip library it was handed when the folder matches what that library read (`loaded_signature`, the same `preset_storage_signature` the 1 s watcher compares); later changes by another process still reload it.
 - `ui_pattern_library_off_thread_load_matches_direct_load` and `ui_brush_tip_library_off_thread_load_matches_direct_load` pin that an adopted library equals the GUI-thread one (entries, thumbnails, tiles or masks), that the worker's files read back the same, and (brushes) that the preset library's first refresh reloads nothing while an outside edit still does.
 
 Measured on the baseline host (medians, headless, against a baseline recorded from the same day's main):

@@ -81,10 +81,10 @@ that is already under way; a scaled document from before those releases is refit
 (`retarget_preview_scaled_for_committed_move`) or left to the canvas's own copy.
 `cancel_move_preview` drops the record, so everything that invalidates retained caches (any
 other document change, a press on another selection, a zoom level change) still discards the
-result. A canvas-clipped proxy is not kept, as after a commit. Before this a drag shorter
-than the preparation threw it away, so quick drags on a large document never left the dashed
-outline: on the 4000x2781 pinball poster (i9-14900HX) each drag restarted 0.9 to 1.2 s of
-work, and now the second and later drags of a layer start on the proxy. A worker also
+result. A canvas-clipped proxy is not kept, as after a commit. Without the adoption a drag shorter
+than the preparation (0.9 to 1.2 s on the 4000x2781 pinball poster, i9-14900HX) throws it
+away and never leaves the dashed outline; with it the second and later drags of a layer
+start on the proxy. A worker also
 finishes its scaled-surface build when cancelled and publishes that `PreviewScaleCache`
 (guarded by `preview_scale_cache_epoch_`, bumped when the document is replaced), about half
 of a cold preparation that the next drag of any layer reuses. Pinned by

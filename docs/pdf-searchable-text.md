@@ -8,7 +8,7 @@ The binding entry is "Text recognition" in [legal-constraints-scanning.md](legal
 
 - **One run per line.** `TextLine` is a whole line and is written as one `Tj`, stretched to the line's length. A line is never split into separately placed words or characters, there is no `TJ` array, and no per-word positioning may be added here. Searching inside a long line therefore highlights approximately: the price of the rule, stated to users where the option is.
 - **The font is Patchy's own.** `hidden_text_font()` builds a TrueType file byte by byte. No other project's font file is read, copied or adapted.
-- **A page without text keeps its bytes.** Nothing about the font or the text is written, reserved or numbered until a page actually carries a usable line, so every image PDF Patchy wrote before this still comes out byte for byte (`pdf_image_writer_without_text_writes_the_bytes_it_always_did` pins a file; a flat document saved by the app was compared before and after the change).
+- **A page without text keeps its bytes.** Nothing about the font or the text is written, reserved or numbered until a page actually carries a usable line, so every image PDF Patchy wrote before this still comes out byte for byte (`pdf_image_writer_without_text_writes_the_bytes_it_always_did` pins a file).
 
 ## The writer
 

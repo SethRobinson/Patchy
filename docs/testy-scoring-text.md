@@ -4,7 +4,7 @@ Companion to [Testy scoring](testy-scoring.md).
 
 ## The save after a text update
 
-The save test above saves each file as the editor opened it. An editor that, like
+The [native preservation](testy-scoring.md#the-measurements) save is of each file as the editor opened it. An editor that, like
 Photoshop, keeps a type layer as the file had it until the text is edited can pass the
 layer's data through untouched (Patchy does), so that save says little about the text
 data the editor writes itself. Two Patchy bugs showed only after an edit: justified
@@ -74,13 +74,10 @@ So for files with type layers three editors get a second save (`_text_save_leg`,
   files, and the ground truth of text files `-textattrs2` (its manifest lists the
   settings).
 
-Acceptance (November 11, 2026, Photoshop 2026): the four justified paragraphs of the
-issue 672 file (Single-line Composer, Hyphenate off, both left to the parent sheet),
-saved after the text update by three Patchy builds. Patchy 1.29 (both bugs):
-justification changed on three layers and Hyphenate turned on in all four, three drawn
-differently (2.1% to 3.6% of the box moved). Patchy 1.31 (672 fixed): Hyphenate on in
-all four, drawn pixel for pixel the same. A build with both fixes: all four the same,
-pixel for pixel. Tests: `tests/testy_text_save_tests.py`,
+On the issue 672 file's four justified paragraphs (Single-line Composer, Hyphenate off,
+both left to the parent sheet), the justification bug moved 2.1% to 3.6% of three
+layers' boxes, while Hyphenate turned on alone drew pixel for pixel the same: only the
+settings comparison shows it. Tests: `tests/testy_text_save_tests.py`,
 `tests/testy_text_sheets_tests.py`.
 
 ## The two text rules that score 0%

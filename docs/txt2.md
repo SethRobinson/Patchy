@@ -90,8 +90,7 @@ escaped, `/name` enums, `true`/`false`, `/nil`, integers and floats. Differences
   `close_ws`; a NUL anywhere else still fails the parse, which protects every type layer.
 
 A lexeme-preserving tokenizer round-trips every Photoshop-authored block byte-exact (22 of
-22 fixtures with a document-level block; the pinball poster's only Txt2 is inside an
-embedded smart-object PSD in its `lnk2` block, not at document level).
+22 fixtures with a document-level block).
 
 ## Structure
 
@@ -336,4 +335,4 @@ numbering: 58 px), the text itself is unchanged, and the tier changes the bullet
   (GitHub issue 683). Warp Text lives only in the TySh too; its box
   must match Photoshop's layout or the layer prompts to update, whatever the object
   ([warp-text.md](warp-text.md)).
-- Older Photoshop versions: Photoshop 2026 (`/98 /0 14`) has been probed, Photoshop 2025 only for the issue 341 open checks. Older files can carry a named-key engine (`DocumentResources/TextFrameSet`, `DocumentObjects/TextObjects`); Patchy reads its point and box frames and preserves the rest, but cannot author into it.
+- Older Photoshop versions: Photoshop 2026 (`/98 /0 14`) has been probed, Photoshop 2025 only for the issue 341 open checks. The named-key engine of older files: [The old named-key engine](#the-old-named-key-engine).

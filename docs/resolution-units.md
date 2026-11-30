@@ -136,7 +136,7 @@ pre-checks. "Print Using System Dialog..." hands off to the OS print dialog (Chr
 prints on accept with Patchy's position, scale, and crop-mark settings, and adopts the
 printer, paper, orientation, and copies chosen there; cancelling returns to Patchy's dialog.
 The OS dialog shows no preview for Win32 apps on Windows 11 (see [platform-sites.md](platform-sites.md));
-Patchy's own dialog keeps the preview pane. The Paper group (September 2026, issue 19) sets
+Patchy's own dialog keeps the preview pane. The Paper group (issue 19) sets
 the sheet without a printer driver: a size combo (`print_page_size_choices`: Letter, Legal,
 Tabloid, Executive, A3 to A6, B4, B5, Custom), orientation, custom width/height fields enabled
 only for Custom and pre-filled with the sheet on screen, and the Units combo (in, cm, mm; it

@@ -11,9 +11,9 @@ For editing tools, files and formats, see the [full feature list](features.md).
 - Help > About Patchy checks for a newer version; when it finds one, its Update button opens the update prompt (one-click update, the download, or the Flatpak update command)
 - File > File Info shows and edits a document's metadata (EXIF, XMP, IPTC, thumbnails, AI generation data), sets the IPTC Data Mining value (for example "Prohibited for AI/ML training", also a Preferences default for new saves), flags information you may not want to share and strips it. PSD and JPEG saves record Patchy, the save dates, color mode and document IDs as Photoshop does, with a fresh thumbnail
 
-## Welcome and About
+## Home Screen and About
 
-- The welcome panel and Help > About play a short logo intro. The P appears on the tile, the paper patch flips into place and a glint crosses the finished logo.
+- The Home Screen and Help > About play a short logo intro. The P appears on the tile, the paper patch flips into place and a glint crosses the finished logo.
 - Help > About Patchy shows the version and project link, creator and contributor credits, the RTsoft logo above a link to rtsoft.com, and paths to user files with buttons to open their folders. Contributors appear by GitHub handle and accepted pull request and issue count, most first.
 
 ## Panels and layers

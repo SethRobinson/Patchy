@@ -62,8 +62,8 @@ the brush is left where the pointer really is.
 (`set_pointer_lock_factory_for_tests`, `set_platform_can_move_pointer_for_tests`): relative
 motion gives the same size as the absolute drag, stale absolute moves are ignored, the lock
 ends on every exit path, a lost lock continues without a jump, and both fallbacks. Real
-compositors: the GNOME rig ([wayland.md](wayland.md), "Reproducing on a headless GNOME
-Shell") and the KWin rig (`scripts/dev/wayland-kde/kwin-rig.sh`,
+compositors: the GNOME rig
+([wayland-test-rigs.md](wayland-test-rigs.md#reproducing-on-a-headless-gnome-shell)) and the KWin rig (`scripts/dev/wayland-kde/kwin-rig.sh`,
 [linux-testing.md](linux-testing.md)), each driven with `kcdown 56`, `rpress`, `rel`,
 `rrelease` and read with `pointer`: with the lock the pointer stays on the press point for
 the whole drag. A `linux-flatpak-qt` build runs on the runtime's Qt through `flatpak run

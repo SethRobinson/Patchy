@@ -8,7 +8,7 @@ Hotkey ids are permanent ([ui-conventions.md](ui-conventions.md), Hotkeys).
 The Layer menu's rows are added in one block in display order (after the lock actions in
 `build_menu_bar_actions`; GitHub issue 627): New, New Fill Layer, New Adjustment Layer; Duplicate,
 Rasterize (`layerRasterizeMenu`), Export (`layerExportMenu`: Quick Export as PNG, Export As..., then
-Duplicate Layer to Document...), Delete; Rename, Color, Hide & Lock; Layer Style, Fill and Adjustment
+Duplicate Layer to Document..., then Copy CSS), Delete; Rename, Color, Hide & Lock; Layer Style, Fill and Adjustment
 Layer; Layer Mask, Vector Mask, Create Clipping Mask; Smart Objects, Shape; Fill (`layerFillMenu`: Fill Layer / Selection, Fill With Background Color, Clear Layer /
 Selection), Arrange, Rotate & Flip, Merge (`layerMergeMenu`: Merge Down, Merge Visible, Merge
 Visible to New Layer (Copy)). Keys fire from the submenus, and opening Merge refreshes Merge
@@ -103,7 +103,7 @@ Select > Layer Below (`select.layer_below`, Alt+[) and Layer Above (`select.laye
 move the selection one row down or up the Layers panel (`MainWindow::step_layer_selection`), so
 a collapsed group is one row and the name filter's hidden rows are skipped. They wrap around:
 Layer Below on the bottom row takes the top one, Layer Above on the top row the bottom one
-(philipzae's #541 follow-up). With no active layer, Layer Below takes the top row and Layer Above the bottom one.
+(#541 follow-up). With no active layer, Layer Below takes the top row and Layer Above the bottom one.
 Window-only `select.add_layer_below` / `select.add_layer_above` (Alt+Shift+[ and ]) add the row
 past the selection's lowest or highest row and make it active; they stop at the ends, since a
 wrap would add the far end of the stack. Option on macOS; there the inline

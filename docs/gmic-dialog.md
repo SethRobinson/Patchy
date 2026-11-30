@@ -42,7 +42,7 @@ a row under the same object name, with no hotkey, that only offers the desktop d
     `GmicRunInput`: layers through `load_rgba_row` in the Encoded domain (every bit depth,
     0..255 floats), the engine, outputs back in layer formats (1, 2, 3 or 4 channels; no
     alpha means opaque).
-  - **Layers (decided October 2026): a filter changes every chosen layer it may change,
+  - **Layers: a filter changes every chosen layer it may change,
     like G'MIC-Qt's "In place" output.** The input mode (`.` active, `*` all, `+` active and
     the one below, `-` active and the one above, `v` visible, `i` hidden) picks layers from
     `gmic_layer_snapshots`: top of the stack first, groups opened, adjustment layers skipped,
@@ -81,7 +81,7 @@ a row under the same object name, with no hotkey, that only offers the desktop d
       blended by coverage). A result of another size (CRT Phosphors, CRT Scanlines, frames)
       is placed where it lands without a selection and seen through the layer's frame
       (`filter_bounds` keeps the whole result's): the layer keeps its size, uncovered
-      selected pixels keep the original, and a result note says so (decided October 2026, as
+      selected pixels keep the original, and a result note says so (as
       Krita masks output by the selection). New layers ignore it.
     - `commit_gmic_render` writes every changed layer and new one under one undo snapshot;
       the status bar gives the count or new size.

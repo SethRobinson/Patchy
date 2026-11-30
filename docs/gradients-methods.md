@@ -1,6 +1,6 @@
 # Gradient methods: Smooth and Stripes
 
-Split from [gradients.md](gradients.md). `GradientInterpolationMethod` (src/core/layer.hpp) is append-only and saved by value: Classic 0, Perceptual 1, Linear 2, Smooth 3, Stripes 4. Classic, Perceptual and Linear are described in [gradients.md](gradients.md#rendering); this page records the two methods added for GitHub issue 742 and how they were measured.
+Split from [gradients.md](gradients.md). `GradientInterpolationMethod` (src/core/layer.hpp) is append-only and saved by value: Classic 0, Perceptual 1, Linear 2, Smooth 3, Stripes 4. Classic, Perceptual and Linear are described in [gradients.md](gradients.md#rendering); this page records the Smooth and Stripes methods (GitHub issue 742).
 
 Every gradient shares the list: Gradient Overlay, gradient Stroke, gradient Outer Glow and Inner Glow, Gradient Fill layers, gradient shape paints and Gradient Map (the Method box of `make_gradient_controls`, items "Smooth" and "Stripes" in the `gradient interpolation` translation context). Scripts name them `"smooth"` and `"stripes"` in a gradient's `interpolation`. The Gradient tool's own gradient has no method and stays Classic.
 
@@ -45,13 +45,11 @@ Tests: `gradient_smooth_and_stripes_match_photoshop_samples` pins Photoshop's co
 
 The descriptor enum `gradientInterpolationMethodType` (key `gradientsInterpolationMethod`, or `gs99` in a Gradient Overlay) holds four-character codes in Photoshop 2027's files: `Gcls`, `Perc`, `Lnr `, `Smoo` and `GIMs` (Stripes; its stringID is `stripes`). The reader accepts the codes and the stringIDs. The writers keep `Gcls`, `perceptual` and `linear` as before and write `Smoo` and `GIMs`. A Gradient Map's `grdm` block stores the same four characters after its flags.
 
-Before this, a Smooth gradient read as Perceptual and a Stripes gradient as Classic.
-
 Over Action Manager the Gradient Overlay key is the charID `gs99` (`charIDToTypeID`); `stringIDToTypeID('gs99')` is a different id, and a descriptor that uses it leaves the overlay on Classic without an error.
 
 ## Photoshop exchange check
 
-`psd_layer_style_742_exchange_file_round_trips` leaves `test-artifacts/layer-style-742.psd`: Gradient Overlays in both methods, a Smooth gradient Outer Glow, Noise on all four shadow and glow effects, and a Pattern Overlay and a Bevel Texture with offsets. Photoshop 2027 opened it without a dialog (`scripts\dev\photoshop-flatten-check.ps1`, November 22, 2026) and returned every method, Noise value and offset through Action Manager. Its flatten against Patchy's: the Stripes overlay and the offset Pattern Overlay are identical, the Smooth overlay within 2 levels (mean 0.28), and the grain agrees in strength (20 x 20 block averages within 4.4 levels on the shadows, 1.2 on the gradient glow, 15.5 at one glow corner; whole-effect averages within 0.3). The offset Bevel Texture differs: Photoshop ignores that offset ([psd-layer-styles.md](psd-layer-styles.md)). A Photoshop file edited and saved by Patchy (`layer-style-742-photoshop-edited.psd`) opened clean the same way.
+`psd_layer_style_742_exchange_file_round_trips` leaves `test-artifacts/layer-style-742.psd`: Gradient Overlays in both methods, a Smooth gradient Outer Glow, Noise on all four shadow and glow effects, and a Pattern Overlay and a Bevel Texture with offsets. Photoshop 2027 opened it without a dialog (`scripts\dev\photoshop-flatten-check.ps1`) and returned every method, Noise value and offset through Action Manager. Its flatten against Patchy's: the Stripes overlay and the offset Pattern Overlay are identical, the Smooth overlay within 2 levels (mean 0.28), and the grain agrees in strength (20 x 20 block averages within 4.4 levels on the shadows, 1.2 on the gradient glow, 15.5 at one glow corner; whole-effect averages within 0.3). The offset Bevel Texture differs: Photoshop ignores that offset ([psd-layer-styles.md](psd-layer-styles.md)). A Photoshop file edited and saved by Patchy (`layer-style-742-photoshop-edited.psd`) opened clean the same way.
 
 The other direction is `photoshop_noise_fixture_imports_edits_and_saves_if_available` and `photoshop_gradient_method_fills_match_reference_if_available`, on files Photoshop wrote: the settings import, the render stays within the same bounds, and an edited save reads back.
 

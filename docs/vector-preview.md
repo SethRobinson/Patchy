@@ -143,9 +143,7 @@ Builds without background threads keep the normal view.
 ## Shape Feather and Density
 
 A shape layer's Edge values belong to its node (`copy_nodes` takes `feather` and
-`density` with the path and paints; local-051 follow-up 2: they were left out when
-Shape Appearance gained them, so the sharp view drew the shape unfeathered and without
-its Density tint for seven weeks). The sharp view must show what the document render
+`density` with the path and paints). The sharp view must show what the document render
 shows:
 
 - Density below 100% shows the fill over the whole canvas (`apply_shape_density`), or
@@ -345,8 +343,8 @@ gradients follow the whole shape, as in Photoshop
   Shape Appearance, and the options bar's shape fields, for each shape kind with the
   preview on and off. After each change lands: the layer's pixels are what its outline
   draws, the sharp view matches the render, and forcing a fresh frame changes no canvas
-  pixel. The changes pile up (Feather and Density stay set while the paints change), which
-  is how the gradient box above was found. Failures are listed in
+  pixel. The changes pile up (Feather and Density stay set while the paints change).
+  Failures are listed in
   `test-artifacts/vector-preview-states.txt` with the paints in play, and the first ones
   keep their pictures.
 

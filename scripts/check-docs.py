@@ -20,8 +20,16 @@ Warnings (exit 0 unless --strict):
   - A doc that opens with "Split from [parent.md](parent.md)" when the parent does not link it
     in its first 3,000 bytes (its "Related documents" list), so readers of the parent find it.
   - A file under docs/images/ that no checked document references.
+Audit notes (--audit only; never change the exit code): the mechanical first step of a
+documentation cleanup. They are candidates to read, not defects.
+  - A link whose text names one docs/*.md file while its target is another.
+  - A backticked script name (.py, .ps1, .sh, .bat, .jsx) that no tracked file has, on a line
+    that does not say the script is machine-local (local-test-fixtures, scratch).
+  - Per document, the count of history wording ("used to", "no longer", "as before", dates in
+    prose): narrative that a current-state doc usually does not need. Legal records and the
+    scripting change log are skipped, since dates are their content.
 
-Usage: python scripts/check-docs.py [--strict]
+Usage: python scripts/check-docs.py [--strict] [--audit]
 Stdlib only; run from anywhere inside the repository.
 """
 import os
@@ -157,6 +165,52 @@ def iter_code_files():
     yield ROOT / "CMakeLists.txt"
 
 
+LABELED_LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
+LABEL_DOC = re.compile(r"(?<![\w/-])([a-z0-9][a-z0-9-]*\.md)\b")
+SCRIPT_NAME = re.compile(r"`(?:[\w.\-]+[/\\])*([\w\-]+\.(?:py|ps1|sh|bat|jsx))`")
+MACHINE_LOCAL = re.compile(r"local-test-fixtures|machine-local|scratch|not in the repository", re.I)
+HISTORY_WORDING = re.compile(
+    r"\b(?:used to|no longer|as before|previously|formerly|originally|was renamed|was removed|before this|until then|"
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d|"
+    r"20\d\d-\d\d-\d\d)\b", re.I)
+HISTORY_EXEMPT = re.compile(r"^(legal-|patent-research|gegl-provenance|scripting-api-changes)")
+HISTORY_MIN = 8
+
+
+def audit(docs) -> list:
+    """Advisory notes for a cleanup pass: candidates to read, never errors."""
+    import subprocess
+    notes = []
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, encoding="utf-8")
+    tracked_names = {line.rsplit("/", 1)[-1] for line in listed.stdout.splitlines()}
+    doc_names = {d.name for d in docs}
+    history = []
+    for doc in docs:
+        rel = doc.relative_to(ROOT).as_posix()
+        hits, in_fence = 0, False
+        for no, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+            if FENCE.match(line):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            hits += len(HISTORY_WORDING.findall(line))
+            for label, target in LABELED_LINK.findall(line):
+                dest = target.partition("#")[0].rsplit("/", 1)[-1]
+                named = {n for n in LABEL_DOC.findall(label) if n in doc_names}
+                if dest in doc_names and named and dest not in named:
+                    notes.append(f"{rel}:{no}: link text names {sorted(named)[0]} but points at {dest}")
+            if tracked_names and not MACHINE_LOCAL.search(line):
+                for name in SCRIPT_NAME.findall(line):
+                    if name not in tracked_names:
+                        notes.append(f"{rel}:{no}: names `{name}`, which no tracked file has")
+        if hits >= HISTORY_MIN and not HISTORY_EXEMPT.match(doc.name):
+            history.append((hits, rel))
+    for hits, rel in sorted(history, reverse=True):
+        notes.append(f"{rel}: {hits} lines of history wording")
+    return notes
+
+
 def main() -> int:
     strict = "--strict" in sys.argv[1:]
     docs = sorted((ROOT / "docs").glob("*.md"))
@@ -279,6 +333,9 @@ def main() -> int:
             if image.is_file() and image.resolve() not in images_used:
                 warnings.append(f"{image.relative_to(ROOT)}: no checked document references it")
 
+    if "--audit" in sys.argv[1:]:
+        for note in audit(docs):
+            print(f"audit: {note}")
     for w in warnings:
         print(f"warning: {w}")
     for e in errors:

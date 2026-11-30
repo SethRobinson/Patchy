@@ -83,18 +83,12 @@ as display conversion, without embedding that assumed profile in the save.
 Regression tests cover exact source samples and alpha, PSD/PSB, profiles,
 native gradient/adjustment blocks, edited-pixel fallback, cross-document
 provenance and undo. Photoshop acceptance and precision are measured from
-its fresh flatten of each saved document. Supported 8-bit CMYK stacks now blend
+its fresh flatten of each saved document. Supported 8-bit CMYK stacks blend
 retained or regenerated ink channels before display conversion, including native
 gradient stops; limitations and the untagged working-profile fallback are in
 [blend-modes-cmyk.md](blend-modes-cmyk.md). Other non-RGB approximations are described in
 [high-bit-depth-formats.md](high-bit-depth-formats.md#phase-2-psdpsb-at-depth) and
-[adjustments-calibration.md](adjustments-calibration.md).
-
-Testy's 20261009-231617 corpus: all 12 scored 16-bit PSD saves match Photoshop's
-reference pixels exactly (100% precision). The six CMYK/gray/Lab cases also
-match exactly as PSB. All 18 open/render checks use Photoshop's error-enabled
-dialog mode. This result covers save fidelity of the imported content, not
-native non-RGB editing or the RGB preview's rendering accuracy.
+[adjustments-calibration-cmyk.md](adjustments-calibration-cmyk.md).
 
 ## Duotone
 

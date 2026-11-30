@@ -24,16 +24,16 @@ Editable export of a big canvas: each raster chunk composites only its own rende
 
 Merged-import reference: 4.9 MB, 8 pages, each one JPEG on a 2092 x 3168 pt page (29 x 44 inches), Editable at 300 ppi as Artboards: eight 8717 x 13200 px pages (115 Mpx each) on one 26351 x 39800 px canvas (1,048 Mpx). `pdfopen` with `PATCHY_PERF_PDF_TARGET=artboards` on an i9-14900HX laptop with 32 GB, below-normal priority, offscreen (November 2026). A desktop at normal priority runs every stage several times faster; the proportions hold.
 
-| Stage | Before | Now |
-|---|---|---|
-| Page images (decode, bicubic to 115 Mpx) | 8 passes, 67 s, a "1 of 1" dialog each | one pass, 53 s, four at a time (9 s a decode alone, 9 to 31 s side by side: memory-bound) |
-| Fingerprint of each page document | 0.8 s x 8 on the UI thread | not taken for a merge (the merge takes its own) |
-| Merge: place a page | 1 ms | 0.2 ms |
-| Merge: fingerprint a page as its exporter derives it | 17.5 s a page on the UI thread: 143 s frozen | 17 to 22 s a page on four workers: 41 s, progress shown. One page: crop 0.4 s, paper and clip rasters 1.9 s (13 s before the rectangle shortcut), composite 14 to 19 s, hash 0.3 s |
-| Session add | 39 s (the canvas composited inside its first paint) | 0.2 s |
-| First frame of the 1,048 Mpx canvas | inside those 39 s, then 20 s frozen building display mips | 41 s on a worker after the tab is up; spinner, window responsive |
-| Import pressed to tab open / to first frame | 269 s / 269 s | 94 s / 135 s |
-| Longest stretch the UI thread did not turn | 142.8 s | under 0.2 s |
+| Stage | Time |
+|---|---|
+| Page images (decode, bicubic to 115 Mpx) | one pass, 53 s, four at a time (9 s a decode alone, 9 to 31 s side by side: memory-bound) |
+| Fingerprint of each page document | not taken for a merge (the merge takes its own) |
+| Merge: place a page | 0.2 ms |
+| Merge: fingerprint a page as its exporter derives it | 17 to 22 s a page on four workers: 41 s, progress shown. One page: crop 0.4 s, paper and clip rasters 1.9 s, composite 14 to 19 s, hash 0.3 s |
+| Session add | 0.2 s |
+| First frame of the 1,048 Mpx canvas | 41 s on a worker after the tab is up; spinner, window responsive |
+| Import pressed to tab open / to first frame | 94 s / 135 s |
+| Longest stretch the UI thread did not turn | under 0.2 s |
 
 Not done, in order of what they would buy on a long scanned PDF:
 - **Multi-process rendering.** PDFium's lock is per process, so N render-worker `patchy.exe` processes would cut the 85-page open from about 45 s to under 10 s here. Needs an early `main()` branch ahead of single-instance forwarding, a password channel off the command line, crash/cancel handling, and an in-process fallback.

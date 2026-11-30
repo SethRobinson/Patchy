@@ -111,8 +111,8 @@ for psd-tools), a built `build\release\patchy.exe` (or `editors.patchy` in its
 (`-Log` changes it, written in UTF-8 through `PYTHONUTF8=1`); a literal `%` in `-Arguments`
 must be written `%%`. A localized Photoshop's alerts may not fit a console's code page:
 `log()` falls back to escapes and the dialog guard swallows logging errors, because an
-exception escaping the guard's `stop()` lands inside the probe's `with` block and once read
-as Photoshop rejecting the file (a Japanese Photoshop 2025, October 2026).
+exception escaping the guard's `stop()` lands inside the probe's `with` block and reads
+as Photoshop rejecting the file.
 
 ## Tests
 

@@ -265,7 +265,7 @@ Code: `ui/appimage_menu_entry.{hpp,cpp}` (files), `main_window_appimage_menu_ent
 - App-side unit tests: the `appimage_menu_entry` group (above), `appimage_environment_names_the_appimage_file`,
   `ui_update_available_dialog_offers_appimage_download` (Linux only),
   `ui_ai_setup_blurb_reports_missing_and_flatpak_forms`, and the `appimage_url` cases in
-  `update_manifest_parser_handles_supported_cases` (app_shell_tests.cpp).
+  `update_manifest_parser_handles_supported_cases` (app_shell_tests_updates_preferences.cpp).
 
 ## Release
 

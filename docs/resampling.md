@@ -82,10 +82,8 @@ Neighbor therefore previews as blocks and the cubics as their blur
 (`ui_image_size_dialog_preview_follows_method`).
 
 Resample on: the method combo is enabled and the choice is applied and remembered. Resample
-off: pixel dimensions lock to the document (Photoshop semantics, docs/resolution-units.md),
-the combo disables, and the hint label `imageSizeResampleHintLabel` ("Pixel dimensions are
-locked...") appears; the checkbox tooltip says the same. OK with Resample off is a
-metadata-only "Print resolution" undo step.
+off disables it; the lock, the hint label and the link rules are in
+[resolution-units.md](resolution-units.md).
 
 ## Tests
 

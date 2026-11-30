@@ -35,7 +35,7 @@ alternative for people who already use flatpak system-wide. The install commands
 `RuntimeRepo`, the bundle's `--runtime-repo`) and pull `org.kde.Platform` from it. The
 app's update dialog shows the `flatpak update` line (`show_update_available` in
 `src/ui/main_window_files.cpp`, pinned by `ui_update_available_dialog_*` in
-`tests/ui/app_shell_tests.cpp`); an AppImage copy instead offers Update Now, which replaces the
+`tests/ui/app_shell_tests_updates_preferences.cpp`); an AppImage copy instead offers Update Now, which replaces the
 `.AppImage` file when its folder is writable, and a download prompt otherwise
 ([docs/appimage.md](../../docs/appimage.md)).
 

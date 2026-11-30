@@ -6,13 +6,12 @@ default key; `CanvasTool::TypeMask`) shares the Type tool's slot: the Type flyou
 `toolCycleTypeAction`) walks them ([tool-flyouts.md](tool-flyouts.md)). Typed text becomes a
 selection in the shape of the letters; no layer is made. Vertical mask text follows the Type
 tool's Vertical toggle, so there is no separate vertical tool. Icon: `tool-type-mask.svg`, a T
-outline of round ink dots, one on every corner and evenly spaced along each edge, over an accent fill
-(Seth's pick of eight variants).
+outline of round ink dots, one on every corner and evenly spaced along each edge, over an accent fill.
 
 ## Session
 
 - It is a Type tool session (`MainWindow::add_text_at`) marked `patchy.typeMask` on the editor:
-  the same editor, options bar (font, style, size, smoothing, alignment, Vertical, Character and
+  the same editor, options bar (font, style, size, alignment, Vertical, Character and
   Paragraph; not the color swatch or Warp), commit keys and click-off commit as the Type tool
   ([text-tool.md](text-tool.md#session-lifecycle-provisional-layer-commit-cancel)).
 - A press always starts new mask text (`CanvasWidget::mousePressEvent`): it never opens a text

@@ -3,14 +3,14 @@
 Use Photoshop COM to capture reference files and verify Patchy's output. To reproduce a calibration made with Photoshop 2026, select that version explicitly. The PSD write rules those captures pin live in [ps-compat.md](ps-compat.md). Driving Photoshop over COM is always authorized. Clicking its dialogs is desktop automation and needs Seth's explicit permission.
 
 Drive PS from PowerShell: `(New-Object -ComObject Photoshop.Application).DoJavaScript($jsx)`.
-Windows resolves `Photoshop.Application` to the registered installation. Use a versioned ProgID for a specific release, such as `Photoshop.Application.190` for 2025 or `.200` for 2026. COM needs the logged-on desktop session. From an SSH session it fails with CO_E_SERVER_EXEC_FAILURE.
+Windows resolves `Photoshop.Application` to the registered installation. Use a versioned ProgID for a specific release, such as `Photoshop.Application.190` for 2025, `.200` for 2026 or `.210` for 2027. COM needs the logged-on desktop session. From an SSH session it fails with CO_E_SERVER_EXEC_FAILURE.
 
 - Learn an encoding: save two PSDs differing in one UI toggle and byte-diff (mask flags bit 0 = unlinked; "use global light" = `uglg` + resources 1037/1049, psd_document_io.cpp).
 - Read back interpretation with Action Manager getters (`executeActionGet` on a layer reference). Compare renders by diffing PS's exported flatten against `Compositor::flatten_rgb8`.
 - `doc.saveAs`/`duplicate` fail with a fake "disk error (-1)" when smart-object layers reference missing global 'lnk2' data; workaround: selectAll, `selection.copy(true)`, paste into a fresh document, flatten, save BMP. `doc.colorSamplers` probes pixels (max 4; add/read/remove in a loop) but reads stale values on unflattened documents; sample a flattened duplicate.
 - **Never run a filter with an empty or partial descriptor.** A plug-in filter given an empty `ActionDescriptor` opens its settings dialog even under `DialogModes.NO`, which blocks the COM call until someone clicks it (Ripple, October 2026). Pass every key Photoshop's own recorded action carries; record one first when the key list is unknown.
 - Hygiene: `app.displayDialogs = DialogModes.NO`; close only documents you opened, with `SaveOptions.DONOTSAVECHANGES`; set `rulerUnits = Units.PIXELS` before coordinate APIs; never name a JSX top-level variable `name` or `fonts` (read-only app globals, silent failure).
-- Scratch tools that link Patchy's release libs (flattening a PSD through the reader outside the suites): see [testing.md](testing.md).
+- Scratch tools that link Patchy's libs (flattening a PSD through the reader outside the suites): see [testing.md](testing.md).
 - Unknown-data prompt checks: `& scripts\dev\photoshop-open-check.ps1 -Files a.psd, b.psd` opens
   each file over COM while a watcher polls Photoshop's windows for the `PSDialogBox` whose text
   says "unknown data", printing CLEAN or UNKNOWN-DATA per file; `-InventoryDir` records what

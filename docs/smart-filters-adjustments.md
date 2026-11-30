@@ -86,7 +86,7 @@ Results (largest straight-RGB difference; pixels more than one level off of 8,19
 Two rules came out of the capture:
 
 - `useLegacy` absent means legacy (the older recorded form). Read as modern it misses by up to 63.
-- Threshold, here and in adjustment layers, compares the 30/59/11 luminance ROUNDED half up, `(30R + 59G + 11B + 50) / 100`,
+- Threshold compares the 30/59/11 luminance ROUNDED half up, `(30R + 59G + 11B + 50) / 100`,
   in the Smart Filter and the adjustment layer alike (a Threshold adjustment layer probe over
   the same cube agrees: the floored quotient missed 13 colors at level 140, the rounded one
   none). `threshold_luminance` serves both and the destructive Threshold.

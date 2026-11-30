@@ -86,6 +86,7 @@ name, so a search by synonym finds it ("resize" finds Image Size).
   command has (a typo, a renamed objectName), except the commands another platform builds
   (the Windows Plugins commands, the Windows and macOS scanner imports, the non-Windows 8BF
   note).
+
 ## Matching
 
 `match_menu_commands`: the query splits on spaces and every word must appear, ignoring case,

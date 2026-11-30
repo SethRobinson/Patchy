@@ -122,7 +122,7 @@ unknown value as "Other: <value>". It is a declaration; nothing enforces it. The
   back to All. Scripts pass `metadata: "all" | "copyright" | "basic" | "none"` to `saveAs`/`exportAs`.
   File > Export for Web has its own Metadata combo (`exportForWeb/metadata`, default `none`).
   `MetadataPolicy` is append-only (Basic was added last).
-- Basic (October 27, 2026) means what Preferences "Saved metadata: Basic" means: the save stamp
+- Basic means what Preferences "Saved metadata: Basic" means: the save stamp
   ([file-info-save-stamp.md](file-info-save-stamp.md#save-stamp)) and nothing else.
   `prepare_save_metadata` stamps an empty File Info for the file being
   written (`save_stamp_now`, a `SaveStampDocument` with its MIME type as dc:format, mode 3, or 4

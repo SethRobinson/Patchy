@@ -6,7 +6,7 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
 
 - **The substitution prompt** (`confirm_psd_raster_preview_font_substitution`) opens before a
   session on a `psd_raster_preview` layer whose fonts `text_font_problems_for_layer` flags,
-  visible or hidden (GitHub issue 177: the hidden path substituted silently). Continue moves the
+  visible or hidden (issue 177). Continue moves the
   session onto the face that draws (`substituted_text_family`,
   `substitute_missing_document_font_families`). CLI automation and Resolve Missing Fonts skip it.
 - **The badge follows an open session** (issue 178). `live_text_session_layer_id` names the layer

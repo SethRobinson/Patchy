@@ -82,7 +82,7 @@ document, or history transitions. Dialog targets remain fixed.
 The stay-open Shape Appearance window has no Preview, Accept or Cancel: each
 gesture in it is one undo entry, applied to the eligible selected layers as
 they are when it starts, and the window follows the selection
-([vector-tools-appearance.md](vector-tools-appearance-window.md)).
+([vector-tools-appearance-window.md](vector-tools-appearance-window.md)).
 Apply All there is one gesture.
 
 All transient appearance color pickers preview across the same targets.

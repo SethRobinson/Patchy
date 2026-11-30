@@ -8,8 +8,8 @@ Filter kernels the others reuse. Tests: `filter_issue_496_*` (core), `ui_issue_4
 ## Menus
 
 Stylize lists its entries alphabetically by English name (`main_window_actions_menus.cpp` sorts
-that one submenu); every other submenu, and the Filter Gallery, keep catalog order. Render was
-already alphabetical: Clouds, Difference Clouds, Fibers, Flame, Lens Flare. The new commands are
+that one submenu); every other submenu, and the Filter Gallery, keep catalog order. Render's
+catalog order is alphabetical: Clouds, Difference Clouds, Fibers, Flame, Lens Flare. These commands are
 catalog filters, so they also appear in the Filter Gallery, Last Filter, recipes, Saved Looks
 and script `applyFilter`, and they are not HotkeyRegistry commands.
 

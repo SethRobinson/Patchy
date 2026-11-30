@@ -2,7 +2,7 @@
 
 How Photoshop draws each type layer `/AntiAlias` mode (0 None, 1 Crisp, 2 Strong, 3 Smooth,
 4 Sharp, 6 Windows LCD, 7 Windows; `kTextAntiAlias*` in core/layer_metadata.hpp) and what
-Patchy's renderer does with it. The mode itself round-trips through the TySh and the options bar
+Patchy's renderer does with it. The mode itself round-trips through the TySh and the Character panel
 (`psd_text_anti_alias_modes_save_and_reopen_as_photoshop_writes`); the general render rules
 (unhinted glyphs, whole-pixel sizes) are in
 [text-render-calibration.md](text-render-calibration.md), per-glyph x rounding in
@@ -15,8 +15,7 @@ PS 2026 COM captures in `local-test-fixtures/psd/ps2026_text_antialias/` (local 
 (Georgia at 9 to 48 px), one point-text layer per mode and size (`<mode>_<size>`, black
 "Hamburgefonts" on transparency, anchor x 10 on whole pixels, `manifest.jsonl` has the anchors);
 `capture_pin.jsx` writes `aa_pin.psd` (Arial "Strong12/Smooth12/Strong30/Smooth30 Hamburgefonts").
-`run_capture.ps1` runs either under the desk's Photoshop lock. Each layer's stored raster is
-Photoshop's render.
+Each layer's stored raster is Photoshop's render.
 
 Ink (sum of alpha) relative to Smooth at the same size:
 

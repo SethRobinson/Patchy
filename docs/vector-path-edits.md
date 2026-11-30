@@ -247,13 +247,4 @@ A near-reversal can produce a wedge under Photoshop's miter limit of 100. The or
 Gaps left: Distribute for shapes inside a layer; Merge Shapes across differently colored parts of a
 merged shape (refused with the reason); a knife that cuts a closed shape along a drawn line.
 
-### Right-click menus
-
-Under Path Select, Direct Select and the Pen family the path menu lists, by what is under the
-pointer: Add Anchor Point (a segment), Delete Anchor Point and Convert Point (a point), Break,
-Join, Merge into One Point and Delete Segment (the point or segment, else the selection), the
-selection's Delete and Deselect, Free Transform, then under Path Select and Direct Select the
-combine commands (with two or more shapes), Merge Shapes, Split Shapes, Cut/Copy/Paste Shapes,
-Color Selected Shapes and Move/Copy to New Layer, then the Paths panel commands. Every disabled
-entry names what it needs in its tooltip. With no path to edit (a pixel layer, nothing picked) the
-canvas menu is the general one.
+The path menu's entries and their order: [Path context menu](vector-commands.md#path-context-menu).

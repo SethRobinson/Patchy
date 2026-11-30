@@ -309,7 +309,7 @@ Its files are in the repository: [themes/bundled/dink-smallwood](../themes/bundl
 
 | File | Shows |
 | --- | --- |
-| [theme.json](../themes/bundled/dink-smallwood/theme.json) | About 150 roles for a complete recoloring, a tiled `backdrop`, `panelBackgrounds` for dialogs, a `cursors` entry for Crop, and `events` that pair a sound with fireworks |
+| [theme.json](../themes/bundled/dink-smallwood/theme.json) | About 320 roles for a complete recoloring, a tiled `backdrop`, `panelBackgrounds` for dialogs, a `cursors` entry for Crop, and `events` that pair a sound with fireworks |
 | `icons/` | SVG, PNG with `@2x`, and BMP icons side by side |
 | `sounds/` | One WAV per event in the short form, and `sounds/fx/` and `sounds/strokes/` for the files the script and `events` name |
 | [scripts/main.js](../themes/bundled/dink-smallwood/scripts/main.js) | A splash at startup, a sprite that walks across the Home Screen on `idle`, looping brush sounds on `stroke-start` and `stroke-end`, and five menu commands |

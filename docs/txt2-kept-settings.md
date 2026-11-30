@@ -15,8 +15,7 @@ November 2026: one throwaway box layer per setting, set through Action Manager o
 - **Hyphenate** (`hyphenate`): Txt2 `/9`, TySh `/AutoHyphenate` on every paragraph run.
   Photoshop 2026 writes it off for a new layer (its "Basic Paragraph" sheet has `/9 false`;
   the normal sheets keep `true`), so a paragraph Patchy writes has it off unless the file had it
-  on. Patchy used to write `true` into every paragraph it rewrote, which turned Hyphenate on in
-  Photoshop.
+  on.
 - **Hyphenation settings** (`hyphenateWordSize`, `hyphenatePreLength`, `hyphenatePostLength`,
   `hyphenateLimit`, `hyphenationZone`, `hyphenateCapitalized`): Txt2 `/10` to `/15`, TySh
   `/HyphenatedWordSize`, `/PreHyphen`, `/PostHyphen`, `/ConsecutiveHyphens`, `/Zone` (no TySh key
@@ -27,10 +26,8 @@ November 2026: one throwaway box layer per setting, set through Action Manager o
 - **Line composer** (`textEveryLineComposer`; the Paragraph panel menu's Adobe Every-line
   Composer or Adobe Single-line Composer): Txt2 `/29`, TySh `/EveryLineComposer` on every
   paragraph run. Photoshop 2026 writes false (Single-line) for a new layer and in every default
-  sheet. Patchy breaks lines one at a time and wrote false into every paragraph it rewrote,
-  which switched an Every-line paragraph to Single-line in Photoshop (its lines then break
-  elsewhere on the next layout). See [Line composer](#line-composer) for where Photoshop takes
-  the value from.
+  sheet. Patchy breaks lines one at a time. See [Line composer](#line-composer) for where
+  Photoshop takes the value from.
 - **Kerning** (`autoKern`: Metrics, Optical or manual with its number): Txt2 style `/11` and
   `/10`, and for manual the TySh `/AutoKerning false /Kerning <n>`. Where Photoshop takes it
   from, and why a run that states nothing is unkerned in an older file, is under
@@ -56,7 +53,7 @@ Acceptance (Photoshop 2026 over COM, `photoshop-open-check.ps1` and a `textKey` 
 reporter's Hebrew and Arabic files re-rendered and saved by Patchy, a Patchy-born file with
 Latin, Hebrew and Arabic boxes, and the two round-trip tests' files all open clean
 (`textWarningLevel 0`, no `oldText`). Hyphenate reads off on every layer that had it off and on
-new layers (the same Hebrew file saved by the build before this fix read on), and the
+new layers, and the
 hyphenation numbers, `kashidaWidthNone`, `hindiDigits` / `farsiDigits` / `arabicDigits`,
 `diacXOffset -100`, `diacYOffset 25.5`, `markYDistFromBaseline 0` and Justification Alternates
 read back on the paragraphs and runs that carry them.
@@ -99,8 +96,7 @@ issue 672's file, a layer with one Every-line and one Single-line paragraph, and
 file itself, each run through Type > Update All Text Layers and saved by Patchy, open clean
 (`textWarningLevel 0`, no `oldText`), read `textEveryLineComposer` back as in the source on
 every paragraph, and after Photoshop lays them out again match Photoshop's layout of the source
-file pixel for pixel. The saves of the build before this change read Single-line everywhere and
-laid out differently on every Every-line paragraph.
+file pixel for pixel.
 
 Tests: `text_engine_line_composer_round_trips`, `text_engine_line_composer_reads_photoshop_sheets`,
 `text_engine_photoshop_line_composer_survives_an_edit_if_available` and
@@ -134,7 +130,7 @@ with the Middle Eastern settings (`kTextMiddleEasternFormatProperty`). Patchy dr
 font's own pair kerning whatever the setting is, so a manual 0 run is a little narrower in
 Patchy than in Photoshop. The writer puts the mode into `/11` (and a non-zero number into `/10`)
 and, for manual only, `/AutoKerning false /Kerning <n>` into the TySh run; the normal sheets stay
-Metrics. Patchy used to write Metrics into every run it rewrote. Tests:
+Metrics. Tests:
 `text_engine_kerning_round_trips`, `text_engine_kerning_reads_photoshop_sheets`,
 `ui_update_all_text_layers_keeps_photoshop_anchor_kerning_and_anti_aliasing`.
 

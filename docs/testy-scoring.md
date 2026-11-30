@@ -208,7 +208,8 @@ The leg must never mark an editor down for the harness's own mistake:
   A blank one counts against an editor only where `BLANK_IS_FAILURE` says the editor
   is known to draw that kind from the layer's data (or to have no engine for it).
   Otherwise the box keeps the as-opened pixels and the layer is reported as "not
-  measured (cache shown)". No editor in the roster is in that state: PhotoDemon's
+  measured (cache shown)". In the roster only PhotoCraft's smart objects are in that
+  state (nothing in its CLI redraws one); PhotoDemon's
   source settles its case (pdPSD.cls creates every PSD layer as `PDL_Image` and never
   reads `TySh`, so it has no PSD text to lay out). Blank shape and fill
   layers always count: Photoshop draws those from the layer's data.

@@ -1,7 +1,11 @@
 # Adjustment calibration vs Photoshop
 
 Calibration record for adjustment-layer and auto-adjustment math: Brightness/Contrast (legacy and modern), Curves, Levels, Posterize, Exposure, adjustment layers of CMYK and Grayscale documents, the auto adjustments, and Hue/Saturation. Read this before touching src/core/adjustment_layer.*, src/core/adjustment_deep.* or src/filters/auto_levels_math.*. The Photoshop kinds added for #250 (placeholders, Channel Mixer, Photo Filter and later ones) are in [adjustment-kinds.md](adjustment-kinds.md), with the Image > Adjustments commands that apply those kinds and Exposure destructively.
-Conventions: "PS" = Adobe Photoshop 2026 (version 27), the installed ground truth; every rule is pinned by PS COM captures unless noted. Fixtures named `photoshop-*` live in `test-fixtures/psd/`; `local-test-fixtures/` is machine-local. The COM workflow lives in [photoshop-com.md](photoshop-com.md).
+Conventions: "PS" = Adobe Photoshop: 2027 (version 28) is the installed ground truth, and captures that name no version are from 2026 (version 27); every rule is pinned by PS COM captures unless noted. Fixtures named `photoshop-*` live in `test-fixtures/psd/`; `local-test-fixtures/` is machine-local. The COM workflow lives in [photoshop-com.md](photoshop-com.md).
+
+Related documents:
+
+- [adjustments-calibration-cmyk.md](adjustments-calibration-cmyk.md): adjustment layers of CMYK and Grayscale documents (`InkSpace`, the kinds that run on the inks, Threshold and Channel Mixer on the retained plates, the one-channel gray form, what an RGB save keeps).
 
 ## Brightness/Contrast legacy calibration
 
@@ -42,7 +46,7 @@ Fitted against Photoshop's renders of psd-tools' `adjustments/levels_rgb.psd` an
 - **Levels:** the component channel record runs FIRST, then Composite RGB (the Curves order), and the channel result reaches the composite stage unrounded. Within 2/255 everywhere on the render; composite-first is off by up to 52, and a byte-rounded intermediate has ten times the 2/255 misses. `apply_levels` (core) and `build_levels_luts` (ui/filter_workflows.cpp, the destructive command) both follow it. A master-only adjustment is unchanged.
 - For Lab Curves, Levels, Invert, Posterize, Threshold and Brightness/Contrast, the native sample and opacity rules use [the retained Lab planes](psd-native-color.md#native-lab-adjustments).
 - **Posterize:** `floor(floor(value * levels / 256) * 255 / (levels - 1))`, byte-exact at 3, 7, 13 and 21 levels (3 levels give 0, 127, 255). Refuted: nearest-step rounding, and rounding the output step instead of truncating it. `posterize_channel_value` serves the adjustment layer and `patchy.filters.posterize` alike.
-- **Threshold:** white when `(30R + 59G + 11B + 50) / 100` (rounded half up) reaches the level. A Photoshop 2026 adjustment layer and Smart Filter over a 16-level cube at level 140 both match it exactly; the floored quotient missed 13 colors (October 2026, [smart-filters-adjustments.md](smart-filters-adjustments.md)). `threshold_luminance` serves the adjustment layer and `patchy.filters.threshold` alike; their 16/32-bit paths test `30R + 59G + 11B >= 100 * level - 50` on the deep scale (`threshold_reached`), identical on 8-bit-exact values.
+- **Threshold:** white when `(30R + 59G + 11B + 50) / 100` (rounded half up) reaches the level. A Photoshop 2026 adjustment layer and Smart Filter over a 16-level cube at level 140 both match it exactly; the floored quotient missed 13 colors ([smart-filters-adjustments.md](smart-filters-adjustments.md)). `threshold_luminance` serves the adjustment layer and `patchy.filters.threshold` alike; their 16/32-bit paths test `30R + 59G + 11B >= 100 * level - 50` on the deep scale (`threshold_reached`), identical on 8-bit-exact values.
 
 ## Color Balance
 
@@ -61,63 +65,9 @@ Fitted on a Photoshop 2026 COM probe (#250): a 256-step gray ramp plus a 16-leve
 
 - Math (`exposure_channel_value`), per channel on 8-bit values: `linear = (v/255)^2.2`, `exposed = linear * 2^exposure + offset`, `corrected = max(0, exposed)^(1/gamma)`, `out = 255 * clamp(corrected)^(1/2.2)`. Within 1/255 on every pixel of Photoshop's render of psd-tools' `adjustments/exposure_rgb.psd` for all four of its setting triples.
 - Refuted: the piecewise sRGB curve in place of the plain 2.2 power (up to 7/255 off at +2 stops).
-- Grayscale documents run Exposure in the gray profile's linear light, not through the gray space below: on the profile-converted sRGB pixels that is the piecewise sRGB curve in place of gamma 2.2 (`exposure_gray_channel_value`, `exposure_gray_transfer`). Within 1/255 on every image pixel of Photoshop's composite of psd-tools' `adjustments/exposure_grayscale.psd` (Dot Gain 20%, the same four triples); gamma 2.2 on the stored gray value, the earlier path, was 21/255 off. `adjustment_depends_on_source_color_mode` still counts the layer for the RGB-save warnings. CMYK documents run the gamma 2.2 form on each ink; that output is unprobed against Photoshop. 16/32-bit documents use the continuous form (last section); 16-bit precision against Photoshop is not yet exact ([high-bit-depth-compositor.md](high-bit-depth-compositor.md#the-deep-fixture-corpus)).
+- Grayscale documents run Exposure in the gray profile's linear light, not through [the gray space](adjustments-calibration-cmyk.md): on the profile-converted sRGB pixels that is the piecewise sRGB curve in place of gamma 2.2 (`exposure_gray_channel_value`, `exposure_gray_transfer`). Within 1/255 on every image pixel of Photoshop's composite of psd-tools' `adjustments/exposure_grayscale.psd` (Dot Gain 20%, the same four triples); gamma 2.2 on the stored gray value is 21/255 off. `adjustment_depends_on_source_color_mode` still counts the layer for the RGB-save warnings. CMYK documents run the gamma 2.2 form on each ink; that output is unprobed against Photoshop. 16/32-bit documents use the continuous form (last section); 16-bit precision against Photoshop is not yet exact ([high-bit-depth-compositor.md](high-bit-depth-compositor.md#the-deep-fixture-corpus)).
 
 At 32 bits Exposure uses the sign-preserving gamma power on the exposed linear value. TIFF samples from Photoshop retain negative shadows after a negative offset.
-
-## Adjustment layers of CMYK documents
-
-Patchy converts a CMYK file's pixels to RGB when it reads it, but an adjustment layer is
-not pixels: Photoshop evaluates it on the ink channels. The same Levels numbers run on RGB
-matched Photoshop on 28 percent of the pixels of psd-tools' `levels_cmyk.psd`; run on the
-inks they match on 99.9 percent (worst channel miss 7/255 at the 16 pinned probes).
-
-- `InkSpace` (`core/ink_space.hpp`) is the document's CMYK profile sampled both ways:
-  sRGB to inks on a 33-node grid, inks to sRGB on a 17-node grid, 16-bit samples,
-  integer trilinear and quadrilinear interpolation (deterministic across toolchains).
-  `build_cmyk_ink_space` (color module, lcms2, relative colorimetric with black point
-  compensation, like the pixel conversion) builds it; the PSD reader registers it under
-  an id hashed from the profile bytes and stamps it on every adjustment layer it reads
-  (`kLayerMetadataAdjustmentInkSpace`).
-- `adjustment_runs_in_ink_space`: Levels, Curves, Invert, Posterize, Brightness/Contrast
-  and (CMYK only) Exposure. `apply_adjustment_to_color` then takes the color to the inks, maps each
-  ink through a 256-entry table built from the ordinary per-channel math, and returns to
-  sRGB. Cyan, magenta and yellow read the records an RGB document calls red, green and
-  blue; the black ink has its own (`LevelsAdjustment::black_ink`, the `levl` block's
-  fifth record, and `CurvesAdjustment::black_ink`, curve index 4). Ink values are the stored ones (0 = full ink), the domain Photoshop's CMYK
-  Levels reads. `build_adjustment_lut` returns nullopt for these, so every compositor
-  takes the per-pixel path.
-- Supported 8-bit CMYK stacks evaluate Threshold directly on retained ink planes
-  in `render/native_cmyk.cpp`: round `(30*C + 59*M + 11*Y)/100`, multiply by
-  inverted K and round to a byte, then compare with the level. Output has no CMY
-  ink and either full or zero K. The final profile conversion gives K-only black
-  its correct display tone. Five levels over 4096 synthetic native colors match
-  Photoshop exactly (`cmyk-render/threshold*`); masks, opacity and group coverage
-  blend the adjustment in ink space. Imported CMYK Channel Mixer also works on the
-  retained plates, including supported 16-bit adjustment stacks, and uses profile
-  separation when that stack cannot supply the original plates. See
-  [Channel Mixer](adjustment-kinds.md#channel-mixer) for its native TIFF calibration.
-  Hue/Saturation and Color Balance use RGB math.
-- Grayscale documents get the one-channel form (`InkSpace::is_gray`, `build_gray_ink_space`):
-  the 256 stored gray values through the gray profile and the nearest-value inverse.
-  Their Levels record and curve sit in the slot RGB calls red (index 1; the composite
-  stays at the identity), so the reader copies it to green and blue; on red alone it
-  tinted the picture. Threshold is channel-wise here too. Photoshop's flatten of
-  psd-tools' `levels_grayscale.psd` and `curves_grayscale.psd` is matched within 3/255 and
-  1/255 (22/255 without the gray space, a visible tint before the copy). Pinned by
-  `psd_tools_grayscale_adjustments_apply_to_the_gray_channel_if_available`.
-- An untagged 8/16-bit Grayscale file gets the gray space of the assumed Dot Gain 20% profile ([file-formats-psd.md](file-formats-psd.md)), as Photoshop evaluates it in its working gray; `exposure_grayscale.psd` stripped of its profile renders within 2/255 of the tagged file (`psd_tools_untagged_grayscale_reads_like_dot_gain_20_if_available`).
-- No profile on CMYK without an installed default, or one lcms2 cannot use: no ink space, RGB math as before.
-- On RGB saves the black ink's record is never written: Photoshop 2026 silently turns a Levels layer
-  of an RGB document into a plain empty layer, mask gone, when the `levl` block's fifth
-  record is not the identity.
-  A `curv` payload that carries a fifth curve is regenerated without it for the same
-  reason instead of being passed through.
-- Eligible unchanged 16-bit CMYK/grayscale documents retain their source channels,
-  profile and adjustment blocks on layered saves: [preservation rules](psd-native-color.md).
-- Gap on RGB saves: the layer is written as an ordinary RGB adjustment, so
-  Photoshop, and Patchy after a reopen in another run (the id is then unregistered),
-  evaluate it on RGB again. Pinned by `psd_tools_cmyk_levels_run_on_the_inks_if_available`.
 
 ## Auto adjustments calibration
 
@@ -128,7 +78,7 @@ Six self-authored ramp/outlier fixtures through PS COM (`autoLevels()`, `autoCon
 - **PS's effective clip thresholds exceed 0.1% on small images** (a 0.18%-per-end probe still clipped; bounded below 0.39%); not chased. Patchy keeps `max(1, samples/1000)` so menu commands and the Levels dialog Auto agree internally.
 - **Auto Color is not flag-invocable**: `Lvls` with `AuCo` reproduces monochromatic-contrast output; ScriptListener records menu Auto Color as explicit computed values. Patchy's midtone snap follows PS's documented Auto Options defaults (midtones 128 neutral, shadows 0, highlights 255); the snap formulation is Patchy's own design. Photoshop-like, not pixel identity.
 
-Capture scripts are session-scratch; conclusions are pinned by the core auto-adjustment tests.
+The conclusions are pinned by the core auto-adjustment tests.
 
 ## Hue/Saturation calibration
 

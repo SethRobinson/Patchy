@@ -239,12 +239,10 @@ follows the pointer as for a pen. Details: [wayland-pointer-lock.md](wayland-poi
 
 Qt's `QScreen::availableGeometry` on Wayland is the whole output: no protocol reports a
 panel, and an app cannot move its window either, so `clamp_window_to_available_screen`
-could neither shrink the window below its minimum height nor nudge it onto the screen. On
-a 1366x768 laptop at a 125% scale the main window's minimum (the right column's 300 px
-Layers floor plus the collapsed strips, two options-bar rows, menu and status bars) was
-taller than the screen: the column's bottom panels sat under GNOME's top bar and off the
-bottom edge, and expanding Properties or Info demanded more height and grew the window
-further out of view, which the reporter saw as cropped panels.
+alone can neither shrink the window below its minimum height nor nudge it onto the screen. On
+a 1366x768 laptop at a 125% scale the main window's unlowered minimum (the right column's
+300 px Layers floor plus the collapsed strips, two options-bar rows, menu and status bars)
+is taller than the screen.
 
 `MainWindow::available_window_height` is the client height that keeps the whole frame on
 the screen: the available height less the decorations outside the client area (Qt's own
@@ -286,8 +284,8 @@ fallback when the bus is unreachable). The portal runs the compositor's own pick
 made before the call so an early answer is not lost. The result is sRGB `(ddd)`, read
 only when the variant's signature is exactly `(ddd)` and only through a const
 `QDBusArgument`: on a non-const one `beginStructure()` is the marshalling overload, a no-op
-on a received argument, so the next read hit the struct and libdbus aborted the process
-on every successful pick (1.13 to 1.15, AppImage and Flatpak alike). Any libdbus misuse
+on a received argument, so the next read hits the struct and libdbus aborts the process
+on every successful pick. Any libdbus misuse
 is fatal there, not a warning. `ui_portal_color_pick_reads_a_delivered_response` sends
 real Responses over a `QDBusServer` peer connection, no bus daemon needed. The
 canvas eyedropper's off-document sample (`screen_color_at_global_position`) still reads

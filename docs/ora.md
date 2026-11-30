@@ -216,13 +216,9 @@ Krita files (a 4000x3000 canvas with 48 layers on and off the canvas, 9 nested g
 pass-through, odd and non-ASCII names, partial-opacity modes). The corpus itself
 (`local-test-fixtures/ora-corpus/`, sources and licences in its README.txt) is not committed.
 
-The October 25, 2026 sweep: 62 files (MyPaint's and Drawpile's test files, about 20 from public
-GitHub art and library repositories, two CC0 MyPaint paintings from OpenGameArt, an npm sample, the
-GIMP and Krita fixtures). All open, and every save and reopen is identical. Patchy's render matches
-the file's merged image or Krita's export on 60; the two others are Krita's quirk below. A 3600x3600
-file with 21 layers opens in 0.9 s and saves in about 4 s (1.1 GB of layer pixels). MyPaint and Pinta
-have no scripted save, so writing files with them would need desktop control; their output here
-comes only from files found online.
+A 3600x3600 file with 21 layers opens in 0.9 s and saves in about 4 s (1.1 GB of layer pixels).
+MyPaint and Pinta have no scripted save, so writing files with them would need desktop control;
+their output here comes only from files found online.
 
 `scripts/dev/ora/export_corpus_to_ora.py [FIXTURES_DIR]` grows the corpus from the files already
 held: GIMP saves every XCF of `xcf-corpus` and `xcf` into `ora-corpus/gimp/`, Krita every KRA of
@@ -237,8 +233,7 @@ stored composite agrees with the render. The files keep their sources' licences.
 `scripts/dev/ora/wild_corpus_sources.json`, which pins each file's public GitHub repository, commit,
 SHA-256 and stated licence (November 22, 2026: 112 files from 27 repositories, among them the test
 files of a dozen paint programs and reader libraries, 73 MB). The list is tracked so the corpus can
-be rebuilt on any machine; the earlier 62-file corpus lived only in an untracked folder and was
-lost. `--record` pins a new entry's commit and hashes. Only `.ora` files are fetched, never a
+be rebuilt on any machine. `--record` pins a new entry's commit and hashes. Only `.ora` files are fetched, never a
 program's source. `make_corpus_files.py ora-corpus/made` rebuilds the scripted GIMP and Krita files.
 
 Known differences that are the other app's:

@@ -44,10 +44,10 @@ prioritize work. Recheck the target's cost in a recent opt-dev Ninja log.
   handlers in `tests/core/main.cpp` and `tests/ui/main.cpp` are copies. Share them without
   changing registration order or filtering.
 - `ShownWindowFixture` (tests/ui/ui_test_support.hpp, [testing.md](testing.md#suite-organization))
-  covers about 430 uses in 11 UI test files; about 700 `MainWindow window` plus `show_window`
-  plus `require_canvas` triples remain in 59 files and can move to it. About two dozen test
-  files define their own `make_*`/`solid_*` document, layer or pixel helpers, more than in
-  October; `tests/ui/composite_render_tests.cpp` repeats `solid_rgba` and `solid_rgb` because
+  covers about 560 uses in 25 UI test files; about 420 `MainWindow window` plus `show_window`
+  plus `require_canvas` triples remain in 43 files and can move to it. About two dozen test
+  files define their own `make_*`/`solid_*` document, layer or pixel helpers;
+  `tests/ui/composite_render_tests.cpp` repeats `solid_rgba` and `solid_rgb` because
   the UI binary does not link `tests/core/core_test_support.cpp`.
 
 ## Repeated implementation
@@ -174,11 +174,11 @@ prioritize work. Recheck the target's cost in a recent opt-dev Ninja log.
 - `color_panel.cpp` uses function-local static registries to connect every picker to
   MainWindow palette mode. Clearing the hooks is order-dependent if multiple windows
   coexist.
-- Unguarded mutable statics beside mutex-guarded caches in `text_font_service.cpp`
-  (`covered`, `loaded`, `attempted`); PDF saves draw text on a worker thread. Also check
-  `user_fonts.cpp`, `font_face_name_index.cpp`, `main_window_theme.cpp`, `sound_effects.cpp`.
-- 12 of the 30 `catch (...)` sites in `src` drop the exception with no diagnostic (the others
-  rethrow, forward `std::current_exception()` or report the failure): `canvas_widget_render.cpp`
+- PDF saves draw text on a worker thread: check the mutable statics in `user_fonts.cpp`,
+  `font_face_name_index.cpp`, `main_window_theme.cpp` and `sound_effects.cpp`.
+- 12 `catch (...)` sites in `src` drop the exception with no diagnostic (the others
+  rethrow, forward `std::current_exception()` or report the failure; recount first, Patchy's
+  own sources hold about 50 sites): `canvas_widget_render.cpp`
   (three), `canvas_widget_selection.cpp`, `canvas_widget_move.cpp`,
   `main_window_tool_options.cpp`, `layer_merge.cpp`, `main_window_vector.cpp`,
   `vector_preview_renderer.cpp`, `main_window_watermarks.cpp`, `background_workers.cpp`,

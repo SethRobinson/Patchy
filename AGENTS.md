@@ -6,7 +6,7 @@ Read `agents_local.md` at the repository root too (checkout- and developer-speci
 
 ## Documentation
 
-- This file and every `docs/*.md` stay at or below 30,000 bytes. Run `python scripts/check-docs.py` after doc edits (sizes, links, anchors, cited labels, missing docs).
+- This file and every `docs/*.md` stay at or below 30,000 bytes. Run `python scripts/check-docs.py` after doc edits (sizes, links, cited labels; `--audit` lists cleanup candidates).
 - Past 27,000 bytes (check-docs warns there), split a doc by subtopic into `<stem>-<subtopic>.md` children that the parent lists under "Related documents", one line each; never squeeze prose to fit the cap. This file moves detail into the doc that owns it instead.
 - Implementation knowledge belongs in `docs/<topic>.md`: read the linked doc before working in its area, update it when behavior changes, never duplicate its details here.
 - Keep docs dense and current-state: cut narrative history, experiment logs and restated code constants; never cut normative rules, calibration facts recorded only in the doc, or headings and labels code comments cite.
@@ -53,7 +53,7 @@ Required handoff steps:
    - Cross-cutting checks only for their surface: theme-token checks for QSS, theme roles or styled object names; `ui_offscreen_dialog_sweep` for a new or changed dialog; `ui_hotkey_defaults_have_no_conflicts` for actions and shortcuts; byte canaries for their writers. Rerun tests only after an edit that can change them.
    - Widen to the full core suite only for core-wide surfaces: `src/core`, shared helpers (`main_window_shared`, `canvas_widget_shared`, `psd_io_common`), PSD or other serialization, byte-pinned/canary paths, or refactors and file moves whose blast radius cannot be filtered.
    - Widen to the full UI visual suite only for changes that can affect rendering or UI behavior application-wide (compositing/rendering, application-wide QSS/theme or hotkeys, the visual test harness itself), never for build-system or other non-rendering changes.
-   - **A real release (preparing release builds for final packaging and upload) always runs both full suites.** Filtered runs miss ordered cross-test state such as QSettings and artifact dependencies, so that is the one time the whole suite is mandatory.
+   - **A real release (preparing release builds for final packaging and upload) always runs both full suites.** Filtered runs miss ordered cross-test state such as QSettings and artifact dependencies.
    - **Judge a suite by its `[FAIL]` lines as well as its exit code** (both trustworthy only through `run-throttled.bat`) and report its `[SUMMARY]` skip count: a `[SKIP]` test checked nothing.
 
 3. Explicitly report whether `build\opt-dev\patchy.exe` exists.
@@ -110,7 +110,7 @@ Releases build the `release` preset into `build\release` (release gate, packagin
 **Formats**
 
 - PSD *(legal)*: [contract, descriptors, write and corruption rules](docs/ps-compat.md), [layer blocks](docs/psd-layer-blocks.md), [layer styles](docs/psd-layer-styles.md); [Photoshop 5.x text records](docs/psd-legacy-text.md).
-- [File formats](docs/file-formats.md): PSD adjustment layers and clipping, the open-dialog filter-string contract; [PSB, color modes, flat-image alpha](docs/file-formats-psd.md); [HEIF](docs/heif.md) *(legal)*, [TIFF](docs/tiff.md), [raw](docs/camera-raw.md), [Affinity](docs/af-format.md), [Paint.NET](docs/pdn-format.md), [animation](docs/animation.md), [File Info](docs/file-info.md) ([watermark scan](docs/file-info-watermarks.md) *(legal)*), [TrustMark](docs/watermarks.md) *(legal)*, [PDF](docs/pdf.md) ([timings](docs/pdf-performance.md), [viewer](docs/pdf-viewer.md), [Print as Book](docs/pdf-book-print.md)), [SVG](docs/svg.md), [Export for Web](docs/web-export.md).
+- [File formats](docs/file-formats.md): the format registry, the open-dialog filter-string contract; [PSB, color modes, flat-image alpha](docs/file-formats-psd.md); [HEIF](docs/heif.md) *(legal)*, [TIFF](docs/tiff.md), [raw](docs/camera-raw.md), [Affinity](docs/af-format.md), [Paint.NET](docs/pdn-format.md), [animation](docs/animation.md), [File Info](docs/file-info.md) ([watermark scan](docs/file-info-watermarks.md) *(legal)*), [TrustMark](docs/watermarks.md) *(legal)*, [PDF](docs/pdf.md) ([timings](docs/pdf-performance.md), [viewer](docs/pdf-viewer.md), [Print as Book](docs/pdf-book-print.md)), [SVG](docs/svg.md), [Export for Web](docs/web-export.md).
 - *(legal: codec rules)* [JPEG XR](docs/jxr.md), [JPEG XL](docs/jxl.md), [HDR, EXR, JPEG 2000](docs/hdr-formats.md), [AVIF](docs/avif.md). Clean-room: [.rttex](docs/rttex.md), [DDS](docs/dds.md), [OpenRaster](docs/ora.md); [GIMP .xcf](docs/xcf.md) *(legal)*: clean-room; GIMP-only blend modes are Patchy modes a PSD save bakes; [Krita .kra](docs/kra.md) *(legal)*: clean-room from files Krita writes; never read Krita or libkra source.
 - [Import](docs/import.md): scanner, photocopy, Divide Scanned Photos *(legal)*, [Scan a Book to PDF](docs/book-scan.md) *(legal)*, sprite sheets, image sequences, seamless tiling, Files as Layers; [clipboard](docs/clipboard.md) *(legal)*; [OCR](docs/ocr.md) *(legal)*.
 - [Artboards and their PSD records](docs/artboards.md) *(legal)*. [Channels](docs/channels.md); [resolution units](docs/resolution-units.md); [resampling](docs/resampling.md); [Background layers and their padlock](docs/background-layer.md).
@@ -135,5 +135,5 @@ Releases build the `release` preset into `build\release` (release gate, packagin
 
 **Panels**
 
-- [Home Screen layout, Recent Files list and thumbnail grid, Open Recent](docs/ui-conventions-menus.md) *(legal)*: pictures are made on a worker, never for a network path.
+- [Home Screen layout](docs/ui-conventions-menus-start-panel.md); [Recent Files list and thumbnail grid, Open Recent](docs/ui-conventions-menus.md) *(legal)*: pictures are made on a worker, never for a network path.
 - [Layers panel](docs/layer-panel.md); [drags to another document, Alt-drag duplicate, layer export](docs/layer-drag-duplicate.md); [New Document](docs/new-document.md); [panel column](docs/right-docks.md), [tab groups](docs/right-docks-reordering.md); [Assets panel](docs/assets-panel.md) *(legal)*; [Options bar](docs/options-bar.md); [zoom and navigation](docs/view-navigation.md), [status-bar zoom and info fields](docs/view-navigation-status-bar.md), [view rotation and coordinate mapping](docs/view-navigation-rotation.md); [float windows, document activation](docs/float-windows.md); [document tabs, Rename File, Revert](docs/document-tabs.md): a rename never replaces a file and never marks the document saved.

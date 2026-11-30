@@ -81,8 +81,7 @@ Outer Glow page ran 17 px past its scroll area at 125% text on macOS
 
 Every effect page except Style Presets, Blending Options, Contour and Texture ends
 with three buttons in one row (`<prefix>DefaultsRow`), after the page's last control
-and inside the scroll area, so they scroll with the page (issue 726 follow-up; issue
-606 follow-up 3 had one shared row under the pane). The Stroke page's row sits in its
+and inside the scroll area, so they scroll with the page (issue 726 follow-up). The Stroke page's row sits in its
 inner scroll page. The object names keep the first wording, because tests find the
 buttons by them: `layerStyle<Effect>MakeDefaultButton` (Save as Default),
 `ResetToDefaultButton` (Load Default) and `RestoreBuiltInDefaultButton`.
@@ -123,7 +122,7 @@ Pattern presets (bundled textures, the pattern library and Pattern Manager) and 
 
 ## Built-in presets (src/core/style_presets.*)
 
-39 presets: the "Text" folder's 20 famous-look crowd pleasers (Adventure, Hack the Gibson, A Galaxy Far Away, Neon Nights, Arcade Cabinet, Chrome Bumper, Liquid Gold, Ice Cold, Molten Core, Toxic Ooze, Midnight Horror, Wanted Poster, Comic Pow, Bubble Pop, Saturday Cartoon, Space Cadet, Royal Decree, Stamped Steel, Honey Drip, Blueprint), the "Basics" folder's 6 (Soft Shadow, Sticker Outline, Simple Emboss, Warm Glow, Neon Edge, Letterpress), and the "Materials" folder's 13 built on the bundled photo textures (Carved Oak, Walnut Gloss, Weathered Sign, Driftwood, Timber Grain, Marble Monument, Slate Etched, Granite Bold, Rust Bucket, Riveted Steel, Leather Stamp, Frost Drift, Cracked Desert).
+39 presets: the "Text" folder's 20 famous-look crowd pleasers, the "Basics" folder's 6, and the "Materials" folder's 13 built on the bundled photo textures. The names are in the table in `src/core/style_presets.cpp`.
 
 - Ids are fixed GUID-shaped strings (`57a1e500-…`) persisted in sidecars and exported .asl files: **never rename or re-seed**; append-only, like pattern presets (the 12 generated built-in pattern presets in src/core/pattern_presets.cpp carry the same rule with `c4a11e00-…` ids; `pattern_presets_generate_stable_tiles` pins their tiles). `style_presets_have_stable_ids_and_recipes` pins ids, folders, pattern resolvability, and that every recipe survives the lfx2 round trip byte-identically.
 - Names are original phrases evoking famous looks, no trademarks; recipes stay inside what Patchy renders today (smooth inner bevel, gloss contours, stacked instances, built-in patterns only; Stamped Steel references Brushed Metal + Bumps).

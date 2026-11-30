@@ -54,9 +54,8 @@ Every change carries a `PATCHY` marker; `git diff` against the tarball shows exa
   already does for its other functions with side effects. Upstream ran it on every thread,
   each on a copy of the interpreter, and every copy registered its run under the same image
   list; `gmic::mp_run` finds its interpreter by that list (`current_run`), so a thread could
-  pick another thread's copy and use it after that thread had deleted it. A null read at the
-  top of `gmic::_run` (macOS full suite, November 2026; `run('v 0')` on every pixel of a
-  300 px fill crashed the release build four times in four). Applies to every platform.
+  pick another thread's copy and use it after that thread had deleted it (a null read at the
+  top of `gmic::_run`). Applies to every platform.
   Test: `ui_gmic_formula_run_on_every_pixel_of_a_large_image`.
 - `CImg.h`, FFT: under `patchy_gmic_use_pocketfft` both `CImg<T>::FFT` entry points (per axis
   and N-dimensional) call the added `_patchy_pocketfft`, and the pocketfft header is included
@@ -132,11 +131,11 @@ which reports per language how many filter strings are new, and fill them before
   - A `value(...)` parameter is ONE argument whatever it holds: `value(50,50)` is passed quoted
     and the filter splits it itself (`...=${1-11}` then yields twelve values). Passing it
     unquoted shifts every later argument by one; Stereographic Projection and Heightfield
-    Warp failed that way until October 2026.
+    Warp fail that way.
   - `#@gui_xx` (per-language) lines are ignored; translations come from Patchy's own
     catalogs ([gmic-translations.md](gmic-translations.md)).
   - `Filter::id` is the apply command, with `#2`, `#3` for later filters on the same command.
-    It becomes a persisted identifier once scripts or presets can name a filter.
+    It is a persisted identifier: scripts name filters by it (`layer.applyGmic`).
 - `gmic_engine.{hpp,cpp}`: `Engine::run(command_line, images, control)` runs one command line
   on planar float images and returns the output images, their names and the status string.
   - Each run uses a fresh interpreter on a thread with a 32 MB stack: G'MIC recurses deeply and

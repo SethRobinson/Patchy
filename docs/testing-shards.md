@@ -83,4 +83,4 @@ Full runs of 3,889 tests after the fixes above, each matching the serial run's p
 
 The single biggest tests set the floor: under load `ui_shape_appearance_fields_show_on_the_canvas_for_every_shape_kind` takes about 130 s and each `ui_text_size_sweep_keeps_text_fitting_*` 75 to 90 s.
 
-Failed under load: `ui_airbrush_fast_strokes_ignore_mouse_event_density`, once in seven runs (8 shards). `send_mouse` ran the event loop after each of the dense stroke's 19 events, so a busy machine let more 50 ms build-up ticks in and darkened it past the tolerance. Its strokes, and those of the other Airbrush tests that held a stroke for a fixed wait, no longer let the timer decide their paint ([testing.md](testing.md#failure-and-lifetime-traps)). Investigate any other failure like a full-suite failure ([testing.md](testing.md#driving-dialogs)).
+Failed under load: `ui_airbrush_fast_strokes_ignore_mouse_event_density`, once in seven runs (8 shards), the timer-driven stroke case in [testing.md](testing.md#failure-and-lifetime-traps). Investigate any other failure like a full-suite failure ([testing.md](testing.md#driving-dialogs)).

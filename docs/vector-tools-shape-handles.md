@@ -27,7 +27,7 @@ moves on whole pixels through the snap targets (the layer's own edges excluded,
 The canvas side (canvas_widget_shape_resize.cpp) follows the Gradient Fill
 handles: `ShapeResizePhase` Preview / Commit / Cancel through
 `set_shape_resize_callback`, with the box at the press and the box now.
-`MainWindow::handle_shape_resize_edit` keeps the layer as it was at the press
+`MainWindow::handle_shape_box_edit` keeps the layer as it was at the press
 (`run_shape_handle_edit`, shared with the drag points below), scales that copy for
 every preview (`transform_path_component_target`, no history, the W / H fields
 following) and commits through `apply_path_component_geometry`, the W / H fields'

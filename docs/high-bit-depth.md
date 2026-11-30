@@ -25,9 +25,7 @@ Testy checks whether deep documents retain their depth and precision after a Pho
 Pre-implementation baseline for regression comparisons: Testy run 20261009-001848 (psd-tools corpus, 309 files, Photoshop
 and Patchy, release build of 089007f7): opened 309/309, render 0.8786, visual 0.8978,
 native 1.0, bad saves 0, deep saves kept depth 0/29, 16-bit precision 0.2825 (render)
-and 0.3131 (resave). The published 2026-10-06 run (57ba855c) differs only in visual
-0.8980: Photoshop's fresh 16-bit reference of `colormodes/4x4_16bit_rgb.psd` moved one
-of its 16 pixels. The 29 deep files match (perceptual bad fraction at most 10%) on 21.
+and 0.3131 (resave). The 29 deep files match (perceptual bad fraction at most 10%) on 21.
 The Photoshop column is the control: 100% everywhere, depth kept 29/29.
 
 The deep subset list for quick runs is `testy/corpus/deep-local.txt` (gitignored;
@@ -148,11 +146,10 @@ Code comments cite these phase numbers.
    `deep_filter_support` (filters/filter_engine.hpp) decides how a filter runs:
    - Deep kernels (`filters/deep_filters.cpp`: the 8-bit math in float without its
      intermediate rounding; Gaussian, High Pass and Unsharp share the calibrated line
-     kernels through `filter_plane_with_photoshop_kernel`). Both depths: Gaussian, Box,
-     Radial and Motion Blur (the exact tap kernel at every distance), Unsharp Mask,
-     Pixel Mosaic, Twirl, Wave, Pinch/Bloat, Clouds (mixed in the display encoding). 16 bits only, since their constants assume
-     encoded values: Invert, Brightness/Contrast, Grayscale, Desaturate, Sepia,
-     Threshold, Posterize, Vignette, High Pass, Sharpen, Emboss, Add Noise.
+     kernels through `filter_plane_with_photoshop_kernel`). Both depths: the
+     `kLinearSafeFilters` list (Motion Blur uses the exact tap kernel at every distance;
+     Clouds mixes in the display encoding). 16 bits only, since their constants assume
+     encoded values: the `kEncodedOnlyFilters` list.
    - Every other filter on 16 bits runs on an 8-bit copy and folds the change back
      (`apply_eight_bit_edit_at_depth`, core/pixel_depth): unchanged samples keep their
      precision, changed ones move by the 8-bit change (an edit to 0 or 255 lands
@@ -190,7 +187,7 @@ Code comments cite these phase numbers.
    Histograms (Levels, Curves) and every `flatten_rgb8` consumer read a deep document's
    display values: `flatten_rgb8` returns the deep flatten narrowed (the 8-bit walk
    skips deep layers). Still to do: Info/picker values in 16-bit units, a histogram
-   panel at depth. All text through tr() and every catalog.
+   panel at depth.
 8. **Other formats and the script API** (partly done): loaders, exports and HDR sources at
    depth, the script API, and the formats still to do, in
    [high-bit-depth-formats.md](high-bit-depth-formats.md#phase-8-other-formats-and-the-script-api).
@@ -223,7 +220,7 @@ slip through (`writable_layer_blend_mode`). Pinned by
    (and 32) bits; convert back and require agreement within 1/255 unless a documented
    exception says otherwise (with the reason). Drive it through `patchy.*` scripting
    where possible so the same test runs against the real build. The standing form is
-   `tests/ui/deep_operation_audit_tests.cpp` (October 2026): about 45 user-level
+   `tests/ui/deep_operation_audit_tests.cpp`: about 45 user-level
    operations (transforms, resampling, rotate/flip, crop, copy/paste, merges, flatten,
    masks, fills, strokes, fill layers, save and reopen in every deep format) and every
    built-in filter, each run through scripting at 8, 16 and 32 bits on a picture of flat

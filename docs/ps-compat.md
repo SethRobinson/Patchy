@@ -2,7 +2,7 @@
 
 The PSD write/corruption rules and the layer-style descriptor shapes. Read this before touching PSD descriptor I/O or layer-style writing; render and adjustment calibration records are indexed at the end.
 
-Conventions: "PS" = Adobe Photoshop 2026 (version 27), the installed ground truth. Every rule below is pinned by PS COM captures unless noted. Fixtures named `photoshop-*` live in `test-fixtures/psd/` with pinning tests; `local-test-fixtures/` is machine-local.
+Conventions: "PS" = Adobe Photoshop. Photoshop 2027 (version 28) is the installed ground truth; captures that name no version are from Photoshop 2026 (version 27). Every rule below is pinned by PS COM captures unless noted. Fixtures named `photoshop-*` live in `test-fixtures/psd/` with pinning tests; `local-test-fixtures/` is machine-local.
 
 ## Required compatibility contract
 
@@ -113,7 +113,7 @@ See [photoshop-com.md](photoshop-com.md) (entry point, dialog-mode caveats, comp
 
 ## Calibration records
 
-- Brightness/Contrast legacy calibration, "Modern Brightness/Contrast", Curves 2.0, Levels and Posterize, Exposure, CMYK-document adjustment layers, Auto adjustments, "Hue/Saturation master" and colorize/bands: [adjustments-calibration.md](adjustments-calibration.md).
+- Brightness/Contrast legacy calibration, "Modern Brightness/Contrast", Curves 2.0, Levels and Posterize, Exposure, [CMYK-document adjustment layers](adjustments-calibration-cmyk.md), Auto adjustments, "Hue/Saturation master" and colorize/bands: [adjustments-calibration.md](adjustments-calibration.md).
 - "Native Smart Filters" (filterFX descriptors, FEid/FXid cache, per-filter render semantics): [smart-filters-native.md](smart-filters-native.md).
 - Per-effect render calibration (Blend If, Satin, Stroke bands and overprint knockout, Shape Burst, shadow/glow pipeline, interior effects, Pattern Overlay, Bevel and Emboss): [layer-effects-render.md](layer-effects-render.md), with Stroke and Shape Burst in [layer-effects-render-stroke.md](layer-effects-render-stroke.md) and the shadow/glow pipeline in [layer-effects-render-shadows-glows.md](layer-effects-render-shadows-glows.md).
 - Photoshop text model (type layers): [text-render-calibration.md](text-render-calibration.md).

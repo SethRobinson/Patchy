@@ -5,7 +5,7 @@ Split from [text-render-calibration.md](text-render-calibration.md): the Photosh
 ## Vertical type (tategaki)
 
 Photoshop 2026 captures: `local-test-fixtures/psd/ps2026_vtext/` (`capture_vtext.jsx`, PSD + PNG +
-`manifest.jsonl` with DOM bounds; `dump_tysh.py` prints a TySh). Four are committed as
+`manifest.jsonl` with DOM bounds). Four are committed as
 `test-fixtures/psd/photoshop-text-vertical-{point,box,rotated-roman}.psd` and
 `photoshop-text-rtl-hebrew.psd` (corpus digests pinned). Pinned by
 `ui_vertical_text_matches_photoshop_capture` (ink within 1 px of PS's 67x92 point raster; skips
@@ -50,7 +50,7 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
   `ui_vertical_text_recommit_keeps_origin_and_round_trips_psd`, dialogs suppressed), read the
   layer back as `orientation:vertical` with bounds [-54.4, -32, 16, 32] (its own convention for
   centred two-column text), and a forced type re-render landed the two columns within 4 px of
-  Patchy's ink. Photoshop's reading of an authored paragraph direction is unverified.
+  Patchy's ink.
 
 ## Paragraph direction (right-to-left)
 
@@ -95,9 +95,8 @@ to left, so its right alignment landed on the left and its runs reordered. So:
   panel and `textParagraph` hold left and right ones, which Qt lays out by side, and Qt puts the
   first-line indent on the start side as Photoshop does. `swap_right_to_left_paragraph_indents`
   (psd_text_runs.hpp) swaps the two for every right-to-left run, in the reader after the direction
-  is settled and in the writer after auto is resolved, so both blocks get them back. Before that, a
-  re-render hid the mistake (it is pinned to the file's ink box) and a box resize, which drops the
-  pin, moved the gap to the right. Tests: `psd_issue_683_rtl_indents_are_photoshop_start_and_end_sides`,
+  is settled and in the writer after auto is resolved, so both blocks get them back.
+  Tests: `psd_issue_683_rtl_indents_are_photoshop_start_and_end_sides`,
   `text_engine_issue_683_reporter_settings_survive_an_edit_if_available`,
   `ui_issue_683_rtl_left_indent_stays_left_after_a_box_resize_if_available`.
 - Tests: `psd_issue_683_direction_reads_txt2_and_photoshop_default`,

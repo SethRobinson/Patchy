@@ -79,7 +79,8 @@ These startup modes remain available for clients that explicitly need one:
 For Flatpak append the chosen argument after the app ID. Keep the executable and
 arguments separate in client configuration. Never combine modes. The two separate
 workspace modes isolate the artist's windows and preferences. Visible work needs
-a desktop display. Only one attached MCP client can use a workspace at a time.
+a desktop display. Up to four MCP clients can attach to one workspace at a time;
+a request sent while another client's script runs returns `busy`.
 
 The client starts the connector when connecting. For isolated workspaces it also
 controls document lifetime: disconnecting loses unsaved documents and history.

@@ -59,8 +59,8 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
   show. The 640 x 400 sunset is centered at 100% in the canvas space left of Preferences, so the
   grass shows all around it. The themed Preferences paints its own title bar, so it is grabbed
   without `readme_captioned_dialog`.
-- KPT: a full run once captured KPT's window before it had drawn (all black); the driver now
-  refuses a mostly black plug-in capture. Look at plugin_kpt5.png after every regeneration.
+- KPT: a capture taken before KPT's window has drawn is all black, so the driver refuses a
+  mostly black plug-in capture. Look at plugin_kpt5.png after every regeneration.
 - Material Styles: the Layer Style dialog opens on its Style Presets grid (the default
   view, `layerStyle/stylesGridView`, restored after); the scene clicks Riveted Steel in the
   grid (`layerStyleStylesGrid`, found as a QListWidget: PresetGridWidget has no Q_OBJECT)
@@ -104,7 +104,7 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
   the session's time (Slow mode reads well live but drags in a README), WebP quality 92: at 74
   the sky gradient and the horizon haze showed streaks (about 3 MB at 74, 5 MB at 92).
 - The animation opens on the Home Screen, so the scene creates `EmptyRecentFiles` before the
-  window. Without it the first frames list local file paths, as the November 15 capture did.
+  window. Without it the first frames list local file paths.
 - The calls live in `test-fixtures/readme/mcp_isometric_calls.json`, written by
   `scripts/dev/readme-shots/make-mcp-isometric-calls.py` (seeded, so it rewrites the same
   file). Solid forms are vector shapes with gradient fills (linear for walls and roofs, radial

@@ -77,9 +77,7 @@ Opening a .gif or .webp with 2+ frames imports every frame as a visible layer in
 
 ## PDF pages
 
-Opening a PDF interactively on a desktop build with Qt PDF opens the [PDF viewer](pdf-viewer.md) by default. Choose **Edit...** there to open the Import PDF page picker, or turn off **Open PDF files in the PDF viewer** in Preferences to go directly to import.
-
-The import dialog opens each selected page as a separate document by default, with editable shapes, text and placed images, or a flattened image per page. **Layers in one document** puts each page in a Pass Through group on a canvas sized to the largest page, with page 1 on top and initially visible. **Artboards in one document** makes one artboard per page. Both use `merge_imported_pdf_pages`. The chosen resolution becomes the document's PPI. [PDF import and reader limits](pdf-import.md), [PDF export](pdf.md).
+An interactive open shows the [PDF viewer](pdf-viewer.md) by default; its **Edit...** opens the Import PDF page picker, which makes separate documents, layers or artboards: [PDF import and reader limits](pdf-import.md). [PDF export](pdf.md).
 
 ## Seamless tiling: preview window, in-canvas mode, seam shifting
 

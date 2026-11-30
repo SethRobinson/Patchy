@@ -97,7 +97,7 @@ Center, the stroke a new line gets.
 
 The left column is Fill (`shapeFillGroup`), Geometry (`shapeGeometryGroup`), Radius
 (`shapeRadiusGroup`), Arrowheads, Polygon (`shapePolygonGroup`) and Edge; Stroke has the right
-column. Fill took the place of a Layer section (Opacity, Fill Opacity) in #565: a layer's opacity
+column. There is no Layer section (#565): a layer's opacity
 is not part of `ShapeAppearanceSettings`, so nothing here, Reset and Apply All Settings to
 Selected Layers included, changes it; the Layers panel and Layer Style's Blending Options do.
 Fill is built first, so Tab starts there. Every left-column section lines its fields up (#641):
@@ -189,10 +189,9 @@ alpha under the stroke:
 fill, it never adds to it) and nothing where it is not (an Outside stroke sits beside the
 fill and the two fill the pixel); an inverted path swaps the two sides, and Density does
 not enter (under a stroke the fill is never lifted). Stacked as two independent
-coverages with "over" (`u = a`, the rule until November 2026) an Outside edge pixel was
+coverages with "over" (`u = a`) an Outside edge pixel is
 only `1 - f + f * f` covered (75% at `f` = 0.5), a pale seam of backdrop between fill and
-stroke, and fill color showed outside an Inside stroke. It was in the baked pixels, so
-in saved files too.
+stroke, and fill color shows outside an Inside stroke.
 
 Pixels wholly inside or outside the path, Center strokes (the stroke covers the edge),
 fill-less shapes and paths with an open contour (its band is moved sideways, not cut)
@@ -206,22 +205,21 @@ transparent canvas, a 120 x 100 ellipse and a 110 x 64 rectangle turned 20 degre
 layer saved as a PNG. Red times alpha is the fill's share of a pixel, blue times alpha
 the stroke's. Values of 255; ellipse / rectangle.
 
-| | Photoshop | Before | Now |
-|---|---|---|---|
-| Outside: uncovered part of the pixels fill and stroke share | 0 on all 354 / 365 | to 64, mean 44 / 45 | 0 on all 351 / 368 |
-| Inside: fill's share of the partly covered edge pixels | 0 on all 386 / 418 | to 64, mean 40 / 38 | 0 on all 398 / 424 |
-| Inside: mean alpha of those pixels | 138.5 / 124.4 | 161.4 / 149.2 | 138.6 / 124.2 |
-| Outside on a 50% fill (gradient, both alpha stops 50%): uncovered, mean | 69.0 / 68.6 | 104.3 / 102.2 | 69.1 / 69.2 |
-| Outside, dashes {2, 2}: uncovered, mean (dash ends only in Photoshop) | 7.8 / 8.9 | 47.9 / 58.2 | 6.0 / 16.2 |
+| | Photoshop | Patchy |
+|---|---|---|
+| Outside: uncovered part of the pixels fill and stroke share | 0 on all 354 / 365 | 0 on all 351 / 368 |
+| Inside: fill's share of the partly covered edge pixels | 0 on all 386 / 418 | 0 on all 398 / 424 |
+| Inside: mean alpha of those pixels | 138.5 / 124.4 | 138.6 / 124.2 |
+| Outside on a 50% fill (gradient, both alpha stops 50%): uncovered, mean | 69.0 / 68.6 | 69.1 / 69.2 |
+| Outside, dashes {2, 2}: uncovered, mean (dash ends only in Photoshop) | 7.8 / 8.9 | 6.0 / 16.2 |
 
 - On a half-transparent fill Photoshop's Outside edge pixel is `0.5 f + (1 - f)` (202 at
   `f` = 106) and its Inside edge pixel the stroke alone at alpha `f`: side by side and
   nested, never doubled. Center strokes agreed before and are unchanged.
 - The path's own coverage agrees with Photoshop's within 17 of 255 on the ellipse and 3
-  on the rectangle. Flattened over a pale backdrop (yellow fill, navy stroke), pixels
-  more than 24 from Photoshop's render of the same PSD: 215 before and 0 now (Outside
-  ellipse), 232 and 0 (Outside rectangle), and on the path's edge of the Inside ellipse
-  225 and 0.
+  on the rectangle. Flattened over a pale backdrop (yellow fill, navy stroke), no pixel is
+  more than 24 from Photoshop's render of the same PSD on the Outside ellipse, the Outside
+  rectangle and the path's edge of the Inside ellipse.
 - Not changed, measured on the same probes: the inner edge of an Inside stroke differs
   a little from Photoshop's, on the ellipse by a fraction of a pixel (63 pixels more than
   24 apart, largest 39) and on the rectangle at two of its inner corners (41).
@@ -242,7 +240,7 @@ the stroke's. Values of 255; ellipse / rectangle.
 
 Tests: `stroke_shape_fill_and_stroke_share_edge_pixels` (Outside, Inside, half opacity,
 Density, on an ellipse and a slanted quadrilateral), the Inside and Outside cases of
-`ui_vector_preview_matches_document_render_for_shape_layers`, now held to its strict
+`ui_vector_preview_matches_document_render_for_shape_layers`, held to its strict
 limits ([vector-preview.md](vector-preview.md#verification)). The probe scripts and
 Photoshop's renders are in `local-test-fixtures/vector-probe/stroke-seam/`.
 
@@ -255,9 +253,8 @@ canvas, a red to blue ramp at 0 degrees, Density set through `vectorMaskDensity`
 ramp's end colors (red left of the square, blue right of it) at alpha 5 and 127. So
 `rasterize_vector_shape` aligns the gradient to the fill's coverage bounds from before
 Density (`fill_alignment_bounds`); `gradient_fill_alignment_bounds` (the Gradient tool's
-handles) and Dynamic Vector Preview's `native_gradient_bounds` give the same box. Until
-November 2026 the ramp ran over the whole canvas once Density was under 100%. Patchy's
-render of that probe now equals Photoshop's on every pixel at all three values. A
+handles) and Dynamic Vector Preview's `native_gradient_bounds` give the same box. Patchy's
+render of that probe equals Photoshop's on every pixel at all three values. A
 gradient not aligned with the layer spans the canvas in both, at any Density. Test:
 `gradient_fill_alignment_bounds_follow_the_bake`.
 
@@ -274,7 +271,7 @@ mixed premultiplied, with the stroke's paint spread over the whole canvas: a sol
 of the stroke's color, not its band or its dashes. So the canvas is tinted with the
 stroke's color, the fill sits under a wash of it, and the stroke itself is unchanged; at
 0% the canvas is the stroke's paint. Without a stroke (off, zero width, no paint, or a
-disabled path) the fill's paint is what spreads, as before (`apply_shape_density`).
+disabled path) the fill's paint is what spreads (`apply_shape_density`).
 `rasterize_vector_shape` draws the shape at 100% with the fill's coverage left alone,
 feathers it, then mixes in the wash (`spread_stroke_paint`); Density 100% takes none of
 this path and is byte-identical. `vector_shape_density_spreads` tells Dynamic Vector
@@ -322,21 +319,16 @@ the whole canvas and over the fill, as in Photoshop." while the dialog's stroke 
 (on, width and opacity above 0), the fill wording otherwise. It follows the stroke fields
 as they change and its fixed height fits either wording.
 
-Existing documents: Patchy redraws its own shapes when a file opens, so a document with
-Density under 100% and a stroke looks different from this change on, the way Photoshop
-shows it.
-
 Patchy against Photoshop on the same probes: 10 are identical at all four Density values
 (Inside, Center and Outside, 2 and 30 px, the aligned gradient, dashes, no fill, stroke
 off and the pattern stroke) and the canvas gradient and the half-transparent fill are
-within 1, where before the mean difference at 50% was 68 to 124 of 255 (only stroke off
-already matched). The rest keep only what
+within 1. The rest keep only what
 they differ by at 100% (edge antialiasing on curves and combined paths up to 55, the
 feather's blur 5.4), scaled down by Density. PSDs written by the new build open in
 Photoshop 27.11 without a warning (13 of 13), and Photoshop's render of a Density 50%
 picture equals Patchy's within 1.
 
-Tests: `raster_shape_density_spreads_the_strokes_paint` (fails before the change),
+Tests: `raster_shape_density_spreads_the_strokes_paint`,
 `compositor_interior_overlay_stays_under_vector_stroke` (the Density block),
 `psd_photoshop_saved_shapes_keep_feather_and_density` (Photoshop's flatten of a gradient
 stroke at Density 50%), eight Density-with-stroke documents in
@@ -350,12 +342,11 @@ Once Photoshop has drawn a shape it saves the shape's crisp pixels in the layer 
 (record bounds are the shape and its stroke, alpha up to 255) and keeps Feather and
 Density only as mask parameters, applied on screen (section flags 0x18, `vector feather`
 and `vector density`, the derived plane in channel -2). A shape that was never drawn has
-an empty record: Photoshop's script-made fixtures, and every shape Patchy writes. The
-reader kept stored pixels as Photoshop's render whenever they had alpha, so a shape
-Photoshop had saved with Feather or Density opened hard-edged and without its tint until
-it was edited. Seven probes re-saved by Photoshop 27.11, against its own render: mean 102
-to 122 of 255 at Density 50% (114 with a stroke), 16 for Feather 4 alone (largest 179),
-and 0 with neither. `finalize_vector_layers` now draws a shape that has Feather or
+an empty record: Photoshop's script-made fixtures, and every shape Patchy writes. Shown
+as they are, the stored pixels of a shape with Feather or Density are hard-edged and
+without its tint (seven probes re-saved by Photoshop 27.11, against its own render: mean
+102 to 122 of 255 at Density 50%, 114 with a stroke, 16 for Feather 4 alone, largest 179,
+and 0 with neither). So `finalize_vector_layers` draws a shape that has Feather or
 Density from its path, as it does a record with no pixels; any other shape keeps
 Photoshop's pixels. The same probes then equal Photoshop's render on every pixel
 (Density, with and without a stroke) or within 5.4 of 255 (Feather).
@@ -363,4 +354,4 @@ Photoshop's pixels. The same probes then equal Photoshop's render on every pixel
 Fixtures `photoshop-shape-density-stroke.psd` and `photoshop-shape-edges-resaved.psd`
 with Photoshop's flatten beside each ([vector-fixtures.md](vector-fixtures.md)); test
 `psd_photoshop_saved_shapes_keep_feather_and_density` (Patchy's flatten equals the first
-and is within 4 of 255 of the second; before, means of 54 and 49).
+and is within 4 of 255 of the second).

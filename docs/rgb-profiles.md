@@ -3,10 +3,9 @@
 Patchy edits, composites and shows every RGB document as sRGB: the canvas, the tools, the
 color picker and every filter treat RGB values as sRGB values. A file whose pixels are in
 another RGB profile (Display P3 from phones, Adobe RGB and ProPhoto from cameras and
-editors) therefore looks dull or shifted unless its pixels are converted. Step 1 of RGB
-profile support (October 2026) converts such files on open and adds Edit > Convert to
-Color Profile. Real working spaces and a profile list in New Document are a later step; CMYK is
-[cmyk.md](cmyk.md).
+editors) therefore looks dull or shifted unless its pixels are converted. Patchy converts
+such files on open and has Edit > Convert to Color Profile. Real working spaces and a
+profile list in New Document are a later step; CMYK is [cmyk.md](cmyk.md).
 
 Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the open hook
 `convert_opened_rgb_profile` in `src/ui/main_window_files.cpp`, the dialog in
@@ -36,7 +35,7 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
   profile Little CMS cannot use keeps the pixels and tag, with a note saying so.
 - Preference: Application tab, "Convert files with other RGB profiles to sRGB when
   opening", settings key `imports/convertRgbProfilesToSrgb` (permanent), default on. Off
-  keeps the old behavior: the file's values with its tag, which saves write back.
+  keeps the file's values with its tag, which saves write back.
 
 ## What converts
 
@@ -52,8 +51,7 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
   Object re-rendered from its embedded file shows that file's own values (it is not
   converted to the parent's profile). Converting these is step 2 work.
 - A text layer is a pixel layer that carries its text as metadata (`layer_is_text`), never a
-  `LayerKind::Text` layer, so a test on the kind alone misses it. Through 1.44 that converted
-  text rasters, which changed color at the next re-render, and text alone gave no note.
+  `LayerKind::Text` layer, so a test on the kind alone misses it.
 - Export for Web passes `TextRasters::Convert`: its copies are only flattened, so their text
   never re-renders. An animated export converts a copy that still has its layers, and with
   the default (`Keep`) its text frames would keep the source profile's values. Shape and fill
@@ -93,8 +91,8 @@ non-sRGB profile still displays as sRGB values, which the dialog says. Below the
 profiles installed on this computer, or that none are, and points at the Choose Profile File... entry.
 Patchy ships no RGB profile files: sRGB is Little CMS's generated profile, and a profile
 the user picks is read in place, never copied into Patchy (only embedded in the converted
-document, as every color-managed editor does). The menu text was "Convert to Profile"
-before October 24, 2026; the command id and settings keys kept their names.
+document, as every color-managed editor does). The command id and settings keys keep the
+menu's first name, "Convert to Profile".
 
 Scripting: `doc.colorProfile` and `doc.convertToProfile(profile, {intent,
 blackPointCompensation})` ([scripting-api-changes.md](scripting-api-changes.md)); `app.open`

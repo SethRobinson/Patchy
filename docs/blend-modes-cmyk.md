@@ -34,7 +34,7 @@ strokes require a coupled ink bake and currently select the RGB renderer.
 Masks, layer Opacity/Fill, isolated groups, faded Pass Through groups and artboards (over
 their paper's inks) keep their native-channel composition. Normal-mode Threshold, imported CMYK Channel
 Mixer and imported Classic Gradient Maps with CMYK stops operate on the four retained inks
-([adjustment calibration](adjustments-calibration.md)). Other adjustments, layer effects, clipping
+([adjustment calibration](adjustments-calibration-cmyk.md)). Other adjustments, layer effects, clipping
 runs, knockout and rendered Blend If/channel restrictions currently select the
 existing RGB renderer for the whole stack. Noise/pattern fills and compound
 vector paints also use that fallback. In 16-bit CMYK, an unchanged opaque full-canvas

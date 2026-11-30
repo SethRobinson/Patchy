@@ -5,7 +5,7 @@ Split from [file-info.md](file-info.md): the save stamp PSD, PSB and JPEG saves 
 ## Save stamp
 
 A PSD/PSB or JPEG Save or Save As (`DocumentSaveCoordinator::write_prepared`, also scripts'
-`saveAs` and `--export`; JPEG since October 25, 2026, not a script's `exportAs` copy) records itself in the session's XMP and EXIF before the writer runs, through
+`saveAs` and `--export`; not a script's `exportAs` copy) records itself in the session's XMP and EXIF before the writer runs, through
 `stamp_file_info_for_save` with `save_stamp_now()` (local time and offset, `"Patchy " +
 PATCHY_VERSION`, a fresh `QUuid`): xmp:ModifyDate and xmp:MetadataDate become the save
 time; xmp:CreateDate and xmp:CreatorTool are set only when absent; xmpMM:History gains a
@@ -70,8 +70,8 @@ Not set, the default; combo `preferencesSavedMetadataDataMiningCombo`, #658).
 
 - None: no save stamp (`write_prepared(..., stamp_save = false)`) and nothing personal. What the
   file already carries is kept; Strip All Metadata removes it.
-- Basic: the save stamp above for PSD, PSB and JPEG Save/Save As. JPEG was added October
-  25, 2026 (Seth), reversing the October 23 rule for JPEG only: the other flat formats stay
+- Basic: the save stamp above for PSD, PSB and JPEG Save/Save As. JPEG is the one stamped
+  flat format (Seth's decision): the other flat formats stay
   unstamped, so a document without metadata still saves them byte-identically (the
   injection rule in [file-info.md](file-info.md#writing)), and File > Export > Flat Image follows only its Metadata combo.
 - Personal: Basic plus `add_personal_save_metadata` before a save to a format that carries

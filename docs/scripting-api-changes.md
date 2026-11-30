@@ -52,11 +52,12 @@ Background Eraser's Protect Foreground Color for scripts
 that color as to the sampled color is not erased, and one only slightly closer to the sampled
 color is erased in part. Without the option nothing is protected, as before. The key is permanent, as is the settings key
 `tools/backgroundEraserProtectForeground`.
+
 2026-11-17 (behavioral change): `recognizeText` with `grouping: "blocks"` never puts two lines of
 one row into one text layer. Lines that sit side by side (a title and a label beside it, a row of
 buttons, two columns under a line that spans them) used to become separate lines of one layer
 when each was close to the same line above or below; now each such line is its own layer on its
-own place ([ocr.md](ocr-blocks.md#one-line-per-row)). With `layers: "replace"` the Paper layer is white as before,
+own place ([ocr-blocks.md](ocr-blocks.md#one-line-per-row)). With `layers: "replace"` the Paper layer is white as before,
 except over a dark image, where it takes that image's background color so the light text sampled
 from it shows.
 
@@ -131,6 +132,7 @@ keys and tokens, the hotkey command ids `tools.color_replacement` and `tools.cyc
 settings keys `tools/colorReplaceMode`, `tools/colorReplaceSampling`, `tools/colorReplaceLimits`,
 `tools/colorReplaceTolerance`, `tools/colorReplaceAntiAlias`. Works at 8, 16 and 32 bits. Pinned by
 `ui_script_replace_color_strokes_and_validation`.
+
 2026-11-13 (addition): text on a path (GitHub issue 717, [path-text.md](path-text.md#scripting)).
 `doc.addTextLayer(text, {path, pathRange})` sets the text along a copy of one open or closed
 `PatchyVectorPath` contour in document pixels; `pathRange` is `{start, end}` in segment units
@@ -141,6 +143,7 @@ snapshot of the contour or `null` and is assignable (`null` leaves a rectangular
 `layer.flipTextPath()` reverses the contour. Each throws before any change on a contour that is
 not one subpath of at least two anchors, on a range outside the contour, and on a layer that is
 not editable text. Pinned by `ui_text_path_script_creation_range_flip_and_undo`.
+
 2026-11-12 (addition): `doc.selection.selectColorRange(options)` is Select > Color Range (GitHub
 issue 709, [color-range.md](color-range.md)): a soft selection from each pixel's own color.
 Options: `range` (`"sampled"`, the default, or `"reds"`, `"yellows"`, `"greens"`, `"cyans"`,
@@ -150,6 +153,7 @@ color), `fuzziness` (whole number 0 to 200, default 40), `invert`, `operation` (
 `"subtract"`, `"intersect"`) and `sampleAllLayers` (default true). It throws on an unknown option,
 range or color and on a value out of range, before the selection changes. Works at 8, 16 and 32
 bits. Pinned by `ui_script_select_color_range_selects_by_color`.
+
 2026-11-11 (behavioral): `doc.resizeCanvas` no longer leaves the Background's name and locks on a
 layer that stopped being the Background (GitHub issue 701,
 [background-layer.md](background-layer.md#canvas-changes)). With options, a resize that leaves the
@@ -159,6 +163,7 @@ only grows the canvas keeps the Background and fills as before, now whatever the
 named. Without options, any new size releases it the same way. Documents made by
 `app.newDocument` have no Background and are unchanged. Pinned by
 `ui_script_resize_canvas_keeping_pixels_turns_background_into_layer_0`.
+
 2026-11-10 (behavioral): `addShape` with a `line` geometry centers the line's stroke unless the
 appearance names an `alignment`; it was inside, where the stroke never showed past the line's
 weight (local-051, [vector-tools-lines.md](vector-tools-lines.md#a-lines-stroke)). The other shapes keep

@@ -54,8 +54,7 @@ pixels; the writer writes pixels with the flags on, which Photoshop reads back u
 ## Arrowhead size limits
 
 Width and Length take 10 to 100000% of the weight (`kLineArrowMinPercent`,
-`kLineArrowMaxPercent`; they were 1000% and 5000%, a 40 by 200 px head at most on a 4 px
-line), and a head is at most 30000 px either way (`kLiveLineArrowMaxSize`). That one rule
+`kLineArrowMaxPercent`), and a head is at most 30000 px either way (`kLiveLineArrowMaxSize`). That one rule
 serves the dialog, a multi-line edit and the appearance properties
 (`line_arrow_size_from_percent`), a weight change (`tie_line_arrowheads_to_weight`) and
 the script geometry (`arrowWidth` / `arrowLength`, 0 to 30000 px, and `updateShape`'s

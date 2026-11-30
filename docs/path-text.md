@@ -173,7 +173,7 @@ versions holds (`/11/3` 0, `/11/5` 0, `/11/7` false, `/12` 1), each optional, so
 reads after Photoshop 2025 or 2026 saved it again. Any other path frame (vertical type, a Skew
 or other effect, an alignment other than the baseline, another value of the older keys, a key
 not listed here, a reversed range) stays `Unsupported`: the layer
-keeps its saved pixels and native data and is protected from editing, as before. An untouched
+keeps its saved pixels and native data and is protected from editing. An untouched
 imported layer keeps its frame, flip key included, when the document is saved again, and
 keeps Photoshop's raster until it is edited. The named-key engine of Photoshop CS-era files is
 not read for path frames: those layers stay protected.
@@ -240,12 +240,10 @@ render's ink within a pixel of the other's, ink bounds within 2 px.
 as wide as the range, so Qt applies the indents and spreads a line that hides words;
 `text_path_line_plan` adds `justified_last_line_shift` for a line that fits (last line
 centered or right), and `build_text_render_document` forces Justify all on path documents as on
-boxes. The controls do not offer justify here: the options bar, Type > Alignment and the
-Paragraph panel show a stored mode as its plain alignment (`shown_paragraph_alignment_name`
-with `TextAlignmentFlow::Path`: last line left and Justify all show Left, centered Center, right
-Right, then the side for the paragraph's direction), the Justify button and the panel's justify
-entries are off, and a justify entry picked from the menu stores its plain alignment
-([text-tool-alignment.md](text-tool-alignment.md#justify-modes)). The stored mode stays through edits that leave
+boxes. The controls do not offer justify here and show a stored mode as its plain alignment
+(`TextAlignmentFlow::Path`: last line left and Justify all show Left, centered Center, right
+Right, then the side for the paragraph's direction;
+[text-tool-alignment.md](text-tool-alignment.md#justify-modes)). The stored mode stays through edits that leave
 the alignment alone, so a save gives Photoshop back what it wrote.
 
 Not modelled: vertical type on a path (switching path text to vertical makes it ordinary
@@ -304,9 +302,8 @@ word-space justification of a right-to-left or cursive line on a path (Qt's own 
   opens the layer. The whole session is one undo step.
 - **The caret of the opening click** is where a second click at the same spot puts it. Every
   caret-from-a-point answer goes through `text_editor_position_at_local_point`
-  (main_window.cpp), which unbends the point with the plan's `unmap` first; the opening click
-  used to skip that and read a contour point as a straight one. Three more things keep the two
-  clicks equal: the canvas hands `add_text_at` the press's exact point
+  (main_window.cpp), which unbends the point with the plan's `unmap` first. Three more things
+  keep the two clicks equal: the canvas hands `add_text_at` the press's exact point
   (`CanvasWidget::text_request_precise_point`, a whole document pixel is many screen pixels at
   zoom); a session that edits through the overlay reads that point from the overlay's
   whole-pixel origin, as the overlay will; and before the first letter or past the last one

@@ -3,8 +3,7 @@
 Read before changing `avif_document_io`, the vendored libavif, dav1d or libaom, or their
 filter and registry rows. Registry and filter wiring rules live in [file-formats.md](file-formats.md);
 the licensing rule in [legal-licensing.md](legal-licensing.md#format-copyright-trademarks-and-assets) and the research record
-in [patent-research-formats.md](patent-research-formats.md). Added October 16, 2026 for
-GitHub issue 120.
+in [patent-research-formats.md](patent-research-formats.md). GitHub issue 120.
 
 ## Read and write, everywhere native
 

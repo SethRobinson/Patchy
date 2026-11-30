@@ -26,88 +26,88 @@ Anything a user would read as "the tool is broken" on a fresh launch starts from
 
 ## Inventory
 
-Every options-bar control, in bar order. "Before" is the state before issue 254. Keys under `tools/` unless noted.
+Every options-bar control, in bar order, and whether the next launch restores it. Keys under `tools/` unless noted.
 
-| Tool | Control (object name) | Key | Before | After |
-|---|---|---|---|---|
-| all | active tool (`tool*Action`, flyout member) | `activeTool` | no | yes |
-| all | foreground and background colors (`foregroundColorButton`, `backgroundColorButton`) | `foregroundColor`, `backgroundColor` | no | yes (issue 339) |
-| Move | Auto-Select (`moveAutoSelectCheck`) | `moveAutoSelect` | yes | yes |
-| Move | Auto-Select target (`moveAutoSelectTargetCombo`) | `moveAutoSelectTarget` | yes | yes |
-| Move | Transform Controls (`moveShowTransformControlsCheck`) | `showTransformControls` | yes | yes |
-| Move | Snap (`moveSnapCheck`) | `view/snapEnabled` (View > Snap) | yes | yes |
-| Move | Align / Distribute buttons, Align To | commands; `alignTo` retired | no | no (session) |
-| Free Transform | Pivot, link, Apply/Cancel, Warp style/bend | none | no | no (session) |
-| Free Transform | Interpolation (`freeTransformInterpolationCombo`) | `transformInterpolation` | yes | yes |
-| Marquee, Lasso, Polygonal, Wand, Quick, Object | selection mode (`selection*ModeAction`) | none | no | no (session) |
-| Marquee, Elliptical, Lasso, Polygonal, Magnetic, Wand, Quick, Object, Content-Aware Move | Feather (`selectionFeatherSpin`) | `<tool>Feather` per tool | yes (Content-Aware Move: new, issue 599) | yes |
-| same, Quick Select aside | Anti-alias (`selectionAntiAliasCheck`) | `<tool>AntiAlias` per tool | yes | yes |
-| Marquee | Radius (`selectionCornerRadiusSpin`) | `marqueeCornerRadius` | no | yes |
-| Marquee, Elliptical | Style, W, H (`selectionStyleCombo`, `selectionRatio*`, `selectionFixed*`) | none | no | no (session) |
-| Magnetic Lasso | Width, Contrast, Frequency (`magneticLasso*Spin`) | `magneticLassoWidth`, `...EdgeContrast`, `...Frequency` | yes | yes |
-| Magic Wand | Tolerance, Contiguous, Sample All Layers | `wandTolerance`, `wandContiguous`, `wandSampleAllLayers` | yes | yes |
-| Magic Wand | Sample (`wandSampleSizeCombo`, GitHub issue 435; its own setting, not the Pick tool's Size) | `wandSampleSize` (Point Sample when missing) | yes | yes |
-| Quick Select | Size, Sample All Layers, Enhance Edge | `quickSelectSize`, `...SampleAllLayers`, `...EnhanceEdge` | yes | yes |
-| Object Selection | Sample All Layers, Model | `objectSelectSampleAllLayers`, `objectSelectModel` | yes | yes |
-| Crop | Preset list (`cropPresetCombo`: the style and the ratio W/H it sets), Delete Cropped Pixels, Delete Layers | `cropStyle`, `cropRatioWidth`, `cropRatioHeight`, `cropDeletePixels`, `cropDeleteLayers` | yes | yes |
-| Crop | saved presets (Save Preset / Delete Preset in the Preset list; [crop-tool.md](crop-tool.md)) | `cropUserPresets` (JSON) | new (issue 696) | yes |
-| Crop | Crop options popup: Show Cropped Area, shield on, color, opacity (`cropOptionsButton`) | `cropShowCroppedArea`, `cropShieldEnabled`, `cropShieldColor`, `cropShieldOpacity` | no | yes |
-| Crop | Crop options popup: Move Image Under Crop Box (`cropMoveImageAction`; [crop-tool.md](crop-tool.md#move-image-under-crop-box)) | `cropMoveImageUnderBox` | new (issue 699) | yes |
-| Crop | Size W/H, the Preset list's shown row, the swap buttons, Apply/Cancel | none (live box; row derived) | no | no (session) |
-| Ruler | line, X/Y/W/H/A/L1/L2 readout, Straighten Layer, Straighten Image, Clear | none (view overlay) | new (issue 331) | no (session) |
-| Perspective Crop | Show Grid (`perspectiveCropShowGridCheck`) | `perspectiveCropShowGrid` | new (issue 328) | yes |
-| Perspective Crop | W, H, Resolution, Front Image, Clear, Turn, Apply/Cancel (`perspectiveCrop*`) | none | new (issue 328) | no (session) |
-| Crop | Overlay, Turn Overlay, Always / While Dragging (`cropOverlayCombo`; `cropOverlayTurnAction` and the show choice in the Crop options menu) | `cropOverlay` (token), `cropOverlayOrientation`, `cropOverlayShow` | new (issue 325) | yes |
-| Artboard | Size preset, W, H, Background, Auto-nest | `artboardWidth`, `artboardHeight`, `artboardBackground`, `artboardBackgroundColor`, `artboardAutoNest` | yes | yes |
-| Brush family | Preset (`brushPresetCombo`, built-in presets) | `brushPreset` | no | yes |
-| Brush family | Size (`brushSizeSpin`, slider) | `brushSize` | no | yes |
-| Brush | Mode (`brushModeCombo`) | `brushMode` | yes | yes |
-| Brush family | Opacity (`brushOpacitySpin`) | `brushOpacity` | no | yes |
-| Brush family | Soft (`brushSoftnessSpin`) | `brushSoftness` | no | yes |
-| Brush, Pattern Stamp | Flow (`brushFlowSpin`) | `brushFlow` | no | yes |
-| Brush | Airbrush (`brushAirbrushCheck`) | `brushAirbrush` | no | yes |
-| Brush, Mixer, Eraser | Smooth and its four options | `brushSmoothing`, `...PulledString`, `...CatchUp`, `...CatchUpEnd`, `...ZoomAdjust` | yes | yes |
-| Brush | Show Outline, Show Overlay and Overlay Opacity (`brushOutlineAction`, `brushOverlayAction`, `brushOverlayOpacitySpin` in the Smoothing gear) | `brushOutline`, `brushOverlay`, `brushOverlayOpacity` | new (issue 517) | yes |
-| Brush, Mixer, Pattern Stamp, Eraser, Color Replacement, Background Eraser | Tip (`BrushTipPicker`) | `brushTip` | no | yes |
-| Brush | Dynamics button | per-tip sidecar; Round/Square session | sidecar | sidecar |
-| Eraser, Background Eraser | Size, Opacity, Soft (own set; the Background Eraser shows Size and Soft and shares them) | `eraserSize` (before), `eraserOpacity`, `eraserSoftness` | size only | yes |
-| Mixer Brush | Wet, Load, Mix, Flow, Sample All Layers | `mixerWet`, `mixerLoad`, `mixerMix`, `mixerFlow`, `mixerSampleAllLayers` | yes | yes |
-| Pattern Stamp | Pattern (by pattern id), Aligned | `patternStampPatternId`, `patternStampAligned` | yes | yes |
-| Clone | Aligned | `cloneAligned` | yes | yes |
-| Clone, Healing, Spot Healing, Patch, Content-Aware Move | Sample (`retouchSampleLayersCombo`: Current Layer, Current & Below, All Layers) | `retouchSampleLayers` (token; the older bool `retouchSampleAllLayers` is still written and maps on first read) | yes | yes |
-| Clone, Healing, Spot Healing, Patch, Content-Aware Move | Ignore Adjustment Layers (`retouchIgnoreAdjustmentsCheck`) | `retouchIgnoreAdjustments` | yes | yes |
-| Healing | Diffusion | `healingDiffusion` | yes | yes |
-| Healing | Mode (`healingModeCombo`) | `healingMode` (token) | yes | yes |
-| Patch | Mode, Transparent | retired keys | no | no (session) |
-| Content-Aware Move | Mode (`contentAwareMoveModeCombo`) | none | no | no (session) |
-| Content-Aware Move | Destination (`contentAwareMoveDestinationCombo`: Current Layer, New Layer) | `contentAwareMoveDestination` (token) | new (issue 599) | yes |
-| Content-Aware Move | Object Selection (`contentAwareMoveObjectSelectionCheck`; builds with the Object Selection model only) | `contentAwareMoveObjectSelection` (default off) | new (issue 599) | yes |
-| Color Replacement | Mode, Sampling, Limits (`colorReplaceModeCombo`, `colorReplaceSamplingCombo`, `colorReplaceLimitsCombo`; tokens, [color-replacement.md](color-replacement.md)) | `colorReplaceMode`, `colorReplaceSampling`, `colorReplaceLimits` | new (issue 720) | yes |
-| Color Replacement | Tolerance, Anti-alias (`colorReplaceToleranceSpin`, `colorReplaceAntiAliasCheck`); Size and Soft are the Brush family's | `colorReplaceTolerance`, `colorReplaceAntiAlias` | new (issue 720) | yes |
-| Background Eraser | Sampling, Limits, Tolerance, Protect Foreground Color (`backgroundEraserSamplingCombo`, `backgroundEraserLimitsCombo`, `backgroundEraserToleranceSpin`, `backgroundEraserProtectForegroundCheck`; tokens, [eraser-tools.md](eraser-tools.md)) | `backgroundEraserSampling`, `backgroundEraserLimits`, `backgroundEraserTolerance`, `backgroundEraserProtectForeground` | new (issue 727) | yes |
-| Magic Eraser | Tolerance, Anti-alias, Contiguous, Sample All Layers, Opacity (`magicEraserToleranceSpin`, `magicEraserAntiAliasCheck`, `magicEraserContiguousCheck`, `magicEraserSampleAllLayersCheck`, `magicEraserOpacitySpin`) | `magicEraserTolerance`, `magicEraserAntiAlias`, `magicEraserContiguous`, `magicEraserSampleAllLayers`, `magicEraserOpacity` | new (issue 727) | yes |
-| Red Eye | Pupil Size, Darken Amount (`redEyePupilSizeSpin`/`Slider`, `redEyeDarkenAmountSpin`/`Slider`) | `redEyePupilSize`, `redEyeDarkenAmount` | new (issue 370) | yes |
-| Dodge, Burn | Strength, Range, Protect Tones | `localAdjustmentStrength`, `localToneRange`, `localProtectTones` | yes | yes |
-| Smudge | Strength (`smudgeStrengthSpin`, 0..100, default 50; replaces Opacity on its bar) | `smudgeStrength` | new (issue 675) | yes |
-| Sponge | Mode, Vibrance | `spongeMode`, `spongeVibrance` | yes | yes |
-| Gradient | Method, Opacity, Reverse, gradient stops | `gradientMethod`, `gradientOpacity`, `gradientReverse`, `gradientUseCustomStops`, `gradientStops`, `gradientDefinition` (two tracks; [gradients.md](gradients.md#grd-files)) | yes | yes |
-| Gradient | Mode (`gradientModeCombo`: Pixels, Fill Layer; [gradients.md](gradients.md#gradient-tool-fill-layer-mode)) | `gradientMode` (token) | new (issue 580) | yes |
-| Fill | Opacity, Soft, Tol, Contiguous | `fillOpacity`, `fillSoftness`, `fillTolerance`, `fillContiguous` | yes | yes |
-| Line, Rect, Ellipse, Pen, Polygon, Custom Shape | Mode (Shape/Path/Pixels) | `vectorToolMode` | yes | yes |
-| same | Fill and Stroke paint (by pattern/gradient id), Stroke width (0 = off; stored as Stroke on plus the last real width), Line weight. Shape and Pixels modes share them (GitHub issue 716) | `vectorFill*`, `vectorStroke*`, `vectorLineWeight` | yes | yes |
-| same, Path/Direct Select | Combine (`vectorCombineCombo`) | none | no | no (session) |
-| Line | arrowheads (`lineArrow*Button`) | `lineArrowStart`, `lineArrowEnd` | yes | yes |
-| Rect, Ellipse, Polygon, Custom Shape | Fill only / Stroke only / Both (`shapeDraw*Button`; GitHub issue 716) | none of their own: they are the fill's none and the stroke's switch (`vectorFillKind`, `vectorStrokeEnabled`). `shapeFill` is still written (true while a fill is drawn) | yes | yes |
-| same | stroke alignment (`vectorStrokeAlignCombo`) | `vectorStrokeAlign` (token: `inside`, `center`, `outside`; absent is Inside). `vectorFillFollowsForeground` and `vectorStrokeFollowsForeground` belong to one unreleased build: read once (a part that painted in the foreground color becomes that color) and written false | new (issue 716) | yes |
-| same (Pixels) | Opacity, Soft (`shapePixelOpacitySpin`, `shapePixelSoftSpin`) | the brush family's `brushOpacity`, `brushSoftness` (mirrors of those fields) | no | yes |
-| Rectangle | Radius (`shapeCornerRadiusSpin`) | `shapeCornerRadius` | yes | yes |
-| Rect, Ellipse, Custom Shape (every mode) | Style, its ratio pair and its pixel pair (`shapeStyleCombo`, `shapeRatio*`, `shapeFixed*`); the pixel pair also edits the selected or pending shape's size, on the Polygon too | none | no | no (session) |
-| Pen | Auto Add/Delete | `penAutoAddDelete` | yes | yes |
-| Polygon | Sides, Star inset | `polygonSides`, `polygonStarInset` | yes | yes |
-| Custom Shape | Shape (by shape id) | `customShapeId` | yes | yes |
-| Type | Font, Style, Size, Color, alignment, orientation | none | no | no (layer state) |
-| Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes | yes |
-| Pick | Size, Layer, Sets, Show Sample Ring | `eyedropperSampleSize`, `eyedropperSampleLayers` (five-way token; the older bool `eyedropperSampleAllLayers` is still written and maps on first read), `eyedropperPicksBackground`, `eyedropperShowSampleRing` | yes | yes |
-| Zoom | Zoom In/Out, Scrubby | `zoomToolZoomsOut`, `zoomScrubby` | yes | yes |
+| Tool | Control (object name) | Key | Restored |
+|---|---|---|---|
+| all | active tool (`tool*Action`, flyout member) | `activeTool` | yes |
+| all | foreground and background colors (`foregroundColorButton`, `backgroundColorButton`) | `foregroundColor`, `backgroundColor` | yes (issue 339) |
+| Move | Auto-Select (`moveAutoSelectCheck`) | `moveAutoSelect` | yes |
+| Move | Auto-Select target (`moveAutoSelectTargetCombo`) | `moveAutoSelectTarget` | yes |
+| Move | Transform Controls (`moveShowTransformControlsCheck`) | `showTransformControls` | yes |
+| Move | Snap (`moveSnapCheck`) | `view/snapEnabled` (View > Snap) | yes |
+| Move | Align / Distribute buttons, Align To | commands; `alignTo` retired | no (session) |
+| Free Transform | Pivot, link, Apply/Cancel, Warp style/bend | none | no (session) |
+| Free Transform | Interpolation (`freeTransformInterpolationCombo`) | `transformInterpolation` | yes |
+| Marquee, Lasso, Polygonal, Wand, Quick, Object | selection mode (`selection*ModeAction`) | none | no (session) |
+| Marquee, Elliptical, Lasso, Polygonal, Magnetic, Wand, Quick, Object, Content-Aware Move | Feather (`selectionFeatherSpin`) | `<tool>Feather` per tool | yes |
+| same, Quick Select aside | Anti-alias (`selectionAntiAliasCheck`) | `<tool>AntiAlias` per tool | yes |
+| Marquee | Radius (`selectionCornerRadiusSpin`) | `marqueeCornerRadius` | yes |
+| Marquee, Elliptical | Style, W, H (`selectionStyleCombo`, `selectionRatio*`, `selectionFixed*`) | none | no (session) |
+| Magnetic Lasso | Width, Contrast, Frequency (`magneticLasso*Spin`) | `magneticLassoWidth`, `...EdgeContrast`, `...Frequency` | yes |
+| Magic Wand | Tolerance, Contiguous, Sample All Layers | `wandTolerance`, `wandContiguous`, `wandSampleAllLayers` | yes |
+| Magic Wand | Sample (`wandSampleSizeCombo`, GitHub issue 435; its own setting, not the Pick tool's Size) | `wandSampleSize` (Point Sample when missing) | yes |
+| Quick Select | Size, Sample All Layers, Enhance Edge | `quickSelectSize`, `...SampleAllLayers`, `...EnhanceEdge` | yes |
+| Object Selection | Sample All Layers, Model | `objectSelectSampleAllLayers`, `objectSelectModel` | yes |
+| Crop | Preset list (`cropPresetCombo`: the style and the ratio W/H it sets), Delete Cropped Pixels, Delete Layers | `cropStyle`, `cropRatioWidth`, `cropRatioHeight`, `cropDeletePixels`, `cropDeleteLayers` | yes |
+| Crop | saved presets (Save Preset / Delete Preset in the Preset list; [crop-tool.md](crop-tool.md)) | `cropUserPresets` (JSON) | yes |
+| Crop | Crop options popup: Show Cropped Area, shield on, color, opacity (`cropOptionsButton`) | `cropShowCroppedArea`, `cropShieldEnabled`, `cropShieldColor`, `cropShieldOpacity` | yes |
+| Crop | Crop options popup: Move Image Under Crop Box (`cropMoveImageAction`; [crop-tool.md](crop-tool.md#move-image-under-crop-box)) | `cropMoveImageUnderBox` | yes |
+| Crop | Size W/H, the Preset list's shown row, the swap buttons, Apply/Cancel | none (live box; row derived) | no (session) |
+| Ruler | line, X/Y/W/H/A/L1/L2 readout, Straighten Layer, Straighten Image, Clear | none (view overlay) | no (session) |
+| Perspective Crop | Show Grid (`perspectiveCropShowGridCheck`) | `perspectiveCropShowGrid` | yes |
+| Perspective Crop | W, H, Resolution, Front Image, Clear, Turn, Apply/Cancel (`perspectiveCrop*`) | none | no (session) |
+| Crop | Overlay, Turn Overlay, Always / While Dragging (`cropOverlayCombo`; `cropOverlayTurnAction` and the show choice in the Crop options menu) | `cropOverlay` (token), `cropOverlayOrientation`, `cropOverlayShow` | yes |
+| Artboard | Size preset, W, H, Background, Auto-nest | `artboardWidth`, `artboardHeight`, `artboardBackground`, `artboardBackgroundColor`, `artboardAutoNest` | yes |
+| Brush family | Preset (`brushPresetCombo`, built-in presets) | `brushPreset` | yes |
+| Brush family | Size (`brushSizeSpin`, slider) | `brushSize` | yes |
+| Brush | Mode (`brushModeCombo`) | `brushMode` | yes |
+| Brush family | Opacity (`brushOpacitySpin`) | `brushOpacity` | yes |
+| Brush family | Soft (`brushSoftnessSpin`) | `brushSoftness` | yes |
+| Brush, Pattern Stamp | Flow (`brushFlowSpin`) | `brushFlow` | yes |
+| Brush | Airbrush (`brushAirbrushCheck`) | `brushAirbrush` | yes |
+| Brush, Mixer, Eraser | Smooth and its four options | `brushSmoothing`, `...PulledString`, `...CatchUp`, `...CatchUpEnd`, `...ZoomAdjust` | yes |
+| Brush | Show Outline, Show Overlay and Overlay Opacity (`brushOutlineAction`, `brushOverlayAction`, `brushOverlayOpacitySpin` in the Smoothing gear) | `brushOutline`, `brushOverlay`, `brushOverlayOpacity` | yes |
+| Brush, Mixer, Pattern Stamp, Eraser, Color Replacement, Background Eraser | Tip (`BrushTipPicker`) | `brushTip` | yes |
+| Brush | Dynamics button | per-tip sidecar; Round/Square session | sidecar |
+| Eraser, Background Eraser | Size, Opacity, Soft (own set; the Background Eraser shows Size and Soft and shares them) | `eraserSize`, `eraserOpacity`, `eraserSoftness` | yes |
+| Mixer Brush | Wet, Load, Mix, Flow, Sample All Layers | `mixerWet`, `mixerLoad`, `mixerMix`, `mixerFlow`, `mixerSampleAllLayers` | yes |
+| Pattern Stamp | Pattern (by pattern id), Aligned | `patternStampPatternId`, `patternStampAligned` | yes |
+| Clone | Aligned | `cloneAligned` | yes |
+| Clone, Healing, Spot Healing, Patch, Content-Aware Move | Sample (`retouchSampleLayersCombo`: Current Layer, Current & Below, All Layers) | `retouchSampleLayers` (token; the older bool `retouchSampleAllLayers` is still written and maps on first read) | yes |
+| Clone, Healing, Spot Healing, Patch, Content-Aware Move | Ignore Adjustment Layers (`retouchIgnoreAdjustmentsCheck`) | `retouchIgnoreAdjustments` | yes |
+| Healing | Diffusion | `healingDiffusion` | yes |
+| Healing | Mode (`healingModeCombo`) | `healingMode` (token) | yes |
+| Patch | Mode, Transparent | retired keys | no (session) |
+| Content-Aware Move | Mode (`contentAwareMoveModeCombo`) | none | no (session) |
+| Content-Aware Move | Destination (`contentAwareMoveDestinationCombo`: Current Layer, New Layer) | `contentAwareMoveDestination` (token) | yes |
+| Content-Aware Move | Object Selection (`contentAwareMoveObjectSelectionCheck`; builds with the Object Selection model only) | `contentAwareMoveObjectSelection` (default off) | yes |
+| Color Replacement | Mode, Sampling, Limits (`colorReplaceModeCombo`, `colorReplaceSamplingCombo`, `colorReplaceLimitsCombo`; tokens, [color-replacement.md](color-replacement.md)) | `colorReplaceMode`, `colorReplaceSampling`, `colorReplaceLimits` | yes |
+| Color Replacement | Tolerance, Anti-alias (`colorReplaceToleranceSpin`, `colorReplaceAntiAliasCheck`); Size and Soft are the Brush family's | `colorReplaceTolerance`, `colorReplaceAntiAlias` | yes |
+| Background Eraser | Sampling, Limits, Tolerance, Protect Foreground Color (`backgroundEraserSamplingCombo`, `backgroundEraserLimitsCombo`, `backgroundEraserToleranceSpin`, `backgroundEraserProtectForegroundCheck`; tokens, [eraser-tools.md](eraser-tools.md)) | `backgroundEraserSampling`, `backgroundEraserLimits`, `backgroundEraserTolerance`, `backgroundEraserProtectForeground` | yes |
+| Magic Eraser | Tolerance, Anti-alias, Contiguous, Sample All Layers, Opacity (`magicEraserToleranceSpin`, `magicEraserAntiAliasCheck`, `magicEraserContiguousCheck`, `magicEraserSampleAllLayersCheck`, `magicEraserOpacitySpin`) | `magicEraserTolerance`, `magicEraserAntiAlias`, `magicEraserContiguous`, `magicEraserSampleAllLayers`, `magicEraserOpacity` | yes |
+| Red Eye | Pupil Size, Darken Amount (`redEyePupilSizeSpin`/`Slider`, `redEyeDarkenAmountSpin`/`Slider`) | `redEyePupilSize`, `redEyeDarkenAmount` | yes |
+| Dodge, Burn | Strength, Range, Protect Tones | `localAdjustmentStrength`, `localToneRange`, `localProtectTones` | yes |
+| Smudge | Strength (`smudgeStrengthSpin`, 0..100, default 50; replaces Opacity on its bar) | `smudgeStrength` | yes |
+| Sponge | Mode, Vibrance | `spongeMode`, `spongeVibrance` | yes |
+| Gradient | Method, Opacity, Reverse, gradient stops | `gradientMethod`, `gradientOpacity`, `gradientReverse`, `gradientUseCustomStops`, `gradientStops`, `gradientDefinition` (two tracks; [gradients.md](gradients.md#grd-files)) | yes |
+| Gradient | Mode (`gradientModeCombo`: Pixels, Fill Layer; [gradients.md](gradients.md#gradient-tool-fill-layer-mode)) | `gradientMode` (token) | yes |
+| Fill | Opacity, Soft, Tol, Contiguous | `fillOpacity`, `fillSoftness`, `fillTolerance`, `fillContiguous` | yes |
+| Line, Rect, Ellipse, Pen, Polygon, Custom Shape | Mode (Shape/Path/Pixels) | `vectorToolMode` | yes |
+| same | Fill and Stroke paint (by pattern/gradient id), Stroke width (0 = off; stored as Stroke on plus the last real width), Line weight. Shape and Pixels modes share them (GitHub issue 716) | `vectorFill*`, `vectorStroke*`, `vectorLineWeight` | yes |
+| same, Path/Direct Select | Combine (`vectorCombineCombo`) | none | no (session) |
+| Line | arrowheads (`lineArrow*Button`) | `lineArrowStart`, `lineArrowEnd` | yes |
+| Rect, Ellipse, Polygon, Custom Shape | Fill only / Stroke only / Both (`shapeDraw*Button`; GitHub issue 716) | none of their own: they are the fill's none and the stroke's switch (`vectorFillKind`, `vectorStrokeEnabled`). `shapeFill` is still written (true while a fill is drawn) | yes |
+| same | stroke alignment (`vectorStrokeAlignCombo`) | `vectorStrokeAlign` (token: `inside`, `center`, `outside`; absent is Inside). `vectorFillFollowsForeground` and `vectorStrokeFollowsForeground` belong to one unreleased build: read once (a part that painted in the foreground color becomes that color) and written false | yes |
+| same (Pixels) | Opacity, Soft (`shapePixelOpacitySpin`, `shapePixelSoftSpin`) | the brush family's `brushOpacity`, `brushSoftness` (mirrors of those fields) | yes |
+| Rectangle | Radius (`shapeCornerRadiusSpin`) | `shapeCornerRadius` | yes |
+| Rect, Ellipse, Custom Shape (every mode) | Style, its ratio pair and its pixel pair (`shapeStyleCombo`, `shapeRatio*`, `shapeFixed*`); the pixel pair also edits the selected or pending shape's size, on the Polygon too | none | no (session) |
+| Pen | Auto Add/Delete | `penAutoAddDelete` | yes |
+| Polygon | Sides, Star inset | `polygonSides`, `polygonStarInset` | yes |
+| Custom Shape | Shape (by shape id) | `customShapeId` | yes |
+| Type | Font, Style, Size, Color, alignment, orientation | none | no (layer state) |
+| Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes |
+| Pick | Size, Layer, Sets, Show Sample Ring | `eyedropperSampleSize`, `eyedropperSampleLayers` (five-way token; the older bool `eyedropperSampleAllLayers` is still written and maps on first read), `eyedropperPicksBackground`, `eyedropperShowSampleRing` | yes |
+| Zoom | Zoom In/Out, Scrubby | `zoomToolZoomsOut`, `zoomScrubby` | yes |
 
 The keys the May 2026 brush reset retired (`brushSize`, `brushOpacity`, `brushSoftness`, `brushTip`, `brushPreset`, `eraserOpacity`, `eraserSoftness`) carry their old meaning and are back in use; `brushBuildUp` stays retired, `brushAirbrush` replaces it.

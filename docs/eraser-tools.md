@@ -1,6 +1,6 @@
 # Background Eraser and Magic Eraser
 
-Two tools in the Eraser button's flyout (Eraser / Background Eraser / Magic Eraser, Shift+E cycles; the two new tools ship without a key of their own), GitHub issue 727. Hotkey command ids `tools.background_eraser`, `tools.magic_eraser` and the cycle `tools.cycle.eraser`; all permanent. The Background Eraser shares its match with the Color Replacement tool ([color-replacement.md](color-replacement.md)) and rests on the same decision: read the "Color Replacement tool" entry in [legal-constraints-selection.md](legal-constraints-selection.md#color-replacement-tool) before changing how it matches or erases. The plain Eraser and the transparency-lock rule are in [tools.md](tools.md); the flyout in [tool-flyouts.md](tool-flyouts.md).
+Two tools in the Eraser button's flyout (Eraser / Background Eraser / Magic Eraser, Shift+E cycles; the last two ship without a key of their own), GitHub issue 727. Hotkey command ids `tools.background_eraser`, `tools.magic_eraser` and the cycle `tools.cycle.eraser`; all permanent. The Background Eraser shares its match with the Color Replacement tool ([color-replacement.md](color-replacement.md)) and rests on the same decision: read the "Color Replacement tool" entry in [legal-constraints-selection.md](legal-constraints-selection.md#color-replacement-tool) before changing how it matches or erases. The plain Eraser and the transparency-lock rule are in [tools.md](tools.md); the flyout in [tool-flyouts.md](tool-flyouts.md).
 
 ## Background Eraser
 
@@ -55,7 +55,7 @@ Settings keys (permanent): `tools/magicEraserTolerance`, `tools/magicEraserAntiA
 
 All three erasers of the flyout share the Eraser's two modifiers (GitHub issue 727 follow-up; [brushes-ui.md](brushes-ui.md#painting-tool-modifiers)):
 
-- **Alt+click** picks the foreground color (`tool_uses_alt_left_for_color_pick`): the eyedropper cursor shows while Alt is held, and nothing is erased. The GIMP-style and Krita-style tool modifiers move the pick to Ctrl for the Eraser only; the two newer tools keep Alt.
+- **Alt+click** picks the foreground color (`tool_uses_alt_left_for_color_pick`): the eyedropper cursor shows while Alt is held, and nothing is erased. The GIMP-style and Krita-style tool modifiers move the pick to Ctrl for the Eraser only; the other two keep Alt.
 - **Ctrl+drag** moves the selected layers and a Ctrl+click that never drags selects the layer under the pointer (`tool_has_ctrl_temporary_move`), with the four-way arrow while Ctrl is held. The Magic Eraser has it as the one click tool in that list; it takes no brush hint in the status bar (`paint_tool_hint_source` keeps to the footprint brushes).
 - Ctrl+Alt is the pick, not the Move.
 

@@ -42,7 +42,7 @@ PS 27.9 COM captures: "Hg", Arial 48 px, Sharp, placed at x or y 100.0 / 100.3 /
   of the issue 686 file, 16 px). A translation-only layer still showing Photoshop's raster
   (`psd_raster_preview`) re-renders through the ink-top pin (`anchored_text_transform_for_pixels`),
   and that pin counted Patchy's faint antialiased top row as ink: 16 of the 25 words came out
-  1 px low. The session start now records that ty (`kTextEditorSourceDocumentBaselineProperty`)
+  1 px low. The session start records that ty (`kTextEditorSourceDocumentBaselineProperty`)
   and `capture_text_editor_source_ink_offset` moves the reference so the first baseline sits
   there, when the ink pin lands within 1.5 px of it; a larger gap (a transform that no longer
   describes the raster) keeps the ink pin. A fractional ty keeps the ink pin too: psd-tools

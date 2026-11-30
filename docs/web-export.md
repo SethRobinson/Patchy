@@ -20,14 +20,13 @@ Related documents:
 
 File > Export > Layers as Animated GIF, WebP and PNG (`file.export_animated_gif`, `_webp`, `_png`;
 the action names and ids are unchanged) open this dialog instead of a file dialog and an options
-dialog (local card local-031, November 6, 2026): `MainWindow::export_animated_*` keep the "no visible
+dialog (local card local-031): `MainWindow::export_animated_*` keep the "no visible
 layers" message, then call `export_for_web` with a `WebExportOpening` that selects the format,
 ticks its "Animation from visible layers" and picks Keep transparent when a frame has a pixel
 that is not fully opaque (`animation_export_frames_have_transparency`, which renders the frames
 until it finds one), Fill otherwise. The opening only seeds this run: like any other choice it is
 saved when the user clicks Save, and Cancel saves nothing. A document with a single frame shows
-no Animation group, so it exports a still image. The old exports' frame rules, name times, delay
-key and play counts are the ones this dialog already uses, so the files are the same.
+no Animation group, so it exports a still image.
 
 ## Formats and options
 
@@ -173,7 +172,7 @@ factor (`web_export_output_pixels`, `web_export_format_is_slow`; GitHub issue 57
 a 6192 x 4128 photo (encode plus read-back, after the shared prepare): full PNG about 8 s (Linux)
 to 15 s (Windows), nearly all of it zlib in Qt's PNG writer, which the preview cannot change
 because Save writes the previewed bytes; GIF and palette PNG 3.6 to 11 s before the quantizer
-speedups below. Below the threshold they encode in the background as before. Each job:
+speedups above. Below the threshold they encode in the background as before. Each job:
 
 1. Narrows the source to 8 bits once per dialog.
 2. Prepares the resized, trimmed, sRGB-converted stand-in (`export_transformed_document`), cached

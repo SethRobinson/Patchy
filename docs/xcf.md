@@ -110,7 +110,7 @@ curve before that conversion.
   from their saved pixel tiles with their original bounds, even when the source file is
   missing. Import reads no file at the stored path.
 - GIMP's active layer stays active; when the import replaced it (an Erase or Split layer), its
-  group stands in, else the top layer (#487: such a file failed to open).
+  group stands in, else the top layer (#487).
 
 ## Vector layers
 

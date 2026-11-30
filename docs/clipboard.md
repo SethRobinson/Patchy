@@ -51,7 +51,7 @@ pixel layers it composites those layers in stacking order, copies the selected p
 (`ClipboardPayload::pixels`) and puts the same image on the system clipboard. Cut takes
 the same composite before clearing each selected layer. Without a selection, or with a text, shape, adjustment,
 folder or Smart Object layer among the copied ones, it copies whole layers
-(`layers_top_to_bottom`) and, since GitHub issue 116, also renders those layers by
+(`layers_top_to_bottom`) and (GitHub issue 116) also renders those layers by
 themselves (`render_layers_for_system_clipboard`: a scratch document with the copied
 layers and the Smart Object, filter and pattern stores they reference, cropped to the
 layers' bounds and trimmed to painted pixels) onto the system clipboard. Clearing it instead
@@ -132,10 +132,9 @@ the action on the strength of `QClipboard::image()` returning a cached image.
 Qt's Windows clipboard opens the system clipboard for every query (`QMimeData::hasImage`,
 `hasText`). While another process holds it open (a clipboard manager, a remote-desktop
 agent, a hung program), Qt sleeps and retries before it gives up: on the machine measured,
-about 0.5 s for a `hasText` and 3 s for the first `hasImage`. That machine's clipboard
-stayed locked, and its window took 6.1 s to be ready because startup asked five times
-(the Open from Clipboard state, then the no-document Paste state on four action-state
-refreshes). So the window asks the format list first:
+about 0.5 s for a `hasText` and 3 s for the first `hasImage`, 6.1 s for startup's five
+queries (the Open from Clipboard state, then the no-document Paste state on four
+action-state refreshes). So the window asks the format list first:
 `system_clipboard_may_offer` (src/ui/clipboard_format_probe.cpp) calls
 `IsClipboardFormatAvailable`, which neither opens the clipboard nor calls its owner, for
 every format Qt 6.8's converters accept (image: `CF_DIB`, registered `PNG` and

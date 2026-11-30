@@ -90,8 +90,6 @@ The pinned kernels, all bit-exact on the capture except where noted:
     global <=1/255 divergence.
   - Pinned by `blend_math_light_modes_special_fill_match_photoshop_captures`
     and the light-mode rows of `compositor_fill_opacity_matches_photoshop_modes`.
-    The capture PNGs (`cal_fill_*.png`) and `calibrate_fill_blends.ps1` live
-    machine-local in `local-test-fixtures/ps-blend-captures/`.
 
 ## Dissolve
 
@@ -202,8 +200,8 @@ When saving to Aseprite, baking an unsupported mode can leave supported modes ab
 
 `src/formats/layered_blend_support.{hpp,cpp}` (Qt-free) knows which modes each layered save format stores (`layered_format_stores_blend_mode`):
 
-- Photoshop records (PSD, PSB, layered TIFF): everything but Paint.NET's four and GIMP's seventeen, Pass Through on folders only, and at 32 bits only what `blend_mode_supported_at_depth` allows.
-- Aseprite stores the modes mapped by `aseprite::stores_blend_mode`. Linear Burn, Pin Light, Vivid Light, Linear Light, Hard Mix, Darker Color, Lighter Color, Dissolve, Paint.NET's four modes and GIMP's seventeen modes require a fallback. The file-wide group flag controls whether children blend against the existing backdrop or composite in isolation. When every folder is a plain, full-opacity Pass Through group, the writer preserves that behavior and its editable children. Mixed groups use isolated rendering. A Pass Through folder then counts as affected if a visible child uses another mode than Normal.
+- Photoshop records (PSD, PSB, layered TIFF): everything but Paint.NET's four, GIMP's seventeen and Krita's nine, Pass Through on folders only, and at 32 bits only what `blend_mode_supported_at_depth` allows.
+- Aseprite stores the modes mapped by `aseprite::stores_blend_mode`. Linear Burn, Pin Light, Vivid Light, Linear Light, Hard Mix, Darker Color, Lighter Color, Dissolve, Paint.NET's four modes, GIMP's seventeen modes and Krita's nine modes require a fallback. The file-wide group flag controls whether children blend against the existing backdrop or composite in isolation. When every folder is a plain, full-opacity Pass Through group, the writer preserves that behavior and its editable children. Mixed groups use isolated rendering. A Pass Through folder then counts as affected if a visible child uses another mode than Normal.
 
 `find_unsupported_blend_modes` lists the modes and the layers (hidden ones too). When it finds any, an interactive save to one of those formats asks first (`unsupportedBlendModesMessageBox`, MainWindow::save_document_to_path): Keep the Look (default) bakes, Save as Normal writes the layers as Normal, Cancel writes nothing. Scripts never see the prompt: saveAs option `unsupportedBlendModes` is `"normal"` (default) or `"bake"`. The answer travels as `ImageSaveOptions::bake_unsupported_blend_modes`, never persisted; `DocumentSaveCoordinator::write_prepared` applies it to the save snapshot only and adds a notice either way. OpenRaster keeps its own baking ([ora.md](ora.md)).
 

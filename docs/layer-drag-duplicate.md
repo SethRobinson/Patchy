@@ -72,8 +72,8 @@ target and no activation happens. `ui_duplicate_layer_to_document_dialog_copies`
 
 The Export submenus (#462) of the row menu, the Background row's menu (#657) and the pixel thumbnail menu hold `layerQuickExportPngAction`
 and `layerExportAsAction` (hotkey ids `layer.quick_export_png`, `layer.export_as`, default
-Ctrl+Shift+' and Ctrl+Shift+Alt+'; #545), as does Layer > Export (`layerExportMenu`, the Layer
-menu's last row). The row menu's, the Background's and Layer > Export end with Copy CSS
+Ctrl+Shift+' and Ctrl+Shift+Alt+'; #545), as does Layer > Export (`layerExportMenu`, between
+Rasterize and Delete). The row menu's, the Background's and Layer > Export end with Copy CSS
 (`layerCopyCssAction`, [web-export-copy-css.md](web-export-copy-css.md)). Both run `MainWindow::export_selected_layers`
 (main_window_files.cpp) over `selected_or_active_layer_ids()`: each layer renders alone
 (`render_layer_isolated`, a group as its composite, a hidden layer as if shown) and is
