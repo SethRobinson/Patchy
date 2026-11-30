@@ -30,6 +30,13 @@ Six of these captures (`smart_filters`, `layer_styles`, `vector_tools`, `warp_te
 `python scripts/release/check-metainfo.py --version <next release> --fix` so the pins move
 to the release that will ship them ([packaging/linux/README.md](../packaging/linux/README.md)).
 
+The driver does not rebuild the theme guide's pictures (`docs/images/themes/`), which show the same
+interface: regenerate them too, as [theme-files.md](theme-files.md) describes.
+
+A passing scene can still be a wrong picture, so look at every changed image, and at the first
+frame of each animation. A scene that shows the Home Screen empties the recent files first
+(`EmptyRecentFiles`, created before the window): the list shows local paths, and these pictures are public.
+
 The driver accepts image base names or full `shot_readme_*` names. `-Scene hero`
 regenerates `smart_filters.png`, which the README uses directly. Missing local
 fixtures are reported as skips during a full run; an explicitly selected script
@@ -60,7 +67,7 @@ or `-Scene plugin_kpt5`. It requires the Windows 32-bit legacy helper.
 | `quick_mask.png` | `shot_readme_quick_mask` | `test-fixtures/readme/san_francisco_cityscape_cc0.jpg`; Magic Wand clicks select the sky, then Quick Mask |
 | `tile_preview.png` | `shot_readme_tile_preview` | One 50 x 50 grass tile, cell (7, 4) of `test-fixtures/readme/dink_tiles_ts02.png` (Dink Smallwood, zlib-style license), with a red squiggle painted across its edges |
 | `mcp_isometric.webp` (animated) | `shot_readme_mcp_isometric` | Recorded MCP calls, `test-fixtures/readme/mcp_isometric_calls.json` (from `scripts/dev/readme-shots/make-mcp-isometric-calls.py`) |
-| `dink_theme.png` | `shot_readme_dink_theme` | The bundled `themes/bundled/dink-smallwood` package, applied untrusted, its walk sprite played and frozen mid-walk |
+| `dink_theme.png` | `shot_readme_dink_theme` | The bundled `themes/bundled/dink-smallwood` package, applied untrusted, around `stylized_sunset_cc0.png`; its Take a Walk sprite played and frozen mid-walk |
 | `material_styles.png` | `shot_readme_material_styles` | Generated backdrop and Arial Black lettering; Riveted Steel picked in the Style Presets grid |
 | `divide_photos.png` | `shot_readme_divide_photos` | Eight prints cropped from the committed CC0 photos, composed onto a scanner bed |
 | `book_scan.png`, `book_scan_review.png` | `shot_readme_book_scan` | A sample book drawn in the scene (Georgia text, the CC0 sunset as cover art and plate), fed to the fake book scanner |

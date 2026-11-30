@@ -161,8 +161,8 @@ Click any image to inspect it at full size. These are captures of the real edito
 </tr>
 <tr>
 <td align="center" valign="top" width="50%">
-      <a href="images/screenshots/dink_theme.png"><img src="images/screenshots/dink_theme.png" width="430" alt="The bundled Dink Smallwood theme: the interface in brown and gold with its own icons and a tiled grass backdrop behind the Home Screen, Dink walking along the bottom, and Preferences open on Colors and Themes with the theme selected"></a>
-      <br><sub>Theme packages change more than colors: the bundled Dink Smallwood theme brings icons, a tiled backdrop, sounds, effects and Dink himself walking across the Home Screen.  This theme is ugly as sin and gaudy as hell, please don't use it!</sub>
+      <a href="images/screenshots/dink_theme.png"><img src="images/screenshots/dink_theme.png" width="430" alt="The bundled Dink Smallwood theme: the interface in brown and gold with its own tool and layer icons, a tiled grass backdrop around an open picture, Dink walking along the bottom, and Preferences open on Colors and Themes with the theme selected"></a>
+      <br><sub>Theme packages change more than colors: the bundled Dink Smallwood theme brings icons, a tiled backdrop, sounds, effects and Dink himself, out for a walk.  This theme is ugly as sin and gaudy as hell, please don't use it!</sub>
     </td>
 <td width="50%"></td>
 </tr>
@@ -187,8 +187,8 @@ Click any image to inspect it at full size. These are captures of the real edito
       <br><sub>Smart Objects: Warp Transform bends them non-destructively, Edit Contents opens the embedded file in its own tab</sub>
     </td>
 <td align="center" valign="top" width="50%">
-      <a href="images/screenshots/pdf_viewer.png"><img src="images/screenshots/pdf_viewer.png" width="430" alt="The PDF viewer showing two pages of the sample book Harbor Lights, text beside a picture plate, with page thumbnails and the Two Pages, Cover Alone layout"></a>
-      <br><sub>The PDF viewer: one page or two, with the cover alone for books and comics, right to left reading, and thumbnails</sub>
+      <a href="images/screenshots/pdf_viewer.png"><img src="images/screenshots/pdf_viewer.png" width="430" alt="The PDF viewer showing two pages of the sample book Harbor Lights, text beside a picture plate, with page thumbnails, the Recognize Text button and the Two Pages, Cover Alone layout"></a>
+      <br><sub>The PDF viewer: one page or two, with the cover alone for books and comics, right to left reading, thumbnails, text search, and text recognition for scanned pages</sub>
     </td>
 </tr>
 <tr>

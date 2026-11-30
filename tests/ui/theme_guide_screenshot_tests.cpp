@@ -504,8 +504,8 @@ void ui_theme_guide_shot_icon_scaling() {
   save_guide_shot("theme_guide_icon_scaling", labeled_row(parts));
 }
 
-// The three backdrop modes behind the Home Screen, each a crop at full size: the tool
-// palette and the left of the Home Screen, where the picture's edges show.
+// The three backdrop modes behind the Home Screen, each the whole Home Screen at full size:
+// a crop of one side would show the centered picture off center.
 void ui_theme_guide_shot_backdrop() {
   GuideThemesDir themes;
   patchy::ui::MainWindow window;
@@ -514,6 +514,12 @@ void ui_theme_guide_shot_backdrop() {
   QApplication::processEvents();
   close_untitled_start_tab(window);
   process_events_for(100);
+  auto* home = window.findChild<QWidget*>(QStringLiteral("startPanel"));
+  CHECK(home != nullptr && home->isVisible());
+  if (home == nullptr) {
+    return;
+  }
+  const QRect home_rect(home->mapTo(&window, QPoint()), home->size());
   std::vector<std::pair<QString, QImage>> parts;
   for (const auto& mode : {QStringLiteral("tile"), QStringLiteral("stretch"), QStringLiteral("center")}) {
     const QString id = QStringLiteral("Backdrop ") + mode;
@@ -534,7 +540,7 @@ void ui_theme_guide_shot_backdrop() {
     CHECK(apply_guide_theme(id));
     reset_readme_status_bar(window);
     QApplication::processEvents();
-    parts.emplace_back(QStringLiteral("\"mode\": \"%1\"").arg(mode), grab_themed(window, QRect(0, 110, 660, 385)));
+    parts.emplace_back(QStringLiteral("\"mode\": \"%1\"").arg(mode), grab_themed(window, home_rect));
   }
   CHECK(parts[0].second != parts[1].second);
   CHECK(parts[1].second != parts[2].second);

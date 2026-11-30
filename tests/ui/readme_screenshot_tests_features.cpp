@@ -35,7 +35,6 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTabWidget>
-#include <QScopeGuard>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantMap>
@@ -79,6 +78,29 @@ QImage readme_photo(const char* name) {
   CHECK(!image.isNull());
   return image;
 }
+
+// The Home Screen lists recent files: a scene that shows it starts from an empty list
+// (restored after), so no path from the machine running the tests is in a public picture.
+// Create it before the MainWindow.
+class EmptyRecentFiles {
+public:
+  EmptyRecentFiles() {
+    auto history = patchy::ui::recent_history_settings();
+    saved_ = history.value(QStringLiteral("recentFiles")).toStringList();
+    history.setValue(QStringLiteral("recentFiles"), QStringList());
+    history.sync();
+  }
+  ~EmptyRecentFiles() {
+    auto history = patchy::ui::recent_history_settings();
+    history.setValue(QStringLiteral("recentFiles"), saved_);
+    history.sync();
+  }
+  EmptyRecentFiles(const EmptyRecentFiles&) = delete;
+  EmptyRecentFiles& operator=(const EmptyRecentFiles&) = delete;
+
+private:
+  QStringList saved_;
+};
 
 // Paints one brush stroke through document points with the current tool.
 void paint_document_polyline(patchy::ui::CanvasWidget& canvas, const std::vector<QPointF>& points) {
@@ -475,9 +497,11 @@ void shot_readme_openai_images() {
 }
 
 // The bundled Dink Smallwood theme package: the whole interface in its colors and icons,
-// its tiled grass backdrop behind the Home Screen, and Dink himself strolling along the
-// bottom (the theme's own sprite animation, frozen mid-walk). Preferences is open on
-// Colors and Themes with the theme selected, showing its description, version and author.
+// its tiled grass backdrop around a document, and Dink himself strolling along the bottom
+// (Dink > Take a Walk, the theme's own sprite animation, frozen mid-walk). A document is
+// open because the Home Screen hides the tool palette and panels, whose themed icons the
+// shot is about. Preferences is open on Colors and Themes with the theme selected, showing
+// its description, version and author.
 void shot_readme_dink_theme() {
   SettingsValueRestorer restore_scheme(QStringLiteral("preferences/colorScheme"));
   SettingsValueRestorer restore_custom_id(QStringLiteral("preferences/customThemeId"));
@@ -490,23 +514,13 @@ void shot_readme_dink_theme() {
   if (!loaded.theme) {
     return;
   }
-  // The Home Screen lists recent files: start from an empty list (restored after), so no
-  // path from the machine running the tests is in the picture.
-  QStringList saved_recent;
-  {
-    auto history = patchy::ui::recent_history_settings();
-    saved_recent = history.value(QStringLiteral("recentFiles")).toStringList();
-    history.setValue(QStringLiteral("recentFiles"), QStringList());
-    history.sync();
-  }
-  const auto restore_recent = qScopeGuard([&saved_recent] {
-    auto history = patchy::ui::recent_history_settings();
-    history.setValue(QStringLiteral("recentFiles"), saved_recent);
-    history.sync();
-  });
+  const QImage art =
+      readme_photo("stylized_sunset_cc0.png").scaled(640, 400, Qt::KeepAspectRatio, Qt::SmoothTransformation);
   patchy::ui::MainWindow window;
   show_readme_shot_window(window);
-  close_untitled_start_tab(window);  // the Home Screen, where Dink walks
+  window.add_document_session(patchy::ui::document_from_qimage(art, "Sunset"), QStringLiteral("Sunset"));
+  close_untitled_start_tab(window);
+  QApplication::processEvents();
   // Applied without trusting its scripts: the declarative parts (colors, icons, backdrop,
   // panel backgrounds) are what the shot shows, and nothing plays on its own.
   patchy::ui::ThemeManager::instance().set_custom_theme(id, *loaded.theme, /*persist=*/false);
@@ -516,7 +530,8 @@ void shot_readme_dink_theme() {
   if (overlay == nullptr) {
     return;
   }
-  // The walk main.js plays on the start screen, as the theme writes it.
+  // The walk main.js plays for Dink > Take a Walk, as the theme writes it. (Its automatic
+  // walks play only over the Home Screen, so this is the one a document can show.)
   const QVariantMap walk{{QStringLiteral("name"), QStringLiteral("sprite")},
                          {QStringLiteral("image"), QStringLiteral("images/dink-walk.png")},
                          {QStringLiteral("frames"), 8},
@@ -524,9 +539,9 @@ void shot_readme_dink_theme() {
                          {QStringLiteral("frameHeight"), 76},
                          {QStringLiteral("fps"), 9},
                          {QStringLiteral("x"), -0.05},
-                         {QStringLiteral("y"), 0.84},
+                         {QStringLiteral("y"), 0.95},
                          {QStringLiteral("toX"), 1.05},
-                         {QStringLiteral("toY"), 0.84},
+                         {QStringLiteral("toY"), 0.95},
                          {QStringLiteral("duration"), 9000}};
   CHECK(overlay->play(walk, loaded.theme->assets.get()));
 
@@ -540,10 +555,16 @@ void shot_readme_dink_theme() {
     CHECK(select_preferences_theme(*dialog, QStringLiteral("custom:") + id));
     dialog->resize(dialog->minimumSizeHint().width(), 620);
     process_events_for(200);
-    // At the right, over the panel column, so the Home Screen and Dink's path along the
-    // bottom stay in view.
+    // At the right, over the top of the panel column, so the tool palette, the Layers
+    // buttons and Dink's path along the bottom stay in view. The document sits in the
+    // middle of the canvas space left of it, with grass all around.
     const QPoint offset(window.width() - dialog->width() - 8, 96);
     dialog->move(window.geometry().topLeft() + offset);
+    auto* canvas = require_canvas(window);
+    const int free_center = (canvas->mapTo(&window, QPoint()).x() + offset.x()) / 2;
+    const int canvas_center = canvas->mapTo(&window, canvas->rect().center()).x();
+    canvas->center_view_on_document_point(
+        QPointF(art.width() / 2.0 + (canvas_center - free_center), art.height() / 2.0), 1.0);
     overlay->advance_for_testing(3000);  // about a third of the way across
     process_events_for(200);
     auto base = window.grab().toImage();
@@ -678,6 +699,7 @@ void shot_readme_mcp_isometric() {
   const auto calls = recording[QStringLiteral("calls")].toArray();
   CHECK(calls.size() > 2);
 
+  const EmptyRecentFiles no_recent_files;  // the animation opens on the Home Screen
   patchy::ui::MainWindow window;
   show_readme_shot_window(window);
   close_untitled_start_tab(window);

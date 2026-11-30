@@ -53,9 +53,12 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
   chosen through `palettePresetCombo` (it sets the document palette, one undo step); the Layers
   panel is collapsed so all 256 swatches fit.
 - Dink theme: applied without trusting its scripts (nothing plays on its own); the scene plays
-  main.js's start-screen walk sprite and advances it 3 s. Recent files are emptied first (and
-  restored) so no local path shows; the themed Preferences paints its own title bar, so it is
-  grabbed without `readme_captioned_dialog`.
+  main.js's Dink > Take a Walk sprite (y 0.95) and advances it 3 s. A document is open because
+  the Home Screen hides the tool palette and panels, and the theme's icons are the point; the
+  automatic walks play only over the Home Screen, so Take a Walk is the one a document can
+  show. The 640 x 400 sunset is centered at 100% in the canvas space left of Preferences, so the
+  grass shows all around it. The themed Preferences paints its own title bar, so it is grabbed
+  without `readme_captioned_dialog`.
 - KPT: a full run once captured KPT's window before it had drawn (all black); the driver now
   refuses a mostly black plug-in capture. Look at plugin_kpt5.png after every regeneration.
 - Material Styles: the Layer Style dialog opens on its Style Presets grid (the default
@@ -100,6 +103,8 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
   `result.layers` for the `draw_strokes` calls that follow. Frames every 90 ms, played at 0.45x
   the session's time (Slow mode reads well live but drags in a README), WebP quality 92: at 74
   the sky gradient and the horizon haze showed streaks (about 3 MB at 74, 5 MB at 92).
+- The animation opens on the Home Screen, so the scene creates `EmptyRecentFiles` before the
+  window. Without it the first frames list local file paths, as the November 15 capture did.
 - The calls live in `test-fixtures/readme/mcp_isometric_calls.json`, written by
   `scripts/dev/readme-shots/make-mcp-isometric-calls.py` (seeded, so it rewrites the same
   file). Solid forms are vector shapes with gradient fills (linear for walls and roofs, radial
