@@ -13,7 +13,7 @@ change, and every change gets an entry in [scripting-api-changes.md](scripting-a
 Related documents:
 
 - [scripting-engine.md](scripting-engine.md): the binding engine design rules.
-- [scripting-api-changes.md](scripting-api-changes.md): the API change log and its archives.
+- [scripting-api-changes.md](scripting-api-changes.md): the API change log, and the one-line list of earlier behavioral changes it rolls into.
 
 ## Where things live
 

@@ -707,7 +707,7 @@ if (patchy.gegl.filters().some(f => f.id === "gegl.cartoon"))
 
 ### Text recognition (patchy.ocr)
 
-Reads the text in an image (OCR) with an engine built into the operating system: `"windows"` is the one in Windows 10 and 11, with the languages Windows has installed. A recognition runs only when a script calls for it, with the engine and language the call names or the ones chosen in Patchy; nothing is picked from the image.
+Reads the text in an image (OCR). Desktop builds list two engines: `"windows"` is the recognizer built into Windows 10 and 11, with the languages Windows has installed; `"ppocr"` is PP-OCR, which runs on Windows, macOS and Linux with its own languages once its models (a one-time download of about 100 MB) are on the machine. A script never starts that download: the user does, from the text recognition picker or Preferences > Tools > Text Recognition. Until then `"ppocr"` is listed with `available` false and is never chosen by default. The browser build has no text recognition. A recognition runs only when a script calls for it, with the engine and language the call names or the ones chosen in Patchy; nothing is picked from the image.
 
 | Member | Meaning |
 | --- | --- |

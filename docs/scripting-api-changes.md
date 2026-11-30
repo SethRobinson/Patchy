@@ -1,21 +1,19 @@
 # Scripting API compatibility
 
 `app.apiVersion` is 1. Bump it only for breaking API changes. Every addition and
-behavioral change is recorded here, newest first, in the same change that makes it; the
-entries are a permanent record. Earlier entries are in four archives:
+behavioral change is recorded here, newest first, in the same change that makes it.
 
-- [Through September 30, 2026](scripting-api-changes-through-2026-09-30.md)
-- [October 1 to 19](scripting-api-changes-2026-10-01-to-19.md)
-- [October 20 to 28](scripting-api-changes-2026-10-20-to-28.md)
-- [October 28 to November 10](scripting-api-changes-2026-10-28-to-11-10.md)
+Related documents:
 
-Rollover: once this file passes 27,000 bytes, move its oldest entries, unchanged and in order,
-out of it until about 12,000 bytes remain, so the next rollover is weeks away. They go into the
-newest archive (the last one named above) until that archive nears 27,000 bytes, then into a new
-archive. Renaming the newest archive for its new end date changes one link in each file that
-links it. Archives are frozen records: when entries move into one, links to them from other
-documents point at the archive file without a `#anchor`, and an archived file is edited only
-when `python scripts/check-docs.py` reports a broken link in it.
+- [scripting-api-changes-earlier.md](scripting-api-changes-earlier.md): behavioral changes before the entries below, one line each.
+
+Rollover: once this file passes 27,000 bytes, take its oldest entries out until about 12,000
+bytes remain, so the next rollover is weeks away. An additive entry is dropped: `patchy.d.ts` and
+the scripting guide describe the current API, and the tests pin its identifiers. An entry that
+changed what an existing call does becomes one line at the top of
+[scripting-api-changes-earlier.md](scripting-api-changes-earlier.md): the date, the call, what it
+does now and what it did before. Code and docs that point at an entry cite its pinning test or the
+feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 

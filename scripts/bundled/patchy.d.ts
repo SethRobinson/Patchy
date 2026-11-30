@@ -2272,8 +2272,10 @@ interface PatchyOcr {
   readonly available: boolean;
   /**
    * The text recognition engines this build and machine list: "windows" is the one built
-   * into Windows 10 and 11, with the languages Windows has installed. An engine that cannot
-   * run is listed with available false and the reason.
+   * into Windows 10 and 11, with the languages Windows has installed; "ppocr" is PP-OCR
+   * (Windows, macOS and Linux), with its own languages, usable once the user has downloaded
+   * its models (a script never starts that download). An engine that cannot run is listed
+   * with available false and the reason, and is never chosen by default.
    */
   engines(): {
     id: string;

@@ -470,7 +470,7 @@ void ui_gegl_bundled_filters_all_run() {
 
 // Scripts name GEGL filters, their settings and their choices by GEGL's own names (filter ids
 // `gegl.<operation>`, property names, enum nicks), so a GEGL upgrade that renamed one would
-// break saved scripts: these are pinned (docs/scripting-api-changes.md, 2026-11-02). Through
+// break saved scripts: these are pinned (docs/gegl-filters.md). Through
 // patchy.gegl.filters(), as a script sees them. Skips in a build without the bundle.
 void ui_gegl_script_identifiers_are_pinned() {
   if (patchy::ui::bundled_gegl_library().isEmpty()) {
