@@ -88,6 +88,13 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
+// What convert_document_rgb_profile does with the raster of a text layer, whose stored
+// colors never convert (docs/rgb-profiles.md, "What converts").
+enum class TextRasters {
+  Keep,     // an editable document: the next re-render draws the stored colors again
+  Convert,  // a copy that is only flattened for an export, so its text never re-renders
+};
+
 // What convert_document_rgb_profile did.
 struct RgbProfileConversion {
   std::string source_name;
@@ -104,10 +111,11 @@ struct RgbProfileConversion {
 // Converts the document's pixels from its embedded profile (sRGB when it has none) to
 // `destination` (empty = sRGB) and makes `destination` the embedded profile, none for
 // sRGB. Pixel layers, Smart Object previews, the imported palette and the retained flat
-// composite convert; masks and channels are coverage and stay. Nullopt, document
-// untouched, when a profile is unusable or a 32-bit document has a table-based one.
+// composite convert; masks and channels are coverage and stay, and so do text layers
+// unless `text_rasters` says otherwise. Nullopt, document untouched, when a profile is
+// unusable or a 32-bit document has a table-based one.
 [[nodiscard]] std::optional<RgbProfileConversion> convert_document_rgb_profile(
     Document& document, std::span<const std::uint8_t> destination, RenderingIntent intent,
-    bool black_point_compensation);
+    bool black_point_compensation, TextRasters text_rasters = TextRasters::Keep);
 
 }  // namespace patchy

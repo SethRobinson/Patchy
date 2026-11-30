@@ -1,7 +1,9 @@
 // File > Export for Web (docs/web-export.md): the settings model and its defaults, the
 // JPEG coding options read back from the bytes, the preview engine's stale-request
 // handling, and the dialog end to end (previews, sizes, compare modes, Save).
+#include "color/rgb_profiles.hpp"
 #include "core/document.hpp"
+#include "core/layer_metadata.hpp"
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
@@ -499,6 +501,59 @@ void ui_web_export_animation_frames_read_back() {
   const auto still = WebExportPreviewEngine::encode(
       document, patchy::ui::web_export_job(settings, WebExportFormat::Jpeg, size), nullptr);
   CHECK(still.frames.empty() && still.frame_delays_ms.empty());
+}
+
+// An animated export converts a copy that still has its layers. A text frame must come out
+// in the same sRGB color as a painted frame with the same pixels, in the file and in the
+// Original pane: the copy is only flattened, so its text never re-renders.
+void ui_web_export_animation_converts_text_frames_to_srgb() {
+  const auto profile = patchy::create_rgb_matrix_profile(
+      {"Display P3 (test)", 0.3127, 0.3290, 0.680, 0.320, 0.265, 0.690, 0.150, 0.060, 0.0});
+  const auto transform =
+      patchy::RgbProfileTransform::create(profile, {}, patchy::RenderingIntent::RelativeColorimetric, true);
+  CHECK(transform.has_value());
+  if (!transform.has_value()) {
+    return;
+  }
+  const auto expected = transform->convert_color(patchy::RgbColor{200, 100, 50});
+  CHECK(expected.red != 200);
+
+  const QSize size(16, 16);
+  patchy::Document document(size.width(), size.height(), patchy::PixelFormat::rgba8());
+  document.color_state().embedded_icc_profile = profile;
+  const auto raster = solid_pixels(size.width(), size.height(), patchy::PixelFormat::rgba8(), QColor(200, 100, 50));
+  document.add_pixel_layer("Painted 0.2s", raster);
+  // One different corner pixel: an animation writer may join two equal frames.
+  auto text_raster = raster;
+  std::fill_n(text_raster.pixel(0, 0), 3, std::uint8_t{0});
+  patchy::Layer text(document.allocate_layer_id(), "Text 0.1s", std::move(text_raster));
+  text.metadata()[patchy::kLayerMetadataText] = "Title";
+  CHECK(text.kind() == patchy::LayerKind::Pixel && patchy::layer_is_text(text));
+  document.add_layer(std::move(text));
+
+  WebExportSettings settings;
+  settings.webp_animate = true;
+  settings.webp_lossless = true;
+  settings.png_animate = true;
+  for (const auto format : {WebExportFormat::Webp, WebExportFormat::Png}) {
+    const auto job = patchy::ui::web_export_job(settings, format, size);
+    CHECK(job.animate && job.convert_to_srgb);
+    const auto result = WebExportPreviewEngine::encode(document, job, nullptr);
+    if (result.frames.size() != 2 || result.original_frames.size() != 2) {
+      std::fprintf(stderr, "animated text export: %d frames, %d originals, %s\n",
+                   static_cast<int>(result.frames.size()), static_cast<int>(result.original_frames.size()),
+                   qPrintable(result.error));
+    }
+    CHECK(result.error.isEmpty() && result.frames.size() == 2 && result.original_frames.size() == 2);
+    CHECK(result.frame_delays_ms == std::vector<int>({100, 200}));  // the text frame is on top, so first
+    for (const auto* frames : {&result.frames, &result.original_frames}) {
+      for (const auto& frame : *frames) {
+        const auto color = frame.pixelColor(8, 8);
+        CHECK(std::abs(color.red() - expected.red) <= 1 && std::abs(color.green() - expected.green) <= 1 &&
+              std::abs(color.blue() - expected.blue) <= 1);
+      }
+    }
+  }
 }
 
 // A newer animated request replaces an older one: the older job is dropped before it encodes
@@ -2416,6 +2471,7 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},
       {"ui_web_export_engine_drops_stale_requests", ui_web_export_engine_drops_stale_requests},
       {"ui_web_export_animation_frames_read_back", ui_web_export_animation_frames_read_back},
+      {"ui_web_export_animation_converts_text_frames_to_srgb", ui_web_export_animation_converts_text_frames_to_srgb},
       {"ui_web_export_play_count_and_fill_read_back", ui_web_export_play_count_and_fill_read_back},
       {"ui_web_export_animation_stale_frames_are_discarded", ui_web_export_animation_stale_frames_are_discarded},
       {"ui_web_export_still_png_is_unchanged_by_animation", ui_web_export_still_png_is_unchanged_by_animation},

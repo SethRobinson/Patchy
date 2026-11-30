@@ -4,6 +4,7 @@
 // that no longer carry the source profile.
 #include "color/rgb_profiles.hpp"
 #include "core/document.hpp"
+#include "core/layer_metadata.hpp"
 #include "core/pixel_depth.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd_test_support.hpp"
@@ -243,6 +244,48 @@ void rgb_profile_converts_documents() {
   CHECK(std::abs(srgb_encode(red) * 255.0 - expected[0]) <= 1.0);
 }
 
+// A real text layer is a pixel layer that carries its text as metadata. Its stored color
+// keeps its value, so its raster must too: a converted raster would change color at the
+// next re-render. Text inside a group counts, and a pixel layer beside it still converts.
+void rgb_profile_keeps_text_layer_rasters() {
+  const auto document_with_text = [] {
+    auto document = tagged_document(display_p3());
+    const PixelBuffer raster = std::as_const(document).layers().front().pixels();
+    Layer text(document.allocate_layer_id(), "Title", raster);
+    text.metadata()[kLayerMetadataText] = "Title";
+    text.metadata()[kLayerMetadataTextColor] = "#c86432";
+    CHECK(text.kind() == LayerKind::Pixel && layer_is_text(text));
+    Layer group(document.allocate_layer_id(), "Group", LayerKind::Group);
+    group.add_child(std::move(text));
+    document.add_layer(std::move(group));
+    return document;
+  };
+  const auto text_of = [](const Document& document) -> const Layer& {
+    return document.layers().back().children().front();
+  };
+
+  auto document = document_with_text();
+  const auto conversion = convert_document_rgb_profile(document, {}, RenderingIntent::RelativeColorimetric, true);
+  CHECK(conversion.has_value() && conversion->kept_stored_colors);
+  const auto& text = text_of(std::as_const(document));
+  for (std::int32_t x = 0; x < 4; ++x) {
+    const auto* px = text.pixels().pixel(x, 0);
+    CHECK(px[0] == 200 && px[1] == 100 && px[2] == 50 && px[3] == 100 + x);
+  }
+  CHECK(text.metadata().at(kLayerMetadataTextColor) == "#c86432");
+  const auto expected = expected_srgb(kP3ToSrgb, {200 / 255.0, 100 / 255.0, 50 / 255.0}, 0.0);
+  const auto* photo = std::as_const(document).layers().front().pixels().pixel(0, 0);
+  for (std::size_t c = 0; c < 3; ++c) CHECK(std::abs(photo[c] - expected[c]) <= 2.0);
+
+  // A copy that is only flattened for an export converts its text rasters as well.
+  auto flattened_copy = document_with_text();
+  CHECK(convert_document_rgb_profile(flattened_copy, {}, RenderingIntent::RelativeColorimetric, true,
+                                     TextRasters::Convert)
+            .has_value());
+  const auto* converted = text_of(std::as_const(flattened_copy)).pixels().pixel(0, 0);
+  for (std::size_t c = 0; c < 3; ++c) CHECK(std::abs(converted[c] - expected[c]) <= 2.0);
+}
+
 void rgb_profile_reads_profile_files_on_unicode_paths() {
   const auto dir = patchy::test::unicode_artifact_dir(u8"rgb-profiles");
   const auto profile = display_p3();
@@ -289,6 +332,7 @@ std::vector<patchy::test::TestCase> rgb_profile_tests() {
       {"rgb_profile_converts_at_16_bits", rgb_profile_converts_at_16_bits},
       {"rgb_profile_converts_linear_32_bit_without_clipping", rgb_profile_converts_linear_32_bit_without_clipping},
       {"rgb_profile_converts_documents", rgb_profile_converts_documents},
+      {"rgb_profile_keeps_text_layer_rasters", rgb_profile_keeps_text_layer_rasters},
       {"rgb_profile_reads_profile_files_on_unicode_paths", rgb_profile_reads_profile_files_on_unicode_paths},
       {"rgb_profile_psd_saves_drop_the_converted_source_profile",
        rgb_profile_psd_saves_drop_the_converted_source_profile},

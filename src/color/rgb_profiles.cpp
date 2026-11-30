@@ -14,6 +14,7 @@
 #include "lcms2.h"
 
 #include "color/lcms_intent.hpp"
+#include "core/layer_metadata.hpp"
 
 namespace patchy {
 namespace {
@@ -438,24 +439,29 @@ bool rgb_profile_needs_conversion(std::span<const std::uint8_t> embedded_profile
 namespace {
 
 // Image content: pixel layers and Smart Object previews. Text, shape and fill rasters
-// re-render from their stored colors, which stay as they are.
-bool layer_pixels_convert(const Layer& layer) {
+// re-render from their stored colors, which stay as they are. A text layer is a pixel
+// layer that carries its text as metadata, so its kind alone does not tell.
+bool layer_pixels_convert(const Layer& layer, TextRasters text_rasters) {
+  if (layer_is_text(layer) && text_rasters == TextRasters::Keep) {
+    return false;
+  }
   return (layer.kind() == LayerKind::Pixel && layer.vector_shape() == nullptr) ||
          layer.kind() == LayerKind::SmartObject;
 }
 
 bool layer_keeps_stored_colors(const Layer& layer) {
-  return layer.kind() == LayerKind::Text || layer.kind() == LayerKind::Adjustment ||
+  return layer.kind() == LayerKind::Text || layer_is_text(layer) || layer.kind() == LayerKind::Adjustment ||
          layer.kind() == LayerKind::Vector || layer.vector_shape() != nullptr ||
          layer.layer_style().effect_count() != 0;
 }
 
-void convert_layers(std::vector<Layer>& layers, const RgbProfileTransform& transform, bool& kept_stored_colors) {
+void convert_layers(std::vector<Layer>& layers, const RgbProfileTransform& transform, TextRasters text_rasters,
+                    bool& kept_stored_colors) {
   for (auto& layer : layers) {
     if (layer_keeps_stored_colors(std::as_const(layer))) {
       kept_stored_colors = true;
     }
-    if (layer_pixels_convert(std::as_const(layer))) {
+    if (layer_pixels_convert(std::as_const(layer), text_rasters)) {
       if (const auto& source = std::as_const(layer).pixels(); !source.empty()) {
         auto pixels = source;
         if (transform.convert(pixels)) {
@@ -465,7 +471,7 @@ void convert_layers(std::vector<Layer>& layers, const RgbProfileTransform& trans
       }
     }
     if (!std::as_const(layer).children().empty()) {
-      convert_layers(layer.children(), transform, kept_stored_colors);
+      convert_layers(layer.children(), transform, text_rasters, kept_stored_colors);
     }
   }
 }
@@ -475,7 +481,8 @@ void convert_layers(std::vector<Layer>& layers, const RgbProfileTransform& trans
 std::optional<RgbProfileConversion> convert_document_rgb_profile(Document& document,
                                                                  std::span<const std::uint8_t> destination_view,
                                                                  RenderingIntent intent,
-                                                                 bool black_point_compensation) {
+                                                                 bool black_point_compensation,
+                                                                 TextRasters text_rasters) {
   // Copies: the destination may be the document's own profile.
   const std::vector<std::uint8_t> destination(destination_view.begin(), destination_view.end());
   const auto source = std::as_const(document).color_state().embedded_icc_profile;
@@ -498,7 +505,7 @@ std::optional<RgbProfileConversion> convert_document_rgb_profile(Document& docum
         (document.color_state().bit_depth == BitDepth::Float32 && !transform->converts_linear())) {
       return std::nullopt;
     }
-    convert_layers(document.layers(), *transform, result.kept_stored_colors);
+    convert_layers(document.layers(), *transform, text_rasters, result.kept_stored_colors);
     if (auto& palette = document.indexed_palette(); palette.has_value()) {
       for (auto& color : palette->colors) {
         color = transform->convert_color(color);

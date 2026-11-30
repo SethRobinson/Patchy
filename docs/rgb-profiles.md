@@ -42,7 +42,7 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
 
 `convert_document_rgb_profile` converts image content and leaves coverage alone:
 
-- Converted: pixel layers (not shape or fill layers), Smart Object preview rasters, the
+- Converted: pixel layers (not text, shape or fill layers), Smart Object preview rasters, the
   imported indexed palette (pixels and entries go through the same transform, so they still
   match), the retained flat PSD composite.
 - Untouched: layer masks, saved channels, alpha.
@@ -51,6 +51,13 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
   Their rasters are left as they are too, so a later re-render does not shift them. A Smart
   Object re-rendered from its embedded file shows that file's own values (it is not
   converted to the parent's profile). Converting these is step 2 work.
+- A text layer is a pixel layer that carries its text as metadata (`layer_is_text`), never a
+  `LayerKind::Text` layer, so a test on the kind alone misses it. Through 1.44 that converted
+  text rasters, which changed color at the next re-render, and text alone gave no note.
+- Export for Web passes `TextRasters::Convert`: its copies are only flattened, so their text
+  never re-renders. An animated export converts a copy that still has its layers, and with
+  the default (`Keep`) its text frames would keep the source profile's values. Shape and fill
+  rasters in that layered copy are not converted.
 
 ## sRGB detection
 
@@ -96,8 +103,9 @@ follows the preference.
 ## Tests
 
 Core `rgb_profile_*` (sRGB variants, P3 and Adobe RGB against the published matrices at 8,
-16 and 32 bits, document conversion, Unicode profile paths, PSD saves without the stale
-tag); UI `ui_open_converts_rgb_profiles_to_srgb` (every writer that embeds a profile, read
+16 and 32 bits, document conversion, text rasters kept or converted, Unicode profile paths,
+PSD saves without the stale tag); UI `ui_open_converts_rgb_profiles_to_srgb` (every writer that embeds a profile, read
 back with the preference off and on), `ui_preferences_convert_rgb_profiles_checkbox`,
-`ui_convert_to_profile_dialog_converts_and_undoes`, `ui_script_convert_to_profile`. Test
+`ui_convert_to_profile_dialog_converts_and_undoes`, `ui_script_convert_to_profile`,
+`ui_web_export_animation_converts_text_frames_to_srgb`. Test
 profiles come from `create_rgb_matrix_profile`; Patchy ships no RGB profile data.
