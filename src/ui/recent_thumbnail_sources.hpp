@@ -9,8 +9,9 @@
 // a small size: a PSD's embedded thumbnail, the merged image inside an OpenRaster or Krita
 // file, Paint.NET's header thumbnail, a camera raw's embedded JPEG, an image Qt's readers
 // decode. The slow one opens the file through Patchy's own reader and composites it (GIMP
-// .xcf, HEIF, AVIF, JPEG XL, EXR and the other kinds Qt does not read), renders page 1 of a
-// PDF or renders an SVG. The worker runs every queued quick pass before any slow one.
+// .xcf, HEIF, AVIF, JPEG XL, EXR and the other kinds Qt does not read), decodes the TIFFs and
+// JPEGs Qt refuses as the open path does, renders page 1 of a PDF or renders an SVG. The worker
+// runs every queued quick pass before any slow one.
 
 #include <QImage>
 #include <QString>

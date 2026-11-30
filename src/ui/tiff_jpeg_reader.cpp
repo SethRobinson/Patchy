@@ -1,7 +1,9 @@
 #include "ui/tiff_jpeg_reader.hpp"
 
+#include <QBuffer>
 #include <QByteArray>
 #include <QColorSpace>
+#include <QImageReader>
 
 #include <unordered_map>
 
@@ -165,7 +167,7 @@ QByteArray tables_body(std::span<const std::uint8_t> tables) {
   return QByteArray(reinterpret_cast<const char*>(tables.data() + 2), static_cast<qsizetype>(end - 2));
 }
 
-QImage decode_chunk(std::span<const std::uint8_t> chunk, const QByteArray& tables) {
+QImage decode_chunk(std::span<const std::uint8_t> chunk, const QByteArray& tables, std::uint64_t max_pixels) {
   if (chunk.size() < 4) {
     return {};
   }
@@ -177,6 +179,17 @@ QImage decode_chunk(std::span<const std::uint8_t> chunk, const QByteArray& table
     stream.append(reinterpret_cast<const char*>(chunk.data() + 2), static_cast<qsizetype>(chunk.size() - 2));
   } else {
     stream = QByteArray(reinterpret_cast<const char*>(chunk.data()), static_cast<qsizetype>(chunk.size()));
+  }
+  if (max_pixels != 0) {
+    QBuffer buffer(&stream);
+    if (!buffer.open(QIODevice::ReadOnly)) {
+      return {};
+    }
+    const auto size = QImageReader(&buffer, "jpeg").size();
+    if (size.isEmpty() ||
+        static_cast<std::uint64_t>(size.width()) * static_cast<std::uint64_t>(size.height()) > max_pixels) {
+      return {};
+    }
   }
   return QImage::fromData(stream, "JPEG");
 }
@@ -191,7 +204,7 @@ bool is_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes) noexcept {
   return directory.value(kTagCompression).value_or(1) == 7;
 }
 
-Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes) {
+Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes, std::uint64_t max_pixels) {
   Result result;
   Directory directory;
   if (!directory.parse(bytes)) {
@@ -206,6 +219,10 @@ Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes) {
   const auto height = directory.value(kTagHeight).value_or(0);
   if (width == 0 || height == 0 || width > 300000 || height > 300000) {
     result.error = QStringLiteral("bad image size");
+    return result;
+  }
+  if (max_pixels != 0 && width * height > max_pixels) {
+    result.error = QStringLiteral("past the pixel cap");
     return result;
   }
   if (directory.value(kTagBitsPerSample).value_or(8) != 8) {
@@ -249,7 +266,8 @@ Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes) {
       result.error = QStringLiteral("strip or tile outside the file");
       return {};
     }
-    const auto chunk = decode_chunk(bytes.subspan(static_cast<std::size_t>(offset), static_cast<std::size_t>(count)), tables);
+    const auto chunk = decode_chunk(
+        bytes.subspan(static_cast<std::size_t>(offset), static_cast<std::size_t>(count)), tables, max_pixels);
     if (chunk.isNull()) {
       result.error = QStringLiteral("a strip or tile did not decode");
       return result;

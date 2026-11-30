@@ -18,6 +18,10 @@
 #include <utility>
 #include <vector>
 
+namespace patchy::jpeg_deep {
+struct Image;
+}
+
 namespace patchy::ui {
 
 // Photoshop's convention for raster files that record no physical density: they open
@@ -71,6 +75,10 @@ public:
 private:
   bool previous_;
 };
+// A 12-bit or lossless JPEG (formats/jpeg_deep_reader.hpp) as a gray or RGB QImage at 8 or 16
+// bits: what the open path imports as a document of that depth (#438) and the Home Screen's
+// thumbnail worker pictures (#759). Null when the image cannot be allocated.
+[[nodiscard]] QImage qimage_from_deep_jpeg(const jpeg_deep::Image& decoded);
 [[nodiscard]] QImage qimage_from_document(const Document& document, bool preserve_alpha);
 // The style-mask cache (docs/performance.md) keys a layer's effect masks on its content
 // revision, which every style edit changes, so an edit normally leaves all of them to be

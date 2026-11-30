@@ -14,9 +14,6 @@ namespace patchy::jpeg_deep {
 
 namespace {
 
-// The same pixel cap as the JPEG XL and AVIF readers.
-constexpr std::uint64_t kMaxPixels = 268'435'456ULL;
-
 struct Frame {
   std::uint8_t marker{0};
   int precision{0};
@@ -115,7 +112,7 @@ bool needs_deep_decoder(std::span<const std::uint8_t> bytes) noexcept {
   return is_lossless(frame->marker) || frame->precision != 8;
 }
 
-Image read_deep_jpeg(std::span<const std::uint8_t> bytes) {
+Image read_deep_jpeg(std::span<const std::uint8_t> bytes, std::uint64_t max_pixels) {
   const auto frame = first_frame(bytes);
   if (!frame.has_value()) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG file is damaged or truncated"));
@@ -125,7 +122,7 @@ Image read_deep_jpeg(std::span<const std::uint8_t> bytes) {
   context.samples = &image.samples;
   std::array<char, 256> message{};
   const int status =
-      patchy_jpeg_deep_decode(bytes.data(), bytes.size(), is_lossless(frame->marker) ? 1 : 0, kMaxPixels,
+      patchy_jpeg_deep_decode(bytes.data(), bytes.size(), is_lossless(frame->marker) ? 1 : 0, max_pixels,
                               allocate_samples, &context, message.data(), message.size());
   switch (status) {
     case PATCHY_JPEG_DEEP_OK:

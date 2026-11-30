@@ -25,6 +25,9 @@ struct Result {
 // True when the bytes are a TIFF whose first directory says compression 7.
 [[nodiscard]] bool is_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes) noexcept;
 
-[[nodiscard]] Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes);
+// `max_pixels` refuses a larger image from its header, and a strip or tile whose own JPEG
+// header claims more, before anything of it is decoded (the Home Screen's thumbnail worker
+// sets it); 0 is no cap.
+[[nodiscard]] Result read_jpeg_compressed_tiff(std::span<const std::uint8_t> bytes, std::uint64_t max_pixels = 0);
 
 }  // namespace patchy::ui::tiff_jpeg

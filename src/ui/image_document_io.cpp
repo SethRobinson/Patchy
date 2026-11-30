@@ -33,6 +33,7 @@
 #include "formats/ico_document_io.hpp"
 #include "formats/ilbm_document_io.hpp"
 #include "formats/image_density_probe.hpp"
+#include "formats/jpeg_deep_reader.hpp"
 #include "formats/jxl_document_io.hpp"
 #include "formats/jxr_document_io.hpp"
 #include "formats/pcx_document_io.hpp"
@@ -1974,6 +1975,38 @@ bool prepare_flat_image_alpha(Document& document, bool alpha_as_layer_mask) {
     return true;
   }
   return false;
+}
+
+QImage qimage_from_deep_jpeg(const jpeg_deep::Image& decoded) {
+  const bool deep = decoded.output_bits == 16;
+  const bool gray = decoded.channels == 1;
+  QImage image(decoded.width, decoded.height,
+               gray ? (deep ? QImage::Format_Grayscale16 : QImage::Format_Grayscale8)
+                    : (deep ? QImage::Format_RGBX64 : QImage::Format_RGB888));
+  if (image.isNull()) {
+    return image;
+  }
+  const auto row_samples = static_cast<std::size_t>(decoded.width) * static_cast<std::size_t>(decoded.channels);
+  for (int y = 0; y < decoded.height; ++y) {
+    const auto* source = decoded.samples.data() + static_cast<std::size_t>(y) * row_samples;
+    if (gray && deep) {
+      std::memcpy(image.scanLine(y), source, row_samples * sizeof(std::uint16_t));
+    } else if (deep) {
+      auto* row = reinterpret_cast<std::uint16_t*>(image.scanLine(y));
+      for (int x = 0; x < decoded.width; ++x) {
+        row[x * 4] = source[x * 3];
+        row[x * 4 + 1] = source[x * 3 + 1];
+        row[x * 4 + 2] = source[x * 3 + 2];
+        row[x * 4 + 3] = 0xffff;
+      }
+    } else {
+      auto* row = image.scanLine(y);
+      for (std::size_t i = 0; i < row_samples; ++i) {
+        row[i] = static_cast<uchar>(source[i]);
+      }
+    }
+  }
+  return image;
 }
 
 QImage qimage_from_document(const Document& document, bool preserve_alpha) {

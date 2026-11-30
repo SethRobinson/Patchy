@@ -28,8 +28,13 @@ struct Image {
   std::vector<std::uint16_t> samples;
 };
 
+// The same pixel cap as the JPEG XL and AVIF readers.
+inline constexpr std::uint64_t kMaxPixels = 268'435'456ULL;
+
 // Throws std::runtime_error with a PATCHY_TRANSLATE_NOOP message on a damaged file, a
-// CMYK/YCCK one (8-bit CMYK keeps opening through Qt) or one too large to open.
-[[nodiscard]] Image read_deep_jpeg(std::span<const std::uint8_t> bytes);
+// CMYK/YCCK one (8-bit CMYK keeps opening through Qt) or one too large to open: more than
+// `max_pixels`, told from the header before anything is decoded (the Home Screen's thumbnail
+// worker passes a lower cap).
+[[nodiscard]] Image read_deep_jpeg(std::span<const std::uint8_t> bytes, std::uint64_t max_pixels = kMaxPixels);
 
 }  // namespace patchy::jpeg_deep

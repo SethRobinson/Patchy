@@ -1,6 +1,7 @@
 #include "ui/recent_thumbnail_sources.hpp"
 
 #include "formats/format_registry.hpp"
+#include "formats/jpeg_deep_reader.hpp"
 #include "formats/kra_document_io.hpp"
 #include "formats/metadata/iptc_iim.hpp"
 #include "formats/miniz/miniz.h"
@@ -14,6 +15,7 @@
 #include "ui/background_workers.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/recent_thumbnails.hpp"
+#include "ui/tiff_jpeg_reader.hpp"
 
 #include <QBuffer>
 #include <QByteArray>
@@ -57,13 +59,16 @@ constexpr quint32 kMaxPsdResourceBytes = 16U * 1024U * 1024U;
 constexpr qint64 kPdnHeaderReadBytes = 4LL * 1024 * 1024;
 // One preview entry of an OpenRaster or Krita zip, compressed and unpacked.
 constexpr std::uint64_t kMaxPreviewEntryBytes = 128ULL * 1024 * 1024;
+// A 12-bit or lossless JPEG, decoded: its samples (up to 6 bytes a pixel) beside the picture
+// made from them (up to 8).
+constexpr std::uint64_t kDeepJpegBytesPerPixel = 14;
 // A compressed SVG (.svgz), unpacked.
 constexpr qint64 kMaxUnpackedSvgBytes = 4 * kRecentThumbnailMaxSvgBytes;
 
 enum class Kind {
   qt_image,        // Patchy opens it through Qt's readers: JPEG, PNG, WebP, GIF and so on
   qt_then_reader,  // Qt's reader first, Patchy's own when Qt has none here: BMP, ICO, TGA, PCX, HEIF
-  tiff,            // Qt's reader first, Patchy's flat TIFF decoder for the layouts Qt refuses
+  tiff,            // Qt's reader first, then Patchy's JPEG-in-TIFF reader and flat TIFF decoder
   psd,
   ora,
   kra,
@@ -521,6 +526,27 @@ Document read_document(const Source& source, std::vector<std::uint8_t> owned) {
   return source.handler->read(bytes).document;
 }
 
+// The two kinds the open path decodes itself when Qt's reader refuses the file, in its order
+// (load_via_qt, main_window_files.cpp): a JPEG-compressed TIFF (GitHub issue 759) and a 12-bit
+// or lossless JPEG (issue 438). Null for anything else. Both check their caps from the headers.
+QImage open_path_fallback(const Source& source, std::span<const std::uint8_t> bytes) {
+  if (source.kind == Kind::tiff && tiff_jpeg::is_jpeg_compressed_tiff(bytes)) {
+    auto image =
+        tiff_jpeg::read_jpeg_compressed_tiff(bytes, static_cast<std::uint64_t>(kRecentThumbnailMaxDocumentPixels))
+            .image;
+    if (!image.isNull()) {
+      return image;
+    }
+  }
+  if (jpeg_deep::needs_deep_decoder(bytes)) {
+    const auto cap =
+        std::min(static_cast<std::uint64_t>(kRecentThumbnailMaxDocumentPixels),
+                 static_cast<std::uint64_t>(kRecentThumbnailMaxDecodedBytes) / kDeepJpegBytesPerPixel);
+    return qimage_from_deep_jpeg(jpeg_deep::read_deep_jpeg(bytes, cap));
+  }
+  return {};
+}
+
 std::uint64_t decoded_canvas_bytes(const Document& document) {
   std::uint64_t channel_bytes = 1;
   switch (document.color_state().bit_depth) {
@@ -605,7 +631,14 @@ RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const S
       }
     }
   }
-  return outcome(source.kind == Kind::qt_image ? RecentThumbnailOutcome::none : RecentThumbnailOutcome::slow);
+  if (source.kind != Kind::qt_image) {
+    return outcome(RecentThumbnailOutcome::slow);
+  }
+  // A JPEG Qt's 8-bit reader refused may be a 12-bit or lossless one, whatever the file is
+  // called: the slow pass reads its frame header. Nothing else has another reader.
+  const auto start = read_file_front(path, 2);
+  const bool jpeg = start.size() == 2 && start[0] == 0xff && start[1] == 0xd8;
+  return outcome(jpeg ? RecentThumbnailOutcome::slow : RecentThumbnailOutcome::none);
 }
 
 RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const Source& source) {
@@ -631,7 +664,7 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
     }
     return outcome(RecentThumbnailOutcome::none);
   }
-  if (source.kind == Kind::qt_image || source_bytes > kRecentThumbnailMaxDocumentBytes) {
+  if (source_bytes > kRecentThumbnailMaxDocumentBytes) {
     return outcome(RecentThumbnailOutcome::none);
   }
   auto bytes = read_file_front(path, source_bytes);
@@ -639,6 +672,14 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
     return outcome(RecentThumbnailOutcome::unreadable);
   }
   ++g_document_reads;
+  if (source.kind == Kind::qt_image || source.kind == Kind::tiff) {
+    if (auto image = open_path_fallback(source, bytes); !image.isNull()) {
+      return picture(std::move(image));
+    }
+    if (source.kind == Kind::qt_image) {
+      return outcome(RecentThumbnailOutcome::none);
+    }
+  }
   const auto document = read_document(source, std::move(bytes));
   if (background_workers_stop_requested()) {
     return outcome(RecentThumbnailOutcome::unreadable);

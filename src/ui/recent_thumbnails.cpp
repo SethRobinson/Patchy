@@ -155,8 +155,9 @@ bool write_cache_file(const QString& directory, const QString& file, const QImag
 }
 
 // A marker's first line. A build that can picture more kinds, or has other caps, raises the
-// number, and every older marker stops counting.
-constexpr auto kMarkerVersionLine = "PatchyNoThumbnail 1";
+// number, and every older marker stops counting. "1" had no JPEG-compressed TIFFs (GitHub
+// issue 759) and no 12-bit or lossless JPEGs.
+constexpr auto kMarkerVersionLine = "PatchyNoThumbnail 2";
 
 bool marker_matches(const QString& file, const SourceStamp& stamp) {
   QFile marker(file);
