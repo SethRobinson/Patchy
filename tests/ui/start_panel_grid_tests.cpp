@@ -2259,7 +2259,9 @@ void ui_home_screen_keeps_a_minimum_width() {
   CHECK(narrow_panel != nullptr);
   if (narrow_panel != nullptr) {
     std::cout << "[i750] saved 200 px wide, opens " << narrow.width() << " px wide\n";
-    CHECK(narrow.width() >= narrow_panel->minimumSizeHint().width());
+    // The window takes the final floor from its layout a turn of the event loop after it shows:
+    // on macOS it opens 417 px wide, under the floor of 436, and has it one turn later.
+    CHECK(process_events_until([&] { return narrow.width() >= narrow_panel->minimumSizeHint().width(); }));
     CHECK(no_clipped_labels(*narrow_panel));
   }
 }
