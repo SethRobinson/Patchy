@@ -17,9 +17,11 @@ Bundle metadata lives in `Info.plist.in` (configured through CMake's
 `MACOSX_BUNDLE_*` properties; the version comes from the CMake project version).
 Its `CFBundleDocumentTypes` list the formats Finder offers Patchy for; keep them in
 step with File > Open (rules in [file-formats.md](../../docs/file-formats.md)).
-`patchy.icns` contains native and Retina representations up to 1024 px, rendered
-from the folded SVG source. Regenerate all platform icons together with
-`scripts/dev/generate-branding.py`; see [branding](../branding/README.md).
+`patchy.icns` holds PNG entries up to 1024 px, rendered from
+`patchy-icon-ios-folded.svg` as a full rounded square. Its shape and its missing
+non-Retina 16 and 32 px entries are deliberate. Regenerate all platform icons together
+with `scripts/dev/generate-branding.py`; see
+[macOS app icon](../branding/README.md#macos-app-icon).
 
 ## One-time signing setup
 
