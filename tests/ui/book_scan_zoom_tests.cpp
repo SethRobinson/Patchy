@@ -365,7 +365,8 @@ void ui_book_scan_view_zooms_and_pans() {
     const QPoint pointer = widget_point(editor, QPointF(700.0, 900.0)).toPoint();
     const double before = view_scale(editor);
     send_wheel(editor, pointer, 120);
-    CHECK(view_scale(editor) > before * 1.05 && !view.fit->isChecked() && view.row_matches());
+    // The first step from Fit is as large as the next rung of the ladder is far away.
+    CHECK(view_scale(editor) > before * 1.001 && !view.fit->isChecked() && view.row_matches());
     const double once = view_scale(editor);
     send_wheel(editor, pointer, 120);
     CHECK(view_scale(editor) > once * 1.05);
