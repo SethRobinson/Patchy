@@ -16551,6 +16551,10 @@ Do you want to replace it?</source>
         <source>Painted pixel outline</source>
         <translation>칠한 픽셀 윤곽선</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>상자, 가장자리 또는 선을 드래그하여 이동합니다. 마우스 휠은 포인터 위치에서 확대하거나 축소하고, 마우스 가운데 버튼이나 오른쪽 버튼으로 드래그하면 화면이 이동합니다.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18011,10 +18015,6 @@ Do you want to replace it?</source>
         <translation>스캔 편집</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>이 페이지의 스캔을 상자와 함께 표시하여 조정하거나 다시 스캔합니다</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>표지를 다시 스캔했습니다.</translation>
     </message>
@@ -18438,12 +18438,6 @@ Do you want to replace it?</source>
         <translation>모든 스캔을 강조 표시하여(%CTRL%+A) 페이지 설정이 모두 변경하거나 삭제가 모두 삭제하도록 합니다. 표지는 포함되지 않습니다.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>스캔 %n개가 강조 표시되어 있습니다. 상자, 사용, 기울기, 180도 회전, 다시 스캔은 스캔 %1에 적용됩니다. 페이지 설정은 모두를 변경하고 삭제는 모두를 삭제합니다.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>스캔 %n개 삭제</numerusform>
@@ -18632,6 +18626,97 @@ Do you want to replace it?</source>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>가장 최근 스캔을 책과 책 폴더에서 삭제합니다. 삭제하기 전에 확인합니다.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>스캔을 축소합니다. 마우스 휠로도 포인터 위치에서 확대하거나 축소할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>스캔을 확대하여 더 잘 볼 수 있습니다. 마우스 휠로도 포인터 위치에서 확대하거나 축소할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>스캔을 실제 크기로 표시합니다. 스캔의 1픽셀이 화면의 1픽셀이 됩니다. 마우스 가운데 버튼이나 오른쪽 버튼으로 드래그하면 화면이 이동합니다.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>스캔 전체를 화면에 맞춥니다. 상자가 스캔 밖으로 나간 경우 상자도 함께 맞춥니다. 다른 스캔은 맞춤 상태로 시작합니다.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>스캔이 표시되는 크기입니다. 마우스 휠은 포인터 위치에서 확대하거나 축소하고, 마우스 가운데 버튼이나 오른쪽 버튼으로 드래그하면 화면이 이동합니다.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>혼합</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>이 페이지의 스캔을 상자와 함께 표시하여 조정하거나 다시 스캔합니다. 여러 페이지를 선택한 경우 해당 스캔이 함께 강조 표시됩니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>스캔 %n개를 180도 회전</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>빈 속표지나 마지막 펼침면의 빈 쪽처럼, 강조 표시된 스캔 중 두 페이지가 들어 있는 각 스캔의 한 페이지를 제외합니다. 한 페이지짜리 스캔은 그대로 둡니다.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>스캔마다 각도가 다르므로 강조 표시된 다른 스캔은 각도를 유지합니다.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>유리면의 다른 변을 따라 놓은 페이지를 위해 강조 표시된 모든 스캔을 각각 현재 방향에서 90도 회전합니다. 페이지를 다시 감지합니다.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>페이지를 반대 방향으로 놓은 경우를 위해 강조 표시된 모든 스캔을 위아래로 뒤집습니다.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>표시된 스캔만 다시 스캔합니다. 스캔마다 해당 페이지를 유리면에 놓아야 합니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>강조 표시된 스캔 %n개를 각각 현재 방향에서 회전했습니다. 다른 스캔은 변경되지 않았습니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>이제 강조 표시된 스캔 %n개가 왼쪽 페이지만 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>이제 강조 표시된 스캔 %n개가 오른쪽 페이지만 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>이제 강조 표시된 스캔 %n개가 양쪽 페이지를 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>스캔 %n개가 강조 표시되어 있습니다. 페이지, 사용, 회전은 모두를 변경하고 삭제는 모두를 삭제합니다. 상자, 기울기, 다시 스캔은 표시된 스캔인 스캔 %1에 적용됩니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>강조 표시된 스캔 %n개를 변경합니다.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

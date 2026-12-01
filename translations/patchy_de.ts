@@ -16608,6 +16608,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Painted pixel outline</source>
         <translation>Umriss bemalter Pixel</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Ziehen Sie einen Rahmen, eine Kante oder eine Linie, um sie zu verschieben. Das Mausrad zoomt am Mauszeiger, und Ziehen mit der mittleren oder rechten Maustaste verschiebt die Ansicht.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18076,10 +18080,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Scan bearbeiten</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>Den Scan dieser Seite mit seinen Rahmen zeigen, um sie anzupassen oder erneut zu scannen</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>Der Einband wurde erneut gescannt.</translation>
     </message>
@@ -18506,13 +18506,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Markiert alle Scans (%CTRL%+A), sodass „Seiten“ sie alle ändert oder „Löschen“ sie alle löscht. Die Einbände gehören nicht dazu.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>%n Scan ist markiert: Rahmen, „Verwenden“, „Neigung“, die Drehung um 180 Grad und das erneute Scannen wirken auf Scan %1. „Seiten“ ändert alle markierten, und „Löschen“ löscht alle markierten.</numerusform>
-            <numerusform>%n Scans sind markiert: Rahmen, „Verwenden“, „Neigung“, die Drehung um 180 Grad und das erneute Scannen wirken auf Scan %1. „Seiten“ ändert alle markierten, und „Löschen“ löscht alle markierten.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>%n Scan löschen</numerusform>
@@ -18706,6 +18699,104 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>Löscht den neuesten Scan aus dem Buch und aus seinem Ordner. Vorher wird nachgefragt.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Verkleinert die Ansicht des Scans. Auch das Mausrad zoomt, am Mauszeiger.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Vergrößert die Ansicht des Scans, um ihn besser zu sehen. Auch das Mausrad zoomt, am Mauszeiger.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>Zeigt den Scan in Originalgröße: ein Scanpixel je Bildschirmpixel. Ziehen Sie mit der mittleren oder rechten Maustaste, um die Ansicht zu verschieben.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>Passt den ganzen Scan in die Ansicht ein, samt seinen Rahmen, wo sie über ihn hinausreichen. Ein anderer Scan wird zunächst eingepasst gezeigt.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Wie groß der Scan gezeigt wird. Das Mausrad zoomt am Mauszeiger, und Ziehen mit der mittleren oder rechten Maustaste verschiebt die Ansicht.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>Gemischt</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>Den Scan dieser Seite mit seinen Rahmen zeigen, um sie anzupassen oder erneut zu scannen. Sind mehrere Seiten ausgewählt, werden ihre Scans gemeinsam markiert.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>%n Scan um 180 Grad drehen</numerusform>
+            <numerusform>%n Scans um 180 Grad drehen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>Lässt bei jedem markierten Scan mit zwei Seiten eine Seite aus, etwa einen leeren Innendeckel oder die leere Seite der letzten Doppelseite. Scans mit einer Seite bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>Jeder Scan liegt in seinem eigenen Winkel, daher behalten die anderen markierten Scans ihren.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>Eine Vierteldrehung jedes markierten Scans, jeweils ausgehend von seiner jetzigen Lage, für Seiten, die entlang der anderen Seite des Vorlagenglases aufgelegt wurden. Ihre Seiten werden neu erkannt.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>Stellt jeden markierten Scan auf den Kopf, für Seiten, die andersherum aufgelegt wurden.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>Nur der angezeigte Scan wird erneut gescannt: Jeder Scan braucht seine eigenen Seiten auf dem Vorlagenglas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>%n markierter Scan wurde gedreht, ausgehend von seiner bisherigen Lage. Die anderen Scans wurden nicht geändert.</numerusform>
+            <numerusform>%n markierte Scans wurden gedreht, jeder ausgehend von seiner bisherigen Lage. Die anderen Scans wurden nicht geändert.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n markierter Scan verwendet jetzt nur die linke Seite.</numerusform>
+            <numerusform>%n markierte Scans verwenden jetzt nur die linke Seite.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n markierter Scan verwendet jetzt nur die rechte Seite.</numerusform>
+            <numerusform>%n markierte Scans verwenden jetzt nur die rechte Seite.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n markierter Scan verwendet jetzt beide Seiten.</numerusform>
+            <numerusform>%n markierte Scans verwenden jetzt beide Seiten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>%n Scan ist markiert: „Seiten“, „Verwenden“ und die Drehungen ändern alle markierten, und „Löschen“ löscht alle markierten. Rahmen, „Neigung“ und das erneute Scannen wirken auf Scan %1, den angezeigten.</numerusform>
+            <numerusform>%n Scans sind markiert: „Seiten“, „Verwenden“ und die Drehungen ändern alle markierten, und „Löschen“ löscht alle markierten. Rahmen, „Neigung“ und das erneute Scannen wirken auf Scan %1, den angezeigten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>Ändert den %n markierten Scan.</numerusform>
+            <numerusform>Ändert die %n markierten Scans.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

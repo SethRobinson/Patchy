@@ -16551,6 +16551,10 @@ Do you want to replace it?</source>
         <source>Painted pixel outline</source>
         <translation>描画ピクセルの輪郭</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>枠、辺、線をドラッグして移動します。マウスホイールでポインターの位置を中心にズームし、マウスの中ボタンまたは右ボタンでドラッグすると表示位置を移動できます。</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18011,10 +18015,6 @@ Do you want to replace it?</source>
         <translation>スキャンを編集</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>このページのスキャンを枠付きで表示し、枠を調整したり再スキャンしたりします</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>表紙を再スキャンしました。</translation>
     </message>
@@ -18438,12 +18438,6 @@ Do you want to replace it?</source>
         <translation>すべてのスキャンを強調表示し (%CTRL%+A)、[ページ] ですべて変更、または [削除] ですべて削除できるようにします。表紙は含まれません。</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>%n 件のスキャンが強調表示されています: 枠、[使用]、[傾き]、180 度回転、再スキャンはスキャン %1 に適用されます。[ページ] はすべてを変更し、[削除] はすべてを削除します。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>%n 件のスキャンを削除</numerusform>
@@ -18632,6 +18626,97 @@ Do you want to replace it?</source>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>最新のスキャンを本とそのフォルダーから削除します。削除の前に確認します。</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>スキャンをズームアウトします。マウスホイールでもポインターの位置を中心にズームできます。</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>スキャンをズームインして見やすくします。マウスホイールでもポインターの位置を中心にズームできます。</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>スキャンを実寸で表示します。スキャンの 1 ピクセルが画面の 1 ピクセルになります。マウスの中ボタンまたは右ボタンでドラッグすると表示位置を移動できます。</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>スキャン全体を表示範囲に収めます。枠がスキャンの外に出ている場合は枠も収めます。別のスキャンは全体表示から始まります。</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>スキャンの表示倍率です。マウスホイールでポインターの位置を中心にズームし、マウスの中ボタンまたは右ボタンでドラッグすると表示位置を移動できます。</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>混在</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>このページのスキャンを枠付きで表示し、枠を調整したり再スキャンしたりします。複数のページを選択している場合は、それらのスキャンがまとめて強調表示されます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>%n 件のスキャンを 180 度回転</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>空白の見返しや最後の見開きの空白側など、強調表示された 2 ページのスキャンそれぞれの 1 ページを除外します。1 ページのスキャンはそのままです。</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>スキャンごとに角度が異なるため、強調表示されたほかのスキャンの角度は変わりません。</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>ガラス面のもう一方の辺に沿って置いたページ用に、強調表示されたすべてのスキャンをそれぞれの現在の向きから 90 度回転します。ページは検出し直されます。</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>ページを逆向きに置いた場合のために、強調表示されたすべてのスキャンを上下逆さまに回転します。</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>再スキャンされるのは表示中のスキャンだけです。スキャンごとに、そのページをガラス面に置く必要があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンを、それぞれの現在の向きから回転しました。ほかのスキャンは変更していません。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンは左ページのみを使用するようになりました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンは右ページのみを使用するようになりました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンは両方のページを使用するようになりました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>%n 件のスキャンが強調表示されています: [ページ]、[使用]、回転はすべてを変更し、[削除] はすべてを削除します。枠、[傾き]、再スキャンは表示中のスキャン %1 に適用されます。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンを変更します。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

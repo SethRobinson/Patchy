@@ -16608,6 +16608,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Painted pixel outline</source>
         <translation>Contour des pixels peints</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Faites glisser un cadre, un bord ou une ligne pour le déplacer. La molette de la souris zoome sous le pointeur, et un glissement avec le bouton central ou droit de la souris déplace la vue.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18076,10 +18080,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Modifier la numérisation</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>Afficher la numérisation de cette page avec ses cadres, pour les ajuster ou la numériser à nouveau</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>La couverture a été numérisée à nouveau.</translation>
     </message>
@@ -18506,13 +18506,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Met toutes les numérisations en surbrillance (%CTRL%+A), pour que Pages les modifie toutes ou que Supprimer les supprime toutes. Les couvertures ne sont pas incluses.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>%n numérisation est en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1. Pages les modifie toutes, et Supprimer les supprime toutes.</numerusform>
-            <numerusform>%n numérisations sont en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1. Pages les modifie toutes, et Supprimer les supprime toutes.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>Supprimer %n numérisation</numerusform>
@@ -18706,6 +18699,104 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>Supprime la numérisation la plus récente du livre et de son dossier. Une confirmation est demandée.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Effectue un zoom arrière sur la numérisation. La molette de la souris zoome aussi, sous le pointeur.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Effectue un zoom avant sur la numérisation pour mieux la voir. La molette de la souris zoome aussi, sous le pointeur.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>Affiche la numérisation en taille réelle : un pixel de la numérisation par pixel de l&apos;écran. Faites glisser avec le bouton central ou droit de la souris pour déplacer la vue.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>Ajuste toute la numérisation à la vue, avec ses cadres là où ils la dépassent. Une autre numérisation s&apos;affiche d&apos;abord ajustée.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>La taille à laquelle la numérisation est affichée. La molette de la souris zoome sous le pointeur, et un glissement avec le bouton central ou droit de la souris déplace la vue.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>Mixte</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>Afficher la numérisation de cette page avec ses cadres, pour les ajuster ou la numériser à nouveau. Avec plusieurs pages sélectionnées, leurs numérisations sont mises en surbrillance ensemble.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>Faire pivoter %n numérisation de 180 degrés</numerusform>
+            <numerusform>Faire pivoter %n numérisations de 180 degrés</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>Omet une page de chaque numérisation en surbrillance qui contient deux pages, par exemple un intérieur de couverture vierge ou le côté vide de la dernière double page. Les numérisations d&apos;une seule page restent telles quelles.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>Chaque numérisation a son propre angle, donc les autres numérisations en surbrillance gardent le leur.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>Un quart de tour de chaque numérisation en surbrillance, chacune à partir de sa position actuelle, pour des pages posées le long de l&apos;autre côté de la vitre. Leurs pages sont détectées à nouveau.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>Retourne chaque numérisation en surbrillance tête en bas, pour des pages posées dans l&apos;autre sens.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>Seule la numérisation affichée est numérisée à nouveau : chaque numérisation a besoin de ses propres pages sur la vitre.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance a été tournée, à partir de sa position. Les autres numérisations n&apos;ont pas changé.</numerusform>
+            <numerusform>%n numérisations en surbrillance ont été tournées, chacune à partir de sa position. Les autres numérisations n&apos;ont pas changé.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance utilise maintenant la page de gauche uniquement.</numerusform>
+            <numerusform>%n numérisations en surbrillance utilisent maintenant la page de gauche uniquement.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance utilise maintenant la page de droite uniquement.</numerusform>
+            <numerusform>%n numérisations en surbrillance utilisent maintenant la page de droite uniquement.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance utilise maintenant les deux pages.</numerusform>
+            <numerusform>%n numérisations en surbrillance utilisent maintenant les deux pages.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>%n numérisation est en surbrillance : Pages, Utiliser et les rotations les modifient toutes, et Supprimer les supprime toutes. Les cadres, Inclinaison et la nouvelle numérisation agissent sur la numérisation %1, celle qui est affichée.</numerusform>
+            <numerusform>%n numérisations sont en surbrillance : Pages, Utiliser et les rotations les modifient toutes, et Supprimer les supprime toutes. Les cadres, Inclinaison et la nouvelle numérisation agissent sur la numérisation %1, celle qui est affichée.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>Modifie la numérisation en surbrillance (%n).</numerusform>
+            <numerusform>Modifie les %n numérisations en surbrillance.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

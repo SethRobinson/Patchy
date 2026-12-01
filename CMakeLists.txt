@@ -2900,6 +2900,8 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/book_scan_page_size_tests.cpp
       tests/ui/book_scan_delete_tests.cpp
       tests/ui/book_scan_strip_click_tests.cpp
+      tests/ui/book_scan_multi_scan_tests.cpp
+      tests/ui/book_scan_zoom_tests.cpp
       tests/ui/book_scan_cover_margin_tests.cpp
       tests/ui/ocr_ui_tests.cpp
       tests/ui/ocr_layers_tests.cpp

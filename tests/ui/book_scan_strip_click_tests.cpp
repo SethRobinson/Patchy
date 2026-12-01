@@ -1175,12 +1175,19 @@ void ui_book_scan_scanning_step_tooltips() {
     QToolTip::hideText();
   }
 
-  // Several highlighted: Rescan and the single-scan options name the scan shown, Delete all.
+  // Several highlighted: Use and the turns name all of them, Tilt and Rescan the scan shown
+  // (with the reason the others are left), Delete all.
   click_page(strip, 5, Qt::ControlModifier);
   CHECK(dialog.highlighted_scans() == std::vector<int>({1, 2}) && dialog.selected_scan() == 2);
   check_all(QStringLiteral("scans 2 and 3 highlighted, scan 3 shown"));
-  CHECK(step.rescan->toolTip().startsWith(QStringLiteral("Scans scan 3 again and replaces it.")));
-  CHECK(step.use->toolTip().endsWith(QStringLiteral("Changes scan 3, the scan shown.")));
+  CHECK(step.rescan->toolTip().startsWith(QStringLiteral("Scans scan 3 again and replaces it.")) &&
+        step.rescan->toolTip().endsWith(QStringLiteral("each scan needs its own pages on the glass.")));
+  const QString both_scans = QStringLiteral("Changes the 2 highlighted scans.");
+  CHECK(step.use->toolTip().endsWith(both_scans) && step.turn_left->toolTip().endsWith(both_scans) &&
+        step.turn_right->toolTip().endsWith(both_scans) && step.rotate->toolTip().endsWith(both_scans));
+  CHECK(step.rotate->text() == QStringLiteral("Turn 2 Scans 180 Degrees"));
+  CHECK(step.tilt->toolTip().contains(QStringLiteral("Changes scan 3, the scan shown.")) &&
+        step.tilt->toolTip().endsWith(QStringLiteral("so the other highlighted scans keep theirs.")));
   CHECK(step.resolution->toolTip().contains(QStringLiteral("for scan 3.")));
   CHECK(step.del->toolTip().startsWith(QStringLiteral("Deletes every highlighted scan")) &&
         step.del->toolTip().contains(QStringLiteral("The Delete key does the same.")));

@@ -16608,6 +16608,10 @@ Deseja substituí-lo?</translation>
         <source>Painted pixel outline</source>
         <translation>Contorno de pixels pintados</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Arraste um quadro, uma borda ou uma linha para movê-lo. A roda do mouse ajusta o zoom no ponteiro, e arrastar com o botão do meio ou o botão direito do mouse desloca a visualização.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18076,10 +18080,6 @@ Deseja substituí-lo?</translation>
         <translation>Editar digitalização</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>Mostrar a digitalização desta página com seus quadros, para ajustá-los ou digitalizá-la novamente</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>A capa foi digitalizada novamente.</translation>
     </message>
@@ -18506,13 +18506,6 @@ Deseja substituí-lo?</translation>
         <translation>Destaca todas as digitalizações (%CTRL%+A), para que Páginas altere todas ou Excluir exclua todas. As capas não são incluídas.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>%n digitalização está destacada: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1. Páginas altera todas, e Excluir exclui todas.</numerusform>
-            <numerusform>%n digitalizações estão destacadas: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1. Páginas altera todas, e Excluir exclui todas.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>Excluir %n digitalização</numerusform>
@@ -18706,6 +18699,104 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>Exclui a digitalização mais recente do livro e da pasta dele. Antes, pede confirmação.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Diminui o zoom da digitalização. A roda do mouse também ajusta o zoom, no ponteiro.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Amplia a digitalização para vê-la melhor. A roda do mouse também ajusta o zoom, no ponteiro.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>Mostra a digitalização no tamanho real: um pixel da digitalização para cada pixel da tela. Arraste com o botão do meio ou o botão direito do mouse para deslocar a visualização.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>Ajusta a digitalização inteira à visualização, com os quadros onde eles passam dela. Outra digitalização começa ajustada.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>O tamanho em que a digitalização é mostrada. A roda do mouse ajusta o zoom no ponteiro, e arrastar com o botão do meio ou o botão direito do mouse desloca a visualização.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>Misto</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>Mostrar a digitalização desta página com seus quadros, para ajustá-los ou digitalizá-la novamente. Com várias páginas selecionadas, as digitalizações delas são destacadas juntas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>Girar %n digitalização 180 graus</numerusform>
+            <numerusform>Girar %n digitalizações 180 graus</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>Omite uma página de cada digitalização destacada que contém duas páginas, como o verso da capa em branco ou o lado vazio da última página dupla. As digitalizações de uma página ficam como estão.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>Cada digitalização tem o seu próprio ângulo, então as outras digitalizações destacadas mantêm o delas.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>Um quarto de volta de cada digitalização destacada, cada uma a partir da posição atual, para páginas colocadas ao longo do outro lado do vidro. As páginas delas são detectadas novamente.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>Vira cada digitalização destacada de cabeça para baixo, para páginas colocadas ao contrário.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>Somente a digitalização mostrada é digitalizada novamente: cada digitalização precisa das suas próprias páginas sobre o vidro.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>%n digitalização destacada foi girada, a partir da posição em que estava. As outras digitalizações não foram alteradas.</numerusform>
+            <numerusform>%n digitalizações destacadas foram giradas, cada uma a partir da posição em que estava. As outras digitalizações não foram alteradas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n digitalização destacada agora usa somente a página esquerda.</numerusform>
+            <numerusform>%n digitalizações destacadas agora usam somente a página esquerda.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n digitalização destacada agora usa somente a página direita.</numerusform>
+            <numerusform>%n digitalizações destacadas agora usam somente a página direita.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n digitalização destacada agora usa ambas as páginas.</numerusform>
+            <numerusform>%n digitalizações destacadas agora usam ambas as páginas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>%n digitalização está destacada: Páginas, Usar e os giros alteram todas, e Excluir exclui todas. Os quadros, Inclinação e a nova digitalização atuam na digitalização %1, a que está sendo mostrada.</numerusform>
+            <numerusform>%n digitalizações estão destacadas: Páginas, Usar e os giros alteram todas, e Excluir exclui todas. Os quadros, Inclinação e a nova digitalização atuam na digitalização %1, a que está sendo mostrada.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>Altera a digitalização destacada (%n).</numerusform>
+            <numerusform>Altera as %n digitalizações destacadas.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -502,6 +502,8 @@ int main(int argc, char* argv[]) {
            book_scan_page_size_ui_tests,
            book_scan_delete_ui_tests,
            book_scan_strip_click_ui_tests,
+           book_scan_multi_scan_ui_tests,
+           book_scan_zoom_ui_tests,
            book_scan_cover_margin_ui_tests,
            ocr_ui_tests,
            pdf_viewer_ui_tests,

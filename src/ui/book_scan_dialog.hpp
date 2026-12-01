@@ -26,6 +26,7 @@ class QProgressDialog;
 class QPushButton;
 class QSlider;
 class QStackedWidget;
+class QVBoxLayout;
 
 namespace patchy::ui {
 
@@ -114,10 +115,15 @@ public:
   // the cover shown or with no scan. The book is saved without the scans first, and their
   // files are deleted only when that save succeeded.
   void delete_selected_scans();
-  // Turns the scan the scanning step shows by clockwise quarter turns, and no other scan:
-  // 1 and 3 are Turn Right and Turn Left (its pages are found again), 2 is Turn This Scan
-  // 180 Degrees. The user's own action; nothing turns a scan from what its image shows.
+  // Turns whole scans by clockwise quarter turns: the highlighted scans, each from the way
+  // it lies now, or with none highlighted the scan the scanning step shows (the newest).
+  // No other scan changes. 1 and 3 are Turn Right and Turn Left (the scan's pages are found
+  // again), 2 is the 180 degree turn. The user's own action; nothing turns a scan from what
+  // its image shows.
   void turn_selected_scan(int quarter_turns);
+  // The scanning step's Use choice, for the same scans: every one of them that holds two
+  // pages. A scan of one page has no sides and is left as it is.
+  void set_scan_use(BookPageUse use);
   // The scans the user highlighted in the page strip, in ascending order. Empty while the
   // step waits for the next pages (the editor then shows the newest scan without a highlight).
   [[nodiscard]] const std::vector<int>& highlighted_scans() const noexcept { return picked_scans_; }
@@ -149,6 +155,11 @@ protected:
 
 private:
   void build_setup_page();
+  // A box editor with its zoom row (- + 100% Fit) under it; `prefix` names the row's widgets.
+  [[nodiscard]] QVBoxLayout* scan_view_column(BookScanPreview* preview, QWidget* page, const QString& prefix);
+  // Before a scan file is replaced or deleted: the box editors let go of the full scan they
+  // read for their zoom, and no read in flight opens the file afterwards.
+  void release_scan_details();
   void build_cover_page();
   void build_scanning_page();
   void build_review_page();
@@ -218,6 +229,15 @@ private:
   // from the shown scan's own settings when it is another scan than before.
   void set_picked_scans(std::vector<int> scans, int shown);
   void clear_picked_scans();
+  // The scans a turn or a change of Use reaches: the highlighted ones, or with none
+  // highlighted the newest scan, which the editor shows. None while the cover is shown.
+  [[nodiscard]] std::vector<int> scans_to_change() const;
+  // One scan's own turn: half a turn of boxes the user set, or with detection off, turns
+  // the boxes; any other turn finds that scan's pages again.
+  void turn_scan(int index, int quarter_turns);
+  // The review step's Edit Scan with several pages selected: their scans highlighted
+  // together in the scanning step, `shown` in the editor.
+  void edit_scans(std::vector<int> scans, int shown);
   // Gives one scan the other number of pages: detected again in `mode`, Use and box edits
   // reset, its pages replaced where they stand in a custom page order.
   void convert_scan_pages(int index, BookScanMode mode);

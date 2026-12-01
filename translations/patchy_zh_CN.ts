@@ -16551,6 +16551,10 @@ Do you want to replace it?</source>
         <source>Painted pixel outline</source>
         <translation>已绘制像素轮廓</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>拖动框、边或线可移动它。鼠标滚轮以指针位置为中心缩放，用鼠标中键或右键拖动可移动视图。</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18011,10 +18015,6 @@ Do you want to replace it?</source>
         <translation>编辑扫描</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>显示此页的扫描及其框，以便调整或重新扫描</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>已重新扫描封面。</translation>
     </message>
@@ -18438,12 +18438,6 @@ Do you want to replace it?</source>
         <translation>突出显示所有扫描 (%CTRL%+A)，以便“页面”更改全部扫描或“删除”删除全部扫描。不包括封面。</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>已突出显示 %n 个扫描：框、“使用”、“倾斜”、旋转 180 度和重新扫描作用于第 %1 次扫描。“页面”更改全部，“删除”删除全部。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>删除 %n 个扫描</numerusform>
@@ -18632,6 +18626,97 @@ Do you want to replace it?</source>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>从书和书的文件夹中删除最新的扫描。删除前会先询问。</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>缩小扫描的显示。鼠标滚轮也可以指针位置为中心缩放。</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>放大扫描的显示以便看得更清楚。鼠标滚轮也可以指针位置为中心缩放。</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>按实际大小显示扫描：扫描的一个像素对应屏幕的一个像素。用鼠标中键或右键拖动可移动视图。</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>使整个扫描适合视图，框超出扫描的部分也包括在内。显示其他扫描时先以适合视图的方式显示。</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>扫描的显示大小。鼠标滚轮以指针位置为中心缩放，用鼠标中键或右键拖动可移动视图。</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>混合</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>显示此页的扫描及其框，以便调整或重新扫描。选中多页时，会同时突出显示它们的扫描。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>将 %n 个扫描旋转 180 度</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>略去每个突出显示的两页扫描中的一页，例如空白的封面内页或最后一个跨页的空白面。只有一页的扫描保持不变。</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>每个扫描的角度各不相同，因此其他突出显示的扫描保留各自的角度。</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>将每个突出显示的扫描从其当前方向旋转四分之一圈，用于沿玻璃板另一边放置的页面。会重新检测它们的页面。</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>将每个突出显示的扫描上下颠倒，用于反向放置的页面。</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>只重新扫描当前显示的扫描：每个扫描都需要把自己的页面放在玻璃板上。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>突出显示的 %n 个扫描已各自从原来的方向旋转。其他扫描未更改。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>突出显示的 %n 个扫描现在仅使用左页。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>突出显示的 %n 个扫描现在仅使用右页。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>突出显示的 %n 个扫描现在使用两页。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>已突出显示 %n 个扫描：“页面”、“使用”和旋转更改全部，“删除”删除全部。框、“倾斜”和重新扫描作用于第 %1 次扫描，即当前显示的扫描。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>更改突出显示的 %n 个扫描。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

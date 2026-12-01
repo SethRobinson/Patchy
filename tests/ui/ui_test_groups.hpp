@@ -83,6 +83,8 @@ std::vector<patchy::test::TestCase> book_scan_ui_tests();
 std::vector<patchy::test::TestCase> book_scan_page_size_ui_tests();
 std::vector<patchy::test::TestCase> book_scan_delete_ui_tests();
 std::vector<patchy::test::TestCase> book_scan_strip_click_ui_tests();
+std::vector<patchy::test::TestCase> book_scan_multi_scan_ui_tests();
+std::vector<patchy::test::TestCase> book_scan_zoom_ui_tests();
 std::vector<patchy::test::TestCase> book_scan_cover_margin_ui_tests();
 std::vector<patchy::test::TestCase> ocr_ui_tests();
 std::vector<patchy::test::TestCase> pdf_viewer_ui_tests();
