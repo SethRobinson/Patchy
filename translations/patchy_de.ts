@@ -18392,10 +18392,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Neue Scans übernehmen die Rahmen des vorherigen Scans.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Lässt bei jedem Scan des Buchs auf beiden Seiten der Trennlinie einen Streifen dieser Breite aus, damit der dunkle Bereich am Bund nicht auf die Seiten kommt.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>Scan-Taste des Scanners startet einen Scan</translation>
     </message>
@@ -18606,6 +18602,14 @@ Möchten Sie die Datei ersetzen?</translation>
             <numerusform>%n Scandatei konnte nicht gelöscht werden und bleibt im Ordner des Buchs.</numerusform>
             <numerusform>%n Scandateien konnten nicht gelöscht werden und bleiben im Ordner des Buchs.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Lässt neben jeder Rückenlinie einen Streifen dieser Breite aus, auf dem vorderen und auf dem hinteren Einband, damit die Kante des Buchrückens nicht auf die Einbandseiten kommt. Die Seiten haben ihren eigenen Bundrand.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Lässt bei jedem Scan mit zwei Seiten auf beiden Seiten der Trennlinie einen Streifen dieser Breite aus, damit der dunkle Bereich am Bund nicht auf die Seiten kommt. Ein in einem Stück gescannter Einband hat seinen eigenen Rand, der eingestellt wird, während der Einband angezeigt wird.</translation>
     </message>
 </context>
 <context>

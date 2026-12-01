@@ -190,6 +190,9 @@ QByteArray book_project_json(const BookProject& project) {
   if (project.binding_margin > 0.0) {
     root[QStringLiteral("bindingMargin")] = project.binding_margin;
   }
+  if (project.cover_binding_margin > 0.0) {
+    root[QStringLiteral("coverBindingMargin")] = project.cover_binding_margin;
+  }
   if (!project.detect_each_scan) {
     root[QStringLiteral("detectEachScan")] = false;
   }
@@ -314,6 +317,9 @@ std::optional<BookProject> book_project_from_json(const QByteArray& bytes, QStri
   // Missing in books saved before these existed: no margin, every scan detected.
   const double margin = root.value(QStringLiteral("bindingMargin")).toDouble(0.0);
   project.binding_margin = std::isfinite(margin) ? std::clamp(margin, 0.0, kBookBindingMarginMax) : 0.0;
+  const double cover_margin = root.value(QStringLiteral("coverBindingMargin")).toDouble(0.0);
+  project.cover_binding_margin =
+      std::isfinite(cover_margin) ? std::clamp(cover_margin, 0.0, kBookBindingMarginMax) : 0.0;
   project.detect_each_scan = root.value(QStringLiteral("detectEachScan")).toBool(true);
   if (root.contains(QStringLiteral("cover"))) {
     const QJsonObject cover = root.value(QStringLiteral("cover")).toObject();
@@ -638,7 +644,10 @@ std::optional<BookCoverPart> book_cover_part(const BookProject& project, bool fr
   // Seen from outside, a left-to-right book has its front cover on the right.
   const bool rtl = project.direction == BookReadingDirection::RightToLeft;
   const BookPageSide half = (front != rtl) ? BookPageSide::Right : BookPageSide::Left;
-  return BookCoverPart{&*project.cover, cover_half_box(project.cover->layout, half)};
+  // The cover's own binding margin, in this scan's pixels: a rescan at another resolution
+  // keeps the length.
+  return BookCoverPart{&*project.cover, cover_half_box(project.cover->layout, half,
+                                                       project.cover_binding_margin * project.cover->dpi)};
 }
 
 std::optional<BookPageSize> book_cover_page_size(const BookProject& project) {
@@ -649,7 +658,8 @@ std::optional<BookPageSize> book_cover_page_size(const BookProject& project) {
     const OrientedBox& outline = project.cover->layout.outline;
     return BookPageSize{outline.width / project.cover->dpi, outline.height / project.cover->dpi};
   }
-  return cover_page_size(project.cover->layout, project.cover->dpi);
+  return cover_page_size(project.cover->layout, project.cover->dpi,
+                         project.cover_binding_margin * project.cover->dpi);
 }
 
 std::vector<BookPageRef> book_page_order(const BookProject& project) {

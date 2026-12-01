@@ -279,10 +279,11 @@ public:
     line_b_ = second;
     update();
   }
-  // A spread's binding margin: the strip left out on each side of the gutter line, as a
-  // fraction of the box's width. It follows the line while it is dragged.
-  void set_binding_margin(double fraction) {
-    binding_margin_ = std::max(0.0, fraction);
+  // The binding margin, in the full scan's pixels. A spread: the strip left out on each side
+  // of the gutter line. A cover: the strip left out next to each spine line, on the side of
+  // that line's own cover. It follows the lines and the box while they are dragged.
+  void set_binding_margin(double pixels) {
+    binding_margin_ = std::isfinite(pixels) ? std::max(0.0, pixels) : 0.0;
     update();
   }
   // Names drawn over the two outer parts of a cover (the covers either side of the spine).
@@ -335,27 +336,46 @@ protected:
       painter.setPen(QPen(color, 2.0));
       painter.drawLine(to_widget(ends.first), to_widget(ends.second));
     };
+    // A strip no page takes, between two fractions of the box's width: shaded like the
+    // outside, with a dashed line at each end that is the margin's own edge.
+    const auto shade_strip = [&](double from_fraction, double to_fraction, const QColor& edge, bool from_edge,
+                                 bool to_edge) {
+      const auto from = line_ends(std::clamp(from_fraction, 0.0, 1.0));
+      const auto to = line_ends(std::clamp(to_fraction, 0.0, 1.0));
+      QPolygonF strip;
+      strip << to_widget(from.first) << to_widget(to.first) << to_widget(to.second) << to_widget(from.second);
+      painter.setPen(Qt::NoPen);
+      painter.setBrush(QColor(0, 0, 0, 110));  // color-literal-ok: shade over scan content
+      painter.drawPolygon(strip);
+      painter.setBrush(Qt::NoBrush);
+      painter.setPen(QPen(edge, 1.0, Qt::DashLine));
+      if (from_edge) {
+        painter.drawLine(to_widget(from.first), to_widget(from.second));
+      }
+      if (to_edge) {
+        painter.drawLine(to_widget(to.first), to_widget(to.second));
+      }
+    };
+    const double margin = box_.width > 0.0 ? binding_margin_ / box_.width : 0.0;
     if (kind_ == Kind::Cover) {
-      draw_line(line_a_, QColor(255, 200, 0));  // color-literal-ok: spine marker over scan content
-      draw_line(line_b_, QColor(255, 200, 0));  // color-literal-ok: spine marker over scan content
       const double first = std::min(line_a_, line_b_);
       const double second = std::max(line_a_, line_b_);
+      if (margin > 0.0) {
+        // Outward of each spine line: the left cover ends before its strip and the right
+        // cover starts after its own.
+        const QColor edge(255, 200, 0);  // color-literal-ok: margin edge over scan content
+        shade_strip(first - margin, first, edge, true, false);
+        shade_strip(second, second + margin, edge, false, true);
+      }
+      draw_line(line_a_, QColor(255, 200, 0));  // color-literal-ok: spine marker over scan content
+      draw_line(line_b_, QColor(255, 200, 0));  // color-literal-ok: spine marker over scan content
       draw_label(painter, first / 2.0, left_label_);
       draw_label(painter, (second + 1.0) / 2.0, right_label_);
     } else if (kind_ == Kind::Spread) {
-      if (binding_margin_ > 0.0) {
-        // The strip beside the divider that no page takes, shaded like the outside.
-        const auto from = line_ends(std::clamp(line_a_ - binding_margin_, 0.0, 1.0));
-        const auto to = line_ends(std::clamp(line_a_ + binding_margin_, 0.0, 1.0));
-        QPolygonF strip;
-        strip << to_widget(from.first) << to_widget(to.first) << to_widget(to.second) << to_widget(from.second);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0, 0, 0, 110));  // color-literal-ok: shade over scan content
-        painter.drawPolygon(strip);
-        painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(QColor(0, 200, 255), 1.0, Qt::DashLine));  // color-literal-ok: margin edge over scan content
-        painter.drawLine(to_widget(from.first), to_widget(from.second));
-        painter.drawLine(to_widget(to.first), to_widget(to.second));
+      if (margin > 0.0) {
+        // The strip beside the divider that no page takes.
+        const QColor edge(0, 200, 255);  // color-literal-ok: margin edge over scan content
+        shade_strip(line_a_ - margin, line_a_ + margin, edge, true, true);
       }
       draw_line(line_a_, QColor(0, 200, 255));  // color-literal-ok: gutter marker over scan content
     }
@@ -1362,6 +1382,9 @@ void BookScanDialog::build_cover_page() {
   cover_tilt_spin_->setDecimals(1);
   cover_tilt_spin_->setSuffix(tr(" deg"));
   form->addRow(tr("Tilt:"), cover_tilt_spin_);
+  // Only for a cover scanned in one piece (refresh_cover_margin): its own length, not the pages'.
+  cover_margin_spin_ = make_binding_margin_spin(page, QStringLiteral("bookScanCoverBindingMarginSpin"), true);
+  form->addRow(tr("Binding margin:"), cover_margin_spin_);
   page_size_label_ = new QLabel(page);
   page_size_label_->setObjectName(QStringLiteral("bookScanPageSizeLabel"));
   form->addRow(tr("Page size:"), page_size_label_);
@@ -1564,6 +1587,11 @@ void BookScanDialog::build_scanning_page() {
   form->addRow(tr("Tilt:"), spread_tilt_spin_);
   binding_margin_spin_ = make_binding_margin_spin(page, QStringLiteral("bookScanBindingMarginSpin"));
   form->addRow(tr("Binding margin:"), binding_margin_spin_);
+  // The cover's own margin has its own box, shown in place of the pages' while a cover
+  // scanned in one piece is shown: a length typed into one never reaches the other value.
+  scan_cover_margin_spin_ =
+      make_binding_margin_spin(page, QStringLiteral("bookScanScanningCoverBindingMarginSpin"), true);
+  form->addRow(tr("Binding margin:"), scan_cover_margin_spin_);
   // Capture settings can change between scans: a few pages in color, a plate at a higher
   // resolution. With an earlier scan selected they are what Rescan This Scan uses.
   scan_resolution_combo_ = new QComboBox(page);
@@ -3066,6 +3094,7 @@ void BookScanDialog::refresh_cover_page() {
     cover_preview_->clear_image();
     cover_tilt_spin_->setEnabled(false);
   }
+  refresh_cover_margin();
   if (!capabilities_.direct_control) {
     mode_notice_->setText(tr("The scan dialog sets the resolution and mode for each scan."));
   }
@@ -3800,7 +3829,7 @@ void BookScanDialog::set_detect_each_scan(bool detect) {
   }
 }
 
-QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const QString& object_name) {
+QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const QString& object_name, bool cover) {
   auto* spin = new QDoubleSpinBox(parent);
   spin->setObjectName(object_name);
   if (metric_units()) {
@@ -3816,14 +3845,67 @@ QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const 
   }
   // Typing applies when it is finished; the arrows apply at once.
   spin->setKeyboardTracking(false);
-  spin->setToolTip(tr("Leaves out a strip this wide on each side of the divider on every scan of the book, so the "
-                      "dark area by the binding stays off the pages."));
-  connect(spin, &QDoubleSpinBox::valueChanged, this, [this](double value) {
-    if (!refreshing_) {
-      set_binding_margin(value / (metric_units() ? 25.4 : 1.0));
+  spin->setToolTip(cover ? tr("Leaves out a strip this wide next to each spine line, on the front cover and on the "
+                              "back cover, so the edge of the spine stays off the cover pages. The pages have "
+                              "their own binding margin.")
+                         : tr("Leaves out a strip this wide on each side of the divider on every scan that holds "
+                              "two pages, so the dark area by the binding stays off the pages. A cover scanned in "
+                              "one piece has its own margin, set while the cover is shown."));
+  connect(spin, &QDoubleSpinBox::valueChanged, this, [this, cover](double value) {
+    if (refreshing_) {
+      return;
+    }
+    const double inches = value / (metric_units() ? 25.4 : 1.0);
+    if (cover) {
+      set_cover_binding_margin(inches);
+    } else {
+      set_binding_margin(inches);
     }
   });
   return spin;
+}
+
+void BookScanDialog::apply_typed_margin(QDoubleSpinBox* spin) {
+  // Typing applies when it is finished (no keyboard tracking), and a click on the page strip
+  // does not take the focus away. Text the user changed is read now, by its own box.
+  if (spin == nullptr) {
+    return;
+  }
+  const auto* edit = spin->findChild<QLineEdit*>();
+  if (edit != nullptr && edit->isModified()) {
+    spin->interpretText();
+  }
+}
+
+void BookScanDialog::set_cover_binding_margin(double inches) {
+  inches = std::isfinite(inches) ? std::clamp(inches, 0.0, kBookBindingMarginMax) : 0.0;
+  // Covers scanned one at a time have no spine lines, so no margin beside them.
+  if (separate_covers() || std::abs(inches - project_.cover_binding_margin) < 1e-9) {
+    return;
+  }
+  // This book's alone: the next book starts at 0, so no cover art is cut unasked.
+  project_.cover_binding_margin = inches;
+  // Both cover pages change with it, and the page size measured from the cover.
+  thumbnails_.clear();
+  save_project_quietly();
+  if (step_ == Step::Cover) {
+    refresh_cover_margin();
+    update_page_size_label();
+  } else if (step_ == Step::Scanning) {
+    refresh_scanning_page();
+  } else if (step_ == Step::Review) {
+    refresh_review_page();
+  }
+}
+
+void BookScanDialog::refresh_cover_margin() {
+  const bool offered = project_.cover.has_value() && !separate_covers();
+  cover_form_->setRowVisible(cover_margin_spin_, offered);
+  {
+    const QSignalBlocker blocker(cover_margin_spin_);
+    cover_margin_spin_->setValue(project_.cover_binding_margin * (metric_units() ? 25.4 : 1.0));
+  }
+  cover_preview_->set_binding_margin(offered ? project_.cover_binding_margin * project_.cover->dpi : 0.0);
 }
 
 void BookScanDialog::set_binding_margin(double inches) {
@@ -4136,6 +4218,12 @@ const BookScanDialog::UprightView& BookScanDialog::upright_preview(const QString
 }
 
 void BookScanDialog::refresh_scanning_page() {
+  if (!refreshing_) {
+    // A margin still being typed goes to the value its box sets (the pages' or the cover's)
+    // before the boxes are filled again for what is shown now.
+    apply_typed_margin(binding_margin_spin_);
+    apply_typed_margin(scan_cover_margin_spin_);
+  }
   refreshing_ = true;
   // The next scans' pages per scan: the instruction and the next page numbers follow it,
   // while everything about a scan shown follows that scan's own.
@@ -4237,10 +4325,16 @@ void BookScanDialog::refresh_scanning_page() {
   }
   use_combo_->setEnabled(selected >= 0);
   spread_tilt_spin_->setEnabled(edit_cover_ || selected >= 0);
-  // The margin lies beside a spread's divider and is one value for the book: shown while
-  // any scan holds two pages or the next ones will.
-  scan_form_->setRowVisible(binding_margin_spin_, !one_page || book_has_two_page_scans(project_));
-  binding_margin_spin_->setValue(project_.binding_margin * (metric_units() ? 25.4 : 1.0));
+  // The pages' margin lies beside a spread's divider and is one value for the book: shown
+  // while any scan holds two pages or the next ones will. With a cover shown the row would
+  // only change the pages, so it gives way: to the cover's own margin for a cover scanned in
+  // one piece, to nothing for a cover scanned alone (it has no spine lines).
+  const double margin_unit = metric_units() ? 25.4 : 1.0;
+  scan_form_->setRowVisible(binding_margin_spin_,
+                            !edit_cover_ && (!one_page || book_has_two_page_scans(project_)));
+  binding_margin_spin_->setValue(project_.binding_margin * margin_unit);
+  scan_form_->setRowVisible(scan_cover_margin_spin_, edit_cover_ && !separate);
+  scan_cover_margin_spin_->setValue(project_.cover_binding_margin * margin_unit);
   detect_check_->setChecked(project_.detect_each_scan);
   spread_preview_->set_binding_margin(0.0);
   if (edit_cover_) {
@@ -4250,6 +4344,9 @@ void BookScanDialog::refresh_scanning_page() {
     spread_preview_->set_image(view.image, view.full_size);
     spread_preview_->set_box(cover.layout.outline);
     spread_preview_->set_lines(cover.layout.spine_left, cover.layout.spine_right);
+    if (!separate) {
+      spread_preview_->set_binding_margin(project_.cover_binding_margin * cover.dpi);
+    }
     spread_preview_->set_region_labels(rtl ? tr("Front cover") : tr("Back cover"),
                                        rtl ? tr("Back cover") : tr("Front cover"));
     spread_tilt_spin_->setValue(cover.layout.outline.angle_degrees);
@@ -4265,7 +4362,7 @@ void BookScanDialog::refresh_scanning_page() {
     spread_preview_->set_box(scan.layout.spread);
     spread_preview_->set_lines(scan.layout.gutter, scan.layout.gutter);
     if (!shown_one_page && scan.layout.spread.width > 0.0) {
-      spread_preview_->set_binding_margin(project_.binding_margin * scan.dpi / scan.layout.spread.width);
+      spread_preview_->set_binding_margin(project_.binding_margin * scan.dpi);
     }
     use_combo_->setCurrentIndex(scan.use == BookPageUse::LeftOnly ? 1 : scan.use == BookPageUse::RightOnly ? 2 : 0);
     spread_tilt_spin_->setValue(scan.layout.spread.angle_degrees);

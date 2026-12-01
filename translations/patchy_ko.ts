@@ -18327,10 +18327,6 @@ Do you want to replace it?</source>
         <translation>새 스캔은 바로 앞 스캔의 상자를 사용합니다.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>책의 모든 스캔에서 구분선 양쪽으로 이 너비의 띠를 제외하여, 제본 부분의 어두운 영역이 페이지에 들어가지 않게 합니다.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>스캐너의 스캔 버튼으로 스캔 시작</translation>
     </message>
@@ -18532,6 +18528,14 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>스캔 파일 %n개를 삭제할 수 없어 책 폴더에 남아 있습니다.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>앞표지와 뒤표지에서 각 책등 선 옆으로 이 너비의 띠를 제외하여, 책등 가장자리가 표지 페이지에 들어가지 않게 합니다. 본문 페이지에는 별도의 제본 여백이 있습니다.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>2페이지가 담긴 모든 스캔에서 구분선 양쪽으로 이 너비의 띠를 제외하여, 제본 부분의 어두운 영역이 페이지에 들어가지 않게 합니다. 한 번에 스캔한 표지에는 별도의 여백이 있으며, 표지가 표시되어 있을 때 설정합니다.</translation>
     </message>
 </context>
 <context>

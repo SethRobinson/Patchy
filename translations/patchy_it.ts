@@ -18392,10 +18392,6 @@ Sostituirlo?</translation>
         <translation>Le nuove scansioni usano i riquadri della scansione precedente.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Esclude una striscia di questa larghezza su ciascun lato della linea di divisione in ogni scansione del libro, così la zona scura vicino alla rilegatura non compare sulle pagine.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>Il pulsante di scansione dello scanner avvia una scansione</translation>
     </message>
@@ -18606,6 +18602,14 @@ Sostituirlo?</translation>
             <numerusform>Impossibile eliminare %n file di scansione, che resta nella cartella del libro.</numerusform>
             <numerusform>Impossibile eliminare %n file di scansione, che restano nella cartella del libro.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Esclude una striscia di questa larghezza accanto a ciascuna linea del dorso, sulla copertina anteriore e su quella posteriore, così il bordo del dorso non compare sulle pagine di copertina. Le pagine hanno il proprio margine di rilegatura.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Esclude una striscia di questa larghezza su ciascun lato della linea di divisione in ogni scansione di due pagine, così la zona scura vicino alla rilegatura non compare sulle pagine. Una copertina scansionata in un solo pezzo ha il proprio margine, che si imposta mentre la copertina è mostrata.</translation>
     </message>
 </context>
 <context>

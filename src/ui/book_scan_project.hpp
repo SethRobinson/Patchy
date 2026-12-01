@@ -94,6 +94,11 @@ struct BookProject {
   // A strip this wide (inches) is left out on each side of every spread's divider, so the
   // dark area by the binding stays off the pages. Geometry only; no tone changes.
   double binding_margin{0.0};
+  // A cover scanned in one piece (BookCoverStyle::Spread) has its own: a strip this wide
+  // (inches) next to each spine line is left out of the front cover and of the back cover.
+  // A length the user types, never measured from the image; cropping only. Not remembered
+  // for the next book, and not used for covers scanned one at a time.
+  double cover_binding_margin{0.0};
   // Find the pages on every new scan. Off: a new scan takes the previous scan's boxes as
   // they are, and a rescan keeps its own (the user set them up once for the book).
   bool detect_each_scan{true};
@@ -118,7 +123,7 @@ struct BookProject {
 };
 
 inline constexpr const char* kBookProjectFileName = "book.json";
-// The widest binding margin a book takes, in inches.
+// The widest binding margin a book takes, in inches (the pages' and the cover's).
 inline constexpr double kBookBindingMarginMax = 2.0;
 
 // book.json in `project.folder`, written atomically. Throws std::runtime_error with a
@@ -153,11 +158,12 @@ void save_book_project(const BookProject& project);
 // leaves none but the wider side of a divider off the middle; a size the user chose can
 // cut any. Covers are cut to the page size as they always were and are not listed.
 [[nodiscard]] std::vector<int> book_pages_cut_off(const BookProject& project, const BookPageSize& size);
-// The page size the cover scan measures (one cover's width and height, in inches), or
-// nullopt without a cover scan.
+// The page size the cover scan measures (one cover's width and height, in inches; a cover
+// scanned in one piece less its binding margin), or nullopt without a cover scan.
 [[nodiscard]] std::optional<BookPageSize> book_cover_page_size(const BookProject& project);
 // The scan and box of the front or back cover, by the cover style and reading direction.
-// nullopt when that cover was not scanned.
+// For a cover scanned in one piece the box is its half of the outline less the cover's
+// binding margin beside its spine line. nullopt when that cover was not scanned.
 struct BookCoverPart {
   const BookCover* cover{nullptr};
   OrientedBox box;

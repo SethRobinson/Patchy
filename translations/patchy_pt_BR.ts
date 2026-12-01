@@ -18392,10 +18392,6 @@ Deseja substituí-lo?</translation>
         <translation>As novas digitalizações usam os quadros da anterior.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Deixa de fora uma faixa desta largura de cada lado da linha divisória em todas as digitalizações do livro, para que a área escura junto à encadernação não apareça nas páginas.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>O botão de digitalização do scanner inicia uma digitalização</translation>
     </message>
@@ -18606,6 +18602,14 @@ Deseja substituí-lo?</translation>
             <numerusform>Não foi possível excluir %n arquivo de digitalização, que permanece na pasta do livro.</numerusform>
             <numerusform>Não foi possível excluir %n arquivos de digitalização, que permanecem na pasta do livro.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Deixa de fora uma faixa desta largura ao lado de cada linha da lombada, na capa e na contracapa, para que a borda da lombada não apareça nas páginas das capas. As páginas têm sua própria margem de encadernação.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Deixa de fora uma faixa desta largura de cada lado da linha divisória em todas as digitalizações de duas páginas, para que a área escura junto à encadernação não apareça nas páginas. Capas digitalizadas em uma só peça têm sua própria margem, definida enquanto a capa é exibida.</translation>
     </message>
 </context>
 <context>

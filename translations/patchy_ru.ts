@@ -18457,10 +18457,6 @@ Do you want to replace it?</source>
         <translation>Новые сканы берут рамки предыдущего скана.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Исключает полосу такой ширины с каждой стороны линии раздела на всех сканах книги, чтобы тёмная область у переплёта не попадала на страницы.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>Кнопка сканирования на сканере запускает сканирование</translation>
     </message>
@@ -18680,6 +18676,14 @@ Do you want to replace it?</source>
             <numerusform>Не удалось удалить %n файла сканов, они остаются в папке книги.</numerusform>
             <numerusform>Не удалось удалить %n файлов сканов, они остаются в папке книги.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Исключает полосу такой ширины рядом с каждой линией корешка, на передней и на задней обложке, чтобы край корешка не попадал на страницы обложки. У страниц своё поле у переплёта.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Исключает полосу такой ширины с каждой стороны линии раздела на всех сканах с двумя страницами, чтобы тёмная область у переплёта не попадала на страницы. У обложки, отсканированной одним сканом, своё поле: оно задаётся, пока показана обложка.</translation>
     </message>
 </context>
 <context>

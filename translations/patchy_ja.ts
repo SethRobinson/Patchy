@@ -18327,10 +18327,6 @@ Do you want to replace it?</source>
         <translation>新しいスキャンは直前のスキャンの枠を使います。</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>本のすべてのスキャンで、区切り線の両側からこの幅の帯を除外します。とじ目付近の暗い部分がページに入らなくなります。</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>スキャナー本体のスキャンボタンでスキャンを開始する</translation>
     </message>
@@ -18532,6 +18528,14 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>%n 個のスキャンファイルを削除できず、本のフォルダーに残っています。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>表表紙と裏表紙のそれぞれで、背の線の外側からこの幅の帯を除外します。背の端が表紙のページに入らなくなります。本文のページには別のとじしろがあります。</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>2 ページを含むすべてのスキャンで、区切り線の両側からこの幅の帯を除外します。とじ目付近の暗い部分がページに入らなくなります。1 回でスキャンした表紙には別のとじしろがあり、表紙を表示しているときに設定します。</translation>
     </message>
 </context>
 <context>

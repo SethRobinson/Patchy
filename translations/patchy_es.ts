@@ -18392,10 +18392,6 @@ Do you want to replace it?</source>
         <translation>Los escaneos nuevos usan los recuadros del escaneo anterior.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Omite una franja de este ancho a cada lado de la línea divisoria en todos los escaneos del libro, para que la zona oscura junto a la encuadernación no aparezca en las páginas.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>El botón de escaneo del escáner inicia un escaneo</translation>
     </message>
@@ -18606,6 +18602,14 @@ Do you want to replace it?</source>
             <numerusform>No se pudo eliminar %n archivo de escaneo, que sigue en la carpeta del libro.</numerusform>
             <numerusform>No se pudieron eliminar %n archivos de escaneo, que siguen en la carpeta del libro.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Omite una franja de este ancho junto a cada línea del lomo, en la cubierta delantera y en la cubierta trasera, para que el borde del lomo no aparezca en las páginas de las cubiertas. Las páginas tienen su propio margen de encuadernación.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Omite una franja de este ancho a cada lado de la línea divisoria en todos los escaneos de dos páginas, para que la zona oscura junto a la encuadernación no aparezca en las páginas. Las cubiertas escaneadas en una sola pieza tienen su propio margen, que se ajusta mientras se muestra la cubierta.</translation>
     </message>
 </context>
 <context>

@@ -18392,10 +18392,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Les nouvelles numérisations reprennent les cadres de la précédente.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Exclut une bande de cette largeur de chaque côté de la ligne de séparation sur toutes les numérisations du livre, afin que la zone sombre près de la reliure n&apos;apparaisse pas sur les pages.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>Le bouton de numérisation du scanner lance une numérisation</translation>
     </message>
@@ -18606,6 +18602,14 @@ Voulez-vous le remplacer ?</translation>
             <numerusform>%n fichier de numérisation n&apos;a pas pu être supprimé et reste dans le dossier du livre.</numerusform>
             <numerusform>%n fichiers de numérisation n&apos;ont pas pu être supprimés et restent dans le dossier du livre.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Exclut une bande de cette largeur à côté de chaque ligne du dos, sur la couverture avant et sur la couverture arrière, afin que le bord du dos n&apos;apparaisse pas sur les pages de couverture. Les pages ont leur propre marge de reliure.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Exclut une bande de cette largeur de chaque côté de la ligne de séparation sur toutes les numérisations de deux pages, afin que la zone sombre près de la reliure n&apos;apparaisse pas sur les pages. Une couverture numérisée d&apos;un seul tenant a sa propre marge, réglée pendant que la couverture est affichée.</translation>
     </message>
 </context>
 <context>

@@ -18327,10 +18327,6 @@ Do you want to replace it?</source>
         <translation>新扫描沿用上一次扫描的框。</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>在这本书的每次扫描中，略去分隔线两侧各这么宽的一条，使装订处附近的暗部不出现在页面上。</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>扫描仪上的扫描按钮可开始扫描</translation>
     </message>
@@ -18532,6 +18528,14 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>有 %n 个扫描文件无法删除，仍留在书的文件夹中。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>在封面和封底上，略去每条书脊线旁这么宽的一条，使书脊的边缘不出现在封面页上。内页有自己的装订边距。</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>在每次含两页的扫描中，略去分隔线两侧各这么宽的一条，使装订处附近的暗部不出现在页面上。一次扫描的封面有自己的边距，在显示封面时设置。</translation>
     </message>
 </context>
 <context>

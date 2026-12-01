@@ -68,6 +68,10 @@ public:
   // The book's binding margin in inches: the strip left out on each side of every
   // spread's divider. Remembered for new books.
   void set_binding_margin(double inches);
+  // The binding margin of a cover scanned in one piece, in inches: the strip left out next
+  // to each spine line, on the front cover and on the back cover. This book's alone (the
+  // next book starts at 0); nothing happens for covers scanned one at a time.
+  void set_cover_binding_margin(double inches);
   // Whether each new scan is detected, or takes the boxes of the scan before it.
   void set_detect_each_scan(bool detect);
   void start_cover_scan();
@@ -265,8 +269,15 @@ private:
   // turn apart, where the boxes would not lie on the pages.
   [[nodiscard]] std::optional<SpreadLayout> carried_scan_layout(const BookScanEntry& from, const BookScanEntry& to,
                                                                 QSize upright_size) const;
-  // A binding margin spin box in the locale's unit, wired to set_binding_margin.
-  [[nodiscard]] QDoubleSpinBox* make_binding_margin_spin(QWidget* parent, const QString& object_name);
+  // A binding margin spin box in the locale's unit, wired to set_binding_margin, or to
+  // set_cover_binding_margin for `cover`.
+  [[nodiscard]] QDoubleSpinBox* make_binding_margin_spin(QWidget* parent, const QString& object_name,
+                                                         bool cover = false);
+  // Applies text typed into a margin box and not yet finished, through that box's own setter.
+  void apply_typed_margin(QDoubleSpinBox* spin);
+  // The cover step's Binding margin row (a cover scanned in one piece only), its value and
+  // the strips its preview shades.
+  void refresh_cover_margin();
   [[nodiscard]] QImage thumbnail_for(const BookPageRef& page);
   struct SmallScan {
     PixelBuffer pixels;  // the unturned scan at kSmallScanDpi
@@ -415,6 +426,9 @@ private:
   QFormLayout* scan_form_{nullptr};
   QDoubleSpinBox* spread_tilt_spin_{nullptr};
   QDoubleSpinBox* binding_margin_spin_{nullptr};
+  // The cover's own margin: in the cover step, and in the scanning step with the cover shown.
+  QDoubleSpinBox* cover_margin_spin_{nullptr};
+  QDoubleSpinBox* scan_cover_margin_spin_{nullptr};
   QCheckBox* detect_check_{nullptr};
   QCheckBox* scanner_button_check_{nullptr};
   QLabel* scanner_button_hint_{nullptr};

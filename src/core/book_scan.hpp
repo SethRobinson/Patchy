@@ -78,8 +78,14 @@ struct CoverLayout {
 };
 
 [[nodiscard]] CoverLayout default_cover_layout(const OrientedBox& outline);
-// The part of the outline left of the spine (Left) or right of it (Right).
-[[nodiscard]] OrientedBox cover_half_box(const CoverLayout& cover, BookPageSide side);
+// The part of the outline left of the spine (Left) or right of it (Right), less the cover's
+// binding margin: a strip `binding_margin_px` wide next to the half's own spine line is left
+// out, so the left half ends that far before the left line and the right half starts that
+// far after the right line. The lines themselves stay where they are. A margin wider than
+// the half leaves a box of no width at the outline's outer edge (the cover page is then
+// white). A length the user typed, in the cover scan's pixels: cropping only.
+[[nodiscard]] OrientedBox cover_half_box(const CoverLayout& cover, BookPageSide side,
+                                         double binding_margin_px = 0.0);
 
 // One open spread: its outer rectangle and the gutter, a fraction of the spread width
 // from its left edge.
@@ -127,8 +133,10 @@ struct BookPageSize {
 // count averages the two middle values). Zero when `sizes` is empty.
 [[nodiscard]] BookPageSize median_page_size(std::vector<BookPageSize> sizes);
 [[nodiscard]] BookPageSize largest_page_size(const std::vector<BookPageSize>& sizes);
-// The estimate from a cover: half the outline minus the spine, full outline height.
-[[nodiscard]] BookPageSize cover_page_size(const CoverLayout& cover, double ppi);
+// The estimate from a cover: half the outline minus the spine and the cover's binding
+// margin on each side of it (the mean width of the two halves cover_half_box gives), full
+// outline height.
+[[nodiscard]] BookPageSize cover_page_size(const CoverLayout& cover, double ppi, double binding_margin_px = 0.0);
 
 // How one scan measures for the page size that fits the whole book (inches).
 struct BookScanMeasure {

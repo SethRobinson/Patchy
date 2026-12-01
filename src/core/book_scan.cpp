@@ -233,11 +233,16 @@ CoverLayout default_cover_layout(const OrientedBox& outline) {
   return layout;
 }
 
-OrientedBox cover_half_box(const CoverLayout& cover, BookPageSide side) {
+OrientedBox cover_half_box(const CoverLayout& cover, BookPageSide side, double binding_margin_px) {
   const double spine_left = std::clamp(cover.spine_left, 0.0, 1.0);
   const double spine_right = std::clamp(std::max(cover.spine_right, spine_left), 0.0, 1.0);
-  return side == BookPageSide::Left ? box_slice(cover.outline, 0.0, spine_left)
-                                    : box_slice(cover.outline, spine_right, 1.0);
+  // The margin is added outward from each spine line and never moves the line. One wider
+  // than the half leaves a box of no width at the outline's outer edge, never a negative one.
+  const double margin = cover.outline.width > 0.0 && std::isfinite(binding_margin_px)
+                            ? std::max(0.0, binding_margin_px) / cover.outline.width
+                            : 0.0;
+  return side == BookPageSide::Left ? box_slice(cover.outline, 0.0, std::max(0.0, spine_left - margin))
+                                    : box_slice(cover.outline, std::min(1.0, spine_right + margin), 1.0);
 }
 
 double detect_gutter_fraction(const PixelBuffer& source, const OrientedBox& spread) {
@@ -396,12 +401,12 @@ BookPageSize fitted_page_size(const BookPageSize& usual, const std::vector<BookS
   return fitted;
 }
 
-BookPageSize cover_page_size(const CoverLayout& cover, double ppi) {
+BookPageSize cover_page_size(const CoverLayout& cover, double ppi, double binding_margin_px) {
   if (ppi <= 0.0) {
     return {};
   }
-  const OrientedBox left = cover_half_box(cover, BookPageSide::Left);
-  const OrientedBox right = cover_half_box(cover, BookPageSide::Right);
+  const OrientedBox left = cover_half_box(cover, BookPageSide::Left, binding_margin_px);
+  const OrientedBox right = cover_half_box(cover, BookPageSide::Right, binding_margin_px);
   return {(left.width + right.width) / 2.0 / ppi, cover.outline.height / ppi};
 }
 
@@ -454,6 +459,12 @@ BookPageCut centered_page_cut(const OrientedBox& measured, double width_px, doub
   cut.source_to = cut.source_from + measured.width;
   cut.source_top = (height_px - measured.height) / 2.0;
   cut.source_bottom = cut.source_top + measured.height;
+  if (measured.width <= 0.0 || measured.height <= 0.0) {
+    // A box with nothing in it (a cover whose binding margin uses up its whole half): an
+    // empty range, so not even a pixel centered on the box's line is taken.
+    cut.source_from = 1.0;
+    cut.source_to = 0.0;
+  }
   return cut;
 }
 

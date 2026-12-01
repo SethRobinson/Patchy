@@ -669,6 +669,131 @@ void book_scan_centered_cut_is_white_around_the_box() {
   }
 }
 
+// A cover scanned in one piece has its own binding margin: a strip that wide next to each
+// spine line is left out of that line's cover. The lines stay where they are, each half
+// keeps its outer edge, and the length is in the cover scan's pixels. No width is ever
+// negative, and no pixel of a strip reaches a cover page at any page size.
+void book_scan_cover_binding_margin_trims_each_half() {
+  for (const double angle : {0.0, 5.0}) {
+    CoverLayout cover;
+    cover.outline = {400.0, 300.0, 600.0, 400.0, angle};
+    cover.spine_left = 0.47;
+    cover.spine_right = 0.53;
+    const OrientedBox left_whole = patchy::cover_half_box(cover, BookPageSide::Left);
+    const OrientedBox right_whole = patchy::cover_half_box(cover, BookPageSide::Right);
+    // 0, a negative length and one that is no number: the halves a cover always had.
+    CHECK(patchy::cover_half_box(cover, BookPageSide::Left, 0.0) == left_whole);
+    CHECK(patchy::cover_half_box(cover, BookPageSide::Right, 0.0) == right_whole);
+    CHECK(patchy::cover_half_box(cover, BookPageSide::Left, -5.0) == left_whole);
+    CHECK(patchy::cover_half_box(cover, BookPageSide::Right, std::nan("")) == right_whole);
+    // Where a box's left (-1) or right (+1) edge lies along the outline, from its left edge.
+    const auto along = [&cover](const OrientedBox& box, double end) {
+      const double radians = cover.outline.angle_degrees * kPi / 180.0;
+      const double c = std::cos(radians);
+      const double s = std::sin(radians);
+      const double x = box.center_x + end * box.width / 2.0 * c - cover.outline.center_x;
+      const double y = box.center_y + end * box.width / 2.0 * s - cover.outline.center_y;
+      return x * c + y * s + cover.outline.width / 2.0;
+    };
+    const double margin = 30.0;
+    const OrientedBox left = patchy::cover_half_box(cover, BookPageSide::Left, margin);
+    const OrientedBox right = patchy::cover_half_box(cover, BookPageSide::Right, margin);
+    CHECK(near(left.width, 0.47 * 600.0 - margin, 1e-9) && near(right.width, 0.47 * 600.0 - margin, 1e-9));
+    CHECK(left.height == 400.0 && right.height == 400.0 && left.angle_degrees == angle && right.angle_degrees == angle);
+    CHECK(near(along(left, -1.0), 0.0, 1e-9) && near(along(left, 1.0), 282.0 - margin, 1e-9));
+    CHECK(near(along(right, -1.0), 318.0 + margin, 1e-9) && near(along(right, 1.0), 600.0, 1e-9));
+    // The page size from the cover follows the trimmed halves; its height does not change.
+    CHECK(near(patchy::cover_page_size(cover, 100.0).width, 2.82, 1e-9));
+    CHECK(near(patchy::cover_page_size(cover, 100.0, margin).width, 2.52, 1e-9));
+    CHECK(near(patchy::cover_page_size(cover, 100.0, margin).height, 4.0, 1e-9));
+    // The same length in a scan of twice the resolution: twice the pixels, the same share.
+    CoverLayout doubled = cover;
+    doubled.outline = {800.0, 600.0, 1200.0, 800.0, angle};
+    CHECK(near(patchy::cover_half_box(doubled, BookPageSide::Left, 2.0 * margin).width, 2.0 * left.width, 1e-9));
+    CHECK(near(patchy::cover_page_size(doubled, 200.0, 2.0 * margin).width, 2.52, 1e-9));
+    // Half a turn: the lines mirror and each half keeps its width on the other side.
+    cover.spine_left = 0.30;
+    cover.spine_right = 0.80;
+    const CoverLayout turned = patchy::half_turned_cover(cover, 800, 600);
+    CHECK(near(patchy::cover_half_box(cover, BookPageSide::Left, margin).width, 180.0 - margin, 1e-9));
+    CHECK(near(patchy::cover_half_box(cover, BookPageSide::Right, margin).width, 120.0 - margin, 1e-9));
+    CHECK(near(patchy::cover_half_box(turned, BookPageSide::Left, margin).width, 120.0 - margin, 1e-9));
+    CHECK(near(patchy::cover_half_box(turned, BookPageSide::Right, margin).width, 180.0 - margin, 1e-9));
+    // Crossed lines meet at the left one, as they do without a margin.
+    cover.spine_left = 0.6;
+    cover.spine_right = 0.4;
+    CHECK(near(patchy::cover_half_box(cover, BookPageSide::Left, margin).width, 360.0 - margin, 1e-9));
+    CHECK(near(patchy::cover_half_box(cover, BookPageSide::Right, margin).width, 240.0 - margin, 1e-9));
+    // A margin wider than a half: that half has no width (never a negative one) and sits at
+    // the outline's outer edge; the other half is cut as usual.
+    cover.spine_left = 0.1;
+    cover.spine_right = 0.5;
+    const OrientedBox used_up = patchy::cover_half_box(cover, BookPageSide::Left, 100.0);
+    CHECK(used_up.width == 0.0 && near(along(used_up, -1.0), 0.0, 1e-9));
+    CHECK(near(patchy::cover_half_box(cover, BookPageSide::Right, 100.0).width, 200.0, 1e-9));
+    CHECK(near(patchy::cover_page_size(cover, 100.0, 100.0).width, 1.0, 1e-9));
+    const OrientedBox right_used_up = patchy::cover_half_box(cover, BookPageSide::Right, 1000.0);
+    CHECK(right_used_up.width == 0.0 && near(along(right_used_up, 1.0), 600.0, 1e-9));
+    CHECK(patchy::cover_page_size(cover, 100.0, 1000.0).width == 0.0);
+    // A page cut from a half with nothing in it is white, every pixel.
+    const PixelBuffer dark = solid_image(800, 600, 20);
+    const PixelBuffer nothing = patchy::extract_book_page_cut(dark, patchy::centered_page_cut(used_up, 40.0, 60.0), 40, 60);
+    bool white = !nothing.empty();
+    for (std::int32_t y = 0; y < nothing.height() && white; ++y) {
+      for (std::int32_t x = 0; x < nothing.width(); ++x) {
+        white = white && nothing.pixel(x, y)[0] == 255 && nothing.pixel(x, y)[1] == 255 && nothing.pixel(x, y)[2] == 255;
+      }
+    }
+    CHECK(white);
+  }
+  for (const double angle : {0.0, 5.0}) {
+    // A cover (128) on dark glass (10): the spine (90) between the lines and a darker strip
+    // (60) 20 px wide just outside each line. A cover page may show 128 and white only.
+    CoverLayout cover;
+    cover.outline = {200.0, 100.0, 300.0, 120.0, angle};
+    cover.spine_left = 0.45;
+    cover.spine_right = 0.55;
+    PixelBuffer source(400, 200, PixelFormat::gray8());
+    for (std::int32_t y = 0; y < 200; ++y) {
+      for (std::int32_t x = 0; x < 400; ++x) {
+        double lx = 0.0;
+        double ly = 0.0;
+        std::uint8_t value = 10;
+        if (local_of(cover.outline, x + 0.5, y + 0.5, lx, ly)) {
+          value = lx >= 135.0 && lx < 165.0 ? 90 : (lx >= 115.0 && lx < 185.0) ? 60 : 128;
+        }
+        source.pixel(x, y)[0] = value;
+      }
+    }
+    const auto darkest_of = [&source](const OrientedBox& half, double width, double height, double zoom) {
+      const auto out_w = static_cast<std::int32_t>(width * zoom);
+      const auto out_h = static_cast<std::int32_t>(height * zoom);
+      const PixelBuffer page = patchy::extract_book_page_cut(source, patchy::centered_page_cut(half, width, height), out_w, out_h);
+      int darkest = page.empty() ? 0 : 255;
+      for (std::int32_t y = 0; y < page.height(); ++y) {
+        for (std::int32_t x = 0; x < page.width(); ++x) {
+          darkest = std::min(darkest, static_cast<int>(page.pixel(x, y)[0]));
+        }
+      }
+      return darkest;
+    };
+    for (const BookPageSide side : {BookPageSide::Left, BookPageSide::Right}) {
+      // Without a margin the strip beside the line is on the cover page.
+      CHECK(darkest_of(patchy::cover_half_box(cover, side), 135.0, 120.0, 1.0) <= 61);
+      const OrientedBox half = patchy::cover_half_box(cover, side, 20.0);
+      CHECK(near(half.width, 115.0, 1e-9));
+      // The page as large as the trimmed cover, a larger one, a smaller one, a much wider
+      // one: the cover's own gray and white, at the scan's size and at half of it.
+      for (const double zoom : {1.0, 0.5}) {
+        CHECK(darkest_of(half, 115.0, 120.0, zoom) >= 127);
+        CHECK(darkest_of(half, 200.0, 160.0, zoom) >= 127);
+        CHECK(darkest_of(half, 60.0, 80.0, zoom) >= 127);
+        CHECK(darkest_of(half, 380.0, 120.0, zoom) >= 127);
+      }
+    }
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> book_scan_tests() {
@@ -694,5 +819,6 @@ std::vector<patchy::test::TestCase> book_scan_tests() {
       {"book_scan_fitted_page_size_grows_for_clearly_larger_scans",
        book_scan_fitted_page_size_grows_for_clearly_larger_scans},
       {"book_scan_centered_cut_is_white_around_the_box", book_scan_centered_cut_is_white_around_the_box},
+      {"book_scan_cover_binding_margin_trims_each_half", book_scan_cover_binding_margin_trims_each_half},
   };
 }

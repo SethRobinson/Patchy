@@ -18457,10 +18457,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Nowe skany przejmują ramki poprzedniego skanu.</translation>
     </message>
     <message>
-        <source>Leaves out a strip this wide on each side of the divider on every scan of the book, so the dark area by the binding stays off the pages.</source>
-        <translation>Pomija pasek tej szerokości po obu stronach linii podziału na każdym skanie książki, dzięki czemu ciemny obszar przy oprawie nie trafia na strony.</translation>
-    </message>
-    <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>Przycisk skanowania na skanerze rozpoczyna skan</translation>
     </message>
@@ -18680,6 +18676,14 @@ Czy chcesz go zastąpić?</translation>
             <numerusform>Nie można było usunąć %n plików skanów, które pozostają w folderze książki.</numerusform>
             <numerusform>Nie można było usunąć %n plików skanów, które pozostają w folderze książki.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide next to each spine line, on the front cover and on the back cover, so the edge of the spine stays off the cover pages. The pages have their own binding margin.</source>
+        <translation>Pomija pasek tej szerokości obok każdej linii grzbietu, na przedniej i na tylnej okładce, dzięki czemu krawędź grzbietu nie trafia na strony okładek. Strony mają własny margines na oprawę.</translation>
+    </message>
+    <message>
+        <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation>Pomija pasek tej szerokości po obu stronach linii podziału na każdym skanie z dwiema stronami, dzięki czemu ciemny obszar przy oprawie nie trafia na strony. Okładka zeskanowana w jednym kawałku ma własny margines, ustawiany, gdy okładka jest wyświetlana.</translation>
     </message>
 </context>
 <context>
