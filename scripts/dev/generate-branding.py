@@ -21,9 +21,11 @@ WEB = ROOT / "packaging/web/icons"
 # icon whose tile is not a full rounded square on a gray one (packaging/branding/README.md).
 MAC_TILE = 824 / 1024
 MAC_CORNER = 185.4 / 824
+# Enlarges the artwork about the tile's center: the P becomes about 70% of the tile's width.
+MAC_ART = 1.13
 
 
-def png(source, size, fill=1.0, corner=0.0):
+def png(source, size, fill=1.0, corner=0.0, zoom=1.0):
     renderer = QSvgRenderer(str(source))
     if not renderer.isValid():
         raise ValueError(f"Invalid SVG: {source}")
@@ -39,7 +41,9 @@ def png(source, size, fill=1.0, corner=0.0):
         shape.addRoundedRect(tile, side * corner, side * corner)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setClipPath(shape)
-    renderer.render(painter, tile)
+    # A zoom above 1 needs the corner clip, which cuts the enlarged background to the tile.
+    grow = side * (zoom - 1) / 2
+    renderer.render(painter, tile.adjusted(-grow, -grow, grow, grow))
     painter.end()
     image = image.scaled(size, size, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
     data = QByteArray()
@@ -76,7 +80,7 @@ def main():
     types = {"ic07": 128, "ic08": 256, "ic09": 512, "ic10": 1024,
              "ic11": 32, "ic12": 64, "ic13": 256, "ic14": 512}
     # The Mac alone gets the full-bleed artwork cut to a rounded square, with a margin.
-    mac = {size: png(full_bleed, size, MAC_TILE, MAC_CORNER) for size in set(types.values())}
+    mac = {size: png(full_bleed, size, MAC_TILE, MAC_CORNER, MAC_ART) for size in set(types.values())}
     chunks = b"".join(key.encode("ascii") + struct.pack(">I", len(mac[size]) + 8) + mac[size]
                       for key, size in types.items())
     write(ROOT / "packaging/macos/patchy.icns", b"icns" + struct.pack(">I", len(chunks) + 8) + chunks)
