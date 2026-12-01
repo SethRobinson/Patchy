@@ -5652,6 +5652,7 @@ void MainWindow::refresh_layer_controls() {
     // The path overlay outlines every panel-selected shape layer.
     canvas_->set_panel_selected_layer_ids(has_active_document() ? selected_or_active_layer_ids()
                                                                 : std::vector<LayerId>{});
+    canvas_->refresh_painted_pixel_outline();  // it follows the active layer
   }
   sync_vector_shape_size_spins();  // the W / H readouts follow the active shape
   sync_layer_size_fields();  // and the layer rows the selected layers (GitHub issue 693)

@@ -16584,6 +16584,30 @@ Voulez-vous le remplacer ?</translation>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>Le texte d&apos;un marqueur SVG a été placé sans être tourné</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>Options du contour des pixels peints</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>Le contour n&apos;apparaît qu&apos;à l&apos;écran. Il ne fait jamais partie de l&apos;image.</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>Couleur du contour</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>Largeur à l&apos;écran, identique à tous les niveaux de zoom</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>Couleur du contour des pixels peints</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>Contour des pixels peints</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22810,6 +22834,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>Appliquer un style de calque enregistré ou importé</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>Entourer tous les pixels du calque qui ne sont pas entièrement transparents, pour repérer les pixels isolés</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>Choisir la couleur et la largeur du contour des pixels peints</translation>
     </message>
 </context>
 <context>
@@ -37655,6 +37687,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Reloaded %1</source>
         <translation>%1 rechargé</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>Contour des pixels &amp;peints</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>&amp;Options du contour des pixels peints...</translation>
     </message>
 </context>
 <context>

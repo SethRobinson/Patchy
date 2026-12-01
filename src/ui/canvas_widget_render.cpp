@@ -1744,6 +1744,10 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
     painter.drawRect(border_rect);
     painter.restore();
   }
+  // Above the layer boxes, transform handles, grid and guides: a stray pixel is often what
+  // sets the corner of the layer's box, where a handle would hide its mark. Sampled through
+  // the view transform itself, so it needs no upright frame.
+  draw_painted_pixel_outline(painter, target_rect);
   draw_selection_overlay(painter);
   upright_overlays.emplace(*this, &painter);
   draw_marquee_resize_handles(painter);

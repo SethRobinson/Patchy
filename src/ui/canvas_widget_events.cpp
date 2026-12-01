@@ -3513,6 +3513,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     }
     dirty = dirty.united(finish_healing_brush_stroke());
     painting_ = false;
+    refresh_painted_pixel_outline();  // a stroke keeps the outline it started with
     set_retouch_source_indicator(std::nullopt);
     invalidate_clone_overlay();
     invalidate_brush_overlay();
@@ -5717,6 +5718,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
       active_edit_target_changed_impl(QRegion(healed), DocumentChangeReason::BrushStrokePreview);
     }
     painting_ = false;
+    refresh_painted_pixel_outline();
     set_retouch_source_indicator(std::nullopt);
     sync_stroke_input_compression();
     last_stroke_end_document_ = last_document_position_f_;

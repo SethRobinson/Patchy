@@ -204,6 +204,7 @@ int main(int argc, char** argv) {
            path_edits_tests,
            vector_raster_tests,
            image_trace_tests,
+           pixel_presence_tests,
            photo_develop_tests,
            photo_divide_tests,
            book_scan_tests,

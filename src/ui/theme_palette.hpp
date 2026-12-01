@@ -365,7 +365,7 @@ struct ThemePalette {
   QColor brush_leash;
   // The Move tool's alignment guides: the line drawn through a snapped edge or
   // center while a drag is snapped to another layer, the selection, or the
-  // canvas (docs/alignment.md). Magenta like Photoshop's Smart Guides; drawn
+  // canvas (docs/alignment.md); also the default Painted Pixel Outline color. Magenta like Photoshop's Smart Guides; drawn
   // over artwork, so Light restates it instead of flipping it.
   QColor canvas_snap_guide;
   // Artboards on the canvas (docs/artboards.md): every artboard's outline and name

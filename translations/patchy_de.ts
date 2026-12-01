@@ -16584,6 +16584,30 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>Text in einem SVG-Marker wurde ungedreht platziert</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>Optionen für den Umriss bemalter Pixel</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>Der Umriss erscheint nur auf dem Bildschirm. Er ist nie Teil des Bildes.</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>Umrissfarbe</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>Breite auf dem Bildschirm, bei jeder Zoomstufe gleich</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>Farbe für den Umriss bemalter Pixel</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>Umriss bemalter Pixel</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22810,6 +22834,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>Einen gespeicherten oder importierten Ebenenstil anwenden</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>Alle nicht ganz transparenten Pixel der Ebene umranden, um verirrte Pixel zu finden</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>Farbe und Breite des Umrisses bemalter Pixel wählen</translation>
     </message>
 </context>
 <context>
@@ -37655,6 +37687,14 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>Reloaded %1</source>
         <translation>%1 neu geladen</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>Umriss &amp;bemalter Pixel</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>&amp;Optionen für den Umriss bemalter Pixel...</translation>
     </message>
 </context>
 <context>

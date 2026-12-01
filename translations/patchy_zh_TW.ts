@@ -16527,6 +16527,30 @@ Do you want to replace it?</source>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>SVG 標記中的文字在放置時未旋轉</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>已繪製像素輪廓選項</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>輪廓只會顯示在螢幕上,絕不會成為影像的一部分。</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>輪廓顏色</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>螢幕上的寬度,在任何縮放比例下都相同</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>已繪製像素輪廓顏色</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>已繪製像素輪廓</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22745,6 +22769,14 @@ Do you want to replace it?</source>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>套用已儲存或匯入的圖層樣式</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>為圖層上所有並非完全透明的像素顯示輪廓,以便找出零散像素</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>選擇已繪製像素輪廓的顏色和寬度</translation>
     </message>
 </context>
 <context>
@@ -37533,6 +37565,14 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Reloaded %1</source>
         <translation>已重新載入 %1</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>已繪製像素輪廓(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>已繪製像素輪廓選項(&amp;O)...</translation>
     </message>
 </context>
 <context>

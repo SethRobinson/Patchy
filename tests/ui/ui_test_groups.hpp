@@ -25,6 +25,7 @@ std::vector<patchy::test::TestCase> hotkey_sets_tests();
 std::vector<patchy::test::TestCase> tool_modifier_style_tests();
 std::vector<patchy::test::TestCase> canvas_view_tools_tests();
 std::vector<patchy::test::TestCase> view_rotation_tests();
+std::vector<patchy::test::TestCase> painted_pixel_outline_tests();
 std::vector<patchy::test::TestCase> layer_context_lifecycle_tests();
 std::vector<patchy::test::TestCase> layer_export_tests();
 std::vector<patchy::test::TestCase> layer_menu_commands_tests();

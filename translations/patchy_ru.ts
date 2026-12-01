@@ -16641,6 +16641,30 @@ Do you want to replace it?</source>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>Текст внутри маркера SVG был размещён без поворота.</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>Параметры контура закрашенных пикселей</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>Контур виден только на экране. Он никогда не становится частью изображения.</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>Цвет контура</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>Толщина на экране, одинаковая при любом масштабе</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>Цвет контура закрашенных пикселей</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>Контур закрашенных пикселей</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22875,6 +22899,14 @@ Do you want to replace it?</source>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>Применить сохранённый или импортированный стиль слоя</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>Обвести все не полностью прозрачные пиксели слоя, чтобы найти случайные пиксели</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>Выбрать цвет и толщину контура закрашенных пикселей</translation>
     </message>
 </context>
 <context>
@@ -37777,6 +37809,14 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Reloaded %1</source>
         <translation>Файл %1 перезагружен</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>Контур &amp;закрашенных пикселей</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>&amp;Параметры контура закрашенных пикселей...</translation>
     </message>
 </context>
 <context>

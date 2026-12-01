@@ -797,8 +797,11 @@ public:
   // View > Pixel Grid: the saved app-wide preference for lines between pixels at 600%
   // and up. Only window captures see it.
   Q_PROPERTY(bool pixelGrid READ pixel_grid WRITE set_pixel_grid)
+  Q_PROPERTY(bool paintedPixelOutline READ painted_pixel_outline WRITE set_painted_pixel_outline)
   [[nodiscard]] bool pixel_grid() const;
   void set_pixel_grid(bool enabled);
+  [[nodiscard]] bool painted_pixel_outline() const;
+  void set_painted_pixel_outline(bool enabled);
   // Customize Tool Palette (docs/tool-palette.md): {hiddenTools, layout, wheelScroll,
   // ungroupTools, showGearButton, hiddenLayerButtons}. Setting takes any subset of those keys, applies
   // live and saves; an unknown tool id, layer button id or layout throws. showGearButton

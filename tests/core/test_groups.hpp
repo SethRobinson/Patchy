@@ -72,6 +72,7 @@ std::vector<patchy::test::TestCase> vector_shape_tests();
 std::vector<patchy::test::TestCase> path_edits_tests();
 std::vector<patchy::test::TestCase> vector_raster_tests();
 std::vector<patchy::test::TestCase> image_trace_tests();
+std::vector<patchy::test::TestCase> pixel_presence_tests();
 std::vector<patchy::test::TestCase> photo_develop_tests();
 std::vector<patchy::test::TestCase> photo_divide_tests();
 std::vector<patchy::test::TestCase> book_scan_tests();

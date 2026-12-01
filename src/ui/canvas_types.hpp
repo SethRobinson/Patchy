@@ -494,6 +494,10 @@ struct CanvasRenderCacheDiagnostics {
   double vector_preview_elapsed_ms{0.0};
   int full_refreshes{0};
   int outside_canvas_refreshes{0};
+  // Painted Pixel Outline: layer scans, and frames drawn from a scan. A plain repaint
+  // does neither.
+  int painted_pixel_scans{0};
+  int painted_pixel_frames{0};
   // Background refreshes that finished while a newer one was already pending and
   // were shown as an intermediate frame (the cache stays dirty; GitHub #601).
   int intermediate_refreshes{0};

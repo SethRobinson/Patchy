@@ -21,9 +21,10 @@ enum class ViewExtra : std::uint32_t {
   PixelGrid = 1u << 6,
   ArtboardNames = 1u << 7,
   TransformControls = 1u << 8,  // the Move tool's Show Transform Controls box and the Free Transform box
+  PaintedPixelOutline = 1u << 9,  // docs/painted-pixel-outline.md
 };
 
-inline constexpr std::uint32_t kAllViewExtras = 0x1ffu;
+inline constexpr std::uint32_t kAllViewExtras = 0x3ffu;
 
 [[nodiscard]] constexpr std::uint32_t view_extra_bit(ViewExtra extra) noexcept {
   return static_cast<std::uint32_t>(extra);

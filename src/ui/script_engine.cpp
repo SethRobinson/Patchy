@@ -4227,6 +4227,14 @@ void ScriptEngineHost::set_view_pixel_grid(bool enabled) {
   pump_progress_indicator();
   window_.view_pixel_grid_action_->setChecked(enabled);
 }
+
+bool ScriptEngineHost::view_painted_pixel_outline() const {
+  return window_.view_painted_pixel_outline_action_->isChecked();
+}
+void ScriptEngineHost::set_view_painted_pixel_outline(bool enabled) {
+  pump_progress_indicator();
+  window_.view_painted_pixel_outline_action_->setChecked(enabled);
+}
 // The script names of the two layouts; permanent identifiers.
 constexpr auto kScriptOneColumnLayout = "oneColumn";
 constexpr auto kScriptTwoColumnsLayout = "twoColumns";

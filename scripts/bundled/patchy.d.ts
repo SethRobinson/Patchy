@@ -2045,6 +2045,13 @@ interface PatchyUi {
    */
   pixelGrid: boolean;
   /**
+   * View > Show > Painted Pixel Outline: an outline on screen around everything on the active
+   * layer that is not fully transparent, for finding stray pixels. An application-wide
+   * preference, saved, off by default. A view only: pixels, saves and exports are
+   * unchanged, so only window captures see it.
+   */
+  paintedPixelOutline: boolean;
+  /**
    * Window > Customize Tool Palette, applied live and saved. Read it for the current choice;
    * assign an object with any of its keys to change those. Tool ids are the tools' hotkey
    * ids ("tools.hand"); hidden tools keep their shortcuts. Layer button ids: "new_layer",

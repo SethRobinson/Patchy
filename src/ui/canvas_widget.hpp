@@ -28,6 +28,7 @@
 #include "ui/curves_clipping_preview.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/painted_pixel_outline.hpp"
 #include "ui/pointer_lock.hpp"
 #include "ui/ruler_tool.hpp"
 #include "ui/selection_outline.hpp"
@@ -85,6 +86,7 @@ class QScrollBar;
 class QTabletEvent;
 
 namespace patchy {
+struct PixelPresence;
 struct PreviewScaleCache;
 enum class LiveShapeKind : std::uint8_t;
 enum class PathCombineOp : std::uint8_t;
@@ -1779,6 +1781,18 @@ public:
   [[nodiscard]] bool grid_visible() const noexcept;
   void set_guides_visible(bool visible) noexcept;
   [[nodiscard]] bool guides_visible() const noexcept;
+  // View > Show > Painted Pixel Outline (GitHub discussion 745,
+  // docs/painted-pixel-outline.md): outlines everything on the active layer that is not
+  // fully transparent. Screen only, off by default, an app-wide preference.
+  void set_painted_pixel_outline_visible(bool visible);
+  [[nodiscard]] bool painted_pixel_outline_visible() const noexcept;
+  void set_painted_pixel_outline_style(const PaintedPixelOutlineStyle& style);
+  [[nodiscard]] const PaintedPixelOutlineStyle& painted_pixel_outline_style() const noexcept;
+  // Off while the Trace Image dialog is open (docs/legal-constraints-interface.md).
+  void set_painted_pixel_outline_suspended(bool suspended);
+  // Repaints when the outline is on; for changes that repaint nothing else, such as
+  // another layer becoming active.
+  void refresh_painted_pixel_outline();
   // View > Pixel Grid (GitHub issue 239): lines between pixels, each tinted from its own
   // pixel, from the pixel grid threshold up. On by default.
   void set_pixel_grid_visible(bool visible) noexcept;
@@ -5118,6 +5132,52 @@ private:
   std::function<void(std::optional<QColor>)> backdrop_color_change_requested_callback_;
   std::function<void()> custom_backdrop_color_requested_callback_;
   bool grid_visible_{false};
+  // What the Painted Pixel Outline's scan of the layer depends on.
+  struct PaintedPixelsKey {
+    LayerId layer{};
+    std::uint64_t pixel_revision{0};
+    std::uint64_t mask_revision{0};  // 0 without a mask
+    QRect local_rect;                // the scanned part, in layer coordinates
+    QPoint mask_offset;              // from the layer's corner
+    QPoint vector_mask_offset;
+
+    friend bool operator==(const PaintedPixelsKey&, const PaintedPixelsKey&) = default;
+  };
+  struct PaintedPixels {
+    std::optional<PaintedPixelsKey> key;
+    QPoint document_origin;  // where the scanned part's corner is
+    std::shared_ptr<const PixelPresence> presence;
+  };
+  // What its drawn frame depends on besides the scan.
+  struct PaintedPixelFrameKey {
+    QPoint document_origin;
+    QRectF target_rect;  // the document on screen, upright
+    QTransform view;
+    QSize size;
+    double device_pixel_ratio{1.0};
+    int width{1};  // device pixels
+    QRgb color{0};
+    bool deep_zoom{false};
+
+    friend bool operator==(const PaintedPixelFrameKey&, const PaintedPixelFrameKey&) = default;
+  };
+  struct PaintedPixelFrame {
+    std::optional<PaintedPixelFrameKey> key;
+    QImage image;
+    QPoint device_origin;
+  };
+  // The layer to outline now, or null when nothing is drawn.
+  [[nodiscard]] const Layer* painted_pixel_outline_layer() const;
+  // Brings the scan up to date; true when the outline changed.
+  bool sync_painted_pixels(const Layer& layer);
+  void draw_painted_pixel_outline(QPainter& painter, const QRectF& target_rect);
+  [[nodiscard]] QImage render_painted_pixel_outline(const PaintedPixelFrameKey& frame, QPoint& device_origin) const;
+  bool painted_pixel_outline_visible_{false};
+  bool painted_pixel_outline_suspended_{false};
+  bool painted_pixel_outline_shown_{false};  // what the last paint did
+  PaintedPixelOutlineStyle painted_pixel_outline_style_;
+  PaintedPixels painted_pixels_;
+  PaintedPixelFrame painted_pixel_frame_;
   bool pixel_grid_visible_{true};
   int pixel_grid_min_zoom_percent_{kDefaultPixelGridMinZoomPercent};
   bool guides_visible_{true};

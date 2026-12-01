@@ -660,6 +660,8 @@ public:
   // View > Pixel Grid, the saved preference (GitHub issue 239).
   [[nodiscard]] bool view_pixel_grid() const;
   void set_view_pixel_grid(bool enabled);
+  [[nodiscard]] bool view_painted_pixel_outline() const;
+  void set_view_painted_pixel_outline(bool enabled);
   // patchy.ui.toolPalette: Customize Tool Palette's choice as a plain object, and a
   // partial update of it (unknown ids or layouts throw).
   [[nodiscard]] QJSValue tool_palette_state();

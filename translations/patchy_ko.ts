@@ -16527,6 +16527,30 @@ Do you want to replace it?</source>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>SVG 마커 안의 텍스트를 회전하지 않고 배치했습니다.</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>칠한 픽셀 윤곽선 옵션</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>윤곽선은 화면에만 표시되며 이미지에는 포함되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>윤곽선 색상</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>화면에서의 너비, 모든 확대 비율에서 동일</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>칠한 픽셀 윤곽선 색상</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>칠한 픽셀 윤곽선</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22745,6 +22769,14 @@ Do you want to replace it?</source>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>저장하거나 가져온 레이어 스타일 적용</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>레이어에서 완전히 투명하지 않은 모든 픽셀에 윤곽선을 표시하여 불필요한 픽셀 찾기</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>칠한 픽셀 윤곽선의 색상과 너비 선택</translation>
     </message>
 </context>
 <context>
@@ -37533,6 +37565,14 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Reloaded %1</source>
         <translation>%1을(를) 새로고침했습니다</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>칠한 픽셀 윤곽선(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>칠한 픽셀 윤곽선 옵션(&amp;O)...</translation>
     </message>
 </context>
 <context>

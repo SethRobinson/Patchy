@@ -310,6 +310,8 @@ add_library(patchy_render
   src/render/native_adjustment_stack.cpp
   src/render/native_duotone.cpp
   src/render/layer_style_mask_ops.cpp
+  src/render/pixel_presence.cpp
+  src/render/pixel_presence.hpp
   src/render/tile_cache.cpp
 )
 # flatten_rgb8 composites large documents in parallel strips (std::async).
@@ -1355,6 +1357,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_view_transform.cpp
       src/ui/canvas_widget_render_rotated.cpp
       src/ui/canvas_widget_rotate_view.cpp
+      src/ui/canvas_widget_painted_pixels.cpp
       src/ui/clipboard_text_paths.hpp
       src/ui/clipboard_text_paths.cpp
       src/ui/clipboard_format_probe.hpp
@@ -1432,6 +1435,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/file_info_dialog.cpp
       src/ui/convert_profile_dialog.hpp
       src/ui/convert_profile_dialog.cpp
+      src/ui/painted_pixel_outline.hpp
+      src/ui/painted_pixel_outline.cpp
       src/ui/view_extras.hpp
       src/ui/view_extras.cpp
       src/ui/document_float_window.hpp
@@ -2653,6 +2658,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/font_style_class_tests.cpp
     tests/core/gradients_interior_effects_tests.cpp
     tests/core/image_trace_tests.cpp
+    tests/core/pixel_presence_tests.cpp
     tests/core/infra_selection_tests.cpp
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
@@ -2809,6 +2815,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/tool_modifier_style_tests.cpp
       tests/ui/canvas_view_tools_tests.cpp
       tests/ui/view_rotation_tests.cpp
+      tests/ui/painted_pixel_outline_tests.cpp
       tests/ui/layer_context_lifecycle_tests.cpp
       tests/ui/layer_export_tests.cpp
       tests/ui/layer_menu_commands_tests.cpp
