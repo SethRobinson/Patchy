@@ -8,6 +8,7 @@
 #include "ui/modifier_names.hpp"
 #include "ui/ocr_controls.hpp"
 #include "ui/ocr_recognition.hpp"
+#include "ui/options_flow_layout.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -44,12 +45,14 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QSet>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QStorageInfo>
 #include <QTimer>
 #include <QUrl>
@@ -1645,17 +1648,26 @@ void BookScanDialog::build_scanning_page() {
   strip_->setSelectionMode(QAbstractItemView::MultiSelection);
   strip_->setToolTip(resolve_modifier_names(
       tr("Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and "
-         "%CTRL%+A all of them: Pages then changes the highlighted scans.")));
+         "%CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.")));
   layout->addWidget(strip_);
   auto* buttons = new QHBoxLayout;
   rescan_button_ = new QPushButton(tr("Rescan Last"), page);
   rescan_button_->setObjectName(QStringLiteral("bookScanRescanButton"));
   rescan_button_->setAutoDefault(false);
+  // Deletes whole scans, files included, after asking (delete_selected_scans). Never the
+  // default button: Space and Enter stay with Scan.
+  delete_scan_button_ = new QPushButton(tr("Delete Last"), page);
+  delete_scan_button_->setObjectName(QStringLiteral("bookScanDeleteScanButton"));
+  delete_scan_button_->setAutoDefault(false);
+  delete_scan_button_->setToolTip(
+      tr("Deletes the highlighted scans from the book and from its folder, or the newest scan when none is "
+         "highlighted. It asks first. The Delete key does the same for highlighted scans."));
   select_all_button_ = new QPushButton(tr("Select All Scans"), page);
   select_all_button_->setObjectName(QStringLiteral("bookScanSelectAllButton"));
   select_all_button_->setAutoDefault(false);
   select_all_button_->setToolTip(resolve_modifier_names(
-      tr("Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.")));
+      tr("Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers "
+         "are not included.")));
   cancel_scan_button_ = new QPushButton(tr("Cancel Scan"), page);
   cancel_scan_button_->setObjectName(QStringLiteral("bookScanCancelButton"));
   cancel_scan_button_->setAutoDefault(false);
@@ -1671,13 +1683,23 @@ void BookScanDialog::build_scanning_page() {
   scan_button_->setObjectName(QStringLiteral("bookScanScanButton"));
   scan_button_->setDefault(true);
   scan_button_->setMinimumWidth(140);
-  buttons->addWidget(rescan_button_);
-  buttons->addWidget(cancel_scan_button_);
-  buttons->addWidget(back_to_next_button_);
-  buttons->addWidget(select_all_button_);
-  buttons->addStretch(1);
-  buttons->addWidget(finished_button_);
-  buttons->addWidget(scan_button_);
+  // The buttons that act on scans wrap onto a second line where their labels are too long
+  // for one (some languages, with Cancel Scan and Back to Next Pages both shown), so the
+  // row never makes the window wider. Finished and Scan keep their place at the right.
+  auto* actions = new QWidget(page);
+  actions->setObjectName(QStringLiteral("bookScanActionRow"));
+  // The gap the row's own layout leaves between buttons (some styles report none: 6 then).
+  const int style_gap = page->style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, page);
+  const int gap = style_gap >= 0 ? style_gap : 6;
+  auto* actions_layout = new FlowLayout(actions, gap, gap);
+  actions_layout->setContentsMargins(0, 0, 0, 0);
+  for (QPushButton* button :
+       {rescan_button_, delete_scan_button_, cancel_scan_button_, back_to_next_button_, select_all_button_}) {
+    actions_layout->addWidget(button);
+  }
+  buttons->addWidget(actions, 1);
+  buttons->addWidget(finished_button_, 0, Qt::AlignTop);
+  buttons->addWidget(scan_button_, 0, Qt::AlignTop);
   layout->addLayout(buttons);
   stack_->addWidget(page);
 
@@ -1699,6 +1721,17 @@ void BookScanDialog::build_scanning_page() {
     }
   });
   connect(select_all_button_, &QPushButton::clicked, this, &BookScanDialog::select_all_scans);
+  // The Delete key deletes the highlighted scans, and only those: with none highlighted it
+  // does nothing, so the newest scan goes only by the button. A text field or a number box
+  // with the focus keeps the key for its own text, as with Select All.
+  auto* delete_key = new QShortcut(QKeySequence(Qt::Key_Delete), page);
+  delete_key->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(delete_key, &QShortcut::activated, this, [this] {
+    if (step_ == Step::Scanning && !picked_scans_.empty() && delete_scan_button_->isEnabled()) {
+      delete_selected_scans();
+    }
+  });
+  connect(delete_scan_button_, &QPushButton::clicked, this, &BookScanDialog::delete_selected_scans);
   strip->on_page_clicked = [this](int row, Qt::KeyboardModifiers modifiers) { strip_page_clicked(row, modifiers); };
   spread_preview_->on_edited = [this] {
     if (edit_cover_) {
@@ -2779,6 +2812,7 @@ void BookScanDialog::scan_finished(const ScanResult& result) {
   back_cover_button_->setText(tr("Scan Back Cover"));
   scan_button_->setEnabled(true);
   rescan_button_->setEnabled(!project_.scans.empty() || edit_cover_);
+  update_delete_button();
   finished_button_->setEnabled(true);
   const int rescan_target = rescan_target_;
   rescan_target_ = -1;
@@ -3253,6 +3287,7 @@ void BookScanDialog::start_page_scan() {
   pending_ = PendingScan::Page;
   scan_button_->setEnabled(false);
   rescan_button_->setEnabled(false);
+  delete_scan_button_->setEnabled(false);
   finished_button_->setEnabled(false);
   cancel_scan_button_->setVisible(capabilities_.direct_control);
   status_label_->setText(tr("Scanning..."));
@@ -3462,6 +3497,7 @@ void BookScanDialog::rescan_selected() {
     scanning_back_cover_ = separate_covers() && back_cover_shown_ && project_.back_cover.has_value();
     scan_button_->setEnabled(false);
     rescan_button_->setEnabled(false);
+    delete_scan_button_->setEnabled(false);
     finished_button_->setEnabled(false);
     cancel_scan_button_->setVisible(capabilities_.direct_control);
     status_label_->setText(scanning_back_cover_ ? tr("Scanning the back cover...") : tr("Scanning the cover..."));
@@ -3489,6 +3525,7 @@ void BookScanDialog::rescan_selected() {
   pending_ = PendingScan::Rescan;
   scan_button_->setEnabled(false);
   rescan_button_->setEnabled(false);
+  delete_scan_button_->setEnabled(false);
   finished_button_->setEnabled(false);
   cancel_scan_button_->setVisible(capabilities_.direct_control);
   status_label_->setText(tr("Scanning again..."));
@@ -3504,10 +3541,22 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
   // is now; a new scan takes that setting. The image never decides it.
   const BookScanMode page_mode =
       replace ? project_.scans[static_cast<std::size_t>(replace_index)].page_mode : project_.mode;
-  const QString base =
-      replace ? QFileInfo(old_file).completeBaseName()
-              : (page_mode == BookScanMode::OnePage ? QStringLiteral("page-%1") : QStringLiteral("spread-%1"))
-                    .arg(static_cast<int>(project_.scans.size()) + 1, 4, 10, QLatin1Char('0'));
+  // A new scan's name is numbered above every scan the book holds: after scans were
+  // deleted, the count of scans plus one can be the name of a scan that is still there.
+  QString base = replace ? QFileInfo(old_file).completeBaseName() : next_scan_base_name(project_, page_mode);
+  if (!replace) {
+    // A file of that name the book does not hold (a deleted scan's file that could not be
+    // removed then) is removed now, or the scan takes the next number: it must not fail
+    // because of a file the book has nothing to do with.
+    const QDir scans_folder(QDir(project_.folder).filePath(scans_dir_name()));
+    for (int tries = 0; tries < 64; ++tries) {
+      const QString leftover = scans_folder.filePath(base + QStringLiteral(".png"));
+      if (!QFile::exists(leftover) || QFile::remove(leftover)) {
+        break;
+      }
+      base = next_scan_base_name(project_, page_mode, base.section(QLatin1Char('-'), 1, 1).toInt());
+    }
+  }
   // A rescan writes beside the old scan first, so a failure keeps the old one.
   const QString relative = store_scan_file(file, replace ? base + QStringLiteral("-new") : base);
   if (relative.isEmpty()) {
@@ -4129,7 +4178,8 @@ void BookScanDialog::refresh_scanning_page() {
     if (!edit_cover_ && picked_count > 1) {
       // Several scans highlighted: say which one the single-scan options act on.
       editing += QLatin1Char(' ') + tr("%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and "
-                                       "Rescan act on scan %1, and Pages changes all of them.",
+                                       "Rescan act on scan %1. Pages changes all of them, and Delete deletes all "
+                                       "of them.",
                                        nullptr, picked_count)
                                         .arg(selected + 1);
     }
@@ -4160,6 +4210,7 @@ void BookScanDialog::refresh_scanning_page() {
                                                             : BookScanPreview::Kind::Spread);
   rescan_button_->setText(edit_cover_ ? tr("Rescan Cover") : earlier ? tr("Rescan This Scan") : tr("Rescan Last"));
   rescan_button_->setEnabled((edit_cover_ || !project_.scans.empty()) && !scan_in_progress());
+  update_delete_button();
   back_to_next_button_->setVisible(edit_cover_ || earlier);
   select_all_button_->setEnabled(scan_count > 0);
   // Pages shows what it would change: the highlighted scans' pages per scan (no choice
@@ -4335,6 +4386,195 @@ void BookScanDialog::update_pages_note() {
   }
   pages_note_->setText(note);
   scan_form_->setRowVisible(pages_note_, !note.isEmpty());
+}
+
+void BookScanDialog::update_delete_button() {
+  if (delete_scan_button_ == nullptr) {
+    return;
+  }
+  // Like Rescan, it names what it acts on; unlike Rescan, it takes every highlighted scan.
+  const int picked = edit_cover_ ? 0 : static_cast<int>(picked_scans_.size());
+  delete_scan_button_->setText(picked > 1    ? tr("Delete %n Scans", nullptr, picked)
+                               : picked == 1 ? tr("Delete This Scan")
+                                             : tr("Delete Last"));
+  // Covers are not deleted here: with one shown the button is gone.
+  delete_scan_button_->setVisible(!edit_cover_);
+  delete_scan_button_->setEnabled(!edit_cover_ && !project_.scans.empty() && !scan_in_progress());
+}
+
+QString BookScanDialog::delete_scans_question(const std::vector<int>& scans) const {
+  // The page numbers as the strip shows them: a custom order can differ from the order of
+  // the scans, and a scan can have no page left in the book.
+  QMap<int, QStringList> pages_of;
+  int number = 0;
+  for (const auto& page : book_page_order(project_)) {
+    if (page.kind == BookPageRef::Kind::Scan) {
+      pages_of[page.scan] << QString::number(++number);
+    }
+  }
+  const int count = static_cast<int>(scans.size());
+  QStringList lines;
+  lines << (count == 1 ? tr("Delete scan %1?").arg(scans.front() + 1) : tr("Delete %n scans?", nullptr, count));
+  lines << QString();
+  constexpr int kNamedScans = 8;
+  if (count <= kNamedScans) {
+    for (const int scan : scans) {
+      const QStringList pages = pages_of.value(scan);
+      lines << (pages.isEmpty()     ? tr("Scan %1: no page left in the book").arg(scan + 1)
+                : pages.size() == 1 ? tr("Scan %1: page %2").arg(scan + 1).arg(pages.front())
+                : pages.size() == 2 ? tr("Scan %1: pages %2 and %3").arg(scan + 1).arg(pages[0], pages[1])
+                                    : tr("Scan %1: pages %2").arg(scan + 1).arg(pages.join(QStringLiteral(", "))));
+    }
+  } else {
+    int pages = 0;
+    for (const int scan : scans) {
+      pages += static_cast<int>(pages_of.value(scan).size());
+    }
+    lines << tr("Together they hold %n page(s) of the book.", nullptr, pages);
+  }
+  lines << QString();
+  lines << tr("The scan files are deleted from the book's folder. This cannot be undone: to get the pages back, "
+              "scan them again.");
+  return lines.join(QLatin1Char('\n'));
+}
+
+void BookScanDialog::delete_selected_scans() {
+  const auto doomed_scans = [this] {
+    // The highlighted scans, or with none the newest scan, which the editor shows.
+    std::vector<int> scans;
+    const int count = static_cast<int>(project_.scans.size());
+    for (const int index : picked_scans_) {
+      if (index >= 0 && index < count) {
+        scans.push_back(index);
+      }
+    }
+    if (scans.empty() && count > 0) {
+      scans.push_back(count - 1);
+    }
+    return scans;
+  };
+  const auto allowed = [this] {
+    return step_ == Step::Scanning && !scan_in_progress() && !edit_cover_ && !project_.scans.empty();
+  };
+  if (!allowed()) {
+    return;
+  }
+  std::vector<int> doomed = doomed_scans();
+  if (!quiet_) {
+    // No is the default, as in Start Over's question, so a stray Space or Enter deletes
+    // nothing. While the question is open a press of the scanner's own button is dropped
+    // (scanner_button_pressed).
+    const auto answer = show_warning_message(this, tr("Scan a Book to PDF"), delete_scans_question(doomed),
+                                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No,
+                                             QStringLiteral("bookScanDeleteScansMessageBox"));
+    if (answer != QMessageBox::Yes || !allowed() || doomed_scans() != doomed) {
+      return;
+    }
+  }
+  const BookProject before = project_;
+  const BookPageSize size_before = resolved_page_size(project_);
+  const std::vector<BookScanEntry> removed = remove_book_scans(project_, doomed);
+  // The book is saved without the scans first. Their files go only once that is written:
+  // a book.json that still names a deleted file would have lost pages for good.
+  if (!project_.folder.isEmpty()) {
+    try {
+      save_book_project(project_);
+    } catch (const std::exception& error) {
+      project_ = before;
+      const QString text =
+          tr("Nothing was deleted, because the book could not be saved: %1").arg(QString::fromStdString(error.what()));
+      status_label_->setText(text);
+      show_scan_error(text);
+      refresh_scanning_page();
+      return;
+    }
+  }
+  // Exactly the files of the scans taken out: each scan, its small copy and its view copy,
+  // one by one. A file that anything left in the book still names stays.
+  const auto key = [](const QString& file) { return QDir::cleanPath(file).toCaseFolded(); };
+  const auto copies = [](const QString& file) {
+    return QStringList{file, QStringLiteral("thumbs/") + QFileInfo(file).fileName(), view_copy_file(file)};
+  };
+  QSet<QString> in_use;
+  const auto keep = [&](const QString& file) {
+    for (const QString& path : copies(file)) {
+      in_use.insert(key(path));
+    }
+  };
+  if (project_.cover) {
+    keep(project_.cover->file);
+  }
+  if (project_.back_cover) {
+    keep(project_.back_cover->file);
+  }
+  for (const auto& scan : project_.scans) {
+    keep(scan.file);
+  }
+  const QDir folder(project_.folder);
+  int left_behind = 0;
+  for (const auto& entry : removed) {
+    small_scans_.erase(entry.file);
+    scan_views_.erase(entry.file);
+    std::erase(scan_view_order_, entry.file);
+    if (project_.folder.isEmpty()) {
+      continue;
+    }
+    const QStringList paths = copies(entry.file);
+    for (qsizetype i = 0; i < paths.size(); ++i) {
+      const QString path = folder.filePath(paths[i]);
+      if (in_use.contains(key(paths[i])) || !QFile::exists(path)) {
+        continue;
+      }
+      // A scan that cannot be deleted (open in another program) stays in the folder; the
+      // book no longer names it, so nothing else changes. The copies can always be made again.
+      if (!QFile::remove(path) && i == 0) {
+        ++left_behind;
+      }
+    }
+  }
+  // Nothing of the old numbering stays: the highlight, the scan a rescan would replace,
+  // and every picture kept by a scan's index.
+  edit_cover_ = false;
+  clear_picked_scans();
+  rescan_target_ = -1;
+  thumbnails_.clear();
+  strip_signature_.clear();
+  preview_key_.clear();
+  preview_ = {};
+  if (pages_list_ != nullptr) {
+    // The review step's list names scans by index too; it is filled again when shown.
+    const bool was_refreshing = std::exchange(refreshing_, true);
+    pages_list_->clear();
+    refreshing_ = was_refreshing;
+  }
+  // The grayscale offer came from the first scan: it goes with that scan, and a book
+  // with no scan left offers it again after its next first scan.
+  if (std::find(doomed.begin(), doomed.end(), 0) != doomed.end()) {
+    grayscale_hint_->setVisible(false);
+    grayscale_switch_->setVisible(false);
+  }
+  if (project_.scans.empty()) {
+    grayscale_hint_shown_ = false;
+  }
+  const int count = static_cast<int>(removed.size());
+  QString status = count == 1 ? tr("Scan %1 was deleted.").arg(doomed.front() + 1)
+                              : tr("%n scans were deleted.", nullptr, count);
+  // The one page size follows the scans that are left, larger or smaller.
+  const BookPageSize size_now = resolved_page_size(project_);
+  const auto differs = [](double a, double b) {
+    return book_length_clearly_larger(a, b) || book_length_clearly_larger(b, a);
+  };
+  if (!project_.scans.empty() &&
+      (differs(size_now.width, size_before.width) || differs(size_now.height, size_before.height))) {
+    status += QLatin1Char(' ') + tr("The book's pages are now %1.").arg(size_text(size_now));
+  }
+  if (left_behind > 0) {
+    status += QLatin1Char(' ') +
+              tr("%n scan file(s) could not be deleted and stay in the book's folder.", nullptr, left_behind);
+  }
+  status_label_->setText(status);
+  refresh_scanning_page();
+  scan_button_->setFocus();
 }
 
 void BookScanDialog::finish_scanning() {

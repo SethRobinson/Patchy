@@ -18482,16 +18482,8 @@ Czy chcesz go zastąpić?</translation>
         <translation>Ile stron zawierają następne skany. Gdy na pasku poniżej są podświetlone skany, zmienia te skany. Pozostałe skany zachowują własne ustawienie.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Kliknij stronę, aby dopasować jej skan lub zeskanować ją ponownie. Kliknięcie z %CTRL% lub z Shift podświetla kilka skanów, a %CTRL%+A wszystkie: Strony zmienia wtedy podświetlone skany.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Zaznacz wszystkie skany</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Podświetla wszystkie skany (%CTRL%+A), aby Strony zmieniało je wszystkie. Okładki nie są uwzględniane.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18523,14 +18515,6 @@ Czy chcesz go zastąpić?</translation>
             <numerusform>%n podświetlony skan zawiera teraz dwie strony.</numerusform>
             <numerusform>%n podświetlone skany zawierają teraz po dwie strony.</numerusform>
             <numerusform>%n podświetlonych skanów zawiera teraz po dwie strony.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>Podświetlony jest %n skan: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1, a Strony zmienia wszystkie.</numerusform>
-            <numerusform>Podświetlone są %n skany: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1, a Strony zmienia wszystkie.</numerusform>
-            <numerusform>Podświetlonych jest %n skanów: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1, a Strony zmienia wszystkie.</numerusform>
         </translation>
     </message>
     <message>
@@ -18592,6 +18576,110 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Strony obcięte przez ten rozmiar strony: %1. Największa zmierzona strona zachowuje każdą stronę w całości.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Kliknij stronę, aby dopasować jej skan lub zeskanować ją ponownie. Kliknięcie z %CTRL% lub z Shift podświetla kilka skanów, a %CTRL%+A wszystkie: Strony zmienia wtedy podświetlone skany, a Usuń je usuwa.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Usuń ostatni skan</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Usuwa podświetlone skany z książki i z jej folderu albo najnowszy skan, gdy żaden nie jest podświetlony. Najpierw pyta o potwierdzenie. Klawisz Delete robi to samo dla podświetlonych skanów.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Podświetla wszystkie skany (%CTRL%+A), aby Strony zmieniało je wszystkie albo Usuń usuwało je wszystkie. Okładki nie są uwzględniane.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>Podświetlony jest %n skan: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
+            <numerusform>Podświetlone są %n skany: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
+            <numerusform>Podświetlonych jest %n skanów: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Usuń %n skan</numerusform>
+            <numerusform>Usuń %n skany</numerusform>
+            <numerusform>Usuń %n skanów</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Usuń ten skan</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>Usunąć skan %1?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>Usunąć %n skan?</numerusform>
+            <numerusform>Usunąć %n skany?</numerusform>
+            <numerusform>Usunąć %n skanów?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Skan %1: w książce nie została żadna strona</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Skan %1: strona %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Skan %1: strony %2 i %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Skan %1: strony %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>Razem zawierają %n stronę książki.</numerusform>
+            <numerusform>Razem zawierają %n strony książki.</numerusform>
+            <numerusform>Razem zawierają %n stron książki.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>Pliki skanów zostaną usunięte z folderu książki. Tej operacji nie można cofnąć: aby odzyskać strony, zeskanuj je ponownie.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>Nic nie zostało usunięte, ponieważ nie można było zapisać książki: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>Skan %1 został usunięty.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>Usunięto %n skan.</numerusform>
+            <numerusform>Usunięto %n skany.</numerusform>
+            <numerusform>Usunięto %n skanów.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>Strony książki mają teraz %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>Nie można było usunąć %n pliku skanu, który pozostaje w folderze książki.</numerusform>
+            <numerusform>Nie można było usunąć %n plików skanów, które pozostają w folderze książki.</numerusform>
+            <numerusform>Nie można było usunąć %n plików skanów, które pozostają w folderze książki.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -99,6 +99,12 @@ public:
   void back_to_next_pages();
   // Rescans what the scanning step shows: the newest scan, a highlighted one, or the cover.
   void rescan_selected();
+  // The scanning step's Delete (docs/book-scan-delete.md): deletes the highlighted scans,
+  // or with none highlighted the newest scan, from the book and from its folder, after
+  // asking (never when quiet). Whole scans only; nothing happens while a scan runs, with
+  // the cover shown or with no scan. The book is saved without the scans first, and their
+  // files are deleted only when that save succeeded.
+  void delete_selected_scans();
   // Turns the scan the scanning step shows by clockwise quarter turns, and no other scan:
   // 1 and 3 are Turn Right and Turn Left (its pages are found again), 2 is Turn This Scan
   // 180 Degrees. The user's own action; nothing turns a scan from what its image shows.
@@ -213,6 +219,12 @@ private:
                                                                 QSize upright_size) const;
   // What the Pages choice would change now, for the note beside it.
   void update_pages_note();
+  // The Delete button's text (the newest scan, the highlighted one, or how many) and
+  // whether it can be pressed now.
+  void update_delete_button();
+  // The question Delete asks: the scans it would delete with the page numbers the strip
+  // shows for them, or counts when the list would be long.
+  [[nodiscard]] QString delete_scans_question(const std::vector<int>& scans) const;
   QString store_scan_file(const QString& file, const QString& base_name);
   void refresh_cover_page();
   void cover_settings_changed();
@@ -417,6 +429,7 @@ private:
   QCheckBox* beep_check_{nullptr};
   QPushButton* scan_button_{nullptr};
   QPushButton* rescan_button_{nullptr};
+  QPushButton* delete_scan_button_{nullptr};
   QPushButton* cancel_scan_button_{nullptr};
   // "Cancelling Scan": shown from the Cancel Scan click until the scanner reports back.
   QPointer<QProgressDialog> cancel_notice_;

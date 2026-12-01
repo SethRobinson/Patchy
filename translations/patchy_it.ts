@@ -18417,16 +18417,8 @@ Sostituirlo?</translation>
         <translation>Quante pagine contengono le prossime scansioni. Se nella striscia qui sotto ci sono scansioni evidenziate, modifica invece quelle. Le altre scansioni mantengono la propria impostazione.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Fai clic su una pagina per regolarne la scansione o ripeterla. %CTRL%+clic o Maiusc+clic evidenzia più scansioni e %CTRL%+A le evidenzia tutte: Pagine modifica allora le scansioni evidenziate.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Seleziona tutte le scansioni</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Evidenzia tutte le scansioni (%CTRL%+A), così Pagine le modifica tutte. Le copertine non sono incluse.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18456,13 +18448,6 @@ Sostituirlo?</translation>
         <translation>
             <numerusform>Ora %n scansione evidenziata contiene due pagine.</numerusform>
             <numerusform>Ora %n scansioni evidenziate contengono due pagine ciascuna.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>%n scansione è evidenziata: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1, e Pagine le modifica tutte.</numerusform>
-            <numerusform>%n scansioni sono evidenziate: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1, e Pagine le modifica tutte.</numerusform>
         </translation>
     </message>
     <message>
@@ -18523,6 +18508,104 @@ Sostituirlo?</translation>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Pagine tagliate da queste dimensioni pagina: %1. Pagina misurata più grande mantiene intere tutte le pagine.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Fai clic su una pagina per regolarne la scansione o ripeterla. %CTRL%+clic o Maiusc+clic evidenzia più scansioni e %CTRL%+A le evidenzia tutte: Pagine modifica allora le scansioni evidenziate ed Elimina le elimina.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Elimina ultima scansione</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Elimina le scansioni evidenziate dal libro e dalla sua cartella, oppure la scansione più recente se nessuna è evidenziata. Prima chiede conferma. Il tasto Canc fa lo stesso per le scansioni evidenziate.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Evidenzia tutte le scansioni (%CTRL%+A), così Pagine le modifica tutte o Elimina le elimina tutte. Le copertine non sono incluse.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>%n scansione è evidenziata: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1. Pagine le modifica tutte ed Elimina le elimina tutte.</numerusform>
+            <numerusform>%n scansioni sono evidenziate: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1. Pagine le modifica tutte ed Elimina le elimina tutte.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Elimina %n scansione</numerusform>
+            <numerusform>Elimina %n scansioni</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Elimina questa scansione</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>Eliminare la scansione %1?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>Eliminare %n scansione?</numerusform>
+            <numerusform>Eliminare %n scansioni?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Scansione %1: nessuna pagina rimasta nel libro</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Scansione %1: pagina %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Scansione %1: pagine %2 e %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Scansione %1: pagine %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>Insieme contengono %n pagina del libro.</numerusform>
+            <numerusform>Insieme contengono %n pagine del libro.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>I file delle scansioni vengono eliminati dalla cartella del libro. L&apos;operazione non può essere annullata: per riavere le pagine, ripeti le scansioni.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>Non è stato eliminato nulla, perché non è stato possibile salvare il libro: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>La scansione %1 è stata eliminata.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>%n scansione è stata eliminata.</numerusform>
+            <numerusform>%n scansioni sono state eliminate.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>Le pagine del libro ora misurano %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>Impossibile eliminare %n file di scansione, che resta nella cartella del libro.</numerusform>
+            <numerusform>Impossibile eliminare %n file di scansione, che restano nella cartella del libro.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

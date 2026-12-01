@@ -18352,16 +18352,8 @@ Do you want to replace it?</source>
         <translation>後續掃描每次包含的頁數。如果下方頁面列中有醒目提示的掃描，則改為變更這些掃描。其他掃描保留各自的設定。</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>按一下頁面可調整或重新掃描其掃描。按住 %CTRL% 或 Shift 按一下可醒目提示多個掃描，%CTRL%+A 可醒目提示全部：此時「頁面」會變更醒目提示的掃描。</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>選取所有掃描</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>醒目提示所有掃描 (%CTRL%+A)，讓「頁面」變更全部掃描。不包括封面。</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18389,12 +18381,6 @@ Do you want to replace it?</source>
         <source>%n highlighted scan(s) now hold two pages each.</source>
         <translation>
             <numerusform>醒目提示的 %n 個掃描現在各包含兩頁。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>已醒目提示 %n 個掃描：框、「使用」、「傾斜」、旋轉 180 度和重新掃描作用於第 %1 次掃描，「頁面」則變更全部。</numerusform>
         </translation>
     </message>
     <message>
@@ -18454,6 +18440,98 @@ Do you want to replace it?</source>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>被此頁面尺寸裁切的頁面：%1。「測得的最大頁面」可保留每一頁的完整內容。</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>按一下頁面可調整或重新掃描其掃描。按住 %CTRL% 或 Shift 按一下可醒目提示多個掃描，%CTRL%+A 可醒目提示全部：此時「頁面」會變更醒目提示的掃描，「刪除」則會將其刪除。</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>刪除上一張</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>從書和書的資料夾中刪除醒目提示的掃描；沒有醒目提示時刪除最新的掃描。刪除前會先詢問。Delete 鍵會對醒目提示的掃描執行相同動作。</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>醒目提示所有掃描 (%CTRL%+A)，讓「頁面」變更全部掃描或「刪除」刪除全部掃描。不包括封面。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>已醒目提示 %n 個掃描：框、「使用」、「傾斜」、旋轉 180 度和重新掃描作用於第 %1 次掃描。「頁面」變更全部，「刪除」刪除全部。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>刪除 %n 個掃描</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>刪除此掃描</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>刪除第 %1 次掃描？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>刪除 %n 個掃描？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>第 %1 次掃描：書中已沒有它的頁面</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>第 %1 次掃描：第 %2 頁</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>第 %1 次掃描：第 %2 頁和第 %3 頁</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>第 %1 次掃描：第 %2 頁</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>它們共包含書中的 %n 頁。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>掃描檔案會從書的資料夾中刪除。此動作無法復原：若要找回這些頁面，請重新掃描。</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>未刪除任何內容，因為無法儲存書籍：%1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>已刪除第 %1 次掃描。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>已刪除 %n 個掃描。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>書中頁面現在是 %1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>有 %n 個掃描檔案無法刪除，仍留在書的資料夾中。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

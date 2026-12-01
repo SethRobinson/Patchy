@@ -18352,16 +18352,8 @@ Do you want to replace it?</source>
         <translation>다음 스캔에 들어가는 페이지 수입니다. 아래 스트립에서 스캔이 강조 표시되어 있으면 대신 해당 스캔을 변경합니다. 다른 스캔은 각자의 설정을 유지합니다.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>페이지를 클릭하면 해당 스캔을 조정하거나 다시 스캔할 수 있습니다. %CTRL%-클릭 또는 Shift-클릭으로 여러 스캔을, %CTRL%+A로 모든 스캔을 강조 표시합니다. 그러면 페이지 설정이 강조 표시된 스캔을 변경합니다.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>모든 스캔 선택</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>모든 스캔을 강조 표시하여(%CTRL%+A) 페이지 설정이 모두 변경하도록 합니다. 표지는 포함되지 않습니다.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18389,12 +18381,6 @@ Do you want to replace it?</source>
         <source>%n highlighted scan(s) now hold two pages each.</source>
         <translation>
             <numerusform>이제 강조 표시된 스캔 %n개에 각각 2페이지가 들어갑니다.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>스캔 %n개가 강조 표시되어 있습니다. 상자, 사용, 기울기, 180도 회전, 다시 스캔은 스캔 %1에 적용되고 페이지 설정은 모두를 변경합니다.</numerusform>
         </translation>
     </message>
     <message>
@@ -18454,6 +18440,98 @@ Do you want to replace it?</source>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>이 페이지 크기로 잘리는 페이지: %1. &apos;측정된 가장 큰 페이지&apos;를 선택하면 모든 페이지가 온전히 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>페이지를 클릭하면 해당 스캔을 조정하거나 다시 스캔할 수 있습니다. %CTRL%-클릭 또는 Shift-클릭으로 여러 스캔을, %CTRL%+A로 모든 스캔을 강조 표시합니다. 그러면 페이지 설정이 강조 표시된 스캔을 변경하고 삭제가 그 스캔을 삭제합니다.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>마지막 스캔 삭제</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>강조 표시된 스캔을 책과 책 폴더에서 삭제합니다. 강조 표시된 스캔이 없으면 가장 최근 스캔을 삭제합니다. 삭제하기 전에 확인합니다. Delete 키도 강조 표시된 스캔에 같은 작업을 합니다.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>모든 스캔을 강조 표시하여(%CTRL%+A) 페이지 설정이 모두 변경하거나 삭제가 모두 삭제하도록 합니다. 표지는 포함되지 않습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>스캔 %n개가 강조 표시되어 있습니다. 상자, 사용, 기울기, 180도 회전, 다시 스캔은 스캔 %1에 적용됩니다. 페이지 설정은 모두를 변경하고 삭제는 모두를 삭제합니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>스캔 %n개 삭제</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>이 스캔 삭제</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>스캔 %1을(를) 삭제할까요?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>스캔 %n개를 삭제할까요?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>스캔 %1: 책에 남은 페이지 없음</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>스캔 %1: %2페이지</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>스캔 %1: %2페이지와 %3페이지</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>스캔 %1: %2페이지</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>모두 합쳐 책의 %n페이지입니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>스캔 파일이 책 폴더에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다. 페이지를 되찾으려면 다시 스캔하세요.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>책을 저장할 수 없어서 아무것도 삭제하지 않았습니다: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>스캔 %1을(를) 삭제했습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>스캔 %n개를 삭제했습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>책의 페이지가 이제 %1입니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>스캔 파일 %n개를 삭제할 수 없어 책 폴더에 남아 있습니다.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

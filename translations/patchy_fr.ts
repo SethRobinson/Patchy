@@ -18417,16 +18417,8 @@ Voulez-vous le remplacer ?</translation>
         <translation>Le nombre de pages que contiennent les prochaines numérisations. Si des numérisations sont en surbrillance dans la bande ci-dessous, ce sont elles qui changent. Les autres numérisations gardent leur réglage.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Cliquez sur une page pour ajuster ou refaire sa numérisation. %CTRL%+clic ou Maj+clic met plusieurs numérisations en surbrillance, et %CTRL%+A les met toutes : Pages modifie alors les numérisations en surbrillance.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Sélectionner toutes les numérisations</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Met toutes les numérisations en surbrillance (%CTRL%+A), pour que Pages les modifie toutes. Les couvertures ne sont pas incluses.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18456,13 +18448,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>
             <numerusform>%n numérisation en surbrillance contient maintenant deux pages.</numerusform>
             <numerusform>%n numérisations en surbrillance contiennent maintenant deux pages chacune.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>%n numérisation est en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1, et Pages les modifie toutes.</numerusform>
-            <numerusform>%n numérisations sont en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1, et Pages les modifie toutes.</numerusform>
         </translation>
     </message>
     <message>
@@ -18523,6 +18508,104 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Pages coupées par cette taille de page : %1. Plus grande page mesurée garde toutes les pages entières.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Cliquez sur une page pour ajuster ou refaire sa numérisation. %CTRL%+clic ou Maj+clic met plusieurs numérisations en surbrillance, et %CTRL%+A les met toutes : Pages modifie alors les numérisations en surbrillance, et Supprimer les supprime.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Supprimer la dernière</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Supprime du livre et de son dossier les numérisations en surbrillance, ou la plus récente si aucune n&apos;est en surbrillance. Une confirmation est demandée. La touche Suppr fait de même pour les numérisations en surbrillance.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Met toutes les numérisations en surbrillance (%CTRL%+A), pour que Pages les modifie toutes ou que Supprimer les supprime toutes. Les couvertures ne sont pas incluses.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>%n numérisation est en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1. Pages les modifie toutes, et Supprimer les supprime toutes.</numerusform>
+            <numerusform>%n numérisations sont en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1. Pages les modifie toutes, et Supprimer les supprime toutes.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Supprimer %n numérisation</numerusform>
+            <numerusform>Supprimer %n numérisations</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Supprimer celle-ci</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>Supprimer la numérisation %1 ?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>Supprimer %n numérisation ?</numerusform>
+            <numerusform>Supprimer %n numérisations ?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Numérisation %1 : plus aucune page dans le livre</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Numérisation %1 : page %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Numérisation %1 : pages %2 et %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Numérisation %1 : pages %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>Ensemble, elles contiennent %n page du livre.</numerusform>
+            <numerusform>Ensemble, elles contiennent %n pages du livre.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>Les fichiers de numérisation sont supprimés du dossier du livre. Cette action est irréversible : pour retrouver les pages, numérisez-les à nouveau.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>Rien n&apos;a été supprimé, car le livre n&apos;a pas pu être enregistré : %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>La numérisation %1 a été supprimée.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>%n numérisation a été supprimée.</numerusform>
+            <numerusform>%n numérisations ont été supprimées.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>Les pages du livre mesurent maintenant %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>%n fichier de numérisation n&apos;a pas pu être supprimé et reste dans le dossier du livre.</numerusform>
+            <numerusform>%n fichiers de numérisation n&apos;ont pas pu être supprimés et restent dans le dossier du livre.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

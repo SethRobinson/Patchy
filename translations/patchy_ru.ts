@@ -18482,16 +18482,8 @@ Do you want to replace it?</source>
         <translation>Сколько страниц содержат следующие сканы. Если в ленте ниже выделены сканы, меняются они. Остальные сканы сохраняют свою настройку.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Щёлкните страницу, чтобы поправить её скан или пересканировать его. Щелчок с %CTRL% или с Shift выделяет несколько сканов, а %CTRL%+A выделяет все: тогда «Страницы» меняет выделенные сканы.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Выделить все сканы</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Выделяет все сканы (%CTRL%+A), чтобы «Страницы» меняло их все. Обложки не входят.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18523,14 +18515,6 @@ Do you want to replace it?</source>
             <numerusform>%n выделенный скан теперь содержит две страницы.</numerusform>
             <numerusform>%n выделенных скана теперь содержат по две страницы.</numerusform>
             <numerusform>%n выделенных сканов теперь содержат по две страницы.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>Выделен %n скан: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
-            <numerusform>Выделено %n скана: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
-            <numerusform>Выделено %n сканов: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
         </translation>
     </message>
     <message>
@@ -18592,6 +18576,110 @@ Do you want to replace it?</source>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Страницы, обрезанные этим размером страницы: %1. «Наибольшая измеренная страница» сохраняет все страницы целиком.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Щёлкните страницу, чтобы поправить её скан или пересканировать его. Щелчок с %CTRL% или с Shift выделяет несколько сканов, а %CTRL%+A выделяет все: тогда «Страницы» меняет выделенные сканы, а «Удалить» удаляет их.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Удалить последний скан</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Удаляет выделенные сканы из книги и из её папки или самый новый скан, если ни один не выделен. Сначала задаётся вопрос. Клавиша Delete делает то же самое с выделенными сканами.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Выделяет все сканы (%CTRL%+A), чтобы «Страницы» меняло их все или «Удалить» удаляло их все. Обложки не входят.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>Выделен %n скан: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
+            <numerusform>Выделено %n скана: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
+            <numerusform>Выделено %n сканов: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Удалить %n скан</numerusform>
+            <numerusform>Удалить %n скана</numerusform>
+            <numerusform>Удалить %n сканов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Удалить этот скан</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>Удалить скан %1?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>Удалить %n скан?</numerusform>
+            <numerusform>Удалить %n скана?</numerusform>
+            <numerusform>Удалить %n сканов?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Скан %1: в книге не осталось его страниц</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Скан %1: страница %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Скан %1: страницы %2 и %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Скан %1: страницы %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>Вместе они содержат %n страницу книги.</numerusform>
+            <numerusform>Вместе они содержат %n страницы книги.</numerusform>
+            <numerusform>Вместе они содержат %n страниц книги.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>Файлы сканов удаляются из папки книги. Это действие нельзя отменить: чтобы вернуть страницы, отсканируйте их заново.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>Ничего не удалено, потому что книгу не удалось сохранить: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>Скан %1 удалён.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>Удалён %n скан.</numerusform>
+            <numerusform>Удалено %n скана.</numerusform>
+            <numerusform>Удалено %n сканов.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>Страницы книги теперь %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>Не удалось удалить %n файл скана, он остаётся в папке книги.</numerusform>
+            <numerusform>Не удалось удалить %n файла сканов, они остаются в папке книги.</numerusform>
+            <numerusform>Не удалось удалить %n файлов сканов, они остаются в папке книги.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

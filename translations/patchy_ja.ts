@@ -18352,16 +18352,8 @@ Do you want to replace it?</source>
         <translation>次のスキャンに含まれるページ数です。下のストリップでスキャンが強調表示されている場合は、代わりにそのスキャンを変更します。ほかのスキャンはそれぞれの設定のままです。</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>ページをクリックすると、そのスキャンを調整または再スキャンできます。%CTRL%+クリックまたは Shift+クリックで複数のスキャンを、%CTRL%+A ですべてのスキャンを強調表示します。その状態では [ページ] は強調表示されたスキャンを変更します。</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>すべてのスキャンを選択</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>すべてのスキャンを強調表示し (%CTRL%+A)、[ページ] ですべて変更できるようにします。表紙は含まれません。</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18389,12 +18381,6 @@ Do you want to replace it?</source>
         <source>%n highlighted scan(s) now hold two pages each.</source>
         <translation>
             <numerusform>強調表示された %n 件のスキャンはそれぞれ 2 ページになりました。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>%n 件のスキャンが強調表示されています: 枠、[使用]、[傾き]、180 度回転、再スキャンはスキャン %1 に適用され、[ページ] はすべてを変更します。</numerusform>
         </translation>
     </message>
     <message>
@@ -18454,6 +18440,98 @@ Do you want to replace it?</source>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>このページ サイズで切り取られるページ: %1。「測定した最大のページ」ならすべてのページが収まります。</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>ページをクリックすると、そのスキャンを調整または再スキャンできます。%CTRL%+クリックまたは Shift+クリックで複数のスキャンを、%CTRL%+A ですべてのスキャンを強調表示します。その状態では [ページ] は強調表示されたスキャンを変更し、[削除] はそれらを削除します。</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>直前を削除</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>強調表示されたスキャンを本とそのフォルダーから削除します。強調表示がない場合は最新のスキャンを削除します。削除の前に確認します。Delete キーでも強調表示されたスキャンを削除できます。</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>すべてのスキャンを強調表示し (%CTRL%+A)、[ページ] ですべて変更、または [削除] ですべて削除できるようにします。表紙は含まれません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>%n 件のスキャンが強調表示されています: 枠、[使用]、[傾き]、180 度回転、再スキャンはスキャン %1 に適用されます。[ページ] はすべてを変更し、[削除] はすべてを削除します。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>%n 件のスキャンを削除</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>このスキャンを削除</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>スキャン %1 を削除しますか?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>%n 件のスキャンを削除しますか?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>スキャン %1: 本に残っているページはありません</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>スキャン %1: ページ %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>スキャン %1: ページ %2 と %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>スキャン %1: ページ %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>合わせて本の %n ページ分です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>スキャンファイルは本のフォルダーから削除されます。この操作は元に戻せません: ページを戻すには、もう一度スキャンしてください。</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>本を保存できなかったため、何も削除されませんでした: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>スキャン %1 を削除しました。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>%n 件のスキャンを削除しました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>本のページが %1 になりました。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>%n 個のスキャンファイルを削除できず、本のフォルダーに残っています。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

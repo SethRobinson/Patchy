@@ -500,6 +500,7 @@ int main(int argc, char* argv[]) {
            divide_photos_tests,
            book_scan_ui_tests,
            book_scan_page_size_ui_tests,
+           book_scan_delete_ui_tests,
            ocr_ui_tests,
            pdf_viewer_ui_tests,
            pdf_viewer_links_ui_tests,

@@ -2898,6 +2898,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/divide_photos_tests.cpp
       tests/ui/book_scan_tests.cpp
       tests/ui/book_scan_page_size_tests.cpp
+      tests/ui/book_scan_delete_tests.cpp
       tests/ui/ocr_ui_tests.cpp
       tests/ui/ocr_layers_tests.cpp
       tests/ui/ocr_command_tests.cpp

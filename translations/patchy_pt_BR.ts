@@ -18417,16 +18417,8 @@ Deseja substituí-lo?</translation>
         <translation>Quantas páginas as próximas digitalizações contêm. Com digitalizações destacadas na faixa abaixo, altera essas digitalizações. As outras digitalizações mantêm a sua configuração.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Clique em uma página para ajustar a sua digitalização ou fazê-la novamente. %CTRL%+clique ou Shift+clique destaca várias digitalizações, e %CTRL%+A destaca todas: Páginas então altera as digitalizações destacadas.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Selecionar todas as digitalizações</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Destaca todas as digitalizações (%CTRL%+A), para que Páginas altere todas. As capas não são incluídas.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18456,13 +18448,6 @@ Deseja substituí-lo?</translation>
         <translation>
             <numerusform>%n digitalização destacada agora contém duas páginas.</numerusform>
             <numerusform>%n digitalizações destacadas agora contêm duas páginas cada.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>%n digitalização está destacada: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1, e Páginas altera todas.</numerusform>
-            <numerusform>%n digitalizações estão destacadas: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1, e Páginas altera todas.</numerusform>
         </translation>
     </message>
     <message>
@@ -18523,6 +18508,104 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Páginas cortadas por este tamanho de página: %1. Maior página medida mantém todas as páginas inteiras.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Clique em uma página para ajustar a sua digitalização ou fazê-la novamente. %CTRL%+clique ou Shift+clique destaca várias digitalizações, e %CTRL%+A destaca todas: Páginas então altera as digitalizações destacadas, e Excluir as exclui.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Excluir a última</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Exclui as digitalizações destacadas do livro e da pasta dele, ou a mais recente quando nenhuma está destacada. Antes, pede confirmação. A tecla Delete faz o mesmo com as digitalizações destacadas.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Destaca todas as digitalizações (%CTRL%+A), para que Páginas altere todas ou Excluir exclua todas. As capas não são incluídas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>%n digitalização está destacada: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1. Páginas altera todas, e Excluir exclui todas.</numerusform>
+            <numerusform>%n digitalizações estão destacadas: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1. Páginas altera todas, e Excluir exclui todas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Excluir %n digitalização</numerusform>
+            <numerusform>Excluir %n digitalizações</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Excluir esta</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>Excluir a digitalização %1?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>Excluir %n digitalização?</numerusform>
+            <numerusform>Excluir %n digitalizações?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Digitalização %1: nenhuma página restante no livro</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Digitalização %1: página %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Digitalização %1: páginas %2 e %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Digitalização %1: páginas %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>Juntas, elas contêm %n página do livro.</numerusform>
+            <numerusform>Juntas, elas contêm %n páginas do livro.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>Os arquivos das digitalizações são excluídos da pasta do livro. Isso não pode ser desfeito: para ter as páginas de volta, digitalize-as novamente.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>Nada foi excluído, porque não foi possível salvar o livro: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>A digitalização %1 foi excluída.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>%n digitalização foi excluída.</numerusform>
+            <numerusform>%n digitalizações foram excluídas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>As páginas do livro agora têm %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>Não foi possível excluir %n arquivo de digitalização, que permanece na pasta do livro.</numerusform>
+            <numerusform>Não foi possível excluir %n arquivos de digitalização, que permanecem na pasta do livro.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

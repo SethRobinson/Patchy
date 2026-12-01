@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -483,6 +484,113 @@ void replace_scan_pages_in_order(std::vector<BookPageRef>& order, int scan, Book
   kept.side = rtl ? BookPageSide::Right : BookPageSide::Left;
   second.side = rtl ? BookPageSide::Left : BookPageSide::Right;
   order.insert(order.begin() + at, {kept, second});
+}
+
+namespace {
+
+// `removed` as a sorted list of distinct indices below `count`.
+std::vector<int> valid_scan_indices(const std::vector<int>& removed, int count) {
+  std::vector<int> indices;
+  for (const int index : removed) {
+    if (index >= 0 && index < count) {
+      indices.push_back(index);
+    }
+  }
+  std::sort(indices.begin(), indices.end());
+  indices.erase(std::unique(indices.begin(), indices.end()), indices.end());
+  return indices;
+}
+
+}  // namespace
+
+void remove_scans_from_order(std::vector<BookPageRef>& order, const std::vector<int>& removed) {
+  std::vector<int> gone = removed;
+  std::sort(gone.begin(), gone.end());
+  gone.erase(std::unique(gone.begin(), gone.end()), gone.end());
+  if (gone.empty()) {
+    return;
+  }
+  std::erase_if(order, [&gone](const BookPageRef& page) {
+    return page.kind == BookPageRef::Kind::Scan && std::binary_search(gone.begin(), gone.end(), page.scan);
+  });
+  for (auto& page : order) {
+    if (page.kind == BookPageRef::Kind::Scan) {
+      // As many places down as scans before it are gone.
+      page.scan -= static_cast<int>(std::lower_bound(gone.begin(), gone.end(), page.scan) - gone.begin());
+    }
+  }
+}
+
+std::vector<BookScanEntry> remove_book_scans(BookProject& project, const std::vector<int>& removed) {
+  const std::vector<int> gone = valid_scan_indices(removed, static_cast<int>(project.scans.size()));
+  std::vector<BookScanEntry> taken;
+  if (gone.empty()) {
+    return taken;
+  }
+  std::vector<BookScanEntry> kept;
+  kept.reserve(project.scans.size() - gone.size());
+  for (int index = 0; index < static_cast<int>(project.scans.size()); ++index) {
+    auto& scan = project.scans[static_cast<std::size_t>(index)];
+    (std::binary_search(gone.begin(), gone.end(), index) ? taken : kept).push_back(std::move(scan));
+  }
+  project.scans = std::move(kept);
+  if (project.custom_order) {
+    remove_scans_from_order(*project.custom_order, gone);
+  }
+  if (project.scans.empty()) {
+    // No page scan left: the next scan starts the pages as in a new book. A custom order
+    // kept here would take that scan's pages at its end, after a back cover, and a book
+    // marked finished would open on a review step with nothing to review.
+    project.custom_order.reset();
+    project.finished_scanning = false;
+  }
+  return taken;
+}
+
+QString next_scan_base_name(const BookProject& project, BookScanMode mode, int above) {
+  // A scan file's number: the digits after "page-" or "spread-" ("spread-0004-new", the
+  // name a rescan leaves when its file could not be moved, counts as 4).
+  const auto file_number = [](const QString& file) {
+    const QString base = QFileInfo(file).completeBaseName();
+    qsizetype at = -1;
+    for (const QLatin1String prefix : {QLatin1String("page-"), QLatin1String("spread-")}) {
+      if (base.startsWith(prefix, Qt::CaseInsensitive)) {
+        at = prefix.size();
+      }
+    }
+    if (at < 0) {
+      return 0;
+    }
+    qsizetype end = at;
+    while (end < base.size() && base[end].isDigit()) {
+      ++end;
+    }
+    bool ok = false;
+    const int number = base.mid(at, end - at).toInt(&ok);
+    return ok && number > 0 && number < 100000000 ? number : 0;
+  };
+  int number = std::max(static_cast<int>(project.scans.size()), above);
+  for (const auto& scan : project.scans) {
+    number = std::max(number, file_number(scan.file));
+  }
+  const auto name = [mode](int value) {
+    return (mode == BookScanMode::OnePage ? QStringLiteral("page-%1") : QStringLiteral("spread-%1"))
+        .arg(value, 4, 10, QLatin1Char('0'));
+  };
+  // And never a name anything in the book holds, whatever it is called.
+  const auto held = [&project](const QString& base) {
+    const auto same = [&base](const QString& file) {
+      return QFileInfo(file).completeBaseName().compare(base, Qt::CaseInsensitive) == 0;
+    };
+    return (project.cover && same(project.cover->file)) || (project.back_cover && same(project.back_cover->file)) ||
+           std::any_of(project.scans.begin(), project.scans.end(),
+                       [&same](const BookScanEntry& scan) { return same(scan.file); });
+  };
+  ++number;
+  while (held(name(number))) {
+    ++number;
+  }
+  return name(number);
 }
 
 std::vector<BookPageRef> generated_page_order(const BookProject& project) {

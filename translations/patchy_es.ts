@@ -18417,16 +18417,8 @@ Do you want to replace it?</source>
         <translation>Cuántas páginas contienen los próximos escaneos. Si hay escaneos resaltados en la tira inferior, cambia esos escaneos. Los demás escaneos conservan su ajuste.</translation>
     </message>
     <message>
-        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
-        <translation>Haga clic en una página para ajustar su escaneo o volver a escanearlo. %CTRL%+clic o Mayús+clic resalta varios escaneos y %CTRL%+A los resalta todos: Páginas cambia entonces los escaneos resaltados.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Seleccionar todos los escaneos</translation>
-    </message>
-    <message>
-        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
-        <translation>Resalta todos los escaneos (%CTRL%+A) para que Páginas los cambie todos. Las cubiertas no se incluyen.</translation>
     </message>
     <message>
         <source>The next scans hold one page each. Earlier scans were not changed.</source>
@@ -18456,13 +18448,6 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>Ahora %n escaneo resaltado contiene dos páginas.</numerusform>
             <numerusform>Ahora %n escaneos resaltados contienen dos páginas cada uno.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
-        <translation>
-            <numerusform>Hay %n escaneo resaltado: los recuadros, Usar, Inclinación, el giro de 180 grados y Volver a escanear actúan sobre el escaneo %1, y Páginas los cambia todos.</numerusform>
-            <numerusform>Hay %n escaneos resaltados: los recuadros, Usar, Inclinación, el giro de 180 grados y Volver a escanear actúan sobre el escaneo %1, y Páginas los cambia todos.</numerusform>
         </translation>
     </message>
     <message>
@@ -18523,6 +18508,104 @@ Do you want to replace it?</source>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
         <translation>Páginas recortadas por este tamaño de página: %1. Página medida más grande conserva todas las páginas enteras.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
+        <translation>Haga clic en una página para ajustar su escaneo o volver a escanearlo. %CTRL%+clic o Mayús+clic resalta varios escaneos y %CTRL%+A los resalta todos: Páginas cambia entonces los escaneos resaltados y Eliminar los elimina.</translation>
+    </message>
+    <message>
+        <source>Delete Last</source>
+        <translation>Eliminar el último</translation>
+    </message>
+    <message>
+        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
+        <translation>Elimina los escaneos resaltados del libro y de su carpeta, o el escaneo más reciente si no hay ninguno resaltado. Antes pregunta. La tecla Supr hace lo mismo con los escaneos resaltados.</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
+        <translation>Resalta todos los escaneos (%CTRL%+A) para que Páginas los cambie todos o Eliminar los elimine todos. Las cubiertas no se incluyen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
+        <translation>
+            <numerusform>Hay %n escaneo resaltado: los recuadros, Usar, Inclinación, el giro de 180 grados y Volver a escanear actúan sobre el escaneo %1. Páginas los cambia todos y Eliminar los elimina todos.</numerusform>
+            <numerusform>Hay %n escaneos resaltados: los recuadros, Usar, Inclinación, el giro de 180 grados y Volver a escanear actúan sobre el escaneo %1. Páginas los cambia todos y Eliminar los elimina todos.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Scans</source>
+        <translation>
+            <numerusform>Eliminar %n escaneo</numerusform>
+            <numerusform>Eliminar %n escaneos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete This Scan</source>
+        <translation>Eliminar este escaneo</translation>
+    </message>
+    <message>
+        <source>Delete scan %1?</source>
+        <translation>¿Eliminar el escaneo %1?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n scans?</source>
+        <translation>
+            <numerusform>¿Eliminar %n escaneo?</numerusform>
+            <numerusform>¿Eliminar %n escaneos?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Scan %1: no page left in the book</source>
+        <translation>Escaneo %1: no queda ninguna página en el libro</translation>
+    </message>
+    <message>
+        <source>Scan %1: page %2</source>
+        <translation>Escaneo %1: página %2</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2 and %3</source>
+        <translation>Escaneo %1: páginas %2 y %3</translation>
+    </message>
+    <message>
+        <source>Scan %1: pages %2</source>
+        <translation>Escaneo %1: páginas %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Together they hold %n page(s) of the book.</source>
+        <translation>
+            <numerusform>En total contienen %n página del libro.</numerusform>
+            <numerusform>En total contienen %n páginas del libro.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <translation>Los archivos de escaneo se eliminan de la carpeta del libro. Esta acción no se puede deshacer: para recuperar las páginas, vuelva a escanearlas.</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted, because the book could not be saved: %1</source>
+        <translation>No se eliminó nada porque no se pudo guardar el libro: %1</translation>
+    </message>
+    <message>
+        <source>Scan %1 was deleted.</source>
+        <translation>El escaneo %1 se ha eliminado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans were deleted.</source>
+        <translation>
+            <numerusform>Se ha eliminado %n escaneo.</numerusform>
+            <numerusform>Se han eliminado %n escaneos.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book&apos;s pages are now %1.</source>
+        <translation>Las páginas del libro miden ahora %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <translation>
+            <numerusform>No se pudo eliminar %n archivo de escaneo, que sigue en la carpeta del libro.</numerusform>
+            <numerusform>No se pudieron eliminar %n archivos de escaneo, que siguen en la carpeta del libro.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

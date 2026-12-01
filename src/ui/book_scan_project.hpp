@@ -175,6 +175,24 @@ struct BookCoverPart {
 // the other scans' pages are not touched.
 void replace_scan_pages_in_order(std::vector<BookPageRef>& order, int scan, BookScanMode mode,
                                  BookReadingDirection direction);
+// Takes the scans at `removed` (indices into the scans `order` was written for) out of a
+// custom page order: their entries go, and the entries of every later scan get the index
+// that scan has once those are gone. Blank pages, covers, and the other entries' place,
+// turn and output stay.
+void remove_scans_from_order(std::vector<BookPageRef>& order, const std::vector<int>& removed);
+// Deletes the scans at `removed` from the book (docs/book-scan-delete.md): the entries,
+// and their pages in a custom page order. A book without a custom order gets none here,
+// and the last scan gone drops the custom order and `finished_scanning`, so the next scan
+// starts the pages as in a new book. Returns the entries taken out, in their old order;
+// their files are the caller's to delete, after the book is saved without them.
+std::vector<BookScanEntry> remove_book_scans(BookProject& project, const std::vector<int>& removed);
+// The file base name (no folder, no suffix) of the next scan of `mode` pages:
+// "spread-NNNN" or "page-NNNN", with a number above the count of scans and above every
+// number a scan file of the book carries, so a book that had scans deleted never gives a
+// new scan the name of one it still holds. Names are compared without regard to case.
+// `above` asks for a number above that one too (a file of an earlier candidate's name lies
+// in the folder and cannot be removed).
+[[nodiscard]] QString next_scan_base_name(const BookProject& project, BookScanMode mode, int above = 0);
 
 // The output options one page is written with: the book's, with the page's own mode.
 [[nodiscard]] BookOutputOptions page_output_options(const BookProject& project, const BookPageRef& page);
