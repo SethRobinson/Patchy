@@ -17949,14 +17949,6 @@ Do you want to replace it?</source>
         <translation>第 %1 次掃描完成。</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>現在每次掃描包含一頁。</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>現在每次掃描包含兩頁。</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>每次掃描一頁：將第一頁正面朝下放在玻璃板上，然後按「掃描」（或空白鍵）。</translation>
     </message>
@@ -18017,10 +18009,6 @@ Do you want to replace it?</source>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>PDF 已寫入。是否保留掃描專案資料夾（%1），以便日後變更頁面並再次匯出？</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>按一下頁面可調整或重新掃描其掃描</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18357,6 +18345,75 @@ Do you want to replace it?</source>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>按掃描器上的掃描按鈕也可以開始掃描。</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>混合</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>後續掃描每次包含的頁數。如果下方頁面列中有醒目提示的掃描，則改為變更這些掃描。其他掃描保留各自的設定。</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>按一下頁面可調整或重新掃描其掃描。按住 %CTRL% 或 Shift 按一下可醒目提示多個掃描，%CTRL%+A 可醒目提示全部：此時「頁面」會變更醒目提示的掃描。</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>選取所有掃描</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>醒目提示所有掃描 (%CTRL%+A)，讓「頁面」變更全部掃描。不包括封面。</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>後續掃描每次包含一頁。先前的掃描未變更。</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>後續掃描每次包含兩頁。先前的掃描未變更。</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>第 %1 次掃描現在包含一頁。</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>第 %1 次掃描現在包含兩頁。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>醒目提示的 %n 個掃描現在各包含一頁。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>醒目提示的 %n 個掃描現在各包含兩頁。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>已醒目提示 %n 個掃描：框、「使用」、「傾斜」、旋轉 180 度和重新掃描作用於第 %1 次掃描，「頁面」則變更全部。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>套用於接下來的掃描。已完成的掃描保留各自的設定。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>僅變更第 %1 次掃描。後續掃描保留其設定。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>變更醒目提示的 %n 個掃描。後續掃描保留其設定。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

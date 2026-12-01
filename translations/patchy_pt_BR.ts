@@ -18011,14 +18011,6 @@ Deseja substituí-lo?</translation>
         <translation>Digitalização %1 concluída.</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>Agora cada digitalização contém uma página.</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>Agora cada digitalização contém duas páginas.</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>Uma página por digitalização: coloque a primeira página com a face para baixo sobre o vidro e pressione Digitalizar (ou Espaço).</translation>
     </message>
@@ -18082,10 +18074,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>O PDF foi gravado. Manter a pasta do projeto de digitalização (%1) para poder alterar páginas e exportar novamente depois?</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>Clique em uma página para ajustar ou digitalizar novamente a sua digitalização</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18422,6 +18410,79 @@ Deseja substituí-lo?</translation>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>O botão de digitalização do próprio scanner também inicia a digitalização.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>Misto</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>Quantas páginas as próximas digitalizações contêm. Com digitalizações destacadas na faixa abaixo, altera essas digitalizações. As outras digitalizações mantêm a sua configuração.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>Clique em uma página para ajustar a sua digitalização ou fazê-la novamente. %CTRL%+clique ou Shift+clique destaca várias digitalizações, e %CTRL%+A destaca todas: Páginas então altera as digitalizações destacadas.</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>Selecionar todas as digitalizações</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>Destaca todas as digitalizações (%CTRL%+A), para que Páginas altere todas. As capas não são incluídas.</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>As próximas digitalizações contêm uma página cada. As digitalizações anteriores não foram alteradas.</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>As próximas digitalizações contêm duas páginas cada. As digitalizações anteriores não foram alteradas.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>A digitalização %1 agora contém uma página.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>A digitalização %1 agora contém duas páginas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>%n digitalização destacada agora contém uma página.</numerusform>
+            <numerusform>%n digitalizações destacadas agora contêm uma página cada.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>%n digitalização destacada agora contém duas páginas.</numerusform>
+            <numerusform>%n digitalizações destacadas agora contêm duas páginas cada.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>%n digitalização está destacada: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1, e Páginas altera todas.</numerusform>
+            <numerusform>%n digitalizações estão destacadas: os quadros, Usar, Inclinação, o giro de 180 graus e a nova digitalização atuam na digitalização %1, e Páginas altera todas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>Vale para as próximas digitalizações. As digitalizações já feitas mantêm a sua configuração.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>Altera somente a digitalização %1. As próximas digitalizações mantêm a sua configuração.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>Altera a digitalização destacada (%n). As próximas digitalizações mantêm a sua configuração.</numerusform>
+            <numerusform>Altera as %n digitalizações destacadas. As próximas digitalizações mantêm a sua configuração.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

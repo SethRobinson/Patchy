@@ -18011,14 +18011,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Numérisation %1 terminée.</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>Chaque numérisation contient maintenant une page.</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>Chaque numérisation contient maintenant deux pages.</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>Une page par numérisation : posez la première page face vers le bas sur la vitre, puis appuyez sur « Numériser » (ou Espace).</translation>
     </message>
@@ -18082,10 +18074,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>Le PDF est écrit. Conserver le dossier du projet de numérisation (%1) pour pouvoir modifier des pages et exporter à nouveau plus tard ?</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>Cliquez sur une page pour ajuster ou numériser à nouveau sa numérisation</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18422,6 +18410,79 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>Le bouton de numérisation du scanner lance aussi la numérisation.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>Mixte</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>Le nombre de pages que contiennent les prochaines numérisations. Si des numérisations sont en surbrillance dans la bande ci-dessous, ce sont elles qui changent. Les autres numérisations gardent leur réglage.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>Cliquez sur une page pour ajuster ou refaire sa numérisation. %CTRL%+clic ou Maj+clic met plusieurs numérisations en surbrillance, et %CTRL%+A les met toutes : Pages modifie alors les numérisations en surbrillance.</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>Sélectionner toutes les numérisations</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>Met toutes les numérisations en surbrillance (%CTRL%+A), pour que Pages les modifie toutes. Les couvertures ne sont pas incluses.</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>Les prochaines numérisations contiennent une page chacune. Les numérisations précédentes n&apos;ont pas été modifiées.</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>Les prochaines numérisations contiennent deux pages chacune. Les numérisations précédentes n&apos;ont pas été modifiées.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>La numérisation %1 contient maintenant une page.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>La numérisation %1 contient maintenant deux pages.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance contient maintenant une page.</numerusform>
+            <numerusform>%n numérisations en surbrillance contiennent maintenant une page chacune.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>%n numérisation en surbrillance contient maintenant deux pages.</numerusform>
+            <numerusform>%n numérisations en surbrillance contiennent maintenant deux pages chacune.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>%n numérisation est en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1, et Pages les modifie toutes.</numerusform>
+            <numerusform>%n numérisations sont en surbrillance : les cadres, Utiliser, Inclinaison, la rotation de 180 degrés et la nouvelle numérisation agissent sur la numérisation %1, et Pages les modifie toutes.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>S&apos;applique aux prochaines numérisations. Les numérisations déjà faites gardent leur réglage.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>Modifie uniquement la numérisation %1. Les prochaines numérisations gardent leur réglage.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>Modifie la numérisation en surbrillance (%n). Les prochaines numérisations gardent leur réglage.</numerusform>
+            <numerusform>Modifie les %n numérisations en surbrillance. Les prochaines numérisations gardent leur réglage.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

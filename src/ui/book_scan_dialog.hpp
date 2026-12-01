@@ -60,6 +60,10 @@ public:
   // Deletes the files of the book saved in the chosen folder (after asking, unless
   // quiet) and keeps the folder for a new book.
   void start_over();
+  // The scanning step's Pages choice. With scans highlighted in the page strip it changes
+  // exactly those scans (the ones already in `mode` are left as they are) and not the next
+  // scans' setting; with none highlighted it only sets what the next scans hold, and no
+  // scan made so far changes. Nothing happens while the cover is shown.
   void set_scan_mode(BookScanMode mode);
   // The book's binding margin in inches: the strip left out on each side of every
   // spread's divider. Remembered for new books.
@@ -78,13 +82,26 @@ public:
   void start_page_scanning();
   void start_page_scan();
   void rescan_last();
-  // Scanning step: an earlier scan (its index) or the cover shown in the box editor with
-  // its options, as a click on its thumbnail does; Back to Next Pages returns to the newest.
+  // Scanning step: a scan (its index, the newest included) or the cover highlighted and
+  // shown in the box editor with its options, as a click on its thumbnail does; Back to
+  // Next Pages drops the highlight and shows the newest scan again.
   void select_scan_for_editing(int index);
   void select_cover_for_editing();
+  // Highlights these scans (as Ctrl+click adds them one by one); the box editor shows
+  // `shown`, or the last of them when it is not among them. None: Back to Next Pages.
+  void highlight_scans(const std::vector<int>& scans, int shown = -1);
+  // Every scan highlighted (Select All Scans, Ctrl+A); covers never are.
+  void select_all_scans();
+  // A click on the page strip's item at `row` with the modifiers of that click: a plain
+  // click highlights the page's scan alone, Ctrl toggles it, Shift takes every scan from
+  // the last one clicked to this one. A cover is shown alone.
+  void strip_page_clicked(int row, Qt::KeyboardModifiers modifiers);
   void back_to_next_pages();
-  // Rescans what the scanning step shows: the newest scan, an earlier one, or the cover.
+  // Rescans what the scanning step shows: the newest scan, a highlighted one, or the cover.
   void rescan_selected();
+  // The scans the user highlighted in the page strip, in ascending order. Empty while the
+  // step waits for the next pages (the editor then shows the newest scan without a highlight).
+  [[nodiscard]] const std::vector<int>& highlighted_scans() const noexcept { return picked_scans_; }
   // The scan the scanning step shows (-1 with none or the cover), and whether it is the cover.
   [[nodiscard]] int selected_scan() const;
   [[nodiscard]] bool cover_selected() const noexcept { return edit_cover_; }
@@ -175,7 +192,23 @@ private:
   // The book area in scanner coordinates, from the cover outline.
   void update_book_area();
   void edit_page(const BookPageRef& page);
-  [[nodiscard]] bool editing_earlier_scan() const;
+  // True while the user has scans highlighted: the step's options then describe those
+  // scans (the one shown, for the options of a single scan), not the next scans.
+  [[nodiscard]] bool editing_picked_scan() const;
+  // Makes `scans` the highlight and `shown` the scan in the editor; Rescan This Scan starts
+  // from the shown scan's own settings when it is another scan than before.
+  void set_picked_scans(std::vector<int> scans, int shown);
+  void clear_picked_scans();
+  // Gives one scan the other number of pages: detected again in `mode`, Use and box edits
+  // reset, its pages replaced where they stand in a custom page order.
+  void convert_scan_pages(int index, BookScanMode mode);
+  // The nearest scan before `before` that holds `mode` pages and lies at the same place on
+  // the glass as a scan of `upright_size` at `dpi`, with its boxes carried over to that
+  // scan; nullopt when there is none. A spread's boxes never serve a one-page scan.
+  [[nodiscard]] std::optional<SpreadLayout> earlier_scan_layout(int before, BookScanMode mode, double dpi,
+                                                                QSize upright_size) const;
+  // What the Pages choice would change now, for the note beside it.
+  void update_pages_note();
   QString store_scan_file(const QString& file, const QString& base_name);
   void refresh_cover_page();
   void cover_settings_changed();
@@ -200,7 +233,8 @@ private:
   // book's files are not touched here.
   void start_next_book(const QString& result_text);
   void open_book_folder();
-  [[nodiscard]] SpreadLayout detect_scan_layout(const PixelBuffer& upright, double dpi,
+  // `mode` is the scan's own number of pages (the user's choice, never detected).
+  [[nodiscard]] SpreadLayout detect_scan_layout(BookScanMode mode, const PixelBuffer& upright, double dpi,
                                                 const std::optional<OrientedBox>& fallback) const;
   // The boxes of `from` (the scan before a new one, or the scan a rescan replaces) for a
   // scan of `upright_size` at `dpi` that has no turn of its own: the same place on the
@@ -241,7 +275,9 @@ private:
   [[nodiscard]] PixelBuffer cut_page_from_copy(const BookPageRef& page, const BookPageSize& size, double dpi,
                                                bool view_copy);
   [[nodiscard]] QString default_project_folder() const;
-  [[nodiscard]] std::optional<QRectF> scan_area_for_pages() const;
+  // The scan area of a scan that holds `mode` pages: the book area for a spread, the whole
+  // glass (nullopt) for one page.
+  [[nodiscard]] std::optional<QRectF> scan_area_for_pages(BookScanMode mode) const;
 
   BookProject project_;
   std::unique_ptr<ScannerSession> session_;
@@ -259,11 +295,17 @@ private:
   int rescan_target_{-1};
   // The cover scan running is the back cover's (covers one at a time).
   bool scanning_back_cover_{false};
-  // What the scanning step shows: the cover, an earlier scan, or (neither) the newest scan.
+  // What the scanning step shows: the cover, a highlighted scan, or (neither) the newest scan.
   bool edit_cover_{false};
   // Covers one at a time: the back cover is the one shown for editing.
   bool back_cover_shown_{false};
+  // The highlighted scan the editor shows; set exactly while picked_scans_ is not empty.
   std::optional<int> edit_scan_;
+  // The scans the user highlighted in the page strip (ascending). The Pages choice changes
+  // these; with none it sets the next scans. The newest scan is never highlighted by itself.
+  std::vector<int> picked_scans_;
+  // The scan a Shift+click takes its range from: the last one clicked without Shift.
+  int strip_anchor_scan_{-1};
   QString last_error_;
   // The book found in the setup step's folder, if any.
   std::optional<BookProject> folder_book_;
@@ -330,6 +372,8 @@ private:
   QPushButton* grayscale_switch_{nullptr};
   QProgressBar* progress_bar_{nullptr};
   QComboBox* pages_combo_{nullptr};
+  QLabel* pages_note_{nullptr};
+  QPushButton* select_all_button_{nullptr};
   QComboBox* use_combo_{nullptr};
   QComboBox* scan_up_combo_{nullptr};
   QPushButton* rotate_scan_button_{nullptr};

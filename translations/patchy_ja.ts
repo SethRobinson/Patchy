@@ -17949,14 +17949,6 @@ Do you want to replace it?</source>
         <translation>スキャン %1 が完了しました。</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>各スキャンは 1 ページになりました。</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>各スキャンは 2 ページになりました。</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>1 回のスキャンで 1 ページ: 最初のページをガラス面に伏せて置き、「スキャン」(または Space キー) を押してください。</translation>
     </message>
@@ -18017,10 +18009,6 @@ Do you want to replace it?</source>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>PDF を書き出しました。後でページを変更して再度書き出せるように、スキャンのプロジェクトフォルダー (%1) を残しますか?</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>ページをクリックすると、そのスキャンを調整または再スキャンできます</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18357,6 +18345,75 @@ Do you want to replace it?</source>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>スキャナー本体のスキャンボタンでもスキャンを開始できます。</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>混在</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>次のスキャンに含まれるページ数です。下のストリップでスキャンが強調表示されている場合は、代わりにそのスキャンを変更します。ほかのスキャンはそれぞれの設定のままです。</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>ページをクリックすると、そのスキャンを調整または再スキャンできます。%CTRL%+クリックまたは Shift+クリックで複数のスキャンを、%CTRL%+A ですべてのスキャンを強調表示します。その状態では [ページ] は強調表示されたスキャンを変更します。</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>すべてのスキャンを選択</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>すべてのスキャンを強調表示し (%CTRL%+A)、[ページ] ですべて変更できるようにします。表紙は含まれません。</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>次のスキャンはそれぞれ 1 ページになります。以前のスキャンは変更されていません。</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>次のスキャンはそれぞれ 2 ページになります。以前のスキャンは変更されていません。</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>スキャン %1 は 1 ページになりました。</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>スキャン %1 は 2 ページになりました。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンはそれぞれ 1 ページになりました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンはそれぞれ 2 ページになりました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>%n 件のスキャンが強調表示されています: 枠、[使用]、[傾き]、180 度回転、再スキャンはスキャン %1 に適用され、[ページ] はすべてを変更します。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>次に行うスキャンに適用されます。これまでのスキャンはそれぞれの設定のままです。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>スキャン %1 のみを変更します。次のスキャンの設定は変わりません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>強調表示された %n 件のスキャンを変更します。次のスキャンの設定は変わりません。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

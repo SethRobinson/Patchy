@@ -18073,14 +18073,6 @@ Do you want to replace it?</source>
         <translation>Скан %1 готов.</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>Теперь каждый скан содержит одну страницу.</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>Теперь каждый скан содержит две страницы.</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>Одна страница за скан: положите первую страницу лицом вниз на стекло, затем нажмите «Сканировать» (или Пробел).</translation>
     </message>
@@ -18147,10 +18139,6 @@ Do you want to replace it?</source>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>PDF записан. Сохранить папку проекта сканирования (%1), чтобы позже можно было изменить страницы и экспортировать снова?</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>Щёлкните страницу, чтобы поправить её скан или пересканировать его</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18487,6 +18475,83 @@ Do you want to replace it?</source>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>Кнопка сканирования на самом сканере тоже запускает сканирование.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>Разные</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>Сколько страниц содержат следующие сканы. Если в ленте ниже выделены сканы, меняются они. Остальные сканы сохраняют свою настройку.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>Щёлкните страницу, чтобы поправить её скан или пересканировать его. Щелчок с %CTRL% или с Shift выделяет несколько сканов, а %CTRL%+A выделяет все: тогда «Страницы» меняет выделенные сканы.</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>Выделить все сканы</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>Выделяет все сканы (%CTRL%+A), чтобы «Страницы» меняло их все. Обложки не входят.</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>Следующие сканы содержат по одной странице. Прежние сканы не изменены.</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>Следующие сканы содержат по две страницы. Прежние сканы не изменены.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>Скан %1 теперь содержит одну страницу.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>Скан %1 теперь содержит две страницы.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>%n выделенный скан теперь содержит одну страницу.</numerusform>
+            <numerusform>%n выделенных скана теперь содержат по одной странице.</numerusform>
+            <numerusform>%n выделенных сканов теперь содержат по одной странице.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>%n выделенный скан теперь содержит две страницы.</numerusform>
+            <numerusform>%n выделенных скана теперь содержат по две страницы.</numerusform>
+            <numerusform>%n выделенных сканов теперь содержат по две страницы.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>Выделен %n скан: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
+            <numerusform>Выделено %n скана: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
+            <numerusform>Выделено %n сканов: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1, а «Страницы» меняет все выделенные.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>Относится к следующим сканам. Уже сделанные сканы сохраняют свою настройку.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>Меняет только скан %1. Следующие сканы сохраняют свою настройку.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>Меняет %n выделенный скан. Следующие сканы сохраняют свою настройку.</numerusform>
+            <numerusform>Меняет %n выделенных скана. Следующие сканы сохраняют свою настройку.</numerusform>
+            <numerusform>Меняет %n выделенных сканов. Следующие сканы сохраняют свою настройку.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -18011,14 +18011,6 @@ Sostituirlo?</translation>
         <translation>Scansione %1 completata.</translation>
     </message>
     <message>
-        <source>Each scan now holds one page.</source>
-        <translation>Ora ogni scansione contiene una pagina.</translation>
-    </message>
-    <message>
-        <source>Each scan now holds two pages.</source>
-        <translation>Ora ogni scansione contiene due pagine.</translation>
-    </message>
-    <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
         <translation>Una pagina per scansione: appoggia la prima pagina a faccia in giù sul vetro, poi premi &quot;Scansiona&quot; (o Spazio).</translation>
     </message>
@@ -18082,10 +18074,6 @@ Sostituirlo?</translation>
     <message>
         <source>The PDF is written. Keep the scan project folder (%1) so you can change pages and export again later?</source>
         <translation>Il PDF è stato scritto. Vuoi conservare la cartella del progetto di scansione (%1) per poter modificare le pagine ed esportare di nuovo in seguito?</translation>
-    </message>
-    <message>
-        <source>Click a page to adjust or rescan its scan</source>
-        <translation>Fai clic su una pagina per regolarne la scansione o ripeterla</translation>
     </message>
     <message>
         <source>Back to Next Pages</source>
@@ -18422,6 +18410,79 @@ Sostituirlo?</translation>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>Anche il pulsante di scansione dello scanner avvia la scansione.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in pages per scan</comment>
+        <translation>Misto</translation>
+    </message>
+    <message>
+        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
+        <translation>Quante pagine contengono le prossime scansioni. Se nella striscia qui sotto ci sono scansioni evidenziate, modifica invece quelle. Le altre scansioni mantengono la propria impostazione.</translation>
+    </message>
+    <message>
+        <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans.</source>
+        <translation>Fai clic su una pagina per regolarne la scansione o ripeterla. %CTRL%+clic o Maiusc+clic evidenzia più scansioni e %CTRL%+A le evidenzia tutte: Pagine modifica allora le scansioni evidenziate.</translation>
+    </message>
+    <message>
+        <source>Select All Scans</source>
+        <translation>Seleziona tutte le scansioni</translation>
+    </message>
+    <message>
+        <source>Highlights every scan (%CTRL%+A), so that Pages changes them all. The covers are not included.</source>
+        <translation>Evidenzia tutte le scansioni (%CTRL%+A), così Pagine le modifica tutte. Le copertine non sono incluse.</translation>
+    </message>
+    <message>
+        <source>The next scans hold one page each. Earlier scans were not changed.</source>
+        <translation>Le prossime scansioni contengono una pagina ciascuna. Le scansioni precedenti non sono state modificate.</translation>
+    </message>
+    <message>
+        <source>The next scans hold two pages each. Earlier scans were not changed.</source>
+        <translation>Le prossime scansioni contengono due pagine ciascuna. Le scansioni precedenti non sono state modificate.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds one page.</source>
+        <translation>Ora la scansione %1 contiene una pagina.</translation>
+    </message>
+    <message>
+        <source>Scan %1 now holds two pages.</source>
+        <translation>Ora la scansione %1 contiene due pagine.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold one page each.</source>
+        <translation>
+            <numerusform>Ora %n scansione evidenziata contiene una pagina.</numerusform>
+            <numerusform>Ora %n scansioni evidenziate contengono una pagina ciascuna.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scan(s) now hold two pages each.</source>
+        <translation>
+            <numerusform>Ora %n scansione evidenziata contiene due pagine.</numerusform>
+            <numerusform>Ora %n scansioni evidenziate contengono due pagine ciascuna.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1, and Pages changes all of them.</source>
+        <translation>
+            <numerusform>%n scansione è evidenziata: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1, e Pagine le modifica tutte.</numerusform>
+            <numerusform>%n scansioni sono evidenziate: i riquadri, Usa, Inclinazione, la rotazione di 180 gradi e la ripetizione della scansione agiscono sulla scansione %1, e Pagine le modifica tutte.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sets the scans you make next. The scans made so far keep their own.</source>
+        <translation>Vale per le prossime scansioni. Le scansioni fatte finora mantengono la propria impostazione.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1 only. The next scans keep their setting.</source>
+        <translation>Modifica solo la scansione %1. Le prossime scansioni mantengono la loro impostazione.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scan(s). The next scans keep their setting.</source>
+        <translation>
+            <numerusform>Modifica la scansione evidenziata (%n). Le prossime scansioni mantengono la loro impostazione.</numerusform>
+            <numerusform>Modifica le %n scansioni evidenziate. Le prossime scansioni mantengono la loro impostazione.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

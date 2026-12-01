@@ -219,6 +219,11 @@ QByteArray book_project_json(const BookProject& project) {
     entry[QStringLiteral("dpi")] = scan.dpi;
     entry[QStringLiteral("mode")] =
         scan.capture_mode == ScanColorMode::Grayscale ? QStringLiteral("gray") : QStringLiteral("color");
+    // Written only for a scan that differs from the book's "mode" (the next scans'), so a
+    // book whose scans all hold the same number of pages keeps the bytes it always had.
+    if (scan.page_mode != project.mode) {
+      entry[QStringLiteral("pagesPerScan")] = mode_token(scan.page_mode);
+    }
     entry[QStringLiteral("turns")] = normalized_turns(scan.extra_turns);
     entry[QStringLiteral("spread")] = box_json(scan.layout.spread);
     entry[QStringLiteral("gutter")] = scan.layout.gutter;
@@ -339,6 +344,12 @@ std::optional<BookProject> book_project_from_json(const QByteArray& bytes, QStri
     scan.capture_mode = scan_mode.isEmpty()                    ? project.capture_mode
                         : scan_mode == QLatin1String("gray") ? ScanColorMode::Grayscale
                                                              : ScanColorMode::Color;
+    // Missing (every book saved before a book could mix both, and every scan that agrees
+    // with the book): the book's "mode". Kept in the scan from here on, so a later change
+    // of the next scans' setting does not reach it.
+    scan.page_mode = object.contains(QStringLiteral("pagesPerScan"))
+                         ? mode_from(object.value(QStringLiteral("pagesPerScan")).toString())
+                         : project.mode;
     scan.extra_turns = normalized_turns(object.value(QStringLiteral("turns")).toInt());
     scan.layout.spread = box_from(object.value(QStringLiteral("spread")).toObject());
     scan.layout.gutter = std::clamp(object.value(QStringLiteral("gutter")).toDouble(0.5), 0.0, 1.0);
@@ -419,11 +430,40 @@ std::optional<BookProject> load_book_project(const QString& folder, QString* err
   return project;
 }
 
-int pages_per_scan(const BookProject& project, const BookScanEntry& scan) {
-  if (project.mode == BookScanMode::OnePage) {
+int pages_per_scan(const BookScanEntry& scan) {
+  if (scan.page_mode == BookScanMode::OnePage) {
     return 1;
   }
   return scan.use == BookPageUse::Both ? 2 : 1;
+}
+
+bool book_has_two_page_scans(const BookProject& project) {
+  return std::any_of(project.scans.begin(), project.scans.end(),
+                     [](const BookScanEntry& scan) { return scan.page_mode == BookScanMode::TwoPages; });
+}
+
+void replace_scan_pages_in_order(std::vector<BookPageRef>& order, int scan, BookScanMode mode,
+                                 BookReadingDirection direction) {
+  const auto of_scan = [scan](const BookPageRef& page) {
+    return page.kind == BookPageRef::Kind::Scan && page.scan == scan;
+  };
+  const auto first = std::find_if(order.begin(), order.end(), of_scan);
+  if (first == order.end()) {
+    return;  // every page of this scan was deleted: it stays out
+  }
+  BookPageRef kept = *first;
+  const auto at = first - order.begin();
+  order.erase(std::remove_if(first, order.end(), of_scan), order.end());
+  if (mode == BookScanMode::OnePage) {
+    kept.side = BookPageSide::Left;
+    order.insert(order.begin() + at, kept);
+    return;
+  }
+  const bool rtl = direction == BookReadingDirection::RightToLeft;
+  BookPageRef second = kept;
+  kept.side = rtl ? BookPageSide::Right : BookPageSide::Left;
+  second.side = rtl ? BookPageSide::Left : BookPageSide::Right;
+  order.insert(order.begin() + at, {kept, second});
 }
 
 std::vector<BookPageRef> generated_page_order(const BookProject& project) {
@@ -436,7 +476,7 @@ std::vector<BookPageRef> generated_page_order(const BookProject& project) {
   const bool rtl = project.direction == BookReadingDirection::RightToLeft;
   for (int index = 0; index < static_cast<int>(project.scans.size()); ++index) {
     const auto& scan = project.scans[static_cast<std::size_t>(index)];
-    if (project.mode == BookScanMode::OnePage) {
+    if (scan.page_mode == BookScanMode::OnePage) {
       pages.push_back({BookPageRef::Kind::Scan, index, BookPageSide::Left, 0});
       continue;
     }
@@ -495,7 +535,7 @@ std::vector<BookPageSize> measured_page_sizes(const BookProject& project) {
     if (scan.dpi <= 0.0) {
       continue;
     }
-    if (project.mode == BookScanMode::OnePage) {
+    if (scan.page_mode == BookScanMode::OnePage) {
       sizes.push_back({scan.layout.spread.width / scan.dpi, scan.layout.spread.height / scan.dpi});
       continue;
     }
@@ -628,7 +668,7 @@ std::optional<BookPageSource> book_page_source(const BookProject& project, const
       source.file = scan.file;
       source.dpi = scan.dpi;
       source.turns = normalized_turns(project.up_turns + scan.extra_turns);
-      if (project.mode == BookScanMode::OnePage) {
+      if (scan.page_mode == BookScanMode::OnePage) {
         source.cut.box = centered_page_box(scan.layout.spread, width_px, height_px);
       } else {
         source.cut = uniform_spread_page_cut(scan.layout, page.side, width_px, height_px,

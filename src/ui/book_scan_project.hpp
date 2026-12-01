@@ -28,14 +28,17 @@ enum class BookPageSizePolicy { Median, Largest, Cover, Custom };
 // on the glass.
 enum class BookCoverStyle { Spread, Separate };
 
-// One scan of the book's pages: a spread, or one page in one-page mode.
+// One scan of the book's pages: a spread, or one page.
 struct BookScanEntry {
   QString file;     // relative to the project folder ("scans/spread-0001.png")
   double dpi{300.0};
   // The mode this scan was captured in (a book may scan a few pages in color).
   ScanColorMode capture_mode{ScanColorMode::Color};
+  // How many pages this scan holds. The user's choice for this scan (the Pages setting when
+  // it was made, or changed for it later), never read from the image; a book may mix both.
+  BookScanMode page_mode{BookScanMode::TwoPages};
   int extra_turns{0};  // clockwise quarter turns on top of the book's up direction
-  SpreadLayout layout;  // in the upright image; in one-page mode `spread` is the page
+  SpreadLayout layout;  // in the upright image; for a one-page scan `spread` is the page
   bool user_edited{false};
   BookPageUse use{BookPageUse::Both};
 };
@@ -72,6 +75,7 @@ struct BookProject {
   std::optional<QRectF> book_area_inches;  // scanner coordinates, from the cover
   int up_turns{0};                         // clockwise quarter turns that make a scan upright
   BookReadingDirection direction{BookReadingDirection::LeftToRight};
+  // How many pages the next scans hold. Every scan made keeps its own (BookScanEntry::page_mode).
   BookScanMode mode{BookScanMode::TwoPages};
   bool include_covers{true};
   bool finished_scanning{false};
@@ -134,8 +138,18 @@ struct BookCoverPart {
   OrientedBox box;
 };
 [[nodiscard]] std::optional<BookCoverPart> book_cover_part(const BookProject& project, bool front);
-// Pages the scans contribute (1 per scan in one-page mode, by Use in two-page mode).
-[[nodiscard]] int pages_per_scan(const BookProject& project, const BookScanEntry& scan);
+// Pages a scan contributes: 1 for a one-page scan, by Use for a two-page scan.
+[[nodiscard]] int pages_per_scan(const BookScanEntry& scan);
+// True when any scan holds two pages (the binding margin applies to those).
+[[nodiscard]] bool book_has_two_page_scans(const BookProject& project);
+// Gives scan `scan` the other number of pages in a custom page order: only that scan's
+// entries are replaced, where they stand. Two pages to one: one entry stays at the first
+// place the scan had, with that entry's turn and output. One page to two: the second page
+// stands right after the first, in reading order, both with the entry's turn and output.
+// A scan with no entry left (its pages were deleted) gets none. Blank pages, covers and
+// the other scans' pages are not touched.
+void replace_scan_pages_in_order(std::vector<BookPageRef>& order, int scan, BookScanMode mode,
+                                 BookReadingDirection direction);
 
 // The output options one page is written with: the book's, with the page's own mode.
 [[nodiscard]] BookOutputOptions page_output_options(const BookProject& project, const BookPageRef& page);
