@@ -25,6 +25,7 @@
 #include <QComboBox>
 #include <QDragEnterEvent>
 #include <QDir>
+#include <QDirIterator>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QCheckBox>
@@ -39,6 +40,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QLocale>
+#include <QMap>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -47,6 +49,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTest>
+#include <QTimer>
 #include <QTransform>
 #include <QtGlobal>
 
@@ -2856,6 +2859,443 @@ void ui_book_scan_scanner_without_button_shows_nothing() {
   dialog.reject();
 }
 
+// --- After the export: back to the setup step for the next book (docs/book-scan.md, Flow 4) -----
+
+// Answers the question that follows an interactive export: keep the scan project folder?
+void answer_keep_folder(QMessageBox::StandardButton answer) {
+  patchy::test::ui::when_dialog_visible(QStringLiteral("bookScanKeepFolderMessageBox"), [answer](QDialog& dialog) {
+    auto* box = qobject_cast<QMessageBox*>(&dialog);
+    QAbstractButton* button = box != nullptr ? box->button(answer) : nullptr;
+    CHECK(button != nullptr);
+    if (button == nullptr) {
+      dialog.reject();
+      return;
+    }
+    button->click();
+  });
+}
+
+// Every file under `folder` with its bytes, by relative path.
+QMap<QString, QByteArray> folder_files(const QString& folder) {
+  QMap<QString, QByteArray> files;
+  const QDir root(folder);
+  QDirIterator it(folder, QDir::Files, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    const QString path = it.next();
+    files.insert(root.relativeFilePath(path), read_file(path));
+  }
+  return files;
+}
+
+// The setup step's widgets the return to it is checked on.
+struct SetupStep {
+  QLineEdit* title{nullptr};
+  QLineEdit* author{nullptr};
+  QLineEdit* folder{nullptr};
+  QLabel* folder_status{nullptr};
+  QLabel* result{nullptr};
+  QWidget* guide{nullptr};
+  QWidget* bar{nullptr};
+  QPushButton* cover{nullptr};
+  QPushButton* skip{nullptr};
+  QPushButton* continue_book{nullptr};
+  QPushButton* start_over{nullptr};
+  QListWidget* strip{nullptr};
+  QListWidget* pages{nullptr};
+  QLabel* summary{nullptr};
+  QLabel* gray_hint{nullptr};
+  QCheckBox* detect{nullptr};
+
+  explicit SetupStep(patchy::ui::BookScanDialog& dialog)
+      : title(dialog.findChild<QLineEdit*>(QStringLiteral("bookScanTitleEdit"))),
+        author(dialog.findChild<QLineEdit*>(QStringLiteral("bookScanAuthorEdit"))),
+        folder(dialog.findChild<QLineEdit*>(QStringLiteral("bookScanFolderEdit"))),
+        folder_status(dialog.findChild<QLabel*>(QStringLiteral("bookScanFolderStatus"))),
+        result(dialog.findChild<QLabel*>(QStringLiteral("bookScanSetupResult"))),
+        guide(dialog.findChild<QWidget*>(QStringLiteral("bookScanSetupGuide"))),
+        bar(dialog.findChild<QWidget*>(QStringLiteral("bookScanStepBar"))),
+        cover(dialog.findChild<QPushButton*>(QStringLiteral("bookScanCoverButton"))),
+        skip(dialog.findChild<QPushButton*>(QStringLiteral("bookScanSkipCoverButton"))),
+        continue_book(dialog.findChild<QPushButton*>(QStringLiteral("bookScanContinueButton"))),
+        start_over(dialog.findChild<QPushButton*>(QStringLiteral("bookScanStartOverButton"))),
+        strip(dialog.findChild<QListWidget*>(QStringLiteral("bookScanPageStrip"))),
+        pages(dialog.findChild<QListWidget*>(QStringLiteral("bookScanPagesList"))),
+        summary(dialog.findChild<QLabel*>(QStringLiteral("bookScanReviewSummary"))),
+        gray_hint(dialog.findChild<QLabel*>(QStringLiteral("bookScanGrayscaleHint"))),
+        detect(dialog.findChild<QCheckBox*>(QStringLiteral("bookScanDetectCheck"))) {}
+
+  [[nodiscard]] bool complete() const {
+    return title != nullptr && author != nullptr && folder != nullptr && folder_status != nullptr &&
+           result != nullptr && guide != nullptr && bar != nullptr && cover != nullptr && skip != nullptr &&
+           continue_book != nullptr && start_over != nullptr && strip != nullptr && pages != nullptr &&
+           summary != nullptr && gray_hint != nullptr && detect != nullptr;
+  }
+};
+
+// The window is open on the setup step and holds no book: nothing of the exported one is
+// left in the project, the selection, the other steps' lists or the scanner session.
+void check_returned_to_setup(patchy::ui::BookScanDialog& dialog, const SetupStep& step, const QString& folder,
+                             const QString& pdf_path, int pages) {
+  CHECK(dialog.isVisible());
+  CHECK(dialog.step() == patchy::ui::BookScanDialog::Step::Setup);
+  CHECK(step.bar->accessibleName() == QStringLiteral("1. Set up and scan the cover"));
+  CHECK(QDir::fromNativeSeparators(step.folder->text()) == QDir(folder).absolutePath());
+  // What the export wrote is said here now: the review step that showed it is gone.
+  CHECK(!step.result->isHidden());
+  CHECK(step.result->text().startsWith(QStringLiteral("Wrote %1 page").arg(pages)));
+  CHECK(step.result->text().endsWith(QDir::toNativeSeparators(pdf_path)));
+  const auto& book = dialog.project();
+  CHECK(book.folder.isEmpty() && book.title.isEmpty() && book.author.isEmpty());
+  CHECK(!book.cover && !book.back_cover && book.scans.empty() && !book.custom_order);
+  CHECK(!book.finished_scanning && book.detect_each_scan && !book.book_area_inches);
+  CHECK(book.mode == patchy::ui::BookScanMode::TwoPages);
+  CHECK(book.size_policy == patchy::ui::BookPageSizePolicy::Median);
+  CHECK(book.output.mode == patchy::BookOutputMode::Color && book.output_dpi == 0 && !book.output_searchable);
+  CHECK(book.device_id == QStringLiteral("fake"));
+  CHECK(!dialog.cover_selected() && dialog.selected_scan() == -1 && !dialog.back_cover_shown());
+  CHECK(!dialog.scan_in_progress() && dialog.last_error().isEmpty());
+  // The scanner is let go and nothing listens for its button; the next scan opens it again.
+  CHECK(!dialog.scanner_open() && !dialog.scanner_button_listening());
+  CHECK(step.strip->count() == 0 && step.pages->count() == 0 && step.summary->text().isEmpty());
+  CHECK(step.gray_hint->isHidden() && step.detect->isChecked());
+}
+
+// An interactive export answered No (do not keep the scan folder): the book is deleted and
+// the same window returns to the setup step for a new book in the same folder. The second
+// book scanned and exported there holds nothing of the first.
+void ui_book_scan_export_then_delete_starts_a_new_book() {
+  const patchy::test::ui::SettingsGroupRestorer book_settings(QStringLiteral("bookScan"));
+  const QString inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_next_inputs"));
+  const QString second_inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_next_inputs_second"));
+  const QString project = fresh_artifact_folder(QStringLiteral("ui_book_scan_next_project")) + QStringLiteral("/book");
+  // The first book's cover and two spreads (page markers 60 and 80), then the second
+  // book's cover and one spread whose page marker is 200.
+  QStringList files = write_book_inputs(inputs, 2);
+  files << write_bed(second_inputs, QStringLiteral("cover.png"), 900, 600, {450.0, 300.0, 720.0, 480.0, 0.0}, false, 0);
+  files << write_bed(second_inputs, QStringLiteral("spread-1.png"), 900, 600, {450.0, 300.0, 720.0, 480.0, 0.0}, true,
+                     200);
+  const EnvGuard scanner("PATCHY_FAKE_BOOK_SCANNER", files.join(QDir::listSeparator()).toUtf8());
+  const EnvGuard bed("PATCHY_FAKE_BOOK_SCANNER_BED", "3x2");
+  const auto parent = patchy::test::ui::make_themed_dialog_parent();
+  patchy::ui::BookScanDialog dialog(parent.get());
+  dialog.set_quiet(true);
+  dialog.show();
+  const SetupStep step(dialog);
+  auto* output = dialog.findChild<QComboBox*>(QStringLiteral("bookScanOutputCombo"));
+  auto* size = dialog.findChild<QComboBox*>(QStringLiteral("bookScanSizeCombo"));
+  CHECK(step.complete() && output != nullptr && size != nullptr);
+  if (!step.complete() || output == nullptr || size == nullptr) {
+    return;
+  }
+  // The gray value at the top outer corner of the strip's first page: its page marker.
+  const auto first_page_marker = [&step] {
+    for (int i = 0; i < step.strip->count(); ++i) {
+      if (step.strip->item(i)->text() == QStringLiteral("1")) {
+        const QImage thumbnail = step.strip->item(i)->icon().pixmap(step.strip->iconSize()).toImage();
+        return thumbnail.isNull() ? -1 : qGray(thumbnail.pixel(1, 1));
+      }
+    }
+    return -1;
+  };
+  dialog.set_project_folder(project);
+  step.author->setText(QStringLiteral("A. Writer"));
+  scan_book(dialog, project, 2);
+  CHECK(dialog.project().author == QStringLiteral("A. Writer"));
+  CHECK(!step.gray_hint->isHidden());  // offered after the first spread of gray pages
+  const int first_marker = first_page_marker();
+  CHECK(first_marker >= 0 && first_marker < 120);
+  // Everything a next book must not inherit: detection off, a custom page order, another
+  // page size policy and output, a page with its own output, the cover selected for editing.
+  dialog.set_detect_each_scan(false);
+  dialog.select_cover_for_editing();
+  CHECK(dialog.step() == patchy::ui::BookScanDialog::Step::Scanning && dialog.cover_selected());
+  dialog.finish_scanning();
+  dialog.move_review_pages({1}, 3);
+  size->setCurrentIndex(size->findData(QStringLiteral("largest")));
+  output->setCurrentIndex(2);  // Black and white
+  CHECK(dialog.project().custom_order.has_value() && !dialog.project().detect_each_scan);
+  CHECK(dialog.project().output.mode == patchy::BookOutputMode::BlackAndWhite);
+  patchy::test::ui::save_widget_artifact("ui_book_scan_next_before_export", dialog);
+
+  // Export, answering the question as a user does: No, do not keep the scan folder.
+  const QString pdf_path = QDir(inputs).filePath(QStringLiteral("first.pdf"));
+  dialog.set_quiet(false);
+  answer_keep_folder(QMessageBox::No);
+  CHECK(dialog.export_pdf(pdf_path, true));
+  dialog.set_quiet(true);
+  CHECK(media_boxes(read_file(pdf_path)).size() == 6);
+  // The book is gone, folder included (the PDF went elsewhere), and the window is still
+  // open, on the setup step, set for a new book in the same folder.
+  CHECK(!QDir(project).exists());
+  check_returned_to_setup(dialog, step, project, pdf_path, 6);
+  CHECK(step.title->text().isEmpty() && step.author->text().isEmpty());
+  CHECK(!step.cover->isHidden() && step.cover->isEnabled() && step.cover->isDefault() && !step.skip->isHidden());
+  CHECK(step.continue_book->isHidden() && step.start_over->isHidden() && !step.guide->isHidden());
+  CHECK(step.folder_status->text() == QStringLiteral("A new book is saved in this folder."));
+  QApplication::processEvents();
+  patchy::test::ui::save_widget_artifact("ui_book_scan_next_after_delete", dialog);
+  // Nothing saves the reset book over the deleted one.
+  CHECK(!QDir(project).exists());
+
+  // The second book, in the same window. Its first scan makes the folder again, and opens
+  // the scanner again: what it offers now (other resolutions) is what the cover step lists.
+  const EnvGuard resolutions("PATCHY_FAKE_BOOK_SCANNER_DPIS", "150,300");
+  dialog.set_title(QStringLiteral("Second Book"));
+  dialog.start_cover_scan();
+  wait_for_scan(dialog);
+  CHECK(dialog.last_error().isEmpty() && dialog.step() == patchy::ui::BookScanDialog::Step::Cover);
+  CHECK(dialog.scanner_open());
+  CHECK(QFile::exists(QDir(project).filePath(QStringLiteral("book.json"))));
+  // The result line belonged to the last export: it goes when the next book starts.
+  CHECK(step.result->isHidden() && step.result->text().isEmpty());
+  auto* resolution = dialog.findChild<QComboBox*>(QStringLiteral("bookScanResolutionCombo"));
+  CHECK(resolution != nullptr && resolution->count() == 2 && resolution->findData(600) < 0);
+  if (resolution != nullptr) {
+    resolution->setCurrentIndex(resolution->findData(kDpi));
+  }
+  dialog.start_page_scanning();
+  CHECK(dialog.step() == patchy::ui::BookScanDialog::Step::Scanning);
+  CHECK(!dialog.cover_selected() && step.detect->isChecked() && step.gray_hint->isHidden());
+  dialog.start_page_scan();
+  wait_for_scan(dialog);
+  CHECK(dialog.last_error().isEmpty() && dialog.project().scans.size() == 1);
+  // Its own pages in the strip (the first book's page 1 had the dark marker), and the
+  // grayscale offer is made again for this book.
+  CHECK(step.strip->count() == 4);
+  CHECK(first_page_marker() > 150);
+  CHECK(!step.gray_hint->isHidden());
+  dialog.finish_scanning();
+  CHECK(dialog.step() == patchy::ui::BookScanDialog::Step::Review);
+  CHECK(step.pages->count() == 4);
+  CHECK(output->currentIndex() == 0 && size->currentData().toString() == QStringLiteral("median"));
+  // A quiet export does not ask and stays on the review step, as before.
+  const QString second_pdf = QDir(inputs).filePath(QStringLiteral("second.pdf"));
+  CHECK(dialog.export_pdf(second_pdf, false));
+  CHECK(dialog.step() == patchy::ui::BookScanDialog::Step::Review && dialog.isVisible());
+  CHECK(step.summary->text().endsWith(QDir::toNativeSeparators(second_pdf)));
+  const QByteArray pdf = read_file(second_pdf);
+  CHECK(media_boxes(pdf).size() == 4);
+  CHECK(pdf.contains(utf16_hex(QStringLiteral("Second Book")).toLatin1()));
+  CHECK(!pdf.contains(utf16_hex(QStringLiteral("Test Book")).toLatin1()));
+  CHECK(!pdf.contains(utf16_hex(QStringLiteral("A. Writer")).toLatin1()));
+  CHECK(pdf.contains("/DCTDecode") && !pdf.contains("/BitsPerComponent 1"));
+  // book.json holds the second book only.
+  const QByteArray json = read_file(QDir(project).filePath(QStringLiteral("book.json")));
+  CHECK(json.contains("Second Book") && !json.contains("Test Book") && !json.contains("A. Writer"));
+  CHECK(!json.contains("spread-0002") && !json.contains("\"pages\"") && !json.contains("detectEachScan"));
+  const auto saved = patchy::ui::load_book_project(project, nullptr);
+  CHECK(saved.has_value());
+  if (saved) {
+    CHECK(saved->title == QStringLiteral("Second Book") && saved->author.isEmpty());
+    CHECK(saved->scans.size() == 1 && saved->cover.has_value() && !saved->custom_order);
+    CHECK(saved->detect_each_scan && saved->finished_scanning);
+    CHECK(saved->size_policy == patchy::ui::BookPageSizePolicy::Median);
+    CHECK(saved->output.mode == patchy::BookOutputMode::Color);
+    // Its first page is the second book's scan: the bright marker in the top outer corner.
+    patchy::ui::BookScanCache cache(*saved);
+    const auto order = patchy::ui::book_page_order(*saved);
+    CHECK(order.size() == 4);
+    if (order.size() == 4) {
+      const auto left = patchy::ui::render_book_page(*saved, order[1], patchy::ui::resolved_page_size(*saved), 100, cache);
+      CHECK(std::abs(static_cast<int>(left.pixel(3, 3)[0]) - 200) < 25);
+    }
+  }
+  // Only the second book's scans are in the folder.
+  CHECK(QDir(QDir(project).filePath(QStringLiteral("scans"))).entryList(QDir::Files) ==
+        QStringList({QStringLiteral("cover.png"), QStringLiteral("spread-0001.png")}));
+  dialog.reject();
+  CHECK(read_file(QDir(project).filePath(QStringLiteral("book.json"))) == json);
+}
+
+// An interactive export answered Yes (keep the scan folder), through the Export PDF button
+// and its file dialog: the same window returns to the setup step, which finds the kept book
+// in its folder. The kept book's files stay as they were, another folder starts a clean
+// book, and Continue This Book opens the kept one.
+void ui_book_scan_export_then_keep_returns_to_setup() {
+  const patchy::test::ui::SettingsGroupRestorer book_settings(QStringLiteral("bookScan"));
+  const QString inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_keep_inputs"));
+  const QString other_inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_keep_inputs_other"));
+  const QString project = fresh_artifact_folder(QStringLiteral("ui_book_scan_keep_project")) + QStringLiteral("/book");
+  const QString other = fresh_artifact_folder(QStringLiteral("ui_book_scan_keep_other")) + QStringLiteral("/book");
+  QStringList files = write_book_inputs(inputs, 1);
+  files << write_bed(other_inputs, QStringLiteral("cover.png"), 900, 600, {450.0, 300.0, 720.0, 480.0, 0.0}, false, 0);
+  files << write_bed(other_inputs, QStringLiteral("spread-1.png"), 900, 600, {450.0, 300.0, 720.0, 480.0, 0.0}, true,
+                     200);
+  const EnvGuard scanner("PATCHY_FAKE_BOOK_SCANNER", files.join(QDir::listSeparator()).toUtf8());
+  const EnvGuard bed("PATCHY_FAKE_BOOK_SCANNER_BED", "3x2");
+  const auto parent = patchy::test::ui::make_themed_dialog_parent();
+  patchy::ui::BookScanDialog dialog(parent.get());
+  dialog.set_quiet(true);
+  dialog.show();
+  const SetupStep step(dialog);
+  auto* export_button = dialog.findChild<QPushButton*>(QStringLiteral("bookScanExportButton"));
+  CHECK(step.complete() && export_button != nullptr);
+  if (!step.complete() || export_button == nullptr) {
+    return;
+  }
+  dialog.set_project_folder(project);
+  step.author->setText(QStringLiteral("A. Writer"));
+  scan_book(dialog, project, 1);
+  dialog.move_review_pages({1}, 3);
+  CHECK(dialog.project().custom_order.has_value());
+  const QMap<QString, QByteArray> kept_files = folder_files(project);
+  const QByteArray kept_json = kept_files.value(QStringLiteral("book.json"));
+  CHECK(kept_files.size() == 7);  // book.json, two scans, and two copies of each in thumbs/
+  CHECK(kept_json.contains("Test Book") && kept_json.contains("A. Writer"));
+
+  // Export PDF..., the file dialog, then Yes: keep the scan folder.
+  const QString pdf_path = QDir(project).filePath(QStringLiteral("Test Book.pdf"));
+  dialog.set_quiet(false);
+  patchy::test::ui::accept_save_file_dialog_then(QStringLiteral("bookScanExportFileDialog"), pdf_path,
+                                                 [] { answer_keep_folder(QMessageBox::Yes); });
+  export_button->click();
+  dialog.set_quiet(true);
+  CHECK(media_boxes(read_file(pdf_path)).size() == 4);
+  check_returned_to_setup(dialog, step, project, pdf_path, 4);
+  // The kept book is what the setup step finds in the folder.
+  CHECK(!step.continue_book->isHidden() && step.continue_book->isDefault() && !step.start_over->isHidden());
+  CHECK(step.cover->isHidden() && step.skip->isHidden() && step.guide->isHidden());
+  CHECK(step.title->text() == QStringLiteral("Test Book") && step.author->text() == QStringLiteral("A. Writer"));
+  CHECK(step.folder_status->text().contains(QStringLiteral("\"Test Book\"")));
+  CHECK(step.folder_status->text().contains(QStringLiteral("ready to export")));
+  QApplication::processEvents();
+  patchy::test::ui::save_widget_artifact("ui_book_scan_next_after_keep", dialog);
+  // Its files are as they were; the PDF is the only new one.
+  const auto check_kept_untouched = [&] {
+    QMap<QString, QByteArray> now = folder_files(project);
+    CHECK(now.remove(QStringLiteral("Test Book.pdf")) == 1);
+    CHECK(now == kept_files);
+  };
+  check_kept_untouched();
+
+  // Another folder: a new book with empty fields, scanned in the same window.
+  dialog.set_project_folder(other);
+  CHECK(step.title->text().isEmpty() && step.author->text().isEmpty());
+  CHECK(!step.cover->isHidden() && step.continue_book->isHidden() && !step.guide->isHidden());
+  CHECK(!step.result->isHidden());  // still true, until the next book starts
+  dialog.set_title(QStringLiteral("Other Book"));
+  dialog.start_cover_scan();
+  wait_for_scan(dialog);
+  CHECK(dialog.last_error().isEmpty() && dialog.step() == patchy::ui::BookScanDialog::Step::Cover);
+  CHECK(step.result->isHidden());
+  if (auto* resolution = dialog.findChild<QComboBox*>(QStringLiteral("bookScanResolutionCombo"))) {
+    resolution->setCurrentIndex(resolution->findData(kDpi));
+  }
+  dialog.start_page_scanning();
+  dialog.start_page_scan();
+  wait_for_scan(dialog);
+  CHECK(dialog.last_error().isEmpty() && dialog.project().scans.size() == 1);
+  dialog.finish_scanning();
+  CHECK(step.pages->count() == 4);
+  const QByteArray other_json = read_file(QDir(other).filePath(QStringLiteral("book.json")));
+  CHECK(other_json.contains("Other Book") && !other_json.contains("Test Book") && !other_json.contains("A. Writer"));
+  CHECK(!other_json.contains("\"pages\""));
+  const auto other_saved = patchy::ui::load_book_project(other, nullptr);
+  CHECK(other_saved.has_value() && other_saved->scans.size() == 1 && !other_saved->custom_order);
+  check_kept_untouched();
+
+  // That book exported and kept too: back on the setup step, now with its folder.
+  const QString other_pdf = QDir(other_inputs).filePath(QStringLiteral("other.pdf"));
+  dialog.set_quiet(false);
+  answer_keep_folder(QMessageBox::Yes);
+  CHECK(dialog.export_pdf(other_pdf, true));
+  dialog.set_quiet(true);
+  check_returned_to_setup(dialog, step, other, other_pdf, 4);
+  CHECK(step.title->text() == QStringLiteral("Other Book") && !step.continue_book->isHidden());
+  CHECK(read_file(QDir(other).filePath(QStringLiteral("book.json"))) == other_json);
+
+  // The first folder again: Continue This Book opens the kept book at its review step.
+  dialog.set_project_folder(project);
+  CHECK(step.title->text() == QStringLiteral("Test Book") && step.author->text() == QStringLiteral("A. Writer"));
+  CHECK(!step.continue_book->isHidden());
+  dialog.continue_book();
+  CHECK(dialog.last_error().isEmpty() && dialog.step() == patchy::ui::BookScanDialog::Step::Review);
+  CHECK(step.result->isHidden() && step.result->text().isEmpty());
+  CHECK(QDir(dialog.project().folder) == QDir(project));
+  CHECK(dialog.project().title == QStringLiteral("Test Book") && dialog.project().author == QStringLiteral("A. Writer"));
+  CHECK(dialog.project().scans.size() == 1 && dialog.project().custom_order.has_value());
+  CHECK(step.pages->count() == 4);
+  dialog.reject();
+  // Continuing and closing saved the kept book as it was, and left the other one alone.
+  CHECK(read_file(QDir(project).filePath(QStringLiteral("book.json"))) == kept_json);
+  CHECK(read_file(QDir(other).filePath(QStringLiteral("book.json"))) == other_json);
+}
+
+// An export that fails or is cancelled stays on the review step with the book as it was:
+// no question about the folder, nothing deleted, nothing reset.
+void ui_book_scan_failed_or_cancelled_export_stays_on_review() {
+  const patchy::test::ui::SettingsGroupRestorer book_settings(QStringLiteral("bookScan"));
+  const QString inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_stay_inputs"));
+  const QString project = fresh_artifact_folder(QStringLiteral("ui_book_scan_stay_project")) + QStringLiteral("/book");
+  const EnvGuard scanner("PATCHY_FAKE_BOOK_SCANNER", write_book_inputs(inputs, 2).join(QDir::listSeparator()).toUtf8());
+  const EnvGuard bed("PATCHY_FAKE_BOOK_SCANNER_BED", "3x2");
+  patchy::ui::BookScanDialog dialog(nullptr);
+  dialog.set_quiet(true);
+  dialog.show();
+  const SetupStep step(dialog);
+  CHECK(step.complete());
+  if (!step.complete()) {
+    return;
+  }
+  scan_book(dialog, project, 2);
+  const QMap<QString, QByteArray> book_files = folder_files(project);
+  const auto check_still_reviewing = [&] {
+    CHECK(dialog.isVisible() && dialog.step() == patchy::ui::BookScanDialog::Step::Review);
+    CHECK(patchy::test::ui::find_top_level_dialog(QStringLiteral("bookScanKeepFolderMessageBox")) == nullptr);
+    CHECK(QDir(dialog.project().folder) == QDir(project));
+    CHECK(dialog.project().title == QStringLiteral("Test Book") && dialog.project().scans.size() == 2);
+    CHECK(step.pages->count() == 6 && step.result->isHidden());
+    CHECK(folder_files(project) == book_files);
+  };
+
+  // Fails: the destination is a folder that holds a file, which no PDF can replace.
+  const QString blocked = QDir(inputs).filePath(QStringLiteral("blocked.pdf"));
+  CHECK(QDir().mkpath(blocked));
+  {
+    QFile inside(QDir(blocked).filePath(QStringLiteral("inside.txt")));
+    CHECK(inside.open(QIODevice::WriteOnly));
+    inside.write("kept");
+  }
+  dialog.set_quiet(false);
+  bool saw_error = false;
+  patchy::test::ui::when_dialog_visible(QStringLiteral("bookScanErrorMessageBox"), [&saw_error](QDialog& box) {
+    saw_error = true;
+    box.accept();
+  });
+  CHECK(!dialog.export_pdf(blocked, true));
+  CHECK(saw_error && !dialog.last_error().isEmpty());
+  CHECK(QFileInfo(blocked).isDir() && QFile::exists(QDir(blocked).filePath(QStringLiteral("inside.txt"))));
+  check_still_reviewing();
+
+  // Cancelled from the progress dialog after the first page.
+  const QString cancelled = QDir(inputs).filePath(QStringLiteral("cancelled.pdf"));
+  QTimer cancel_timer;
+  cancel_timer.setInterval(0);
+  bool cancel_clicked = false;
+  QObject::connect(&cancel_timer, &QTimer::timeout, &dialog, [&] {
+    if (auto* progress = dialog.findChild<QProgressDialog*>(QStringLiteral("bookScanExportProgress"))) {
+      progress->cancel();
+      cancel_clicked = true;
+      cancel_timer.stop();
+    }
+  });
+  cancel_timer.start();
+  CHECK(!dialog.export_pdf(cancelled, true));
+  cancel_timer.stop();
+  dialog.set_quiet(true);
+  CHECK(cancel_clicked && !QFile::exists(cancelled));
+  CHECK(step.summary->text() == QStringLiteral("Export cancelled."));
+  check_still_reviewing();
+  // Close still closes the window, and the book stays for the next time.
+  auto* close = dialog.findChild<QPushButton*>(QStringLiteral("bookScanCloseButton"));
+  CHECK(close != nullptr);
+  if (close != nullptr) {
+    close->click();
+  }
+  CHECK(!dialog.isVisible());
+  CHECK(folder_files(project) == book_files);
+}
+
 std::vector<patchy::test::TestCase> book_scan_ui_tests() {
   return {
       {"ui_book_scan_menu_actions_registered", ui_book_scan_menu_actions_registered},
@@ -2886,5 +3326,9 @@ std::vector<patchy::test::TestCase> book_scan_ui_tests() {
       {"ui_book_scan_top_of_book_is_remembered", ui_book_scan_top_of_book_is_remembered},
       {"ui_book_scan_scanner_button_starts_a_scan", ui_book_scan_scanner_button_starts_a_scan},
       {"ui_book_scan_scanner_without_button_shows_nothing", ui_book_scan_scanner_without_button_shows_nothing},
+      {"ui_book_scan_export_then_delete_starts_a_new_book", ui_book_scan_export_then_delete_starts_a_new_book},
+      {"ui_book_scan_export_then_keep_returns_to_setup", ui_book_scan_export_then_keep_returns_to_setup},
+      {"ui_book_scan_failed_or_cancelled_export_stays_on_review",
+       ui_book_scan_failed_or_cancelled_export_stays_on_review},
   };
 }

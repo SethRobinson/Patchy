@@ -92,7 +92,10 @@ public:
   // Review step: moves the pages at `rows` (in the shown order) to stand before `before`,
   // as a drag and drop in the page list does.
   void move_review_pages(const std::vector<int>& rows, int before);
-  // Writes the PDF; `ask_keep_folder` asks afterwards whether to keep the scan folder.
+  // Writes the PDF. `ask_keep_folder` asks afterwards whether to keep the scan folder
+  // (never when quiet); either answer returns to the setup step, ready for the next book,
+  // with the export's result line shown there. A cancelled or failed export stays on the
+  // review step.
   bool export_pdf(const QString& path, bool ask_keep_folder);
   [[nodiscard]] bool scan_in_progress() const;
   // True while a scanner is open for the following scans; a scanner turning on or off
@@ -191,6 +194,11 @@ private:
   void update_page_size_label();
   void update_cover_labels();
   void refresh_folder_state();
+  void refresh_disk_label();
+  // After an export: a new book with the remembered defaults in the same window, on the
+  // setup step, with `result_text` (what the export wrote) shown there. The exported
+  // book's files are not touched here.
+  void start_next_book(const QString& result_text);
   void open_book_folder();
   [[nodiscard]] SpreadLayout detect_scan_layout(const PixelBuffer& upright, double dpi,
                                                 const std::optional<OrientedBox>& fallback) const;
@@ -286,6 +294,7 @@ private:
   QCheckBox* system_dialog_check_{nullptr};
   QLabel* disk_label_{nullptr};
   QLabel* folder_status_label_{nullptr};
+  QLabel* setup_result_label_{nullptr};
   QWidget* setup_instructions_{nullptr};
   QComboBox* cover_style_combo_{nullptr};
   BookPlacementPicture* placement_picture_{nullptr};

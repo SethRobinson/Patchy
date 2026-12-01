@@ -185,6 +185,35 @@ double stored_binding_margin(const QSettings& settings) {
   return std::isfinite(inches) ? std::clamp(inches, 0.0, kBookBindingMarginMax) : 0.0;
 }
 
+// A new book as the wizard starts one: the choices remembered from the last book
+// (bookScan/*), everything else at its default. The constructor and the return to the
+// setup step after an export both start from this, so nothing of an exported book reaches
+// the next one.
+BookProject new_book_project() {
+  const QSettings settings = app_settings();
+  BookProject project;
+  project.capture_dpi = settings.value(QStringLiteral("bookScan/dpi"), 300).toInt();
+  project.capture_mode = settings.value(QStringLiteral("bookScan/colorMode")).toString() == QLatin1String("gray")
+                             ? ScanColorMode::Grayscale
+                             : ScanColorMode::Color;
+  project.direction = settings.value(QStringLiteral("bookScan/readingDirection")).toString() == QLatin1String("rtl")
+                          ? BookReadingDirection::RightToLeft
+                          : BookReadingDirection::LeftToRight;
+  project.include_covers = settings.value(QStringLiteral("bookScan/includeCovers"), true).toBool();
+  project.scan_book_area = settings.value(QStringLiteral("bookScan/scanArea")).toString() != QLatin1String("glass");
+  project.device_id = settings.value(QStringLiteral("bookScan/deviceId")).toString();
+  project.cover_style = settings.value(QStringLiteral("bookScan/coverStyle")).toString() == QLatin1String("separate")
+                            ? BookCoverStyle::Separate
+                            : BookCoverStyle::Spread;
+  // The last book's binding margin starts the next book. Detection always starts on: a
+  // new book lies elsewhere on the glass, and its first scan has no boxes to take over.
+  project.binding_margin = stored_binding_margin(settings);
+  // So does the last Top of the book: someone who always lays books the same way sets it
+  // once, and a new book's first cover or page is already detected upright.
+  project.up_turns = ((settings.value(QStringLiteral("bookScan/upTurns"), 0).toInt() % 4) + 4) % 4;
+  return project;
+}
+
 // The page sizes the review step offers besides the measured ones (inches).
 struct SizePreset {
   const char* token;
@@ -892,26 +921,7 @@ BookScanDialog::BookScanDialog(QWidget* parent) : QDialog(parent) {
   setWindowTitle(tr("Scan a Book to PDF"));
   setModal(false);
   resize(980, 720);
-  QSettings settings = app_settings();
-  project_.capture_dpi = settings.value(QStringLiteral("bookScan/dpi"), 300).toInt();
-  project_.capture_mode = settings.value(QStringLiteral("bookScan/colorMode")).toString() == QLatin1String("gray")
-                              ? ScanColorMode::Grayscale
-                              : ScanColorMode::Color;
-  project_.direction = settings.value(QStringLiteral("bookScan/readingDirection")).toString() == QLatin1String("rtl")
-                           ? BookReadingDirection::RightToLeft
-                           : BookReadingDirection::LeftToRight;
-  project_.include_covers = settings.value(QStringLiteral("bookScan/includeCovers"), true).toBool();
-  project_.scan_book_area = settings.value(QStringLiteral("bookScan/scanArea")).toString() != QLatin1String("glass");
-  project_.device_id = settings.value(QStringLiteral("bookScan/deviceId")).toString();
-  project_.cover_style = settings.value(QStringLiteral("bookScan/coverStyle")).toString() == QLatin1String("separate")
-                             ? BookCoverStyle::Separate
-                             : BookCoverStyle::Spread;
-  // The last book's binding margin starts the next book. Detection always starts on: a
-  // new book lies elsewhere on the glass, and its first scan has no boxes to take over.
-  project_.binding_margin = stored_binding_margin(settings);
-  // So does the last Top of the book: someone who always lays books the same way sets it
-  // once, and a new book's first cover or page is already detected upright.
-  project_.up_turns = ((settings.value(QStringLiteral("bookScan/upTurns"), 0).toInt() % 4) + 4) % 4;
+  project_ = new_book_project();
   session_ = create_scanner_session(this);
 
   auto* root = new QVBoxLayout(this);
@@ -957,6 +967,13 @@ void BookScanDialog::build_setup_page() {
   page->setObjectName(QStringLiteral("bookScanSetupPage"));
   auto* layout = new QVBoxLayout(page);
   layout->setSpacing(12);
+  // What the export just wrote, shown after the wizard returns here for the next book.
+  setup_result_label_ = new QLabel(page);
+  setup_result_label_->setObjectName(QStringLiteral("bookScanSetupResult"));
+  setup_result_label_->setWordWrap(true);
+  setup_result_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  setup_result_label_->setVisible(false);
+  layout->addWidget(setup_result_label_);
   // The book and the scanner side by side.
   auto* fields = new QHBoxLayout;
   fields->setSpacing(12);
@@ -1124,7 +1141,8 @@ void BookScanDialog::build_setup_page() {
       color: @hint_text;
       font-size: 12px;
     }
-    QLabel#bookScanFolderStatus {
+    QLabel#bookScanFolderStatus,
+    QLabel#bookScanSetupResult {
       background: @panel_inset_bg;
       border: 1px solid @panel_inset_border;
       border-left: 3px solid @accent;
@@ -1165,19 +1183,7 @@ void BookScanDialog::build_setup_page() {
   connect(author_edit_, &QLineEdit::textEdited, this, [this] { title_from_folder_book_ = false; });
   connect(folder_edit_, &QLineEdit::textChanged, this, [this] {
     refresh_folder_state();
-    const QStorageInfo storage(QFileInfo(QDir::fromNativeSeparators(folder_edit_->text())).absolutePath());
-    if (!storage.isValid()) {
-      disk_label_->clear();
-      return;
-    }
-    const qint64 free = storage.bytesAvailable();
-    QString text = tr("Free space: %1 GB. A color book at 300 dpi needs about 2 to 4 GB of scans.")
-                       .arg(QLocale().toString(static_cast<double>(free) / (1024.0 * 1024.0 * 1024.0), 'f', 1));
-    if (free >= 0 && free < kLowDiskBytes) {
-      text = tr("Low disk space: %1 GB free. A color book at 300 dpi needs about 2 to 4 GB of scans.")
-                 .arg(QLocale().toString(static_cast<double>(free) / (1024.0 * 1024.0 * 1024.0), 'f', 1));
-    }
-    disk_label_->setText(text);
+    refresh_disk_label();
   });
   connect(refresh, &QPushButton::clicked, this, &BookScanDialog::refresh_devices);
   connect(system_dialog_check_, &QCheckBox::toggled, this, [this](bool on) {
@@ -1197,6 +1203,22 @@ void BookScanDialog::build_setup_page() {
   connect(skip_cover_button_, &QPushButton::clicked, this, &BookScanDialog::skip_cover);
   connect(continue_button_, &QPushButton::clicked, this, &BookScanDialog::continue_book);
   connect(start_over_button_, &QPushButton::clicked, this, &BookScanDialog::start_over);
+}
+
+void BookScanDialog::refresh_disk_label() {
+  const QStorageInfo storage(QFileInfo(QDir::fromNativeSeparators(folder_edit_->text())).absolutePath());
+  if (!storage.isValid()) {
+    disk_label_->clear();
+    return;
+  }
+  const qint64 free = storage.bytesAvailable();
+  QString text = tr("Free space: %1 GB. A color book at 300 dpi needs about 2 to 4 GB of scans.")
+                     .arg(QLocale().toString(static_cast<double>(free) / (1024.0 * 1024.0 * 1024.0), 'f', 1));
+  if (free >= 0 && free < kLowDiskBytes) {
+    text = tr("Low disk space: %1 GB free. A color book at 300 dpi needs about 2 to 4 GB of scans.")
+               .arg(QLocale().toString(static_cast<double>(free) / (1024.0 * 1024.0 * 1024.0), 'f', 1));
+  }
+  disk_label_->setText(text);
 }
 
 void BookScanDialog::build_cover_page() {
@@ -2124,6 +2146,11 @@ bool BookScanDialog::retry_after_device_loss() {
 
 void BookScanDialog::go_to(Step step) {
   step_ = step;
+  if (step != Step::Setup && setup_result_label_ != nullptr) {
+    // The next book is started or continued: the last export's result line goes.
+    setup_result_label_->clear();
+    setup_result_label_->setVisible(false);
+  }
   switch (step) {
     case Step::Setup:
       step_bar_->setAccessibleName(tr("1. Set up and scan the cover"));
@@ -4134,7 +4161,8 @@ bool BookScanDialog::export_pdf(const QString& path, bool ask_keep_folder) {
     return false;
   }
   last_error_.clear();
-  review_summary_->setText(tr("Wrote %n page(s) to %1", nullptr, result.pages).arg(QDir::toNativeSeparators(path)));
+  const QString wrote = tr("Wrote %n page(s) to %1", nullptr, result.pages).arg(QDir::toNativeSeparators(path));
+  review_summary_->setText(wrote);
   if (!ask_keep_folder || quiet_) {
     return true;
   }
@@ -4145,10 +4173,93 @@ bool BookScanDialog::export_pdf(const QString& path, bool ask_keep_folder) {
       QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes, QStringLiteral("bookScanKeepFolderMessageBox"));
   if (answer == QMessageBox::No) {
     delete_book_project_files(project_, true);
-    project_.folder.clear();
-    accept();
   }
+  // Kept: the book is as save_project_quietly wrote it before the export, and the setup
+  // step finds it in its folder. Either way the window stays open for the next book.
+  start_next_book(wrote);
   return true;
+}
+
+void BookScanDialog::start_next_book(const QString& result_text) {
+  const QString folder = project_.folder;
+  const QString device = project_.device_id;
+  // No folder from here on: nothing can save the reset book over the exported one, which
+  // is deleted or stays as it was saved (save_project_quietly, done()).
+  project_ = new_book_project();
+  // The scanner stays the one this book used; the system-dialog choice is the check box.
+  if (!device.isEmpty()) {
+    project_.device_id = device;
+  }
+  folder_book_.reset();
+  title_from_folder_book_ = false;
+  pending_ = PendingScan::None;
+  rescan_target_ = -1;
+  scanning_back_cover_ = false;
+  cancel_requested_ = false;
+  scan_retried_ = false;
+  drop_after_scan_ = false;
+  last_request_ = {};
+  edit_cover_ = false;
+  back_cover_shown_ = false;
+  edit_scan_.reset();
+  last_error_.clear();
+  grayscale_hint_shown_ = false;
+  thumbnails_.clear();
+  small_scans_.clear();
+  scan_views_.clear();
+  scan_view_order_.clear();
+  preview_key_.clear();
+  preview_ = {};
+  preview_image_ = {};
+  strip_signature_.clear();
+  rescan_dpi_ = 300;
+  rescan_mode_ = ScanColorMode::Color;
+  instruction_text_.clear();
+  instruction_names_scan_ = false;
+  // What the other steps still show of the exported book. They are filled again from the
+  // next book when it reaches them.
+  refreshing_ = true;
+  cover_preview_->clear_image();
+  spread_preview_->clear_image();
+  strip_->clear();
+  pages_list_->clear();
+  review_preview_->clear();
+  review_summary_->clear();
+  status_label_->clear();
+  capture_note_->clear();
+  capture_note_->setVisible(false);
+  mode_notice_->clear();
+  edge_warning_->setVisible(false);
+  grayscale_hint_->setVisible(false);
+  grayscale_switch_->setVisible(false);
+  progress_bar_->setVisible(false);
+  cancel_scan_button_->setVisible(false);
+  back_to_next_button_->setVisible(false);
+  back_cover_button_->setVisible(false);
+  detect_check_->setChecked(project_.detect_each_scan);
+  title_edit_->clear();
+  author_edit_->clear();
+  refreshing_ = false;
+  set_cover_style(project_.cover_style);
+
+  go_to(Step::Setup);
+  // As a newly opened window does: let go of the scanner and list the scanners again. The
+  // next scan opens the one picked then and reads what it can do, so a scanner changed on
+  // this step never meets the last one's resolutions or bed.
+  capabilities_ = {};
+  device_listed_ = true;
+  refresh_devices();
+  // The same folder, exactly. A kept book is found there (Continue This Book, Start Over);
+  // a deleted one leaves the folder free for a new book, made again by its first scan.
+  {
+    const QSignalBlocker blocker(folder_edit_);
+    folder_edit_->setText(QDir::toNativeSeparators(folder));
+  }
+  refresh_folder_state();
+  refresh_disk_label();
+  setup_result_label_->setText(result_text);
+  setup_result_label_->setVisible(!result_text.isEmpty());
+  title_edit_->setFocus();
 }
 
 
