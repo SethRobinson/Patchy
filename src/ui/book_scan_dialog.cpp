@@ -43,6 +43,7 @@
 #include <QProgressBar>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
@@ -231,6 +232,12 @@ constexpr SizePreset kSizePresets[] = {
 // The scan with its editable boxes: the cover outline and two spine lines, a spread
 // and its gutter, or one page. Drag inside a box to move it, near an edge to move that
 // edge, near a line to move the line. Coordinates are the full upright scan's.
+//
+// The view shows the scan and the whole box: a box that reaches past the scan makes the
+// view zoom out, so every edge stays in sight and can be grabbed. The view is fixed from
+// the press of a drag to its release, so the pointer keeps its place on the scan while the
+// box changes under it. The part of the box that lies past the scan holds no scan data and
+// is drawn as hatched white: that is what a page gets there.
 class BookScanPreview final : public QWidget {
 public:
   enum class Kind { Cover, Spread, Page };
@@ -249,16 +256,19 @@ public:
     const double scale = longest > kViewLongestSide ? static_cast<double>(kViewLongestSide) / longest : 1.0;
     display_ = scale < 1.0 ? display.scaled(display.size() * scale, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                            : display;
+    update_view();
     update();
   }
   void clear_image() {
     display_ = QImage();
     full_size_ = QSize();
+    update_view();
     update();
   }
   void set_kind(Kind kind) { kind_ = kind; }
   void set_box(const OrientedBox& box) {
     box_ = box;
+    update_view();
     update();
   }
   void set_lines(double first, double second) {
@@ -303,6 +313,14 @@ protected:
     outside.addRect(target);
     QPainterPath inside;
     inside.addPolygon(polygon);
+    inside.closeSubpath();
+    // The box past the scan: no scan data there, so the page is white. Hatched, so it is
+    // not taken for a white part of the scan.
+    const QPainterPath no_data = inside.subtracted(outside);
+    if (!no_data.isEmpty()) {
+      painter.fillPath(no_data, QColor(255, 255, 255));  // color-literal-ok: the page's white where the scan holds nothing
+      painter.fillPath(no_data, QBrush(QColor(0, 0, 0, 90), Qt::BDiagPattern));  // color-literal-ok: hatch over that white
+    }
     painter.fillPath(outside.subtracted(inside), QColor(0, 0, 0, 110));  // color-literal-ok: shade over scan content
     painter.setBrush(Qt::NoBrush);
     painter.setPen(QPen(QColor(255, 255, 255), 2.0));  // color-literal-ok: outline over scan content
@@ -420,6 +438,9 @@ protected:
   void mouseReleaseEvent(QMouseEvent* event) override {
     if (event->button() == Qt::LeftButton && drag_ != Drag::None) {
       drag_ = Drag::None;
+      // The drag is over: the view may move again, to show the box as it is now.
+      update_view();
+      update();
       // A spine line dragged across the other one: they stay ordered left to right. A
       // spread has one gutter line (line_b_ only mirrors its old place), so never swap there.
       if (kind_ == Kind::Cover && line_a_ > line_b_) {
@@ -451,20 +472,53 @@ private:
     painter.setBrush(Qt::NoBrush);
   }
 
+  void resizeEvent(QResizeEvent* event) override {
+    QWidget::resizeEvent(event);
+    update_view();
+  }
+
+  // Fits the scan, and the box where it reaches past the scan, into the widget. Not during
+  // a drag: the scan must stay where it is under the pointer until the button is released.
+  void update_view() {
+    if (drag_ != Drag::None) {
+      return;
+    }
+    view_origin_ = QPointF();
+    view_scale_ = 1.0;
+    if (!full_size_.isEmpty() && width() > 0 && height() > 0) {
+      QRectF content(0.0, 0.0, full_size_.width(), full_size_.height());
+      double margin = 0.0;
+      if (!display_.isNull() && box_.width > 0.0 && box_.height > 0.0) {
+        const auto corners = oriented_box_corners(box_);
+        QPolygonF polygon;
+        for (int i = 0; i < 4; ++i) {
+          polygon << QPointF(corners[static_cast<std::size_t>(i * 2)], corners[static_cast<std::size_t>(i * 2 + 1)]);
+        }
+        const QRectF bounds = polygon.boundingRect();
+        // Half a pixel of rounding does not count as past the scan.
+        if (!content.adjusted(-0.5, -0.5, 0.5, 0.5).contains(bounds)) {
+          content = content.united(bounds);
+          // Room around it, so an edge at the border of the view can still be grabbed.
+          margin = kViewMargin;
+        }
+      }
+      const double available_width = std::max(1.0, width() - 2.0 * margin);
+      const double available_height = std::max(1.0, height() - 2.0 * margin);
+      view_scale_ = std::min(available_width / content.width(), available_height / content.height());
+      view_origin_ = QPointF(width() / 2.0, height() / 2.0) - content.center() * view_scale_;
+    }
+    // Where the scan is shown, for tests that drive the editor with the mouse.
+    setProperty("bookScanViewOrigin", view_origin_);
+    setProperty("bookScanViewScale", view_scale_);
+  }
+
   [[nodiscard]] QRectF image_rect() const {
-    const QSizeF scaled = QSizeF(full_size_).scaled(QSizeF(size()), Qt::KeepAspectRatio);
-    return {(width() - scaled.width()) / 2.0, (height() - scaled.height()) / 2.0, scaled.width(), scaled.height()};
+    return {view_origin_.x(), view_origin_.y(), full_size_.width() * view_scale_, full_size_.height() * view_scale_};
   }
-  [[nodiscard]] double view_scale() const {
-    return full_size_.width() > 0 ? image_rect().width() / full_size_.width() : 1.0;
-  }
-  [[nodiscard]] QPointF to_widget(QPointF image) const {
-    const QRectF target = image_rect();
-    return target.topLeft() + image * view_scale();
-  }
+  [[nodiscard]] double view_scale() const { return view_scale_; }
+  [[nodiscard]] QPointF to_widget(QPointF image) const { return view_origin_ + image * view_scale_; }
   [[nodiscard]] QPointF to_image(QPointF widget) const {
-    const double scale = view_scale();
-    return scale > 0.0 ? (widget - image_rect().topLeft()) / scale : QPointF();
+    return view_scale_ > 0.0 ? (widget - view_origin_) / view_scale_ : QPointF();
   }
   [[nodiscard]] std::pair<QPointF, QPointF> line_ends(double fraction) const {
     const double radians = box_.angle_degrees * kPi / 180.0;
@@ -518,9 +572,15 @@ private:
     return Drag::None;
   }
 
+  // Widget pixels kept free around a box that reaches past the scan.
+  static constexpr double kViewMargin = 14.0;
+
   Kind kind_{Kind::Spread};
   QImage display_;
   QSize full_size_;
+  // Where the scan's top left corner is drawn, and widget pixels per scan pixel.
+  QPointF view_origin_;
+  double view_scale_{1.0};
   OrientedBox box_;
   double line_a_{0.5};
   double line_b_{0.5};
@@ -1445,10 +1505,11 @@ void BookScanDialog::build_scanning_page() {
   progress_bar_->setObjectName(QStringLiteral("bookScanProgressBar"));
   progress_bar_->setVisible(false);
   side->addWidget(progress_bar_);
-  edge_warning_ = new QLabel(tr("The book may reach past the scanned area. Rescan with Whole glass if a page is cut off."),
-                             page);
+  edge_warning_ = new QLabel(page);
   edge_warning_->setObjectName(QStringLiteral("bookScanEdgeWarning"));
   edge_warning_->setWordWrap(true);
+  // Its text follows the scan shown (refresh_scanning_page); it wraps inside the column.
+  edge_warning_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   edge_warning_->setVisible(false);
   side->addWidget(edge_warning_);
   grayscale_hint_ = new QLabel(tr("These pages look grayscale. Scanning in Grayscale is faster and makes a smaller PDF."),
@@ -1511,16 +1572,40 @@ void BookScanDialog::build_scanning_page() {
   scan_color_combo_->addItems({tr("Color"), tr("Grayscale")});
   scan_color_combo_->setToolTip(tr("Scan the next pages in color or grayscale. Earlier scans keep their own."));
   form->addRow(tr("Mode:"), scan_color_combo_);
+  // Shown where the book area applies (two pages per scan, with a cover scan that gave the
+  // area): the next scans' area, or with a scan highlighted what Rescan This Scan uses.
+  scan_area_combo_ = new QComboBox(page);
+  scan_area_combo_->setObjectName(QStringLiteral("bookScanScanningAreaCombo"));
+  scan_area_combo_->addItems({tr("Book area (faster)"), tr("Whole glass")});
+  scan_area_combo_->setToolTip(tr("How much of the glass the next scans take. Choose Whole glass for pages that reach "
+                                  "past the book area. Earlier scans keep their own."));
+  form->addRow(tr("Scan area:"), scan_area_combo_);
   side->addLayout(form);
   capture_note_ = new QLabel(page);
   capture_note_->setObjectName(QStringLiteral("bookScanCaptureNote"));
   capture_note_->setWordWrap(true);
   side->addWidget(capture_note_);
+  // A quarter turn of the scan shown alone: for a page laid along the other side of the
+  // glass, because it is longer than the glass the way the book lies. The user's press only.
+  auto* turns = new QHBoxLayout;
+  const QString turn_tip = tr("Turns this scan a quarter turn, for a page that was laid along the other side of the "
+                              "glass. Its pages are found again. The other scans stay as they are.");
+  turn_left_button_ = new QPushButton(tr("Turn Left"), page);
+  turn_left_button_->setObjectName(QStringLiteral("bookScanTurnLeftButton"));
+  turn_right_button_ = new QPushButton(tr("Turn Right"), page);
+  turn_right_button_->setObjectName(QStringLiteral("bookScanTurnRightButton"));
+  for (QPushButton* button : {turn_left_button_, turn_right_button_}) {
+    button->setAutoDefault(false);
+    button->setToolTip(turn_tip);
+    turns->addWidget(button);
+  }
+  // One row for the three turns: the column has no height to spare for a row each.
   auto* rotate = new QPushButton(tr("Turn This Scan 180 Degrees"), page);
   rotate->setObjectName(QStringLiteral("bookScanRotateSpreadButton"));
   rotate->setAutoDefault(false);
   rotate_scan_button_ = rotate;
-  side->addWidget(rotate);
+  turns->addWidget(rotate, 1);
+  side->addLayout(turns);
   detect_check_ = new QCheckBox(tr("Detect the pages on each scan"), page);
   detect_check_->setObjectName(QStringLiteral("bookScanDetectCheck"));
   detect_check_->setToolTip(tr("Finds the book's outline and divider again on every scan. Turn it off once they are "
@@ -1692,30 +1777,10 @@ void BookScanDialog::build_scanning_page() {
     save_project_quietly();
     refresh_scanning_page();
   });
-  connect(rotate, &QPushButton::clicked, this, [this] {
-    const int index = selected_scan();
-    if (edit_cover_ || index < 0 || scan_in_progress()) {
-      return;
-    }
-    auto& scan = project_.scans[static_cast<std::size_t>(index)];
-    scan.extra_turns = (scan.extra_turns + 2) % 4;
-    if (scan.user_edited || !project_.detect_each_scan) {
-      // Boxes the user set, or a book whose scans are not detected: the same boxes, turned.
-      QSize size = QImageReader(QDir(project_.folder).filePath(scan.file)).size();
-      if ((project_.up_turns + scan.extra_turns) % 2 != 0) {
-        size.transpose();
-      }
-      scan.layout = half_turned_spread(scan.layout, size.width(), size.height());
-    } else {
-      const PixelBuffer upright = load_upright_scan(project_, scan.file, project_.up_turns + scan.extra_turns);
-      scan.layout = detect_scan_layout(scan.page_mode, upright, scan.dpi, std::nullopt);
-      scan.user_edited = false;
-    }
-    thumbnails_.clear();
-    save_project_quietly();
-    refresh_scanning_page();
-  });
-  for (QComboBox* combo : {scan_resolution_combo_, scan_color_combo_}) {
+  connect(rotate, &QPushButton::clicked, this, [this] { turn_selected_scan(2); });
+  connect(turn_left_button_, &QPushButton::clicked, this, [this] { turn_selected_scan(3); });
+  connect(turn_right_button_, &QPushButton::clicked, this, [this] { turn_selected_scan(1); });
+  for (QComboBox* combo : {scan_resolution_combo_, scan_color_combo_, scan_area_combo_}) {
     connect(combo, &QComboBox::currentIndexChanged, this, [this] {
       if (!refreshing_) {
         capture_controls_changed();
@@ -1800,7 +1865,7 @@ void BookScanDialog::build_review_page() {
   review_form_ = form;
   size_combo_ = new QComboBox(page);
   size_combo_->setObjectName(QStringLiteral("bookScanSizeCombo"));
-  size_combo_->addItem(tr("Measured (median)"), QStringLiteral("median"));
+  size_combo_->addItem(tr("Measured (fits larger pages)"), QStringLiteral("median"));
   size_combo_->addItem(tr("Largest measured page"), QStringLiteral("largest"));
   size_combo_->addItem(tr("From the cover"), QStringLiteral("cover"));
   size_combo_->addItem(tr("Custom"), QStringLiteral("custom"));
@@ -1809,6 +1874,9 @@ void BookScanDialog::build_review_page() {
   size_combo_->addItem(tr("US Letter"), QStringLiteral("letter"));
   size_combo_->addItem(tr("6 x 9 in"), QStringLiteral("6x9"));
   size_combo_->addItem(tr("5.5 x 8.5 in"), QStringLiteral("5.5x8.5"));
+  size_combo_->setToolTip(tr("Measured: the usual size of the scanned pages. A page that is clearly larger makes "
+                             "every page of the PDF large enough to hold it, and the smaller pages get white "
+                             "around them. Any other size cuts off what does not fit on it."));
   form->addRow(tr("Page size:"), size_combo_);
   auto* custom_row = new QHBoxLayout;
   custom_width_ = new QDoubleSpinBox(page);
@@ -1875,6 +1943,13 @@ void BookScanDialog::build_review_page() {
   review_summary_->setObjectName(QStringLiteral("bookScanReviewSummary"));
   review_summary_->setWordWrap(true);
   side->addWidget(review_summary_);
+  // Which pages the chosen page size cuts off, when it does.
+  review_cut_note_ = new QLabel(page);
+  review_cut_note_->setObjectName(QStringLiteral("bookScanReviewCutNote"));
+  review_cut_note_->setWordWrap(true);
+  review_cut_note_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  review_cut_note_->setVisible(false);
+  side->addWidget(review_cut_note_);
   auto* buttons = new QHBoxLayout;
   auto* open_folder = new QPushButton(tr("Open Book Folder"), page);
   open_folder->setObjectName(QStringLiteral("bookScanOpenFolderButton"));
@@ -2469,6 +2544,10 @@ bool BookScanDialog::ensure_session_open(bool report) {
     refresh_capture_controls();
   }
   update_scanner_button();
+  if (step_ == Step::Scanning) {
+    // What the scanner offers decides whether Scan area is shown.
+    refresh_capture_controls();
+  }
   return true;
 }
 
@@ -2799,8 +2878,13 @@ void BookScanDialog::apply_cover_scan(const QString& file, double dpi, bool keep
   go_to(Step::Cover);
 }
 
-std::optional<QRectF> BookScanDialog::scan_area_for_pages(BookScanMode mode) const {
-  if (!project_.scan_book_area || !capabilities_.scan_area || mode == BookScanMode::OnePage) {
+bool BookScanDialog::book_area_offered(BookScanMode mode) const {
+  return capabilities_.scan_area && mode == BookScanMode::TwoPages && !separate_covers() &&
+         project_.book_area_inches.has_value() && !project_.book_area_inches->isEmpty();
+}
+
+std::optional<QRectF> BookScanDialog::scan_area_for_pages(BookScanMode mode, bool book_area) const {
+  if (!book_area || !book_area_offered(mode)) {
     return std::nullopt;
   }
   return project_.book_area_inches;
@@ -2869,6 +2953,14 @@ void BookScanDialog::refresh_capture_controls() {
   scan_color_combo_->setEnabled(controllable);
   scan_form_->setRowVisible(scan_resolution_combo_, !edit_cover_);
   scan_form_->setRowVisible(scan_color_combo_, !edit_cover_);
+  // Scan area: the next scans', or what Rescan This Scan uses for the highlighted scan.
+  // Only where a book area exists for scans of that many pages; a single page is always
+  // scanned as the whole glass.
+  const BookScanMode area_mode =
+      earlier ? project_.scans[static_cast<std::size_t>(selected_scan())].page_mode : project_.mode;
+  scan_area_combo_->setCurrentIndex((earlier ? rescan_book_area_ : project_.scan_book_area) ? 0 : 1);
+  scan_area_combo_->setEnabled(!scan_in_progress());
+  scan_form_->setRowVisible(scan_area_combo_, !edit_cover_ && book_area_offered(area_mode));
   QString note;
   if (!edit_cover_ && !capabilities_.direct_control && session_open_) {
     note = tr("The scan dialog sets the resolution and mode for each scan.");
@@ -2889,12 +2981,21 @@ void BookScanDialog::refresh_capture_controls() {
 void BookScanDialog::capture_controls_changed() {
   const int dpi = scan_resolution_combo_->currentData().toInt() > 0 ? scan_resolution_combo_->currentData().toInt() : 300;
   const ScanColorMode mode = scan_color_combo_->currentIndex() == 1 ? ScanColorMode::Grayscale : ScanColorMode::Color;
+  // The area only where its row is shown: hidden, the combo holds no choice of the user's.
+  const bool area_shown = scan_form_->isRowVisible(scan_area_combo_);
+  const bool book_area = scan_area_combo_->currentIndex() == 0;
   if (editing_picked_scan()) {
     rescan_dpi_ = dpi;
     rescan_mode_ = mode;
+    if (area_shown) {
+      rescan_book_area_ = book_area;
+    }
   } else {
     project_.capture_dpi = dpi;
     project_.capture_mode = mode;
+    if (area_shown) {
+      project_.scan_book_area = book_area;
+    }
     if (mode == ScanColorMode::Grayscale) {
       grayscale_hint_->setVisible(false);
       grayscale_switch_->setVisible(false);
@@ -3146,7 +3247,7 @@ void BookScanDialog::start_page_scan() {
   ScanRequest request;
   request.dpi = project_.capture_dpi;
   request.mode = project_.capture_mode;
-  request.area_inches = scan_area_for_pages(project_.mode);
+  request.area_inches = scan_area_for_pages(project_.mode, project_.scan_book_area);
   request.output_base_path =
       QDir(project_.folder).filePath(scans_dir_name() + QStringLiteral("/incoming-%1").arg(project_.scans.size() + 1));
   pending_ = PendingScan::Page;
@@ -3204,6 +3305,9 @@ void BookScanDialog::set_picked_scans(std::vector<int> scans, int shown) {
     const auto& entry = project_.scans[static_cast<std::size_t>(shown)];
     rescan_dpi_ = nearest_offered_dpi(static_cast<int>(std::lround(entry.dpi)));
     rescan_mode_ = entry.capture_mode;
+    // Its own scan area; a scan that does not know it takes the next scans'.
+    rescan_book_area_ = entry.area == BookScanArea::Book ||
+                        (entry.area == BookScanArea::Unknown && project_.scan_book_area);
   }
   edit_cover_ = false;
   picked_scans_ = std::move(scans);
@@ -3374,11 +3478,13 @@ void BookScanDialog::rescan_selected() {
   ScanRequest request;
   // A highlighted scan is scanned again with its own settings (or those picked for it);
   // the newest, shown without a highlight, with the next scans' settings. Either way the
-  // scan keeps its own number of pages, so its scan area is the one for that number.
+  // scan keeps its own number of pages: one page is always the whole glass, and a spread
+  // takes the scan area chosen (its own until Scan area is changed for it).
   const bool earlier = editing_picked_scan();
   request.dpi = earlier ? rescan_dpi_ : project_.capture_dpi;
   request.mode = earlier ? rescan_mode_ : project_.capture_mode;
-  request.area_inches = scan_area_for_pages(project_.scans[static_cast<std::size_t>(target)].page_mode);
+  request.area_inches = scan_area_for_pages(project_.scans[static_cast<std::size_t>(target)].page_mode,
+                                            earlier ? rescan_book_area_ : project_.scan_book_area);
   request.output_base_path = QDir(project_.folder).filePath(scans_dir_name() + QStringLiteral("/incoming-rescan"));
   pending_ = PendingScan::Rescan;
   scan_button_->setEnabled(false);
@@ -3408,25 +3514,41 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
     show_scan_error(tr("The scan could not be saved in the project folder."));
     return;
   }
+  // The page size before this scan, to say so when the scan makes the book's pages larger.
+  const std::optional<BookPageSize> size_before =
+      !replace && !project_.scans.empty() && project_.size_policy == BookPageSizePolicy::Median
+          ? std::optional<BookPageSize>(resolved_page_size(project_))
+          : std::nullopt;
   BookScanEntry entry;
   entry.file = relative;
   entry.dpi = dpi;
   entry.page_mode = page_mode;
+  // A rescan keeps the quarter turn the user gave its scan: the page lies along the other
+  // side of the glass, and it still does. A plain 180 degree turn starts over, as it always did.
+  if (replace && project_.scans[static_cast<std::size_t>(replace_index)].extra_turns % 2 != 0) {
+    entry.extra_turns = project_.scans[static_cast<std::size_t>(replace_index)].extra_turns;
+  }
+  // What the scanner was asked for. The system scan dialog sets the area itself: not known.
+  if (capabilities_.direct_control) {
+    entry.area = last_request_.area_inches ? BookScanArea::Book : BookScanArea::Glass;
+    entry.area_inches = last_request_.area_inches.value_or(QRectF());
+  }
   // Read once: detection, the thumbnail and the box editor's view all come from it.
   const QImage full = read_scan_image(QDir(project_.folder).filePath(relative));
   // The system scan dialog picks the mode itself; a gray file says which it was.
   entry.capture_mode = capabilities_.direct_control ? mode
                        : full.isGrayscale()         ? ScanColorMode::Grayscale
                                                     : ScanColorMode::Color;
-  const PixelBuffer upright = upright_pixels(full, project_.up_turns);
+  const PixelBuffer upright = upright_pixels(full, project_.up_turns + entry.extra_turns);
   const QSize upright_size(upright.width(), upright.height());
-  // The scan before this one that holds the same number of pages and lies at the same
-  // place on the glass (rescaled for another resolution): its box is what a distrusted
-  // detection falls back on, and what a new scan takes over with detection off. A spread's
-  // box never serves a one-page scan, nor the reverse, and a scan of another size (another
-  // scan area, such as a whole-glass scan turned into a spread) is passed over.
+  // The scan before this one that holds the same number of pages and lies the same way at
+  // the same place on the glass (rescaled for another resolution): its box is what a
+  // distrusted detection falls back on, and what a new scan takes over with detection off.
+  // A spread's box never serves a one-page scan, nor the reverse, and a scan of another
+  // scan area, another size or with a quarter turn this one does not have is passed over:
+  // its boxes would not lie on this scan's pages.
   const std::optional<SpreadLayout> earlier = earlier_scan_layout(
-      replace ? replace_index : static_cast<int>(project_.scans.size()), page_mode, dpi, upright_size);
+      replace ? replace_index : static_cast<int>(project_.scans.size()), entry, upright_size);
   // Boxes taken over instead of detected: a rescan keeps boxes the user set by hand, and
   // with "Detect the pages on each scan" off a rescan keeps its own boxes and a new scan
   // takes those of the scan before it. The first scan of its kind is still detected.
@@ -3435,7 +3557,7 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
   if (replace) {
     const auto& target = project_.scans[static_cast<std::size_t>(replace_index)];
     if (target.user_edited || !project_.detect_each_scan) {
-      taken = carried_scan_layout(target, dpi, upright_size);
+      taken = carried_scan_layout(target, entry, upright_size);
       // A rescan's boxes are still the user's.
       taken_edit = taken.has_value() && target.user_edited;
     }
@@ -3448,7 +3570,8 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
     entry.user_edited = taken_edit;
   } else {
     entry.layout = detect_scan_layout(page_mode, upright, dpi,
-                                      earlier ? std::optional<OrientedBox>(earlier->spread) : std::nullopt);
+                                      earlier ? std::optional<OrientedBox>(earlier->spread) : std::nullopt,
+                                      known_spread_sizes(replace ? replace_index : -1, dpi));
   }
   if (replace) {
     auto& target = project_.scans[static_cast<std::size_t>(replace_index)];
@@ -3499,46 +3622,72 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
     grayscale_hint_->setVisible(gray);
     grayscale_switch_->setVisible(gray);
   }
+  // A scan that made every page of the book larger says so: the strip changes with it.
+  const BookPageSize size_now = resolved_page_size(project_);
+  const bool grew = size_before && (book_length_clearly_larger(size_now.width, size_before->width) ||
+                                    book_length_clearly_larger(size_now.height, size_before->height));
   status_label_->setText(replace && taken ? tr("Scan %1 was scanned again. Its boxes were kept.")
                                                 .arg(replace_index + 1)
                          : replace        ? tr("Scan %1 was scanned again.").arg(replace_index + 1)
+                         : grew           ? tr("Scan %1 done. The book's pages are now %2 to fit it.")
+                                                .arg(project_.scans.size())
+                                                .arg(size_text(size_now))
                                           : tr("Scan %1 done.").arg(project_.scans.size()));
   refresh_scanning_page();
 }
 
-std::optional<SpreadLayout> BookScanDialog::earlier_scan_layout(int before, BookScanMode mode, double dpi,
+std::optional<SpreadLayout> BookScanDialog::earlier_scan_layout(int before, const BookScanEntry& to,
                                                                 QSize upright_size) const {
   before = std::min(before, static_cast<int>(project_.scans.size()));
   for (int index = before - 1; index >= 0; --index) {
     const auto& scan = project_.scans[static_cast<std::size_t>(index)];
-    if (scan.page_mode != mode) {
+    if (scan.page_mode != to.page_mode) {
       continue;
     }
-    if (auto layout = carried_scan_layout(scan, dpi, upright_size)) {
+    if (auto layout = carried_scan_layout(scan, to, upright_size)) {
       return layout;
     }
   }
   return std::nullopt;
 }
 
-std::optional<SpreadLayout> BookScanDialog::carried_scan_layout(const BookScanEntry& from, double dpi,
+std::optional<SpreadLayout> BookScanDialog::carried_scan_layout(const BookScanEntry& from, const BookScanEntry& to,
                                                                 QSize upright_size) const {
-  if (from.dpi <= 0.0 || dpi <= 0.0 || from.extra_turns % 2 != 0) {
+  if (from.dpi <= 0.0 || to.dpi <= 0.0) {
     return std::nullopt;
   }
-  // The other scan as it lies with only the book's turn: a scan turned 180 degrees on its
-  // own holds the same boxes, turned.
+  // Another part of the glass has another origin: the boxes would lie beside the pages. A
+  // scan that does not know its area (an older book, the system scan dialog) is told
+  // apart by its size alone, below.
+  if (from.area != BookScanArea::Unknown && to.area != BookScanArea::Unknown) {
+    if (from.area != to.area) {
+      return std::nullopt;
+    }
+    // The same rectangle, to a fiftieth of an inch.
+    const auto same_inch = [](double a, double b) { return std::abs(a - b) <= 0.02; };
+    if (from.area == BookScanArea::Book &&
+        !(same_inch(from.area_inches.x(), to.area_inches.x()) && same_inch(from.area_inches.y(), to.area_inches.y()) &&
+          same_inch(from.area_inches.width(), to.area_inches.width()) &&
+          same_inch(from.area_inches.height(), to.area_inches.height()))) {
+      return std::nullopt;
+    }
+  }
+  // How the other scan lies against this one. A quarter turn between them: its boxes
+  // describe pages lying the other way. Half a turn: the same boxes, turned.
+  const int between = (((to.extra_turns - from.extra_turns) % 4) + 4) % 4;
+  if (between % 2 != 0) {
+    return std::nullopt;
+  }
   QSize from_size = QImageReader(QDir(project_.folder).filePath(from.file)).size();
   if (!from_size.isValid()) {
     return std::nullopt;
   }
-  if (project_.up_turns % 2 != 0) {
+  if ((project_.up_turns + from.extra_turns) % 2 != 0) {
     from_size.transpose();
   }
-  SpreadLayout layout = from.extra_turns % 4 == 2
-                            ? half_turned_spread(from.layout, from_size.width(), from_size.height())
-                            : from.layout;
-  const double ratio = dpi / from.dpi;
+  SpreadLayout layout =
+      between == 2 ? half_turned_spread(from.layout, from_size.width(), from_size.height()) : from.layout;
+  const double ratio = to.dpi / from.dpi;
   // The same area of the glass gives the same size (a few pixels of rounding at another
   // resolution); another size is another scan area.
   const auto same = [ratio](int from_edge, int edge) {
@@ -3552,6 +3701,41 @@ std::optional<SpreadLayout> BookScanDialog::carried_scan_layout(const BookScanEn
   layout.spread.width *= ratio;
   layout.spread.height *= ratio;
   return layout;
+}
+
+void BookScanDialog::turn_selected_scan(int quarter_turns) {
+  const int index = selected_scan();
+  quarter_turns = ((quarter_turns % 4) + 4) % 4;
+  if (edit_cover_ || index < 0 || quarter_turns == 0 || scan_in_progress()) {
+    return;
+  }
+  auto& scan = project_.scans[static_cast<std::size_t>(index)];
+  scan.extra_turns = (scan.extra_turns + quarter_turns) % 4;
+  const int turns = project_.up_turns + scan.extra_turns;
+  if (quarter_turns == 2 && (scan.user_edited || !project_.detect_each_scan)) {
+    // Half a turn of boxes the user set, or of a book whose scans are not detected: the
+    // same boxes, turned.
+    QSize size = QImageReader(QDir(project_.folder).filePath(scan.file)).size();
+    if (turns % 2 != 0) {
+      size.transpose();
+    }
+    scan.layout = half_turned_spread(scan.layout, size.width(), size.height());
+  } else {
+    // A quarter turn changes which way the page runs, so its old boxes say nothing about
+    // it: its pages are found again whatever "Detect the pages on each scan" says, with no
+    // other scan's box to fall back on (they lie the other way).
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const PixelBuffer upright = load_upright_scan(project_, scan.file, turns);
+    scan.layout = detect_scan_layout(scan.page_mode, upright, scan.dpi, std::nullopt);
+    scan.user_edited = false;
+    QApplication::restoreOverrideCursor();
+  }
+  thumbnails_.clear();
+  save_project_quietly();
+  if (quarter_turns != 2) {
+    status_label_->setText(tr("Scan %1 was turned. The other scans were not changed.").arg(index + 1));
+  }
+  refresh_scanning_page();
 }
 
 void BookScanDialog::set_detect_each_scan(bool detect) {
@@ -3610,14 +3794,35 @@ void BookScanDialog::set_binding_margin(double inches) {
   }
 }
 
+std::vector<BookBoxSize> BookScanDialog::known_spread_sizes(int except, double dpi) const {
+  std::vector<BookBoxSize> sizes;
+  if (dpi <= 0.0) {
+    return sizes;
+  }
+  for (int index = 0; index < static_cast<int>(project_.scans.size()); ++index) {
+    const auto& scan = project_.scans[static_cast<std::size_t>(index)];
+    if (index != except && scan.page_mode == BookScanMode::TwoPages && scan.dpi > 0.0) {
+      const double ratio = dpi / scan.dpi;
+      sizes.push_back({scan.layout.spread.width * ratio, scan.layout.spread.height * ratio});
+    }
+  }
+  // The open book's outside is about as large as its spreads.
+  if (project_.cover && !separate_covers() && project_.cover->dpi > 0.0) {
+    const double ratio = dpi / project_.cover->dpi;
+    sizes.push_back({project_.cover->layout.outline.width * ratio, project_.cover->layout.outline.height * ratio});
+  }
+  return sizes;
+}
+
 SpreadLayout BookScanDialog::detect_scan_layout(BookScanMode mode, const PixelBuffer& upright, double dpi,
-                                                const std::optional<OrientedBox>& fallback) const {
+                                                const std::optional<OrientedBox>& fallback,
+                                                const std::vector<BookBoxSize>& known_sizes) const {
   // The same options for every scan of the book; only the number of pages, which the user
   // chose for the scan, picks between the spread and the single page outline.
   BookDetectOptions options;
   options.source_ppi = dpi;
   if (mode != BookScanMode::OnePage) {
-    return detect_spread(upright, options, fallback);
+    return detect_spread(upright, options, fallback, {}, known_sizes);
   }
   SpreadLayout layout;
   layout.spread = detect_book_outline(upright, options)
@@ -3975,6 +4180,10 @@ void BookScanDialog::refresh_scanning_page() {
   scan_up_combo_->setCurrentIndex((4 - project_.up_turns) % 4);
   scan_up_combo_->setEnabled(!scan_in_progress());
   rotate_scan_button_->setVisible(!edit_cover_);
+  for (QPushButton* button : {turn_left_button_, turn_right_button_}) {
+    button->setVisible(!edit_cover_);
+    button->setEnabled(selected >= 0 && !scan_in_progress());
+  }
   use_combo_->setEnabled(selected >= 0);
   spread_tilt_spin_->setEnabled(edit_cover_ || selected >= 0);
   // The margin lies beside a spread's divider and is one value for the book: shown while
@@ -4009,8 +4218,28 @@ void BookScanDialog::refresh_scanning_page() {
     }
     use_combo_->setCurrentIndex(scan.use == BookPageUse::LeftOnly ? 1 : scan.use == BookPageUse::RightOnly ? 2 : 0);
     spread_tilt_spin_->setValue(scan.layout.spread.angle_degrees);
-    edge_warning_->setVisible(
-        oriented_box_touches_edge(scan.layout.spread, upright.width(), upright.height(), kEdgeWarningPixels));
+    const bool at_edge =
+        oriented_box_touches_edge(scan.layout.spread, upright.width(), upright.height(), kEdgeWarningPixels);
+    if (at_edge) {
+      // What a rescan can gain depends on what this scan took of the glass. A scan that
+      // does not know (an older book) is taken as the book's settings would scan it.
+      const bool book_area =
+          scan.area == BookScanArea::Book ||
+          (scan.area == BookScanArea::Unknown && project_.scan_book_area && book_area_offered(scan.page_mode));
+      if (book_area) {
+        edge_warning_->setText(
+            tr("The book may reach past the scanned area. Rescan with Whole glass if a page is cut off."));
+      } else if (scan.area == BookScanArea::Unknown && !capabilities_.direct_control) {
+        edge_warning_->setText(tr("The page reaches the edge of the scan. If part of it is missing, scan it again "
+                                  "with a larger area, or lay it the other way and turn that scan with Turn Left or "
+                                  "Turn Right."));
+      } else {
+        edge_warning_->setText(tr("The page reaches the edge of the glass. If part of it is missing, it is longer "
+                                  "than the glass that way: lay it along the other side of the glass, scan it again, "
+                                  "then turn that scan with Turn Left or Turn Right."));
+      }
+    }
+    edge_warning_->setVisible(at_edge);
   }
   // Every page so far, the covers included; a click selects its scan for editing.
   std::vector<BookPageRef> strip_pages;
@@ -4207,6 +4436,22 @@ void BookScanDialog::refresh_review_page() {
   searchable_check_->setChecked(project_.output_searchable);
   ocr_picker_->setVisible(project_.output_searchable);
   review_summary_->setText(tr("%n page(s), each %1.", nullptr, static_cast<int>(pages.size())).arg(size_text(size)));
+  // The pages this size cuts, by the numbers under their thumbnails.
+  QStringList cut_pages;
+  constexpr int kNamedCutPages = 12;
+  const std::vector<int> cut_off = book_pages_cut_off(project_, size);
+  for (const int index : cut_off) {
+    if (cut_pages.size() == kNamedCutPages) {
+      cut_pages << QStringLiteral("...");
+      break;
+    }
+    cut_pages << QString::number(index + 1);
+  }
+  review_cut_note_->setText(cut_pages.isEmpty()
+                                ? QString()
+                                : tr("Pages cut off by this page size: %1. Largest measured page keeps every page whole.")
+                                      .arg(cut_pages.join(QStringLiteral(", "))));
+  review_cut_note_->setVisible(!cut_pages.isEmpty());
   refreshing_ = false;
   update_page_output_combo();
   refresh_review_preview();

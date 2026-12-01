@@ -17774,10 +17774,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Leere Seite einfügen</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>Gemessen (Median)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>Größte gemessene Seite</translation>
     </message>
@@ -18483,6 +18479,50 @@ Möchten Sie die Datei ersetzen?</translation>
             <numerusform>Ändert den %n markierten Scan. Die nächsten Scans behalten ihre Einstellung.</numerusform>
             <numerusform>Ändert die %n markierten Scans. Die nächsten Scans behalten ihre Einstellung.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>Wie viel vom Vorlagenglas die nächsten Scans erfassen. Wählen Sie „Ganzes Vorlagenglas“ für Seiten, die über den Buchbereich hinausreichen. Frühere Scans behalten ihren eigenen Bereich.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>Dreht diesen Scan um eine Vierteldrehung, für eine Seite, die entlang der anderen Seite des Vorlagenglases aufgelegt wurde. Seine Seiten werden neu erkannt. Die anderen Scans bleiben unverändert.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>Nach links drehen</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>Nach rechts drehen</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>Gemessen (passt für größere Seiten)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>Gemessen: die übliche Größe der gescannten Seiten. Eine deutlich größere Seite macht jede Seite der PDF so groß, dass sie ganz darauf passt, und die kleineren Seiten erhalten einen weißen Rand. Jede andere Größe schneidet ab, was nicht darauf passt.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>Scan %1 fertig. Die Seiten des Buchs sind jetzt %2, damit er hineinpasst.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>Scan %1 wurde gedreht. Die anderen Scans wurden nicht geändert.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>Die Seite reicht bis an den Rand des Scans. Wenn ein Teil fehlt, scannen Sie sie mit einem größeren Bereich erneut, oder legen Sie sie andersherum auf und drehen Sie diesen Scan mit „Nach links drehen“ oder „Nach rechts drehen“.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>Die Seite reicht bis an den Rand des Vorlagenglases. Wenn ein Teil fehlt, ist sie in dieser Richtung länger als das Glas: Legen Sie sie entlang der anderen Seite des Glases auf, scannen Sie sie erneut und drehen Sie diesen Scan dann mit „Nach links drehen“ oder „Nach rechts drehen“.</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>Von dieser Seitengröße abgeschnittene Seiten: %1. „Größte gemessene Seite“ lässt jede Seite ganz.</translation>
     </message>
 </context>
 <context>

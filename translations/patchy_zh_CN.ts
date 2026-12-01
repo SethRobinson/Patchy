@@ -17715,10 +17715,6 @@ Do you want to replace it?</source>
         <translation>插入空白页</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>测量值（中位数）</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>测得的最大页面</translation>
     </message>
@@ -18414,6 +18410,50 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>更改突出显示的 %n 个扫描。后续扫描保留其设置。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>后续扫描读取玻璃板的范围。页面超出书本区域时，请选择“整个玻璃板”。之前的扫描保持各自的范围。</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>将此扫描旋转四分之一圈，用于沿玻璃板另一边放置的页面。会重新检测其页面。其他扫描保持不变。</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>向左旋转</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>向右旋转</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>测量值（适应较大页面）</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>测量值：已扫描页面的常见尺寸。如果有明显更大的页面，PDF 的每一页都会放大到能容纳它，较小的页面四周留白。其他尺寸会裁掉放不下的部分。</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>第 %1 次扫描完成。为容纳它，书中页面现在是 %2。</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>第 %1 次扫描已旋转。其他扫描未更改。</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>页面到达了扫描的边缘。如果缺少一部分，请用更大的区域重新扫描，或者换个方向放置，然后用“向左旋转”或“向右旋转”旋转该扫描。</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>页面到达了玻璃板的边缘。如果缺少一部分，说明页面在这个方向上比玻璃板长：请沿玻璃板的另一边放置并重新扫描，然后用“向左旋转”或“向右旋转”旋转该扫描。</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>被此页面尺寸裁掉的页面：%1。“测得的最大页面”可保留每一页的完整内容。</translation>
     </message>
 </context>
 <context>

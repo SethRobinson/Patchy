@@ -17833,10 +17833,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Wstaw pustą stronę</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>Zmierzony (mediana)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>Największa zmierzona strona</translation>
     </message>
@@ -18552,6 +18548,50 @@ Czy chcesz go zastąpić?</translation>
             <numerusform>Zmienia %n podświetlone skany. Następne skany zachowują swoje ustawienie.</numerusform>
             <numerusform>Zmienia %n podświetlonych skanów. Następne skany zachowują swoje ustawienie.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>Jaką część szyby obejmują następne skany. Wybierz Cała szyba dla stron wystających poza obszar książki. Wcześniejsze skany zachowują własny obszar.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>Obraca ten skan o ćwierć obrotu, dla strony ułożonej wzdłuż drugiego boku szyby. Jego strony są wykrywane ponownie. Pozostałe skany się nie zmieniają.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>Obróć w lewo</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>Obróć w prawo</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>Zmierzony (mieści większe strony)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>Zmierzony: zwykły rozmiar zeskanowanych stron. Wyraźnie większa strona powiększa każdą stronę pliku PDF tak, by się na niej zmieściła, a mniejsze strony są otoczone bielą. Każdy inny rozmiar obcina to, co się na nim nie mieści.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>Skan %1 gotowy. Strony książki mają teraz %2, aby się zmieścił.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>Skan %1 został obrócony. Pozostałe skany nie zostały zmienione.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>Strona sięga krawędzi skanu. Jeśli brakuje jej części, zeskanuj ją ponownie z większym obszarem albo ułóż ją w drugą stronę i obróć ten skan poleceniem Obróć w lewo lub Obróć w prawo.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>Strona sięga krawędzi szyby. Jeśli brakuje jej części, jest w tym kierunku dłuższa niż szyba: ułóż ją wzdłuż drugiego boku szyby, zeskanuj ponownie, a potem obróć ten skan poleceniem Obróć w lewo lub Obróć w prawo.</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>Strony obcięte przez ten rozmiar strony: %1. Największa zmierzona strona zachowuje każdą stronę w całości.</translation>
     </message>
 </context>
 <context>

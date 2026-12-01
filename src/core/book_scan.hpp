@@ -92,12 +92,27 @@ struct SpreadLayout {
 // straightened spread; 0.5 when the profile shows no clear fold.
 [[nodiscard]] double detect_gutter_fraction(const PixelBuffer& source, const OrientedBox& spread);
 
+// A width and height in source pixels.
+struct BookBoxSize {
+  double width{0.0};
+  double height{0.0};
+};
+
 // The spread's outline and gutter. When no plausible outline is found (white pages on
 // a white lid), `fallback` (normally the previous spread or the cover outline) is kept
 // and only the gutter is detected inside it; with neither, the whole image is the spread.
+// An outline is plausible when it covers at least half of `fallback` (a tenth of the image
+// without one), or when its width and height are each within kKnownSpreadShare of one of
+// `known_sizes`: the sizes of spreads this book has already shown (earlier scans, the
+// cover), in this scan's pixels. So a book of two spread sizes gets each spread its own
+// outline, while a part of a white page found on a white lid, which matches no spread the
+// book has shown, still keeps the fallback. Fixed limits; the outline itself is found the
+// same way for every scan.
+inline constexpr double kKnownSpreadShare = 0.08;
 [[nodiscard]] SpreadLayout detect_spread(const PixelBuffer& source, const BookDetectOptions& options,
                                          const std::optional<OrientedBox>& fallback,
-                                         const std::function<bool()>& cancelled = {});
+                                         const std::function<bool()>& cancelled = {},
+                                         const std::vector<BookBoxSize>& known_sizes = {});
 
 // Page rectangles as found in a spread (before uniform sizing).
 [[nodiscard]] OrientedBox spread_page_box(const SpreadLayout& layout, BookPageSide side);
@@ -115,6 +130,29 @@ struct BookPageSize {
 // The estimate from a cover: half the outline minus the spine, full outline height.
 [[nodiscard]] BookPageSize cover_page_size(const CoverLayout& cover, double ppi);
 
+// How one scan measures for the page size that fits the whole book (inches).
+struct BookScanMeasure {
+  // What the scan is judged by: a single page's box, or for a spread half its width (less
+  // the binding margin on each side of the divider) and its height. A spread is judged as
+  // a whole, so a divider off the middle does not make it a larger scan.
+  BookPageSize whole;
+  // What every used page of the scan needs: its widest used side, and the height.
+  BookPageSize needed;
+};
+
+// A length counts as clearly larger than `usual` when it is more than this much longer:
+// 2% of `usual`, and at least 0.04 inch (about 1 mm). Fixed, so ordinary differences in
+// where an outline is found never change a book's page size.
+inline constexpr double kBookPageFitShare = 0.02;
+inline constexpr double kBookPageFitInches = 0.04;
+[[nodiscard]] double book_page_fit_tolerance(double usual);
+[[nodiscard]] bool book_length_clearly_larger(double length, double usual);
+
+// The page size that fits the book: `usual` (the median of the measured pages), grown on
+// each axis on its own to what a clearly larger scan needs. A scan whose `whole` is within
+// the tolerance of `usual` on an axis leaves that axis alone, whatever its sides measure.
+[[nodiscard]] BookPageSize fitted_page_size(const BookPageSize& usual, const std::vector<BookScanMeasure>& scans);
+
 // The box a page is cut with: `size_px` exactly, the spread's angle, centered
 // vertically on the spread and anchored at the page's inner edge, which is the gutter
 // line less `binding_margin_px`: a left page ends there and a right page starts there.
@@ -126,23 +164,31 @@ struct BookPageSize {
                                             double height_px);
 
 // What a page is cut with: its box, and the part of the box the page may take from the
-// scan, as a range along the box's x axis in pixels from the box's left edge. A source
-// pixel whose center lies outside the range is left out, and the page is white there, as
-// it is beyond the scan. The default range is unlimited.
+// scan, as a range along the box's x axis in pixels from the box's left edge and a range
+// along its y axis from its top edge. A source pixel whose center lies outside either range
+// is left out, and the page is white there, as it is beyond the scan. The default ranges
+// are unlimited.
 struct BookPageCut {
   OrientedBox box;
   double source_from{-1.0e300};
   double source_to{1.0e300};
+  double source_top{-1.0e300};
+  double source_bottom{1.0e300};
 };
 
 // The cut of one page of a spread: uniform_spread_page_box, limited to the page's own
 // part of the outline, from the divider (less `binding_margin_px` left out beside it) to
-// the outline's outer edge. A page wider than that part is white past the outer edge, so
-// the scanner's lid or glass never shows beside the book; the other page and the binding
-// never show on it either. Fixed geometry only: no tone change anywhere.
+// the outline's outer edge, and from the outline's top edge to its bottom edge. A page
+// larger than that part is white past the outline, so the scanner's lid or glass never
+// shows around the book; the other page and the binding never show on it either. Fixed
+// geometry only: no tone change anywhere.
 [[nodiscard]] BookPageCut uniform_spread_page_cut(const SpreadLayout& layout, BookPageSide side,
                                                   double width_px, double height_px,
                                                   double binding_margin_px);
+// The cut of a single page or a cover: centered_page_box, limited to `measured` itself. A
+// page smaller than the book's page size is white around its own box, never the lid or
+// the glass; a larger one loses what lies past the box, evenly on both sides.
+[[nodiscard]] BookPageCut centered_page_cut(const OrientedBox& measured, double width_px, double height_px);
 // The width a spread's page measures: its side of the divider, less the binding margin.
 [[nodiscard]] double spread_page_width(const SpreadLayout& layout, BookPageSide side,
                                        double binding_margin_px);

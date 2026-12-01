@@ -22,7 +22,13 @@ namespace patchy::ui {
 enum class BookReadingDirection { LeftToRight, RightToLeft };
 enum class BookScanMode { TwoPages, OnePage };
 enum class BookPageUse { Both, LeftOnly, RightOnly };
+// Median ("median" in book.json): the usual size of the measured pages, grown to fit a
+// clearly larger page (resolved_page_size).
 enum class BookPageSizePolicy { Median, Largest, Cover, Custom };
+// The part of the glass a scan was asked for: the whole glass, or the book area (the
+// rectangle kept with the scan). Unknown for a scan made through the system scan dialog
+// and for every scan of a book saved before scans kept it.
+enum class BookScanArea { Unknown, Glass, Book };
 // How the covers are scanned: the open book's outside in one scan (back cover, spine and
 // front cover side by side), or each cover on its own, for a book too large to lie open
 // on the glass.
@@ -37,7 +43,13 @@ struct BookScanEntry {
   // How many pages this scan holds. The user's choice for this scan (the Pages setting when
   // it was made, or changed for it later), never read from the image; a book may mix both.
   BookScanMode page_mode{BookScanMode::TwoPages};
-  int extra_turns{0};  // clockwise quarter turns on top of the book's up direction
+  // Clockwise quarter turns on top of the book's up direction, 0 to 3: the user's own turn
+  // of this scan (Turn Left, Turn Right, Turn This Scan 180 Degrees), never read from the image.
+  int extra_turns{0};
+  // What the scanner was asked for (docs/book-scan-page-sizes.md): boxes are only taken
+  // over between scans of the same area, and the edge warning says what a rescan can gain.
+  BookScanArea area{BookScanArea::Unknown};
+  QRectF area_inches;  // BookScanArea::Book: scanner coordinates, inches
   SpreadLayout layout;  // in the upright image; for a one-page scan `spread` is the page
   bool user_edited{false};
   BookPageUse use{BookPageUse::Both};
@@ -125,9 +137,22 @@ void save_book_project(const BookProject& project);
 // The measured size of every page the scans hold, in inches. A spread's page is its side
 // of the divider, less the binding margin.
 [[nodiscard]] std::vector<BookPageSize> measured_page_sizes(const BookProject& project);
+// How every scan measures for the page size that fits the book (fitted_page_size): a
+// spread is judged as a whole, and needs room for each side in use.
+[[nodiscard]] std::vector<BookScanMeasure> book_scan_measures(const BookProject& project);
 // The one size every PDF page gets, by the project's policy; falls back to the cover
-// estimate, then to US Letter, when nothing is measured.
+// estimate, then to US Letter, when nothing is measured. The "median" policy is the median
+// of the measured pages grown to fit every clearly larger page (fitted_page_size), so one
+// larger page in a book is kept whole and the smaller pages get white around them.
 [[nodiscard]] BookPageSize resolved_page_size(const BookProject& project);
+// The measured size of one page of the page order (a scan's page), or nullopt for a blank
+// page, a cover or a missing scan.
+[[nodiscard]] std::optional<BookPageSize> measured_page_size(const BookProject& project, const BookPageRef& page);
+// The places in book_page_order(project) of the scanned pages that `size` cuts: pages
+// clearly larger than it on an axis (book_length_clearly_larger). The default size policy
+// leaves none but the wider side of a divider off the middle; a size the user chose can
+// cut any. Covers are cut to the page size as they always were and are not listed.
+[[nodiscard]] std::vector<int> book_pages_cut_off(const BookProject& project, const BookPageSize& size);
 // The page size the cover scan measures (one cover's width and height, in inches), or
 // nullopt without a cover scan.
 [[nodiscard]] std::optional<BookPageSize> book_cover_page_size(const BookProject& project);

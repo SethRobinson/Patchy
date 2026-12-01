@@ -17715,10 +17715,6 @@ Do you want to replace it?</source>
         <translation>空白ページを挿入</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>測定値 (中央値)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>測定した最大のページ</translation>
     </message>
@@ -18414,6 +18410,50 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>強調表示された %n 件のスキャンを変更します。次のスキャンの設定は変わりません。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>次のスキャンでガラス面のどの範囲を読み取るかを設定します。本の範囲からはみ出すページには「ガラス面全体」を選んでください。これまでのスキャンは元の範囲のままです。</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>ガラス面のもう一方の辺に沿って置いたページ用に、このスキャンを 90 度回転します。ページは検出し直されます。ほかのスキャンは変わりません。</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>左に回転</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>右に回転</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>測定値 (大きいページに合わせる)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>測定値: スキャンしたページの通常のサイズです。明らかに大きいページがあると、それが収まるように PDF の全ページが大きくなり、小さいページの周囲は白になります。ほかのサイズでは、収まらない部分が切り取られます。</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>スキャン %1 が完了しました。収まるように、本のページが %2 になりました。</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>スキャン %1 を回転しました。ほかのスキャンは変更していません。</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>ページがスキャンの端に達しています。一部が欠けている場合は、範囲を広げて再スキャンするか、向きを変えて置き、「左に回転」または「右に回転」でそのスキャンを回転してください。</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>ページがガラス面の端に達しています。一部が欠けている場合は、その方向でページがガラス面より長くなっています。ガラス面のもう一方の辺に沿って置いて再スキャンし、「左に回転」または「右に回転」でそのスキャンを回転してください。</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>このページ サイズで切り取られるページ: %1。「測定した最大のページ」ならすべてのページが収まります。</translation>
     </message>
 </context>
 <context>

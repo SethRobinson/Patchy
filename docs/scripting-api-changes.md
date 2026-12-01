@@ -63,6 +63,15 @@ own place ([ocr-blocks.md](ocr-blocks.md#one-line-per-row)). With `layers: "repl
 except over a dark image, where it takes that image's background color so the light text sampled
 from it shows.
 
+2026-12-02 (behavioral change): `app.buildBookPdf` with `pageSize: "median"` (also the default of a
+book that saved that policy) writes pages large enough for every clearly larger page of the book.
+The size is still the median of the measured pages, but a page more than 2% (and at least 0.04
+inch) larger on an axis grows that axis, so one tall or wide page in a book is no longer cut to
+the median; the smaller pages keep their size with white around them
+([book-scan-page-sizes.md](book-scan-page-sizes.md)). A book whose pages are one size exports the size
+it did. With every `pageSize`, a page smaller than the page size is white beside its own box where
+it showed the scanner's background. The token `"median"` is unchanged.
+
 2026-11-17 (addition): `app.buildBookPdf` options `searchable` (boolean; default: the choice
 saved in the book project), `ocrEngine` and `ocrLanguage` (strings; default: the stored picks,
 then the first available engine and its default language). A searchable book PDF recognizes

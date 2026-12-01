@@ -99,6 +99,10 @@ public:
   void back_to_next_pages();
   // Rescans what the scanning step shows: the newest scan, a highlighted one, or the cover.
   void rescan_selected();
+  // Turns the scan the scanning step shows by clockwise quarter turns, and no other scan:
+  // 1 and 3 are Turn Right and Turn Left (its pages are found again), 2 is Turn This Scan
+  // 180 Degrees. The user's own action; nothing turns a scan from what its image shows.
+  void turn_selected_scan(int quarter_turns);
   // The scans the user highlighted in the page strip, in ascending order. Empty while the
   // step waits for the next pages (the editor then shows the newest scan without a highlight).
   [[nodiscard]] const std::vector<int>& highlighted_scans() const noexcept { return picked_scans_; }
@@ -202,10 +206,10 @@ private:
   // Gives one scan the other number of pages: detected again in `mode`, Use and box edits
   // reset, its pages replaced where they stand in a custom page order.
   void convert_scan_pages(int index, BookScanMode mode);
-  // The nearest scan before `before` that holds `mode` pages and lies at the same place on
-  // the glass as a scan of `upright_size` at `dpi`, with its boxes carried over to that
-  // scan; nullopt when there is none. A spread's boxes never serve a one-page scan.
-  [[nodiscard]] std::optional<SpreadLayout> earlier_scan_layout(int before, BookScanMode mode, double dpi,
+  // The nearest scan before `before` that holds as many pages as `to` and lies the same way
+  // at the same place on the glass, with its boxes carried over to `to` (an upright scan of
+  // `upright_size`); nullopt when there is none. A spread's boxes never serve a one-page scan.
+  [[nodiscard]] std::optional<SpreadLayout> earlier_scan_layout(int before, const BookScanEntry& to,
                                                                 QSize upright_size) const;
   // What the Pages choice would change now, for the note beside it.
   void update_pages_note();
@@ -234,13 +238,20 @@ private:
   void start_next_book(const QString& result_text);
   void open_book_folder();
   // `mode` is the scan's own number of pages (the user's choice, never detected).
+  // `known_sizes`: the spread sizes the book has shown so far (known_spread_sizes), which a
+  // found outline may match to be trusted over `fallback`.
   [[nodiscard]] SpreadLayout detect_scan_layout(BookScanMode mode, const PixelBuffer& upright, double dpi,
-                                                const std::optional<OrientedBox>& fallback) const;
-  // The boxes of `from` (the scan before a new one, or the scan a rescan replaces) for a
-  // scan of `upright_size` at `dpi` that has no turn of its own: the same place on the
-  // glass, rescaled for another resolution. nullopt when the scans differ in size (another
-  // scan area), where the boxes would not lie on the book.
-  [[nodiscard]] std::optional<SpreadLayout> carried_scan_layout(const BookScanEntry& from, double dpi,
+                                                const std::optional<OrientedBox>& fallback,
+                                                const std::vector<BookBoxSize>& known_sizes = {}) const;
+  // The sizes of the two-page scans made so far (all but `except`) and of the open book on
+  // the cover scan, in pixels at `dpi`.
+  [[nodiscard]] std::vector<BookBoxSize> known_spread_sizes(int except, double dpi) const;
+  // The boxes of `from` (the scan before a new one, or the scan a rescan replaces) for the
+  // scan `to` (its dpi, own turn and scan area; `upright_size` is its upright image): the
+  // same place on the glass, rescaled for another resolution and turned for half a turn
+  // between the two. nullopt when the scans differ in scan area or size, or lie a quarter
+  // turn apart, where the boxes would not lie on the pages.
+  [[nodiscard]] std::optional<SpreadLayout> carried_scan_layout(const BookScanEntry& from, const BookScanEntry& to,
                                                                 QSize upright_size) const;
   // A binding margin spin box in the locale's unit, wired to set_binding_margin.
   [[nodiscard]] QDoubleSpinBox* make_binding_margin_spin(QWidget* parent, const QString& object_name);
@@ -275,9 +286,12 @@ private:
   [[nodiscard]] PixelBuffer cut_page_from_copy(const BookPageRef& page, const BookPageSize& size, double dpi,
                                                bool view_copy);
   [[nodiscard]] QString default_project_folder() const;
-  // The scan area of a scan that holds `mode` pages: the book area for a spread, the whole
-  // glass (nullopt) for one page.
-  [[nodiscard]] std::optional<QRectF> scan_area_for_pages(BookScanMode mode) const;
+  // True where a scan of `mode` pages can be scanned as the book area: two pages, a scanner
+  // that takes an area, and a cover scan that gave one. One page is always the whole glass.
+  [[nodiscard]] bool book_area_offered(BookScanMode mode) const;
+  // The scan area of a scan that holds `mode` pages: the book area when `book_area` asks
+  // for it and it is offered, else the whole glass (nullopt).
+  [[nodiscard]] std::optional<QRectF> scan_area_for_pages(BookScanMode mode, bool book_area) const;
 
   BookProject project_;
   std::unique_ptr<ScannerSession> session_;
@@ -323,6 +337,8 @@ private:
   // Rescan This Scan's settings for the earlier scan being edited.
   int rescan_dpi_{300};
   ScanColorMode rescan_mode_{ScanColorMode::Color};
+  // And its scan area: the scan's own until Scan area is changed for it.
+  bool rescan_book_area_{true};
   // The upright image currently in the preview and what it shows.
   QImage preview_image_;
 
@@ -377,6 +393,9 @@ private:
   QComboBox* use_combo_{nullptr};
   QComboBox* scan_up_combo_{nullptr};
   QPushButton* rotate_scan_button_{nullptr};
+  QPushButton* turn_left_button_{nullptr};
+  QPushButton* turn_right_button_{nullptr};
+  QComboBox* scan_area_combo_{nullptr};
   QComboBox* scan_resolution_combo_{nullptr};
   QComboBox* scan_color_combo_{nullptr};
   QLabel* capture_note_{nullptr};
@@ -420,6 +439,7 @@ private:
   QCheckBox* searchable_check_{nullptr};
   OcrEnginePicker* ocr_picker_{nullptr};
   QLabel* review_summary_{nullptr};
+  QLabel* review_cut_note_{nullptr};
   bool refreshing_{false};
 };
 

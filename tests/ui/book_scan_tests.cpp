@@ -934,12 +934,17 @@ QStringList turned_inputs(const QStringList& files) {
 }
 
 // Where a fraction across a box's width lands at its middle height, in the preview
-// widget that shows an upright image of `image_size` fitted.
+// widget that shows an upright image of `image_size`: fitted, or zoomed out when the box
+// reaches past the scan (the editor says where it draws the scan).
 QPoint preview_point(const QWidget& preview, const QSize& image_size, const patchy::OrientedBox& box, double fraction) {
-  const double scale = std::min(preview.width() / static_cast<double>(image_size.width()),
-                                preview.height() / static_cast<double>(image_size.height()));
-  const QPointF origin((preview.width() - image_size.width() * scale) / 2.0,
-                       (preview.height() - image_size.height() * scale) / 2.0);
+  double scale = std::min(preview.width() / static_cast<double>(image_size.width()),
+                          preview.height() / static_cast<double>(image_size.height()));
+  QPointF origin((preview.width() - image_size.width() * scale) / 2.0,
+                 (preview.height() - image_size.height() * scale) / 2.0);
+  if (preview.property("bookScanViewScale").isValid() && preview.property("bookScanViewOrigin").isValid()) {
+    scale = preview.property("bookScanViewScale").toDouble();
+    origin = preview.property("bookScanViewOrigin").toPointF();
+  }
   const double radians = box.angle_degrees * kPi / 180.0;
   const double local_x = (fraction - 0.5) * box.width;
   const QPointF at(box.center_x + local_x * std::cos(radians), box.center_y + local_x * std::sin(radians));
@@ -2558,7 +2563,11 @@ void ui_book_scan_manifest_margin_and_detection_keys() {
   CHECK(one_sizes.size() == 1 && std::abs(one_sizes[0].width - 2.4) < 1e-9);
   const auto one =
       patchy::ui::book_page_source(book, {patchy::ui::BookPageRef::Kind::Scan, 0, patchy::BookPageSide::Left, 0}, size);
-  CHECK(one.has_value() && one->cut.source_from < -1e100 && one->cut.source_to > 1e100);
+  // The page takes the scan from inside its own box alone, centered on the page.
+  const double one_page_px = size.width * book.scans[0].dpi;
+  const double one_box_px = book.scans[0].layout.spread.width;
+  CHECK(one.has_value() && std::abs(one->cut.source_from - (one_page_px - one_box_px) / 2.0) < 1e-9 &&
+        std::abs(one->cut.source_to - (one_page_px + one_box_px) / 2.0) < 1e-9);
 }
 
 // "Top of the book points" is remembered: the last choice (bookScan/upTurns) starts every
@@ -4261,9 +4270,15 @@ void ui_book_scan_mixed_book_takes_boxes_from_its_kind() {
   }
   CHECK(book.scans[4].page_mode == one && same_scan_layout(book.scans[4].layout, d) && !book.scans[4].user_edited);
 
-  // B scanned again: as a spread, so as the book area. Its own boxes were made for the
-  // whole glass and cannot be kept, so it is detected.
+  // B scanned again as the book area. Rescan This Scan starts from the scan's own area,
+  // the whole glass it was scanned as, until Scan area says otherwise. Its own boxes were
+  // made for the whole glass and cannot be kept for the book area, so it is detected.
   dialog.select_scan_for_editing(1);
+  auto* scan_area = dialog.findChild<QComboBox*>(QStringLiteral("bookScanScanningAreaCombo"));
+  CHECK(scan_area != nullptr && !scan_area->isHidden() && scan_area->currentIndex() == 1);
+  if (scan_area != nullptr) {
+    scan_area->setCurrentIndex(0);  // Book area
+  }
   dialog.rescan_selected();
   wait_for_scan(dialog);
   CHECK(dialog.last_error().isEmpty() && book.scans.size() == 5);

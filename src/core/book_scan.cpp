@@ -327,7 +327,8 @@ double detect_gutter_fraction(const PixelBuffer& source, const OrientedBox& spre
 }
 
 SpreadLayout detect_spread(const PixelBuffer& source, const BookDetectOptions& options,
-                           const std::optional<OrientedBox>& fallback, const std::function<bool()>& cancelled) {
+                           const std::optional<OrientedBox>& fallback, const std::function<bool()>& cancelled,
+                           const std::vector<BookBoxSize>& known_sizes) {
   SpreadLayout layout;
   layout.spread = fallback.value_or(whole_image_box(source));
   const auto outline = detect_book_outline(source, options, cancelled);
@@ -335,7 +336,13 @@ SpreadLayout detect_spread(const PixelBuffer& source, const BookDetectOptions& o
     const double reference = fallback ? fallback->width * fallback->height
                                       : static_cast<double>(source.width()) * source.height();
     const double share = fallback ? kPlausibleShareOfFallback : kPlausibleShareOfImage;
-    if (outline->width * outline->height >= reference * share) {
+    // A spread of a size the book has shown before is as plausible as a large one.
+    const bool known = std::any_of(known_sizes.begin(), known_sizes.end(), [&outline](const BookBoxSize& size) {
+      return size.width > 0.0 && size.height > 0.0 &&
+             std::abs(outline->width - size.width) <= kKnownSpreadShare * size.width &&
+             std::abs(outline->height - size.height) <= kKnownSpreadShare * size.height;
+    });
+    if (known || outline->width * outline->height >= reference * share) {
       layout.spread = *outline;
     }
   }
@@ -366,6 +373,27 @@ BookPageSize largest_page_size(const std::vector<BookPageSize>& sizes) {
     largest.height = std::max(largest.height, size.height);
   }
   return largest;
+}
+
+double book_page_fit_tolerance(double usual) {
+  return std::max(kBookPageFitShare * std::max(0.0, usual), kBookPageFitInches);
+}
+
+bool book_length_clearly_larger(double length, double usual) {
+  return length > usual + book_page_fit_tolerance(usual);
+}
+
+BookPageSize fitted_page_size(const BookPageSize& usual, const std::vector<BookScanMeasure>& scans) {
+  BookPageSize fitted = usual;
+  for (const auto& scan : scans) {
+    if (book_length_clearly_larger(scan.whole.width, usual.width)) {
+      fitted.width = std::max(fitted.width, scan.needed.width);
+    }
+    if (book_length_clearly_larger(scan.whole.height, usual.height)) {
+      fitted.height = std::max(fitted.height, scan.needed.height);
+    }
+  }
+  return fitted;
 }
 
 BookPageSize cover_page_size(const CoverLayout& cover, double ppi) {
@@ -413,6 +441,19 @@ BookPageCut uniform_spread_page_cut(const SpreadLayout& layout, BookPageSide sid
     cut.source_from = 0.0;
     cut.source_to = layout.spread.width - inner;
   }
+  // The box is centered on the outline's height: the outline's top edge lies this far into it.
+  cut.source_top = (height_px - layout.spread.height) / 2.0;
+  cut.source_bottom = cut.source_top + layout.spread.height;
+  return cut;
+}
+
+BookPageCut centered_page_cut(const OrientedBox& measured, double width_px, double height_px) {
+  BookPageCut cut;
+  cut.box = centered_page_box(measured, width_px, height_px);
+  cut.source_from = (width_px - measured.width) / 2.0;
+  cut.source_to = cut.source_from + measured.width;
+  cut.source_top = (height_px - measured.height) / 2.0;
+  cut.source_bottom = cut.source_top + measured.height;
   return cut;
 }
 
@@ -435,6 +476,12 @@ BookPageCut scaled_page_cut(const BookPageCut& cut, double scale) {
   if (cut.source_to < kUnlimitedRange) {
     scaled.source_to *= scale;
   }
+  if (cut.source_top > -kUnlimitedRange) {
+    scaled.source_top *= scale;
+  }
+  if (cut.source_bottom < kUnlimitedRange) {
+    scaled.source_bottom *= scale;
+  }
   return scaled;
 }
 
@@ -453,9 +500,10 @@ PixelBuffer extract_book_page_cut(const PixelBuffer& source, const BookPageCut& 
     return {};
   }
   // A source range that leaves out part of the box: each source pixel is then placed along
-  // the box's x axis by its center.
+  // the box's axes by its center.
   // A bilinear tap reaches a pixel past the box's edge, so a range that ends at the edge counts.
-  const bool limited = cut.source_from > -2.0 || cut.source_to < box.width + 2.0;
+  const bool limited = cut.source_from > -2.0 || cut.source_to < box.width + 2.0 || cut.source_top > -2.0 ||
+                       cut.source_bottom < box.height + 2.0;
   const bool gray = is_gray(source.format());
   const int out_channels = gray ? 1 : 3;
   PixelBuffer out(out_width, out_height, gray ? PixelFormat::gray8() : PixelFormat::rgb8());
@@ -494,7 +542,9 @@ PixelBuffer extract_book_page_cut(const PixelBuffer& source, const BookPageCut& 
             bool taken = xs[tap] >= 0 && ys[tap] >= 0 && xs[tap] < source_width && ys[tap] < source_height;
             if (taken && limited) {
               const double along = (xs[tap] + 0.5 - origin_x) * axes.ux + (ys[tap] + 0.5 - origin_y) * axes.uy;
-              taken = along >= cut.source_from && along <= cut.source_to;
+              const double across = (xs[tap] + 0.5 - origin_x) * axes.vx + (ys[tap] + 0.5 - origin_y) * axes.vy;
+              taken = along >= cut.source_from && along <= cut.source_to && across >= cut.source_top &&
+                      across <= cut.source_bottom;
             }
             if (taken) {
               fetch_rgb(source, xs[tap], ys[tap], rgb);

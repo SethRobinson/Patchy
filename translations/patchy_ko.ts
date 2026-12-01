@@ -17715,10 +17715,6 @@ Do you want to replace it?</source>
         <translation>빈 페이지 삽입</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>측정값(중앙값)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>측정된 가장 큰 페이지</translation>
     </message>
@@ -18414,6 +18410,50 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>강조 표시된 스캔 %n개를 변경합니다. 다음 스캔은 설정을 유지합니다.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>다음 스캔이 유리면의 어느 정도를 스캔할지 정합니다. 책 영역을 벗어나는 페이지에는 &apos;유리면 전체&apos;를 선택하세요. 이전 스캔은 각자의 영역을 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>유리면의 다른 변을 따라 놓은 페이지를 위해 이 스캔을 90도 회전합니다. 페이지를 다시 감지합니다. 다른 스캔은 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>왼쪽으로 회전</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>오른쪽으로 회전</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>측정값(큰 페이지에 맞춤)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>측정값: 스캔한 페이지의 일반적인 크기입니다. 확실히 더 큰 페이지가 있으면 그 페이지가 들어가도록 PDF의 모든 페이지가 커지고, 작은 페이지 주위는 흰색이 됩니다. 다른 크기는 들어가지 않는 부분을 잘라냅니다.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>스캔 %1 완료. 이 스캔이 들어가도록 책의 페이지가 이제 %2입니다.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>스캔 %1을(를) 회전했습니다. 다른 스캔은 변경되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>페이지가 스캔 가장자리에 닿아 있습니다. 일부가 빠졌다면 더 넓은 영역으로 다시 스캔하거나, 방향을 바꿔 놓고 &apos;왼쪽으로 회전&apos; 또는 &apos;오른쪽으로 회전&apos;으로 그 스캔을 회전하세요.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>페이지가 유리면 가장자리에 닿아 있습니다. 일부가 빠졌다면 그 방향으로 페이지가 유리면보다 깁니다. 유리면의 다른 변을 따라 놓고 다시 스캔한 다음 &apos;왼쪽으로 회전&apos; 또는 &apos;오른쪽으로 회전&apos;으로 그 스캔을 회전하세요.</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>이 페이지 크기로 잘리는 페이지: %1. &apos;측정된 가장 큰 페이지&apos;를 선택하면 모든 페이지가 온전히 유지됩니다.</translation>
     </message>
 </context>
 <context>

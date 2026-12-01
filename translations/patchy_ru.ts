@@ -17833,10 +17833,6 @@ Do you want to replace it?</source>
         <translation>Вставить пустую страницу</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>Измеренный (медиана)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>Наибольшая измеренная страница</translation>
     </message>
@@ -18552,6 +18548,50 @@ Do you want to replace it?</source>
             <numerusform>Меняет %n выделенных скана. Следующие сканы сохраняют свою настройку.</numerusform>
             <numerusform>Меняет %n выделенных сканов. Следующие сканы сохраняют свою настройку.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>Какую часть стекла охватывают следующие сканы. Выберите «Всё стекло» для страниц, выходящих за область книги. Предыдущие сканы сохраняют свою область.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>Поворачивает этот скан на четверть оборота: для страницы, положенной вдоль другой стороны стекла. Его страницы определяются заново. Остальные сканы не меняются.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>Повернуть влево</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>Повернуть вправо</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>Измеренный (вмещает большие страницы)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>Измеренный: обычный размер отсканированных страниц. Заметно большая страница увеличивает все страницы PDF так, чтобы она поместилась целиком, а вокруг меньших страниц остаётся белое поле. Любой другой размер обрезает то, что на нём не помещается.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>Скан %1 готов. Страницы книги теперь %2, чтобы он поместился.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>Скан %1 повёрнут. Остальные сканы не изменены.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>Страница доходит до края скана. Если часть её отсутствует, отсканируйте её заново с большей областью или положите по-другому и поверните этот скан командой «Повернуть влево» или «Повернуть вправо».</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>Страница доходит до края стекла. Если часть её отсутствует, в этом направлении она длиннее стекла: положите её вдоль другой стороны стекла, отсканируйте заново, а затем поверните этот скан командой «Повернуть влево» или «Повернуть вправо».</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>Страницы, обрезанные этим размером страницы: %1. «Наибольшая измеренная страница» сохраняет все страницы целиком.</translation>
     </message>
 </context>
 <context>

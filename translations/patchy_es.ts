@@ -17774,10 +17774,6 @@ Do you want to replace it?</source>
         <translation>Insertar página en blanco</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>Medido (mediana)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>Página medida más grande</translation>
     </message>
@@ -18483,6 +18479,50 @@ Do you want to replace it?</source>
             <numerusform>Cambia el %n escaneo resaltado. Los próximos escaneos conservan su ajuste.</numerusform>
             <numerusform>Cambia los %n escaneos resaltados. Los próximos escaneos conservan su ajuste.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>Cuánto del cristal abarcan los próximos escaneos. Elija Todo el cristal para las páginas que sobrepasan el área del libro. Los escaneos anteriores conservan la suya.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>Gira este escaneo un cuarto de vuelta, para una página colocada a lo largo del otro lado del cristal. Sus páginas se detectan de nuevo. Los demás escaneos no cambian.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>Girar a la izquierda</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>Girar a la derecha</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>Medido (se ajusta a páginas más grandes)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>Medido: el tamaño habitual de las páginas escaneadas. Una página claramente más grande hace que todas las páginas del PDF sean lo bastante grandes para contenerla, y las páginas más pequeñas quedan rodeadas de blanco. Cualquier otro tamaño recorta lo que no cabe en él.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>Escaneo %1 terminado. Las páginas del libro miden ahora %2 para que quepa.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>El escaneo %1 se ha girado. Los demás escaneos no han cambiado.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>La página llega al borde del escaneo. Si falta una parte, vuelva a escanearla con un área mayor, o colóquela en el otro sentido y gire ese escaneo con Girar a la izquierda o Girar a la derecha.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>La página llega al borde del cristal. Si falta una parte, es más larga que el cristal en ese sentido: colóquela a lo largo del otro lado del cristal, vuelva a escanearla y luego gire ese escaneo con Girar a la izquierda o Girar a la derecha.</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>Páginas recortadas por este tamaño de página: %1. Página medida más grande conserva todas las páginas enteras.</translation>
     </message>
 </context>
 <context>

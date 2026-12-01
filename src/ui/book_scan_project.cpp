@@ -225,6 +225,14 @@ QByteArray book_project_json(const BookProject& project) {
       entry[QStringLiteral("pagesPerScan")] = mode_token(scan.page_mode);
     }
     entry[QStringLiteral("turns")] = normalized_turns(scan.extra_turns);
+    // The scan area asked for; a scan that does not know it writes nothing, as before.
+    if (scan.area == BookScanArea::Glass) {
+      entry[QStringLiteral("area")] = QStringLiteral("glass");
+    } else if (scan.area == BookScanArea::Book) {
+      entry[QStringLiteral("area")] = QStringLiteral("book");
+      const QRectF& area = scan.area_inches;
+      entry[QStringLiteral("areaInches")] = QJsonArray{area.x(), area.y(), area.width(), area.height()};
+    }
     entry[QStringLiteral("spread")] = box_json(scan.layout.spread);
     entry[QStringLiteral("gutter")] = scan.layout.gutter;
     entry[QStringLiteral("edited")] = scan.user_edited;
@@ -351,6 +359,17 @@ std::optional<BookProject> book_project_from_json(const QByteArray& bytes, QStri
                          ? mode_from(object.value(QStringLiteral("pagesPerScan")).toString())
                          : project.mode;
     scan.extra_turns = normalized_turns(object.value(QStringLiteral("turns")).toInt());
+    // Missing in books saved before scans kept their area, and for scans made through the
+    // system scan dialog: not known.
+    const QString scan_area = object.value(QStringLiteral("area")).toString();
+    const QJsonArray scan_rect = object.value(QStringLiteral("areaInches")).toArray();
+    if (scan_area == QLatin1String("glass")) {
+      scan.area = BookScanArea::Glass;
+    } else if (scan_area == QLatin1String("book") && scan_rect.size() == 4) {
+      scan.area = BookScanArea::Book;
+      scan.area_inches =
+          QRectF(scan_rect[0].toDouble(), scan_rect[1].toDouble(), scan_rect[2].toDouble(), scan_rect[3].toDouble());
+    }
     scan.layout.spread = box_from(object.value(QStringLiteral("spread")).toObject());
     scan.layout.gutter = std::clamp(object.value(QStringLiteral("gutter")).toDouble(0.5), 0.0, 1.0);
     scan.user_edited = object.value(QStringLiteral("edited")).toBool();
@@ -552,12 +571,78 @@ std::vector<BookPageSize> measured_page_sizes(const BookProject& project) {
   return sizes;
 }
 
+namespace {
+
+bool side_used(const BookScanEntry& scan, BookPageSide side) {
+  return scan.use == BookPageUse::Both || (scan.use == BookPageUse::LeftOnly && side == BookPageSide::Left) ||
+         (scan.use == BookPageUse::RightOnly && side == BookPageSide::Right);
+}
+
+}  // namespace
+
+std::vector<BookScanMeasure> book_scan_measures(const BookProject& project) {
+  std::vector<BookScanMeasure> measures;
+  for (const auto& scan : project.scans) {
+    if (scan.dpi <= 0.0) {
+      continue;
+    }
+    const double height = scan.layout.spread.height / scan.dpi;
+    if (scan.page_mode == BookScanMode::OnePage) {
+      const BookPageSize page{scan.layout.spread.width / scan.dpi, height};
+      measures.push_back({page, page});
+      continue;
+    }
+    const double margin_px = project.binding_margin * scan.dpi;
+    BookScanMeasure measure;
+    // Half of what both sides hold together, wherever the divider stands.
+    measure.whole = {std::max(0.0, scan.layout.spread.width - 2.0 * std::max(0.0, margin_px)) / 2.0 / scan.dpi, height};
+    measure.needed.height = height;
+    for (const BookPageSide side : {BookPageSide::Left, BookPageSide::Right}) {
+      if (side_used(scan, side)) {
+        measure.needed.width =
+            std::max(measure.needed.width, spread_page_width(scan.layout, side, margin_px) / scan.dpi);
+      }
+    }
+    measures.push_back(measure);
+  }
+  return measures;
+}
+
+std::optional<BookPageSize> measured_page_size(const BookProject& project, const BookPageRef& page) {
+  if (page.kind != BookPageRef::Kind::Scan || page.scan < 0 || page.scan >= static_cast<int>(project.scans.size())) {
+    return std::nullopt;
+  }
+  const auto& scan = project.scans[static_cast<std::size_t>(page.scan)];
+  if (scan.dpi <= 0.0) {
+    return std::nullopt;
+  }
+  BookPageSize size{scan.layout.spread.width / scan.dpi, scan.layout.spread.height / scan.dpi};
+  if (scan.page_mode != BookScanMode::OnePage) {
+    size.width = spread_page_width(scan.layout, page.side, project.binding_margin * scan.dpi) / scan.dpi;
+  }
+  return size;
+}
+
+std::vector<int> book_pages_cut_off(const BookProject& project, const BookPageSize& size) {
+  std::vector<int> cut;
+  const auto order = book_page_order(project);
+  for (int index = 0; index < static_cast<int>(order.size()); ++index) {
+    const auto measured = measured_page_size(project, order[static_cast<std::size_t>(index)]);
+    if (measured && (book_length_clearly_larger(measured->width, size.width) ||
+                     book_length_clearly_larger(measured->height, size.height))) {
+      cut.push_back(index);
+    }
+  }
+  return cut;
+}
+
 BookPageSize resolved_page_size(const BookProject& project) {
   BookPageSize size;
   const auto measured = measured_page_sizes(project);
   switch (project.size_policy) {
     case BookPageSizePolicy::Median:
-      size = median_page_size(measured);
+      // The usual page, grown to keep every clearly larger page whole.
+      size = fitted_page_size(median_page_size(measured), book_scan_measures(project));
       break;
     case BookPageSizePolicy::Largest:
       size = largest_page_size(measured);
@@ -669,7 +754,7 @@ std::optional<BookPageSource> book_page_source(const BookProject& project, const
       source.dpi = scan.dpi;
       source.turns = normalized_turns(project.up_turns + scan.extra_turns);
       if (scan.page_mode == BookScanMode::OnePage) {
-        source.cut.box = centered_page_box(scan.layout.spread, width_px, height_px);
+        source.cut = centered_page_cut(scan.layout.spread, width_px, height_px);
       } else {
         source.cut = uniform_spread_page_cut(scan.layout, page.side, width_px, height_px,
                                              project.binding_margin * scan.dpi);
@@ -686,7 +771,7 @@ std::optional<BookPageSource> book_page_source(const BookProject& project, const
       source.file = part->cover->file;
       source.dpi = part->cover->dpi;
       source.turns = normalized_turns(project.up_turns);
-      source.cut.box = centered_page_box(part->box, size.width * source.dpi, size.height * source.dpi);
+      source.cut = centered_page_cut(part->box, size.width * source.dpi, size.height * source.dpi);
       return source;
     }
     case BookPageRef::Kind::Blank:

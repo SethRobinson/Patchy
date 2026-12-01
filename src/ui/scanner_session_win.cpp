@@ -891,6 +891,11 @@ private:
     }
     capabilities_.bed_width_inches = width > 0 ? width / 1000.0 : 0.0;
     capabilities_.bed_height_inches = height > 0 ? height / 1000.0 : 0.0;
+    // The glass as the scanner reports it: what "Whole glass" asks for, and all a scan can hold.
+    scanner_log(QStringLiteral("scanner %1 opened: glass %2 x %3 in")
+                    .arg(device_id)
+                    .arg(capabilities_.bed_width_inches, 0, 'f', 2)
+                    .arg(capabilities_.bed_height_inches, 0, 'f', 2));
     // The scanner's own buttons: read after everything a scan needs, and never a reason
     // for open() to fail.
     read_declared_events_on_worker(device_id);
@@ -943,6 +948,28 @@ private:
       const auto h = static_cast<LONG>(area.height() * request.dpi);
       area_applied = SUCCEEDED(item.write_long(WIA_IPS_XEXTENT, w)) && SUCCEEDED(item.write_long(WIA_IPS_YEXTENT, h)) &&
                      SUCCEEDED(item.write_long(WIA_IPS_XPOS, x)) && SUCCEEDED(item.write_long(WIA_IPS_YPOS, y));
+      // What the scanner holds now is what it scans: a refused extent leaves the one it had
+      // before. Logged, so a scan that comes back smaller than the glass can be explained.
+      LONG set_x = -1;
+      LONG set_y = -1;
+      LONG set_w = -1;
+      LONG set_h = -1;
+      item.read_long(WIA_IPS_XPOS, &set_x);
+      item.read_long(WIA_IPS_YPOS, &set_y);
+      item.read_long(WIA_IPS_XEXTENT, &set_w);
+      item.read_long(WIA_IPS_YEXTENT, &set_h);
+      scanner_log(QStringLiteral("scan area at %1 dpi: asked for %2 (%3,%4 %5x%6 px), the scanner holds %7,%8 %9x%10 px%11")
+                      .arg(request.dpi)
+                      .arg(request.area_inches ? QStringLiteral("the book area") : QStringLiteral("the whole glass"))
+                      .arg(x)
+                      .arg(y)
+                      .arg(w)
+                      .arg(h)
+                      .arg(set_x)
+                      .arg(set_y)
+                      .arg(set_w)
+                      .arg(set_h)
+                      .arg(area_applied ? QString() : QStringLiteral(" (it refused part of the area)")));
     }
     item.write_long(WIA_IPA_TYMED, TYMED_FILE);
     item.write_guid(WIA_IPA_FORMAT, WiaImgFmt_BMP);

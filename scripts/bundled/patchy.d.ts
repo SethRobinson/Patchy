@@ -1814,8 +1814,9 @@ interface PatchyApp {
    * PDF keeps its scans and book.json in): every page the same size, in the project's page
    * order. Options override the project's saved output settings for this export only:
    * mode ("color", "gray" or "bw" for one bit per pixel), threshold (1 to 255, Black and
-   * White), dpi (0 keeps the scan resolution), imageQuality, pageSize ("median",
-   * "largest", "cover", or [width, height] in inches), title and author. A page given its
+   * White), dpi (0 keeps the scan resolution), imageQuality, pageSize ("median": the
+   * median of the measured pages, grown to fit every clearly larger page; "largest",
+   * "cover", or [width, height] in inches), title and author. A page given its
    * own output in the review step keeps it; mode sets the rest. searchable (default: the
    * project's saved choice) recognizes the text of every page and writes it invisibly over
    * the page image so PDF readers can search it, with ocrEngine and ocrLanguage (default:

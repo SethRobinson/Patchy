@@ -17774,10 +17774,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Insérer une page vierge</translation>
     </message>
     <message>
-        <source>Measured (median)</source>
-        <translation>Mesurée (médiane)</translation>
-    </message>
-    <message>
         <source>Largest measured page</source>
         <translation>Plus grande page mesurée</translation>
     </message>
@@ -18483,6 +18479,50 @@ Voulez-vous le remplacer ?</translation>
             <numerusform>Modifie la numérisation en surbrillance (%n). Les prochaines numérisations gardent leur réglage.</numerusform>
             <numerusform>Modifie les %n numérisations en surbrillance. Les prochaines numérisations gardent leur réglage.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
+        <translation>La part de la vitre que prennent les prochaines numérisations. Choisissez Vitre entière pour les pages qui dépassent de la zone du livre. Les numérisations précédentes gardent la leur.</translation>
+    </message>
+    <message>
+        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
+        <translation>Fait pivoter cette numérisation d&apos;un quart de tour, pour une page posée le long de l&apos;autre côté de la vitre. Ses pages sont détectées à nouveau. Les autres numérisations restent telles quelles.</translation>
+    </message>
+    <message>
+        <source>Turn Left</source>
+        <translation>Pivoter à gauche</translation>
+    </message>
+    <message>
+        <source>Turn Right</source>
+        <translation>Pivoter à droite</translation>
+    </message>
+    <message>
+        <source>Measured (fits larger pages)</source>
+        <translation>Mesurée (s&apos;adapte aux pages plus grandes)</translation>
+    </message>
+    <message>
+        <source>Measured: the usual size of the scanned pages. A page that is clearly larger makes every page of the PDF large enough to hold it, and the smaller pages get white around them. Any other size cuts off what does not fit on it.</source>
+        <translation>Mesurée : la taille habituelle des pages numérisées. Une page nettement plus grande agrandit toutes les pages du PDF pour qu&apos;elle y tienne en entier, et les pages plus petites sont entourées de blanc. Toute autre taille coupe ce qui n&apos;y tient pas.</translation>
+    </message>
+    <message>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <translation>Numérisation %1 terminée. Les pages du livre mesurent maintenant %2 pour la contenir.</translation>
+    </message>
+    <message>
+        <source>Scan %1 was turned. The other scans were not changed.</source>
+        <translation>La numérisation %1 a été tournée. Les autres numérisations n&apos;ont pas changé.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
+        <translation>La page atteint le bord de la numérisation. S&apos;il en manque une partie, numérisez-la à nouveau avec une zone plus grande, ou posez-la dans l&apos;autre sens et tournez cette numérisation avec Pivoter à gauche ou Pivoter à droite.</translation>
+    </message>
+    <message>
+        <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
+        <translation>La page atteint le bord de la vitre. S&apos;il en manque une partie, elle est plus longue que la vitre dans ce sens : posez-la le long de l&apos;autre côté de la vitre, numérisez-la à nouveau, puis tournez cette numérisation avec Pivoter à gauche ou Pivoter à droite.</translation>
+    </message>
+    <message>
+        <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
+        <translation>Pages coupées par cette taille de page : %1. Plus grande page mesurée garde toutes les pages entières.</translation>
     </message>
 </context>
 <context>
