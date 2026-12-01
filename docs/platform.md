@@ -77,7 +77,10 @@ warning is fixed in source or isolated at the exact vendored source and diagnost
 GCC-only diagnostics MSVC never reports: `-Wmissing-field-initializers` fires when a
 positional aggregate initializer stops before a member with no default member initializer
 (a new trailing member breaks every older `T{a, b, c}` site; use designated initializers);
-`-Wunused-function` fires for a dead helper in an anonymous namespace (delete it).
+`-Wunused-function` fires for a dead helper in an anonymous namespace (delete it);
+`-Wchanges-meaning` fires when a class uses a name and declares the same name further down
+(declare the alias before its first use, as `MainWindow::DocumentSession` is). GCC 12 makes
+that one an error, so the AppImage does not build, while MSVC, clang and the Flatpak's GCC go on.
 
 ### The flatpak build is a second Linux compiler
 

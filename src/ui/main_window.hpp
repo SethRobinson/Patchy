@@ -265,6 +265,12 @@ class MainWindow final : public QMainWindow {
   friend class MainWindowSaveHost;
   Q_OBJECT
 
+  // The open-document record lives in ui/document_session.hpp; the alias keeps the
+  // MainWindow::DocumentSession spelling every TU and friend uses. It stays private and above
+  // every use: GCC rejects a class that uses a name and then redeclares it (-Wchanges-meaning,
+  // an error in the AppImage's GCC 12), which MSVC and clang accept.
+  using DocumentSession = patchy::ui::DocumentSession;
+
 public:
   // What a layer export writes (#462): the layer as composited, or its layer mask or vector
   // mask as a canvas-size grayscale image (the mask thumbnails' Export submenus).
@@ -675,10 +681,6 @@ protected:
   void dropEvent(QDropEvent* event) override;
 
 private:
-  // The open-document record lives in ui/document_session.hpp; the alias keeps the
-  // MainWindow::DocumentSession spelling every TU and friend uses.
-  using DocumentSession = patchy::ui::DocumentSession;
-
   struct ClipboardPayload {
     PixelBuffer pixels;
     QPoint origin;
