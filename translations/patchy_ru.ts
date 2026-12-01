@@ -16609,6 +16609,38 @@ Do you want to replace it?</source>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>Отныне поступать так с файлами, перетащенными на холст. В разделе Настройки &gt; Приложение вопрос можно снова включить.</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>Градиент или узор, который содержимое маркера SVG берёт из &lt;use&gt;, был передан приближённо.</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>Маркер SVG из другого файла был пропущен.</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>Маркеры SVG внутри маски или узора были пропущены.</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>Длина маркера SVG в неподдерживаемых единицах была заменена значением по умолчанию.</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>Вложенность маркеров SVG слишком глубока; самые глубокие маркеры были пропущены.</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>Циклическая ссылка на маркер SVG была пропущена.</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>В SVG слишком много маркеров; остальные были пропущены.</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>Текст внутри маркера SVG был размещён без поворота.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

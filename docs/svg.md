@@ -140,12 +140,16 @@ row, the svg branches in `DocumentSaveCoordinator::write_prepared` (Save) and
   pattern at the same tile size share one PatternStore tile.
 - **clip-path** (userSpaceOnUse, shape children) -> vector mask; **mask**
   (shape children) -> raster mask from fill-luminance-weighted coverage.
+- **Markers** (arrowheads, GitHub #760): see [Markers](#markers).
 - **Text**: basic `<text>`/tspan -> text layers (Pixel kind + patchy.text.*
   metadata, the standard text pattern) with font family/size/bold/italic/
   color; the Qt-free reader stores the baseline point + text-anchor under
   patchy.svg.* keys plus kLayerMetadataSvgPendingText, and
   `MainWindow::render_pending_svg_text_layers` (main_window.cpp; it needs
   the text pipeline) renders and positions them post-open on the main thread.
+  The baseline comes from the render itself (`TextLayoutMetrics::first_baseline`),
+  never from the requested family's ascent: a missing font is drawn with another
+  face, and a fallback glyph can make the line taller.
   textPath/x-arrays/textLength reduce to plain text with a notice.
 - **Images**: data-URI PNG/JPEG -> pixel layers; bytes ride
   kLayerMetadataSvgPendingImage and `decode_pending_svg_images`
@@ -158,6 +162,70 @@ row, the svg branches in `DocumentSaveCoordinator::write_prepared` (Save) and
   flattened raster" notice naming the reason. The alpha-promotion pass is
   skipped for svg like it is for PSD (layers own their transparency; it would
   also clobber a lone placed image layer's offset).
+
+## Markers
+
+`marker-start`, `marker-mid` and `marker-end` draw on path, line, polyline and
+polygon (never on rect, circle or ellipse). Where the SVG 2 text is open, the
+behavior is headless Chrome's.
+
+- **Layers**: an element whose markers draw something becomes a folder with the
+  element's name. It holds the element ("<name> Path", still the live Line for a
+  plain line) and one entry per placed marker ("Start Marker", "Mid Marker N",
+  "End Marker"). An entry is the marker's only shape, or a folder when it has
+  several, or when its own opacity, blend mode, clip-path or mask needs one. The
+  folder alone carries the element's opacity, blend mode, clip-path, mask and
+  visibility; fill-opacity and stroke-opacity stay on the element's own paint.
+  An element whose markers draw nothing keeps its plain layer. The Line tool's
+  arrowheads are not involved. Names inside marker content count from 1 per
+  marker, so they never shift the document's own.
+- **Properties**: they inherit, also through `<use>`. `none` clears them, an
+  invalid value is skipped, and a reference that names no marker draws nothing.
+  `marker` works in styles only (it is no presentation attribute); it expands in
+  `parse_declarations`, the one place that still knows the declaration order.
+  Marker content inherits from the `<marker>`'s own ancestors
+  (`definition_style`), never from the line. `display` on a marker or its
+  ancestors is ignored, `visibility` is not; `transform` on a marker is ignored.
+- **Vertices** come from the file's own commands (`PathSegment`), never from the
+  converted anchors: an arc is one segment, a closepath adds a vertex at the
+  join, and a subpath that continues after a closepath without a moveto adds
+  none at its start. The first and last vertices are those of the whole path.
+- **orient="auto"** (`marker_vertices`): the path direction at the ends of an open
+  subpath, half way between the two segments elsewhere, closed joins included.
+  Straight back is a quarter turn counterclockwise from the way in (Chrome, all
+  eight directions probed). Zero-length segments borrow a neighbor's direction
+  within the subpath (the spec; Chrome uses its x axis instead).
+- **Size**: markerUnits, markerWidth/markerHeight (3 by default; zero or less
+  draws nothing; a percentage is a share of the outermost viewport), viewBox with
+  preserveAspectRatio, and refX/refY with keywords and percentages of the viewBox
+  (the spec; Chrome ignores the keywords and measures percentages another way).
+  strokeWidth scaling uses the computed width even with `stroke: none`.
+- **Clipping**: `overflow` other than visible or auto clips to the marker's
+  viewport as a vector mask. It is left out when `stays_inside` finds that it
+  cuts nothing, so ordinary arrowheads are plain shapes.
+- **context-fill / context-stroke** in marker content take the line's paints
+  without its opacities. A gradient keeps the line's bounding box and is placed
+  on the canvas (`PaintSpace::from_context`), so it runs on from the line. Inside
+  marker content a `<use>` is the context of what it instantiates; its
+  bounding-box gradients are approximated (notice). Elsewhere the two keywords
+  are still unsupported.
+- **paint-order** decides where the markers go. When fill and stroke have to be
+  apart or the other way round, the element splits into two layers. Elements
+  without drawn markers still ignore it.
+- **Limits**: marker content never counts toward the 2000 drawables, so markers
+  never flatten a file. It has its own: 2000 layers (`kMaximumMarkerLayers`,
+  folders inside markers included) and a cost (`kMaximumMarkerCost`: one unit
+  per marker placed and element visited, plus one per 64 bytes of attributes and
+  text). The marker that passes a limit and all later ones are left out with a
+  notice. Markers in marker content draw; one that reaches itself is skipped,
+  and nesting shares the 32 levels of `<use>` (a notice for each).
+- **Not drawn, with a notice**: markers in masks and pattern tiles, and markers
+  from other files. Text in a marker is not turned (notice), and a length in an
+  unsupported unit falls back to its default (notice).
+- Saving writes the folders and shapes, never `<marker>`; clips become
+  `<clipPath>`. Paste keeps the folder. Define Custom Shape merges arrowheads
+  with the outlines and, as for every mask, ignores clips. A Krita vector layer
+  whose only shape has markers opens as a group.
 
 ## Export (representability rules)
 
@@ -262,9 +330,12 @@ emit native `<rect>`/`<ellipse>`/`<line>` (round-trips back to live).
   under viewBox scale, group and element transforms, both unit modes, rotation,
   mirror, and the export round trip), fill-rule decomposition, clip/mask, units/PPI, svgz (gzip built
   in-test), the 2000-element fallback, export determinism/round-trip/raster
-  chunking. tests/ui/svg_ui_tests.cpp: editable open, a QSvgRenderer
+  chunking. tests/core/svg_marker_tests.cpp: markers (layers, cascade, size and
+  clip, vertex directions, nesting and context paints, paint-order, limits, save
+  and reopen). tests/ui/svg_ui_tests.cpp: editable open, a QSvgRenderer
   cross-check (independent renderer, mean-delta tolerance), the text
-  positioning pass, data-URI images, the no-warning in-place save of a
+  positioning pass, baselines with a missing font, the reporter's file for #760
+  against Chrome's render (local fixture `svg/issue-760`), data-URI images, the no-warning in-place save of a
   shape-only file plus reopen parity, the named flatten warning for a text
   layer, paste,
   shape-library import, place. Fixtures: test-fixtures/svg/basic-shapes.svg

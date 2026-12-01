@@ -16609,6 +16609,38 @@ Czy chcesz go zastąpić?</translation>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>Od teraz postępuj tak z plikami upuszczonymi na płótno. W Preferencje &gt; Aplikacja można ponownie włączyć pytanie.</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>Gradient lub wzorek, który zawartość znacznika SVG przejmuje z &lt;use&gt;, został przybliżony</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>Pominięto znacznik SVG z innego pliku</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>Pominięto znaczniki SVG w masce lub wzorku</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>Długość znacznika SVG w nieobsługiwanej jednostce zastąpiono wartością domyślną</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>Zagnieżdżenie znaczników SVG jest zbyt głębokie; najgłębsze znaczniki zostały pominięte</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>Pominięto cykliczne odwołanie do znacznika SVG</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>SVG rysuje zbyt wiele znaczników; reszta została pominięta</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>Tekst w znaczniku SVG umieszczono bez obracania</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

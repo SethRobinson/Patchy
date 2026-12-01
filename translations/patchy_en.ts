@@ -16534,6 +16534,38 @@ Do you want to replace it?</source>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

@@ -2717,6 +2717,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/pdf_tests.cpp
     tests/core/pdf_hidden_text_tests.cpp
     tests/core/artboard_tests.cpp
+    tests/core/svg_marker_tests.cpp
     tests/core/svg_tests.cpp
     tests/core/css_layer_export_tests.cpp
     tests/core/vector_raster_tests.cpp

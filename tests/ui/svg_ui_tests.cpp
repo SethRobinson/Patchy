@@ -52,6 +52,8 @@
 #include <QColor>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
+#include <QFontMetricsF>
 #include <QImage>
 #include <QMessageBox>
 #include <QPainter>
@@ -204,6 +206,206 @@ void ui_svg_text_import_positions_baseline() {
   const auto center = middle->bounds().x + middle->bounds().width / 2;
   CHECK(center >= 232 && center <= 248);
   CHECK(middle->bounds().y >= 60 && middle->bounds().y <= 75);
+}
+
+// The row just below the first glyph's stem: where its baseline was drawn. Only the
+// leftmost ink columns count, so glyphs from a fallback font do not move it.
+int first_stem_bottom(const patchy::Layer& layer) {
+  const auto& pixels = std::as_const(layer).pixels();
+  for (int left = 0; left < pixels.width(); ++left) {
+    int bottom = -1;
+    for (int x = left; x < std::min(left + 6, static_cast<int>(pixels.width())); ++x) {
+      for (int y = 0; y < pixels.height(); ++y) {
+        if (pixels.pixel(x, y)[3] >= 128) {
+          bottom = std::max(bottom, y);
+        }
+      }
+    }
+    bool starts_here = false;
+    for (int y = 0; y < pixels.height() && !starts_here; ++y) {
+      starts_here = pixels.pixel(left, y)[3] >= 128;
+    }
+    if (starts_here) {
+      return layer.bounds().y + bottom + 1;
+    }
+  }
+  return -1000;
+}
+
+// GitHub #760: the height came from the requested family's ascent as Qt resolves it, while
+// the render draws a missing family in Patchy's stand-in for its type. Neither missing name
+// can be installed. The "Mono" one is drawn in a typewriter face where Qt alone would take
+// its default one, so the two ascents differ; the other usually gets one face both ways.
+// Whichever face draws, an H stands on the baseline the file asks for.
+void ui_svg_text_with_a_missing_font_sits_on_its_baseline() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::CourierNew);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto path = temp.filePath(QStringLiteral("missing.svg"));
+  struct Case {
+    const char* name;
+    const char* attributes;
+    int baseline;
+  };
+  const std::array<Case, 6> cases{{{"Plain", "", 80},
+                                   {"Bold", "font-weight=\"bold\"", 160},
+                                   {"Italic", "font-style=\"italic\"", 240},
+                                   {"Middle", "text-anchor=\"middle\"", 320},
+                                   {"End", "text-anchor=\"end\"", 400},
+                                   // The circled dot comes from a fallback font with its own ascent.
+                                   {"Mixed", "data-mixed=\"1\"", 480}}};
+  const auto write = [&](const QByteArray& family) {
+    QFile file(path);
+    CHECK(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    file.write("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"520\">");
+    for (const auto& item : cases) {
+      file.write(QByteArray("<text id=\"") + item.name + "\" x=\"400\" y=\"" + QByteArray::number(item.baseline) +
+                 "\" font-family=\"" + family + "\" font-size=\"60\" " + item.attributes + ">HEH" +
+                 (QByteArray(item.name) == "Mixed" ? "\xE2\x8A\x99" : "") + "</text>");
+    }
+    file.write("</svg>");
+  };
+  // How far the requested family's own ascent is from the baseline that was drawn.
+  double ascent_gap = 0.0;
+  const auto check_baselines = [&](const char* label, const char* family) {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    patchy::ui::MainWindowTestAccess::open_document_path(window, path);
+    QApplication::processEvents();
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    bool all_on_baseline = true;
+    for (const auto& item : cases) {
+      const auto* layer = find_layer_named(document.layers(), QString::fromLatin1(item.name));
+      CHECK(layer != nullptr);
+      const auto bottom = first_stem_bottom(*layer);
+      fprintf(stderr, "[svg text] %s %s: bounds %d, %d %dx%d, stem ends at %d, baseline %d\n", label, item.name,
+              layer->bounds().x, layer->bounds().y, layer->bounds().width, layer->bounds().height, bottom,
+              item.baseline);
+      all_on_baseline = all_on_baseline && std::abs(bottom - item.baseline) <= 1;
+    }
+    const auto* plain = find_layer_named(document.layers(), QStringLiteral("Plain"));
+    const auto stored = plain->metadata().find(patchy::kLayerMetadataTextFirstBaseline);
+    CHECK(stored != plain->metadata().end());
+    QFont requested(QString::fromLatin1(family));
+    requested.setPixelSize(60);
+    ascent_gap = std::abs(QFontMetricsF(requested).ascent() - QString::fromStdString(stored->second).toDouble());
+    fprintf(stderr, "[svg text] %s: the requested family's ascent is %.2f px from the drawn baseline\n", label,
+            ascent_gap);
+    save_widget_artifact(std::string("svg_text_baseline_") + label, window);
+    return all_on_baseline;
+  };
+  write("Patchy Missing 760 Mono");
+  const bool missing_mono = check_baselines("missing_mono", "Patchy Missing 760 Mono");
+  const double mono_gap = ascent_gap;
+  write("Patchy Missing Face 760");
+  const bool missing_sans = check_baselines("missing_sans", "Patchy Missing Face 760");
+  write("Arial");
+  const bool arial = check_baselines("arial", "Arial");
+#if defined(Q_OS_WIN)
+  CHECK(mono_gap > 2.0);  // else the mono case proves nothing
+#else
+  (void)mono_gap;  // the stand-in and Qt's default can share metrics there
+#endif
+  CHECK(missing_mono);
+  CHECK(missing_sans);
+  CHECK(arial);
+}
+
+constexpr const char* kMarkedLineSvg =
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\">"
+    "<marker id=\"tip\" markerUnits=\"userSpaceOnUse\" markerWidth=\"12\" markerHeight=\"12\" refY=\"6\" "
+    "orient=\"auto\"><path d=\"M0 0L12 6L0 12Z\" fill=\"#d92323\"/></marker>"
+    "<path id=\"Arrow\" d=\"M10 20H40\" fill=\"none\" stroke=\"#142b70\" stroke-width=\"2\" "
+    "marker-end=\"url(#tip)\"/></svg>";
+
+void ui_svg_paste_keeps_a_line_and_its_arrowhead_together() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto layers_before = document.layers().size();
+  QApplication::clipboard()->setText(QString::fromLatin1(kMarkedLineSvg));
+  patchy::ui::MainWindowTestAccess::paste_clipboard(window);
+  QApplication::processEvents();
+  CHECK(document.layers().size() == layers_before + 1);
+  const auto* arrow = find_layer_named(std::as_const(document).layers(), QStringLiteral("Arrow"));
+  CHECK(arrow != nullptr && arrow->kind() == patchy::LayerKind::Group && arrow->children().size() == 2);
+  for (const auto& child : arrow->children()) {
+    CHECK(patchy::layer_is_vector_shape(child));
+    CHECK(!child.pixels().empty() && document.find_layer(child.id()) != nullptr);
+  }
+  const auto pixel = flatten_to_qimage(document).pixelColor(44, 20);
+  CHECK(pixel.red() == 0xD9 && pixel.green() == 0x23);
+  QApplication::clipboard()->clear();
+}
+
+void ui_svg_custom_shape_includes_arrowheads() {
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto path = temp.filePath(QStringLiteral("marked-line.svg"));
+  {
+    QFile file(path);
+    CHECK(file.open(QIODevice::WriteOnly));
+    file.write(kMarkedLineSvg);
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(patchy::ui::MainWindowTestAccess::define_custom_shape_from_svg_path(window, path));
+  auto& library = patchy::ui::MainWindowTestAccess::custom_shape_library(window);
+  const patchy::ui::CustomShapeLibraryEntry* imported = nullptr;
+  for (const auto& entry : library.entries()) {
+    if (entry.name == QStringLiteral("marked-line")) {
+      imported = &entry;
+    }
+  }
+  CHECK(imported != nullptr);
+  const auto subpaths = imported->path.subpaths;
+  library.remove_shape(imported->storage_id);  // before the checks, so a failure leaves nothing behind
+  // The line and its arrowhead, 42 units wide together, each its own shape group.
+  CHECK(subpaths.size() == 2 && subpaths[0].shape_group != subpaths[1].shape_group);
+  CHECK(!subpaths[0].closed && subpaths[1].closed && subpaths[1].anchors.size() >= 3);
+  CHECK(std::abs(subpaths[1].anchors[1].anchor_x - 1.0) < 1e-6);
+  CHECK(std::abs(subpaths[1].anchors[0].anchor_x - 30.0 / 42.0) < 1e-6);
+}
+
+// The reporter's file against headless Chrome's render of it. Neither may be
+// redistributed, so both stay in local-test-fixtures; svg_marker_tests.cpp and the
+// tests above cover the same ground without them.
+void ui_svg_induction_motor_matches_chrome_if_available() {
+  const auto svg_path = patchy::test::local_format_fixture_path("svg", "issue-760/induction_motor_editable.svg");
+  const auto reference_path = patchy::test::local_format_fixture_path("svg", "issue-760/reference-chrome.png");
+  patchy::test::skip_unless_exists(svg_path);
+  patchy::test::skip_unless_exists(reference_path);
+  const auto reference = QImage(patchy::ui::to_qstring(reference_path)).convertToFormat(QImage::Format_RGB888);
+  CHECK(!reference.isNull());
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::MainWindowTestAccess::open_document_path(window, patchy::ui::to_qstring(svg_path));
+  QApplication::processEvents();
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto render = flatten_to_qimage(document);
+  patchy::test::ui::save_image_artifact("svg_induction_motor", render);
+  CHECK(render.size() == reference.size());
+  CHECK(document.layers().size() == 74);
+  std::array<int, 3> colors{};  // red, blue, black
+  int folders = 0;
+  for (const auto& layer : document.layers()) {
+    if (layer.kind() != patchy::LayerKind::Group) {
+      continue;
+    }
+    ++folders;
+    CHECK(layer.children().size() == 2);
+    const auto& head = layer.children()[1];
+    CHECK(head.name() == "End Marker" && head.vector_mask() == nullptr);
+    const auto color = head.vector_shape()->fill.color;
+    ++colors[color.red == 0xD9 ? 0 : color.blue == 0x70 ? 1 : 2];
+    const auto bounds = head.bounds();
+    const QRect area = QRect(bounds.x - 4, bounds.y - 4, bounds.width + 8, bounds.height + 8) & render.rect();
+    const auto delta = mean_rgb_delta(render.copy(area), reference.copy(area));
+    fprintf(stderr, "[svg motor] arrowhead at %d, %d: mean delta %.2f\n", bounds.x, bounds.y, delta);
+    CHECK(delta < 4.0);
+  }
+  CHECK(folders == 18);
+  CHECK((colors == std::array<int, 3>{11, 3, 4}));
 }
 
 void ui_svg_data_uri_image_round_trip() {
@@ -706,6 +908,10 @@ std::vector<patchy::test::TestCase> svg_ui_tests() {
       {"ui_svg_open_creates_editable_shape_layers", ui_svg_open_creates_editable_shape_layers},
       {"ui_svg_import_render_matches_qsvg", ui_svg_import_render_matches_qsvg},
       {"ui_svg_text_import_positions_baseline", ui_svg_text_import_positions_baseline},
+      {"ui_svg_text_with_a_missing_font_sits_on_its_baseline", ui_svg_text_with_a_missing_font_sits_on_its_baseline},
+      {"ui_svg_paste_keeps_a_line_and_its_arrowhead_together", ui_svg_paste_keeps_a_line_and_its_arrowhead_together},
+      {"ui_svg_custom_shape_includes_arrowheads", ui_svg_custom_shape_includes_arrowheads},
+      {"ui_svg_induction_motor_matches_chrome_if_available", ui_svg_induction_motor_matches_chrome_if_available},
       {"ui_svg_data_uri_image_round_trip", ui_svg_data_uri_image_round_trip},
       {"ui_svg_shape_only_save_writes_vectors_without_warning", ui_svg_shape_only_save_writes_vectors_without_warning},
       {"ui_svg_save_with_text_layer_warns_and_names_it", ui_svg_save_with_text_layer_warns_and_names_it},

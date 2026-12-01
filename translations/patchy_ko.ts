@@ -16495,6 +16495,38 @@ Do you want to replace it?</source>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>이제부터 캔버스에 놓은 파일을 이 방식으로 처리합니다. 환경설정 &gt; 애플리케이션에서 질문을 다시 켤 수 있습니다.</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>SVG 마커 콘텐츠가 &lt;use&gt;에서 가져오는 그레이디언트 또는 패턴을 근사치로 처리했습니다.</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>다른 파일의 SVG 마커를 건너뛰었습니다.</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>마스크 또는 패턴 안의 SVG 마커를 건너뛰었습니다.</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>지원되지 않는 단위의 SVG 마커 길이를 기본값으로 대체했습니다.</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>SVG 마커 중첩이 너무 깊습니다. 가장 깊은 마커를 건너뛰었습니다.</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>순환 SVG 마커 참조를 건너뛰었습니다.</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>SVG에 그려지는 마커가 너무 많습니다. 나머지는 건너뛰었습니다.</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>SVG 마커 안의 텍스트를 회전하지 않고 배치했습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

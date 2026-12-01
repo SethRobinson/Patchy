@@ -11145,19 +11145,16 @@ void MainWindow::render_pending_svg_text_layers(Document& target) {
         continue;  // stays an empty text layer; the text tool can still edit it
       }
       auto pixels = std::optional<PixelBuffer>(std::move(rendered_text->pixels));
-      const auto inputs = text_render_inputs_from_layer(layer);
-      double ascent = inputs.has_value() ? static_cast<double>(inputs->settings.size) : 0.0;
-      if (inputs.has_value()) {
-        QFont font(inputs->settings.family);
-        font.setPixelSize(std::max(1, inputs->settings.size));
-        font.setBold(inputs->settings.bold);
-        font.setItalic(inputs->settings.italic);
-        ascent = QFontMetricsF(font).ascent();
-      }
+      // The baseline of the line that was drawn. Asking the requested family for its ascent
+      // instead placed text too high when that font is missing, because the render draws
+      // with another one (GitHub issue 760). SVG text is point text, so the baseline is
+      // measured from the text origin, like local_rect.
+      const double first_baseline = rendered_text->metrics.first_baseline.value_or(0.0);
       const double shift = anchor == "middle" ? pixels->width() / 2.0 : anchor == "end" ? pixels->width() : 0.0;
       // The buffer starts local_rect.topLeft() from the text origin (overhanging glyph ink).
       const Rect placed{static_cast<std::int32_t>(std::lround(baseline_x - shift + rendered_text->local_rect.left())),
-                        static_cast<std::int32_t>(std::lround(baseline_y - ascent + rendered_text->local_rect.top())),
+                        static_cast<std::int32_t>(
+                            std::lround(baseline_y - first_baseline + rendered_text->local_rect.top())),
                         pixels->width(), pixels->height()};
       // set_pixels resets bounds to the buffer at the origin, so the bounds
       // must follow it (the text-commit ordering convention).

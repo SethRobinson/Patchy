@@ -16495,6 +16495,38 @@ Do you want to replace it?</source>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>今後拖放到版面上的檔案都這樣處理。可在「偏好設定 &gt; 應用程式」中重新開啟此詢問。</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>SVG 標記內容取自 &lt;use&gt; 的漸層或圖樣已以近似方式處理</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>已略過來自其他檔案的 SVG 標記</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>已略過遮罩或圖樣中的 SVG 標記</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>使用不支援單位的 SVG 標記長度已改為預設值</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>SVG 標記的巢狀層級過深；已略過最深層的標記</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>已略過一個循環的 SVG 標記參照</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>此 SVG 繪製的標記過多；已略過其餘部分</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>SVG 標記中的文字在放置時未旋轉</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

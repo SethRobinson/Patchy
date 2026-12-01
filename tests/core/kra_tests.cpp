@@ -301,6 +301,34 @@ void kra_reads_hex_and_default_gradient_fills_as_editable_paints() {
   CHECK(!kra::detail::fill_from_generator({"color", 1, {{"color", "#FFCC1?"}}}).has_value());
 }
 
+// A vector layer's lines bring their SVG markers along (GitHub #760), through the one-shape
+// shortcut's group branch and the layer id renumbering.
+void kra_vector_layer_lines_keep_their_markers() {
+  auto entries = synthetic_entries();
+  std::string xml(kSyntheticMaindoc);
+  xml.insert(xml.find("<layer name=\"Unknown op\""),
+             R"(<layer name="Arrows" nodetype="shapelayer" filename="arrows" compositeop="normal" opacity="255"
+                 visible="1" x="0" y="0"/>)");
+  entries[1].data = bytes_of(xml);
+  entries.push_back({"Doc/layers/arrows.shapelayer/content.svg",
+                     bytes_of(R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="48pt" height="38.4pt"
+ viewBox="0 0 48 38.4"><defs><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="4.8" markerHeight="4.8"
+ refY="2.4" orient="auto"><path d="M0 0L4.8 2.4L0 4.8Z" fill="#d92323"/></marker></defs>
+ <path id="arrow" d="M4.8 19.2H24" fill="none" stroke="#000000" stroke-width="0.48" marker-end="url(#tip)"/></svg>)svg"),
+                     true});
+  const auto document = kra::DocumentIo::read(patchy::ora::detail::zip_archive(entries));
+  const auto* arrows = find_named(document.layers(), "Arrows");
+  CHECK(arrows != nullptr && arrows->kind() == patchy::LayerKind::Group && arrows->children().size() == 1);
+  const auto& arrow = arrows->children()[0];
+  CHECK(arrow.kind() == patchy::LayerKind::Group && arrow.children().size() == 2);
+  const auto& head = arrow.children()[1];
+  CHECK(head.name() == "End Marker" && document.find_layer(head.id()) == &head);
+  // 48 points are the canvas's 100 pixels: the tip is 10 pixels past the line's end.
+  const auto box = head.vector_shape()->path.bounds();
+  CHECK(box.has_value() && std::abs(box->left - 50.0) < 1e-6 && std::abs(box->right - 60.0) < 1e-6);
+  CHECK(std::abs(box->top - 35.0) < 1e-6 && std::abs(box->bottom - 45.0) < 1e-6);
+}
+
 void kra_reads_linked_style_angles_and_preserves_psd_linkage() {
   const auto open = [](float first, float second, bool linked) {
     std::array<patchy::psd::AslStyle, 3> styles;
@@ -1048,6 +1076,7 @@ void kra_krita_blend_modes_match_krita() {
 std::vector<patchy::test::TestCase> kra_tests() {
   return {
       {"kra_reads_hex_and_default_gradient_fills_as_editable_paints", kra_reads_hex_and_default_gradient_fills_as_editable_paints},
+      {"kra_vector_layer_lines_keep_their_markers", kra_vector_layer_lines_keep_their_markers},
       {"kra_reads_linked_style_angles_and_preserves_psd_linkage", kra_reads_linked_style_angles_and_preserves_psd_linkage},
       {"kra_pixelize_aligns_rectangular_cells_with_the_document", kra_pixelize_aligns_rectangular_cells_with_the_document},
       {"kra_lzf_decompresses_literals_and_back_references", kra_lzf_decompresses_literals_and_back_references},

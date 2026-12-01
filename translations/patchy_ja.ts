@@ -16495,6 +16495,38 @@ Do you want to replace it?</source>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>今後キャンバスにドロップしたファイルはこの方法で扱います。「環境設定 &gt; アプリケーション」で確認を再び有効にできます。</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>SVG マーカーの内容が &lt;use&gt; から受け継ぐグラデーションまたはパターンは近似されました</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>別のファイルの SVG マーカーはスキップされました</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>マスクまたはパターン内の SVG マーカーはスキップされました</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>対応していない単位の SVG マーカーの長さは、既定値に置き換えられました</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>SVG マーカーのネストが深すぎるため、最も深いマーカーはスキップされました</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>循環している SVG マーカーの参照はスキップされました</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>SVG のマーカーが多すぎるため、残りはスキップされました</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>SVG マーカー内のテキストは回転せずに配置されました</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

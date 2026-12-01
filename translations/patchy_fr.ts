@@ -16552,6 +16552,38 @@ Voulez-vous le remplacer ?</translation>
         <source>Do this with files dropped on a canvas from now on. Preferences &gt; Application can turn the question back on.</source>
         <translation>Traiter désormais ainsi les fichiers déposés sur une zone de travail. Préférences &gt; Application permet de réactiver la question.</translation>
     </message>
+    <message>
+        <source>A gradient or pattern that SVG marker content takes from a &lt;use&gt; was approximated</source>
+        <translation>Un dégradé ou un motif que le contenu d&apos;un marqueur SVG reprend d&apos;un &lt;use&gt; a été approximé</translation>
+    </message>
+    <message>
+        <source>An SVG marker from another file was skipped</source>
+        <translation>Un marqueur SVG provenant d&apos;un autre fichier a été ignoré</translation>
+    </message>
+    <message>
+        <source>SVG markers inside a mask or a pattern were skipped</source>
+        <translation>Les marqueurs SVG dans un masque ou un motif ont été ignorés</translation>
+    </message>
+    <message>
+        <source>An SVG marker length in an unsupported unit was replaced with its default</source>
+        <translation>Une longueur de marqueur SVG dans une unité non prise en charge a été remplacée par sa valeur par défaut</translation>
+    </message>
+    <message>
+        <source>SVG marker nesting is too deep; the deepest markers were skipped</source>
+        <translation>L&apos;imbrication des marqueurs SVG est trop profonde ; les marqueurs les plus profonds ont été ignorés</translation>
+    </message>
+    <message>
+        <source>A cyclic SVG marker reference was skipped</source>
+        <translation>Une référence cyclique à un marqueur SVG a été ignorée</translation>
+    </message>
+    <message>
+        <source>The SVG draws too many markers; the rest were skipped</source>
+        <translation>Le SVG dessine trop de marqueurs ; les autres ont été ignorés</translation>
+    </message>
+    <message>
+        <source>Text inside an SVG marker was placed without turning it</source>
+        <translation>Le texte d&apos;un marqueur SVG a été placé sans être tourné</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

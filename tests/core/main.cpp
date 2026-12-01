@@ -210,6 +210,7 @@ int main(int argc, char** argv) {
            book_imposition_tests,
            psd_vector_fixtures_tests,
            svg_tests,
+           svg_marker_tests,
            css_layer_export_tests,
            pdf_tests,
            artboard_tests,

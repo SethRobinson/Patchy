@@ -54,6 +54,14 @@ using detail::Affine;
 // user only if the raster fallback also fails.
 constexpr std::size_t kMaximumDrawables = 2000;
 constexpr int kMaximumUseDepth = 32;
+// Markers have their own budget, so arrowheads never push a file past kMaximumDrawables
+// (which would flatten it). Past either limit the remaining markers are left out with a
+// notice. Layers: everything made from marker content, its folders included. Cost: one
+// unit per marker placed and per content element visited, plus one per 64 bytes of that
+// element's attributes and text, which bounds path data and embedded images as well.
+constexpr std::size_t kMaximumMarkerLayers = 2000;
+constexpr std::size_t kMaximumMarkerCost = 250000;
+constexpr std::size_t kMarkerCostBytes = 64;
 constexpr std::size_t kMaximumInflatedBytes = 256U * 1024U * 1024U;
 constexpr std::int32_t kMaximumCanvasSize = 30000;  // matches the PSD writer's .psd cap
 constexpr double kEpsilon = 1e-9;
@@ -138,8 +146,20 @@ std::vector<double> number_list(std::string_view text) {
 
 // --- CSS-lite ---------------------------------------------------------------
 
+// A marker-start/-mid/-end value this reader takes: `none`, a url() reference or a
+// CSS-wide keyword. Anything else is an invalid declaration, which the cascade skips.
+bool is_marker_value(std::string_view raw) {
+  const auto value = lower_ascii(trimmed(raw));
+  return value == "none" || value == "inherit" || value == "initial" || value == "unset" ||
+         (value.starts_with("url(") && value.ends_with(')'));
+}
+
+constexpr std::array<const char*, 3> kMarkerProperties{"marker-start", "marker-mid", "marker-end"};
+
 // "name: value; ..." declarations. Property names lower-case; values keep
-// their case (paint references and font names are case-sensitive).
+// their case (paint references and font names are case-sensitive). The `marker`
+// shorthand becomes its three longhands here, where the declaration order is still
+// known: "marker: none" after "marker-end: url(#a)" clears it.
 std::map<std::string, std::string, std::less<>> parse_declarations(std::string_view text) {
   std::map<std::string, std::string, std::less<>> result;
   std::size_t start = 0;
@@ -152,7 +172,18 @@ std::map<std::string, std::string, std::less<>> parse_declarations(std::string_v
     if (const auto colon = declaration.find(':'); colon != std::string_view::npos) {
       auto name = lower_ascii(trimmed(declaration.substr(0, colon)));
       auto value = std::string(trimmed(declaration.substr(colon + 1)));
-      if (!name.empty()) {
+      if (name == "marker" || name == "marker-start" || name == "marker-mid" || name == "marker-end") {
+        if (const auto important = lower_ascii(value).rfind("!important"); important != std::string::npos) {
+          value = std::string(trimmed(std::string_view(value).substr(0, important)));
+        }
+        if (is_marker_value(value)) {
+          for (const auto* property : kMarkerProperties) {
+            if (name == "marker" || name == property) {
+              result[property] = value;
+            }
+          }
+        }
+      } else if (!name.empty()) {
         result[std::move(name)] = std::move(value);
       }
     }
@@ -277,12 +308,25 @@ struct Style {
   bool bold{false};
   bool italic{false};
   std::string text_anchor{"start"};
+  std::array<std::string, 3> markers{"none", "none", "none"};  // start, mid, end
+  std::string paint_order{"normal"};
+  std::string overflow{"hidden"};  // not inherited; read for <marker>, which browsers clip by default
 };
 
-void apply_style_value(Style& style, std::string_view raw_name, std::string_view raw_value) {
+void apply_style_value(Style& style, const Style& inherited, std::string_view raw_name, std::string_view raw_value) {
   const auto name = lower_ascii(raw_name);
   const auto value = std::string(trimmed(raw_value));
   const auto keyword = lower_ascii(value);
+  for (std::size_t i = 0; i < kMarkerProperties.size(); ++i) {
+    if (name == kMarkerProperties[i]) {
+      if (is_marker_value(value)) {
+        style.markers[i] = keyword == "inherit" || keyword == "unset" ? inherited.markers[i]
+                           : keyword == "initial"                     ? std::string("none")
+                                                                      : value;
+      }
+      return;
+    }
+  }
   if (keyword == "inherit") {
     return;  // keep the inherited value already in `style`
   }
@@ -341,6 +385,10 @@ void apply_style_value(Style& style, std::string_view raw_name, std::string_view
     style.italic = keyword == "italic" || keyword == "oblique";
   } else if (name == "text-anchor") {
     style.text_anchor = keyword;
+  } else if (name == "paint-order") {
+    style.paint_order = keyword;
+  } else if (name == "overflow") {
+    style.overflow = keyword;
   }
 }
 
@@ -352,9 +400,10 @@ Style resolve_style(const XmlNode& node, const Style& inherited, const std::vect
   style.opacity = 1.0;
   style.display_none = false;
   style.blend = "normal";
+  style.overflow = "hidden";
   for (const auto& [name, value] : node.attributes) {
     if (name != "style") {
-      apply_style_value(style, name, value);
+      apply_style_value(style, inherited, name, value);
     }
   }
   std::vector<const CssRule*> applicable;
@@ -374,12 +423,12 @@ Style resolve_style(const XmlNode& node, const Style& inherited, const std::vect
   });
   for (const auto* rule : applicable) {
     for (const auto& [name, value] : rule->values) {
-      apply_style_value(style, name, value);
+      apply_style_value(style, inherited, name, value);
     }
   }
   if (const auto* inline_style = node.attribute("style")) {
     for (const auto& [name, value] : parse_declarations(*inline_style)) {
-      apply_style_value(style, name, value);
+      apply_style_value(style, inherited, name, value);
     }
   }
   return style;
@@ -634,7 +683,164 @@ Affine parse_transform(std::string_view text) {
   return result;
 }
 
+// A viewBox onto a width x height viewport at the origin, with the full
+// preserveAspectRatio grammar (default xMidYMid meet). `view` is the four parsed
+// viewBox numbers with a positive size.
+Affine view_box_transform(const std::vector<double>& view, double width, double height,
+                          const std::string* aspect_ratio) {
+  const double scale_x = width / view[2];
+  const double scale_y = height / view[3];
+  const auto par = lower_ascii(aspect_ratio != nullptr ? trimmed(*aspect_ratio) : "xmidymid meet");
+  if (par.find("none") != std::string::npos) {
+    return {scale_x, 0, 0, scale_y, -view[0] * scale_x, -view[1] * scale_y};
+  }
+  const bool slice = par.find("slice") != std::string::npos;
+  const double scale = slice ? std::max(scale_x, scale_y) : std::min(scale_x, scale_y);
+  double align_x = 0.5;
+  double align_y = 0.5;
+  if (par.find("xmin") != std::string::npos) {
+    align_x = 0.0;
+  } else if (par.find("xmax") != std::string::npos) {
+    align_x = 1.0;
+  }
+  if (par.find("ymin") != std::string::npos) {
+    align_y = 0.0;
+  } else if (par.find("ymax") != std::string::npos) {
+    align_y = 1.0;
+  }
+  return {scale, 0, 0, scale, -view[0] * scale + (width - view[2] * scale) * align_x,
+          -view[1] * scale + (height - view[3] * scale) * align_y};
+}
+
 // --- path data --------------------------------------------------------------
+
+using Vec2 = std::array<double, 2>;
+
+// One command of an element's outline as the file wrote it: markers sit on these
+// vertices, not on the anchors the arc conversion and the fill-rule decomposition
+// make. The tangents leave the segment's start and arrive at its end; both are zero
+// for a zero-length segment.
+struct PathSegment {
+  enum class Kind { Move, Draw, Close } kind{Kind::Move};
+  Vec2 end{};
+  Vec2 start_tangent{};
+  Vec2 end_tangent{};
+};
+
+bool is_zero(const Vec2& vector) noexcept {
+  return std::hypot(vector[0], vector[1]) < kEpsilon;
+}
+
+Vec2 between(const Vec2& from, const Vec2& to) noexcept {
+  return {to[0] - from[0], to[1] - from[1]};
+}
+
+PathSegment line_segment(PathSegment::Kind kind, const Vec2& from, const Vec2& to) noexcept {
+  return {kind, to, between(from, to), between(from, to)};
+}
+
+// A cubic whose control point sits on its end takes the direction from the next point.
+PathSegment cubic_segment(const Vec2& from, const Vec2& control1, const Vec2& control2, const Vec2& to) noexcept {
+  PathSegment segment{PathSegment::Kind::Draw, to, between(from, control1), between(control2, to)};
+  if (is_zero(segment.start_tangent)) {
+    segment.start_tangent = is_zero(between(from, control2)) ? between(from, to) : between(from, control2);
+  }
+  if (is_zero(segment.end_tangent)) {
+    segment.end_tangent = is_zero(between(control1, to)) ? between(from, to) : between(control1, to);
+  }
+  return segment;
+}
+
+// A vertex a marker can sit on, with the unit direction orient="auto" turns it to.
+struct MarkerVertex {
+  Vec2 point{};
+  Vec2 direction{1.0, 0.0};
+};
+
+// Half way between two unit directions. A path that turns straight back has no such
+// direction; browsers put the marker a quarter turn counterclockwise from the way in.
+Vec2 bisect_directions(const Vec2& in, const Vec2& out) noexcept {
+  const Vec2 sum{in[0] + out[0], in[1] + out[1]};
+  const double length = std::hypot(sum[0], sum[1]);
+  if (length < kEpsilon) {
+    return {in[1], -in[0]};
+  }
+  return {sum[0] / length, sum[1] / length};
+}
+
+// The vertices of an outline and their directions (SVG 2 "Path directionality" and
+// "Rendering markers"): the path direction at the ends of an open subpath, half way
+// between the two segments everywhere else, the joined ends of a closed subpath
+// included. A zero-length segment starts in the direction the one before it ended in
+// and ends in the direction the next one starts in, within its own subpath, and the
+// x axis stands in when the whole subpath has no length.
+std::vector<MarkerVertex> marker_vertices(const std::vector<PathSegment>& segments) {
+  std::vector<MarkerVertex> vertices;
+  vertices.reserve(segments.size());
+  std::size_t position = 0;
+  while (position < segments.size()) {
+    // A subpath that follows a closepath without its own moveto has no vertex there.
+    const bool has_start = segments[position].kind == PathSegment::Kind::Move;
+    if (has_start) {
+      vertices.push_back({segments[position].end, {1.0, 0.0}});
+      ++position;
+    }
+    const auto first = position;
+    while (position < segments.size() && segments[position].kind != PathSegment::Kind::Move) {
+      ++position;
+      if (segments[position - 1].kind == PathSegment::Kind::Close) {
+        break;
+      }
+    }
+    const auto count = position - first;
+    if (count == 0) {
+      continue;
+    }
+    const auto unit = [](const Vec2& vector) -> std::optional<Vec2> {
+      if (is_zero(vector)) {
+        return std::nullopt;
+      }
+      const double length = std::hypot(vector[0], vector[1]);
+      return Vec2{vector[0] / length, vector[1] / length};
+    };
+    std::vector<std::optional<Vec2>> starts(count);
+    std::vector<std::optional<Vec2>> ends(count);
+    std::optional<Vec2> previous_end;
+    for (std::size_t i = 0; i < count; ++i) {
+      starts[i] = unit(segments[first + i].start_tangent);
+      ends[i] = unit(segments[first + i].end_tangent);
+      if (ends[i].has_value()) {
+        previous_end = ends[i];
+      } else {
+        starts[i] = previous_end;
+      }
+    }
+    std::optional<Vec2> next_start;
+    for (std::size_t i = count; i-- > 0;) {
+      if (!is_zero(segments[first + i].start_tangent)) {
+        next_start = starts[i];
+        continue;
+      }
+      ends[i] = next_start.has_value() ? next_start : starts[i];
+      if (!starts[i].has_value()) {
+        starts[i] = ends[i];
+      }
+    }
+    const auto direction = [](const std::optional<Vec2>& value) { return value.value_or(Vec2{1.0, 0.0}); };
+    const bool closed = segments[position - 1].kind == PathSegment::Kind::Close;
+    const auto joined = bisect_directions(direction(ends[count - 1]), direction(starts[0]));
+    if (has_start) {
+      vertices.back().direction = closed ? joined : direction(starts[0]);
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto facing = i + 1 < count ? bisect_directions(direction(ends[i]), direction(starts[i + 1]))
+                          : closed      ? joined
+                                        : direction(ends[i]);
+      vertices.push_back({segments[first + i].end, facing});
+    }
+  }
+  return vertices;
+}
 
 PathAnchor corner_anchor(double x, double y) {
   return PathAnchor{x, y, x, y, x, y, false};
@@ -775,8 +981,8 @@ struct PathScanner {
 // Full d= grammar: M/L/H/V/C/S/Q/T/A/Z with relative forms and implicit
 // command repeats. Quadratics elevate to cubics; arcs convert above. Each
 // subpath gets its own shape_group in document order (the caller regroups per
-// the fill rule).
-VectorPath parse_path_data(std::string_view data) {
+// the fill rule). `segments` receives the commands as written, for the markers.
+VectorPath parse_path_data(std::string_view data, std::vector<PathSegment>* segments = nullptr) {
   PathScanner scan{data};
   VectorPath result;
   PathSubpath current;
@@ -791,6 +997,16 @@ VectorPath parse_path_data(std::string_view data) {
   char command = 0;
   char previous = 0;
   std::int32_t group = 0;
+  const auto record_line = [&](PathSegment::Kind kind, double to_x, double to_y) {
+    if (segments != nullptr) {
+      segments->push_back(line_segment(kind, {x, y}, {to_x, to_y}));
+    }
+  };
+  const auto record_cubic = [&](double x1, double y1, double x2, double y2, double to_x, double to_y) {
+    if (segments != nullptr) {
+      segments->push_back(cubic_segment({x, y}, {x1, y1}, {x2, y2}, {to_x, to_y}));
+    }
+  };
   const auto finish_subpath = [&] {
     if (!current.anchors.empty()) {
       current.shape_group = group++;
@@ -818,6 +1034,7 @@ VectorPath parse_path_data(std::string_view data) {
         current.closed = true;
         finish_subpath();
       }
+      record_line(PathSegment::Kind::Close, start_x, start_y);
       x = start_x;
       y = start_y;
       previous = 'Z';
@@ -850,7 +1067,9 @@ VectorPath parse_path_data(std::string_view data) {
             current.anchors.push_back(corner_anchor(a, b));
             start_x = a;
             start_y = b;
+            record_line(PathSegment::Kind::Move, a, b);
           } else {
+            record_line(PathSegment::Kind::Draw, a, b);
             append_line(current, a, b);  // implicit repeats of M are line-tos
           }
           x = a;
@@ -864,6 +1083,7 @@ VectorPath parse_path_data(std::string_view data) {
             a += x;
             b += y;
           }
+          record_line(PathSegment::Kind::Draw, a, b);
           append_line(current, a, b);
           x = a;
           y = b;
@@ -875,6 +1095,7 @@ VectorPath parse_path_data(std::string_view data) {
           if (relative) {
             a += x;
           }
+          record_line(PathSegment::Kind::Draw, a, y);
           append_line(current, a, y);
           x = a;
           break;
@@ -885,6 +1106,7 @@ VectorPath parse_path_data(std::string_view data) {
           if (relative) {
             a += y;
           }
+          record_line(PathSegment::Kind::Draw, x, a);
           append_line(current, x, a);
           y = a;
           break;
@@ -901,6 +1123,7 @@ VectorPath parse_path_data(std::string_view data) {
             e += x;
             f += y;
           }
+          record_cubic(a, b, c2, d, e, f);
           append_cubic(current, a, b, c2, d, e, f);
           last_cx = c2;
           last_cy = d;
@@ -923,6 +1146,7 @@ VectorPath parse_path_data(std::string_view data) {
           }
           a = 2.0 * x - last_cx;
           b = 2.0 * y - last_cy;
+          record_cubic(a, b, c2, d, e, f);
           append_cubic(current, a, b, c2, d, e, f);
           last_cx = c2;
           last_cy = d;
@@ -939,6 +1163,7 @@ VectorPath parse_path_data(std::string_view data) {
             c2 += x;
             d += y;
           }
+          record_cubic(a, b, a, b, c2, d);  // a quadratic's one control point gives both tangents
           append_cubic(current, x + 2.0 * (a - x) / 3.0, y + 2.0 * (b - y) / 3.0, c2 + 2.0 * (a - c2) / 3.0,
                        d + 2.0 * (b - d) / 3.0, c2, d);
           last_qx = a;
@@ -960,6 +1185,7 @@ VectorPath parse_path_data(std::string_view data) {
           }
           a = 2.0 * x - last_qx;
           b = 2.0 * y - last_qy;
+          record_cubic(a, b, a, b, c2, d);  // a quadratic's one control point gives both tangents
           append_cubic(current, x + 2.0 * (a - x) / 3.0, y + 2.0 * (b - y) / 3.0, c2 + 2.0 * (a - c2) / 3.0,
                        d + 2.0 * (b - d) / 3.0, c2, d);
           last_qx = a;
@@ -978,6 +1204,17 @@ VectorPath parse_path_data(std::string_view data) {
           if (relative) {
             c2 += x;
             d += y;
+          }
+          if (segments != nullptr) {
+            // One vertex for the whole arc, with the tangents of its first and last cubic.
+            PathSubpath arc;
+            arc.anchors.push_back(corner_anchor(x, y));
+            append_arc(arc, a, b, rotation, large, sweep, c2, d);
+            const auto& leaving = arc.anchors.front();
+            const auto& arriving = arc.anchors.back();
+            auto segment = cubic_segment({x, y}, {leaving.out_x, leaving.out_y}, {arriving.in_x, arriving.in_y},
+                                         {c2, d});
+            segments->push_back(segment);
           }
           append_arc(current, a, b, rotation, large, sweep, c2, d);
           x = c2;
@@ -1115,6 +1352,19 @@ struct PaintResolution {
 struct PaintSpace {
   Affine transform{};
   std::optional<VectorPathBounds> local_bounds{};
+  // The paint belongs to another element than the one it fills (context-fill,
+  // context-stroke): its gradient is placed on the canvas, not on the filled layer.
+  bool from_context{false};
+};
+
+// The element whose fill and stroke context-fill and context-stroke stand for: the one
+// that references the marker being drawn, or a <use> inside that marker's content. Its
+// own context paints resolve one level further out.
+struct PaintContext {
+  const Style& style;
+  PaintSpace space{};
+  const PaintContext* outer{};
+  bool has_own_box{true};  // false for <use>, whose bounding box is not known
 };
 
 struct Importer {
@@ -1146,6 +1396,20 @@ struct Importer {
   // Set while a pattern's content is being painted into its tile: a pattern reached
   // from there is nested (or the pattern painting itself, which would never end).
   bool painting_pattern_tile{false};
+  const PaintContext* paint_context{};
+
+  // Markers: how many are being drawn around the current element, which ones, what
+  // they have used of their budget, and whether that budget is spent.
+  int marker_depth{0};
+  std::set<const XmlNode*> marker_stack{};
+  std::size_t marker_layers{0};
+  std::size_t marker_cost{0};
+  bool markers_exhausted{false};
+  // Marker content inherits from the <marker>'s own ancestors, so each one's parent
+  // chain is kept (only those nodes are in the map) with the styles resolved along it.
+  std::unordered_map<const XmlNode*, const XmlNode*> definition_parents{};
+  std::unordered_map<const XmlNode*, Style> definition_styles{};
+  std::vector<const XmlNode*> index_path{};
 
   void notice(std::string text) {
     if (notices != nullptr && std::find(notices->begin(), notices->end(), text) == notices->end()) {
@@ -1157,11 +1421,22 @@ struct Importer {
     if (const auto* id = node.attribute("id"); id != nullptr && !id->empty()) {
       ids.emplace(*id, &node);  // first declaration wins, like browsers
     }
+    if (node.name == "marker") {
+      const XmlNode* linked = &node;
+      for (auto parent = index_path.rbegin(); parent != index_path.rend(); ++parent) {
+        if (!definition_parents.emplace(linked, *parent).second) {
+          break;  // the rest of the chain is already there
+        }
+        linked = *parent;
+      }
+    }
+    index_path.push_back(&node);
     for (const auto& child : node.children) {
       if (!child.is_text()) {
         index_ids(child);
       }
     }
+    index_path.pop_back();
   }
 
   const XmlNode* find_reference(std::string_view value) const {
@@ -1194,7 +1469,40 @@ struct Importer {
     return type + " " + std::to_string(++name_counters[type]);
   }
 
+  // Every imported layer takes its id here, which is what counts marker content.
+  LayerId next_layer_id() {
+    if (marker_depth > 0 && ++marker_layers > kMaximumMarkerLayers) {
+      markers_exhausted = true;
+    }
+    return document.allocate_layer_id();
+  }
+
+  // Charges marker content to the marker budget before it is read or copied: one
+  // element, or the whole subtree. False once the budget is spent.
+  bool charge_marker_content(const XmlNode& node, bool subtree) {
+    std::size_t bytes = node.text.size();
+    for (const auto& [name, value] : node.attributes) {
+      bytes += name.size() + value.size();
+    }
+    marker_cost += 1 + bytes / kMarkerCostBytes;
+    if (marker_cost > kMaximumMarkerCost) {
+      markers_exhausted = true;
+    }
+    if (subtree) {
+      for (const auto& child : node.children) {
+        if (markers_exhausted) {
+          break;
+        }
+        charge_marker_content(child, true);
+      }
+    }
+    return !markers_exhausted;
+  }
+
   void count_drawable() {
+    if (marker_depth > 0) {
+      return;  // marker content has its own limits
+    }
     if (++drawables > kMaximumDrawables) {
       throw std::runtime_error("SVG has more than " + std::to_string(kMaximumDrawables) +
                                " drawable elements; imported as flattened raster instead");
@@ -1304,15 +1612,16 @@ struct Importer {
     // translate (September 2026).
     const auto bounds = path.bounds();
     const bool user_space = lower_ascii(attribute("gradientUnits", "objectBoundingBox")) == "userspaceonuse";
-    gradient.align_with_layer = !user_space;
+    gradient.align_with_layer = !user_space && !space.from_context;
     const double bounds_left = bounds.has_value() ? bounds->left : canvas.x;
     const double bounds_top = bounds.has_value() ? bounds->top : canvas.y;
     const double bounds_width = bounds.has_value() ? std::max(1.0, bounds->right - bounds->left) : canvas.width;
     const double bounds_height = bounds.has_value() ? std::max(1.0, bounds->bottom - bounds->top) : canvas.height;
-    const double ref_x = user_space ? canvas.x : bounds_left;
-    const double ref_y = user_space ? canvas.y : bounds_top;
-    const double ref_w = std::max(1.0, user_space ? static_cast<double>(canvas.width) : bounds_width);
-    const double ref_h = std::max(1.0, user_space ? static_cast<double>(canvas.height) : bounds_height);
+    const bool on_canvas = !gradient.align_with_layer;
+    const double ref_x = on_canvas ? canvas.x : bounds_left;
+    const double ref_y = on_canvas ? canvas.y : bounds_top;
+    const double ref_w = std::max(1.0, on_canvas ? static_cast<double>(canvas.width) : bounds_width);
+    const double ref_h = std::max(1.0, on_canvas ? static_cast<double>(canvas.height) : bounds_height);
     Affine to_document = space.transform;
     if (!user_space) {
       if (space.local_bounds.has_value()) {
@@ -1417,6 +1726,7 @@ struct Importer {
         return std::nullopt;
       }
       auto style = resolve_style(child, Style{}, css);
+      notice_skipped_markers(child, style);
       auto child_transform = content_transform;
       if (const auto* transform_text = child.attribute("transform")) {
         child_transform = detail::multiply(content_transform, parse_transform(*transform_text));
@@ -1424,7 +1734,9 @@ struct Importer {
       const PaintSpace paint_space{child_transform, parsed->path.bounds()};
       transform_path(parsed->path, child_transform);
       painting_pattern_tile = true;
+      const auto* outside_context = std::exchange(paint_context, nullptr);  // a tile is shared between contexts
       const auto paint = resolve_paint(style.fill, style, parsed->path, paint_space);
+      paint_context = outside_context;
       painting_pattern_tile = false;
       VectorShapeContent content_shape;
       content_shape.path = std::move(parsed->path);
@@ -1739,6 +2051,17 @@ struct Importer {
     if (keyword.empty() || keyword == "none") {
       return {VectorFill{.kind = VectorFillKind::None}, 1.0};
     }
+    if (paint_context != nullptr && (keyword == "context-fill" || keyword == "context-stroke")) {
+      const auto& context = *paint_context;
+      const auto& context_paint = keyword == "context-fill" ? context.style.fill : context.style.stroke;
+      if (!context.has_own_box && lower_ascii(trimmed(context_paint)).starts_with("url(")) {
+        notice(PATCHY_TRANSLATE_NOOP("QObject", "A gradient or pattern that SVG marker content takes from a <use> was approximated"));
+      }
+      paint_context = context.outer;
+      auto resolved = resolve_paint(context_paint, context.style, VectorPath{}, context.space);
+      paint_context = &context;
+      return resolved;
+    }
     std::string paint = std::string(trimmed(raw_paint));
     if (keyword == "currentcolor") {
       paint = style.color;
@@ -1845,6 +2168,7 @@ struct Importer {
     PixelBuffer gray(canvas.width, canvas.height, PixelFormat::gray8());
     gray.clear(0);
     bool any = false;
+    Rect covered{};
     for (const auto& child : referenced->children) {
       if (child.is_text() || child.name == "title" || child.name == "desc") {
         continue;
@@ -1855,6 +2179,7 @@ struct Importer {
         return std::nullopt;
       }
       auto style = resolve_style(child, Style{}, css);
+      notice_skipped_markers(child, style);
       const auto color = parse_color(style.fill).value_or(std::array<double, 4>{1.0, 1.0, 1.0, 1.0});
       const double luminance =
           std::clamp((0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) * color[3] * style.fill_opacity, 0.0,
@@ -1873,6 +2198,7 @@ struct Importer {
         continue;
       }
       any = true;
+      covered = unite_rect(covered, coverage.bounds);
       for (std::int32_t y = 0; y < coverage.bounds.height; ++y) {
         for (std::int32_t x = 0; x < coverage.bounds.width; ++x) {
           const double alpha = coverage.pixels.pixel(x, y)[0] / 255.0;
@@ -1892,6 +2218,16 @@ struct Importer {
     mask.bounds = canvas;
     mask.pixels = std::move(gray);
     mask.default_color = 0;  // outside the mask nothing shows, the SVG rule
+    if (marker_depth > 0) {
+      // Every placed marker brings its own copy: keep only what the mask covers.
+      PixelBuffer cropped(covered.width, covered.height, PixelFormat::gray8());
+      for (std::int32_t y = 0; y < covered.height; ++y) {
+        std::memcpy(cropped.pixel(0, y), mask.pixels.pixel(covered.x - canvas.x, covered.y - canvas.y + y),
+                    static_cast<std::size_t>(covered.width));
+      }
+      mask.bounds = covered;
+      mask.pixels = std::move(cropped);
+    }
     return mask;
   }
 
@@ -1982,7 +2318,19 @@ struct Importer {
 
   // --- layer construction ---
 
+  // How import_shape differs for an element that is drawn inside its marker folder.
+  struct ShapeOptions {
+    std::optional<std::string> name{};
+    bool masks{true};         // false: the element's clip-path and mask sit on the folder
+    bool split_paint{false};  // fill and stroke as two layers, for a paint-order that needs them apart
+  };
+
   std::optional<Layer> import_shape(const XmlNode& node, const Style& style, const Affine& parent_transform) {
+    return import_shape(node, style, parent_transform, ShapeOptions{});
+  }
+
+  std::optional<Layer> import_shape(const XmlNode& node, const Style& style, const Affine& parent_transform,
+                                    const ShapeOptions& options) {
     auto geometry = element_geometry(node);
     if (!geometry.has_value() || geometry->path.subpaths.empty()) {
       // Degenerate geometry (zero-size rect, two-value polygon) draws
@@ -2082,7 +2430,8 @@ struct Importer {
     const double stroke_target = style.stroke_opacity * stroke_paint.alpha;
     stroke.opacity = std::clamp(fill_factor > 1e-6 ? stroke_target / fill_factor : stroke_target, 0.0, 1.0);
     std::optional<VectorShapeContent> outline;
-    if (stroke.enabled && has_fill && stroke_target > fill_factor + 1e-6 && node.name != "line") {
+    if (stroke.enabled && has_fill && (options.split_paint || stroke_target > fill_factor + 1e-6) &&
+        node.name != "line") {
       outline.emplace();
       outline->path = content.path;
       outline->fill = VectorFill{.kind = VectorFillKind::None};
@@ -2117,7 +2466,7 @@ struct Importer {
       const double line_opacity = std::clamp(style.opacity * stroke_target, 0.0, 1.0);
       stroke = VectorStroke{};
       content.origination = {line_params};
-      Layer layer = make_shape_layer(node, "Line", std::move(content), style, transform);
+      Layer layer = make_shape_layer(node, "Line", std::move(content), style, transform, options);
       layer.set_opacity(static_cast<float>(line_opacity));
       return layer;
     }
@@ -2128,12 +2477,13 @@ struct Importer {
                              : (node.name == "circle" || node.name == "ellipse") ? "Ellipse"
                              : node.name == "line"                                ? "Line"
                                                                                   : "Shape";
-    Layer layer = make_shape_layer(node, type, std::move(content), style, transform);
+    Layer layer = make_shape_layer(node, type, std::move(content), style, transform, options);
     layer.set_opacity(static_cast<float>(layer_opacity));
     if (outline.has_value()) {
       // Named after the fill half, so the pair reads as one element in the panel.
-      Layer outline_layer =
-          make_shape_layer(node, type, std::move(*outline), style, transform, layer.name() + " Stroke");
+      auto outline_options = options;
+      outline_options.name = layer.name() + " Stroke";
+      Layer outline_layer = make_shape_layer(node, type, std::move(*outline), style, transform, outline_options);
       outline_layer.set_opacity(static_cast<float>(std::clamp(style.opacity * stroke_target, 0.0, 1.0)));
       split_stroke_layer_ = std::move(outline_layer);
     }
@@ -2141,23 +2491,521 @@ struct Importer {
   }
 
   Layer make_shape_layer(const XmlNode& node, const std::string& type, VectorShapeContent content, const Style& style,
-                         const Affine& transform, std::optional<std::string> name = std::nullopt) {
-    Layer layer(document.allocate_layer_id(), name.has_value() ? std::move(*name) : name_for(node, type),
-                LayerKind::Pixel);
+                         const Affine& transform, const ShapeOptions& options) {
+    Layer layer(next_layer_id(), options.name.has_value() ? *options.name : name_for(node, type), LayerKind::Pixel);
     layer.metadata()[kLayerMetadataVectorShape] = "1";
     mark_layer_vector_block_dirty(layer);  // no preserved PSD blocks: always regenerate on save
     layer.set_blend_mode(detail::blend_mode_from_css(style.blend));
     layer.set_visible(!style.display_none && style.visible);
     layer.set_vector_shape(std::move(content));
+    if (options.masks) {
+      set_element_masks(layer, node, transform);
+    }
+    update_vector_shape_raster(layer, canvas, &document.metadata().patterns);
+    return layer;
+  }
+
+  // The element's clip-path and mask, which are drawn in its own user space.
+  void set_element_masks(Layer& layer, const XmlNode& node, const Affine& transform) {
     if (auto mask = vector_mask_from_clip(node, transform); mask.has_value()) {
       layer.set_vector_mask(std::move(*mask));
+      update_vector_mask_raster(layer, canvas);
     }
     if (auto mask = raster_mask_from_mask(node, transform); mask.has_value()) {
       layer.set_mask(std::move(*mask));
     }
-    update_vector_shape_raster(layer, canvas, &document.metadata().patterns);
-    update_vector_mask_raster(layer, canvas);
-    return layer;
+  }
+
+  // A folder that carries everything an element applies to its content as a whole.
+  Layer make_element_folder(const XmlNode& node, std::string name, const Style& style, const Affine& transform,
+                            std::vector<Layer> children) {
+    Layer group(next_layer_id(), std::move(name), LayerKind::Group);
+    group.set_opacity(static_cast<float>(style.opacity));
+    group.set_blend_mode(detail::blend_mode_from_css(style.blend));
+    group.set_visible(!style.display_none && style.visible);
+    for (auto& child : children) {
+      group.add_child(std::move(child));
+    }
+    set_element_masks(group, node, transform);
+    return group;
+  }
+
+  // --- markers ---
+  //
+  // A marker is a small drawing an outline places on its vertices (arrowheads). An
+  // element with markers becomes a folder: the element's own shape plus one layer or
+  // folder per placed marker, all ordinary editable shapes. The folder carries the
+  // element's opacity, blend mode, clip-path, mask and visibility once. Markers inside
+  // marker content work the same way; a marker that reaches itself is skipped.
+
+  // The element's outline as the file wrote it, for the elements markers apply to.
+  static std::vector<PathSegment> marker_outline(const XmlNode& node) {
+    std::vector<PathSegment> segments;
+    if (node.name == "path") {
+      if (const auto* d = node.attribute("d"); d != nullptr && !trimmed(*d).empty()) {
+        (void)parse_path_data(*d, &segments);
+      }
+    } else if (node.name == "line") {
+      const auto number = [&](std::string_view name) {
+        const auto* value = node.attribute(name);
+        return value != nullptr ? number_or(*value, 0.0) : 0.0;
+      };
+      const Vec2 from{number("x1"), number("y1")};
+      segments.push_back(line_segment(PathSegment::Kind::Move, from, from));
+      segments.push_back(line_segment(PathSegment::Kind::Draw, from, {number("x2"), number("y2")}));
+    } else if (node.name == "polyline" || node.name == "polygon") {
+      const auto* points = node.attribute("points");
+      const auto values = points != nullptr ? number_list(*points) : std::vector<double>{};
+      Vec2 at{};
+      for (std::size_t i = 0; i + 1 < values.size(); i += 2) {
+        const Vec2 next{values[i], values[i + 1]};
+        segments.push_back(line_segment(i == 0 ? PathSegment::Kind::Move : PathSegment::Kind::Draw, at, next));
+        at = next;
+      }
+      if (node.name == "polygon" && !segments.empty()) {
+        segments.push_back(line_segment(PathSegment::Kind::Close, at, segments.front().end));
+      }
+    }
+    return segments;
+  }
+
+  static bool takes_markers(const XmlNode& node) {
+    return node.name == "path" || node.name == "line" || node.name == "polyline" || node.name == "polygon";
+  }
+
+  // The <marker> a marker property names; nullptr when it names none (a reference that
+  // does not resolve draws nothing, like in browsers).
+  const XmlNode* find_marker(const std::string& value) {
+    if (!lower_ascii(value).starts_with("url(")) {
+      return nullptr;
+    }
+    auto target = trimmed(std::string_view(value).substr(4, value.size() - 5));
+    if (target.size() >= 2 && (target.front() == '"' || target.front() == '\'') && target.back() == target.front()) {
+      target = trimmed(target.substr(1, target.size() - 2));
+    }
+    if (target.empty() || target.front() != '#') {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "An SVG marker from another file was skipped"));
+      return nullptr;
+    }
+    const auto found = ids.find(std::string(target.substr(1)));
+    return found == ids.end() || found->second->name != "marker" ? nullptr : found->second;
+  }
+
+  // Pattern tiles and masks paint bare shapes, so markers on those are left out.
+  void notice_skipped_markers(const XmlNode& node, const Style& style) {
+    if (takes_markers(node) && std::any_of(style.markers.begin(), style.markers.end(),
+                                           [&](const std::string& value) { return find_marker(value) != nullptr; })) {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "SVG markers inside a mask or a pattern were skipped"));
+    }
+  }
+
+  // A definition's style through its own ancestors, not through whoever uses it.
+  const Style& definition_style(const XmlNode& node) {
+    if (const auto found = definition_styles.find(&node); found != definition_styles.end()) {
+      return found->second;
+    }
+    const auto parent = definition_parents.find(&node);
+    auto style = resolve_style(node, parent == definition_parents.end() ? Style{} : definition_style(*parent->second),
+                               css);
+    return definition_styles.emplace(&node, std::move(style)).first->second;
+  }
+
+  // One of the marker element's lengths, in its own units; a percentage is a share of
+  // `percent_of`. A missing or malformed value is the attribute's default.
+  double marker_length(const XmlNode& marker, std::string_view name, double fallback, double percent_of,
+                       const Style& style) {
+    const auto* raw = marker.attribute(name);
+    const auto text = raw != nullptr ? trimmed(*raw) : std::string_view{};
+    std::size_t consumed = 0;
+    double value = 0.0;
+    if (!detail::parse_double_prefix(text, consumed, value)) {
+      return fallback;
+    }
+    const auto unit = lower_ascii(trimmed(text.substr(consumed)));
+    constexpr double kCssPixelsPerInch = 96.0;
+    const std::pair<std::string_view, double> units[] = {
+        {"", 1.0},
+        {"px", 1.0},
+        {"%", percent_of / 100.0},
+        {"em", style.font_size},
+        {"ex", style.font_size / 2.0},
+        {"rem", 16.0},
+        {"in", kCssPixelsPerInch},
+        {"cm", kCssPixelsPerInch / 2.54},
+        {"mm", kCssPixelsPerInch / 25.4},
+        {"q", kCssPixelsPerInch / 101.6},
+        {"pt", kCssPixelsPerInch / 72.0},
+        {"pc", kCssPixelsPerInch / 6.0}};
+    for (const auto& [known, scale] : units) {
+      if (unit == known) {
+        return value * scale;
+      }
+    }
+    notice(PATCHY_TRANSLATE_NOOP("QObject", "An SVG marker length in an unsupported unit was replaced with its default"));
+    return fallback;
+  }
+
+  // refX and refY: a length in content units, or a keyword for a share of the viewBox
+  // (the marker's own size when it has none).
+  double marker_reference(const XmlNode& marker, std::string_view name, double origin, double extent,
+                          const Style& style) {
+    const auto* raw = marker.attribute(name);
+    const auto keyword = raw != nullptr ? lower_ascii(trimmed(*raw)) : std::string{};
+    if (keyword == (name == "refX" ? "left" : "top")) {
+      return origin;
+    }
+    if (keyword == "center") {
+      return origin + extent / 2.0;
+    }
+    if (keyword == (name == "refX" ? "right" : "bottom")) {
+      return origin + extent;
+    }
+    return (keyword.ends_with('%') ? origin : 0.0) + marker_length(marker, name, 0.0, extent, style);
+  }
+
+  // The unit direction a marker's x axis takes at a vertex.
+  static Vec2 marker_direction(const XmlNode& marker, const MarkerVertex& vertex, bool is_start) {
+    const auto* raw = marker.attribute("orient");
+    const auto orient = raw != nullptr ? lower_ascii(trimmed(*raw)) : std::string{};
+    if (orient == "auto") {
+      return vertex.direction;
+    }
+    if (orient == "auto-start-reverse") {
+      return is_start ? Vec2{-vertex.direction[0], -vertex.direction[1]} : vertex.direction;
+    }
+    std::size_t consumed = 0;
+    double angle = 0.0;
+    if (!detail::parse_double_prefix(orient, consumed, angle)) {
+      return {1.0, 0.0};
+    }
+    const auto unit = trimmed(std::string_view(orient).substr(consumed));
+    double radians = 0.0;
+    if (unit.empty() || unit == "deg") {
+      radians = angle * std::numbers::pi / 180.0;
+    } else if (unit == "rad") {
+      radians = angle;
+    } else if (unit == "grad") {
+      radians = angle * std::numbers::pi / 200.0;
+    } else if (unit == "turn") {
+      radians = angle * 2.0 * std::numbers::pi;
+    }
+    return {std::cos(radians), std::sin(radians)};
+  }
+
+  // Whether a placed marker's layer shows anything at all.
+  static bool draws_something(const Layer& layer) {
+    if (!layer.visible() || layer.opacity() <= 0.0F) {
+      return false;
+    }
+    if (layer.kind() == LayerKind::Group) {
+      return std::any_of(layer.children().begin(), layer.children().end(), draws_something);
+    }
+    const auto* shape = layer.vector_shape();
+    return shape == nullptr || shape->fill.kind != VectorFillKind::None || shape->stroke.enabled;
+  }
+
+  // Whether everything a layer draws stays inside a convex quad, so that the marker's
+  // clip would cut nothing and its shapes can do without a vector mask. Errs toward
+  // "no": curves count by their control points, and text has no size yet.
+  static bool stays_inside(const Layer& layer, const std::array<Vec2, 4>& quad) {
+    if (layer.kind() == LayerKind::Group) {
+      return std::all_of(layer.children().begin(), layer.children().end(),
+                         [&](const Layer& child) { return stays_inside(child, quad); });
+    }
+    const auto contains = [&quad](double x, double y, double reach) {
+      constexpr double kTolerance = 0.01;  // pixels
+      const double winding = (quad[1][0] - quad[0][0]) * (quad[2][1] - quad[0][1]) -
+                                     (quad[1][1] - quad[0][1]) * (quad[2][0] - quad[0][0]) <
+                                 0.0
+                                 ? -1.0
+                                 : 1.0;
+      for (std::size_t i = 0; i < quad.size(); ++i) {
+        const auto edge = between(quad[i], quad[(i + 1) % quad.size()]);
+        const double length = std::hypot(edge[0], edge[1]);
+        if (length <= 0.0 ||
+            winding * (edge[0] * (y - quad[i][1]) - edge[1] * (x - quad[i][0])) / length < reach - kTolerance) {
+          return false;
+        }
+      }
+      return true;
+    };
+    const auto* shape = layer.vector_shape();
+    if (shape == nullptr) {
+      const auto bounds = layer.bounds();
+      return !layer_is_text(layer) && contains(bounds.x, bounds.y, 0.0) &&
+             contains(bounds.x + bounds.width, bounds.y, 0.0) && contains(bounds.x, bounds.y + bounds.height, 0.0) &&
+             contains(bounds.x + bounds.width, bounds.y + bounds.height, 0.0);
+    }
+    const auto& stroke = shape->stroke;
+    const double half_width = stroke.enabled ? stroke.width / 2.0 : 0.0;
+    const double reach = stroke.cap == VectorStrokeCap::Square ? half_width * std::numbers::sqrt2 : half_width;
+    for (const auto& subpath : shape->path.subpaths) {
+      const auto count = subpath.anchors.size();
+      for (std::size_t i = 0; i < count; ++i) {
+        const auto& anchor = subpath.anchors[i];
+        if (!contains(anchor.anchor_x, anchor.anchor_y, reach) || !contains(anchor.in_x, anchor.in_y, reach) ||
+            !contains(anchor.out_x, anchor.out_y, reach)) {
+          return false;
+        }
+        if (half_width <= 0.0 || stroke.join != VectorStrokeJoin::Miter || count < 2 ||
+            (!subpath.closed && (i == 0 || i + 1 == count))) {
+          continue;
+        }
+        // A mitered corner reaches past half the stroke width.
+        const auto segment = [&](std::size_t from, std::size_t to) {
+          const auto& a = subpath.anchors[from];
+          const auto& b = subpath.anchors[to];
+          return cubic_segment({a.anchor_x, a.anchor_y}, {a.out_x, a.out_y}, {b.in_x, b.in_y},
+                               {b.anchor_x, b.anchor_y});
+        };
+        auto in = segment((i + count - 1) % count, i).end_tangent;
+        auto out = segment(i, (i + 1) % count).start_tangent;
+        if (is_zero(in) || is_zero(out)) {
+          continue;
+        }
+        const double in_length = std::hypot(in[0], in[1]);
+        const double out_length = std::hypot(out[0], out[1]);
+        in = {in[0] / in_length, in[1] / in_length};
+        out = {out[0] / out_length, out[1] / out_length};
+        const double half_turn_cosine = std::sqrt(std::max(0.0, (1.0 + in[0] * out[0] + in[1] * out[1]) / 2.0));
+        const Vec2 outward = between(out, in);
+        const double outward_length = std::hypot(outward[0], outward[1]);
+        if (half_turn_cosine < kEpsilon || outward_length < kEpsilon ||
+            1.0 / half_turn_cosine > stroke.miter_limit) {
+          continue;
+        }
+        const double tip = half_width / half_turn_cosine / outward_length;
+        if (!contains(anchor.anchor_x + outward[0] * tip, anchor.anchor_y + outward[1] * tip, 0.0)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // Draws one marker at one vertex. nullopt when it draws nothing there.
+  std::optional<Layer> import_marker(const XmlNode& marker, const MarkerVertex& vertex, bool is_start,
+                                     const PaintContext& context, std::string name, int use_depth) {
+    if (std::none_of(marker.children.begin(), marker.children.end(),
+                     [](const XmlNode& child) { return !child.is_text(); })) {
+      return std::nullopt;
+    }
+    const Style& style = definition_style(marker);
+    const double width = marker_length(marker, "markerWidth", 3.0, user_viewport_width, style);
+    const double height = marker_length(marker, "markerHeight", 3.0, user_viewport_height, style);
+    const auto* view_text = marker.attribute("viewBox");
+    const auto view = number_list(view_text != nullptr ? *view_text : "");
+    const bool has_view_box = view.size() == 4 && view[2] >= 0.0 && view[3] >= 0.0;
+    if (!(width > 0.0) || !(height > 0.0) || (has_view_box && (view[2] == 0.0 || view[3] == 0.0))) {
+      return std::nullopt;
+    }
+    const auto* units = marker.attribute("markerUnits");
+    const double scale =
+        units != nullptr && lower_ascii(trimmed(*units)) == "userspaceonuse" ? 1.0 : context.style.stroke_width;
+    const auto facing = marker_direction(marker, vertex, is_start);
+    const Affine view_transform =
+        has_view_box ? view_box_transform(view, width, height, marker.attribute("preserveAspectRatio")) : Affine{};
+    const auto reference = detail::map_point(
+        view_transform, marker_reference(marker, "refX", has_view_box ? view[0] : 0.0, has_view_box ? view[2] : width,
+                                         style),
+        marker_reference(marker, "refY", has_view_box ? view[1] : 0.0, has_view_box ? view[3] : height, style));
+    const Affine placement{facing[0] * scale, facing[1] * scale, -facing[1] * scale, facing[0] * scale,
+                           vertex.point[0],   vertex.point[1]};
+    const Affine viewport = detail::multiply(
+        context.space.transform, detail::multiply(placement, Affine{1, 0, 0, 1, -reference[0], -reference[1]}));
+    const Affine content_transform = detail::multiply(viewport, view_transform);
+    const double area = detail::determinant(content_transform);
+    if (!std::isfinite(area) || area == 0.0 || !std::isfinite(content_transform.e) ||
+        !std::isfinite(content_transform.f)) {
+      return std::nullopt;  // a zero stroke width or a flattened element leaves no room to draw in
+    }
+    if (use_depth >= kMaximumUseDepth) {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "SVG marker nesting is too deep; the deepest markers were skipped"));
+      return std::nullopt;
+    }
+    if (!marker_stack.insert(&marker).second) {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "A cyclic SVG marker reference was skipped"));
+      return std::nullopt;
+    }
+    ++marker_depth;
+    const auto layers_before = marker_layers;
+    // Names inside a marker count from 1, so they never shift the document's own.
+    auto outer_counters = std::exchange(name_counters, {});
+    const auto* outer_context = std::exchange(paint_context, &context);
+    std::optional<Layer> placed;
+    if (charge_marker_content(marker, false)) {
+      placed = place_marker_content(
+          marker, style, content_transform,
+          {detail::map_point(viewport, 0.0, 0.0), detail::map_point(viewport, width, 0.0),
+           detail::map_point(viewport, width, height), detail::map_point(viewport, 0.0, height)},
+          std::move(name), use_depth + 1);
+    }
+    paint_context = outer_context;
+    name_counters = std::move(outer_counters);
+    --marker_depth;
+    marker_stack.erase(&marker);
+    if (markers_exhausted) {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "The SVG draws too many markers; the rest were skipped"));
+      return std::nullopt;
+    }
+    if (placed.has_value() && !draws_something(*placed)) {
+      placed.reset();
+    }
+    if (!placed.has_value()) {
+      marker_layers = layers_before;
+    }
+    return placed;
+  }
+
+  // The marker's content as one layer: its only shape, or a folder when there are
+  // several or when the clip or the marker's own opacity, blend mode, clip-path or
+  // mask needs one.
+  std::optional<Layer> place_marker_content(const XmlNode& marker, const Style& style,
+                                            const Affine& content_transform, const std::array<Vec2, 4>& viewport,
+                                            std::string name, int use_depth) {
+    auto content = import_children(marker, style, content_transform, use_depth);
+    if (content.empty() || markers_exhausted) {
+      return std::nullopt;
+    }
+    const auto folder = [this](std::string folder_name, std::vector<Layer> layers) {
+      Layer group(next_layer_id(), std::move(folder_name), LayerKind::Group);
+      group.set_blend_mode(BlendMode::Normal);
+      for (auto& layer : layers) {
+        group.add_child(std::move(layer));
+      }
+      return group;
+    };
+    const auto has_reference = [&marker](std::string_view attribute) {
+      const auto* value = marker.attribute(attribute);
+      return value != nullptr && lower_ascii(trimmed(*value)) != "none";
+    };
+    std::optional<Layer> placed;
+    if (style.opacity < 1.0 || style.blend != "normal" || has_reference("clip-path") || has_reference("mask")) {
+      auto effects = style;
+      effects.display_none = false;  // display does not apply to <marker>, and its
+      effects.visible = true;        // content already took the visibility it inherits
+      placed = make_element_folder(marker, name, effects, content_transform, std::move(content));
+    } else if (content.size() > 1) {
+      placed = folder(name, std::move(content));
+    } else {
+      placed = std::move(content.front());
+    }
+    const bool clips = style.overflow != "visible" && style.overflow != "auto";
+    if (clips && !stays_inside(*placed, viewport)) {
+      LayerVectorMask clip;
+      PathSubpath outline;
+      for (const auto& corner : viewport) {
+        outline.anchors.push_back(corner_anchor(corner[0], corner[1]));
+      }
+      clip.path.subpaths.push_back(std::move(outline));
+      if (placed->vector_mask() != nullptr) {
+        std::vector<Layer> inner;
+        inner.push_back(std::move(*placed));
+        placed = folder(name, std::move(inner));
+      }
+      placed->set_vector_mask(std::move(clip));
+      update_vector_mask_raster(*placed, canvas);
+    }
+    placed->set_name(std::move(name));
+    return placed;
+  }
+
+  // paint-order as the three paints from bottom to top: the ones it names, then the
+  // rest in their normal order.
+  static std::array<char, 3> paint_sequence(std::string_view paint_order) {
+    std::string sequence;
+    std::size_t position = 0;
+    while (position < paint_order.size()) {
+      const auto end = std::min(paint_order.find_first_of(" \t\r\n\f", position), paint_order.size());
+      const auto word = trimmed(paint_order.substr(position, end - position));
+      const char paint = word == "fill" ? 'f' : word == "stroke" ? 's' : word == "markers" ? 'm' : '\0';
+      if (paint != '\0' && sequence.find(paint) == std::string::npos) {
+        sequence.push_back(paint);
+      }
+      position = end + 1;
+    }
+    for (const char paint : {'f', 's', 'm'}) {
+      if (sequence.find(paint) == std::string::npos) {
+        sequence.push_back(paint);
+      }
+    }
+    return {sequence[0], sequence[1], sequence[2]};
+  }
+
+  // An element whose markers draw something, as a folder. nullopt leaves it to
+  // import_shape, so an element without drawn markers keeps its plain layer.
+  std::optional<Layer> import_marked_shape(const XmlNode& node, const Style& style, const Affine& parent_transform,
+                                           int use_depth) {
+    if (!takes_markers(node) || markers_exhausted) {
+      return std::nullopt;
+    }
+    std::array<const XmlNode*, 3> markers{};
+    for (std::size_t i = 0; i < markers.size(); ++i) {
+      markers[i] = find_marker(style.markers[i]);
+    }
+    if (markers[0] == nullptr && markers[1] == nullptr && markers[2] == nullptr) {
+      return std::nullopt;
+    }
+    const auto vertices = marker_vertices(marker_outline(node));
+    if (vertices.empty()) {
+      return std::nullopt;
+    }
+    Affine local;
+    if (const auto* transform_text = node.attribute("transform")) {
+      local = parse_transform(*transform_text);
+    }
+    const auto transform = detail::multiply(parent_transform, local);
+    PaintContext context{style, PaintSpace{transform, std::nullopt, true}, paint_context, true};
+    if (style.fill.find("url(") != std::string::npos || style.stroke.find("url(") != std::string::npos) {
+      // Only a gradient or pattern needs the box, and only if a marker uses it.
+      if (const auto geometry = element_geometry(node); geometry.has_value()) {
+        context.space.local_bounds = geometry->path.bounds();
+      }
+    }
+    std::vector<Layer> placed;
+    const auto place = [&](const XmlNode* marker, std::size_t vertex, bool is_start, std::string name) {
+      if (marker == nullptr || markers_exhausted) {
+        return;
+      }
+      if (auto layer = import_marker(*marker, vertices[vertex], is_start, context, std::move(name), use_depth);
+          layer.has_value()) {
+        placed.push_back(std::move(*layer));
+      }
+    };
+    place(markers[0], 0, true, "Start Marker");
+    for (std::size_t i = 1; markers[1] != nullptr && !markers_exhausted && i + 1 < vertices.size(); ++i) {
+      place(markers[1], i, false, "Mid Marker " + std::to_string(i));
+    }
+    place(markers[2], vertices.size() - 1, false, "End Marker");
+    if (placed.empty()) {
+      return std::nullopt;
+    }
+
+    auto name = name_for(node, node.name == "line" ? "Line" : "Shape");
+    auto own_style = style;  // without what the folder carries
+    own_style.opacity = 1.0;
+    own_style.blend = "normal";
+    own_style.display_none = false;
+    own_style.visible = true;
+    const auto sequence = paint_sequence(style.paint_order);
+    const auto at = [&sequence](char paint) { return std::find(sequence.begin(), sequence.end(), paint); };
+    const bool fill_then_stroke = at('s') - at('f') == 1;
+    auto shape = import_shape(node, own_style, parent_transform, {name + " Path", false, !fill_then_stroke});
+    auto stroke_half = std::exchange(split_stroke_layer_, std::nullopt);
+    // A shape that is not split stands where its stroke goes when the stroke is all it draws.
+    const bool stroke_only = shape.has_value() && !stroke_half.has_value() &&
+                             (node.name == "line" || shape->vector_shape()->fill.kind == VectorFillKind::None);
+    std::vector<Layer> children;
+    for (const char paint : sequence) {
+      if (paint == 'm') {
+        std::move(placed.begin(), placed.end(), std::back_inserter(children));
+      } else if (paint == 's' && stroke_half.has_value()) {
+        children.push_back(std::move(*stroke_half));
+      } else if (shape.has_value() && paint == (stroke_only ? 's' : 'f')) {
+        children.push_back(std::move(*shape));
+      }
+    }
+    return make_element_folder(node, std::move(name), style, transform, std::move(children));
   }
 
   std::optional<Layer> import_text(const XmlNode& node, const Style& style, const Affine& parent_transform) {
@@ -2194,6 +3042,9 @@ struct Importer {
       local = parse_transform(*transform_text);
     }
     const auto transform = detail::multiply(parent_transform, local);
+    if (marker_depth > 0 && !detail::positive_axis_scale_translate(transform)) {
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "Text inside an SVG marker was placed without turning it"));
+    }
     const auto baseline = detail::map_point(transform, x_values.empty() ? 0.0 : x_values.front(),
                                             y_values.empty() ? 0.0 : y_values.front());
     const double scale = std::sqrt(std::abs(detail::determinant(transform)));
@@ -2203,7 +3054,7 @@ struct Importer {
     // Text layers follow the shape/smart-object pattern: LayerKind::Pixel
     // with patchy.text.* metadata (layer_is_text is the real predicate;
     // set_pixels() demotes any other kind to Pixel anyway).
-    Layer layer(document.allocate_layer_id(), name_for(node, "Text"), LayerKind::Pixel);
+    Layer layer(next_layer_id(), name_for(node, "Text"), LayerKind::Pixel);
     layer.metadata()[kLayerMetadataText] = collapsed;
     layer.metadata()[kLayerMetadataTextFont] = style.font_family;
     layer.metadata()[kLayerMetadataTextSize] = std::to_string(std::max(1, static_cast<int>(std::lround(font_size))));
@@ -2269,7 +3120,7 @@ struct Importer {
     const auto right = static_cast<std::int32_t>(std::lround(std::max(corner_a[0], corner_b[0])));
     const auto bottom = static_cast<std::int32_t>(std::lround(std::max(corner_a[1], corner_b[1])));
 
-    Layer layer(document.allocate_layer_id(), name_for(node, "Image"), LayerKind::Pixel);
+    Layer layer(next_layer_id(), name_for(node, "Image"), LayerKind::Pixel);
     layer.metadata()[kPendingImageKey] = *href;
     layer.set_bounds(Rect{left, top, std::max(1, right - left), std::max(1, bottom - top)});
     layer.set_opacity(static_cast<float>(std::clamp(style.opacity, 0.0, 1.0)));
@@ -2305,6 +3156,9 @@ struct Importer {
           child.name == "foreignObject" || child.name.find(':') != std::string::npos) {
         continue;  // non-rendered/definition content and foreign-namespace elements
       }
+      if (marker_depth > 0 && !charge_marker_content(child, child.name == "switch")) {
+        break;  // the marker is discarded, and no more are drawn
+      }
       const auto style = resolve_style(child, inherited, css);
       if (child.name == "switch") {
         for (const auto& candidate : child.children) {
@@ -2335,7 +3189,7 @@ struct Importer {
           continue;
         }
         constexpr std::size_t kMaximumUseExpansions = 20000;
-        if (++use_expansions > kMaximumUseExpansions) {
+        if (marker_depth == 0 && ++use_expansions > kMaximumUseExpansions) {
           if (use_expansions == kMaximumUseExpansions + 1) {
             notice(PATCHY_TRANSLATE_NOOP("QObject", "The SVG instantiates too many <use> references; the rest were skipped"));
           }
@@ -2345,7 +3199,7 @@ struct Importer {
         const auto found = ids.find(href->substr(1));
         if (found == ids.end()) {
           notice(PATCHY_TRANSLATE_NOOP("QObject", "An SVG <use> references a missing element"));
-        } else {
+        } else if (marker_depth == 0 || charge_marker_content(*found->second, true)) {
           Affine placement{1, 0, 0, 1,
                            number_or(child.attribute("x") != nullptr ? *child.attribute("x") : "0", 0.0),
                            number_or(child.attribute("y") != nullptr ? *child.attribute("y") : "0", 0.0)};
@@ -2366,7 +3220,15 @@ struct Importer {
           } else {
             wrapper.children.push_back(*found->second);
           }
-          auto cloned = import_children(wrapper, style, detail::multiply(parent_transform, placement), use_depth + 1);
+          const auto use_transform = detail::multiply(parent_transform, placement);
+          // Inside a marker the <use> is the context of what it instantiates.
+          const PaintContext context{style, PaintSpace{use_transform, std::nullopt, true}, paint_context, false};
+          const auto* outer_context = paint_context;
+          if (marker_depth > 0) {
+            paint_context = &context;
+          }
+          auto cloned = import_children(wrapper, style, use_transform, use_depth + 1);
+          paint_context = outer_context;
           std::move(cloned.begin(), cloned.end(), std::back_inserter(layers));
         }
         use_stack.erase(*href);
@@ -2395,21 +3257,8 @@ struct Importer {
         }
         const auto child_transform = detail::multiply(parent_transform, local);
         auto nested = import_children(child, style, child_transform, use_depth);
-        Layer group(document.allocate_layer_id(), name_for(child, "Group"), LayerKind::Group);
-        group.set_opacity(static_cast<float>(style.opacity));
-        group.set_blend_mode(detail::blend_mode_from_css(style.blend));
-        group.set_visible(!style.display_none && style.visible);
-        for (auto& nested_layer : nested) {
-          group.add_child(std::move(nested_layer));
-        }
-        if (auto mask = vector_mask_from_clip(child, child_transform); mask.has_value()) {
-          group.set_vector_mask(std::move(*mask));
-          update_vector_mask_raster(group, canvas);
-        }
-        if (auto mask = raster_mask_from_mask(child, child_transform); mask.has_value()) {
-          group.set_mask(std::move(*mask));
-        }
-        layers.push_back(std::move(group));
+        auto name = name_for(child, "Group");
+        layers.push_back(make_element_folder(child, std::move(name), style, child_transform, std::move(nested)));
         continue;
       }
       std::optional<Layer> layer;
@@ -2418,7 +3267,10 @@ struct Importer {
       } else if (child.name == "image") {
         layer = import_image(child, style, parent_transform);
       } else {
-        layer = import_shape(child, style, parent_transform);
+        layer = import_marked_shape(child, style, parent_transform, use_depth);
+        if (!layer.has_value()) {
+          layer = import_shape(child, style, parent_transform);
+        }
       }
       if (layer.has_value()) {
         layers.push_back(std::move(*layer));
@@ -2530,31 +3382,7 @@ struct Importer {
     // (default xMidYMid meet).
     Affine viewport{scale_clamp, 0, 0, scale_clamp, 0, 0};
     if (view.size() == 4 && view[2] > 0.0 && view[3] > 0.0) {
-      const double scale_x = *width / view[2];
-      const double scale_y = *height / view[3];
-      const auto par = lower_ascii(root.attribute("preserveAspectRatio") != nullptr
-                                       ? trimmed(*root.attribute("preserveAspectRatio"))
-                                       : "xmidymid meet");
-      if (par.find("none") != std::string::npos) {
-        viewport = {scale_x, 0, 0, scale_y, -view[0] * scale_x, -view[1] * scale_y};
-      } else {
-        const bool slice = par.find("slice") != std::string::npos;
-        const double scale = slice ? std::max(scale_x, scale_y) : std::min(scale_x, scale_y);
-        double align_x = 0.5;
-        double align_y = 0.5;
-        if (par.find("xmin") != std::string::npos) {
-          align_x = 0.0;
-        } else if (par.find("xmax") != std::string::npos) {
-          align_x = 1.0;
-        }
-        if (par.find("ymin") != std::string::npos) {
-          align_y = 0.0;
-        } else if (par.find("ymax") != std::string::npos) {
-          align_y = 1.0;
-        }
-        viewport = {scale, 0, 0, scale, -view[0] * scale + (*width - view[2] * scale) * align_x,
-                    -view[1] * scale + (*height - view[3] * scale) * align_y};
-      }
+      viewport = view_box_transform(view, *width, *height, root.attribute("preserveAspectRatio"));
     }
 
     const Style root_style = resolve_style(root, Style{}, css);

@@ -114,7 +114,8 @@ Masks and selections are one byte per pixel.
   layers with a notice (Krita stores no pixels for them).
 - Vector layers: `layerN.shapelayer/content.svg` (Krita 4 and later), in points with a matching
   viewBox. The root is resized to the canvas in pixels and the SVG importer makes shape and text
-  layers ([svg.md](svg.md)); one shape opens as that layer, several as a group. Text renders after
+  layers ([svg.md](svg.md)); one shape opens as that layer, several as a group, and so
+  does one line whose markers (arrowheads) make it a folder. Text renders after
   the open like SVG text. Krita 2 and 3 wrote `layerN.shapelayer/content.xml` instead, an
   OpenDocument drawing (`kra_odg.cpp`, read only when there is no `content.svg`): its shapes become
   an SVG document in points for the same importer, its text boxes Patchy box text rendered after
