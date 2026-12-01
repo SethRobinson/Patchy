@@ -2,7 +2,7 @@
 
 [Back to Scan a Book to PDF](book-scan.md)
 
-The automated tests of the book scanning wizard, by what each one covers. The UI tests run offscreen against the test scanner (`PATCHY_FAKE_BOOK_SCANNER`, `tests/ui/book_scan_tests.cpp`); the core tests are `book_scan_*` in patchy_core_tests.
+The automated tests of the book scanning wizard, by what each one covers. The UI tests run offscreen against the test scanner (`PATCHY_FAKE_BOOK_SCANNER`, `tests/ui/book_scan_tests.cpp`); the core tests are `book_scan_*` in patchy_core_tests. A test that leaves a number typed in a Binding margin box closes the window before it is destroyed, also when a check fails (`qScopeGuard` with `dialog.reject()`): a wizard destroyed while shown hands the typed text over from its destructor, which crashes the suite and leaves `bookScan/bindingMargin` in that host's test settings, where it fails the tests that expect no margin.
 
 `ui_book_scan_searchable_export_writes_text` (off by default; no engine refuses; with the fake engine every page has its line where the engine reported it, the page images and sizes equal a plain export's, the engine sees the page before the Black and White conversion, book.json keeps only the choice) and `ui_book_scan_searchable_cancel_failure_and_script` (Cancel mid-read, a failing engine, an engine that cannot start, each leaving an existing file alone; the script options).
 
