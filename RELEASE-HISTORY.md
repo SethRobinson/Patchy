@@ -3,6 +3,16 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.44 - November 30, 2026
+
+- **G'MIC Filter Library in your language.** Filter and folder names, parameter labels, choices and notes show in all eleven translated interface languages. Scripts and saved settings keep using the English names.
+- **Home Screen.** Its buttons sit beside the header, List and Grid look like buttons and show keyboard focus, Tab moves between the controls, and the panels stay hidden until a document opens. The first document opens into the window's own layout, and the window keeps the size the Home Screen needs. ([Issue 750](https://github.com/SethRobinson/Patchy/issues/750))
+- **Dropped files.** A file dropped on a canvas asks whether to open it in a new tab or place it as a Smart Object. A choice already saved in Preferences is kept. ([Issue 749](https://github.com/SethRobinson/Patchy/issues/749))
+- **Layer styles.** A Style Presets... entry at the top of the fx menu, Layer > Layer Style and the Layers panel's Layer Style submenu opens the Layer Style dialog on your saved and imported styles. A style or shape whose pattern the file does not carry draws it from the pattern library, and a save embeds it. ([Issue 756](https://github.com/SethRobinson/Patchy/issues/756), [issue 755](https://github.com/SethRobinson/Patchy/issues/755))
+- **Shape tools.** Shift snaps a Polygon drag to 15 degree steps, and selecting a fill layer no longer changes the options bar's Fill. ([Issue 754](https://github.com/SethRobinson/Patchy/issues/754))
+- **Chinese, Japanese and Korean on Windows.** The interface draws these languages in the font Windows itself uses for them, such as Microsoft JhengHei UI for Traditional Chinese.
+- **Fixes.** On Wayland, hovering a tool group's button no longer opens its flyout as a separate window. A user-added copy of an installed font no longer hides the family's other faces. ([Issue 757](https://github.com/SethRobinson/Patchy/issues/757))
+
 ## 1.43 - November 27, 2026
 
 - **Assets panel.** Window > Assets keeps layers for reuse in any document. Add the selected layers (pixel, text, shape, groups and Smart Objects, with their masks and styles) or drag them in from the Layers panel, sort them into categories and search by name. Drag an asset onto a canvas or a document tab, or double-click it, to place an independent copy that stays editable. Assets are stored on your computer only. ([Issue 751](https://github.com/SethRobinson/Patchy/issues/751))
