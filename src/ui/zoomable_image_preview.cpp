@@ -197,6 +197,31 @@ void ZoomableImagePreview::set_scrubby_zoom(bool enabled) {
 
 bool ZoomableImagePreview::scrubby_zoom() const noexcept { return scrubby_zoom_; }
 
+void ZoomableImagePreview::set_pan_buttons(Qt::MouseButtons buttons) { pan_buttons_ = buttons; }
+
+void ZoomableImagePreview::set_view_bounds(const QRectF& bounds, double margin) {
+  const QRectF next = bounds.isEmpty() ? QRectF() : bounds;
+  const double next_margin = next.isEmpty() ? 0.0 : std::max(0.0, margin);
+  if (next == view_bounds_ && next_margin == view_margin_) {
+    return;
+  }
+  view_bounds_ = next;
+  view_margin_ = next_margin;
+  clamp_pan();
+  publish_state();
+  update();
+}
+
+void ZoomableImagePreview::pan_by(QPointF delta) {
+  if (fit_mode_ || logical_size_.isEmpty()) {
+    return;
+  }
+  pan_offset_ += delta;
+  clamp_pan();
+  publish_state();
+  update();
+}
+
 void ZoomableImagePreview::refresh_interaction_tooltip() {
   const auto description =
       scrubby_zoom_ ? resolve_modifier_names(QObject::tr("Drag left or right to zoom. Click zooms in, %ALT%-click zooms "
@@ -463,7 +488,7 @@ void ZoomableImagePreview::mousePressEvent(QMouseEvent* event) {
       return;
     }
   }
-  if ((event->button() == Qt::LeftButton || event->button() == Qt::MiddleButton) && !panning_ && !scrub_armed_) {
+  if (pan_buttons_.testFlag(event->button()) && !panning_ && !scrub_armed_) {
     panning_ = true;
     pan_button_ = event->button();
     pan_press_position_ = event->position();
@@ -515,6 +540,11 @@ void ZoomableImagePreview::mouseMoveEvent(QMouseEvent* event) {
     update();
     event->accept();
     return;
+  }
+  if (panning_ && (event->buttons() & pan_button_) == 0) {
+    // The pan button's release went elsewhere (a popup took the mouse): the pan is over.
+    panning_ = false;
+    pan_button_ = Qt::NoButton;
   }
   update_interaction_cursor(event->position());
   QWidget::mouseMoveEvent(event);
@@ -677,6 +707,12 @@ double ZoomableImagePreview::fit_zoom() const {
   if (logical_size_.isEmpty() || width() <= 0 || height() <= 0) {
     return 1.0;
   }
+  if (!view_bounds_.isEmpty()) {
+    // The bounds a subclass set, with its margin free on every side.
+    const auto scale = std::min(std::max(1.0, width() - 2.0 * view_margin_) / view_bounds_.width(),
+                                std::max(1.0, height() - 2.0 * view_margin_) / view_bounds_.height());
+    return std::clamp(scale, kMinimumFitZoom, kMaximumZoom);
+  }
   const auto scale =
       std::min(static_cast<double>(width()) / logical_size_.width(),
                static_cast<double>(height()) / logical_size_.height());
@@ -693,6 +729,10 @@ QRectF ZoomableImagePreview::displayed_rect() const {
   }
   const auto z = zoom();
   const QSizeF size(logical_size_.width() * z, logical_size_.height() * z);
+  if (fit_mode_ && !view_bounds_.isEmpty()) {
+    // Fit centers the bounds, which need not be centered on the image.
+    return QRectF(QPointF(width() / 2.0, height() / 2.0) - view_bounds_.center() * z, size);
+  }
   return QRectF(QPointF((width() - size.width()) / 2.0,
                         (height() - size.height()) / 2.0) +
                     pan_offset_,
@@ -1093,6 +1133,24 @@ void ZoomableImagePreview::clamp_pan() {
     return;
   }
   const auto z = zoom();
+  if (!view_bounds_.isEmpty()) {
+    // The bounds stay in view: centered on an axis where they fit with their margin, else
+    // panned no further than an edge of them, margin included, at the widget's edge.
+    const auto clamp_axis = [this, z](double pan, double widget, double logical, double low, double high) {
+      const auto image_start = (widget - logical * z) / 2.0;  // the image's edge at pan 0
+      const auto start = image_start + low * z;
+      const auto end = image_start + high * z;
+      if (end - start <= widget - 2.0 * view_margin_) {
+        return (widget - (end - start)) / 2.0 - start;
+      }
+      return std::clamp(pan, widget - view_margin_ - end, view_margin_ - start);
+    };
+    pan_offset_.setX(
+        clamp_axis(pan_offset_.x(), width(), logical_size_.width(), view_bounds_.left(), view_bounds_.right()));
+    pan_offset_.setY(
+        clamp_axis(pan_offset_.y(), height(), logical_size_.height(), view_bounds_.top(), view_bounds_.bottom()));
+    return;
+  }
   const auto excess_x = std::max(0.0, logical_size_.width() * z - width());
   const auto excess_y = std::max(0.0, logical_size_.height() * z - height());
   pan_offset_.setX(std::clamp(pan_offset_.x(), -excess_x / 2.0,
@@ -1113,6 +1171,7 @@ void ZoomableImagePreview::publish_state() {
   if (zoom_changed_) {
     zoom_changed_();
   }
+  view_changed();
 }
 
 void ZoomableImagePreview::publish_overlay_state() {

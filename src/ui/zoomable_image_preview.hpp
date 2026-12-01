@@ -3,6 +3,7 @@
 #include <QCursor>
 #include <QImage>
 #include <QPointF>
+#include <QRectF>
 #include <QWidget>
 
 #include <functional>
@@ -83,6 +84,10 @@ public:
   // button still pans. Off by default (a left drag pans).
   void set_scrubby_zoom(bool enabled);
   [[nodiscard]] bool scrubby_zoom() const noexcept;
+  // The buttons whose drag pans: the left and the middle one by default. A preview whose
+  // left drag edits something (the book scan editor's boxes) handles the left press itself
+  // and pans with the middle and the right button instead.
+  void set_pan_buttons(Qt::MouseButtons buttons);
 
   // A missing outer optional hides the overlay. Like Patchy's other reusable
   // editors, interaction is callback-driven: the host pushes accepted values
@@ -124,6 +129,17 @@ protected:
   // Refreshes the zoom/fit/pan properties and tells the zoom-changed callback;
   // a subclass calls it when its own content changes what the label shows.
   void publish_state();
+  // Called at the end of publish_state: the zoom, the pan, the widget's size or the logical
+  // size changed. A subclass that keeps its own copy of the view refreshes it here.
+  virtual void view_changed() {}
+  // What Fit shows and what the pan is held to, in logical coordinates, when that is more
+  // than the image: content of a subclass that reaches past it (a box dragged past the book
+  // scan). `margin` is the room in widget pixels kept free around it. An empty rectangle
+  // (the default) is the image itself with no margin.
+  void set_view_bounds(const QRectF& bounds, double margin = 0.0);
+  // Moves the view by `delta` widget pixels (a trackpad's two-finger scroll), held to the
+  // same limits as a pan drag. Nothing in fit mode.
+  void pan_by(QPointF delta);
 
   bool event(QEvent* event) override;
   void paintEvent(QPaintEvent* event) override;
@@ -192,6 +208,9 @@ private:
   qint64 scaled_source_key_{0};
 
   QImage image_;
+  QRectF view_bounds_;
+  double view_margin_{0.0};
+  Qt::MouseButtons pan_buttons_{Qt::LeftButton | Qt::MiddleButton};
   QPointF pan_offset_;
   QPointF pan_press_position_;
   QPointF pan_press_offset_;

@@ -16665,6 +16665,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Painted pixel outline</source>
         <translation>Obrys zamalowanych pikseli</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Przeciągnij ramkę, krawędź lub linię, aby ją przesunąć. Kółko myszy zmienia powiększenie w miejscu wskaźnika, a przeciąganie środkowym lub prawym przyciskiem myszy przesuwa widok.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18141,10 +18145,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Edytuj skan</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>Pokaż skan tej strony z ramkami, aby je dopasować lub zeskanować ją ponownie</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>Okładka została zeskanowana ponownie.</translation>
     </message>
@@ -18574,14 +18574,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Podświetla wszystkie skany (%CTRL%+A), aby Strony zmieniało je wszystkie albo Usuń usuwało je wszystkie. Okładki nie są uwzględniane.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>Podświetlony jest %n skan: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
-            <numerusform>Podświetlone są %n skany: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
-            <numerusform>Podświetlonych jest %n skanów: ramki, Użyj, Pochylenie, obrót o 180 stopni i ponowne skanowanie działają na skan %1. Strony zmienia wszystkie, a Usuń usuwa wszystkie.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>Usuń %n skan</numerusform>
@@ -18780,6 +18772,111 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>Usuwa najnowszy skan z książki i z jej folderu. Najpierw pyta o potwierdzenie.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Pomniejsza widok skanu. Kółko myszy także zmienia powiększenie, w miejscu wskaźnika.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Powiększa widok skanu, aby lepiej go zobaczyć. Kółko myszy także zmienia powiększenie, w miejscu wskaźnika.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>Pokazuje skan w rzeczywistym rozmiarze: jeden piksel skanu na każdy piksel ekranu. Przeciągnij środkowym lub prawym przyciskiem myszy, aby przesunąć widok.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>Dopasowuje cały skan do widoku, razem z ramkami tam, gdzie wychodzą poza skan. Inny skan zaczyna od dopasowania.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Wielkość, w jakiej pokazany jest skan. Kółko myszy zmienia powiększenie w miejscu wskaźnika, a przeciąganie środkowym lub prawym przyciskiem myszy przesuwa widok.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>Mieszane</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>Pokaż skan tej strony z ramkami, aby je dopasować lub zeskanować ją ponownie. Gdy zaznaczonych jest kilka stron, ich skany zostają podświetlone razem.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>Obróć %n skan o 180 stopni</numerusform>
+            <numerusform>Obróć %n skany o 180 stopni</numerusform>
+            <numerusform>Obróć %n skanów o 180 stopni</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>Pomija stronę każdego podświetlonego skanu, który zawiera dwie strony, na przykład pustą wewnętrzną stronę okładki lub pustą stronę ostatniej rozkładówki. Skany z jedną stroną zostają bez zmian.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>Każdy skan leży pod własnym kątem, więc pozostałe podświetlone skany zachowują swój.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>Ćwierć obrotu każdego podświetlonego skanu, każdego od jego obecnego położenia, dla stron ułożonych wzdłuż drugiego boku szyby. Ich strony są wykrywane ponownie.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>Odwraca każdy podświetlony skan do góry nogami, dla stron ułożonych odwrotnie.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>Ponownie skanowany jest tylko skan pokazany: każdy skan wymaga ułożenia własnych stron na szybie.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>%n podświetlony skan został obrócony, od położenia, w jakim był. Pozostałe skany nie zostały zmienione.</numerusform>
+            <numerusform>%n podświetlone skany zostały obrócone, każdy od położenia, w jakim był. Pozostałe skany nie zostały zmienione.</numerusform>
+            <numerusform>%n podświetlonych skanów zostało obróconych, każdy od położenia, w jakim był. Pozostałe skany nie zostały zmienione.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n podświetlony skan używa teraz tylko lewej strony.</numerusform>
+            <numerusform>%n podświetlone skany używają teraz tylko lewej strony.</numerusform>
+            <numerusform>%n podświetlonych skanów używa teraz tylko lewej strony.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n podświetlony skan używa teraz tylko prawej strony.</numerusform>
+            <numerusform>%n podświetlone skany używają teraz tylko prawej strony.</numerusform>
+            <numerusform>%n podświetlonych skanów używa teraz tylko prawej strony.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n podświetlony skan używa teraz obu stron.</numerusform>
+            <numerusform>%n podświetlone skany używają teraz obu stron.</numerusform>
+            <numerusform>%n podświetlonych skanów używa teraz obu stron.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>Podświetlony jest %n skan: Strony, Użyj i obroty zmieniają wszystkie, a Usuń usuwa wszystkie. Ramki, Pochylenie i ponowne skanowanie działają na skan %1, czyli skan pokazany.</numerusform>
+            <numerusform>Podświetlone są %n skany: Strony, Użyj i obroty zmieniają wszystkie, a Usuń usuwa wszystkie. Ramki, Pochylenie i ponowne skanowanie działają na skan %1, czyli skan pokazany.</numerusform>
+            <numerusform>Podświetlonych jest %n skanów: Strony, Użyj i obroty zmieniają wszystkie, a Usuń usuwa wszystkie. Ramki, Pochylenie i ponowne skanowanie działają na skan %1, czyli skan pokazany.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>Zmienia %n podświetlony skan.</numerusform>
+            <numerusform>Zmienia %n podświetlone skany.</numerusform>
+            <numerusform>Zmienia %n podświetlonych skanów.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -16665,6 +16665,10 @@ Do you want to replace it?</source>
         <source>Painted pixel outline</source>
         <translation>Контур закрашенных пикселей</translation>
     </message>
+    <message>
+        <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Перетащите рамку, край или линию, чтобы переместить их. Колесо мыши масштабирует изображение под указателем, а перетаскивание средней или правой кнопкой мыши сдвигает вид.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -18141,10 +18145,6 @@ Do you want to replace it?</source>
         <translation>Изменить скан</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again</source>
-        <translation>Показать скан этой страницы с рамками, чтобы поправить их или пересканировать</translation>
-    </message>
-    <message>
         <source>The cover was scanned again.</source>
         <translation>Обложка отсканирована заново.</translation>
     </message>
@@ -18574,14 +18574,6 @@ Do you want to replace it?</source>
         <translation>Выделяет все сканы (%CTRL%+A), чтобы «Страницы» меняло их все или «Удалить» удаляло их все. Обложки не входят.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan(s) are highlighted: the boxes, Use, Tilt, the 180 degree turn and Rescan act on scan %1. Pages changes all of them, and Delete deletes all of them.</source>
-        <translation>
-            <numerusform>Выделен %n скан: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
-            <numerusform>Выделено %n скана: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
-            <numerusform>Выделено %n сканов: рамки, «Использовать», «Наклон», поворот на 180 градусов и повторное сканирование действуют на скан %1. «Страницы» меняет все выделенные, а «Удалить» удаляет все выделенные.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
             <numerusform>Удалить %n скан</numerusform>
@@ -18780,6 +18772,111 @@ Do you want to replace it?</source>
     <message>
         <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation>Удаляет самый новый скан из книги и из её папки. Сначала задаётся вопрос.</translation>
+    </message>
+    <message>
+        <source>Zooms out of the scan. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Уменьшает масштаб скана. Колесо мыши тоже масштабирует, под указателем.</translation>
+    </message>
+    <message>
+        <source>Zooms in on the scan to see it better. The mouse wheel zooms too, at the pointer.</source>
+        <translation>Увеличивает масштаб скана, чтобы лучше его рассмотреть. Колесо мыши тоже масштабирует, под указателем.</translation>
+    </message>
+    <message>
+        <source>Shows the scan at its real size: one scan pixel for each screen pixel. Drag with the middle or right mouse button to move the view.</source>
+        <translation>Показывает скан в реальном размере: один пиксель скана на один пиксель экрана. Перетащите средней или правой кнопкой мыши, чтобы сдвинуть вид.</translation>
+    </message>
+    <message>
+        <source>Fits the whole scan in the view, and its boxes where they reach past it. Another scan starts fitted.</source>
+        <translation>Вписывает весь скан в область просмотра вместе с рамками там, где они выходят за его пределы. Другой скан сначала показывается вписанным.</translation>
+    </message>
+    <message>
+        <source>How large the scan is shown. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation>Размер, в котором показан скан. Колесо мыши масштабирует изображение под указателем, а перетаскивание средней или правой кнопкой мыши сдвигает вид.</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>the highlighted scans differ in their Use choice</comment>
+        <translation>Разные</translation>
+    </message>
+    <message>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <translation>Показать скан этой страницы с рамками, чтобы поправить их или пересканировать. Если выбрано несколько страниц, их сканы выделяются вместе.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Turn %n Scans 180 Degrees</source>
+        <translation>
+            <numerusform>Повернуть %n скан на 180 градусов</numerusform>
+            <numerusform>Повернуть %n скана на 180 градусов</numerusform>
+            <numerusform>Повернуть %n сканов на 180 градусов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leaves out a page of each highlighted scan that holds two pages, such as a blank inside cover or the empty side of the last spread. Scans that hold one page stay as they are.</source>
+        <translation>Пропускает страницу каждого выделенного скана, содержащего две страницы, например пустой форзац или пустую сторону последнего разворота. Сканы с одной страницей остаются как есть.</translation>
+    </message>
+    <message>
+        <source>Each scan lies at its own angle, so the other highlighted scans keep theirs.</source>
+        <translation>Каждый скан лежит под своим углом, поэтому остальные выделенные сканы сохраняют свой.</translation>
+    </message>
+    <message>
+        <source>A quarter turn of every highlighted scan, each from the way it lies now, for pages that were laid along the other side of the glass. Their pages are found again.</source>
+        <translation>Четверть оборота каждого выделенного скана, каждого из его нынешнего положения: для страниц, положенных вдоль другой стороны стекла. Их страницы определяются заново.</translation>
+    </message>
+    <message>
+        <source>Turns every highlighted scan upside down, for pages that were laid the other way round.</source>
+        <translation>Переворачивает каждый выделенный скан вверх ногами: для страниц, положенных наоборот.</translation>
+    </message>
+    <message>
+        <source>Only the scan shown is scanned again: each scan needs its own pages on the glass.</source>
+        <translation>Заново сканируется только показанный скан: для каждого скана на стекле должны лежать его страницы.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n highlighted scans were turned, each from the way it lay. The other scans were not changed.</source>
+        <translation>
+            <numerusform>%n выделенный скан повёрнут из положения, в котором он был. Остальные сканы не изменены.</numerusform>
+            <numerusform>%n выделенных скана повёрнуты, каждый из положения, в котором он был. Остальные сканы не изменены.</numerusform>
+            <numerusform>%n выделенных сканов повёрнуты, каждый из положения, в котором он был. Остальные сканы не изменены.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n выделенный скан теперь использует только левую страницу.</numerusform>
+            <numerusform>%n выделенных скана теперь используют только левую страницу.</numerusform>
+            <numerusform>%n выделенных сканов теперь используют только левую страницу.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Right page only is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n выделенный скан теперь использует только правую страницу.</numerusform>
+            <numerusform>%n выделенных скана теперь используют только правую страницу.</numerusform>
+            <numerusform>%n выделенных сканов теперь используют только правую страницу.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Both pages is now set for %n of the highlighted scans.</source>
+        <translation>
+            <numerusform>%n выделенный скан теперь использует обе страницы.</numerusform>
+            <numerusform>%n выделенных скана теперь используют обе страницы.</numerusform>
+            <numerusform>%n выделенных сканов теперь используют обе страницы.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
+        <translation>
+            <numerusform>Выделен %n скан: «Страницы», «Использовать» и повороты меняют все выделенные, а «Удалить» удаляет все выделенные. Рамки, «Наклон» и повторное сканирование действуют на скан %1, показанный сейчас.</numerusform>
+            <numerusform>Выделено %n скана: «Страницы», «Использовать» и повороты меняют все выделенные, а «Удалить» удаляет все выделенные. Рамки, «Наклон» и повторное сканирование действуют на скан %1, показанный сейчас.</numerusform>
+            <numerusform>Выделено %n сканов: «Страницы», «Использовать» и повороты меняют все выделенные, а «Удалить» удаляет все выделенные. Рамки, «Наклон» и повторное сканирование действуют на скан %1, показанный сейчас.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changes the %n highlighted scans.</source>
+        <translation>
+            <numerusform>Меняет %n выделенный скан.</numerusform>
+            <numerusform>Меняет %n выделенных скана.</numerusform>
+            <numerusform>Меняет %n выделенных сканов.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

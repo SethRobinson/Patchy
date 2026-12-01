@@ -3757,7 +3757,8 @@ void ui_book_scan_strip_highlights_scans() {
   // A spread and a single page: Pages claims neither.
   CHECK(pages->currentIndex() == -1 && pages->currentText().isEmpty());
   CHECK(pages->placeholderText() == QStringLiteral("Mixed"));
-  // The options of one scan act on the scan shown, not on the other highlighted one.
+  // Use reaches the highlighted scans that hold two pages: scan 1 here. The single page
+  // highlighted with it has no sides and is left as it is.
   use->setCurrentIndex(2);  // Right page only
   CHECK(book.scans[0].use == patchy::ui::BookPageUse::RightOnly && book.scans[3].use == patchy::ui::BookPageUse::Both);
   CHECK(strip->count() == 8 && picked() == std::vector<int>({0, 3}));
