@@ -17667,10 +17667,6 @@ Do you want to replace it?</source>
         <translation>右ページのみ</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>空白の見返しや、最後の見開きの空白側を除外します</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>使用:</translation>
     </message>
@@ -18344,10 +18340,6 @@ Do you want to replace it?</source>
         <translation>混在</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>次のスキャンに含まれるページ数です。下のストリップでスキャンが強調表示されている場合は、代わりにそのスキャンを変更します。ほかのスキャンはそれぞれの設定のままです。</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>すべてのスキャンを選択</translation>
     </message>
@@ -18398,10 +18390,6 @@ Do you want to replace it?</source>
         <translation>次のスキャンでガラス面のどの範囲を読み取るかを設定します。本の範囲からはみ出すページには「ガラス面全体」を選んでください。これまでのスキャンは元の範囲のままです。</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>ガラス面のもう一方の辺に沿って置いたページ用に、このスキャンを 90 度回転します。ページは検出し直されます。ほかのスキャンは変わりません。</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>左に回転</translation>
     </message>
@@ -18444,10 +18432,6 @@ Do you want to replace it?</source>
     <message>
         <source>Delete Last</source>
         <translation>直前を削除</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>強調表示されたスキャンを本とそのフォルダーから削除します。強調表示がない場合は最新のスキャンを削除します。削除の前に確認します。Delete キーでも強調表示されたスキャンを削除できます。</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18536,6 +18520,118 @@ Do you want to replace it?</source>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>2 ページを含むすべてのスキャンで、区切り線の両側からこの幅の帯を除外します。とじ目付近の暗い部分がページに入らなくなります。1 回でスキャンした表紙には別のとじしろがあり、表紙を表示しているときに設定します。</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>このウィンドウを閉じます。これまでにスキャンしたものはすべて本のフォルダーに残り、最初の手順の [この本を続ける] で再び開けます。実行中のスキャンはキャンセルされます。</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>次のページからグレースケールでスキャンします。これまでのスキャンは変わりません。</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>スキャンが完了するとシステム音を鳴らします。画面を見ていなくても完了がわかります。</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>ストリップの空いている場所をクリックすると、強調表示が解除されます。</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>スキャナーに停止を要求します。スキャナーは可能になり次第停止し、本はこのスキャンの前の状態のままです。</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>強調表示を解除します。[ページ]、[解像度]、[モード]、[スキャン範囲] は再び次のスキャンの設定になります。ページのストリップの空いている場所をクリックしても同じです。</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>確認の手順に進みます。ページの順序、ページサイズ、出力、PDF を設定します。そこで [戻る] を押すとスキャンに戻ります。</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>ストリップで何が強調表示されていても、次のページをスキャンします。スペースキーでも同じです。</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>このスキャンは再スキャンするまで変わりません。次のスキャンの設定も変わりません。</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>[このスキャンを再スキャン] がスキャン %1 に使う解像度です。</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>[このスキャンを再スキャン] がスキャン %1 に使うカラーまたはグレースケールです。</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>[このスキャンを再スキャン] がスキャン %1 で読み取るガラス面の範囲です。</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>強調表示されたスキャンに含まれるページ数です。変更するとページが検出し直され、[使用] の選択と枠の編集がリセットされます。次のスキャンの設定は変わりません。</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>次の各スキャンに含まれるページ数です。これまでのスキャンはそれぞれの設定のままです。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>表示中のスキャン %1 を変更します。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>最新のスキャン %1 を変更します。次のスキャンの設定ではありません。</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>空白の見返しや最後の見開きの空白側など、このスキャンの 1 ページを除外します。</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>表紙の輪郭の角度です。ガラス面に斜めに置かれた表紙に合わせます。</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>ページの枠の角度です。ガラス面に斜めに置かれたページに合わせます。</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>ガラス面のもう一方の辺に沿って置いたページ用に 90 度回転します。ページは検出し直されます。</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>本を逆向きに置いた場合のために、スキャンを上下逆さまに回転します。</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>本の中の位置、スキャンあたりのページ数、[使用] の選択は保たれます。スキャン範囲が同じなら、動かした枠も保たれます。スキャンに失敗した場合は、元のスキャンが残ります。</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>表示中の表紙を再スキャンして置き換えます。輪郭は検出し直されます。ページのスキャンは変わりません。</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>スキャン %1 を再スキャンして置き換えます。</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>最新のスキャンを再スキャンして置き換えます。</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>強調表示されたすべてのスキャンを本とそのフォルダーから削除します。削除の前に確認します。Delete キーでも同じです。</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>スキャン %1 を本とそのフォルダーから削除します。削除の前に確認します。Delete キーでも同じです。</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>最新のスキャンを本とそのフォルダーから削除します。削除の前に確認します。</translation>
     </message>
 </context>
 <context>

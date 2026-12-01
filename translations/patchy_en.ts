@@ -17708,10 +17708,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18391,10 +18387,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18448,10 +18440,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18493,10 +18481,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Delete Last</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18591,6 +18575,118 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

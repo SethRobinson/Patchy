@@ -17785,10 +17785,6 @@ Do you want to replace it?</source>
         <translation>Только правая страница</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>Пропустить пустой форзац или пустую сторону последнего разворота</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>Использовать:</translation>
     </message>
@@ -18474,10 +18470,6 @@ Do you want to replace it?</source>
         <translation>Разные</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>Сколько страниц содержат следующие сканы. Если в ленте ниже выделены сканы, меняются они. Остальные сканы сохраняют свою настройку.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Выделить все сканы</translation>
     </message>
@@ -18534,10 +18526,6 @@ Do you want to replace it?</source>
         <translation>Какую часть стекла охватывают следующие сканы. Выберите «Всё стекло» для страниц, выходящих за область книги. Предыдущие сканы сохраняют свою область.</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>Поворачивает этот скан на четверть оборота: для страницы, положенной вдоль другой стороны стекла. Его страницы определяются заново. Остальные сканы не меняются.</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>Повернуть влево</translation>
     </message>
@@ -18580,10 +18568,6 @@ Do you want to replace it?</source>
     <message>
         <source>Delete Last</source>
         <translation>Удалить последний скан</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>Удаляет выделенные сканы из книги и из её папки или самый новый скан, если ни один не выделен. Сначала задаётся вопрос. Клавиша Delete делает то же самое с выделенными сканами.</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18684,6 +18668,118 @@ Do you want to replace it?</source>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>Исключает полосу такой ширины с каждой стороны линии раздела на всех сканах с двумя страницами, чтобы тёмная область у переплёта не попадала на страницы. У обложки, отсканированной одним сканом, своё поле: оно задаётся, пока показана обложка.</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>Закрывает это окно. Всё отсканированное остаётся в папке книги, и «Продолжить эту книгу» на первом шаге откроет её снова. Идущее сканирование отменяется.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>Сканирует следующие страницы в оттенках серого. Уже сделанные сканы остаются как есть.</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>Воспроизводит системный звук, когда скан готов, чтобы не нужно было следить за экраном.</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>Щелчок по пустому месту в ленте снимает выделение.</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>Просит сканер остановиться. Он останавливается, как только сможет, а книга остаётся такой, какой была до этого скана.</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>Снимает выделение, и «Страницы», «Разрешение», «Режим» и «Область сканирования» снова относятся к следующим сканам. Щелчок по пустому месту в ленте страниц делает то же самое.</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>Переходит к шагу просмотра: порядок страниц, размер страницы, вывод и PDF. Кнопка «Назад» там возвращает к сканированию.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>Сканирует следующие страницы, что бы ни было выделено в ленте. Клавиша пробела делает то же самое.</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>Скан изменится, только когда будет сделан заново, а следующие сканы сохраняют свою настройку.</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>Разрешение, которое «Повторить этот скан» использует для скана %1.</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>Цвет или оттенки серого для команды «Повторить этот скан» на скане %1.</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>Какую часть стекла «Повторить этот скан» берёт для скана %1.</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>Сколько страниц содержат выделенные сканы. При изменении их страницы определяются заново, а выбор в «Использовать» и правки рамок сбрасываются. Следующие сканы сохраняют свою настройку.</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>Сколько страниц содержит каждый из следующих сканов. Уже сделанные сканы сохраняют свою настройку.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>Меняет скан %1, показанный сейчас.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>Меняет скан %1, самый новый. Это не настройка для следующих сканов.</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>Пропускает страницу этого скана, например пустой форзац или пустую сторону последнего разворота.</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>Угол контура обложки: для обложки, лежащей на стекле под углом.</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>Угол рамок страниц: для страниц, лежащих на стекле под углом.</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>Четверть оборота: для страницы, положенной вдоль другой стороны стекла. Страницы скана определяются заново.</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>Переворачивает скан вверх ногами: для книги, положенной наоборот.</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>Он сохраняет своё место в книге, число страниц, выбор в «Использовать» и, при той же области сканирования, рамки, которые вы передвинули. Если сканирование не удастся, останется прежний скан.</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>Сканирует показанную обложку заново и заменяет её. Её контур определяется заново. Сканы страниц остаются как есть.</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>Сканирует скан %1 заново и заменяет его.</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>Сканирует самый новый скан заново и заменяет его.</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Удаляет все выделенные сканы из книги и из её папки. Сначала задаётся вопрос. Клавиша Delete делает то же самое.</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Удаляет скан %1 из книги и из её папки. Сначала задаётся вопрос. Клавиша Delete делает то же самое.</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>Удаляет самый новый скан из книги и из её папки. Сначала задаётся вопрос.</translation>
     </message>
 </context>
 <context>

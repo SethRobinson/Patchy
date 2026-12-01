@@ -17667,10 +17667,6 @@ Do you want to replace it?</source>
         <translation>오른쪽 페이지만</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>빈 속표지나 마지막 펼침면의 빈 쪽을 제외합니다</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>사용:</translation>
     </message>
@@ -18344,10 +18340,6 @@ Do you want to replace it?</source>
         <translation>혼합</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>다음 스캔에 들어가는 페이지 수입니다. 아래 스트립에서 스캔이 강조 표시되어 있으면 대신 해당 스캔을 변경합니다. 다른 스캔은 각자의 설정을 유지합니다.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>모든 스캔 선택</translation>
     </message>
@@ -18398,10 +18390,6 @@ Do you want to replace it?</source>
         <translation>다음 스캔이 유리면의 어느 정도를 스캔할지 정합니다. 책 영역을 벗어나는 페이지에는 &apos;유리면 전체&apos;를 선택하세요. 이전 스캔은 각자의 영역을 유지합니다.</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>유리면의 다른 변을 따라 놓은 페이지를 위해 이 스캔을 90도 회전합니다. 페이지를 다시 감지합니다. 다른 스캔은 그대로 유지됩니다.</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>왼쪽으로 회전</translation>
     </message>
@@ -18444,10 +18432,6 @@ Do you want to replace it?</source>
     <message>
         <source>Delete Last</source>
         <translation>마지막 스캔 삭제</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>강조 표시된 스캔을 책과 책 폴더에서 삭제합니다. 강조 표시된 스캔이 없으면 가장 최근 스캔을 삭제합니다. 삭제하기 전에 확인합니다. Delete 키도 강조 표시된 스캔에 같은 작업을 합니다.</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18536,6 +18520,118 @@ Do you want to replace it?</source>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>2페이지가 담긴 모든 스캔에서 구분선 양쪽으로 이 너비의 띠를 제외하여, 제본 부분의 어두운 영역이 페이지에 들어가지 않게 합니다. 한 번에 스캔한 표지에는 별도의 여백이 있으며, 표지가 표시되어 있을 때 설정합니다.</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>이 창을 닫습니다. 지금까지 스캔한 것은 모두 책 폴더에 남으며, 첫 단계의 이 책 계속하기로 다시 열 수 있습니다. 진행 중인 스캔은 취소됩니다.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>다음 페이지를 회색조로 스캔합니다. 지금까지의 스캔은 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>스캔이 끝나면 시스템 소리를 재생하므로 화면을 보고 있지 않아도 됩니다.</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>스트립의 빈 곳을 클릭하면 강조 표시가 해제됩니다.</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>스캐너에 중지를 요청합니다. 스캐너는 가능한 즉시 멈추며, 책은 이 스캔 전 상태로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>강조 표시를 해제하여 페이지, 해상도, 모드, 스캔 영역이 다시 다음 스캔에 적용되게 합니다. 페이지 스트립의 빈 곳을 클릭해도 같습니다.</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>검토 단계로 이동합니다. 페이지 순서, 페이지 크기, 출력, PDF를 정합니다. 거기서 뒤로를 누르면 스캔으로 돌아옵니다.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>스트립에서 무엇이 강조 표시되어 있든 다음 페이지를 스캔합니다. 스페이스바도 같은 작업을 합니다.</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>이 스캔은 다시 스캔할 때만 바뀌며, 다음 스캔은 설정을 유지합니다.</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>이 스캔 다시 하기가 스캔 %1에 사용하는 해상도입니다.</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>이 스캔 다시 하기가 스캔 %1에 사용하는 컬러 또는 회색조입니다.</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>이 스캔 다시 하기가 스캔 %1에서 읽는 유리면 범위입니다.</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>강조 표시된 스캔에 들어가는 페이지 수입니다. 변경하면 해당 스캔의 페이지를 다시 감지하고 사용 선택과 상자 편집을 초기화합니다. 다음 스캔은 설정을 유지합니다.</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>다음 스캔 각각에 들어가는 페이지 수입니다. 지금까지의 스캔은 각자의 설정을 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>표시된 스캔인 스캔 %1을(를) 변경합니다.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>가장 최근 스캔인 스캔 %1을(를) 변경합니다. 다음 스캔을 위한 설정이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>빈 속표지나 마지막 펼침면의 빈 쪽처럼 이 스캔의 한 페이지를 제외합니다.</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>표지 윤곽선의 각도입니다. 유리면에 비스듬히 놓인 표지에 맞춥니다.</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>페이지 상자의 각도입니다. 유리면에 비스듬히 놓인 페이지에 맞춥니다.</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>유리면의 다른 변을 따라 놓은 페이지를 위해 90도 회전합니다. 페이지를 다시 감지합니다.</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>책을 반대 방향으로 놓은 경우를 위해 스캔을 위아래로 뒤집습니다.</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>책에서의 위치, 스캔당 페이지 수, 사용 선택을 유지하며, 스캔 영역이 같으면 옮긴 상자도 유지합니다. 스캔에 실패하면 이전 스캔이 남습니다.</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>표시된 표지를 다시 스캔하여 교체합니다. 윤곽선을 다시 찾습니다. 페이지 스캔은 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>스캔 %1을(를) 다시 스캔하여 교체합니다.</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>가장 최근 스캔을 다시 스캔하여 교체합니다.</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>강조 표시된 모든 스캔을 책과 책 폴더에서 삭제합니다. 삭제하기 전에 확인합니다. Delete 키도 같은 작업을 합니다.</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>스캔 %1을(를) 책과 책 폴더에서 삭제합니다. 삭제하기 전에 확인합니다. Delete 키도 같은 작업을 합니다.</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>가장 최근 스캔을 책과 책 폴더에서 삭제합니다. 삭제하기 전에 확인합니다.</translation>
     </message>
 </context>
 <context>

@@ -17726,10 +17726,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Nur rechte Seite</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>Einen leeren Innendeckel oder die leere Seite der letzten Doppelseite auslassen</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>Verwenden:</translation>
     </message>
@@ -18409,10 +18405,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Gemischt</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>Wie viele Seiten die nächsten Scans enthalten. Sind im Streifen unten Scans markiert, werden stattdessen diese Scans geändert. Die anderen Scans behalten ihre eigene Einstellung.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Alle Scans auswählen</translation>
     </message>
@@ -18466,10 +18458,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Wie viel vom Vorlagenglas die nächsten Scans erfassen. Wählen Sie „Ganzes Vorlagenglas“ für Seiten, die über den Buchbereich hinausreichen. Frühere Scans behalten ihren eigenen Bereich.</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>Dreht diesen Scan um eine Vierteldrehung, für eine Seite, die entlang der anderen Seite des Vorlagenglases aufgelegt wurde. Seine Seiten werden neu erkannt. Die anderen Scans bleiben unverändert.</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>Nach links drehen</translation>
     </message>
@@ -18512,10 +18500,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Delete Last</source>
         <translation>Letzten löschen</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>Löscht die markierten Scans aus dem Buch und aus seinem Ordner, oder den neuesten Scan, wenn keiner markiert ist. Vorher wird nachgefragt. Die Entf-Taste tut dasselbe für markierte Scans.</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18610,6 +18594,118 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>Lässt bei jedem Scan mit zwei Seiten auf beiden Seiten der Trennlinie einen Streifen dieser Breite aus, damit der dunkle Bereich am Bund nicht auf die Seiten kommt. Ein in einem Stück gescannter Einband hat seinen eigenen Rand, der eingestellt wird, während der Einband angezeigt wird.</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>Schließt dieses Fenster. Alles bisher Gescannte bleibt im Ordner des Buchs, und „Dieses Buch fortsetzen“ im ersten Schritt öffnet es wieder. Ein laufender Scan wird abgebrochen.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>Scannt die nächsten Seiten in Graustufen. Die bisherigen Scans bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>Spielt den Systemton ab, wenn ein Scan fertig ist, damit Sie nicht auf den Bildschirm achten müssen.</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>Ein Klick auf eine freie Stelle im Streifen hebt die Markierung auf.</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>Bittet den Scanner anzuhalten. Er hält an, sobald er kann, und das Buch bleibt, wie es vor diesem Scan war.</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>Hebt die Markierung auf, sodass Seiten, Auflösung, Modus und Scanbereich wieder für die nächsten Scans gelten. Ein Klick auf eine freie Stelle im Seitenstreifen tut dasselbe.</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>Wechselt zum Schritt „Prüfen und exportieren“: Seitenreihenfolge, Seitengröße, Ausgabe und das PDF. „Zurück“ führt von dort wieder zum Scannen.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>Scannt die nächsten Seiten, egal was im Streifen markiert ist. Die Leertaste tut dasselbe.</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>Der Scan ändert sich erst, wenn er erneut gescannt wird, und die nächsten Scans behalten ihre Einstellung.</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>Die Auflösung, die „Diesen Scan erneut scannen“ für Scan %1 verwendet.</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>Farbe oder Graustufen für „Diesen Scan erneut scannen“ bei Scan %1.</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>Wie viel vom Vorlagenglas „Diesen Scan erneut scannen“ für Scan %1 erfasst.</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>Wie viele Seiten die markierten Scans enthalten. Bei einer Änderung werden ihre Seiten neu erkannt, und ihre Auswahl bei „Verwenden“ und ihre Rahmenänderungen werden zurückgesetzt. Die nächsten Scans behalten ihre Einstellung.</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>Wie viele Seiten jeder der nächsten Scans enthält. Die bisherigen Scans behalten ihre eigene Einstellung.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>Ändert Scan %1, den angezeigten Scan.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>Ändert Scan %1, den neuesten Scan. Dies ist keine Einstellung für die nächsten Scans.</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>Lässt eine Seite dieses Scans aus, etwa einen leeren Innendeckel oder die leere Seite der letzten Doppelseite.</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>Der Winkel des Einbandumrisses, für einen Einband, der schräg auf dem Vorlagenglas liegt.</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>Der Winkel der Seitenrahmen, für Seiten, die schräg auf dem Vorlagenglas liegen.</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>Eine Vierteldrehung, für eine Seite, die entlang der anderen Seite des Vorlagenglases aufgelegt wurde. Die Seiten des Scans werden neu erkannt.</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>Stellt den Scan auf den Kopf, für ein Buch, das andersherum aufgelegt wurde.</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>Er behält seinen Platz im Buch, seine Seitenzahl pro Scan, seine Auswahl bei „Verwenden“ und, bei gleichem Scanbereich, die von Ihnen verschobenen Rahmen. Schlägt der Scan fehl, bleibt der alte erhalten.</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>Scannt den angezeigten Einband erneut und ersetzt ihn. Sein Umriss wird neu erkannt. Die Seitenscans bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>Scannt Scan %1 erneut und ersetzt ihn.</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>Scannt den neuesten Scan erneut und ersetzt ihn.</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Löscht alle markierten Scans aus dem Buch und aus seinem Ordner. Vorher wird nachgefragt. Die Entf-Taste tut dasselbe.</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Löscht Scan %1 aus dem Buch und aus seinem Ordner. Vorher wird nachgefragt. Die Entf-Taste tut dasselbe.</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>Löscht den neuesten Scan aus dem Buch und aus seinem Ordner. Vorher wird nachgefragt.</translation>
     </message>
 </context>
 <context>

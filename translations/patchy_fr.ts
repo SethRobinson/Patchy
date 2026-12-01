@@ -17726,10 +17726,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Page de droite uniquement</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>Omettre un intérieur de couverture vierge ou le côté vide de la dernière double page</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>Utiliser :</translation>
     </message>
@@ -18409,10 +18405,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Mixte</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>Le nombre de pages que contiennent les prochaines numérisations. Si des numérisations sont en surbrillance dans la bande ci-dessous, ce sont elles qui changent. Les autres numérisations gardent leur réglage.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Sélectionner toutes les numérisations</translation>
     </message>
@@ -18466,10 +18458,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>La part de la vitre que prennent les prochaines numérisations. Choisissez Vitre entière pour les pages qui dépassent de la zone du livre. Les numérisations précédentes gardent la leur.</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>Fait pivoter cette numérisation d&apos;un quart de tour, pour une page posée le long de l&apos;autre côté de la vitre. Ses pages sont détectées à nouveau. Les autres numérisations restent telles quelles.</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>Pivoter à gauche</translation>
     </message>
@@ -18512,10 +18500,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Delete Last</source>
         <translation>Supprimer la dernière</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>Supprime du livre et de son dossier les numérisations en surbrillance, ou la plus récente si aucune n&apos;est en surbrillance. Une confirmation est demandée. La touche Suppr fait de même pour les numérisations en surbrillance.</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18610,6 +18594,118 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>Exclut une bande de cette largeur de chaque côté de la ligne de séparation sur toutes les numérisations de deux pages, afin que la zone sombre près de la reliure n&apos;apparaisse pas sur les pages. Une couverture numérisée d&apos;un seul tenant a sa propre marge, réglée pendant que la couverture est affichée.</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>Ferme cette fenêtre. Tout ce qui a été numérisé reste dans le dossier du livre, et Continuer ce livre, à la première étape, le rouvre. Une numérisation en cours est annulée.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>Numérise les pages suivantes en niveaux de gris. Les numérisations déjà faites restent telles quelles.</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>Joue le son du système à la fin d&apos;une numérisation, pour que vous n&apos;ayez pas à regarder l&apos;écran.</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>Un clic sur un espace vide de la bande retire la surbrillance.</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>Demande au scanner de s&apos;arrêter. Il s&apos;arrête dès qu&apos;il le peut, et le livre reste tel qu&apos;il était avant cette numérisation.</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>Retire la surbrillance : Pages, Résolution, Mode et Zone de numérisation s&apos;appliquent de nouveau aux prochaines numérisations. Un clic sur un espace vide de la bande de pages fait de même.</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>Passe à l&apos;étape de vérification : ordre des pages, taille de page, sortie et PDF. De là, Retour revient à la numérisation.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>Numérise les pages suivantes, quelle que soit la surbrillance dans la bande. La barre d&apos;espace fait de même.</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>La numérisation ne change que lorsqu&apos;elle est refaite, et les prochaines numérisations gardent leur réglage.</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>La résolution que Numériser à nouveau celle-ci utilise pour la numérisation %1.</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>Couleur ou niveaux de gris pour Numériser à nouveau celle-ci, sur la numérisation %1.</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>La partie de la vitre que Numériser à nouveau celle-ci prend pour la numérisation %1.</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>Le nombre de pages que contiennent les numérisations en surbrillance. Un changement détecte à nouveau leurs pages et réinitialise leur choix Utiliser et les modifications de leurs cadres. Les prochaines numérisations gardent leur réglage.</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>Le nombre de pages que contient chacune des prochaines numérisations. Les numérisations déjà faites gardent leur réglage.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>Modifie la numérisation %1, celle qui est affichée.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>Modifie la numérisation %1, la plus récente. Ce n&apos;est pas un réglage pour les prochaines numérisations.</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>Omet une page de cette numérisation, par exemple un intérieur de couverture vierge ou le côté vide de la dernière double page.</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>L&apos;angle du contour de la couverture, pour une couverture posée de travers sur la vitre.</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>L&apos;angle des cadres de page, pour des pages posées de travers sur la vitre.</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>Un quart de tour, pour une page posée le long de l&apos;autre côté de la vitre. Ses pages sont détectées à nouveau.</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>Retourne la numérisation tête en bas, pour un livre posé dans l&apos;autre sens.</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>Elle garde sa place dans le livre, son nombre de pages, son choix Utiliser et, pour la même zone de numérisation, les cadres que vous avez déplacés. Si la numérisation échoue, l&apos;ancienne est conservée.</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>Numérise à nouveau la couverture affichée et la remplace. Son contour est détecté à nouveau. Les numérisations de pages restent telles quelles.</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>Numérise à nouveau la numérisation %1 et la remplace.</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>Numérise à nouveau la numérisation la plus récente et la remplace.</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Supprime du livre et de son dossier toutes les numérisations en surbrillance. Une confirmation est demandée. La touche Suppr fait de même.</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Supprime la numérisation %1 du livre et de son dossier. Une confirmation est demandée. La touche Suppr fait de même.</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>Supprime la numérisation la plus récente du livre et de son dossier. Une confirmation est demandée.</translation>
     </message>
 </context>
 <context>

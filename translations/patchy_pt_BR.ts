@@ -17726,10 +17726,6 @@ Deseja substituí-lo?</translation>
         <translation>Somente a página direita</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>Omitir o verso da capa em branco ou o lado vazio da última página dupla</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>Usar:</translation>
     </message>
@@ -18409,10 +18405,6 @@ Deseja substituí-lo?</translation>
         <translation>Misto</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>Quantas páginas as próximas digitalizações contêm. Com digitalizações destacadas na faixa abaixo, altera essas digitalizações. As outras digitalizações mantêm a sua configuração.</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>Selecionar todas as digitalizações</translation>
     </message>
@@ -18466,10 +18458,6 @@ Deseja substituí-lo?</translation>
         <translation>Quanto do vidro as próximas digitalizações ocupam. Escolha Vidro inteiro para páginas que ultrapassam a área do livro. As digitalizações anteriores mantêm a delas.</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>Gira esta digitalização um quarto de volta, para uma página colocada ao longo do outro lado do vidro. As páginas dela são detectadas novamente. As outras digitalizações ficam como estão.</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>Girar para a esquerda</translation>
     </message>
@@ -18512,10 +18500,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Delete Last</source>
         <translation>Excluir a última</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>Exclui as digitalizações destacadas do livro e da pasta dele, ou a mais recente quando nenhuma está destacada. Antes, pede confirmação. A tecla Delete faz o mesmo com as digitalizações destacadas.</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18610,6 +18594,118 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>Deixa de fora uma faixa desta largura de cada lado da linha divisória em todas as digitalizações de duas páginas, para que a área escura junto à encadernação não apareça nas páginas. Capas digitalizadas em uma só peça têm sua própria margem, definida enquanto a capa é exibida.</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>Fecha esta janela. Tudo o que foi digitalizado até agora fica na pasta do livro, e Continuar este livro, na primeira etapa, o abre de novo. Uma digitalização em andamento é cancelada.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>Digitaliza as próximas páginas em tons de cinza. As digitalizações já feitas ficam como estão.</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>Toca o som do sistema quando uma digitalização termina, para você não precisar olhar para a tela.</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>Um clique em um espaço vazio da faixa remove o destaque.</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>Pede ao scanner que pare. Ele para assim que puder, e o livro fica como estava antes desta digitalização.</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>Remove o destaque, de modo que Páginas, Resolução, Modo e Área de digitalização voltam a valer para as próximas digitalizações. Um clique em um espaço vazio da faixa de páginas faz o mesmo.</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>Vai para a etapa de revisão: ordem das páginas, tamanho da página, saída e o PDF. Lá, Voltar retorna à digitalização.</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>Digitaliza as próximas páginas, não importa o que esteja destacado na faixa. A barra de espaço faz o mesmo.</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>A digitalização só muda quando é feita novamente, e as próximas digitalizações mantêm a sua configuração.</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>A resolução que Digitalizar esta novamente usa para a digitalização %1.</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>Cores ou tons de cinza para Digitalizar esta novamente, na digitalização %1.</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>Quanto do vidro Digitalizar esta novamente captura para a digitalização %1.</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>Quantas páginas as digitalizações destacadas contêm. Uma alteração detecta as páginas delas novamente e redefine a escolha em Usar e as edições dos quadros. As próximas digitalizações mantêm a sua configuração.</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>Quantas páginas cada uma das próximas digitalizações contém. As digitalizações já feitas mantêm a sua configuração.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>Altera a digitalização %1, a que está sendo mostrada.</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>Altera a digitalização %1, a mais recente. Não é uma configuração para as próximas digitalizações.</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>Omite uma página desta digitalização, como o verso da capa em branco ou o lado vazio da última página dupla.</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>O ângulo do contorno da capa, para uma capa que está torta sobre o vidro.</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>O ângulo dos quadros das páginas, para páginas que estão tortas sobre o vidro.</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>Um quarto de volta, para uma página colocada ao longo do outro lado do vidro. As páginas dela são detectadas novamente.</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>Vira a digitalização de cabeça para baixo, para um livro colocado ao contrário.</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>Ela mantém o seu lugar no livro, as suas páginas por digitalização, a sua escolha em Usar e, com a mesma área de digitalização, os quadros que você moveu. Se a digitalização falhar, a antiga permanece.</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>Digitaliza novamente a capa mostrada e a substitui. O contorno dela é detectado novamente. As digitalizações das páginas ficam como estão.</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>Digitaliza novamente a digitalização %1 e a substitui.</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>Digitaliza novamente a digitalização mais recente e a substitui.</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Exclui todas as digitalizações destacadas do livro e da pasta dele. Antes, pede confirmação. A tecla Delete faz o mesmo.</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>Exclui a digitalização %1 do livro e da pasta dele. Antes, pede confirmação. A tecla Delete faz o mesmo.</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>Exclui a digitalização mais recente do livro e da pasta dele. Antes, pede confirmação.</translation>
     </message>
 </context>
 <context>

@@ -619,17 +619,23 @@ private:
 
 // The scanning step's page strip. The wizard owns its highlight (whole scans, both pages of
 // a spread together), so a click is only reported, with the modifiers of its own event, and
-// the view's item selection by mouse is not used.
+// the view's item selection by mouse is not used. A click is a left press and release on
+// the same thing: the same page, or the strip's empty space both times. These handlers see
+// the viewport's events only, so the scroll bar keeps its own clicks.
 class BookPageStrip final : public QListWidget {
 public:
   explicit BookPageStrip(QWidget* parent) : QListWidget(parent) {}
 
   // The row clicked and that click's modifiers.
   std::function<void(int, Qt::KeyboardModifiers)> on_page_clicked;
+  // A click on the strip's empty space, beside the pages, and that click's modifiers.
+  std::function<void(Qt::KeyboardModifiers)> on_empty_clicked;
 
 protected:
   void mousePressEvent(QMouseEvent* event) override {
-    pressed_row_ = event->button() == Qt::LeftButton ? row_at(event->position().toPoint()) : -1;
+    // Another button pressed meanwhile ends a left press: no click comes of it.
+    pressed_row_ = event->button() == Qt::LeftButton ? std::optional<int>(row_at(event->position().toPoint()))
+                                                     : std::nullopt;
     event->accept();
   }
   void mouseMoveEvent(QMouseEvent* event) override { event->accept(); }
@@ -642,19 +648,31 @@ protected:
     if (event->button() != Qt::LeftButton) {
       return;
     }
-    const int row = std::exchange(pressed_row_, -1);
-    if (row >= 0 && row == row_at(event->position().toPoint()) && on_page_clicked) {
-      on_page_clicked(row, event->modifiers());
+    // No press before it (kNoRow is a press on empty space, not "no press"), or a release
+    // somewhere else than the press: not a click.
+    const std::optional<int> pressed = std::exchange(pressed_row_, std::nullopt);
+    if (!pressed || *pressed != row_at(event->position().toPoint())) {
+      return;
+    }
+    if (*pressed != kNoRow) {
+      if (on_page_clicked) {
+        on_page_clicked(*pressed, event->modifiers());
+      }
+    } else if (on_empty_clicked) {
+      on_empty_clicked(event->modifiers());
     }
   }
 
 private:
+  static constexpr int kNoRow = -1;
+
   [[nodiscard]] int row_at(const QPoint& point) const {
     const QListWidgetItem* item = itemAt(point);
-    return item != nullptr ? row(item) : -1;
+    return item != nullptr ? row(item) : kNoRow;
   }
 
-  int pressed_row_{-1};
+  // The row a left press landed on, kNoRow for empty space; nothing while no press is held.
+  std::optional<int> pressed_row_;
 };
 
 // The review step's page thumbnails. A drag moves the selected pages to the gap under
@@ -1064,6 +1082,9 @@ BookScanDialog::BookScanDialog(QWidget* parent) : QDialog(parent) {
   auto* close_button = new QPushButton(tr("Close"), this);
   close_button->setObjectName(QStringLiteral("bookScanCloseButton"));
   close_button->setAutoDefault(false);
+  // One text for every step: what closing keeps (done() saves the book and cancels a scan).
+  close_button->setToolTip(tr("Closes this window. Everything scanned so far stays in the book's folder, and Continue "
+                              "This Book in the first step opens it again. A scan that is running is cancelled."));
   connect(close_button, &QPushButton::clicked, this, &QDialog::reject);
   close_row->addWidget(close_button);
   root->addLayout(close_row);
@@ -1547,6 +1568,7 @@ void BookScanDialog::build_scanning_page() {
   grayscale_switch_ = new QPushButton(tr("Switch to Grayscale"), page);
   grayscale_switch_->setObjectName(QStringLiteral("bookScanGrayscaleSwitch"));
   grayscale_switch_->setAutoDefault(false);
+  grayscale_switch_->setToolTip(tr("Scans the next pages in grayscale. The scans made so far stay as they are."));
   grayscale_switch_->setVisible(false);
   side->addWidget(grayscale_switch_);
   auto* form = new QFormLayout;
@@ -1556,9 +1578,6 @@ void BookScanDialog::build_scanning_page() {
   pages_combo_->addItems({tr("Two pages per scan"), tr("One page per scan")});
   // Shown while the highlighted scans do not all hold the same number of pages.
   pages_combo_->setPlaceholderText(tr("Mixed", "the highlighted scans differ in pages per scan"));
-  pages_combo_->setToolTip(
-      tr("How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans "
-         "instead. The other scans keep their own."));
   form->addRow(tr("Pages:"), pages_combo_);
   // What the Pages choice changes now: the next scans, or the highlighted ones. It wraps
   // inside the column and never widens it.
@@ -1570,7 +1589,6 @@ void BookScanDialog::build_scanning_page() {
   use_combo_ = new QComboBox(page);
   use_combo_->setObjectName(QStringLiteral("bookScanUseCombo"));
   use_combo_->addItems({tr("Both pages"), tr("Left page only"), tr("Right page only")});
-  use_combo_->setToolTip(tr("Leave out a blank inside cover or the empty side of the last spread"));
   form->addRow(tr("Use:"), use_combo_);
   // The whole book's orientation, always shown: a book scanned without a cover first sees
   // its pages here, and a sideways page needs a quarter turn of every scan.
@@ -1593,23 +1611,20 @@ void BookScanDialog::build_scanning_page() {
       make_binding_margin_spin(page, QStringLiteral("bookScanScanningCoverBindingMarginSpin"), true);
   form->addRow(tr("Binding margin:"), scan_cover_margin_spin_);
   // Capture settings can change between scans: a few pages in color, a plate at a higher
-  // resolution. With an earlier scan selected they are what Rescan This Scan uses.
+  // resolution. With an earlier scan selected they are what Rescan This Scan uses, and
+  // their tooltips say which of the two they set now (refresh_capture_controls).
   scan_resolution_combo_ = new QComboBox(page);
   scan_resolution_combo_->setObjectName(QStringLiteral("bookScanScanningResolutionCombo"));
-  scan_resolution_combo_->setToolTip(tr("The resolution of the next scans. Earlier scans keep their own."));
   form->addRow(tr("Resolution:"), scan_resolution_combo_);
   scan_color_combo_ = new QComboBox(page);
   scan_color_combo_->setObjectName(QStringLiteral("bookScanScanningColorCombo"));
   scan_color_combo_->addItems({tr("Color"), tr("Grayscale")});
-  scan_color_combo_->setToolTip(tr("Scan the next pages in color or grayscale. Earlier scans keep their own."));
   form->addRow(tr("Mode:"), scan_color_combo_);
   // Shown where the book area applies (two pages per scan, with a cover scan that gave the
   // area): the next scans' area, or with a scan highlighted what Rescan This Scan uses.
   scan_area_combo_ = new QComboBox(page);
   scan_area_combo_->setObjectName(QStringLiteral("bookScanScanningAreaCombo"));
   scan_area_combo_->addItems({tr("Book area (faster)"), tr("Whole glass")});
-  scan_area_combo_->setToolTip(tr("How much of the glass the next scans take. Choose Whole glass for pages that reach "
-                                  "past the book area. Earlier scans keep their own."));
   form->addRow(tr("Scan area:"), scan_area_combo_);
   side->addLayout(form);
   capture_note_ = new QLabel(page);
@@ -1618,16 +1633,14 @@ void BookScanDialog::build_scanning_page() {
   side->addWidget(capture_note_);
   // A quarter turn of the scan shown alone: for a page laid along the other side of the
   // glass, because it is longer than the glass the way the book lies. The user's press only.
+  // The tooltips of the three turns name the scan they turn (update_scanning_tooltips).
   auto* turns = new QHBoxLayout;
-  const QString turn_tip = tr("Turns this scan a quarter turn, for a page that was laid along the other side of the "
-                              "glass. Its pages are found again. The other scans stay as they are.");
   turn_left_button_ = new QPushButton(tr("Turn Left"), page);
   turn_left_button_->setObjectName(QStringLiteral("bookScanTurnLeftButton"));
   turn_right_button_ = new QPushButton(tr("Turn Right"), page);
   turn_right_button_->setObjectName(QStringLiteral("bookScanTurnRightButton"));
   for (QPushButton* button : {turn_left_button_, turn_right_button_}) {
     button->setAutoDefault(false);
-    button->setToolTip(turn_tip);
     turns->addWidget(button);
   }
   // One row for the three turns: the column has no height to spare for a row each.
@@ -1654,6 +1667,7 @@ void BookScanDialog::build_scanning_page() {
   side->addWidget(scanner_button_check_);
   beep_check_ = new QCheckBox(tr("Beep when a scan finishes"), page);
   beep_check_->setObjectName(QStringLiteral("bookScanBeepCheck"));
+  beep_check_->setToolTip(tr("Plays the system sound when a scan is done, so you need not watch the screen."));
   beep_check_->setChecked(app_settings().value(QStringLiteral("bookScan/beep"), true).toBool());
   side->addWidget(beep_check_);
   side->addStretch(1);
@@ -1676,20 +1690,19 @@ void BookScanDialog::build_scanning_page() {
   strip_->setSelectionMode(QAbstractItemView::MultiSelection);
   strip_->setToolTip(resolve_modifier_names(
       tr("Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and "
-         "%CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.")));
+         "%CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.") +
+      QLatin1Char(' ') + tr("A click on empty space in the strip clears the highlight.")));
   layout->addWidget(strip_);
   auto* buttons = new QHBoxLayout;
   rescan_button_ = new QPushButton(tr("Rescan Last"), page);
   rescan_button_->setObjectName(QStringLiteral("bookScanRescanButton"));
   rescan_button_->setAutoDefault(false);
   // Deletes whole scans, files included, after asking (delete_selected_scans). Never the
-  // default button: Space and Enter stay with Scan.
+  // default button: Space and Enter stay with Scan. Its tooltip follows its text
+  // (update_delete_button), as Rescan's does (update_scanning_tooltips).
   delete_scan_button_ = new QPushButton(tr("Delete Last"), page);
   delete_scan_button_->setObjectName(QStringLiteral("bookScanDeleteScanButton"));
   delete_scan_button_->setAutoDefault(false);
-  delete_scan_button_->setToolTip(
-      tr("Deletes the highlighted scans from the book and from its folder, or the newest scan when none is "
-         "highlighted. It asks first. The Delete key does the same for highlighted scans."));
   select_all_button_ = new QPushButton(tr("Select All Scans"), page);
   select_all_button_->setObjectName(QStringLiteral("bookScanSelectAllButton"));
   select_all_button_->setAutoDefault(false);
@@ -1699,17 +1712,25 @@ void BookScanDialog::build_scanning_page() {
   cancel_scan_button_ = new QPushButton(tr("Cancel Scan"), page);
   cancel_scan_button_->setObjectName(QStringLiteral("bookScanCancelButton"));
   cancel_scan_button_->setAutoDefault(false);
+  cancel_scan_button_->setToolTip(
+      tr("Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan."));
   cancel_scan_button_->setVisible(false);
   back_to_next_button_ = new QPushButton(tr("Back to Next Pages"), page);
   back_to_next_button_->setObjectName(QStringLiteral("bookScanBackToNextButton"));
   back_to_next_button_->setAutoDefault(false);
+  back_to_next_button_->setToolTip(tr("Clears the highlight, so Pages, Resolution, Mode and Scan area set the next "
+                                      "scans again. A click on empty space in the page strip does the same."));
   back_to_next_button_->setVisible(false);
   finished_button_ = new QPushButton(tr("Finished"), page);
   finished_button_->setObjectName(QStringLiteral("bookScanFinishedButton"));
   finished_button_->setAutoDefault(false);
+  finished_button_->setToolTip(tr("Goes to the review step: page order, page size, output and the PDF. Back there "
+                                  "returns to scanning."));
   scan_button_ = new QPushButton(tr("Scan"), page);
   scan_button_->setObjectName(QStringLiteral("bookScanScanButton"));
   scan_button_->setDefault(true);
+  scan_button_->setToolTip(
+      tr("Scans the next pages, whatever is highlighted in the strip. The Space key does the same."));
   scan_button_->setMinimumWidth(140);
   // The buttons that act on scans wrap onto a second line where their labels are too long
   // for one (some languages, with Cancel Scan and Back to Next Pages both shown), so the
@@ -1761,6 +1782,7 @@ void BookScanDialog::build_scanning_page() {
   });
   connect(delete_scan_button_, &QPushButton::clicked, this, &BookScanDialog::delete_selected_scans);
   strip->on_page_clicked = [this](int row, Qt::KeyboardModifiers modifiers) { strip_page_clicked(row, modifiers); };
+  strip->on_empty_clicked = [this](Qt::KeyboardModifiers modifiers) { strip_empty_clicked(modifiers); };
   spread_preview_->on_edited = [this] {
     if (edit_cover_) {
       BookCover* cover = shown_cover();
@@ -3037,6 +3059,26 @@ void BookScanDialog::refresh_capture_controls() {
   }
   capture_note_->setText(note);
   capture_note_->setVisible(!note.isEmpty());
+  // What the three set right now: the next scans, or with a scan highlighted what Rescan
+  // This Scan uses for the scan shown. Through the system scan dialog they set nothing.
+  const QString rescan_only =
+      tr("The scan changes only when it is scanned again, and the next scans keep their setting.");
+  const int shown_number = selected_scan() + 1;
+  const auto rescan_tip = [&rescan_only](const QString& what) { return what + QLatin1Char(' ') + rescan_only; };
+  const QString dialog_sets = tr("The scan dialog sets the resolution and mode for each scan.");
+  const bool dialog_decides = !capabilities_.direct_control && session_open_;
+  scan_resolution_combo_->setToolTip(
+      dialog_decides ? dialog_sets
+      : earlier      ? rescan_tip(tr("The resolution Rescan This Scan uses for scan %1.").arg(shown_number))
+                     : tr("The resolution of the next scans. Earlier scans keep their own."));
+  scan_color_combo_->setToolTip(
+      dialog_decides ? dialog_sets
+      : earlier      ? rescan_tip(tr("Color or grayscale for Rescan This Scan on scan %1.").arg(shown_number))
+                     : tr("Scan the next pages in color or grayscale. Earlier scans keep their own."));
+  scan_area_combo_->setToolTip(
+      earlier ? rescan_tip(tr("How much of the glass Rescan This Scan takes for scan %1.").arg(shown_number))
+              : tr("How much of the glass the next scans take. Choose Whole glass for pages that reach past the "
+                   "book area. Earlier scans keep their own."));
   refreshing_ = was_refreshing;
 }
 
@@ -3502,6 +3544,20 @@ void BookScanDialog::strip_page_clicked(int row, Qt::KeyboardModifiers modifiers
     return;
   }
   edit_page(page);
+}
+
+void BookScanDialog::strip_empty_clicked(Qt::KeyboardModifiers modifiers) {
+  // With Ctrl or Shift held the click was meant for a page and missed it: the scans
+  // highlighted so far stay highlighted.
+  if (step_ != Step::Scanning || modifiers.testFlag(Qt::ControlModifier) || modifiers.testFlag(Qt::ShiftModifier)) {
+    return;
+  }
+  // Nothing highlighted and no cover shown: nothing to clear, so the strip is not
+  // scrolled and the focus stays where it is.
+  if (!edit_cover_ && picked_scans_.empty()) {
+    return;
+  }
+  back_to_next_pages();
 }
 
 void BookScanDialog::back_to_next_pages() {
@@ -4466,7 +4522,49 @@ void BookScanDialog::refresh_scanning_page() {
   }
   finished_button_->setText(tr("Finished (%n page(s))", nullptr, scanned_pages));
   refresh_capture_controls();
+  update_scanning_tooltips();
   refreshing_ = false;
+}
+
+void BookScanDialog::update_scanning_tooltips() {
+  // The tooltips of the controls whose target follows the highlight say what they act on
+  // right now. Resolution, Mode and Scan area: refresh_capture_controls. Delete:
+  // update_delete_button.
+  const int shown = selected_scan();
+  const bool picked = editing_picked_scan();
+  // Pages: the next scans, or the highlighted scans.
+  pages_combo_->setToolTip(
+      picked ? tr("How many pages the highlighted scans hold. A change finds their pages again and resets their Use "
+                  "choice and box edits. The next scans keep their setting.")
+             : tr("How many pages each of the next scans holds. The scans made so far keep their own."));
+  // Use, Tilt and the three turns belong to one scan, the one in the editor: a highlighted
+  // scan, or with none highlighted the newest. Never a setting of the scans to come.
+  const QString scope = shown < 0 ? QString()
+                        : picked  ? tr("Changes scan %1, the scan shown.").arg(shown + 1)
+                                  : tr("Changes scan %1, the newest scan. It is not a setting for the next scans.")
+                                        .arg(shown + 1);
+  const auto scan_tip = [&scope](const QString& what) {
+    return scope.isEmpty() ? what : what + QLatin1Char(' ') + scope;
+  };
+  use_combo_->setToolTip(scan_tip(
+      tr("Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.")));
+  spread_tilt_spin_->setToolTip(
+      edit_cover_ ? tr("The angle of the cover's outline, for a cover that lies at an angle on the glass.")
+                  : scan_tip(tr("The angle of the page boxes, for pages that lie at an angle on the glass.")));
+  const QString quarter_tip = scan_tip(
+      tr("A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again."));
+  turn_left_button_->setToolTip(quarter_tip);
+  turn_right_button_->setToolTip(quarter_tip);
+  rotate_scan_button_->setToolTip(
+      scan_tip(tr("Turns the scan upside down, for a book that was laid the other way round.")));
+  // Rescan, as its text: the cover shown, the highlighted scan shown, or the newest scan.
+  const QString rescan_keeps = tr("It keeps its place in the book, its pages per scan, its Use choice and, on the same "
+                                  "scan area, boxes you moved. If the scan fails, the old one stays.");
+  rescan_button_->setToolTip(
+      edit_cover_ ? tr("Scans the cover shown again and replaces it. Its outline is found again. The page scans stay "
+                       "as they are.")
+      : picked    ? tr("Scans scan %1 again and replaces it.").arg(shown + 1) + QLatin1Char(' ') + rescan_keeps
+                  : tr("Scans the newest scan again and replaces it.") + QLatin1Char(' ') + rescan_keeps);
 }
 
 void BookScanDialog::update_pages_note() {
@@ -4494,6 +4592,14 @@ void BookScanDialog::update_delete_button() {
   delete_scan_button_->setText(picked > 1    ? tr("Delete %n Scans", nullptr, picked)
                                : picked == 1 ? tr("Delete This Scan")
                                              : tr("Delete Last"));
+  // The Delete key acts on highlighted scans only, so the newest scan's tooltip leaves it out.
+  delete_scan_button_->setToolTip(
+      picked > 1    ? tr("Deletes every highlighted scan from the book and from its folder. It asks first. The Delete "
+                         "key does the same.")
+      : picked == 1 ? tr("Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the "
+                         "same.")
+                            .arg(picked_scans_.front() + 1)
+                    : tr("Deletes the newest scan from the book and from its folder. It asks first."));
   // Covers are not deleted here: with one shown the button is gone.
   delete_scan_button_->setVisible(!edit_cover_);
   delete_scan_button_->setEnabled(!edit_cover_ && !project_.scans.empty() && !scan_in_progress());

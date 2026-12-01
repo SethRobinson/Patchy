@@ -17667,10 +17667,6 @@ Do you want to replace it?</source>
         <translation>僅右頁</translation>
     </message>
     <message>
-        <source>Leave out a blank inside cover or the empty side of the last spread</source>
-        <translation>略去空白的封面內頁或最後一個跨頁的空白面</translation>
-    </message>
-    <message>
         <source>Use:</source>
         <translation>使用:</translation>
     </message>
@@ -18344,10 +18340,6 @@ Do you want to replace it?</source>
         <translation>混合</translation>
     </message>
     <message>
-        <source>How many pages the next scans hold. With scans highlighted in the strip below, it changes those scans instead. The other scans keep their own.</source>
-        <translation>後續掃描每次包含的頁數。如果下方頁面列中有醒目提示的掃描，則改為變更這些掃描。其他掃描保留各自的設定。</translation>
-    </message>
-    <message>
         <source>Select All Scans</source>
         <translation>選取所有掃描</translation>
     </message>
@@ -18398,10 +18390,6 @@ Do you want to replace it?</source>
         <translation>後續掃描讀取玻璃板的範圍。頁面超出書本區域時，請選擇「整個玻璃板」。先前的掃描保持各自的範圍。</translation>
     </message>
     <message>
-        <source>Turns this scan a quarter turn, for a page that was laid along the other side of the glass. Its pages are found again. The other scans stay as they are.</source>
-        <translation>將此掃描旋轉四分之一圈，用於沿玻璃板另一邊放置的頁面。會重新偵測其頁面。其他掃描保持不變。</translation>
-    </message>
-    <message>
         <source>Turn Left</source>
         <translation>向左旋轉</translation>
     </message>
@@ -18444,10 +18432,6 @@ Do you want to replace it?</source>
     <message>
         <source>Delete Last</source>
         <translation>刪除上一張</translation>
-    </message>
-    <message>
-        <source>Deletes the highlighted scans from the book and from its folder, or the newest scan when none is highlighted. It asks first. The Delete key does the same for highlighted scans.</source>
-        <translation>從書和書的資料夾中刪除醒目提示的掃描；沒有醒目提示時刪除最新的掃描。刪除前會先詢問。Delete 鍵會對醒目提示的掃描執行相同動作。</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18536,6 +18520,118 @@ Do you want to replace it?</source>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
         <translation>在每次含兩頁的掃描中，略去分隔線兩側各這麼寬的一條，使裝訂處附近的暗部不出現在頁面上。一次掃描的封面有自己的邊距，在顯示封面時設定。</translation>
+    </message>
+    <message>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>關閉此視窗。到目前為止掃描的所有內容都保留在書的資料夾中，第一步中的「繼續這本書」可再次開啟它。正在進行的掃描會被取消。</translation>
+    </message>
+    <message>
+        <source>Scans the next pages in grayscale. The scans made so far stay as they are.</source>
+        <translation>以灰階掃描後續頁面。已完成的掃描保持不變。</translation>
+    </message>
+    <message>
+        <source>Plays the system sound when a scan is done, so you need not watch the screen.</source>
+        <translation>掃描完成時播放系統提示音，這樣就不必一直看著螢幕。</translation>
+    </message>
+    <message>
+        <source>A click on empty space in the strip clears the highlight.</source>
+        <translation>按一下頁面列中的空白處可取消醒目提示。</translation>
+    </message>
+    <message>
+        <source>Asks the scanner to stop. It stops as soon as it can, and the book stays as it was before this scan.</source>
+        <translation>要求掃描器停止。掃描器會盡快停止，書保持此次掃描之前的狀態。</translation>
+    </message>
+    <message>
+        <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
+        <translation>取消醒目提示，使「頁面」、「解析度」、「模式」和「掃描區域」重新用於後續掃描。按一下頁面列中的空白處也有相同的效果。</translation>
+    </message>
+    <message>
+        <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
+        <translation>進入檢查步驟：頁面順序、頁面大小、輸出和 PDF。在那裡按「返回」可回到掃描。</translation>
+    </message>
+    <message>
+        <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
+        <translation>無論頁面列中醒目提示了什麼，都掃描後續頁面。空白鍵也有相同的效果。</translation>
+    </message>
+    <message>
+        <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
+        <translation>只有重新掃描時該掃描才會改變，後續掃描保留其設定。</translation>
+    </message>
+    <message>
+        <source>The resolution Rescan This Scan uses for scan %1.</source>
+        <translation>「重新掃描此掃描」對第 %1 次掃描使用的解析度。</translation>
+    </message>
+    <message>
+        <source>Color or grayscale for Rescan This Scan on scan %1.</source>
+        <translation>「重新掃描此掃描」對第 %1 次掃描使用彩色還是灰階。</translation>
+    </message>
+    <message>
+        <source>How much of the glass Rescan This Scan takes for scan %1.</source>
+        <translation>「重新掃描此掃描」對第 %1 次掃描讀取玻璃板的範圍。</translation>
+    </message>
+    <message>
+        <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
+        <translation>醒目提示的掃描包含的頁數。變更後會重新偵測它們的頁面，並重設它們的「使用」選擇和對框的修改。後續掃描保留其設定。</translation>
+    </message>
+    <message>
+        <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
+        <translation>後續每次掃描包含的頁數。已完成的掃描保留各自的設定。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the scan shown.</source>
+        <translation>變更第 %1 次掃描，即目前顯示的掃描。</translation>
+    </message>
+    <message>
+        <source>Changes scan %1, the newest scan. It is not a setting for the next scans.</source>
+        <translation>變更第 %1 次掃描，即最新的掃描。這不是後續掃描的設定。</translation>
+    </message>
+    <message>
+        <source>Leaves out a page of this scan, such as a blank inside cover or the empty side of the last spread.</source>
+        <translation>略去此掃描中的一頁，例如空白的封面內頁或最後一個跨頁的空白面。</translation>
+    </message>
+    <message>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <translation>封面輪廓的角度，用於在玻璃板上放斜了的封面。</translation>
+    </message>
+    <message>
+        <source>The angle of the page boxes, for pages that lie at an angle on the glass.</source>
+        <translation>頁面框的角度，用於在玻璃板上放斜了的頁面。</translation>
+    </message>
+    <message>
+        <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
+        <translation>旋轉四分之一圈，用於沿玻璃板另一邊放置的頁面。會重新偵測其頁面。</translation>
+    </message>
+    <message>
+        <source>Turns the scan upside down, for a book that was laid the other way round.</source>
+        <translation>將掃描上下顛倒，用於反向放置的書。</translation>
+    </message>
+    <message>
+        <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
+        <translation>它保留在書中的位置、每次掃描的頁數和「使用」選擇；掃描區域相同時，還保留您移動過的框。如果掃描失敗，則保留原來的掃描。</translation>
+    </message>
+    <message>
+        <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
+        <translation>重新掃描所顯示的封面並取代它。會重新偵測其輪廓。頁面掃描保持不變。</translation>
+    </message>
+    <message>
+        <source>Scans scan %1 again and replaces it.</source>
+        <translation>重新掃描第 %1 次掃描並取代它。</translation>
+    </message>
+    <message>
+        <source>Scans the newest scan again and replaces it.</source>
+        <translation>重新掃描最新的掃描並取代它。</translation>
+    </message>
+    <message>
+        <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>從書和書的資料夾中刪除所有醒目提示的掃描。刪除前會先詢問。Delete 鍵也有相同的效果。</translation>
+    </message>
+    <message>
+        <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
+        <translation>從書和書的資料夾中刪除第 %1 次掃描。刪除前會先詢問。Delete 鍵也有相同的效果。</translation>
+    </message>
+    <message>
+        <source>Deletes the newest scan from the book and from its folder. It asks first.</source>
+        <translation>從書和書的資料夾中刪除最新的掃描。刪除前會先詢問。</translation>
     </message>
 </context>
 <context>

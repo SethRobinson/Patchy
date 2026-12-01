@@ -100,6 +100,11 @@ public:
   // click highlights the page's scan alone, Ctrl toggles it, Shift takes every scan from
   // the last one clicked to this one. A cover is shown alone.
   void strip_page_clicked(int row, Qt::KeyboardModifiers modifiers);
+  // A click on the page strip's empty space with the modifiers of that click: Back to Next
+  // Pages for a highlighted scan, several, or the cover shown. Nothing with Ctrl or Shift
+  // held (a click that missed a page keeps the highlight), and nothing at all when there is
+  // no highlight to clear.
+  void strip_empty_clicked(Qt::KeyboardModifiers modifiers);
   void back_to_next_pages();
   // Rescans what the scanning step shows: the newest scan, a highlighted one, or the cover.
   void rescan_selected();
@@ -223,6 +228,9 @@ private:
                                                                 QSize upright_size) const;
   // What the Pages choice would change now, for the note beside it.
   void update_pages_note();
+  // The scanning step's tooltips that follow the highlight: Pages, Use, Tilt, the turns and
+  // Rescan say what they act on now (the next scans, the scan shown, the cover).
+  void update_scanning_tooltips();
   // The Delete button's text (the newest scan, the highlighted one, or how many) and
   // whether it can be pressed now.
   void update_delete_button();
