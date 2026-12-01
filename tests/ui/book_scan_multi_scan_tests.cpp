@@ -401,20 +401,8 @@ void ui_book_scan_turns_reach_every_highlighted_scan() {
     dialog.highlight_scans({0, 1, 3}, 3);
     QApplication::processEvents();
     CHECK(dialog.highlighted_scans() == std::vector<int>({0, 1, 3}) && dialog.selected_scan() == 3);
-    CHECK(step.half->text() == QStringLiteral("Turn 3 Scans 180 Degrees"));
-    CHECK(step.right->toolTip().contains(QStringLiteral("every highlighted scan, each from the way it lies now")) &&
-          step.right->toolTip().endsWith(QStringLiteral("Changes the 3 highlighted scans.")));
-    CHECK(step.left->toolTip() == step.right->toolTip());
-    CHECK(step.half->toolTip().startsWith(QStringLiteral("Turns every highlighted scan upside down")) &&
-          step.half->toolTip().endsWith(QStringLiteral("Changes the 3 highlighted scans.")));
-    // Tilt and Rescan stay with the scan shown, and say so.
-    CHECK(step.tilt->toolTip().contains(QStringLiteral("Changes scan 4, the scan shown.")) &&
-          step.tilt->toolTip().endsWith(QStringLiteral("so the other highlighted scans keep theirs.")));
-    CHECK(step.rescan->toolTip().startsWith(QStringLiteral("Scans scan 4 again and replaces it.")) &&
-          step.rescan->toolTip().endsWith(
-              QStringLiteral("Only the scan shown is scanned again: each scan needs its own pages on the glass.")));
-    CHECK(step.instruction->text().contains(QStringLiteral("Pages, Use and the turns change all of them")) &&
-          step.instruction->text().contains(QStringLiteral("act on scan 4, the one shown")));
+    // The pictures of this press come before the checks: taken on code from before the
+    // change they show one scan turned.
     patchy::test::ui::save_widget_artifact("ui_book_scan_several_before_turn", dialog);
     {
       const patchy::ui::BookProject before = book;
@@ -451,6 +439,22 @@ void ui_book_scan_turns_reach_every_highlighted_scan() {
       CHECK(rendered_scan_pages(book, 2, &single) == page_three && rendered_scan_pages(book, 4, &single) == page_five);
       CHECK(patchy::ui::book_page_order(book) == order);
     }
+
+    // What the step says with the three highlighted.
+    CHECK(step.half->text() == QStringLiteral("Turn 3 Scans 180 Degrees"));
+    CHECK(step.right->toolTip().contains(QStringLiteral("every highlighted scan, each from the way it lies now")) &&
+          step.right->toolTip().endsWith(QStringLiteral("Changes the 3 highlighted scans.")));
+    CHECK(step.left->toolTip() == step.right->toolTip());
+    CHECK(step.half->toolTip().startsWith(QStringLiteral("Turns every highlighted scan upside down")) &&
+          step.half->toolTip().endsWith(QStringLiteral("Changes the 3 highlighted scans.")));
+    // Tilt and Rescan stay with the scan shown, and say so.
+    CHECK(step.tilt->toolTip().contains(QStringLiteral("Changes scan 4, the scan shown.")) &&
+          step.tilt->toolTip().endsWith(QStringLiteral("so the other highlighted scans keep theirs.")));
+    CHECK(step.rescan->toolTip().startsWith(QStringLiteral("Scans scan 4 again and replaces it.")) &&
+          step.rescan->toolTip().endsWith(
+              QStringLiteral("Only the scan shown is scanned again: each scan needs its own pages on the glass.")));
+    CHECK(step.instruction->text().contains(QStringLiteral("Pages, Use and the turns change all of them")) &&
+          step.instruction->text().contains(QStringLiteral("act on scan 4, the one shown")));
 
     // Scans that start with different turns each turn from their own: a spread at one
     // quarter and a single page at none, a two-page and a one-page scan together.
