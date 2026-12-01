@@ -303,6 +303,21 @@ private:
                                                          bool cover = false);
   // Applies text typed into a margin box and not yet finished, through that box's own setter.
   void apply_typed_margin(QDoubleSpinBox* spin);
+  // A Tilt box (docs/book-scan-typed-numbers.md): -90 to 90 degrees, typing applied when it
+  // is finished, the arrows at once.
+  [[nodiscard]] QDoubleSpinBox* make_tilt_spin(QWidget* parent, const QString& object_name);
+  // Finishes a number typed into a Tilt box and left there, as Enter would: it goes to the
+  // scan or cover shown, through the box's own handler. Called before anything changes or
+  // uses what is shown, so the number never reaches another scan.
+  void apply_typed_tilt();
+  // What the scanning step's Tilt acts on now: the cover shown (front or back) or a scan.
+  struct TiltTarget {
+    bool cover{false};
+    bool back_cover{false};
+    int scan{-1};
+    bool operator==(const TiltTarget&) const = default;
+  };
+  [[nodiscard]] TiltTarget tilt_target() const;
   // The cover step's Binding margin row (a cover scanned in one piece only), its value and
   // the strips its preview shades.
   void refresh_cover_margin();
@@ -453,6 +468,9 @@ private:
   QPushButton* back_to_next_button_{nullptr};
   QFormLayout* scan_form_{nullptr};
   QDoubleSpinBox* spread_tilt_spin_{nullptr};
+  // What was shown when the user last typed into the scanning step's Tilt. A refresh hands
+  // typed text over only while that is still shown, and drops it otherwise.
+  std::optional<TiltTarget> typed_tilt_target_;
   QDoubleSpinBox* binding_margin_spin_{nullptr};
   // The cover's own margin: in the cover step, and in the scanning step with the cover shown.
   QDoubleSpinBox* cover_margin_spin_{nullptr};

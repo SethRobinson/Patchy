@@ -386,8 +386,7 @@ void type_into(QDoubleSpinBox& spin, double value) {
   QApplication::processEvents();
 }
 
-// One digit typed over what a box shows. Tilt applies each key at once and writes the number
-// out again, so one key is one whole number.
+// One digit typed over what a box shows and left there: no Enter, no change of focus.
 void type_digit(QDoubleSpinBox& spin, int digit) {
   auto* edit = spin.findChild<QLineEdit*>();
   CHECK(edit != nullptr && digit >= 0 && digit <= 9);
@@ -801,13 +800,16 @@ void ui_book_scan_empty_strip_click_keeps_typed_values() {
     CHECK(close_to(book.cover_binding_margin, typed / unit) && close_to(book.binding_margin, pages_margin));
     CHECK(close_to(step.margin->value(), pages_margin * unit) && same_first_scans(book, before, 3));
 
-    // Tilt, typed with scan 1 highlighted: scan 1's, at once. Afterwards the box shows the
-    // newest scan's angle, and leaving it changes no scan.
+    // Tilt, typed with scan 1 highlighted and left in the box: scan 1's, once the highlight
+    // is cleared. Afterwards the box shows the newest scan's angle, and leaving it changes
+    // no scan.
     click_page(strip, 1);
     const double newest_angle = angle(2);
     const double tilt = 2.0 * round;
+    const double first_angle = angle(0);
     type_digit(*step.tilt, 2 * round);
-    CHECK(close_to(angle(0), tilt) && close_to(angle(2), newest_angle));
+    // Not applied while it is being typed.
+    CHECK(close_to(angle(0), first_angle) && close_to(angle(2), newest_angle));
     clear_highlight(step, how);
     CHECK(dialog.highlighted_scans().empty() && dialog.selected_scan() == 2);
     CHECK(close_to(angle(0), tilt) && close_to(angle(1), before.scans[1].layout.spread.angle_degrees) &&
@@ -828,8 +830,9 @@ void ui_book_scan_empty_strip_click_keeps_typed_values() {
     // Tilt, typed with the cover shown: the cover's outline.
     click_page(strip, 0);
     const double cover_tilt = 2.0 * round + 1.0;
+    const double cover_angle = book.cover->layout.outline.angle_degrees;
     type_digit(*step.tilt, 2 * round + 1);
-    CHECK(close_to(book.cover->layout.outline.angle_degrees, cover_tilt));
+    CHECK(close_to(book.cover->layout.outline.angle_degrees, cover_angle));
     clear_highlight(step, how);
     step.pages->setFocus();
     QApplication::processEvents();
@@ -850,14 +853,15 @@ void ui_book_scan_empty_strip_click_keeps_typed_values() {
   const auto saved = patchy::ui::load_book_project(project, nullptr);
   CHECK(saved.has_value() && close_to(saved->binding_margin, book.binding_margin) &&
         close_to(saved->cover_binding_margin, book.cover_binding_margin));
-  // For the record, not checked: what Tilt holds after "1.5" is typed key by key.
+  // A decimal typed key by key into Tilt is kept whole (ui_book_scan_tilt_typed_decimal_is_kept
+  // and the tests beside it cover the Tilt boxes).
   click_page(strip, 1);
   step.tilt->setFocus();
   step.tilt->findChild<QLineEdit*>()->selectAll();
   QTest::keyClicks(step.tilt->findChild<QLineEdit*>(), QLocale().toString(1.5, 'f', 1));
   QApplication::processEvents();
-  std::fprintf(stderr, "  Tilt after typing 1.5 key by key: %.2f (box shows \"%s\")\n", angle(0),
-               qPrintable(step.tilt->text()));
+  click_page(strip, 3);
+  CHECK(close_to(angle(0), 1.5) && dialog.selected_scan() == 1);
   dialog.reject();
 }
 

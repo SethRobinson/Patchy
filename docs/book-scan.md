@@ -10,6 +10,7 @@ Related documents:
 - [book-scan-zoom.md](book-scan-zoom.md): zoom and pan in the box editor: the wheel, the middle and right button, the zoom row, the scan's own pixels read for the zoom, when the view returns to Fit.
 - [book-scan-delete.md](book-scan-delete.md): Delete in the scanning step: the highlighted scans or the newest one, its question, the page order and files that follow, scan file names after a deletion.
 - [book-scan-binding-margin.md](book-scan-binding-margin.md): the two binding margins, the pages' and the one of a cover scanned in one piece: what each leaves out, where each is set, what follows it.
+- [book-scan-typed-numbers.md](book-scan-typed-numbers.md): typing into Tilt and the margin boxes: applied when it is finished, and a number left in Tilt goes to the scan or cover it was typed for.
 - [book-scan-page-sizes.md](book-scan-page-sizes.md): pages of different sizes in one book: the page size that grows to fit, the box editor's view, quarter turns of one scan, the scan area per scan, the edge warning, detection with mixed sizes.
 - [book-scan-project-file.md](book-scan-project-file.md): `book.json` (format, keys and tokens) and the `bookScan/*` settings keys.
 - [book-scan-tests.md](book-scan-tests.md): the automated tests, by what each one covers.

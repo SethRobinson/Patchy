@@ -381,6 +381,8 @@ public:
   }
 
   std::function<void()> on_edited;
+  // A left press that may start a drag of a box or a line, before the box is read for it.
+  std::function<void()> on_press;
 
   // `display` is a copy of the scan at any scale; boxes are in `full_size` coordinates.
   // `detail_path` is the scan's file and `detail_turns` the quarter turns that make it
@@ -646,6 +648,11 @@ protected:
     if (display_.isNull() || panning() || drag_ != Drag::None) {
       event->accept();
       return;
+    }
+    // Before the drag reads the box: what the wizard still has to apply to it (a Tilt
+    // being typed) is applied now.
+    if (on_press) {
+      on_press();
     }
     drag_ = hit_test(event->position());
     press_ = to_image(event->position());
@@ -1502,7 +1509,14 @@ BookScanDialog::BookScanDialog(QWidget* parent) : QDialog(parent) {
   refresh_folder_state();
 }
 
-BookScanDialog::~BookScanDialog() = default;
+BookScanDialog::~BookScanDialog() {
+  // A window destroyed while shown is hidden by QWidget's destructor, and a number box that
+  // is hidden with text still typed in it reports that number. By then the book is gone:
+  // the boxes say nothing from here on. Closing the window (done) finishes the numbers.
+  for (QAbstractSpinBox* box : findChildren<QAbstractSpinBox*>()) {
+    box->blockSignals(true);
+  }
+}
 
 QString BookScanDialog::default_project_folder() const {
   const QString last = app_settings().value(QStringLiteral("bookScan/lastFolder")).toString();
@@ -1834,12 +1848,7 @@ void BookScanDialog::build_cover_page() {
   direction_combo_->setObjectName(QStringLiteral("bookScanDirectionCombo"));
   direction_combo_->addItems({tr("Left to right"), tr("Right to left")});
   form->addRow(tr("Reading direction:"), direction_combo_);
-  cover_tilt_spin_ = new QDoubleSpinBox(page);
-  cover_tilt_spin_->setObjectName(QStringLiteral("bookScanCoverTiltSpin"));
-  // A quarter turn either way: a book or page laid sideways can be tilted upright.
-  cover_tilt_spin_->setRange(-90.0, 90.0);
-  cover_tilt_spin_->setDecimals(1);
-  cover_tilt_spin_->setSuffix(tr(" deg"));
+  cover_tilt_spin_ = make_tilt_spin(page, QStringLiteral("bookScanCoverTiltSpin"));
   form->addRow(tr("Tilt:"), cover_tilt_spin_);
   // Only for a cover scanned in one piece (refresh_cover_margin): its own length, not the pages'.
   cover_margin_spin_ = make_binding_margin_spin(page, QStringLiteral("bookScanCoverBindingMarginSpin"), true);
@@ -1911,6 +1920,9 @@ void BookScanDialog::build_cover_page() {
     }
   });
   connect(back_cover_button_, &QPushButton::clicked, this, &BookScanDialog::start_back_cover_scan);
+  // A press on the box editor finishes a Tilt still being typed first, so the drag moves the
+  // outline at that angle.
+  cover_preview_->on_press = [this] { apply_typed_tilt(); };
   connect(up_combo_, &QComboBox::currentIndexChanged, this, [this](int index) {
     if (refreshing_) {
       return;
@@ -2037,11 +2049,11 @@ void BookScanDialog::build_scanning_page() {
   scan_up_combo_->addItems({tr("Up"), tr("Right"), tr("Down"), tr("Left")});
   scan_up_combo_->setToolTip(tr("Which way the top of the book points on the glass. Changing it turns every scan."));
   form->addRow(tr("Top of the book points:"), scan_up_combo_);
-  spread_tilt_spin_ = new QDoubleSpinBox(page);
-  spread_tilt_spin_->setObjectName(QStringLiteral("bookScanSpreadTiltSpin"));
-  spread_tilt_spin_->setRange(-90.0, 90.0);
-  spread_tilt_spin_->setDecimals(1);
-  spread_tilt_spin_->setSuffix(tr(" deg"));
+  spread_tilt_spin_ = make_tilt_spin(page, QStringLiteral("bookScanSpreadTiltSpin"));
+  // The number being typed belongs to what is shown now (typed_tilt_target_).
+  if (const auto* tilt_edit = spread_tilt_spin_->findChild<QLineEdit*>()) {
+    connect(tilt_edit, &QLineEdit::textEdited, this, [this] { typed_tilt_target_ = tilt_target(); });
+  }
   form->addRow(tr("Tilt:"), spread_tilt_spin_);
   binding_margin_spin_ = make_binding_margin_spin(page, QStringLiteral("bookScanBindingMarginSpin"));
   form->addRow(tr("Binding margin:"), binding_margin_spin_);
@@ -2224,6 +2236,9 @@ void BookScanDialog::build_scanning_page() {
   connect(delete_scan_button_, &QPushButton::clicked, this, &BookScanDialog::delete_selected_scans);
   strip->on_page_clicked = [this](int row, Qt::KeyboardModifiers modifiers) { strip_page_clicked(row, modifiers); };
   strip->on_empty_clicked = [this](Qt::KeyboardModifiers modifiers) { strip_empty_clicked(modifiers); };
+  // A press on the box editor finishes a Tilt still being typed first, so the drag moves the
+  // boxes at that angle.
+  spread_preview_->on_press = [this] { apply_typed_tilt(); };
   spread_preview_->on_edited = [this] {
     if (edit_cover_) {
       BookCover* cover = shown_cover();
@@ -2830,6 +2845,8 @@ bool BookScanDialog::retry_after_device_loss() {
 }
 
 void BookScanDialog::go_to(Step step) {
+  // A Tilt still being typed belongs to the step that is left.
+  apply_typed_tilt();
   step_ = step;
   if (step != Step::Setup && setup_result_label_ != nullptr) {
     // The next book is started or continued: the last export's result line goes.
@@ -3119,6 +3136,9 @@ bool BookScanDialog::scan_in_progress() const {
 }
 
 void BookScanDialog::start_cover_scan() {
+  // A Tilt typed for the cover that is scanned again is that cover's edit, made before the
+  // rescan (which finds the outline again).
+  apply_typed_tilt();
   if (scan_in_progress() || !ensure_project_folder() || !ensure_session_open()) {
     return;
   }
@@ -3133,6 +3153,7 @@ void BookScanDialog::start_cover_scan() {
 }
 
 void BookScanDialog::start_back_cover_scan() {
+  apply_typed_tilt();
   if (scan_in_progress() || !separate_covers() || !project_.cover || !ensure_session_open()) {
     return;
   }
@@ -3191,6 +3212,8 @@ BookCover* BookScanDialog::shown_cover() {
 }
 
 void BookScanDialog::show_back_cover(bool back) {
+  // A Tilt typed for the cover shown so far stays with that cover.
+  apply_typed_tilt();
   back_cover_shown_ = back && separate_covers() && project_.back_cover.has_value();
   if (step_ == Step::Cover) {
     refresh_cover_page();
@@ -3355,6 +3378,8 @@ void BookScanDialog::scan_finished(const ScanResult& result) {
 }
 
 void BookScanDialog::apply_cover_scan(const QString& file, double dpi, bool keep_settings, bool back) {
+  // A Tilt typed while the scan ran goes to what was shown then, before the new cover is.
+  apply_typed_tilt();
   std::optional<BookCover>& target = back ? project_.back_cover : project_.cover;
   // A new cover scan is written beside the old one first, so a failure keeps the old one.
   const bool replace = target.has_value();
@@ -3679,6 +3704,9 @@ void BookScanDialog::update_book_area() {
 }
 
 void BookScanDialog::set_up_turns(int turns) {
+  // A Tilt still being typed is an edit made before the turn: half a turn keeps it with the
+  // boxes, a quarter turn finds every box again.
+  apply_typed_tilt();
   turns = ((turns % 4) + 4) % 4;
   // A book without a cover scan still needs its top set: it turns the page scans alone.
   if (turns == project_.up_turns) {
@@ -3796,6 +3824,7 @@ void BookScanDialog::update_cover_style_controls() {
 }
 
 void BookScanDialog::start_page_scanning() {
+  apply_typed_tilt();
   if (!ensure_project_folder()) {
     return;
   }
@@ -3831,6 +3860,7 @@ void BookScanDialog::start_page_scan() {
 }
 
 void BookScanDialog::rescan_last() {
+  apply_typed_tilt();
   if (project_.scans.empty() || scan_in_progress()) {
     return;
   }
@@ -3884,6 +3914,7 @@ void BookScanDialog::set_picked_scans(std::vector<int> scans, int shown) {
 }
 
 void BookScanDialog::edit_page(const BookPageRef& page) {
+  apply_typed_tilt();
   if (page.kind == BookPageRef::Kind::FrontCover || page.kind == BookPageRef::Kind::BackCover) {
     if (!project_.cover) {
       return;
@@ -3908,6 +3939,7 @@ void BookScanDialog::edit_page(const BookPageRef& page) {
 }
 
 void BookScanDialog::edit_scans(std::vector<int> scans, int shown) {
+  apply_typed_tilt();
   set_picked_scans(std::move(scans), shown);
   if (picked_scans_.empty()) {
     return;
@@ -3933,6 +3965,7 @@ void BookScanDialog::highlight_scans(const std::vector<int>& scans, int shown) {
   if (step_ != Step::Scanning) {
     return;
   }
+  apply_typed_tilt();
   edit_cover_ = false;
   set_picked_scans(scans, shown);
   if (!picked_scans_.empty()) {
@@ -3945,6 +3978,7 @@ void BookScanDialog::select_all_scans() {
   if (project_.scans.empty() || step_ != Step::Scanning) {
     return;
   }
+  apply_typed_tilt();
   std::vector<int> all(project_.scans.size());
   for (std::size_t i = 0; i < all.size(); ++i) {
     all[i] = static_cast<int>(i);
@@ -3960,6 +3994,12 @@ void BookScanDialog::select_all_scans() {
 
 void BookScanDialog::strip_page_clicked(int row, Qt::KeyboardModifiers modifiers) {
   if (step_ != Step::Scanning || row < 0 || row >= strip_->count()) {
+    return;
+  }
+  // The strip takes no focus, so a Tilt still being typed is finished here, for the scan or
+  // cover shown until now. That may fill the strip again, with the same pages at the same rows.
+  apply_typed_tilt();
+  if (row >= strip_->count()) {
     return;
   }
   const auto page_at = [this](int at) { return page_from_variant(strip_->item(at)->data(Qt::UserRole)); };
@@ -4038,6 +4078,7 @@ void BookScanDialog::strip_empty_clicked(Qt::KeyboardModifiers modifiers) {
 }
 
 void BookScanDialog::back_to_next_pages() {
+  apply_typed_tilt();
   edit_cover_ = false;
   clear_picked_scans();
   if (step_ == Step::Scanning) {
@@ -4047,6 +4088,9 @@ void BookScanDialog::back_to_next_pages() {
 }
 
 void BookScanDialog::rescan_selected() {
+  // A Tilt still being typed is an edit of the scan that is scanned again: a rescan keeps
+  // boxes the user set. (A cover's outline is found again.)
+  apply_typed_tilt();
   if (scan_in_progress() || !ensure_session_open()) {
     return;
   }
@@ -4097,6 +4141,9 @@ void BookScanDialog::rescan_selected() {
 }
 
 void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorMode mode, int replace_index) {
+  // A Tilt typed while the scan ran goes to the scan or cover shown until now: a new scan
+  // is shown next, and a rescan keeps the boxes of a scan the user edited.
+  apply_typed_tilt();
   const bool replace = replace_index >= 0 && replace_index < static_cast<int>(project_.scans.size());
   const QString old_file = replace ? project_.scans[static_cast<std::size_t>(replace_index)].file : QString();
   // A rescan keeps the number of pages its scan holds, whatever the next scans' setting
@@ -4363,6 +4410,9 @@ void BookScanDialog::turn_selected_scan(int quarter_turns) {
   if (scans.empty() || quarter_turns == 0 || scan_in_progress()) {
     return;
   }
+  // A Tilt still being typed is an edit of the scan shown, made before the turn: half a
+  // turn then turns its boxes with it.
+  apply_typed_tilt();
   // One wait cursor, one save and one refresh for the whole action.
   QApplication::setOverrideCursor(Qt::WaitCursor);
   for (const int index : scans) {
@@ -4433,6 +4483,18 @@ void BookScanDialog::set_detect_each_scan(bool detect) {
   }
 }
 
+namespace {
+
+// True while a number box shows text the user typed and has not finished: anything but its
+// own number written out. The line edit's "modified" flag does not say this: it is cleared
+// again when the whole text is typed over and the box puts the unit back after the first key.
+bool spin_holds_typed_text(const QDoubleSpinBox& spin) {
+  const auto* edit = spin.findChild<QLineEdit*>();
+  return edit != nullptr && edit->text() != spin.prefix() + spin.textFromValue(spin.value()) + spin.suffix();
+}
+
+}  // namespace
+
 QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const QString& object_name, bool cover) {
   auto* spin = new QDoubleSpinBox(parent);
   spin->setObjectName(object_name);
@@ -4472,11 +4534,44 @@ QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const 
 void BookScanDialog::apply_typed_margin(QDoubleSpinBox* spin) {
   // Typing applies when it is finished (no keyboard tracking), and a click on the page strip
   // does not take the focus away. Text the user changed is read now, by its own box.
+  if (spin != nullptr && spin_holds_typed_text(*spin)) {
+    spin->interpretText();
+  }
+}
+
+QDoubleSpinBox* BookScanDialog::make_tilt_spin(QWidget* parent, const QString& object_name) {
+  auto* spin = new QDoubleSpinBox(parent);
+  spin->setObjectName(object_name);
+  // A quarter turn either way: a book or page laid sideways can be tilted upright.
+  spin->setRange(-90.0, 90.0);
+  spin->setDecimals(1);
+  spin->setSuffix(tr(" deg"));
+  // Typing applies when it is finished (Enter, leaving the box); the arrows apply at once.
+  // Applied key by key, each key filled the box in again and the next keys were lost.
+  spin->setKeyboardTracking(false);
+  return spin;
+}
+
+BookScanDialog::TiltTarget BookScanDialog::tilt_target() const {
+  if (edit_cover_) {
+    return {true, separate_covers() && back_cover_shown_ && project_.back_cover.has_value(), -1};
+  }
+  return {false, false, selected_scan()};
+}
+
+void BookScanDialog::apply_typed_tilt() {
+  // While the boxes are being filled their handlers do nothing: the text would be lost.
+  if (refreshing_) {
+    return;
+  }
+  // The box of the step shown; the other one holds no typed text (a hidden box finishes its own).
+  QDoubleSpinBox* spin = step_ == Step::Cover ? cover_tilt_spin_ : step_ == Step::Scanning ? spread_tilt_spin_ : nullptr;
   if (spin == nullptr) {
     return;
   }
-  const auto* edit = spin->findChild<QLineEdit*>();
-  if (edit != nullptr && edit->isModified()) {
+  // As Enter does: the box reads its text and, when the number changed, its handler sets it
+  // on the scan or cover shown. A number begun ("-") or the same number changes nothing.
+  if (spin_holds_typed_text(*spin)) {
     spin->interpretText();
   }
 }
@@ -4568,6 +4663,9 @@ SpreadLayout BookScanDialog::detect_scan_layout(BookScanMode mode, const PixelBu
 }
 
 void BookScanDialog::set_scan_mode(BookScanMode mode) {
+  // A Tilt still being typed is an edit made before the change, which finds the pages of
+  // the highlighted scans again.
+  apply_typed_tilt();
   // The cover is not a page scan: with it shown the choice is hidden and changes nothing.
   if (scan_in_progress() || edit_cover_) {
     refresh_scanning_page();
@@ -4827,6 +4925,14 @@ void BookScanDialog::refresh_scanning_page() {
     // before the boxes are filled again for what is shown now.
     apply_typed_margin(binding_margin_spin_);
     apply_typed_margin(scan_cover_margin_spin_);
+    // A Tilt still being typed belongs to one scan or cover. Whatever changes what is shown
+    // hands it over first (apply_typed_tilt at the start of that action), so here it is
+    // finished only while that scan or cover is still the one shown. Otherwise the text is
+    // dropped below with the box's new number: it never reaches another scan.
+    if (typed_tilt_target_ == std::optional<TiltTarget>(tilt_target())) {
+      apply_typed_tilt();
+    }
+    typed_tilt_target_.reset();
   }
   refreshing_ = true;
   // The next scans' pages per scan: the instruction and the next page numbers follow it,
@@ -5260,6 +5366,8 @@ void BookScanDialog::delete_selected_scans() {
   if (!allowed()) {
     return;
   }
+  // A Tilt still being typed goes to the scan shown before any scan gets another number.
+  apply_typed_tilt();
   std::vector<int> doomed = doomed_scans();
   if (!quiet_) {
     // No is the default, as in Start Over's question, so a stray Space or Enter deletes
@@ -5384,6 +5492,7 @@ void BookScanDialog::finish_scanning() {
   if (scan_in_progress()) {
     return;
   }
+  apply_typed_tilt();
   project_.finished_scanning = true;
   save_project_quietly();
   go_to(Step::Review);
@@ -5870,6 +5979,11 @@ void BookScanDialog::done(int result) {
     scanner_log(QStringLiteral("the window closed: stopped listening for the scanner's scan button"));
   }
   if (step_ != Step::Setup) {
+    // Numbers still being typed are finished while the wizard is whole, then saved.
+    apply_typed_tilt();
+    for (QDoubleSpinBox* spin : {binding_margin_spin_, scan_cover_margin_spin_, cover_margin_spin_, review_margin_spin_}) {
+      apply_typed_margin(spin);
+    }
     save_project_quietly();
   }
   QDialog::done(result);

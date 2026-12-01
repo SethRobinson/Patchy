@@ -2903,6 +2903,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/book_scan_multi_scan_tests.cpp
       tests/ui/book_scan_zoom_tests.cpp
       tests/ui/book_scan_cover_margin_tests.cpp
+      tests/ui/book_scan_tilt_typing_tests.cpp
       tests/ui/ocr_ui_tests.cpp
       tests/ui/ocr_layers_tests.cpp
       tests/ui/ocr_command_tests.cpp

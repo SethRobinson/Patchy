@@ -16,7 +16,7 @@ A control whose change makes sense for many scans reaches every highlighted scan
 | Use | Every highlighted scan that holds two pages (`set_scan_use`); one-page scans are left as they are. Mixed while the two-page ones differ. |
 | Turn Left, Turn Right, the 180 degree turn | Every highlighted scan, each from the way it lies (`turn_selected_scan`, `turn_scan`). |
 | Delete, the Delete key | Every highlighted scan, after the question ([book-scan-delete.md](book-scan-delete.md)). |
-| The boxes, the divider, Tilt | The scan shown. Each scan lies at its own place and angle. |
+| The boxes, the divider, Tilt | The scan shown. Each scan lies at its own place and angle. A number typed into Tilt and left there goes to the scan shown while it was typed ([book-scan-typed-numbers.md](book-scan-typed-numbers.md)). |
 | Rescan This Scan | The scan shown. Each scan needs its own pages on the glass, so one press cannot scan several. |
 | Resolution, Mode, Scan area | What Rescan This Scan uses for the scan shown; no scan changes until it is scanned again. |
 | Top of the book, Binding margin, Detect the pages on each scan | The whole book, whatever is highlighted. |
