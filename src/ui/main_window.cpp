@@ -15260,6 +15260,8 @@ bool command_works_without_document(const QAction& action, const QString& comman
       QStringLiteral("plugins.rescan"),
       QStringLiteral("view.vector_preview"),  // a preference, also in Preferences
       QStringLiteral("view.pixel_grid"),      // a preference
+      QStringLiteral("view.painted_pixel_outline"),
+      QStringLiteral("view.painted_pixel_outline_options"),
   };
   if (ids.contains(command_id)) {
     return true;

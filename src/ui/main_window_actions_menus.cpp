@@ -3034,6 +3034,15 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   view_pixel_grid_action_->setCheckable(true);
   view_pixel_grid_action_->setChecked(view_pixel_grid_visible_);
   register_hotkey(view_pixel_grid_action_, "view.pixel_grid");
+  // Outlines every pixel of the active layer that is not fully transparent (GitHub
+  // discussion 745); an app-wide preference.
+  view_painted_pixel_outline_action_ = show_menu->addAction(QString());
+  bind_action_text(view_painted_pixel_outline_action_, QT_TR_NOOP("&Painted Pixel Outline"));
+  view_painted_pixel_outline_action_->setObjectName(QStringLiteral("viewTogglePaintedPixelOutlineAction"));
+  view_painted_pixel_outline_action_->setMenuRole(QAction::NoRole);
+  view_painted_pixel_outline_action_->setCheckable(true);
+  view_painted_pixel_outline_action_->setChecked(view_painted_pixel_outline_visible_);
+  register_hotkey(view_painted_pixel_outline_action_, "view.painted_pixel_outline");
   outside_canvas_action_ = add_menu_command(
       show_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Content Outside Canvas"), "viewContentOutsideCanvasAction",
       "view.content_outside_canvas", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Show layer content beyond the canvas edges"),
@@ -3047,6 +3056,13 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   outside_canvas_action_->setCheckable(true);
   outside_canvas_action_->setChecked(show_outside_canvas_);
   show_menu->addSeparator();
+  auto* painted_pixel_outline_options_action = show_menu->addAction(QString());
+  bind_action_text(painted_pixel_outline_options_action, QT_TR_NOOP("Painted Pixel Outline &Options..."));
+  painted_pixel_outline_options_action->setObjectName(QStringLiteral("viewPaintedPixelOutlineOptionsAction"));
+  painted_pixel_outline_options_action->setMenuRole(QAction::NoRole);
+  register_hotkey(painted_pixel_outline_options_action, "view.painted_pixel_outline_options");
+  connect(painted_pixel_outline_options_action, &QAction::triggered, this,
+          [this] { painted_pixel_outline_options_dialog(); });
   auto* extras_options_action = show_menu->addAction(tr("Show &Extras Options..."));
   extras_options_action->setObjectName(QStringLiteral("viewExtrasOptionsAction"));
   view_menu->addSeparator();
@@ -3281,6 +3297,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   });
   connect(view_pixel_grid_action_, &QAction::toggled, this, [this, apply_view_settings](bool checked) {
     view_pixel_grid_visible_ = checked;
+    apply_view_settings();
+  });
+  connect(view_painted_pixel_outline_action_, &QAction::toggled, this, [this, apply_view_settings](bool checked) {
+    view_painted_pixel_outline_visible_ = checked;
     apply_view_settings();
   });
   connect(view_guides_action_, &QAction::toggled, this, [this, apply_view_settings](bool checked) {

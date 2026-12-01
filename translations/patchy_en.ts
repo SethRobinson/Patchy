@@ -16566,6 +16566,30 @@ Do you want to replace it?</source>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22791,6 +22815,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Apply a saved or imported layer style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -37568,6 +37600,14 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Reloaded %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

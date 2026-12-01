@@ -44,6 +44,7 @@
 #include "ui/theme_manager.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/splash_dialog.hpp"
+#include "ui/painted_pixel_outline.hpp"
 #include "ui/view_extras.hpp"
 #include "ui/book_scan_dialog.hpp"
 #include "test_harness.hpp"
@@ -2168,6 +2169,8 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     (void)patchy::ui::request_web_export(nullptr, std::make_shared<const patchy::Document>(document));
     grab_dialog(QStringLiteral("viewExtrasOptionsDialog"), "view_extras_options");
     (void)patchy::ui::request_view_extras_options(nullptr, patchy::ui::kAllViewExtras);
+    grab_dialog(QStringLiteral("paintedPixelOutlineOptionsDialog"), "painted_pixel_outline_options");
+    (void)patchy::ui::request_painted_pixel_outline_options(nullptr, {});
     grab_dialog(QStringLiteral("toolPaletteCustomizeDialog"), "tool_palette_customize");
     {
       patchy::ui::ToolPaletteCatalog catalog;

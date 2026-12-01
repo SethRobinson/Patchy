@@ -6934,7 +6934,7 @@ void ui_view_extras_menu_options_dialog_and_settings() {
   using patchy::ui::view_extra_bit;
   std::vector<std::unique_ptr<SettingsValueRestorer>> saved;
   for (const char* key : {"selectionEdges", "targetPath", "layerOutlines", "guides", "smartGuides", "grid",
-                          "pixelGrid", "artboardNames", "transformControls"}) {
+                          "pixelGrid", "artboardNames", "transformControls", "paintedPixelOutline"}) {
     const auto full_key = QStringLiteral("view/extras/") + QLatin1String(key);
     saved.push_back(std::make_unique<SettingsValueRestorer>(full_key));
     patchy::ui::app_settings().remove(full_key);
@@ -6967,11 +6967,13 @@ void ui_view_extras_menu_options_dialog_and_settings() {
                                         require_action(window, "viewToggleGuidesAction"),
                                         require_action(window, "viewToggleGridAction"),
                                         require_action(window, "viewTogglePixelGridAction"),
+                                        require_action(window, "viewTogglePaintedPixelOutlineAction"),
                                         require_action(window, "viewContentOutsideCanvasAction")};
-    CHECK(show_actions.size() == expected_show.size() + 2);
-    if (show_actions.size() == expected_show.size() + 2) {
+    CHECK(show_actions.size() == expected_show.size() + 3);
+    if (show_actions.size() == expected_show.size() + 3) {
       CHECK(show_actions.mid(0, expected_show.size()) == expected_show);
       CHECK(show_actions[expected_show.size()]->isSeparator());
+      CHECK(show_actions[expected_show.size() + 1] == require_action(window, "viewPaintedPixelOutlineOptionsAction"));
       CHECK(show_actions.last() == require_action(window, "viewExtrasOptionsAction"));
     }
     if (view_menu != nullptr) {
@@ -7005,7 +7007,7 @@ void ui_view_extras_menu_options_dialog_and_settings() {
       }
       dialog_seen = true;
       const auto boxes = dialog->findChildren<QCheckBox*>();
-      CHECK(boxes.size() == 9);
+      CHECK(boxes.size() == 10);
       for (const auto* box : boxes) {
         CHECK(box->isChecked());
       }

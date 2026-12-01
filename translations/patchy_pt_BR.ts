@@ -16584,6 +16584,30 @@ Deseja substituí-lo?</translation>
         <source>Text inside an SVG marker was placed without turning it</source>
         <translation>O texto dentro de um marcador SVG foi posicionado sem girar</translation>
     </message>
+    <message>
+        <source>Painted Pixel Outline Options</source>
+        <translation>Opções do contorno de pixels pintados</translation>
+    </message>
+    <message>
+        <source>The outline only shows on screen. It is never part of the image.</source>
+        <translation>O contorno aparece apenas na tela. Ele nunca faz parte da imagem.</translation>
+    </message>
+    <message>
+        <source>Outline color</source>
+        <translation>Cor do contorno</translation>
+    </message>
+    <message>
+        <source>Width on screen, the same at every zoom</source>
+        <translation>Largura na tela, igual em qualquer zoom</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline Color</source>
+        <translation>Cor do contorno de pixels pintados</translation>
+    </message>
+    <message>
+        <source>Painted pixel outline</source>
+        <translation>Contorno de pixels pintados</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
@@ -22810,6 +22834,14 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Apply a saved or imported layer style</source>
         <translation>Aplicar um estilo de camada salvo ou importado</translation>
+    </message>
+    <message>
+        <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
+        <translation>Contornar todos os pixels da camada que não são totalmente transparentes, para encontrar pixels perdidos</translation>
+    </message>
+    <message>
+        <source>Choose the color and width of the painted pixel outline</source>
+        <translation>Escolher a cor e a largura do contorno de pixels pintados</translation>
     </message>
 </context>
 <context>
@@ -37655,6 +37687,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     <message>
         <source>Reloaded %1</source>
         <translation>%1 recarregado</translation>
+    </message>
+    <message>
+        <source>&amp;Painted Pixel Outline</source>
+        <translation>Contorno de pixels &amp;pintados</translation>
+    </message>
+    <message>
+        <source>Painted Pixel Outline &amp;Options...</source>
+        <translation>&amp;Opções do contorno de pixels pintados...</translation>
     </message>
 </context>
 <context>

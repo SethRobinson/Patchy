@@ -33,6 +33,7 @@
 #include "ui/multipage_pdf_export_dialog.hpp"
 #include "ui/preferences_themes_page.hpp"
 #include "ui/script_stroke.hpp"
+#include "ui/painted_pixel_outline.hpp"
 #include "ui/view_extras.hpp"
 #include "ui/stress_test.hpp"
 #include "ui/text_paragraph_metrics.hpp"
@@ -1666,6 +1667,7 @@ private:
   void new_guide_dialog();
   // View > Show > Show Extras Options (GitHub issue 420): stores and applies the choice.
   void view_extras_options_dialog();
+  void painted_pixel_outline_options_dialog();
   void new_guide_layout_dialog();
   void clear_guides();
   void clear_selected_guides();
@@ -4614,6 +4616,7 @@ private:
   QAction* view_guides_action_{nullptr};
   QAction* outside_canvas_action_{nullptr};
   QAction* view_pixel_grid_action_{nullptr};
+  QAction* view_painted_pixel_outline_action_{nullptr};
   QAction* view_extras_action_{nullptr};
   QAction* view_snap_action_{nullptr};
   QAction* view_lock_guides_action_{nullptr};
@@ -5190,6 +5193,10 @@ private:
   // view/pixelGridMinZoom (GitHub issue 600): the pixel grid threshold in view-zoom percent.
   // Persisted identifier.
   int view_pixel_grid_min_zoom_percent_{kDefaultPixelGridMinZoomPercent};
+  // View > Show > Painted Pixel Outline and its color and width
+  // (view/paintedPixelOutline*, docs/painted-pixel-outline.md).
+  bool view_painted_pixel_outline_visible_{false};
+  PaintedPixelOutlineStyle view_painted_pixel_outline_style_;
   // Photoshop's View > Show > Target Path (Ctrl+Shift+H). Deliberately NOT
   // persisted: every launch starts visible, like Photoshop.
   bool view_target_path_visible_{true};

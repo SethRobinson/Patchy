@@ -444,6 +444,7 @@ int main(int argc, char* argv[]) {
            tool_modifier_style_tests,
            canvas_view_tools_tests,
            view_rotation_tests,
+           painted_pixel_outline_tests,
            layer_context_lifecycle_tests,
            layer_export_tests,
            layer_menu_commands_tests,

@@ -1541,6 +1541,7 @@ void CanvasWidget::clear_smart_filter_mask_edit_target() {
   cancel_smart_filter_mask_edit();
   if (painting_) {
     painting_ = false;
+    refresh_painted_pixel_outline();
     sync_stroke_input_compression();
     reset_brush_smoothing();
     reset_axis_constrained_stroke();

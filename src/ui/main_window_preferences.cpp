@@ -2704,6 +2704,22 @@ void MainWindow::view_extras_options_dialog() {
   }
 }
 
+// Every choice shows on the canvases as it is made; Cancel puts the old style back.
+void MainWindow::painted_pixel_outline_options_dialog() {
+  const auto apply = [this](const PaintedPixelOutlineStyle& style) {
+    view_painted_pixel_outline_style_ = style;
+    for (const auto& active_session : sessions_) {
+      apply_canvas_aid_settings(active_session->canvas);
+    }
+  };
+  const auto previous = view_painted_pixel_outline_style_;
+  const auto chosen = request_painted_pixel_outline_options(this, previous, apply);
+  apply(chosen.value_or(previous));
+  if (chosen.has_value()) {
+    save_painted_pixel_outline_style(*chosen);
+  }
+}
+
 void MainWindow::new_guide_dialog() {
   if (canvas_ == nullptr) {
     return;
@@ -3327,6 +3343,8 @@ void MainWindow::apply_canvas_aid_settings(CanvasWidget* canvas) const {
   canvas->set_grid_visible(view_grid_visible_);
   canvas->set_pixel_grid_visible(view_pixel_grid_visible_);
   canvas->set_pixel_grid_min_zoom_percent(view_pixel_grid_min_zoom_percent_);
+  canvas->set_painted_pixel_outline_visible(view_painted_pixel_outline_visible_);
+  canvas->set_painted_pixel_outline_style(view_painted_pixel_outline_style_);
   canvas->set_guides_visible(view_guides_visible_);
   canvas->set_guides_locked(view_guides_locked_);
   canvas->set_snap_enabled(view_snap_enabled_);
@@ -3598,6 +3616,9 @@ void MainWindow::load_view_settings() {
   view_pixel_grid_visible_ = settings.value(QStringLiteral("view/pixelGrid"), view_pixel_grid_visible_).toBool();
   view_pixel_grid_min_zoom_percent_ = valid_pixel_grid_min_zoom_percent(
       settings.value(QStringLiteral("view/pixelGridMinZoom"), kDefaultPixelGridMinZoomPercent).toInt());
+  view_painted_pixel_outline_visible_ =
+      settings.value(QStringLiteral("view/paintedPixelOutline"), view_painted_pixel_outline_visible_).toBool();
+  view_painted_pixel_outline_style_ = load_painted_pixel_outline_style();
   view_guides_visible_ = settings.value(QStringLiteral("view/guidesVisible"), view_guides_visible_).toBool();
   view_extras_covered_ = load_view_extras_covered();
   view_guides_locked_ = settings.value(QStringLiteral("view/guidesLocked"), view_guides_locked_).toBool();
@@ -3652,6 +3673,9 @@ void MainWindow::load_view_settings() {
   if (view_pixel_grid_action_ != nullptr) {
     view_pixel_grid_action_->setChecked(view_pixel_grid_visible_);
   }
+  if (view_painted_pixel_outline_action_ != nullptr) {
+    view_painted_pixel_outline_action_->setChecked(view_painted_pixel_outline_visible_);
+  }
   if (view_guides_action_ != nullptr) {
     view_guides_action_->setChecked(view_guides_visible_);
   }
@@ -3688,6 +3712,7 @@ void MainWindow::save_view_settings() const {
   settings.setValue(QStringLiteral("view/gridVisible"), view_grid_visible_);
   settings.setValue(QStringLiteral("view/pixelGrid"), view_pixel_grid_visible_);
   settings.setValue(QStringLiteral("view/pixelGridMinZoom"), view_pixel_grid_min_zoom_percent_);
+  settings.setValue(QStringLiteral("view/paintedPixelOutline"), view_painted_pixel_outline_visible_);
   settings.setValue(QStringLiteral("view/guidesVisible"), view_guides_visible_);
   settings.setValue(QStringLiteral("view/guidesLocked"), view_guides_locked_);
   settings.setValue(QStringLiteral("view/snapEnabled"), view_snap_enabled_);

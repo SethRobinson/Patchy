@@ -4875,6 +4875,17 @@ void MainWindow::trace_image_to_shapes() {
   if (inside_selection) {
     whole_layer_pixels = std::make_shared<const PixelBuffer>(source_pixels);
   }
+  // No outline of the source's pixels behind the dialog (docs/legal-constraints-interface.md,
+  // "Painted Pixel Outline").
+  const auto suspend_outline = [this](bool suspended) {
+    for (const auto& session : sessions_) {
+      if (session->canvas != nullptr) {
+        session->canvas->set_painted_pixel_outline_suspended(suspended);
+      }
+    }
+  };
+  suspend_outline(true);
+  const auto resume_outline = qScopeGuard([&suspend_outline] { suspend_outline(false); });
   const auto chosen = request_image_trace(this, pixels, image_trace_options_from_settings(), inside_selection,
                                           whole_layer_pixels, image_trace_palette_from_layer_from_settings());
   if (!chosen.has_value()) {
