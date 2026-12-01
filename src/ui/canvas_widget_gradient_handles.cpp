@@ -16,6 +16,7 @@
 #include "core/blend_math.hpp"
 #include "core/gradient_fill_drag.hpp"
 #include "core/layer_render_utils.hpp"
+#include "core/pixel_tools.hpp"
 #include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/canvas_types.hpp"
@@ -51,7 +52,9 @@
 #include <Qt>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <initializer_list>
 #include <numbers>
@@ -325,7 +328,8 @@ bool CanvasWidget::show_gradient_fill_view_preview(LayerId layer_id, const Layer
 }
 
 bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyleGradient& gradient,
-                                              Rect gradient_bounds, GradientViewPreviewKind kind) {
+                                              Rect gradient_bounds, GradientViewPreviewKind kind, QPoint from,
+                                              QPoint to) {
   if (document_ == nullptr || !gradient_view_preview_enabled_ || !isVisible() || width() <= 0 || height() <= 0) {
     return false;
   }
@@ -333,13 +337,17 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
   const QRect canvas_rect(0, 0, document.width(), document.height());
   const auto canvas = Rect::from_size(document.width(), document.height());
   // The patches go over the composite as it is shown, so the view must be showing that
-  // composite: no mask or channel picture, no palette display, no clipping view.
+  // composite: no mask or channel picture, no palette display, no clipping view. A drag on
+  // a layer mask (GitHub #762) is shown the same way while the view is the plain composite;
+  // with the mask itself on screen (its grayscale or overlay view) the painted gradient is
+  // the picture.
+  const bool masks = kind == GradientViewPreviewKind::MaskDrag;
   if (render_cache_.isNull() || render_cache_.size() != canvas_rect.size() ||
       document.color_state().bit_depth != BitDepth::UInt8 || palette_snap_context() != nullptr ||
       curves_clipping_mode_.has_value() || mask_display_mode_ != MaskDisplayMode::None || quick_mask_active_ ||
       !channel_view_is_composite(channel_view_) ||
-      layer_edit_target_ != LayerEditTarget::Content || transforming_layer_ || warping_layer_ || moving_layer_ ||
-      tiling_preview_enabled_) {
+      layer_edit_target_ != (masks ? LayerEditTarget::Mask : LayerEditTarget::Content) || transforming_layer_ ||
+      warping_layer_ || moving_layer_ || tiling_preview_enabled_) {
     return false;
   }
   const auto* layer = document.find_layer(layer_id);
@@ -347,7 +355,16 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
     return false;
   }
   const bool paints_pixels = kind == GradientViewPreviewKind::PixelsDrag;
-  if (paints_pixels) {
+  if (masks) {
+    // The mask the release writes (draw_mask_gradient): 8-bit gray, or none stored yet.
+    // A selection that misses the canvas leaves the release nothing to write.
+    const auto& mask = layer->mask();
+    if (!mask.has_value() || (!mask->pixels.empty() && mask->pixels.format() != PixelFormat::gray8()) ||
+        (selection_clips_grayscale_edits() && selected_document_rect().has_value() &&
+         !selected_document_rect()->intersects(canvas_rect))) {
+      return false;
+    }
+  } else if (paints_pixels) {
     // Pixels mode paints over the layer's own 8-bit pixels.
     const auto format = layer->pixels().format();
     if (layer->kind() != LayerKind::Pixel || layer_is_vector_shape(*layer) ||
@@ -379,18 +396,22 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
     }
   }
   bool opaque_gradient = true;
-  for (int sample = 0; sample <= 64 && opaque_gradient; ++sample) {
+  for (int sample = 0; sample <= 64 && opaque_gradient && !masks; ++sample) {
     opaque_gradient = gradient_stop_opacity(gradient, static_cast<float>(sample) / 64.0F, true) >= 0.999F;
   }
-  if (styled && !paints_pixels && !opaque_gradient) {
+  if (styled && !paints_pixels && !masks && !opaque_gradient) {
     return false;
   }
+  // A mask is read past the area on screen by the layer's effects, as its pixels are, and
+  // by its own feather, which blurs the whole of it.
+  const bool whole_raster = styled || (masks && layer->mask()->feather > 0.0);
   // Pixels mode paints over the layer's raster. A gradient that covers it everywhere (opaque
   // stops at full Opacity, no selection, no transparency lock) leaves none of it showing, so
   // the raster is the gradient alone and the layer need not be scaled down for the preview
   // (once per drag, and proportional to the layer).
-  const bool over_layer = paints_pixels && !(opaque_gradient && gradient_opacity_ >= 100 && !has_selection() &&
-                                             !active_layer_locks_transparent_pixels());
+  // A mask drag leaves the layer's pixels as they are.
+  const bool over_layer = masks || (paints_pixels && !(opaque_gradient && gradient_opacity_ >= 100 &&
+                                                       !has_selection() && !active_layer_locks_transparent_pixels()));
   // The display's composite level, as the Warp preview picks it (GitHub #200, #298): one
   // level down between 50% and 100%, where full resolution is up to twice the screen's
   // pixels each way.
@@ -410,7 +431,8 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
   };
   if (!gradient_view_preview_source_.has_value() || gradient_view_preview_source_->layer_id != layer_id ||
       gradient_view_preview_source_->level != level ||
-      gradient_view_preview_source_->keeps_layer_pixels != over_layer) {
+      gradient_view_preview_source_->keeps_layer_pixels != over_layer ||
+      gradient_view_preview_source_->mask != masks) {
     ++render_cache_diagnostics_.gradient_view_preview_source_builds;
     Document source(document);
     if (!over_layer) {
@@ -421,9 +443,17 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
     if (!preview_scale_cache_) {
       preview_scale_cache_ = std::make_shared<PreviewScaleCache>();
     }
-    gradient_view_preview_source_ = GradientFillViewPreviewSource{
-        layer_id, level, over_layer, build_preview_scaled_document(source, level, preview_scale_cache_.get()),
-        {}, QRect()};
+    gradient_view_preview_source_.emplace();
+    gradient_view_preview_source_->layer_id = layer_id;
+    gradient_view_preview_source_->level = level;
+    gradient_view_preview_source_->keeps_layer_pixels = over_layer;
+    gradient_view_preview_source_->mask = masks;
+    gradient_view_preview_source_->document =
+        build_preview_scaled_document(source, level, preview_scale_cache_.get());
+    if (masks && !prepare_gradient_view_preview_mask(layer_id, level)) {
+      gradient_view_preview_source_.reset();
+      return false;
+    }
   }
   render_cache_diagnostics_.gradient_view_preview_source_ms += stage_ms();
   const Document& composite_document = gradient_view_preview_source_->document;
@@ -448,17 +478,27 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
   preview.view_size = size();
   if (!patch_rect.isEmpty()) {
     // The gradient is rendered for the area on screen only, or whole under layer effects.
-    const QRect raster_rect = styled ? composite_canvas : patch_rect;
+    const QRect raster_rect = whole_raster ? composite_canvas : patch_rect;
     const std::int32_t step = std::int32_t{1} << level;
-    render_gradient_fill_draft(gradient, gradient_bounds, raster_rect.x() * step, raster_rect.y() * step, step,
-                               raster_rect.width(), raster_rect.height(), gradient_view_preview_raster_);
-    if (over_layer) {
-      paint_gradient_view_preview_over_layer(*composite_layer, raster_rect, step);
+    if (masks) {
+      // The copy's mask takes the drag; the composite then reads it like any other mask.
+      paint_gradient_view_preview_mask(layer_id, raster_rect, step, from, to);
+      render_cache_diagnostics_.gradient_view_preview_raster_ms += stage_ms();
+      auto image = qimage_from_document_rect_with_hidden_layers_banded(composite_document, patch_rect, true, {});
+      if (!image.isNull()) {
+        preview.patches.push_back(RenderedDocumentPatch{patch_rect, std::move(image)});
+      }
+    } else {
+      render_gradient_fill_draft(gradient, gradient_bounds, raster_rect.x() * step, raster_rect.y() * step, step,
+                                 raster_rect.width(), raster_rect.height(), gradient_view_preview_raster_);
+      if (over_layer) {
+        paint_gradient_view_preview_over_layer(*composite_layer, raster_rect, step);
+      }
+      render_cache_diagnostics_.gradient_view_preview_raster_ms += stage_ms();
+      preview.patches = qimage_patch_from_document_rect_with_layer_pixels_banded(
+          composite_document, patch_rect, true, layer_id, gradient_view_preview_raster_,
+          Rect{raster_rect.x(), raster_rect.y(), raster_rect.width(), raster_rect.height()});
     }
-    render_cache_diagnostics_.gradient_view_preview_raster_ms += stage_ms();
-    preview.patches = qimage_patch_from_document_rect_with_layer_pixels_banded(
-        composite_document, patch_rect, true, layer_id, gradient_view_preview_raster_,
-        Rect{raster_rect.x(), raster_rect.y(), raster_rect.width(), raster_rect.height()});
     for (auto& patch : preview.patches) {
       // A scaled patch is only ever drawn, and Qt scales a premultiplied image faster; a
       // full-resolution one may go through the deep-zoom pixel renderer, which reads RGBA.
@@ -561,6 +601,171 @@ void CanvasWidget::paint_gradient_view_preview_over_layer(const Layer& scaled_la
   }
 }
 
+bool CanvasWidget::prepare_gradient_view_preview_mask(LayerId layer_id, int level) {
+  if (document_ == nullptr || !gradient_view_preview_source_.has_value()) {
+    return false;
+  }
+  auto& source = *gradient_view_preview_source_;
+  auto* scaled_layer = source.document.find_layer(layer_id);
+  if (scaled_layer == nullptr || !std::as_const(*scaled_layer).mask().has_value()) {
+    return false;
+  }
+  const auto& scaled_mask = *std::as_const(*scaled_layer).mask();
+  if (!scaled_mask.pixels.empty() && scaled_mask.pixels.format() != PixelFormat::gray8()) {
+    return false;
+  }
+  const QRect canvas_rect(0, 0, document_->width(), document_->height());
+  const QRect scaled_canvas(0, 0, source.document.width(), source.document.height());
+  // What the release may write (draw_mask_gradient): the canvas, or the selection's
+  // rectangle. The release grows the mask to hold it, filled with the mask's default color
+  // (expand_mask_to_include_rect); the copy's mask grows the same way here, once per drag,
+  // and the real mask is not touched.
+  auto affected = selection_clips_grayscale_edits() && selected_document_rect().has_value() ? *selected_document_rect()
+                                                                                             : canvas_rect;
+  affected = affected.intersected(canvas_rect);
+  if (affected.isEmpty()) {
+    return false;
+  }
+  const auto scaled_affected =
+      (level >= 1 ? preview_scaled_document_rect(rect_aligned_to_mip_grid(affected, level).intersected(canvas_rect),
+                                                 level)
+                  : affected)
+          .intersected(scaled_canvas);
+  const QRect current(scaled_mask.bounds.x, scaled_mask.bounds.y, scaled_mask.bounds.width,
+                      scaled_mask.bounds.height);
+  const bool has_pixels = !scaled_mask.pixels.empty();
+  const auto grown = (has_pixels ? current.united(scaled_affected) : scaled_affected).intersected(scaled_canvas);
+  if (scaled_affected.isEmpty() || grown.isEmpty()) {
+    return false;
+  }
+  PixelBuffer before;
+  if (has_pixels && current == grown) {
+    before = scaled_mask.pixels;  // shared until the first preview writes its own copy
+  } else {
+    before = PixelBuffer(grown.width(), grown.height(), PixelFormat::gray8());
+    before.clear(scaled_mask.default_color);
+    const auto kept = has_pixels ? current.intersected(grown) : QRect();
+    if (!kept.isEmpty()) {
+      const auto* from_bytes = scaled_mask.pixels.data().data();
+      const auto from_stride = scaled_mask.pixels.stride_bytes();
+      auto* to_bytes = before.data().data();
+      const auto to_stride = before.stride_bytes();
+      for (int y = kept.top(); y <= kept.bottom(); ++y) {
+        std::memcpy(to_bytes + static_cast<std::size_t>(y - grown.y()) * to_stride +
+                        static_cast<std::size_t>(kept.left() - grown.x()),
+                    from_bytes + static_cast<std::size_t>(y - current.y()) * from_stride +
+                        static_cast<std::size_t>(kept.left() - current.x()),
+                    static_cast<std::size_t>(kept.width()));
+      }
+    }
+  }
+  auto next = scaled_mask;
+  next.bounds = Rect{grown.x(), grown.y(), grown.width(), grown.height()};
+  next.pixels = before;
+  source.mask_before = std::move(before);
+  source.mask_rect = grown;
+  source.mask_affected = scaled_affected;
+  scaled_layer->set_mask(std::move(next));
+  return true;
+}
+
+const std::uint8_t* CanvasWidget::gradient_view_preview_selection(QRect rect, std::int32_t step) {
+  if (document_ == nullptr || !gradient_view_preview_source_.has_value() || rect.isEmpty()) {
+    return nullptr;
+  }
+  auto& source = *gradient_view_preview_source_;
+  const auto count = static_cast<std::size_t>(rect.width()) * static_cast<std::size_t>(rect.height());
+  if (source.selection_rect != rect || source.selection_alpha.size() != count) {
+    source.selection_rect = rect;
+    source.selection_alpha.assign(count, 0);
+    // The document point in the middle of each source pixel; an edge pixel's may lie past
+    // the canvas, where the selection has nothing.
+    const auto half = step / 2;
+    const auto last_x = document_->width() - 1;
+    const auto last_y = document_->height() - 1;
+    for (int y = 0; y < rect.height(); ++y) {
+      auto* row = source.selection_alpha.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(rect.width());
+      const auto document_y = std::min((rect.y() + y) * step + half, last_y);
+      for (int x = 0; x < rect.width(); ++x) {
+        row[x] = selection_alpha_at(QPoint(std::min((rect.x() + x) * step + half, last_x), document_y));
+      }
+    }
+  }
+  return source.selection_alpha.data();
+}
+
+void CanvasWidget::blend_gradient_drag_into_mask(const std::uint8_t* before, std::uint8_t* after, std::size_t stride,
+                                                 QRect before_rect, QRect rect, std::int32_t step, QPoint from,
+                                                 QPoint to, const std::uint8_t* selection) const {
+  // draw_mask_gradient's math for each sample: the ramp position of the sample's document
+  // pixels (their middle; the pixel itself at full resolution), the gradient's gray and
+  // coverage there, and the mask blended toward that gray. The gray and coverage come from a
+  // table over the ramp, so they can be a rounding step away from the release's (one mask
+  // level where the ramp is smooth).
+  constexpr int kTableSize = 4096;
+  struct Entry {
+    std::uint8_t value;
+    std::uint8_t alpha;
+  };
+  const auto stops = normalized_gradient_stops(effective_gradient_stops());
+  const auto opacity = static_cast<float>(gradient_opacity_) / 100.0F;
+  std::array<Entry, kTableSize> table{};
+  for (int index = 0; index < kTableSize; ++index) {
+    const auto color = gradient_color_at(stops, opacity, gradient_reverse_,
+                                         static_cast<double>(index) / static_cast<double>(kTableSize - 1));
+    table[static_cast<std::size_t>(index)] = Entry{mask_value_from_color(QColor(color.r, color.g, color.b)), color.a};
+  }
+  const auto dx = static_cast<double>(to.x() - from.x());
+  const auto dy = static_cast<double>(to.y() - from.y());
+  const auto middle = static_cast<double>(step - 1) * 0.5;
+  for (int y = rect.top(); y <= rect.bottom(); ++y) {
+    const auto offset = static_cast<std::size_t>(y - before_rect.y()) * stride +
+                        static_cast<std::size_t>(rect.left() - before_rect.x());
+    const auto* in = before + offset;
+    auto* out = after + offset;
+    const auto* selected =
+        selection != nullptr
+            ? selection + static_cast<std::size_t>(y - rect.top()) * static_cast<std::size_t>(rect.width())
+            : nullptr;
+    const auto py = static_cast<double>(y) * static_cast<double>(step) + middle - static_cast<double>(from.y());
+    for (int x = rect.left(); x <= rect.right(); ++x, ++in, ++out) {
+      const auto px = static_cast<double>(x) * static_cast<double>(step) + middle - static_cast<double>(from.x());
+      const auto position = std::clamp(gradient_tool_position(gradient_method_, px, py, dx, dy), 0.0, 1.0);
+      const auto& entry =
+          table[static_cast<std::size_t>(std::lround(position * static_cast<double>(kTableSize - 1)))];
+      auto coverage = static_cast<float>(entry.alpha) / 255.0F;
+      if (selected != nullptr) {
+        coverage *= static_cast<float>(selected[x - rect.left()]) / 255.0F;
+      }
+      *out = coverage > 0.0F ? blend_mask_value(*in, entry.value, coverage) : *in;
+    }
+  }
+}
+
+void CanvasWidget::paint_gradient_view_preview_mask(LayerId layer_id, QRect rect, std::int32_t step, QPoint from,
+                                                    QPoint to) {
+  if (!gradient_view_preview_source_.has_value()) {
+    return;
+  }
+  auto& source = *gradient_view_preview_source_;
+  rect = rect.intersected(source.mask_affected).intersected(source.mask_rect);
+  auto* layer = source.document.find_layer(layer_id);
+  if (rect.isEmpty() || layer == nullptr || !std::as_const(*layer).mask().has_value() || source.mask_before.empty()) {
+    return;
+  }
+  const auto* selection = selection_clips_grayscale_edits() ? gradient_view_preview_selection(rect, step) : nullptr;
+  // The copy's mask through its mutable accessor: its new revisions tell the compositor's
+  // caches (a feathered mask, the layer's effects) that it changed. Samples outside `rect`
+  // keep what an earlier preview left; the composite that follows reads only `rect`.
+  auto& mask = *layer->mask();
+  if (mask.pixels.width() != source.mask_before.width() || mask.pixels.height() != source.mask_before.height()) {
+    return;
+  }
+  const auto stride = mask.pixels.stride_bytes();
+  blend_gradient_drag_into_mask(std::as_const(source.mask_before).data().data(), mask.pixels.data().data(), stride,
+                                source.mask_rect, rect, step, from, to, selection);
+}
+
 bool CanvasWidget::show_gradient_drag_view_preview(QPoint from, QPoint to) {
   if (document_ == nullptr || from == to) {
     return false;
@@ -572,6 +777,21 @@ bool CanvasWidget::show_gradient_drag_view_preview(QPoint from, QPoint to) {
     return false;
   }
   const auto canvas = Rect::from_size(document.width(), document.height());
+  if (layer_edit_target_ == LayerEditTarget::Mask) {
+    // A drag on the layer's mask (GitHub #762): the composite with the mask as the release
+    // leaves it, computed with the release's own math rather than a fill's placement.
+    if (!editing_layer_mask() ||
+        !show_gradient_view_preview(*active, LayerStyleGradient{}, canvas, GradientViewPreviewKind::MaskDrag, from,
+                                    to)) {
+      return false;
+    }
+    gradient_view_preview_->drag = true;
+    gradient_view_preview_->drag_from = from;
+    gradient_view_preview_->drag_to = to;
+    gradient_view_preview_->drag_target = layer_edit_target_;
+    gradient_view_preview_->drag_mask_view = mask_display_mode_;
+    return true;
+  }
   // The gradient a Fill Layer made from this drag holds; Pixels mode paints the same ramp
   // (gradient_fill_from_drag_renders_the_gradient_tool_drag).
   const auto gradient =
@@ -593,6 +813,8 @@ bool CanvasWidget::show_gradient_drag_view_preview(QPoint from, QPoint to) {
   gradient_view_preview_->drag = true;
   gradient_view_preview_->drag_from = from;
   gradient_view_preview_->drag_to = to;
+  gradient_view_preview_->drag_target = layer_edit_target_;
+  gradient_view_preview_->drag_mask_view = mask_display_mode_;
   return true;
 }
 
@@ -608,7 +830,9 @@ void CanvasWidget::refresh_gradient_drag_view_preview() {
     return;
   }
   if (shown && gradient_view_preview_->drag_from == shape_start_ && gradient_view_preview_->drag_to == shape_current_ &&
-      gradient_view_preview_->view == view_transform().to_widget() && gradient_view_preview_->view_size == size()) {
+      gradient_view_preview_->view == view_transform().to_widget() && gradient_view_preview_->view_size == size() &&
+      gradient_view_preview_->drag_target == layer_edit_target_ &&
+      gradient_view_preview_->drag_mask_view == mask_display_mode_ && !quick_mask_active_) {
     return;
   }
   if (!show_gradient_drag_view_preview(shape_start_, shape_current_) && shown) {

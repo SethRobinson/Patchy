@@ -585,7 +585,7 @@ public:
   void hold_gradient_fill_view_preview(LayerId layer_id, const LayerStyleGradient& gradient, Rect gradient_bounds);
   // Whether the Gradient tool's drag in progress is shown through the composite (its
   // layer's effects, opacity and blend mode, the layers above) instead of the painted
-  // overlay (GitHub #714 follow-up, docs/gradients-fill-handles.md "Drag preview").
+  // overlay (GitHub #714 follow-up, docs/gradients-fill-handles-drag-preview.md "Drag preview").
   [[nodiscard]] bool gradient_drag_view_preview_shown() const noexcept;
   void clear_gradient_fill_view_preview();
   [[nodiscard]] bool gradient_fill_view_preview_shown() const noexcept;
@@ -3522,13 +3522,32 @@ private:
   // A document change the preview did not make itself ends it.
   void note_document_changed_for_gradient_view_preview() noexcept;
   // What the view preview's raster is: an edited fill (a handle drag: 1 Mpx and up), a fill
-  // being redrawn by a Fill Layer mode drag (any size), or the Pixels mode gradient painted
-  // over the active pixel layer.
-  enum class GradientViewPreviewKind { FillEdit, FillDrag, PixelsDrag };
+  // being redrawn by a Fill Layer mode drag (any size), the Pixels mode gradient painted
+  // over the active pixel layer, or the gradient blended into the active layer's mask
+  // (GitHub #762: the composite takes the mask, the layer's content stays as it is).
+  enum class GradientViewPreviewKind { FillEdit, FillDrag, PixelsDrag, MaskDrag };
+  // `from` and `to` are the drag's document points, read by MaskDrag alone (the other kinds
+  // carry the drag in `gradient`).
   bool show_gradient_view_preview(LayerId layer_id, const LayerStyleGradient& gradient, Rect gradient_bounds,
-                                  GradientViewPreviewKind kind);
+                                  GradientViewPreviewKind kind, QPoint from = {}, QPoint to = {});
   // Turns the preview raster (the gradient alone) into the layer as Pixels mode leaves it.
   void paint_gradient_view_preview_over_layer(const Layer& scaled_layer, QRect raster_rect, std::int32_t step);
+  // MaskDrag: gives the preview source's copy of the layer the mask from before the drag,
+  // grown to what the release may write; false when the mask cannot be previewed.
+  bool prepare_gradient_view_preview_mask(LayerId layer_id, int level);
+  // MaskDrag: writes what the release leaves in the mask (draw_mask_gradient) into the
+  // preview source's copy of the layer, for the source pixels of `rect`.
+  void paint_gradient_view_preview_mask(LayerId layer_id, QRect rect, std::int32_t step, QPoint from, QPoint to);
+  // What the Gradient tool's drag leaves in a layer mask, as draw_mask_gradient computes
+  // it, for a preview at `step` document pixels per sample:
+  // `before` holds the target's samples over `before_rect`, and the result for `rect` is
+  // written to `after` (the same layout). `selection`, when set, is the selection's coverage
+  // over `rect`.
+  void blend_gradient_drag_into_mask(const std::uint8_t* before, std::uint8_t* after, std::size_t stride,
+                                     QRect before_rect, QRect rect, std::int32_t step, QPoint from, QPoint to,
+                                     const std::uint8_t* selection) const;
+  // The selection's coverage for the preview's source pixels of `rect`, sampled once per drag.
+  [[nodiscard]] const std::uint8_t* gradient_view_preview_selection(QRect rect, std::int32_t step);
   // The Gradient tool's drag from `from` to `to` as a view preview; false when the layer or
   // the view cannot take it (the painted overlay shows the drag then).
   bool show_gradient_drag_view_preview(QPoint from, QPoint to);
@@ -3542,7 +3561,7 @@ private:
   // without a commit of its own; asks the host to finish when the view cannot show it.
   void restore_gradient_fill_pending_preview();
   void flush_gradient_fill_pending_commit();
-  // The release of a Fill Layer mode drag (docs/gradients-fill-handles.md, "Release of a new
+  // The release of a Fill Layer mode drag (docs/gradients-fill-handles-drag-preview.md, "Release of a new
   // gradient"): begin before the host is told, settle once it has answered. Settling keeps
   // the drag's preview only when the document changed, and ties it to the layer that is
   // active then.
@@ -4829,6 +4848,10 @@ private:
     bool drag{false};
     QPoint drag_from;
     QPoint drag_to;
+    // What the drag was rendered for: a change of the edit target or of the mask's view in
+    // the middle of the drag renders it again (or drops it).
+    LayerEditTarget drag_target{LayerEditTarget::Content};
+    MaskDisplayMode drag_mask_view{MaskDisplayMode::None};
   };
   std::optional<GradientFillViewPreview> gradient_view_preview_;
   // The commit the host is baking in the background: an existing fill's new gradient, or a
@@ -4849,8 +4872,16 @@ private:
     LayerId layer_id{0};
     int level{0};
     // Whether the layer's own raster was left out (a fill: every preview supplies it) or
-    // kept (Pixels mode paints over it).
+    // kept (Pixels mode paints over it, a mask drag leaves it alone).
     bool keeps_layer_pixels{false};
+    // A mask drag (GitHub #762): the copy's layer holds the previewed mask over `mask_rect`
+    // (source pixels), `mask_before` the mask from before the drag in the same layout, and
+    // `mask_affected` the part the release may write (the canvas, or the selection's
+    // rectangle).
+    bool mask{false};
+    PixelBuffer mask_before;
+    QRect mask_rect;
+    QRect mask_affected;
     Document document;
     // The selection's coverage over `selection_rect` (source pixels), for Pixels mode.
     std::vector<std::uint8_t> selection_alpha;
