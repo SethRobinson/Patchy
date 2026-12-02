@@ -268,6 +268,9 @@ int main(int argc, char* argv[]) {
   if (argc > 1 && std::string(argv[1]) == "--bundled-web-fonts-probe") {
     return patchy::test::ui::run_bundled_web_fonts_probe();
   }
+  if (argc > 1 && std::string(argv[1]) == "--script-fallback-fonts-probe") {
+    return patchy::test::ui::run_script_fallback_fonts_probe();
+  }
   app.setFont(visual_test_font());
   // The app's style, as main.cpp installs it: captures then draw what the app draws (on
   // Fusion, the offscreen style, the spin box step arrows come from AppStyle; GitHub issue 404).

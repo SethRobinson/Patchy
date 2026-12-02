@@ -789,6 +789,13 @@ void cleanup_after_visual_test();
 // missing-family fallback for every later test. Returns a process exit code.
 int run_bundled_web_fonts_probe();
 
+// Child-process body of ui_script_fallback_fonts_draw_hebrew_and_arabic
+// (--script-fallback-fonts-probe): a font database holding only a Latin interface font, the
+// fonts every platform registers and the Hebrew fallback Linux adds, then one Hebrew and one
+// Arabic word laid out in the Latin font. Prints the family that drew each word and its
+// count of missing glyphs.
+int run_script_fallback_fonts_probe();
+
 bool color_close(QColor actual, QColor expected, int tolerance);
 
 bool images_equal_rgba(const QImage& left, const QImage& right);

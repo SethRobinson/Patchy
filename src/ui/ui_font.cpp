@@ -1,5 +1,8 @@
 #include "ui/ui_font.hpp"
 
+#include <QFileInfo>
+#include <QFontDatabase>
+
 namespace patchy::ui {
 
 std::vector<UiFontCandidate> windows_ui_font_candidates() {
@@ -37,6 +40,20 @@ QStringList windows_ui_font_families(const QString& latin_family, const QString&
   } else if (language_code.startsWith(QStringLiteral("ko"))) {
     candidates = {QStringLiteral("Malgun Gothic")};
   }
+  if (language_code.startsWith(QStringLiteral("ar"))) {
+    // Arabic leads the list: the Latin family has Arabic glyphs of its own, so a family
+    // behind it would never be asked.
+    for (const auto& arabic : {QStringLiteral("Segoe UI"), QStringLiteral("Tahoma")}) {
+      if (installed_families.contains(arabic, Qt::CaseInsensitive)) {
+        QStringList families{arabic};
+        if (latin_family.compare(arabic, Qt::CaseInsensitive) != 0) {
+          families.push_back(latin_family);
+        }
+        return families;
+      }
+    }
+    return {latin_family};
+  }
   QStringList families{latin_family};
   for (const auto& candidate : candidates) {
     if (installed_families.contains(candidate, Qt::CaseInsensitive)) {
@@ -45,6 +62,13 @@ QStringList windows_ui_font_families(const QString& latin_family, const QString&
     }
   }
   return families;
+}
+
+QString windows_latin_ui_family(const QStringList& current_families, const QStringList& installed_families) {
+  if (auto installed = installed_ui_font_family(installed_families); !installed.isEmpty()) {
+    return installed;
+  }
+  return current_families.isEmpty() ? QString() : current_families.front();
 }
 
 QStringList wasm_cjk_fallback_families(const QString& language_code) {
@@ -74,6 +98,25 @@ QStringList wasm_script_fallback_families(const QString& language_code) {
     return {QStringLiteral("Noto Naskh Arabic")};
   }
   return {};
+}
+
+QStringList register_hebrew_fallback_fonts_if_needed(const QStringList& font_files) {
+  if (!QFontDatabase::families(QFontDatabase::Hebrew).isEmpty()) {
+    return {};
+  }
+  QStringList families;
+  for (const auto& file : font_files) {
+    if (!QFileInfo::exists(file)) {
+      continue;
+    }
+    const auto font_id = QFontDatabase::addApplicationFont(file);
+    for (const auto& family : QFontDatabase::applicationFontFamilies(font_id)) {
+      if (!families.contains(family)) {
+        families.push_back(family);
+      }
+    }
+  }
+  return families;
 }
 
 QStringList ui_font_files_to_register(const QStringList& installed_families) {

@@ -42,6 +42,7 @@
 #include <QGridLayout>
 #include <QImage>
 #include <QLabel>
+#include <QKeySequence>
 #include <QMainWindow>
 #include <QMap>
 #include <QLocalServer>
@@ -1319,6 +1320,95 @@ void ui_language_rtl_text_is_isolated_for_left_to_right_widgets() {
 
 // Qt's Hebrew and Arabic catalogs ask for a mirrored application. Patchy keeps its window
 // left to right (docs/localization.md, "Right-to-left languages") and isolates the text.
+// Qt's own texts in a Hebrew or Arabic interface. The standard buttons and the edit menu of
+// a text field come from Patchy's catalog (kQtTextsInPatchysCatalog in localization.cpp), in
+// its wording: a Hebrew action noun where Qt's catalog has the masculine imperative, Arabic
+// without full vowel marks. Everything else Qt translates is isolated like Patchy's own text,
+// except key names, which stay Latin. Other languages keep Qt's wording.
+void ui_language_rtl_qt_texts_follow_the_catalog_and_are_isolated() {
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  const QChar rli(0x2067);
+  const QChar pdi(0x2069);
+  struct Expected {
+    const char* code;
+    const char16_t* save;
+    const char16_t* discard;
+    const char16_t* close;
+    const char16_t* cut;
+  };
+  // "Save", "Discard" (the save prompt's "without saving"), "Close", and "Cut" of a text field.
+  const Expected expected[] = {
+      {"he", u"שמירה", u"ללא שמירה",
+       u"סגירה", u"גזירה (&T)"},
+      {"ar", u"حفظ", u"عدم الحفظ",
+       u"إغلاق", u"قص (&T)"},
+  };
+  for (const auto& language : expected) {
+    CHECK(manager.set_language(QString::fromLatin1(language.code), false));
+    QApplication::processEvents();
+    QDialogButtonBox box(QDialogButtonBox::Save | QDialogButtonBox::Discard | QDialogButtonBox::Close);
+    const auto text_of = [&](QDialogButtonBox::StandardButton which) {
+      auto* button = box.button(which);
+      CHECK(button != nullptr);
+      return button != nullptr ? button->text() : QString();
+    };
+    for (const auto& [which, wanted] :
+         {std::pair{QDialogButtonBox::Save, language.save}, std::pair{QDialogButtonBox::Discard, language.discard},
+          std::pair{QDialogButtonBox::Close, language.close}}) {
+      const auto shown = text_of(which);
+      CHECK(shown.startsWith(rli));
+      CHECK(shown.endsWith(pdi));
+      CHECK(patchy::ui::without_direction_isolates(shown) == QString::fromUtf16(wanted));
+    }
+    CHECK(patchy::ui::without_direction_isolates(QCoreApplication::translate("QLineEdit", "Cu&t")) ==
+          QString::fromUtf16(language.cut));
+    CHECK(QCoreApplication::translate("QLineEdit", "Cu&t") == QCoreApplication::translate("QWidgetTextControl", "Cu&t"));
+
+    // A text only Qt's catalog has: isolated too.
+    const auto file_name = QCoreApplication::translate("QFileDialog", "File &name:");
+    CHECK(file_name != QStringLiteral("File &name:"));
+    CHECK(file_name.startsWith(rli));
+    CHECK(file_name.endsWith(pdi));
+    // Key names stay Latin, as in Patchy's own text: Qt's catalog translates only a few of
+    // them (Space, the arrows), and those are dropped in favour of the English name.
+    for (const char* key : {"Space", "Up", "Left", "Delete", "Ctrl", "Shift", "+"}) {
+      CHECK(QCoreApplication::translate("QShortcut", key) == QString::fromLatin1(key));
+    }
+    const auto shortcut = QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space);
+    const auto native = shortcut.toString(QKeySequence::NativeText);
+#if defined(Q_OS_MACOS)
+    // macOS draws the modifiers as symbols; the key itself is still named in English.
+    CHECK(native.endsWith(QStringLiteral("Space")));
+#else
+    CHECK(native == QStringLiteral("Ctrl+Shift+Space"));
+#endif
+    CHECK(QKeySequence::fromString(native, QKeySequence::NativeText) == shortcut);
+
+    // Rich text is not isolated: a text document takes each paragraph's direction from its
+    // first strong letter, so a Hebrew or Arabic paragraph lays out right to left by itself.
+    QTextDocument document;
+    document.setHtml(QStringLiteral("<b>%1</b> %2.").arg(QString::fromUtf16(language.save), QString::fromUtf16(language.close)));
+    CHECK(document.firstBlock().textDirection() == Qt::RightToLeft);
+  }
+
+  // A language Patchy does not reword keeps exactly what Qt's own catalog says.
+  CHECK(manager.set_language(QStringLiteral("de"), false));
+  QApplication::processEvents();
+  {
+    QDialogButtonBox box(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
+    CHECK(box.button(QDialogButtonBox::Save)->text() == QStringLiteral("Speichern"));
+    CHECK(box.button(QDialogButtonBox::Cancel)->text() == QStringLiteral("Abbrechen"));
+    // and its own key names.
+    CHECK(QCoreApplication::translate("QShortcut", "Ctrl") == QStringLiteral("Strg"));
+  }
+  CHECK(manager.set_language(QStringLiteral("en"), false));
+  QApplication::processEvents();
+  {
+    QDialogButtonBox box(QDialogButtonBox::Save);
+    CHECK(box.button(QDialogButtonBox::Save)->text() == QStringLiteral("Save"));
+  }
+}
+
 void ui_language_rtl_catalogs_keep_the_window_left_to_right() {
   auto& manager = patchy::ui::LocalizationManager::instance();
   const QChar rli(0x2067);
@@ -3446,6 +3536,8 @@ std::vector<patchy::test::TestCase> app_shell_tests_part3() {
       {"ui_language_rtl_text_is_isolated_for_left_to_right_widgets",
        ui_language_rtl_text_is_isolated_for_left_to_right_widgets},
       {"ui_language_rtl_catalogs_keep_the_window_left_to_right", ui_language_rtl_catalogs_keep_the_window_left_to_right},
+      {"ui_language_rtl_qt_texts_follow_the_catalog_and_are_isolated",
+       ui_language_rtl_qt_texts_follow_the_catalog_and_are_isolated},
       {"ui_language_rtl_default_names_carry_no_direction_isolates",
        ui_language_rtl_default_names_carry_no_direction_isolates},
       {"ui_language_catalog_covers_dialog_status_and_properties", ui_language_catalog_covers_dialog_status_and_properties},

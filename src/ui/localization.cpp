@@ -72,6 +72,18 @@ bool has_rtl_letter(QStringView text) {
   return false;
 }
 
+// A direction mark, embedding, override or isolate (U+200E/F, U+061C, U+202A..E, U+2066..9).
+bool has_direction_control(QStringView text) {
+  for (const auto ch : text) {
+    const auto code = ch.unicode();
+    if (code == 0x200E || code == 0x200F || code == 0x061C || (code >= 0x202A && code <= 0x202E) ||
+        (code >= 0x2066 && code <= 0x2069)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // "<b>", "</a>", "<br>": a tag opens with a letter, a slash or an exclamation mark.
 bool has_markup(QStringView text) {
   for (qsizetype index = 0; index + 1 < text.size(); ++index) {
@@ -141,6 +153,81 @@ public:
                                   int n) const override {
     return isolate_rtl_text(QTranslator::translate(context, source_text, disambiguation, n));
   }
+};
+
+// Qt's own catalog (qtbase_<code>.qm), isolated the same way: its Hebrew and Arabic strings
+// were written for a mirrored window and misorder in a left-to-right one like any other.
+// Key names (the QShortcut context) are the exception. QKeySequence joins them into shortcut
+// text ("Ctrl+Space") that is shown beside a command, compared and parsed, so they are never
+// isolated; and a key name Qt's catalog wrote in Hebrew or Arabic letters, or with a
+// direction mark, is dropped, so the English name shows. Qt's catalogs translate only some
+// keys (Space and the arrows, not Ctrl, Shift or Enter), Patchy's own text keeps every key
+// name Latin, and Qt's Hebrew "+" carries an embedding mark that breaks its own parser.
+class QtCatalogTranslator final : public QTranslator {
+public:
+  using QTranslator::QTranslator;
+
+  [[nodiscard]] QString translate(const char* context, const char* source_text, const char* disambiguation,
+                                  int n) const override {
+    auto text = QTranslator::translate(context, source_text, disambiguation, n);
+    if (context != nullptr && qstrcmp(context, "QShortcut") == 0) {
+      return has_rtl_letter(text) || has_direction_control(text) ? QString() : text;
+    }
+    return isolate_rtl_text(text);
+  }
+};
+
+// Qt's standard button and edit-menu texts, extracted into Patchy's own catalog so that they
+// follow the catalog's wording (a Hebrew action noun where Qt's catalog has a masculine
+// imperative, Arabic without full vowel marks, "Discard" as what it does in the one prompt
+// that uses it). Qt looks these up by exactly these contexts and sources, and Patchy's
+// translator is asked before Qt's (load_translators), so a translation here wins and one
+// left equal to Qt's changes nothing. Never reword a source: it must match Qt's own.
+[[maybe_unused]] constexpr const char* kQtTextsInPatchysCatalog[] = {
+    QT_TRANSLATE_NOOP("QPlatformTheme", "OK"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Save"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Save All"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Open"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "&Yes"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Yes to &All"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "&No"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "N&o to All"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Abort"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Retry"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Ignore"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Close"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Cancel"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Discard"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Help"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Apply"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Reset"),
+    QT_TRANSLATE_NOOP("QPlatformTheme", "Restore Defaults"),
+    QT_TRANSLATE_NOOP("QGnomeTheme", "&OK"),
+    QT_TRANSLATE_NOOP("QGnomeTheme", "&Save"),
+    QT_TRANSLATE_NOOP("QGnomeTheme", "&Cancel"),
+    QT_TRANSLATE_NOOP("QGnomeTheme", "&Close"),
+    QT_TRANSLATE_NOOP("QGnomeTheme", "Close without Saving"),
+    QT_TRANSLATE_NOOP("QCocoaTheme", "Don't Save"),
+    QT_TRANSLATE_NOOP("QMessageBox", "Show Details..."),
+    QT_TRANSLATE_NOOP("QMessageBox", "Hide Details..."),
+    QT_TRANSLATE_NOOP("QLineEdit", "&Undo"),
+    QT_TRANSLATE_NOOP("QLineEdit", "&Redo"),
+    QT_TRANSLATE_NOOP("QLineEdit", "Cu&t"),
+    QT_TRANSLATE_NOOP("QLineEdit", "&Copy"),
+    QT_TRANSLATE_NOOP("QLineEdit", "&Paste"),
+    QT_TRANSLATE_NOOP("QLineEdit", "Delete"),
+    QT_TRANSLATE_NOOP("QLineEdit", "Select All"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "&Undo"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "&Redo"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "Cu&t"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "&Copy"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "&Paste"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "Delete"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "Select All"),
+    QT_TRANSLATE_NOOP("QWidgetTextControl", "Copy &Link Location"),
+    QT_TRANSLATE_NOOP("QAbstractSpinBox", "&Select All"),
+    QT_TRANSLATE_NOOP("QAbstractSpinBox", "&Step up"),
+    QT_TRANSLATE_NOOP("QAbstractSpinBox", "Step &down"),
 };
 
 }  // namespace
@@ -235,7 +322,7 @@ LocalizationManager::LocalizationManager()
                  {QStringLiteral("zh_TW"), QStringLiteral("Chinese (Traditional)"), QStringLiteral("繁體中文")}},
       current_language_(source_language()),
       patchy_translator_(new IsolatingTranslator(qApp)),
-      qtbase_translator_(new QTranslator(qApp)) {
+      qtbase_translator_(new QtCatalogTranslator(qApp)) {
   keep_left_to_right_layout();
 }
 
@@ -368,10 +455,11 @@ bool LocalizationManager::load_translators(const QString& code) {
   if (patchy_path.isEmpty() || !patchy_translator_->load(patchy_path)) {
     return false;
   }
-  QCoreApplication::installTranslator(patchy_translator_);
 
   // Qt's own dialogs and buttons. A missing qtbase catalog leaves them in English,
-  // consistent with the per-string fallback everywhere else.
+  // consistent with the per-string fallback everywhere else. Installed FIRST: Qt asks the
+  // newest translator first, and Patchy's catalog must win for the standard texts it
+  // carries itself (kQtTextsInPatchysCatalog).
   const auto qtbase_file = qtbase_catalog_file(code);
   const auto qtbase_path = find_in_directories(qtbase_file, directories);
   bool qtbase_loaded = !qtbase_path.isEmpty() && qtbase_translator_->load(qtbase_path);
@@ -381,6 +469,7 @@ bool LocalizationManager::load_translators(const QString& code) {
   if (qtbase_loaded && !qtbase_translator_->isEmpty()) {
     QCoreApplication::installTranslator(qtbase_translator_);
   }
+  QCoreApplication::installTranslator(patchy_translator_);
   keep_left_to_right_layout();
   return true;
 }

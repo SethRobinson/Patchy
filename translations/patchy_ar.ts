@@ -86,19 +86,19 @@
     <name>BookScanProject</name>
     <message>
         <source>This folder does not hold a Patchy book scan.</source>
-        <translation>لا يحتوي هذا المجلد على مسح كتاب من Patchy.</translation>
+        <translation>لا يحتوي هذا المجلد على مسح ضوئي لكتاب من Patchy.</translation>
     </message>
     <message>
         <source>This book scan was saved by a newer version of Patchy.</source>
-        <translation>حُفظ مسح الكتاب هذا بإصدار أحدث من Patchy.</translation>
+        <translation>حُفظ المسح الضوئي لهذا الكتاب بإصدار أحدث من Patchy.</translation>
     </message>
     <message>
         <source>The book scan&apos;s manifest names a scan outside its folder.</source>
-        <translation>ملف بيان مسح الكتاب يشير إلى صورة ممسوحة خارج مجلده.</translation>
+        <translation>ملف بيان المسح الضوئي للكتاب يشير إلى صورة ممسوحة ضوئيا خارج مجلده.</translation>
     </message>
     <message>
         <source>The book scan&apos;s manifest could not be written to %1.</source>
-        <translation>تعذرت كتابة ملف بيان مسح الكتاب في %1.</translation>
+        <translation>تعذرت كتابة ملف بيان المسح الضوئي للكتاب في %1.</translation>
     </message>
 </context>
 <context>
@@ -973,6 +973,93 @@
     </message>
 </context>
 <context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <source>&amp;Select All</source>
+        <translation>تحديد الكل (&amp;S)</translation>
+    </message>
+    <message>
+        <source>&amp;Step up</source>
+        <translation>خطوة لأعلى (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Step &amp;down</source>
+        <translation>خطوة لأسفل (&amp;D)</translation>
+    </message>
+</context>
+<context>
+    <name>QCocoaTheme</name>
+    <message>
+        <source>Don&apos;t Save</source>
+        <translation>عدم الحفظ</translation>
+    </message>
+</context>
+<context>
+    <name>QGnomeTheme</name>
+    <message>
+        <source>&amp;OK</source>
+        <translation>موافق (&amp;O)</translation>
+    </message>
+    <message>
+        <source>&amp;Save</source>
+        <translation>حفظ (&amp;S)</translation>
+    </message>
+    <message>
+        <source>&amp;Cancel</source>
+        <translation>إلغاء (&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Close</source>
+        <translation>إغلاق (&amp;C)</translation>
+    </message>
+    <message>
+        <source>Close without Saving</source>
+        <translation>إغلاق دون حفظ</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>تراجع (&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Redo</source>
+        <translation>إعادة (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Cu&amp;t</source>
+        <translation>قص (&amp;T)</translation>
+    </message>
+    <message>
+        <source>&amp;Copy</source>
+        <translation>نسخ (&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Paste</source>
+        <translation>لصق (&amp;P)</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>حذف</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>تحديد الكل</translation>
+    </message>
+</context>
+<context>
+    <name>QMessageBox</name>
+    <message>
+        <source>Show Details...</source>
+        <translation>إظهار التفاصيل...</translation>
+    </message>
+    <message>
+        <source>Hide Details...</source>
+        <translation>إخفاء التفاصيل...</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <source>English</source>
@@ -1088,7 +1175,7 @@
     </message>
     <message>
         <source>Run the JavaScript file. With a running instance this forwards the request and exits; otherwise a new unattended instance opens the given files, runs the script, and exits (0 = ok, 4 = script error).</source>
-        <translation>تشغيل ملف JavaScript. إذا وُجدت نسخة قيد التشغيل يُحوَّل الطلب إليها ثم يتم الخروج؛ وإلا تفتح نسخة جديدة غير مراقبة الملفات المحددة وتشغّل السكربت ثم تخرج (0 = نجاح، 4 = خطأ في السكربت).</translation>
+        <translation>تشغيل ملف JavaScript. إذا وُجدت نسخة قيد التشغيل يُحوَّل الطلب إليها ثم يتم الخروج؛ وإلا تبدأ نسخة جديدة دون مراقبة فتفتح الملفات المحددة وتشغّل السكربت ثم تخرج (0 = نجاح، 4 = خطأ في السكربت).</translation>
     </message>
     <message>
         <source>With --run-script: write console output, errors, and a final [done]/[failed] line to this file when the script completes.</source>
@@ -1700,7 +1787,7 @@
     </message>
     <message>
         <source>Type</source>
-        <translation>نص</translation>
+        <translation>النوع</translation>
     </message>
     <message>
         <source>Generators</source>
@@ -1720,7 +1807,7 @@
     </message>
     <message>
         <source>Amplitude Max</source>
-        <translation>السعة القصوى</translation>
+        <translation>أقصى سعة</translation>
     </message>
     <message>
         <source>Horizontal Scale</source>
@@ -2004,7 +2091,7 @@
     </message>
     <message>
         <source>Basics</source>
-        <translation>أساسي</translation>
+        <translation>أساسيات</translation>
     </message>
     <message>
         <source>Materials</source>
@@ -2056,7 +2143,7 @@
     </message>
     <message>
         <source>Wanted Poster</source>
-        <translation>ملصق مطلوب</translation>
+        <translation>ملصق مطلوب للعدالة</translation>
     </message>
     <message>
         <source>Comic Pow</source>
@@ -2192,7 +2279,7 @@
     </message>
     <message>
         <source>Blue-teal grade with deeper contrast and a light vignette.</source>
-        <translation>تدريج لوني أزرق مخضر مع تباين أعمق وتعتيم خفيف للأطراف.</translation>
+        <translation>تدريج لوني أزرق مخضر مع تباين أعمق وتعتيم خفيف للحواف.</translation>
     </message>
     <message>
         <source>Faded Matte</source>
@@ -2240,7 +2327,7 @@
     </message>
     <message>
         <source>An aged, faded photo with a warm cast and vignette.</source>
-        <translation>صورة قديمة باهتة ذات مسحة دافئة وتعتيم للأطراف.</translation>
+        <translation>صورة قديمة باهتة ذات مسحة دافئة وتعتيم للحواف.</translation>
     </message>
     <message>
         <source>Deep blue monochrome in the style of an early photographic print.</source>
@@ -2308,7 +2395,7 @@
     </message>
     <message>
         <source>Bright color printed as large halftone dots.</source>
-        <translation>ألوان ساطعة مطبوعة كنقاط نصفية كبيرة.</translation>
+        <translation>ألوان ساطعة مطبوعة كنقاط ألوان نصفية كبيرة.</translation>
     </message>
     <message>
         <source>Film Grain</source>
@@ -2996,19 +3083,19 @@
     </message>
     <message>
         <source>DDS texture has an unknown resource dimension</source>
-        <translation>خامة DDS لها بعد مورد غير معروف</translation>
+        <translation>نوع أبعاد المورد في خامة DDS غير معروف</translation>
     </message>
     <message>
         <source>DDS texture is truncated: the pixel data is shorter than the header promises</source>
-        <translation>خامة DDS مبتورة: بيانات البكسل أقصر مما تذكره الترويسة</translation>
+        <translation>خامة DDS مبتورة: بيانات البكسلات أقصر مما تشير إليه الترويسة</translation>
     </message>
     <message>
         <source>The file marks its alpha channel as unused; it was ignored</source>
-        <translation>الملف يعلّم قناة ألفا على أنها غير مستخدمة؛ فتم تجاهلها</translation>
+        <translation>يشير الملف إلى أن قناة ألفا غير مستخدمة؛ فتم تجاهلها</translation>
     </message>
     <message>
         <source>The file marks its alpha channel as custom data; it was read as straight alpha</source>
-        <translation>الملف يعلّم قناة ألفا على أنها بيانات مخصصة؛ فتمت قراءتها كألفا مباشرة</translation>
+        <translation>يشير الملف إلى أن قناة ألفا بيانات مخصصة؛ فتمت قراءتها كألفا مباشرة</translation>
     </message>
     <message>
         <source>Premultiplied alpha was converted to straight alpha</source>
@@ -3020,7 +3107,7 @@
     </message>
     <message>
         <source>Floating-point HDR pixels were tone mapped to 8 bits</source>
-        <translation>تم تعيين درجات بكسلات HDR ذات الفاصلة العائمة إلى 8 بت</translation>
+        <translation>تم تخطيط درجات لون بكسلات HDR ذات الفاصلة العائمة إلى 8 بت</translation>
     </message>
     <message>
         <source>Two-channel BC5 texture: the blue channel was set to 0</source>
@@ -3036,7 +3123,7 @@
     </message>
     <message>
         <source>Each volume slice imported as its own layer; only the first is visible</source>
-        <translation>تم استيراد كل شريحة من الحجم كطبقة مستقلة؛ والأولى فقط مرئية</translation>
+        <translation>تم استيراد كل شريحة من الخامة الحجمية كطبقة مستقلة؛ والأولى فقط مرئية</translation>
     </message>
     <message>
         <source>Each array element imported as its own layer; only the first is visible</source>
@@ -3076,7 +3163,7 @@
     </message>
     <message>
         <source>Multi-part OpenEXR files are not supported</source>
-        <translation>ملفات OpenEXR متعددة الأجزاء غير مدعومة</translation>
+        <translation>ملفات OpenEXR المتعددة الأجزاء غير مدعومة</translation>
     </message>
     <message>
         <source>Deep OpenEXR files are not supported</source>
@@ -3408,7 +3495,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>JPEG XR float row exceeds the codec buffer limit</source>
-        <translation>صف القيم العشرية في JPEG XR يتجاوز حد المخزن المؤقت لبرنامج الترميز</translation>
+        <translation>صف قيم الفاصلة العائمة في JPEG XR يتجاوز حد المخزن المؤقت لبرنامج الترميز</translation>
     </message>
     <message>
         <source>This JPEG XR image&apos;s dimensions are not supported</source>
@@ -3836,7 +3923,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>PVRTC-compressed Proton textures cannot be opened; re-export the source image with RTPack -8888 first</source>
-        <translation>لا يمكن فتح خامات Proton المضغوطة بصيغة PVRTC؛ أعد تصدير الصورة المصدر باستخدام RTPack -8888 أولا</translation>
+        <translation>لا يمكن فتح خامات Proton المضغوطة بتنسيق PVRTC؛ أعد تصدير الصورة المصدر باستخدام RTPack -8888 أولا</translation>
     </message>
     <message>
         <source>Proton texture&apos;s embedded payload is neither a JPEG nor raw RGB pixels</source>
@@ -3884,7 +3971,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>JPEG-encoded Proton textures need the application&apos;s JPEG encoder, which is not installed</source>
-        <translation>خامات Proton المرمَّزة بصيغة JPEG تحتاج إلى مرمِّز JPEG الخاص بالتطبيق، وهو غير مثبت</translation>
+        <translation>خامات Proton المرمَّزة بتنسيق JPEG تحتاج إلى مرمِّز JPEG الخاص بالتطبيق، وهو غير مثبت</translation>
     </message>
     <message>
         <source>The JPEG encoder produced no data for the Proton texture</source>
@@ -4096,7 +4183,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>SVGZ data decompresses to an unreasonable size</source>
-        <translation>بيانات SVGZ تُفك إلى حجم غير معقول</translation>
+        <translation>بيانات SVGZ يُفك ضغطها إلى حجم غير معقول</translation>
     </message>
     <message>
         <source>SVG export can only embed RGBA images</source>
@@ -4176,7 +4263,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Animated WebP exceeds the image allocation limit.</source>
-        <translation>ملف WebP المتحرك يتجاوز حد تخصيص الذاكرة للصور.</translation>
+        <translation>ملف WebP المتحرك يتجاوز حد حجز الذاكرة للصور.</translation>
     </message>
     <message>
         <source>Invalid animated WebP dimensions or quality.</source>
@@ -4208,7 +4295,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Some layers use GIMP blend modes set to blend in another color space than usual; they opened in the closest Patchy mode.</source>
-        <translation>تستخدم بعض الطبقات أوضاع مزج من GIMP مضبوطة للمزج في فضاء لوني غير المعتاد؛ تم فتحها بأقرب وضع في Patchy.</translation>
+        <translation>تستخدم بعض الطبقات أوضاع مزج من GIMP مضبوطة للمزج في مساحة لون غير المعتادة؛ تم فتحها بأقرب وضع في Patchy.</translation>
     </message>
     <message>
         <source>Some layers use GIMP blend modes Patchy does not have (Behind, Color Erase or Merge); they opened as Normal.</source>
@@ -4232,11 +4319,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Some text layers have a GIMP outline. They stay editable with the outline as a Stroke effect, and Patchy drew their text itself, so it can differ slightly from GIMP&apos;s.</source>
-        <translation>بعض طبقات النص لها مخطط خارجي من GIMP. تبقى قابلة للتحرير ويظهر المخطط كتأثير حد، وقد رسم Patchy نصها بنفسه، لذا قد يختلف قليلا عن رسم GIMP.</translation>
+        <translation>بعض طبقات النص لها حد خارجي من GIMP. تبقى قابلة للتحرير ويظهر الحد الخارجي كتأثير حد، وقد رسم Patchy نصها بنفسه، لذا قد يختلف قليلا عن رسم GIMP.</translation>
     </message>
     <message>
         <source>Some text layers have a GIMP outline drawn with a pattern or dashes, which a Stroke effect cannot show, so they opened as pixel layers.</source>
-        <translation>بعض طبقات النص لها مخطط خارجي من GIMP مرسوم بنقش أو شرطات، وهو ما لا يستطيع تأثير الحد إظهاره، لذا تم فتحها كطبقات بكسل.</translation>
+        <translation>بعض طبقات النص لها حد خارجي من GIMP مرسوم بنقش أو شرطات، وهو ما لا يستطيع تأثير الحد إظهاره، لذا تم فتحها كطبقات بكسل.</translation>
     </message>
     <message>
         <source>Some GIMP vector layers have a fill or stroke a shape layer cannot hold (a pattern, or pixels painted on later), so they opened as pixel layers. Their paths are in the Paths panel.</source>
@@ -4248,7 +4335,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>This floating-point GIMP image opened at 16 bits per channel, because it uses blend modes Patchy offers only at 8 and 16 bits.</source>
-        <translation>تم فتح صورة GIMP هذه ذات الفاصلة العائمة بعمق 16 بت لكل قناة، لأنها تستخدم أوضاع مزج لا يوفرها Patchy إلا عند 8 و16 بت.</translation>
+        <translation>تم فتح صورة GIMP هذه ذات الفاصلة العائمة بعمق 16 بت لكل قناة، لأنها تستخدم أوضاع مزج لا يوفرها Patchy إلا عند 8 و 16 بت.</translation>
     </message>
     <message>
         <source>This high bit depth GIMP image was converted to 8 bits per channel.</source>
@@ -4600,7 +4687,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>This document&apos;s preserved text engine cannot store new text on a path.</source>
-        <translation>بيانات محرك النص المحفوظة في هذا المستند لا يمكنها تخزين نص جديد على مسار.</translation>
+        <translation>محرك النص المحفوظ في هذا المستند لا يستطيع تخزين نص جديد على مسار.</translation>
     </message>
     <message>
         <source>PSD saved channels must be full-canvas 8-bit grayscale images</source>
@@ -4660,7 +4747,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Patchy edits this file in RGB. Unchanged supported layers can be saved in the original color mode. Content edits or unsupported layers require RGB saving, which can change gradients and adjustments.</source>
-        <translation>يحرر Patchy هذا الملف بنظام RGB. يمكن حفظ الطبقات المدعومة غير المعدّلة بوضع الألوان الأصلي. تعديلات المحتوى أو الطبقات غير المدعومة تتطلب الحفظ بنظام RGB، مما قد يغيّر التدرجات والتعديلات.</translation>
+        <translation>يحرر Patchy هذا الملف بنظام RGB. يمكن حفظ الطبقات المدعومة غير المعدّلة بوضع الألوان الأصلي. تعديلات المحتوى أو الطبقات غير المدعومة تتطلب الحفظ بنظام RGB، مما قد يغيّر التدرجات وعمليات الضبط.</translation>
     </message>
     <message>
         <source>In a CMYK file its adjustment layers would act on the inks and change the colors.</source>
@@ -4764,7 +4851,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>The starter PSD reader currently supports RGB, CMYK, and Grayscale files only</source>
-        <translation>قارئ PSD الأولي يدعم حاليا ملفات RGB و CMYK وتدرج الرمادي فقط</translation>
+        <translation>قارئ PSD الأساسي يدعم حاليا ملفات RGB و CMYK وتدرج الرمادي فقط</translation>
     </message>
     <message>
         <source>Lab PSD file must contain at least 3 channels</source>
@@ -4988,7 +5075,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>The pages&apos; extra channels were left out: they belong to single pages, not the layered document.</source>
-        <translation>تم استبعاد القنوات الإضافية للصفحات: فهي تخص صفحات مفردة، لا المستند متعدد الطبقات.</translation>
+        <translation>تم استبعاد القنوات الإضافية للصفحات: فهي تخص صفحات مفردة، لا المستند المتعدد الطبقات.</translation>
     </message>
     <message>
         <source>The contour file is too large</source>
@@ -5120,7 +5207,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Neutralize a gray point from the image</source>
-        <translation>معادلة نقطة رمادية من الصورة</translation>
+        <translation>تحييد نقطة رمادية من الصورة</translation>
     </message>
     <message>
         <source>Set the white point from the image</source>
@@ -5534,7 +5621,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Photoshop Curves Preset (*.acv)</source>
-        <translation>إعداد مسبق لمنحنيات Photoshop (*.acv)</translation>
+        <translation>إعداد Photoshop المسبق للمنحنيات (*.acv)</translation>
     </message>
     <message>
         <source>Photoshop Black &amp; White Preset (*.blw)</source>
@@ -5642,15 +5729,15 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Faded Light</source>
-        <translation>بهتان خفيف</translation>
+        <translation>باهت خفيف</translation>
     </message>
     <message>
         <source>Faded Medium</source>
-        <translation>بهتان متوسط</translation>
+        <translation>باهت متوسط</translation>
     </message>
     <message>
         <source>Faded Strong</source>
-        <translation>بهتان قوي</translation>
+        <translation>باهت قوي</translation>
     </message>
     <message>
         <source>Matte</source>
@@ -6219,7 +6306,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>The selection is empty or too large to use as a brush tip.</source>
-        <translation>التحديد فارغ أو كبير جدا لاستخدامه رأس فرشاة.</translation>
+        <translation>التحديد فارغ أو أكبر من أن يُستخدم كرأس فرشاة.</translation>
     </message>
     <message numerus="yes">
         <source>Restored %n default brush tip(s).</source>
@@ -6228,7 +6315,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
             <numerusform>تمت استعادة رأس فرشاة افتراضي واحد.</numerusform>
             <numerusform>تمت استعادة رأسي فرشاة افتراضيين.</numerusform>
             <numerusform>تمت استعادة %n رؤوس فرشاة افتراضية.</numerusform>
-            <numerusform>تمت استعادة %n رأس فرشاة افتراضي.</numerusform>
+            <numerusform>تمت استعادة %n رأس فرشاة افتراضيا.</numerusform>
             <numerusform>تمت استعادة %n رأس فرشاة افتراضي.</numerusform>
         </translation>
     </message>
@@ -6239,7 +6326,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
             <numerusform>تمت إعادة تعيين رأس فرشاة افتراضي واحد إلى إعدادات المصنع.</numerusform>
             <numerusform>تمت إعادة تعيين رأسي فرشاة افتراضيين إلى إعدادات المصنع.</numerusform>
             <numerusform>تمت إعادة تعيين %n رؤوس فرشاة افتراضية إلى إعدادات المصنع.</numerusform>
-            <numerusform>تمت إعادة تعيين %n رأس فرشاة افتراضي إلى إعدادات المصنع.</numerusform>
+            <numerusform>تمت إعادة تعيين %n رأس فرشاة افتراضيا إلى إعدادات المصنع.</numerusform>
             <numerusform>تمت إعادة تعيين %n رأس فرشاة افتراضي إلى إعدادات المصنع.</numerusform>
         </translation>
     </message>
@@ -6341,7 +6428,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Turn off to compare with the layer before the filter</source>
-        <translation>أوقف التشغيل للمقارنة مع الطبقة قبل المرشح</translation>
+        <translation>أوقف هذا الخيار للمقارنة مع الطبقة قبل المرشح</translation>
     </message>
     <message>
         <source>Refining...</source>
@@ -6529,7 +6616,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Click the graph to add a point. Drag a point to move it, or off the graph to remove it.</source>
-        <translation>انقر المخطط لإضافة نقطة. اسحب نقطة لتحريكها، أو اسحبها خارج المخطط لإزالتها.</translation>
+        <translation>انقر على المخطط لإضافة نقطة. اسحب نقطة لتحريكها، أو اسحبها خارج المخطط لإزالتها.</translation>
     </message>
     <message>
         <source>Save as New Contour…</source>
@@ -6705,7 +6792,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Patchy shows RGB colors as sRGB. A document converted to another profile looks different on screen here, and its saves carry that profile.</source>
-        <translation>يعرض Patchy ألوان RGB على أنها sRGB. المستند المحوّل إلى ملف تعريف آخر يبدو مختلفا على الشاشة هنا، وتحمل ملفاته المحفوظة ذلك الملف التعريفي.</translation>
+        <translation>يعرض Patchy ألوان RGB على أنها sRGB. المستند المحوّل إلى ملف تعريف آخر يبدو مختلفا على الشاشة هنا، وتحمل ملفاته المحفوظة ملف التعريف ذلك.</translation>
     </message>
     <message>
         <source>%1 x %2 px</source>
@@ -7007,7 +7094,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Patchy Defaults</source>
-        <translation>افتراضيات Patchy</translation>
+        <translation>عناصر Patchy الافتراضية</translation>
     </message>
     <message>
         <source>Chalk</source>
@@ -7227,7 +7314,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Get the Desktop Version</source>
-        <translation>الحصول على إصدار سطح المكتب</translation>
+        <translation>الحصول على نسخة سطح المكتب</translation>
     </message>
     <message>
         <source>Desktop Version Only</source>
@@ -7314,7 +7401,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Adjustments</source>
-        <translation>التعديلات</translation>
+        <translation>عمليات الضبط</translation>
     </message>
     <message>
         <source>Straighten photos</source>
@@ -8257,7 +8344,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Randomize</source>
-        <translation>اختيار عشوائي</translation>
+        <translation>عشوائي</translation>
     </message>
     <message>
         <source>Pick a new random seed</source>
@@ -8305,7 +8392,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Vintage Fade</source>
-        <translation>بهتان عتيق</translation>
+        <translation>باهت عتيق</translation>
     </message>
     <message>
         <source>Vintage Sepia</source>
@@ -8940,7 +9027,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>A TIFF with layers is saved in RGB. Turn layers off to save a CMYK TIFF.</source>
-        <translation>ملف TIFF ذو الطبقات يتم حفظه بنظام RGB. أوقف الطبقات لحفظ TIFF بنظام CMYK.</translation>
+        <translation>ملف TIFF ذو الطبقات يتم حفظه بنظام RGB. أوقف خيار الطبقات لحفظ TIFF بنظام CMYK.</translation>
     </message>
     <message>
         <source>The document has no visible top-level layers to export as an animated WebP.</source>
@@ -9404,7 +9491,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The BC formats are lossy 4x4 block formats. BC1 keeps only 1-bit transparency: pixels below 50 percent alpha become fully transparent. BC4 stores grayscale only and BC5 the red and green channels; both drop transparency. Mipmaps are generated down to 1x1 with a box filter; Automatic skips them only for a file opened from .dds that had none.</source>
-        <translation>تنسيقات BC تنسيقات كتل 4x4 بفقد. يحتفظ BC1 بشفافية 1 بت فقط: البكسلات التي تقل قيمة ألفا فيها عن 50 بالمئة تصبح شفافة تماما. يخزّن BC4 تدرج الرمادي فقط ويخزّن BC5 القناتين الحمراء والخضراء؛ وكلاهما يسقط الشفافية. يتم إنشاء خرائط MIP نزولا إلى 1x1 بمرشح صندوقي؛ والخيار &quot;تلقائي&quot; يتخطاها فقط لملف تم فتحه من .dds ولم تكن فيه.</translation>
+        <translation>تنسيقات BC هي تنسيقات كتل 4x4 مع فقد. يحتفظ BC1 بشفافية 1 بت فقط: البكسلات التي تقل قيمة ألفا فيها عن 50 بالمئة تصبح شفافة تماما. يخزّن BC4 تدرج الرمادي فقط ويخزّن BC5 القناتين الحمراء والخضراء؛ وكلاهما يسقط الشفافية. يتم إنشاء خرائط MIP نزولا إلى 1x1 بمرشح صندوقي؛ والخيار &quot;تلقائي&quot; يتخطاها فقط لملف تم فتحه من .dds ولم تكن فيه.</translation>
     </message>
     <message>
         <source>Cursor Options</source>
@@ -9424,7 +9511,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Nearest neighbor</source>
-        <translation>أقرب جار</translation>
+        <translation>أقرب جارٍ</translation>
     </message>
     <message>
         <source>Smooth</source>
@@ -9737,7 +9824,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Limits the total anchor count by loosening the curve fit until the result fits; Off keeps every anchor</source>
-        <translation>يحد من إجمالي عدد نقاط الربط بإرخاء مطابقة المنحنى حتى تتوافق النتيجة؛ خيار &quot;إيقاف&quot; يبقي كل نقاط الربط</translation>
+        <translation>يحد من إجمالي عدد نقاط الربط بإرخاء مطابقة المنحنى حتى تصبح النتيجة ضمن الحد؛ خيار &quot;إيقاف&quot; يبقي كل نقاط الربط</translation>
     </message>
     <message>
         <source>Abutting (cutout shapes)</source>
@@ -9863,11 +9950,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Replace with Editable Defaults</source>
-        <translation>استبدال بافتراضيات قابلة للتحرير</translation>
+        <translation>استبدال بقيم افتراضية قابلة للتحرير</translation>
     </message>
     <message>
         <source>This folder&apos;s closing PSD record contains separate Blend If data. Patchy preserves that boundary data unchanged; the controls below edit only the visible folder record.</source>
-        <translation>يحتوي سجل PSD الختامي لهذا المجلد على بيانات &quot;المزج إذا&quot; منفصلة. يحتفظ Patchy ببيانات الحد هذه دون تغيير؛ عناصر التحكم أدناه تحرر سجل المجلد المرئي فقط.</translation>
+        <translation>يحتوي سجل PSD الختامي لهذا المجلد على بيانات &quot;المزج إذا&quot; منفصلة. يحتفظ Patchy ببيانات الحدود هذه دون تغيير؛ عناصر التحكم أدناه تحرر سجل المجلد المرئي فقط.</translation>
     </message>
     <message>
         <source>The current style on a sample</source>
@@ -9919,7 +10006,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Click the curve to edit this contour</source>
-        <translation>انقر المنحنى لتحرير هذا الكفاف</translation>
+        <translation>انقر على المنحنى لتحرير هذا الكفاف</translation>
     </message>
     <message>
         <source>Blending Options</source>
@@ -10111,7 +10198,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Restore Built-in Default</source>
-        <translation>استعادة الافتراضي الأصلي</translation>
+        <translation>استعادة الافتراضي المدمج</translation>
     </message>
     <message>
         <source>Forget your saved default for this effect and put back Patchy&apos;s own settings</source>
@@ -10167,7 +10254,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Texture</source>
-        <translation>الخامة</translation>
+        <translation>خامة</translation>
     </message>
     <message>
         <source>Stroke</source>
@@ -10207,7 +10294,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The preserved Photoshop Blend If payload will be replaced with editable RGB defaults when you choose OK.</source>
-        <translation>سيتم استبدال بيانات &quot;المزج إذا&quot; المحفوظة من Photoshop بافتراضيات RGB قابلة للتحرير عند اختيار &quot;موافق&quot;.</translation>
+        <translation>سيتم استبدال بيانات &quot;المزج إذا&quot; المحفوظة من Photoshop بقيم RGB افتراضية قابلة للتحرير عند اختيار &quot;موافق&quot;.</translation>
     </message>
     <message>
         <source>This pattern is already in the pattern library</source>
@@ -10323,7 +10410,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Pillow Emboss</source>
-        <translation>نقش وسادي</translation>
+        <translation>نقش بارز وسادي</translation>
     </message>
     <message>
         <source>Stroke Emboss</source>
@@ -10515,7 +10602,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Solid</source>
-        <translation>لون خالص</translation>
+        <translation>مصمت</translation>
     </message>
     <message>
         <source>Gradient Type:</source>
@@ -10835,7 +10922,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Nearest Neighbor (hard edges)</source>
-        <translation>أقرب جار (حواف حادة)</translation>
+        <translation>أقرب جارٍ (حواف حادة)</translation>
     </message>
     <message>
         <source>Bilinear</source>
@@ -11221,11 +11308,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>This TIFF stores %1 bits per sample. The TIFF decoder reads 8 and 16-bit integer, 32-bit floating-point, and 1, 2 and 4-bit grayscale samples.</source>
-        <translation>يخزن ملف TIFF هذا %1 بت لكل عينة. مفكك ترميز TIFF يقرأ العينات الصحيحة 8 بت و 16 بت، وعينات الفاصلة العائمة 32 بت، وعينات تدرج الرمادي 1 بت و 2 بت و 4 بت.</translation>
+        <translation>يخزن ملف TIFF هذا %1 بت لكل عينة. مفكك ترميز TIFF يقرأ عينات الأعداد الصحيحة 8 بت و 16 بت، وعينات الفاصلة العائمة 32 بت، وعينات تدرج الرمادي 1 بت و 2 بت و 4 بت.</translation>
     </message>
     <message>
         <source>This TIFF stores 32-bit integer samples; the TIFF decoder reads 32-bit samples only as floating point.</source>
-        <translation>يخزن ملف TIFF هذا عينات صحيحة 32 بت؛ ومفكك ترميز TIFF يقرأ عينات 32 بت كفاصلة عائمة فقط.</translation>
+        <translation>يخزن ملف TIFF هذا عينات أعداد صحيحة 32 بت؛ ومفكك ترميز TIFF يقرأ عينات 32 بت كفاصلة عائمة فقط.</translation>
     </message>
     <message>
         <source>This TIFF packs %1-bit color samples; the TIFF decoder reads fewer than 8 bits per sample only for grayscale images.</source>
@@ -11257,7 +11344,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof and CMYK JPEG, TIFF and PDF saves use</source>
-        <translation>ملف تعريف CMYK للملف %1 يختلف عن ملف تعريف CMYK للعمل %2 الذي تستخدمه تجربة CMYK اللونية وعمليات حفظ JPEG و TIFF و PDF بنظام CMYK</translation>
+        <translation>ملف تعريف CMYK في الملف (%1) يختلف عن ملف تعريف CMYK للعمل (%2) الذي تستخدمه تجربة CMYK اللونية وعمليات حفظ JPEG و TIFF و PDF بنظام CMYK</translation>
     </message>
     <message>
         <source>Linked file %1 was not found</source>
@@ -11273,7 +11360,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Timeline audio file %1 is on network server %2, which Patchy has not been allowed to access</source>
-        <translation>ملف صوت المخطط الزمني %1 موجود على خادم الشبكة %2، ولم يمنح Patchy إذن الوصول إليه</translation>
+        <translation>ملف صوت المخطط الزمني %1 موجود على خادم الشبكة %2 الذي لم يسمح لبرنامج Patchy بالوصول إليه</translation>
     </message>
     <message>
         <source>The Photoshop layers in this TIFF could not be read, so it opened as a flat image: %1</source>
@@ -11342,11 +11429,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Animated WebP: imported %1 frames as layers</source>
-        <translation>WebP متحرك: عدد الإطارات المستوردة كطبقات %1</translation>
+        <translation>WebP متحرك: تم استيراد %1 من الإطارات كطبقات</translation>
     </message>
     <message>
         <source>Animated PNG: imported %1 frames as layers</source>
-        <translation>PNG متحرك: عدد الإطارات المستوردة كطبقات %1</translation>
+        <translation>PNG متحرك: تم استيراد %1 من الإطارات كطبقات</translation>
     </message>
     <message>
         <source>Animated PNG: imported the default image only (%1)</source>
@@ -11370,15 +11457,15 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use</source>
-        <translation>ملف تعريف CMYK للملف %1 يختلف عن ملف تعريف CMYK للعمل %2 الذي تستخدمه عمليات الحفظ بنظام CMYK</translation>
+        <translation>ملف تعريف CMYK في الملف (%1) يختلف عن ملف تعريف CMYK للعمل (%2) الذي تستخدمه عمليات الحفظ بنظام CMYK</translation>
     </message>
     <message>
         <source>Animated JPEG XL: imported %1 frames as layers</source>
-        <translation>JPEG XL متحرك: عدد الإطارات المستوردة كطبقات %1</translation>
+        <translation>JPEG XL متحرك: تم استيراد %1 من الإطارات كطبقات</translation>
     </message>
     <message>
         <source>Animated AVIF: imported %1 frames as layers</source>
-        <translation>AVIF متحرك: عدد الإطارات المستوردة كطبقات %1</translation>
+        <translation>AVIF متحرك: تم استيراد %1 من الإطارات كطبقات</translation>
     </message>
     <message>
         <source>Krita file layers on network server %1 opened empty: Patchy has not been allowed to connect to it</source>
@@ -11755,7 +11842,7 @@ Mixed selection</source>
     </message>
     <message>
         <source>No editable text metadata</source>
-        <translation>لا توجد بيانات وصفية نصية قابلة للتحرير</translation>
+        <translation>لا توجد بيانات وصفية للنص قابلة للتحرير</translation>
     </message>
     <message>
         <source>?</source>
@@ -11875,7 +11962,7 @@ Flow: %6
     </message>
     <message>
         <source>clipped</source>
-        <translation>مقصوصة</translation>
+        <translation>مقطوعة</translation>
     </message>
     <message>
         <source>R channel off</source>
@@ -11915,7 +12002,7 @@ Flow: %6
     </message>
     <message>
         <source>Blend Clipped Layers as Group off</source>
-        <translation>مزج الطبقات المقصوصة كمجموعة: معطّل</translation>
+        <translation>مزج الطبقات المقطوعة كمجموعة: معطّل</translation>
     </message>
     <message>
         <source>Transparency Shapes Layer off</source>
@@ -11935,11 +12022,11 @@ Flow: %6
     </message>
     <message>
         <source>Clipped to the layer below. Click to release.</source>
-        <translation>مقصوصة على الطبقة التي تحتها. انقر لإلغاء القص.</translation>
+        <translation>مقطوعة على الطبقة التي تحتها. انقر لإلغاء القطع.</translation>
     </message>
     <message>
         <source>Layer and vector mask are linked. Click to unlink.</source>
-        <translation>الطبقة والقناع المتجه مرتبطان. انقر لفك الارتباط.</translation>
+        <translation>الطبقة والقناع المتجه مرتبطان. انقر لإلغاء الربط.</translation>
     </message>
     <message>
         <source>Layer and vector mask are unlinked. Click to link.</source>
@@ -11995,7 +12082,7 @@ Flow: %6
     </message>
     <message>
         <source>Background: it stays at the bottom of the stack, with no transparency or layer styles. Click to make it an ordinary layer.</source>
-        <translation>الخلفية: تبقى في أسفل رصة الطبقات، بلا شفافية ولا أنماط طبقة. انقر لجعلها طبقة عادية.</translation>
+        <translation>الخلفية: تبقى في أسفل تراص الطبقات، بلا شفافية ولا أنماط طبقة. انقر لجعلها طبقة عادية.</translation>
     </message>
     <message>
         <source>Layer pixels are locked.</source>
@@ -12007,7 +12094,7 @@ Flow: %6
     </message>
     <message>
         <source>This Smart Filter stack contains unsupported Photoshop data. Patchy preserves it unchanged, so the controls are disabled.</source>
-        <translation>تحتوي رصة المرشحات الذكية هذه على بيانات Photoshop غير مدعومة. يحتفظ بها Patchy دون تغيير، لذا عناصر التحكم معطلة.</translation>
+        <translation>يحتوي تراص المرشحات الذكية هذا على بيانات Photoshop غير مدعومة. يحتفظ به Patchy دون تغيير، لذا عناصر التحكم معطلة.</translation>
     </message>
     <message>
         <source>Collapse the Smart Filter rows</source>
@@ -12019,7 +12106,7 @@ Flow: %6
     </message>
     <message>
         <source>Smart Filters visible. Click to hide.</source>
-        <translation>المرشحات الذكية ظاهرة. انقر للإخفاء.</translation>
+        <translation>المرشحات الذكية مرئية. انقر للإخفاء.</translation>
     </message>
     <message>
         <source>Smart Filters hidden. Click to show.</source>
@@ -12055,7 +12142,7 @@ Flow: %6
     </message>
     <message>
         <source>Smart Filter visible. Click to hide.</source>
-        <translation>المرشح الذكي ظاهر. انقر للإخفاء.</translation>
+        <translation>المرشح الذكي مرئي. انقر للإخفاء.</translation>
     </message>
     <message>
         <source>Smart Filter hidden. Click to show.</source>
@@ -12103,7 +12190,7 @@ Flow: %6
     </message>
     <message>
         <source> (Amount %1, Zoom, %2 quality)</source>
-        <translation> (المقدار %1، تكبير، جودة %2)</translation>
+        <translation> (المقدار %1، تكبير، الجودة: %2)</translation>
     </message>
     <message>
         <source> (Amount %1, Spin, %2 quality)</source>
@@ -12235,7 +12322,7 @@ Flow: %6
     </message>
     <message>
         <source>This stack runs Smart Filters that Patchy can&apos;t render, so their settings can&apos;t change here. Hide or delete those filters first.</source>
-        <translation>تشغّل هذه الرصة مرشحات ذكية لا يستطيع Patchy تصييرها، لذا لا يمكن تغيير إعداداتها هنا. قم بإخفاء تلك المرشحات أو حذفها أولا.</translation>
+        <translation>يشغّل هذا التراص مرشحات ذكية لا يستطيع Patchy تصييرها، لذا لا يمكن تغيير إعداداتها هنا. قم بإخفاء تلك المرشحات أو حذفها أولا.</translation>
     </message>
     <message>
         <source>An embedded SVG image could not be decoded (layer %1)</source>
@@ -12364,11 +12451,11 @@ Flow: %6
     </message>
     <message>
         <source>Some fonts used in this document are missing on this computer. Choose an installed font to replace each one in every text layer that uses it, or leave it unresolved.</source>
-        <translation>بعض الخطوط المستخدمة في هذا المستند مفقودة على هذا الحاسوب. اختر خطا مثبتا ليحل محل كل منها في كل طبقة نص تستخدمه، أو اتركه بلا حل.</translation>
+        <translation>بعض الخطوط المستخدمة في هذا المستند مفقودة على هذا الحاسوب. اختر خطا مثبتا ليحل محل كل منها في كل طبقة نص تستخدمه، أو اتركه دون معالجة.</translation>
     </message>
     <message>
         <source>Resolve Fonts</source>
-        <translation>حل الخطوط</translation>
+        <translation>معالجة الخطوط</translation>
     </message>
     <message numerus="yes">
         <source>Installed, but has no glyphs for this text. Used in %n text layer(s).</source>
@@ -12414,7 +12501,7 @@ Flow: %6
     </message>
     <message>
         <source>Chosen before: %1</source>
-        <translation>مختارة سابقا: %1</translation>
+        <translation>المختار سابقا: %1</translation>
     </message>
     <message>
         <source>Symbol font: no installed font has the same symbols</source>
@@ -12430,7 +12517,7 @@ Flow: %6
     </message>
     <message>
         <source>Type &gt; Resolve Missing Fonts opens this dialog at any time. Preferences can turn it back on for opened documents.</source>
-        <translation>الأمر نص &gt; حل الخطوط المفقودة يفتح مربع الحوار هذا في أي وقت. ويمكن إعادة تفعيله للمستندات المفتوحة من التفضيلات.</translation>
+        <translation>الأمر نص &gt; معالجة الخطوط المفقودة يفتح مربع الحوار هذا في أي وقت. ويمكن من التفضيلات إعادة تفعيل ظهوره عند فتح المستندات.</translation>
     </message>
     <message>
         <source>Missing Linked Files</source>
@@ -12498,7 +12585,7 @@ Flow: %6
     </message>
     <message>
         <source>Missing files still show on the status bar. Preferences can turn this dialog back on for opened documents.</source>
-        <translation>تظل الملفات المفقودة ظاهرة في شريط الحالة. يمكن من التفضيلات إعادة تفعيل مربع الحوار هذا للمستندات المفتوحة.</translation>
+        <translation>تظل الملفات المفقودة ظاهرة في شريط الحالة. يمكن من التفضيلات إعادة تفعيل مربع الحوار هذا عند فتح المستندات.</translation>
     </message>
     <message>
         <source>Export Multi-Page PDF</source>
@@ -12976,7 +13063,7 @@ Flow: %6
     </message>
     <message>
         <source>CMYK Proof needs a CMYK profile. Choose one in Preferences.</source>
-        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر واحدا من التفضيلات.</translation>
+        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر واحدا في التفضيلات.</translation>
     </message>
     <message>
         <source>Color Mode:</source>
@@ -13042,7 +13129,7 @@ Flow: %6
     </message>
     <message>
         <source>%1: %2 x %3 px at %4 ppi</source>
-        <translation>%1: %2 x %3 px عند %4 ppi</translation>
+        <translation>%1: %2 x %3 px بدقة %4 ppi</translation>
     </message>
     <message>
         <source>Press Delete or right-click the card to delete this preset.</source>
@@ -13066,7 +13153,7 @@ Flow: %6
     </message>
     <message>
         <source>The settings of a recent document: %1 x %2 px at %3 ppi</source>
-        <translation>إعدادات مستند حديث: %1 x %2 px بدقة %3 ppi</translation>
+        <translation>إعدادات أحد المستندات الأخيرة: %1 x %2 px بدقة %3 ppi</translation>
     </message>
     <message>
         <source>Search results</source>
@@ -13159,15 +13246,15 @@ Flow: %6
     </message>
     <message>
         <source>Painted Pixel Outline Options</source>
-        <translation>خيارات مخطط البكسلات المرسومة</translation>
+        <translation>خيارات الحد الخارجي للبكسلات المرسومة</translation>
     </message>
     <message>
         <source>The outline only shows on screen. It is never part of the image.</source>
-        <translation>المخطط يظهر على الشاشة فقط. ليس جزءا من الصورة أبدا.</translation>
+        <translation>الحد الخارجي يظهر على الشاشة فقط. ليس جزءا من الصورة أبدا.</translation>
     </message>
     <message>
         <source>Outline color</source>
-        <translation>لون المخطط</translation>
+        <translation>لون الحد الخارجي</translation>
     </message>
     <message>
         <source>Width on screen, the same at every zoom</source>
@@ -13175,7 +13262,7 @@ Flow: %6
     </message>
     <message>
         <source>Painted Pixel Outline Color</source>
-        <translation>لون مخطط البكسلات المرسومة</translation>
+        <translation>لون الحد الخارجي للبكسلات المرسومة</translation>
     </message>
     <message>
         <source>Convert to Indexed (Palette)</source>
@@ -13332,7 +13419,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Import Photoshop .pat pattern files or images</source>
-        <translation>استيراد ملفات نقوش Photoshop بصيغة .pat أو صور</translation>
+        <translation>استيراد ملفات نقوش Photoshop بتنسيق .pat أو صور</translation>
     </message>
     <message>
         <source>Open as Image</source>
@@ -13352,7 +13439,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Bring back deleted built-in patterns and reset changed defaults</source>
-        <translation>استرجاع النقوش المدمجة المحذوفة وإعادة تعيين الافتراضيات التي تغيرت</translation>
+        <translation>استرجاع النقوش المدمجة المحذوفة وإعادة تعيين النقوش الافتراضية التي تغيرت</translation>
     </message>
     <message>
         <source>Use Pattern</source>
@@ -14093,7 +14180,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>بعد انتهاء طباعة الأوجه الأولى، أعد الرزمة كاملة إلى درج الورق للطباعة على الوجه الفارغ، ثم انقر &quot;طباعة الأوجه الثانية&quot;.</translation>
+        <translation>بعد انتهاء طباعة الأوجه الأولى، أعد الرزمة كاملة إلى درج الورق للطباعة على الوجه الفارغ، ثم انقر على &quot;طباعة الأوجه الثانية&quot;.</translation>
     </message>
     <message>
         <source>Print Second Sides</source>
@@ -14172,7 +14259,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>%1 pages imported as layers; only the first starts visible.</source>
-        <translation>تم استيراد %1 من الصفحات كطبقات؛ الأولى فقط تبدأ مرئية.</translation>
+        <translation>عدد الصفحات المستوردة كطبقات: %1؛ والأولى فقط مرئية في البداية.</translation>
     </message>
     <message>
         <source>Only page 1 of %1 was imported.</source>
@@ -14192,7 +14279,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Import stopped after %1 of %2 pages.</source>
-        <translation>توقف الاستيراد بعد الصفحة %1 من %2.</translation>
+        <translation>توقف الاستيراد؛ الصفحات المستوردة: %1 من %2.</translation>
     </message>
     <message>
         <source>Select All Pages</source>
@@ -14252,7 +14339,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>White page background</source>
-        <translation>خلفية صفحة بيضاء</translation>
+        <translation>خلفية بيضاء للصفحة</translation>
     </message>
     <message>
         <source>Open in reverse order</source>
@@ -14336,7 +14423,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Only the desktop version of Patchy can import PDF files. All versions, including this one, can export PDF.</source>
-        <translation>إصدار سطح المكتب من Patchy وحده يستطيع استيراد ملفات PDF. جميع الإصدارات، ومنها هذا الإصدار، تستطيع تصدير PDF.</translation>
+        <translation>نسخة سطح المكتب من Patchy وحدها تستطيع استيراد ملفات PDF. جميع النسخ، ومنها هذه النسخة، تستطيع تصدير PDF.</translation>
     </message>
     <message>
         <source>This build of Patchy cannot open PDF files.</source>
@@ -14580,7 +14667,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Write the image onto its plane</source>
-        <translation>كتابة الصورة على مستواها</translation>
+        <translation>تثبيت الصورة على مستواها</translation>
     </message>
     <message>
         <source>Remove the image without placing it</source>
@@ -15051,7 +15138,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>The existing RAW settings file is unreadable or unsupported. Replace it to save these adjustments.</source>
-        <translation>ملف إعدادات RAW الموجود غير قابل للقراءة أو غير مدعوم. استبدله لحفظ هذه التعديلات.</translation>
+        <translation>ملف إعدادات RAW الموجود غير قابل للقراءة أو غير مدعوم. استبدله لحفظ عمليات الضبط هذه.</translation>
     </message>
     <message>
         <source>Replace Settings</source>
@@ -15111,11 +15198,11 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Text layers over the scan</source>
-        <translation>طبقات نص فوق الصورة الممسوحة</translation>
+        <translation>طبقات نص فوق الصورة الممسوحة ضوئيا</translation>
     </message>
     <message>
         <source>Text layers, scan hidden</source>
-        <translation>طبقات نص، مع إخفاء الصورة الممسوحة</translation>
+        <translation>طبقات نص، مع إخفاء الصورة الممسوحة ضوئيا</translation>
     </message>
     <message>
         <source>Hidden text layers, page unchanged</source>
@@ -15335,7 +15422,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
-        <translation>يثبّت شبكة التبليط على موضع الطبقة؛ وعند إلغاء التحديد يثبّتها على نقطة أصل المستند</translation>
+        <translation>يثبّت شبكة التبليط على موضع الطبقة؛ وعند إلغاء التأشير يثبّتها على نقطة أصل المستند</translation>
     </message>
     <message>
         <source>Geometry</source>
@@ -15466,7 +15553,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Stroke width (0 for no stroke)</source>
-        <translation>عرض الحد (0 بلا حد)</translation>
+        <translation>عرض الحد (0 لإلغاء الحد)</translation>
     </message>
     <message>
         <source>Paint:</source>
@@ -15499,7 +15586,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Save Align, Caps, Corners, Dashes and Dash offset as a preset</source>
-        <translation>حفظ المحاذاة والنهايات والزوايا والشرطات وإزاحة الشرطات كإعداد مسبق</translation>
+        <translation>حفظ المحاذاة والأطراف والزوايا والشرطات وإزاحة الشرطات كإعداد مسبق</translation>
     </message>
     <message>
         <source>Delete the chosen preset</source>
@@ -15511,7 +15598,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Dash and gap lengths in stroke widths, separated by spaces, for example 4 2 or 6 2 1 2. A length of 0 draws a dot with Round or Square caps.</source>
-        <translation>أطوال الشرطات والفراغات بوحدة عرض الحد، مفصولة بمسافات، مثل 4 2 أو 6 2 1 2. الطول 0 يرسم نقطة مع النهايات المستديرة أو المربعة.</translation>
+        <translation>أطوال الشرطات والفراغات بوحدة عرض الحد، مفصولة بمسافات، مثل 4 2 أو 6 2 1 2. الطول 0 يرسم نقطة مع الأطراف المستديرة أو المربعة.</translation>
     </message>
     <message>
         <source>x width</source>
@@ -15756,7 +15843,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>No saved stroke presets yet. In Shape Appearance, set up the stroke and click Save... beside Dashes.</source>
-        <translation>لا توجد إعدادات مسبقة محفوظة للحد بعد. في &quot;مظهر الشكل&quot;، اضبط الحد وانقر &quot;حفظ...&quot; بجوار &quot;الشرطات&quot;.</translation>
+        <translation>لا توجد إعدادات مسبقة محفوظة للحد بعد. في &quot;مظهر الشكل&quot;، اضبط الحد وانقر على &quot;حفظ...&quot; بجوار &quot;الشرطات&quot;.</translation>
     </message>
     <message>
         <source>Dash and gap lengths in stroke widths, separated by spaces, for example 4 2 or 6 2 1 2; leave it empty for a solid line</source>
@@ -16103,7 +16190,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Needs &quot;Mouse wheel scrolls the palette&quot; on: otherwise these are the only way to reach tools that do not fit.</source>
-        <translation>يتطلب تفعيل &quot;عجلة الماوس تمرر اللوحة&quot;: وإلا كانت هذه الأسهم الوسيلة الوحيدة للوصول إلى الأدوات التي لا يتسع لها المكان.</translation>
+        <translation>يتطلب تفعيل &quot;عجلة الفأرة تمرر اللوحة&quot;: وإلا كانت هذه الأسهم الوسيلة الوحيدة للوصول إلى الأدوات التي لا يتسع لها المكان.</translation>
     </message>
     <message>
         <source>Reset to Default</source>
@@ -16171,15 +16258,15 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Target path (anchor points and outline)</source>
-        <translation>المسار المستهدف (نقاط الربط والمخطط الخارجي)</translation>
+        <translation>المسار المستهدف (نقاط الربط والحد الخارجي)</translation>
     </message>
     <message>
         <source>Layer outlines under the Move tool</source>
-        <translation>المخططات الخارجية للطبقات مع أداة التحريك</translation>
+        <translation>الحدود الخارجية للطبقات مع أداة التحريك</translation>
     </message>
     <message>
         <source>Painted pixel outline</source>
-        <translation>مخطط البكسلات المرسومة</translation>
+        <translation>الحد الخارجي للبكسلات المرسومة</translation>
     </message>
     <message>
         <source>Transform controls (Move tool and Free Transform)</source>
@@ -16602,7 +16689,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Sizes are the real encoded files at each format&apos;s own settings and update as you change them.</source>
-        <translation>الأحجام هي أحجام الملفات المرمّزة الفعلية بإعدادات كل تنسيق، وتتحدث كلما غيّرتها.</translation>
+        <translation>الأحجام هي أحجام الملفات المرمّزة الفعلية بإعدادات كل تنسيق، ويتم تحديثها كلما غيّرتها.</translation>
     </message>
     <message>
         <source>Quality presets</source>
@@ -16634,7 +16721,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Encoding takes longer than the other formats; the preview updates when it is done.</source>
-        <translation>يستغرق الترميز وقتا أطول من التنسيقات الأخرى؛ تتحدث المعاينة عند انتهائه.</translation>
+        <translation>يستغرق الترميز وقتا أطول من التنسيقات الأخرى؛ ويتم تحديث المعاينة عند انتهائه.</translation>
     </message>
     <message>
         <source>AVIF settings</source>
@@ -16654,7 +16741,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Palette writes up to 256 colors, much smaller for flat graphics, logos and screenshots.</source>
-        <translation>خيار &quot;لوحة الألوان&quot; يكتب حتى 256 لونا، وهو أصغر كثيرا للرسومات المسطحة والشعارات ولقطات الشاشة.</translation>
+        <translation>خيار &quot;لوحة الألوان&quot; يكتب حتى 256 لونا، فيصغر الملف كثيرا في الرسومات المسطحة والشعارات ولقطات الشاشة.</translation>
     </message>
     <message>
         <source>Full color, lossless. Transparency is kept.</source>
@@ -16730,7 +16817,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>View:</source>
-        <translation>العرض:</translation>
+        <translation>طريقة العرض:</translation>
     </message>
     <message>
         <source>Split</source>
@@ -16746,7 +16833,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The original, the result, and the result at 50% and 25% of the quality</source>
-        <translation>الأصل، والنتيجة، والنتيجة عند 50% و25% من الجودة</translation>
+        <translation>الأصل، والنتيجة، والنتيجة عند 50% و 25% من الجودة</translation>
     </message>
     <message>
         <source>Result only</source>
@@ -16842,6 +16929,116 @@ Each item&apos;s own View setting still applies.</source>
     </message>
 </context>
 <context>
+    <name>QPlatformTheme</name>
+    <message>
+        <source>OK</source>
+        <translation>موافق</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>حفظ</translation>
+    </message>
+    <message>
+        <source>Save All</source>
+        <translation>حفظ الكل</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>فتح</translation>
+    </message>
+    <message>
+        <source>&amp;Yes</source>
+        <translation>نعم (&amp;Y)</translation>
+    </message>
+    <message>
+        <source>Yes to &amp;All</source>
+        <translation>نعم للكل (&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;No</source>
+        <translation>لا (&amp;N)</translation>
+    </message>
+    <message>
+        <source>N&amp;o to All</source>
+        <translation>لا للكل (&amp;O)</translation>
+    </message>
+    <message>
+        <source>Abort</source>
+        <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+        <source>Ignore</source>
+        <translation>تجاهل</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>إغلاق</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>عدم الحفظ</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>مساعدة</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>تطبيق</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>إعادة تعيين</translation>
+    </message>
+    <message>
+        <source>Restore Defaults</source>
+        <translation>استعادة القيم الافتراضية</translation>
+    </message>
+</context>
+<context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>تراجع (&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Redo</source>
+        <translation>إعادة (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Cu&amp;t</source>
+        <translation>قص (&amp;T)</translation>
+    </message>
+    <message>
+        <source>&amp;Copy</source>
+        <translation>نسخ (&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Paste</source>
+        <translation>لصق (&amp;P)</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>حذف</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>تحديد الكل</translation>
+    </message>
+    <message>
+        <source>Copy &amp;Link Location</source>
+        <translation>نسخ عنوان الرابط (&amp;L)</translation>
+    </message>
+</context>
+<context>
     <name>ScannerImport</name>
     <message>
         <source>The network scanner does not answer.</source>
@@ -16885,11 +17082,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>There is not enough memory for this scan. Try a lower resolution.</source>
-        <translation>لا توجد ذاكرة كافية لهذا المسح. جرّب دقة أقل.</translation>
+        <translation>لا توجد ذاكرة كافية لهذا المسح الضوئي. جرّب دقة أقل.</translation>
     </message>
     <message>
         <source>Another program is using the camera, often the file manager, which opens cameras automatically. Eject or unmount the camera there, then try again.</source>
-        <translation>برنامج آخر يستخدم الكاميرا، وغالبا هو مدير الملفات الذي يفتح الكاميرات تلقائيا. أخرج الكاميرا أو ألغ تحميلها هناك، ثم حاول مرة أخرى.</translation>
+        <translation>برنامج آخر يستخدم الكاميرا، وغالبا هو مدير الملفات الذي يفتح الكاميرات تلقائيا. أخرج الكاميرا أو ألغِ تحميلها هناك، ثم حاول مرة أخرى.</translation>
     </message>
     <message>
         <source>libgphoto2 does not support this camera model. Copy the images with a card reader or the file manager instead.</source>
@@ -17020,15 +17217,15 @@ Each item&apos;s own View setting still applies.</source>
     <name>ScannerSession</name>
     <message>
         <source>System scan dialog</source>
-        <translation>مربع حوار المسح الخاص بالنظام</translation>
+        <translation>مربع حوار المسح الضوئي الخاص بالنظام</translation>
     </message>
     <message>
         <source>Choose in the scan dialog</source>
-        <translation>الاختيار في مربع حوار المسح</translation>
+        <translation>الاختيار في مربع حوار المسح الضوئي</translation>
     </message>
     <message>
         <source>The scan could not be moved into the project folder.</source>
-        <translation>تعذر نقل المسح إلى مجلد المشروع.</translation>
+        <translation>تعذر نقل ملف المسح الضوئي إلى مجلد المشروع.</translation>
     </message>
     <message>
         <source>The scanner stopped responding. Check that it is switched on and connected.</source>
@@ -17056,7 +17253,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Not enough memory for this scan. Try a lower resolution.</source>
-        <translation>لا توجد ذاكرة كافية لهذا المسح. جرّب دقة أقل.</translation>
+        <translation>لا توجد ذاكرة كافية لهذا المسح الضوئي. جرّب دقة أقل.</translation>
     </message>
     <message>
         <source>The scan could not be completed (%1).</source>
@@ -17331,11 +17528,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Found</source>
-        <translation>تم العثور</translation>
+        <translation>تم العثور عليها</translation>
     </message>
     <message>
         <source>Not found</source>
-        <translation>لم يتم العثور</translation>
+        <translation>لم يتم العثور عليها</translation>
     </message>
     <message>
         <source>Not checked</source>
@@ -17343,7 +17540,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Some watermarks, such as Google SynthID and Digimarc, can only be read with their owners&apos; tools, so no scan here can find them. Not found means only that none of the kinds above was found.</source>
-        <translation>بعض العلامات المائية، مثل Google SynthID و Digimarc، لا تمكن قراءتها إلا بأدوات أصحابها، لذا لا يستطيع أي فحص هنا العثور عليها. &quot;لم يتم العثور&quot; تعني فقط أنه لم يعثر على أي من الأنواع المذكورة أعلاه.</translation>
+        <translation>بعض العلامات المائية، مثل Google SynthID و Digimarc، لا تمكن قراءتها إلا بأدوات أصحابها، لذا لا يستطيع أي فحص هنا العثور عليها. &quot;لم يتم العثور عليها&quot; تعني فقط أنه لم يعثر على أي من الأنواع المذكورة أعلاه.</translation>
     </message>
 </context>
 <context>
@@ -17398,7 +17595,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Use the image I attach as a reference for a cute 64x64 portrait in Patchy. Keep its recognizable features, compare your preview with the reference as you refine it, and save both an editable PSD and a PNG.</source>
-        <translation>استخدم الصورة التي أرفقها مرجعا لصورة شخصية لطيفة بحجم 64x64 في Patchy. حافظ على ملامحها المميزة، وقارن معاينتك بالمرجع أثناء التحسين، واحفظ ملف PSD قابلا للتحرير وملف PNG.</translation>
+        <translation>استخدم الصورة التي أرفقها مرجعا لصورة شخصية لطيفة بحجم 64x64 في Patchy. حافظ على ملامحها المميّزة، وقارن معاينتك بالمرجع أثناء التحسين، واحفظ ملف PSD قابلا للتحرير وملف PNG.</translation>
     </message>
     <message>
         <source>Export sizes from my open document</source>
@@ -17670,7 +17867,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>No assets here yet. Select layers, then click Add Selected Layers.</source>
-        <translation>لا توجد أصول هنا بعد. حدد طبقات، ثم انقر &quot;إضافة الطبقات المحددة&quot;.</translation>
+        <translation>لا توجد أصول هنا بعد. حدد طبقات، ثم انقر على &quot;إضافة الطبقات المحددة&quot;.</translation>
     </message>
     <message>
         <source>No asset matches the search.</source>
@@ -17775,7 +17972,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scan the pages</source>
-        <translation>مسح الصفحات</translation>
+        <translation>مسح الصفحات ضوئيا</translation>
     </message>
     <message>
         <source>Review and export</source>
@@ -17787,11 +17984,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
-        <translation>يغلق هذه النافذة. كل ما تم مسحه حتى الآن يبقى في مجلد الكتاب، ويفتحه من جديد &quot;متابعة هذا الكتاب&quot; في الخطوة الأولى. إذا كانت هناك عملية مسح جارية فسيتم إلغاؤها.</translation>
+        <translation>يغلق هذه النافذة. كل ما تم مسحه ضوئيا حتى الآن يبقى في مجلد الكتاب، ويفتحه من جديد &quot;متابعة هذا الكتاب&quot; في الخطوة الأولى. إذا كانت هناك عملية مسح جارية فسيتم إلغاؤها.</translation>
     </message>
     <message>
         <source>Patchy Book Scans</source>
-        <translation>كتب Patchy الممسوحة</translation>
+        <translation>كتب Patchy الممسوحة ضوئيا</translation>
     </message>
     <message>
         <source>Book</source>
@@ -17831,7 +18028,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Use the system scan dialog for each scan</source>
-        <translation>استخدام مربع حوار المسح الخاص بالنظام لكل مسح</translation>
+        <translation>استخدام مربع حوار المسح الضوئي الخاص بالنظام لكل مسح</translation>
     </message>
     <message>
         <source>For scanners Patchy cannot control directly. You then choose the resolution and mode in the dialog each time.</source>
@@ -17867,7 +18064,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>No cover to scan? Skip Cover measures the book from its first pages instead, and the covers are left out of the PDF.</source>
-        <translation>لا يوجد غلاف لمسحه؟ &quot;تخطي الغلاف&quot; يقيس الكتاب من صفحاته الأولى بدلا من ذلك، ولا يدرج الغلافان في ملف PDF.</translation>
+        <translation>لا يوجد غلاف لمسحه ضوئيا؟ &quot;تخطي الغلاف&quot; يقيس الكتاب من صفحاته الأولى بدلا من ذلك، ولا يدرج الغلافان في ملف PDF.</translation>
     </message>
     <message>
         <source>Start Over...</source>
@@ -17875,7 +18072,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Delete this folder&apos;s book scans and scan a new book here</source>
-        <translation>حذف صور الكتاب الممسوحة في هذا المجلد ومسح كتاب جديد هنا</translation>
+        <translation>حذف صور الكتاب الممسوحة ضوئيا في هذا المجلد ومسح كتاب جديد هنا</translation>
     </message>
     <message>
         <source>Skip Cover</source>
@@ -17883,7 +18080,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scan Cover</source>
-        <translation>مسح الغلاف</translation>
+        <translation>مسح الغلاف ضوئيا</translation>
     </message>
     <message>
         <source>Continue This Book</source>
@@ -17975,7 +18172,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Page scans</source>
-        <translation>مسح الصفحات</translation>
+        <translation>المسح الضوئي للصفحات</translation>
     </message>
     <message>
         <source>Resolution:</source>
@@ -18023,15 +18220,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Rescan Cover</source>
-        <translation>إعادة مسح الغلاف</translation>
+        <translation>إعادة مسح الغلاف ضوئيا</translation>
     </message>
     <message>
         <source>Scan Back Cover</source>
-        <translation>مسح الغلاف الخلفي</translation>
+        <translation>مسح الغلاف الخلفي ضوئيا</translation>
     </message>
     <message>
         <source>Start Scanning Pages</source>
-        <translation>بدء مسح الصفحات</translation>
+        <translation>بدء مسح الصفحات ضوئيا</translation>
     </message>
     <message>
         <source>The scanner&apos;s own Scan button starts the scan too.</source>
@@ -18097,7 +18294,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Finds the book&apos;s outline and divider again on every scan. Turn it off once they are right: each new scan then uses the boxes of the scan before it, and a scan that is scanned again keeps its own.</source>
-        <translation>يبحث من جديد عن محيط الكتاب والخط الفاصل في كل مسح. أوقفه بعد أن يصبحا صحيحين: عندئذ يستخدم كل مسح جديد مربعات المسح الذي قبله، والمسح الذي يعاد يحتفظ بمربعاته.</translation>
+        <translation>يبحث من جديد عن الحد الخارجي للكتاب والخط الفاصل في كل مسح. أوقفه بعد أن يصبحا صحيحين: عندئذ يستخدم كل مسح جديد مربعات المسح الذي قبله، والمسح الذي يعاد يحتفظ بمربعاته.</translation>
     </message>
     <message>
         <source>The scanner&apos;s Scan button starts a scan</source>
@@ -18117,7 +18314,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
-        <translation>انقر صفحة لضبط مسحها أو إعادته. %CTRL%+نقر أو Shift+نقر يميّز عدة صور ممسوحة، و %CTRL%+A يميّزها كلها: عندئذ يغيّر &quot;الصفحات&quot; الصور المميّزة، ويحذفها &quot;حذف&quot;.</translation>
+        <translation>انقر على صفحة لضبط مسحها أو إعادته. %CTRL%+نقر أو Shift+نقر يميّز عدة صور ممسوحة، و %CTRL%+A يميّزها كلها: عندئذ يغيّر &quot;الصفحات&quot; الصور المميّزة، ويحذفها &quot;حذف&quot;.</translation>
     </message>
     <message>
         <source>A click on empty space in the strip clears the highlight.</source>
@@ -18133,7 +18330,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select All Scans</source>
-        <translation>تحديد كل الصور الممسوحة</translation>
+        <translation>تحديد كل الصور الممسوحة ضوئيا</translation>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
@@ -18169,7 +18366,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scans the next pages, whatever is highlighted in the strip. The Space key does the same.</source>
-        <translation>يمسح الصفحات التالية، أيّا كان المميّز في الشريط. مفتاح Space يفعل الشيء نفسه.</translation>
+        <translation>يمسح الصفحات التالية ضوئيا، أيّا كان المميّز في الشريط. مفتاح Space يفعل الشيء نفسه.</translation>
     </message>
     <message>
         <source>Every scan of this book was turned.</source>
@@ -18201,7 +18398,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Return to scanning to add pages or scan some again</source>
-        <translation>العودة إلى المسح لإضافة صفحات أو إعادة مسح بعضها</translation>
+        <translation>العودة إلى المسح الضوئي لإضافة صفحات أو إعادة مسح بعضها</translation>
     </message>
     <message>
         <source>Edit Scan</source>
@@ -18285,7 +18482,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>As scanned</source>
-        <translation>كما تم المسح</translation>
+        <translation>كما تم المسح ضوئيا</translation>
     </message>
     <message>
         <source>%1 dpi</source>
@@ -18309,7 +18506,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Show the scans in the file manager. This window stays open.</source>
-        <translation>إظهار الصور الممسوحة في مدير الملفات. تبقى هذه النافذة مفتوحة.</translation>
+        <translation>إظهار الصور الممسوحة ضوئيا في مدير الملفات. تبقى هذه النافذة مفتوحة.</translation>
     </message>
     <message>
         <source>Export PDF...</source>
@@ -18333,7 +18530,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Switch on or connect a scanner. This list updates when one appears.</source>
-        <translation>شغّل ماسحا ضوئيا أو وصّله. تتحدث هذه القائمة عند ظهور ماسح.</translation>
+        <translation>شغّل ماسحا ضوئيا أو وصّله. يتم تحديث هذه القائمة عند ظهور ماسح.</translation>
     </message>
     <message>
         <source>The scanner is switched off or disconnected. Switch it on to keep scanning.</source>
@@ -18345,7 +18542,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>1. Set up and scan the cover</source>
-        <translation>1. الإعداد ومسح الغلاف</translation>
+        <translation>1. الإعداد ومسح الغلاف ضوئيا</translation>
     </message>
     <message>
         <source>2. Check the book</source>
@@ -18353,7 +18550,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>3. Scan the pages</source>
-        <translation>3. مسح الصفحات</translation>
+        <translation>3. مسح الصفحات ضوئيا</translation>
     </message>
     <message>
         <source>4. Review and export</source>
@@ -18365,7 +18562,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>That folder already holds a book scan. Continue it, start over, or choose another folder.</source>
-        <translation>يحتوي ذلك المجلد على كتاب ممسوح بالفعل. تابعه، أو ابدأ من جديد، أو اختر مجلدا آخر.</translation>
+        <translation>يحتوي ذلك المجلد على كتاب ممسوح ضوئيا بالفعل. تابعه، أو ابدأ من جديد، أو اختر مجلدا آخر.</translation>
     </message>
     <message>
         <source>The project folder %1 could not be created.</source>
@@ -18378,28 +18575,28 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>This folder holds &quot;%1&quot; (%n scan(s)), ready to export. Continue This Book reviews and exports it; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (لا صور ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورة ممسوحة واحدة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورتان ممسوحتان) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صور ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (لا صور ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورة ممسوحة واحدة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورتان ممسوحتان) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صور ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة) وهو جاهز للتصدير. &quot;متابعة هذا الكتاب&quot; يراجعه ويصدّره؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>This folder holds &quot;%1&quot; (%n scan(s) so far). Continue This Book picks up where you stopped; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (لا صور ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورة ممسوحة واحدة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورتان ممسوحتان حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صور ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
-            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (لا صور ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورة ممسوحة واحدة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (صورتان ممسوحتان حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صور ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
+            <numerusform>يحتوي هذا المجلد على &quot;%1&quot; (%n صورة ممسوحة حتى الآن). &quot;متابعة هذا الكتاب&quot; يكمل من حيث توقفت؛ &quot;البدء من جديد&quot; يحذف صوره الممسوحة ضوئيا ليمكن مسح كتاب جديد هنا.</numerusform>
         </translation>
     </message>
     <message>
         <source>This folder holds a book scan Patchy cannot read: %1</source>
-        <translation>يحتوي هذا المجلد على كتاب ممسوح لا يستطيع Patchy قراءته: %1</translation>
+        <translation>يحتوي هذا المجلد على كتاب ممسوح ضوئيا لا يستطيع Patchy قراءته: %1</translation>
     </message>
     <message>
         <source>A new book is saved in this folder.</source>
@@ -18408,12 +18605,12 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>Delete the %n scan(s) of &quot;%1&quot; in %2 and start a new book there? Other files in the folder, such as an exported PDF, are kept. This cannot be undone.</source>
         <translation>
-            <numerusform>هل تريد حذف &quot;%1&quot; (لا صور ممسوحة) في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
-            <numerusform>هل تريد حذف الصورة الممسوحة الوحيدة من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
-            <numerusform>هل تريد حذف الصورتين الممسوحتين من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
-            <numerusform>هل تريد حذف %n صور ممسوحة من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
-            <numerusform>هل تريد حذف %n صورة ممسوحة من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
-            <numerusform>هل تريد حذف %n صورة ممسوحة من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف &quot;%1&quot; (لا صور ممسوحة ضوئيا) في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف الصورة الوحيدة الممسوحة ضوئيا من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف الصورتين الممسوحتين ضوئيا من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف %n صور ممسوحة ضوئيا من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف %n صورة ممسوحة ضوئيا من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
+            <numerusform>هل تريد حذف %n صورة ممسوحة ضوئيا من &quot;%1&quot; في %2 وبدء كتاب جديد هناك؟ الملفات الأخرى في المجلد، مثل ملف PDF مصدّر، ستبقى. لا يمكن التراجع عن هذا الإجراء.</numerusform>
         </translation>
     </message>
     <message>
@@ -18430,7 +18627,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Try &quot;Use the system scan dialog for each scan&quot; in step 1.</source>
-        <translation>جرّب &quot;استخدام مربع حوار المسح الخاص بالنظام لكل مسح&quot; في الخطوة 1.</translation>
+        <translation>جرّب &quot;استخدام مربع حوار المسح الضوئي الخاص بالنظام لكل مسح&quot; في الخطوة 1.</translation>
     </message>
     <message>
         <source>The scanner does not offer %1 dpi now; scanning at %2 dpi.</source>
@@ -18438,11 +18635,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scanning the front cover...</source>
-        <translation>جارٍ مسح الغلاف الأمامي...</translation>
+        <translation>جارٍ مسح الغلاف الأمامي ضوئيا...</translation>
     </message>
     <message>
         <source>Scanning the cover...</source>
-        <translation>جارٍ مسح الغلاف...</translation>
+        <translation>جارٍ مسح الغلاف ضوئيا...</translation>
     </message>
     <message>
         <source>Scanning...</source>
@@ -18450,15 +18647,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scanning the back cover...</source>
-        <translation>جارٍ مسح الغلاف الخلفي...</translation>
+        <translation>جارٍ مسح الغلاف الخلفي ضوئيا...</translation>
     </message>
     <message>
         <source>Scan the covers first</source>
-        <translation>امسح الغلافين أولا</translation>
+        <translation>امسح الغلافين ضوئيا أولا</translation>
     </message>
     <message>
         <source>Scan the cover first</source>
-        <translation>امسح الغلاف أولا</translation>
+        <translation>امسح الغلاف ضوئيا أولا</translation>
     </message>
     <message>
         <source>Close the book and lay it on the glass with the front cover face down.</source>
@@ -18466,11 +18663,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Press Scan Cover to scan the front cover.</source>
-        <translation>اضغط &quot;مسح الغلاف&quot; لمسح الغلاف الأمامي.</translation>
+        <translation>اضغط &quot;مسح الغلاف ضوئيا&quot; لمسح الغلاف الأمامي.</translation>
     </message>
     <message>
         <source>In the next step, turn the book over and scan the back cover.</source>
-        <translation>في الخطوة التالية، اقلب الكتاب وامسح الغلاف الخلفي.</translation>
+        <translation>في الخطوة التالية، اقلب الكتاب وامسح الغلاف الخلفي ضوئيا.</translation>
     </message>
     <message>
         <source>Open the book and lay it face down on the glass.</source>
@@ -18482,7 +18679,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Press Scan Cover. Patchy measures the book from this scan.</source>
-        <translation>اضغط &quot;مسح الغلاف&quot;. يقيس Patchy الكتاب من هذا المسح.</translation>
+        <translation>اضغط &quot;مسح الغلاف ضوئيا&quot;. يقيس Patchy الكتاب من هذا المسح.</translation>
     </message>
     <message>
         <source>Cancelling...</source>
@@ -18494,7 +18691,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cancelling the scan. The scanner stops as soon as it can, which can take a moment if it is in the middle of a pass.</source>
-        <translation>جارٍ إلغاء المسح. يتوقف الماسح الضوئي في أقرب وقت ممكن، وقد يستغرق ذلك لحظة إذا كان في منتصف مرور.</translation>
+        <translation>جارٍ إلغاء المسح. يتوقف الماسح الضوئي في أقرب وقت ممكن، وقد يستغرق ذلك لحظة إذا كان في منتصف عملية مسح.</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -18518,23 +18715,23 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The cover scan could not be saved in the project folder.</source>
-        <translation>تعذر حفظ مسح الغلاف في مجلد المشروع.</translation>
+        <translation>تعذر حفظ المسح الضوئي للغلاف في مجلد المشروع.</translation>
     </message>
     <message>
         <source>The back cover was scanned again.</source>
-        <translation>تمت إعادة مسح الغلاف الخلفي.</translation>
+        <translation>تمت إعادة مسح الغلاف الخلفي ضوئيا.</translation>
     </message>
     <message>
         <source>The back cover was scanned.</source>
-        <translation>تم مسح الغلاف الخلفي.</translation>
+        <translation>تم مسح الغلاف الخلفي ضوئيا.</translation>
     </message>
     <message>
         <source>The cover was scanned again.</source>
-        <translation>تمت إعادة مسح الغلاف.</translation>
+        <translation>تمت إعادة مسح الغلاف ضوئيا.</translation>
     </message>
     <message>
         <source>The scan dialog sets the resolution and mode for each scan.</source>
-        <translation>مربع حوار المسح يحدد الدقة والوضع لكل مسح.</translation>
+        <translation>مربع حوار المسح الضوئي يحدد الدقة والوضع لكل مسح.</translation>
     </message>
     <message>
         <source>Scanned at %1 dpi in grayscale.</source>
@@ -18578,7 +18775,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The open book reaches the edges of the glass. If both pages do not fit on the glass, choose One page per scan.</source>
-        <translation>الكتاب المفتوح يصل إلى حواف الزجاج. إذا لم تتسع الصفحتان معا على الزجاج، فاختر &quot;صفحة واحدة في كل مسح&quot;.</translation>
+        <translation>الكتاب المفتوح يصل إلى حواف الزجاج. إذا لم يتسع الزجاج للصفحتين معا، فاختر &quot;صفحة واحدة في كل مسح&quot;.</translation>
     </message>
     <message>
         <source>about %1</source>
@@ -18590,15 +18787,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Check the outline of the book and drag the two spine lines onto the spine&apos;s edges.</source>
-        <translation>تحقق من محيط الكتاب واسحب خطي الكعب إلى حافتي الكعب.</translation>
+        <translation>تحقق من الحد الخارجي للكتاب واسحب خطي الكعب إلى حافتي الكعب.</translation>
     </message>
     <message>
         <source>Check the outline of the front cover. Then turn the book over, lay the back cover face down on the glass and press Scan Back Cover.</source>
-        <translation>تحقق من محيط الغلاف الأمامي. ثم اقلب الكتاب، وضع الغلاف الخلفي ووجهه إلى أسفل على الزجاج، واضغط &quot;مسح الغلاف الخلفي&quot;.</translation>
+        <translation>تحقق من الحد الخارجي للغلاف الأمامي. ثم اقلب الكتاب، وضع الغلاف الخلفي ووجهه إلى أسفل على الزجاج، واضغط &quot;مسح الغلاف الخلفي ضوئيا&quot;.</translation>
     </message>
     <message>
         <source>Check the outline of each cover: drag its edges or the whole box. Show picks the cover.</source>
-        <translation>تحقق من محيط كل غلاف: اسحب حوافه أو المربع كله. الخيار &quot;إظهار&quot; يختار الغلاف.</translation>
+        <translation>تحقق من الحد الخارجي لكل غلاف: اسحب حوافه أو المربع كله. الخيار &quot;إظهار&quot; يختار الغلاف.</translation>
     </message>
     <message>
         <source>Scanning again...</source>
@@ -18686,7 +18883,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Leaves out a strip this wide on each side of the divider on every scan that holds two pages, so the dark area by the binding stays off the pages. A cover scanned in one piece has its own margin, set while the cover is shown.</source>
-        <translation>يستبعد شريطا بهذا العرض على جانبي الخط الفاصل في كل مسح يحتوي على صفحتين، كي لا تظهر المنطقة الداكنة عند التجليد في الصفحات. للغلاف الممسوح قطعة واحدة هامشه الخاص، ويمكن ضبطه أثناء عرض الغلاف.</translation>
+        <translation>يستبعد شريطا بهذا العرض على جانبي الخط الفاصل في كل مسح يحتوي على صفحتين، كي لا تظهر المنطقة الداكنة عند التجليد في الصفحات. للغلاف الممسوح ضوئيا قطعة واحدة هامشه الخاص، ويمكن ضبطه أثناء عرض الغلاف.</translation>
     </message>
     <message>
         <source> deg</source>
@@ -18736,15 +18933,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Editing the cover: drag its outline and the two spine lines onto the spine&apos;s edges, or press Rescan Cover.</source>
-        <translation>تحرير الغلاف: اسحب محيطه وخطي الكعب إلى حافتي الكعب، أو اضغط &quot;إعادة مسح الغلاف&quot;.</translation>
+        <translation>تحرير الغلاف: اسحب حده الخارجي وخطي الكعب إلى حافتي الكعب، أو اضغط &quot;إعادة مسح الغلاف ضوئيا&quot;.</translation>
     </message>
     <message>
         <source>Editing the back cover: drag its outline, or press Rescan Cover.</source>
-        <translation>تحرير الغلاف الخلفي: اسحب محيطه، أو اضغط &quot;إعادة مسح الغلاف&quot;.</translation>
+        <translation>تحرير الغلاف الخلفي: اسحب حده الخارجي، أو اضغط &quot;إعادة مسح الغلاف ضوئيا&quot;.</translation>
     </message>
     <message>
         <source>Editing the front cover: drag its outline, or press Rescan Cover.</source>
-        <translation>تحرير الغلاف الأمامي: اسحب محيطه، أو اضغط &quot;إعادة مسح الغلاف&quot;.</translation>
+        <translation>تحرير الغلاف الأمامي: اسحب حده الخارجي، أو اضغط &quot;إعادة مسح الغلاف ضوئيا&quot;.</translation>
     </message>
     <message numerus="yes">
         <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
@@ -18798,15 +18995,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The book may reach past the scanned area. Rescan with Whole glass if a page is cut off.</source>
-        <translation>قد يتجاوز الكتاب المنطقة الممسوحة. أعد المسح بخيار &quot;الزجاج كله&quot; إذا كانت إحدى الصفحات مقطوعة.</translation>
+        <translation>قد يتجاوز الكتاب المنطقة الممسوحة ضوئيا. أعد المسح بخيار &quot;الزجاج كله&quot; إذا كانت إحدى الصفحات مقطوعة.</translation>
     </message>
     <message>
         <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
-        <translation>الصفحة تصل إلى حافة المسح. إذا كان جزء منها مفقودا، فامسحها مرة أخرى بمنطقة أكبر، أو ضعها بالاتجاه الآخر ثم دوّر ذلك المسح باستخدام &quot;تدوير لليسار&quot; أو &quot;تدوير لليمين&quot;.</translation>
+        <translation>الصفحة تصل إلى حافة المسح. إذا كان جزء منها مفقودا، فامسحها ضوئيا مرة أخرى بمنطقة أكبر، أو ضعها بالاتجاه الآخر ثم دوّر ذلك المسح باستخدام &quot;تدوير لليسار&quot; أو &quot;تدوير لليمين&quot;.</translation>
     </message>
     <message>
         <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
-        <translation>الصفحة تصل إلى حافة الزجاج. إذا كان جزء منها مفقودا، فهي أطول من الزجاج في ذلك الاتجاه: ضعها بمحاذاة الضلع الآخر للزجاج وامسحها مرة أخرى، ثم دوّر ذلك المسح باستخدام &quot;تدوير لليسار&quot; أو &quot;تدوير لليمين&quot;.</translation>
+        <translation>الصفحة تصل إلى حافة الزجاج. إذا كان جزء منها مفقودا، فهي أطول من الزجاج في ذلك الاتجاه: ضعها بمحاذاة الضلع الآخر للزجاج وامسحها ضوئيا مرة أخرى، ثم دوّر ذلك المسح باستخدام &quot;تدوير لليسار&quot; أو &quot;تدوير لليمين&quot;.</translation>
     </message>
     <message>
         <source>Cover</source>
@@ -18876,7 +19073,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
-        <translation>زاوية محيط الغلاف، لغلاف موضوع بشكل مائل على الزجاج.</translation>
+        <translation>زاوية الحد الخارجي للغلاف، لغلاف موضوع بشكل مائل على الزجاج.</translation>
     </message>
     <message>
         <source>A quarter turn, for a page that was laid along the other side of the glass. Its pages are found again.</source>
@@ -18892,7 +19089,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
-        <translation>يعيد مسح الغلاف المعروض ويستبدله. يعاد العثور على محيطه. الصور الممسوحة للصفحات تبقى كما هي.</translation>
+        <translation>يعيد مسح الغلاف المعروض ضوئيا ويستبدله. يعاد العثور على حده الخارجي. الصور الممسوحة للصفحات تبقى كما هي.</translation>
     </message>
     <message>
         <source>Scans scan %1 again and replaces it.</source>
@@ -18928,12 +19125,12 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>Delete %n Scans</source>
         <translation>
-            <numerusform>حذف %n صورة ممسوحة</numerusform>
-            <numerusform>حذف صورة ممسوحة واحدة</numerusform>
-            <numerusform>حذف صورتين ممسوحتين</numerusform>
-            <numerusform>حذف %n صور ممسوحة</numerusform>
-            <numerusform>حذف %n صورة ممسوحة</numerusform>
-            <numerusform>حذف %n صورة ممسوحة</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا</numerusform>
+            <numerusform>حذف صورة واحدة ممسوحة ضوئيا</numerusform>
+            <numerusform>حذف صورتين ممسوحتين ضوئيا</numerusform>
+            <numerusform>حذف %n صور ممسوحة ضوئيا</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا</numerusform>
         </translation>
     </message>
     <message>
@@ -18942,7 +19139,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Deletes every highlighted scan from the book and from its folder. It asks first. The Delete key does the same.</source>
-        <translation>يحذف كل الصور الممسوحة المميّزة من الكتاب ومن مجلده. يطلب التأكيد أولا. مفتاح Delete يفعل الشيء نفسه.</translation>
+        <translation>يحذف كل الصور المميّزة الممسوحة ضوئيا من الكتاب ومن مجلده. يطلب التأكيد أولا. مفتاح Delete يفعل الشيء نفسه.</translation>
     </message>
     <message>
         <source>Deletes scan %1 from the book and from its folder. It asks first. The Delete key does the same.</source>
@@ -18959,12 +19156,12 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>Delete %n scans?</source>
         <translation>
-            <numerusform>حذف %n صورة ممسوحة؟</numerusform>
-            <numerusform>حذف صورة ممسوحة واحدة؟</numerusform>
-            <numerusform>حذف صورتين ممسوحتين؟</numerusform>
-            <numerusform>حذف %n صور ممسوحة؟</numerusform>
-            <numerusform>حذف %n صورة ممسوحة؟</numerusform>
-            <numerusform>حذف %n صورة ممسوحة؟</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا؟</numerusform>
+            <numerusform>حذف صورة واحدة ممسوحة ضوئيا؟</numerusform>
+            <numerusform>حذف صورتين ممسوحتين ضوئيا؟</numerusform>
+            <numerusform>حذف %n صور ممسوحة ضوئيا؟</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا؟</numerusform>
+            <numerusform>حذف %n صورة ممسوحة ضوئيا؟</numerusform>
         </translation>
     </message>
     <message>
@@ -18996,7 +19193,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
-        <translation>سيتم حذف ملفات الصور الممسوحة من مجلد الكتاب. لا يمكن التراجع عن هذا: لاستعادة الصفحات، امسحها مرة أخرى.</translation>
+        <translation>سيتم حذف ملفات الصور الممسوحة من مجلد الكتاب. لا يمكن التراجع عن هذا: لاستعادة الصفحات، امسحها ضوئيا مرة أخرى.</translation>
     </message>
     <message>
         <source>Nothing was deleted, because the book could not be saved: %1</source>
@@ -19009,12 +19206,12 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>%n scans were deleted.</source>
         <translation>
-            <numerusform>لم يتم حذف أي صورة ممسوحة.</numerusform>
-            <numerusform>تم حذف صورة ممسوحة واحدة.</numerusform>
-            <numerusform>تم حذف صورتين ممسوحتين.</numerusform>
-            <numerusform>تم حذف %n صور ممسوحة.</numerusform>
-            <numerusform>تم حذف %n صورة ممسوحة.</numerusform>
-            <numerusform>تم حذف %n صورة ممسوحة.</numerusform>
+            <numerusform>لم يتم حذف أي صورة ممسوحة ضوئيا.</numerusform>
+            <numerusform>تم حذف صورة واحدة ممسوحة ضوئيا.</numerusform>
+            <numerusform>تم حذف صورتين ممسوحتين ضوئيا.</numerusform>
+            <numerusform>تم حذف %n صور ممسوحة ضوئيا.</numerusform>
+            <numerusform>تم حذف %n صورة ممسوحة ضوئيا.</numerusform>
+            <numerusform>تم حذف %n صورة ممسوحة ضوئيا.</numerusform>
         </translation>
     </message>
     <message>
@@ -19024,12 +19221,12 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
         <translation>
-            <numerusform>لا توجد ملفات صور ممسوحة تعذر حذفها.</numerusform>
-            <numerusform>تعذر حذف ملف صورة ممسوحة واحد، وسيبقى في مجلد الكتاب.</numerusform>
-            <numerusform>تعذر حذف ملفي صورتين ممسوحتين، وسيبقيان في مجلد الكتاب.</numerusform>
-            <numerusform>تعذر حذف %n ملفات صور ممسوحة، وستبقى في مجلد الكتاب.</numerusform>
-            <numerusform>تعذر حذف %n ملفا للصور الممسوحة، وستبقى في مجلد الكتاب.</numerusform>
-            <numerusform>تعذر حذف %n ملف للصور الممسوحة، وستبقى في مجلد الكتاب.</numerusform>
+            <numerusform>لا توجد ملفات صور ممسوحة ضوئيا تعذر حذفها.</numerusform>
+            <numerusform>تعذر حذف ملف واحد لصورة ممسوحة ضوئيا، وسيبقى في مجلد الكتاب.</numerusform>
+            <numerusform>تعذر حذف ملفي صورتين ممسوحتين ضوئيا، وسيبقيان في مجلد الكتاب.</numerusform>
+            <numerusform>تعذر حذف %n ملفات صور ممسوحة ضوئيا، وستبقى في مجلد الكتاب.</numerusform>
+            <numerusform>تعذر حذف %n ملفا للصور الممسوحة ضوئيا، وستبقى في مجلد الكتاب.</numerusform>
+            <numerusform>تعذر حذف %n ملف للصور الممسوحة ضوئيا، وستبقى في مجلد الكتاب.</numerusform>
         </translation>
     </message>
     <message>
@@ -19517,7 +19714,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Changes apply as you edit.</source>
-        <translation>تسري التغييرات فور تعديلها.</translation>
+        <translation>تسري التغييرات فور إجرائها.</translation>
     </message>
     <message>
         <source>Changed from the defaults</source>
@@ -19758,7 +19955,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Clone is unavailable while editing a grayscale channel</source>
-        <translation>النسخ غير متاح أثناء تحرير قناة بتدرج الرمادي</translation>
+        <translation>ختم النسخ غير متاح أثناء تحرير قناة بتدرج الرمادي</translation>
     </message>
     <message>
         <source>%SOURCE_KEY%-click to set a healing source</source>
@@ -19810,7 +20007,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click an editable layer to move</source>
-        <translation>انقر طبقة قابلة للتحرير لتحريكها</translation>
+        <translation>انقر على طبقة قابلة للتحرير لتحريكها</translation>
     </message>
     <message>
         <source>Content-Aware Move is unavailable while editing a grayscale channel</source>
@@ -19902,7 +20099,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Lasso</source>
-        <translation>الوهق</translation>
+        <translation>الأنشوطة</translation>
     </message>
     <message>
         <source>Drag the selection to where the copy should go</source>
@@ -20262,7 +20459,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Object Selection found no object in the outline; the outline is kept</source>
-        <translation>لم يجد تحديد الكائن أي كائن داخل المحيط المرسوم؛ تم الإبقاء على المحيط</translation>
+        <translation>لم يجد تحديد الكائن أي كائن داخل الحد الخارجي المرسوم؛ تم الإبقاء على الحد الخارجي</translation>
     </message>
     <message>
         <source>Patch</source>
@@ -20286,7 +20483,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select a point with Direct Select (inside an open path, or any point of a closed one), or right-click a point</source>
-        <translation>حدد نقطة بأداة التحديد المباشر (داخل مسار مفتوح، أو أي نقطة في مسار مغلق)، أو انقر نقطة بالزر الأيمن</translation>
+        <translation>حدد نقطة بأداة التحديد المباشر (داخل مسار مفتوح، أو أي نقطة في مسار مغلق)، أو انقر على نقطة بالزر الأيمن</translation>
     </message>
     <message>
         <source>Select two end points to join, or a point of an open path to close it, with Direct Select</source>
@@ -20294,11 +20491,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select two end points, or neighbouring points of one path, with Direct Select, or right-click a segment</source>
-        <translation>حدد بأداة التحديد المباشر نقطتي نهاية، أو نقاطا متجاورة في مسار واحد، أو انقر مقطعا بالزر الأيمن</translation>
+        <translation>حدد بأداة التحديد المباشر نقطتي نهاية، أو نقاطا متجاورة في مسار واحد، أو انقر على مقطع بالزر الأيمن</translation>
     </message>
     <message>
         <source>Shift+click a segment with Direct Select to select it, or right-click it</source>
-        <translation>انقر مقطعا مع Shift بأداة التحديد المباشر لتحديده، أو انقره بالزر الأيمن</translation>
+        <translation>انقر على مقطع مع Shift بأداة التحديد المباشر لتحديده، أو انقر عليه بالزر الأيمن</translation>
     </message>
     <message>
         <source>Break path</source>
@@ -20362,7 +20559,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Nothing to crop: place four corners first</source>
-        <translation>لا شيء لاقتصاصه: ضع أربع زوايا أولا</translation>
+        <translation>لا يوجد ما يمكن اقتصاصه: ضع أربع زوايا أولا</translation>
     </message>
     <message>
         <source>Perspective crop cancelled</source>
@@ -20446,7 +20643,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Selected %1 px border</source>
-        <translation>تم تحديد حد بعرض %1 px</translation>
+        <translation>تم تحديد إطار بعرض %1 px</translation>
     </message>
     <message>
         <source>Smoothing removed the whole selection</source>
@@ -20522,15 +20719,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Quick Select selected %1 px</source>
-        <translation>حدد التحديد السريع %1 px</translation>
+        <translation>تم تحديد %1 px بأداة التحديد السريع</translation>
     </message>
     <message>
         <source>Magnetic Lasso</source>
-        <translation>الوهق المغناطيسي</translation>
+        <translation>الأنشوطة المغناطيسية</translation>
     </message>
     <message>
         <source>Polygonal Lasso</source>
-        <translation>الوهق المضلع</translation>
+        <translation>الأنشوطة المضلعة</translation>
     </message>
     <message>
         <source>Spot healing needs unpainted pixels around the stroke to sample</source>
@@ -20578,7 +20775,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Removed object with content-aware fill, variation %1 (%2 patches)</source>
-        <translation>تمت إزالة الكائن بتعبئة مدركة للمحتوى، التنويع %1 (الرقع: %2)</translation>
+        <translation>تمت إزالة الكائن بالتعبئة المدركة للمحتوى، التنويع %1 (عدد الرقع: %2)</translation>
     </message>
     <message>
         <source>Removed object with content-aware fill (%1 patches)</source>
@@ -20778,7 +20975,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>A smart object in perspective can&apos;t be warped. Rasterize the layer first.</source>
-        <translation>لا يمكن تطبيق الالتواء على كائن ذكي في منظور. نقّط الطبقة أولا.</translation>
+        <translation>لا يمكن تطبيق الالتواء على كائن ذكي مطبّق عليه منظور. نقّط الطبقة أولا.</translation>
     </message>
     <message>
         <source>This smart object&apos;s contents can&apos;t be decoded for warping</source>
@@ -20810,7 +21007,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Dynamic Vector Preview: no vector artwork to sharpen.</source>
-        <translation>المعاينة المتجهة الديناميكية: لا يوجد عمل متجه لزيادة حدته.</translation>
+        <translation>المعاينة المتجهة الديناميكية: لا توجد رسومات متجهة لزيادة حدتها.</translation>
     </message>
     <message>
         <source>Dynamic Vector Preview: rendering sharp vectors...</source>
@@ -20830,7 +21027,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click to add points, drag for curves; Shift keeps 45 degrees. Click the first point to close; Enter or %CTRL%+click away ends an open path; Esc cancels.</source>
-        <translation>انقر لإضافة نقاط، واسحب للمنحنيات؛ Shift يثبّت على 45 درجة. انقر النقطة الأولى للإغلاق؛ Enter أو %CTRL%+نقر بعيدا ينهي مسارا مفتوحا؛ Esc يلغي.</translation>
+        <translation>انقر لإضافة نقاط، واسحب للمنحنيات؛ Shift يثبّت على 45 درجة. انقر على النقطة الأولى للإغلاق؛ Enter أو %CTRL%+نقر بعيدا ينهي مسارا مفتوحا؛ Esc يلغي.</translation>
     </message>
     <message>
         <source>The vector mask has no path to move yet. Draw one with the Pen or a shape tool.</source>
@@ -20973,7 +21170,7 @@ Each item&apos;s own View setting still applies.</source>
     <name>patchy::ui::ChannelPanel</name>
     <message>
         <source>Select for a grayscale view. Click the eye to show a colored overlay.</source>
-        <translation>حددها لعرضها بتدرج الرمادي. انقر العين لإظهار تراكب ملوّن.</translation>
+        <translation>حددها لعرضها بتدرج الرمادي. انقر على العين لإظهار تراكب ملوّن.</translation>
     </message>
     <message>
         <source>%CTRL%-click to load this channel as a selection.</source>
@@ -21148,15 +21345,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Not set: %SOURCE_KEY%-click the canvas</source>
-        <translation>غير معيّن: انقر لوحة الرسم مع %SOURCE_KEY%</translation>
+        <translation>غير معيّن: انقر على لوحة الرسم مع %SOURCE_KEY%</translation>
     </message>
     <message>
         <source>Clear this source point; %SOURCE_KEY%-click the canvas to set a new one</source>
-        <translation>مسح نقطة المصدر هذه؛ انقر لوحة الرسم مع %SOURCE_KEY% لتعيين نقطة جديدة</translation>
+        <translation>مسح نقطة المصدر هذه؛ انقر على لوحة الرسم مع %SOURCE_KEY% لتعيين نقطة جديدة</translation>
     </message>
     <message>
         <source>Aligned is off: every stroke starts at the source point.</source>
-        <translation>خيار &quot;محاذى&quot; متوقف: كل ضربة تبدأ من نقطة المصدر.</translation>
+        <translation>خيار &quot;محاذى&quot; غير مفعّل: كل ضربة تبدأ من نقطة المصدر.</translation>
     </message>
     <message>
         <source>Your next stroke sets the offset.</source>
@@ -21588,7 +21785,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Crop the image to the selection</source>
-        <translation>اقتصاص الصورة إلى التحديد</translation>
+        <translation>اقتصاص الصورة بحسب التحديد</translation>
     </message>
     <message>
         <source>Remove empty borders</source>
@@ -21796,11 +21993,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Move the layer up the stack</source>
-        <translation>رفع الطبقة في ترتيب الطبقات</translation>
+        <translation>رفع الطبقة في تراص الطبقات</translation>
     </message>
     <message>
         <source>Move the layer down the stack</source>
-        <translation>إنزال الطبقة في ترتيب الطبقات</translation>
+        <translation>إنزال الطبقة في تراص الطبقات</translation>
     </message>
     <message>
         <source>Fill with the foreground color</source>
@@ -22044,7 +22241,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Merge the shapes into one outline</source>
-        <translation>دمج الأشكال في محيط واحد</translation>
+        <translation>دمج الأشكال في حد خارجي واحد</translation>
     </message>
     <message>
         <source>Cut the top shape out of the others</source>
@@ -22240,7 +22437,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Turn the layer&apos;s effects on or off</source>
-        <translation>تشغيل أو إيقاف تأثيرات الطبقة</translation>
+        <translation>تشغيل تأثيرات الطبقة أو إيقافها</translation>
     </message>
     <message>
         <source>Change the color, gradient or pattern of a fill layer</source>
@@ -22376,7 +22573,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Turn text into editable vector outlines</source>
-        <translation>تحويل النص إلى مخططات متجهة قابلة للتحرير</translation>
+        <translation>تحويل النص إلى حدود خارجية متجهة قابلة للتحرير</translation>
     </message>
     <message>
         <source>Move text on a path to the other side of the path</source>
@@ -22384,7 +22581,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Outline the letters as a path</source>
-        <translation>رسم مخطط الأحرف كمسار</translation>
+        <translation>رسم الحد الخارجي للأحرف كمسار</translation>
     </message>
     <message>
         <source>Leading, tracking, glyph scales and font features</source>
@@ -22568,7 +22765,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Resize, rotate or skew the selection outline</source>
-        <translation>تغيير حجم مخطط التحديد أو تدويره أو إمالته</translation>
+        <translation>تغيير حجم الحد الخارجي للتحديد أو تدويره أو إمالته</translation>
     </message>
     <message>
         <source>Select no layers</source>
@@ -22848,7 +23045,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Zoom to 100%</source>
-        <translation>التكبير إلى 100%</translation>
+        <translation>تكبير/تصغير إلى 100%</translation>
     </message>
     <message>
         <source>Show or hide the rulers</source>
@@ -22872,11 +23069,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Outline every pixel on the layer that is not fully transparent, to find stray pixels</source>
-        <translation>رسم مخطط حول كل بكسل غير شفاف تماما في الطبقة، للعثور على البكسلات الشاردة</translation>
+        <translation>رسم حد خارجي حول كل بكسل غير شفاف تماما في الطبقة، للعثور على البكسلات الشاردة</translation>
     </message>
     <message>
         <source>Choose the color and width of the painted pixel outline</source>
-        <translation>اختيار لون وعرض مخطط البكسلات المرسومة</translation>
+        <translation>اختيار لون وعرض الحد الخارجي للبكسلات المرسومة</translation>
     </message>
     <message>
         <source>Add a guide line</source>
@@ -22888,11 +23085,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Zoom until the image fills the window</source>
-        <translation>تكبير حتى تملأ الصورة النافذة</translation>
+        <translation>تكبير/تصغير حتى تملأ الصورة النافذة</translation>
     </message>
     <message>
         <source>Zoom to twice the size</source>
-        <translation>تكبير إلى ضعف الحجم</translation>
+        <translation>تكبير/تصغير إلى ضعف الحجم</translation>
     </message>
     <message>
         <source>Turn the canvas counterclockwise on screen</source>
@@ -22928,7 +23125,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Show or hide the active path outline</source>
-        <translation>إظهار أو إخفاء مخطط المسار النشط</translation>
+        <translation>إظهار أو إخفاء الحد الخارجي للمسار النشط</translation>
     </message>
     <message>
         <source>Choose which extras show</source>
@@ -23368,7 +23565,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Switch between the lasso tools</source>
-        <translation>التبديل بين أدوات الوهق</translation>
+        <translation>التبديل بين أدوات الأنشوطة</translation>
     </message>
     <message>
         <source>Switch between the wand and quick select tools</source>
@@ -23464,11 +23661,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Turn the brush tip counterclockwise by 1 degree</source>
-        <translation>تدوير رأس الفرشاة عكس اتجاه عقارب الساعة بمقدار 1 درجة</translation>
+        <translation>تدوير رأس الفرشاة عكس اتجاه عقارب الساعة بمقدار درجة واحدة</translation>
     </message>
     <message>
         <source>Turn the brush tip clockwise by 1 degree</source>
-        <translation>تدوير رأس الفرشاة في اتجاه عقارب الساعة بمقدار 1 درجة</translation>
+        <translation>تدوير رأس الفرشاة في اتجاه عقارب الساعة بمقدار درجة واحدة</translation>
     </message>
     <message>
         <source>Pick the previous brush preset</source>
@@ -23500,11 +23697,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Make the brush 1 pixel smaller</source>
-        <translation>تصغير الفرشاة بمقدار 1 بكسل</translation>
+        <translation>تصغير الفرشاة بمقدار بكسل واحد</translation>
     </message>
     <message>
         <source>Make the brush 1 pixel bigger</source>
-        <translation>تكبير الفرشاة بمقدار 1 بكسل</translation>
+        <translation>تكبير الفرشاة بمقدار بكسل واحد</translation>
     </message>
     <message>
         <source>Make the brush 10 pixels smaller</source>
@@ -23536,11 +23733,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Recent File</source>
-        <translation>ملف حديث</translation>
+        <translation>ملف من الملفات الأخيرة</translation>
     </message>
     <message>
         <source>Recent Folder</source>
-        <translation>مجلد حديث</translation>
+        <translation>مجلد من المجلدات الأخيرة</translation>
     </message>
     <message>
         <source>Search commands and tools</source>
@@ -23742,7 +23939,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>No favorites yet. Click the star beside a font to add it.</source>
-        <translation>لا توجد خطوط مفضلة بعد. انقر النجمة بجانب خط لإضافته.</translation>
+        <translation>لا توجد خطوط مفضلة بعد. انقر على النجمة بجانب خط لإضافته.</translation>
     </message>
     <message>
         <source>No favorite fonts match the search or filters.</source>
@@ -23986,7 +24183,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The color 3 stops darker to 3 stops brighter. Click a swatch to move the Intensity there.</source>
-        <translation>اللون من 3 وقفات أغمق إلى 3 وقفات أسطع. انقر عينة لنقل الشدة إليها.</translation>
+        <translation>اللون من 3 وقفات أغمق إلى 3 وقفات أسطع. انقر على عينة لنقل الشدة إليها.</translation>
     </message>
     <message>
         <source>Linear value:</source>
@@ -24034,7 +24231,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click a shortcut to change it. Backspace clears it. Esc cancels. Changes apply when you click OK.</source>
-        <translation>انقر اختصارا لتغييره. يمسحه المفتاح Backspace ويلغي Esc التغيير. تطبق التغييرات عند النقر على &quot;موافق&quot;.</translation>
+        <translation>انقر على اختصار لتغييره. يمسحه المفتاح Backspace ويلغي Esc التغيير. تطبق التغييرات عند النقر على &quot;موافق&quot;.</translation>
     </message>
     <message>
         <source>Shortcut set:</source>
@@ -24090,7 +24287,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Imported &quot;%1&quot; as the set &quot;%2&quot;. Commands: %3. Skipped commands this Patchy does not have: %4. Skipped keys it cannot use: %5. Click OK to apply.</source>
-        <translation>تم استيراد &quot;%1&quot; كمجموعة باسم &quot;%2&quot;. الأوامر: %3. أوامر تم تخطيها لأنها غير موجودة في إصدار Patchy هذا: %4. مفاتيح تم تخطيها لتعذر استخدامها: %5. انقر &quot;موافق&quot; للتطبيق.</translation>
+        <translation>تم استيراد &quot;%1&quot; كمجموعة باسم &quot;%2&quot;. الأوامر: %3. أوامر تم تخطيها لأنها غير موجودة في إصدار Patchy هذا: %4. مفاتيح تم تخطيها لتعذر استخدامها: %5. انقر على &quot;موافق&quot; للتطبيق.</translation>
     </message>
     <message>
         <source>Set name:</source>
@@ -24138,7 +24335,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Patchy default</source>
-        <translation>افتراضي Patchy</translation>
+        <translation>Patchy الافتراضية</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -24154,7 +24351,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>%1 is built in and never changes, so your change goes into the Custom set, which already holds other changes. Replace them? To keep them, click Cancel and rename Custom first.</source>
-        <translation>المجموعة %1 مدمجة ولا تتغير أبدا، لذا ينتقل تغييرك إلى المجموعة &quot;مخصص&quot; التي تحتوي بالفعل على تغييرات أخرى. هل تريد استبدالها؟ للاحتفاظ بها، انقر &quot;إلغاء&quot; وأعد تسمية &quot;مخصص&quot; أولا.</translation>
+        <translation>المجموعة %1 مدمجة ولا تتغير أبدا، لذا ينتقل تغييرك إلى المجموعة &quot;مخصص&quot; التي تحتوي بالفعل على تغييرات أخرى. هل تريد استبدالها؟ للاحتفاظ بها، انقر على &quot;إلغاء&quot; وأعد تسمية &quot;مخصص&quot; أولا.</translation>
     </message>
     <message>
         <source>%1 is built in, so your changes are in the Custom set. Rename it to keep it as a set of your own.</source>
@@ -24323,7 +24520,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Brings the plug-in&apos;s window back in front of Patchy.</source>
-        <translation>يعيد نافذة الإضافة إلى أمام Patchy.</translation>
+        <translation>يعيد نافذة الإضافة إلى الواجهة أمام Patchy.</translation>
     </message>
     <message>
         <source>Starting %1...</source>
@@ -24341,7 +24538,7 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>%1 is open in its own window. Adjust its settings there and click its OK button to apply it to this layer.</source>
         <extracomment>%1 is the plug-in&apos;s name; shown while its own settings window is open.</extracomment>
-        <translation>الإضافة %1 مفتوحة في نافذتها الخاصة. اضبط إعداداتها هناك وانقر زر &quot;موافق&quot; فيها لتطبيقها على هذه الطبقة.</translation>
+        <translation>الإضافة %1 مفتوحة في نافذتها الخاصة. اضبط إعداداتها هناك وانقر على زر &quot;موافق&quot; فيها لتطبيقها على هذه الطبقة.</translation>
     </message>
     <message>
         <source>Applying %1...</source>
@@ -24448,7 +24645,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Some text does not fit. Drag to enlarge the box.</source>
-        <translation>بعض النص لا يتسع. اسحب لتكبير المربع.</translation>
+        <translation>المربع لا يتسع للنص كله. اسحب لتكبيره.</translation>
     </message>
     <message>
         <source>Editing layer mask (click to exit)</source>
@@ -24967,7 +25164,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Target layer pixels are locked. Unlock image pixels to merge down.</source>
-        <translation>بكسلات الطبقة الهدف مقفلة. ألغ قفل بكسلات الصورة للدمج لأسفل.</translation>
+        <translation>بكسلات الطبقة الهدف مقفلة. ألغِ قفل بكسلات الصورة للدمج لأسفل.</translation>
     </message>
     <message>
         <source>Merged layer down</source>
@@ -25031,11 +25228,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Open &amp;Recent File</source>
-        <translation>فتح ملف حديث (&amp;R)</translation>
+        <translation>فتح الملفات الأخيرة (&amp;R)</translation>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
-        <translation>فتح مجلد حديث (&amp;F)</translation>
+        <translation>فتح المجلدات الأخيرة (&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Save</source>
@@ -25091,7 +25288,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Copy Merged</source>
-        <translation>نسخ مدمج</translation>
+        <translation>نسخ مدموج</translation>
     </message>
     <message>
         <source>&amp;Paste</source>
@@ -25139,7 +25336,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Border...</source>
-        <translation>حد (&amp;B)...</translation>
+        <translation>إطار (&amp;B)...</translation>
     </message>
     <message>
         <source>Load Layer &amp;Transparency</source>
@@ -25391,7 +25588,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Fi&amp;ll Screen</source>
-        <translation>ملء الشاشة (&amp;L)</translation>
+        <translation>تعبئة الشاشة (&amp;L)</translation>
     </message>
     <message>
         <source>&amp;Actual Pixels</source>
@@ -25483,7 +25680,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Layer Bounds and Centers</source>
-        <translation>حدود الطبقات وأوساطها</translation>
+        <translation>حدود الطبقات ومراكزها</translation>
     </message>
     <message>
         <source>Selection Bounds and Center</source>
@@ -25587,7 +25784,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Delete Off-Canvas Layers</source>
-        <translation>حذف الطبقات الواقعة خارج اللوحة</translation>
+        <translation>حذف الطبقات الواقعة خارج لوحة الرسم</translation>
     </message>
     <message>
         <source>Show Grid</source>
@@ -25635,7 +25832,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Fill Screen</source>
-        <translation>ملء الشاشة</translation>
+        <translation>تعبئة الشاشة</translation>
     </message>
     <message>
         <source>Enhance Edge</source>
@@ -25803,7 +26000,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Layers as Animated &amp;PNG...</source>
-        <translation>الطبقات كملف PNG متحرك (&amp;P)...</translation>
+        <translation>الطبقات كصورة PNG متحركة (&amp;P)...</translation>
     </message>
     <message>
         <source>File &amp;Info...</source>
@@ -25999,7 +26196,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Scale, rotate or distort the selection outline without moving pixels</source>
-        <translation>تغيير حجم مخطط التحديد أو تدويره أو تشويهه دون تحريك البكسلات</translation>
+        <translation>تغيير حجم الحد الخارجي للتحديد أو تدويره أو تشويهه دون تحريك البكسلات</translation>
     </message>
     <message>
         <source>S&amp;mooth...</source>
@@ -26007,7 +26204,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Round off the selection&apos;s corners and drop small specks and holes</source>
-        <translation>تدوير زوايا التحديد وإزالة البقع والثقوب الصغيرة</translation>
+        <translation>جعل زوايا التحديد مستديرة وإزالة البقع والثقوب الصغيرة</translation>
     </message>
     <message>
         <source>Feat&amp;her...</source>
@@ -26351,7 +26548,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Quick Export as PNG</source>
-        <translation>تصدير سريع بصيغة PNG</translation>
+        <translation>تصدير سريع بتنسيق PNG</translation>
     </message>
     <message>
         <source>Export As...</source>
@@ -26731,7 +26928,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Rotate the canvas by any angle, enlarging it to fit</source>
-        <translation>تدوير لوحة الرسم بأي زاوية، مع توسيعها لتلائم</translation>
+        <translation>تدوير لوحة الرسم بأي زاوية، مع توسيعها لتسع الصورة</translation>
     </message>
     <message>
         <source>Wrap the image by half its size so tiling seams land in the middle; press again to shift back</source>
@@ -26871,7 +27068,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Painted Pixel Outline</source>
-        <translation>مخطط البكسلات المرسومة (&amp;P)</translation>
+        <translation>الحد الخارجي للبكسلات المرسومة (&amp;P)</translation>
     </message>
     <message>
         <source>Content Outside Canvas</source>
@@ -26883,7 +27080,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
-        <translation>خيارات مخطط البكسلات المرسومة (&amp;O)...</translation>
+        <translation>خيارات الحد الخارجي للبكسلات المرسومة (&amp;O)...</translation>
     </message>
     <message>
         <source>Repeat the document around itself in the window so tile seams are visible while painting</source>
@@ -27139,7 +27336,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Nearest Neighbor</source>
-        <translation>أقرب جار</translation>
+        <translation>أقرب جارٍ</translation>
     </message>
     <message>
         <source>Bilinear</source>
@@ -27299,7 +27496,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>When you finish drawing a new outline, select the object inside it, grow that a few pixels and apply the Feather, before you drag</source>
-        <translation>عند الانتهاء من رسم مخطط جديد، تحديد الكائن الذي بداخله وتنميته بضعة بكسلات وتطبيق تدرج الحواف، قبل أن تسحب</translation>
+        <translation>عند الانتهاء من رسم حد خارجي جديد، تحديد الكائن الذي بداخله وتنميته بضعة بكسلات وتطبيق تدرج الحواف، قبل أن تسحب</translation>
     </message>
     <message>
         <source>Sample:</source>
@@ -27611,7 +27808,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Pixels</source>
-        <translation>بكسل</translation>
+        <translation>بكسلات</translation>
     </message>
     <message>
         <source>What the shape tools create: a shape layer, work-path subpaths, or raster pixels</source>
@@ -27699,7 +27896,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Show Outline</source>
-        <translation>إظهار المخطط</translation>
+        <translation>إظهار الحد الخارجي</translation>
     </message>
     <message>
         <source>Show Overlay</source>
@@ -27731,7 +27928,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Sample the merged document instead of the active layer</source>
-        <translation>أخذ العينة من المستند المدمج بدلا من الطبقة النشطة</translation>
+        <translation>أخذ العينة من المستند المدموج بدلا من الطبقة النشطة</translation>
     </message>
     <message>
         <source>Smooth:</source>
@@ -27835,7 +28032,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Keep the region and add only the sampled texture instead of replacing it; clearest when the source has distinct marks over a plain background</source>
-        <translation>إبقاء المنطقة وإضافة الخامة المأخوذة كعينة فقط بدلا من استبدالها؛ يكون أوضح عندما يحتوي المصدر على علامات مميزة فوق خلفية سادة</translation>
+        <translation>إبقاء المنطقة وإضافة الخامة المأخوذة كعينة فقط بدلا من استبدالها؛ يكون أوضح عندما يحتوي المصدر على علامات مميّزة فوق خلفية سادة</translation>
     </message>
     <message>
         <source>Current &amp; Below</source>
@@ -28183,15 +28380,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>A:</source>
-        <translation>ز:</translation>
+        <translation>الزاوية:</translation>
     </message>
     <message>
         <source>L1:</source>
-        <translation>ط1:</translation>
+        <translation>الطول 1:</translation>
     </message>
     <message>
         <source>L2:</source>
-        <translation>ط2:</translation>
+        <translation>الطول 2:</translation>
     </message>
     <message>
         <source>Horizontal position of the start point</source>
@@ -28247,11 +28444,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Stroke only: paint the outline of the shape</source>
-        <translation>حد فقط: طلاء المخطط الخارجي للشكل</translation>
+        <translation>حد فقط: طلاء الحد الخارجي للشكل</translation>
     </message>
     <message>
         <source>Fill and stroke: paint the inside and the outline</source>
-        <translation>تعبئة وحد: طلاء الداخل والمخطط الخارجي</translation>
+        <translation>تعبئة وحد: طلاء الداخل والحد الخارجي</translation>
     </message>
     <message>
         <source>Fill:</source>
@@ -28267,7 +28464,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Stroke width (0 for no stroke)</source>
-        <translation>عرض الحد (0 بلا حد)</translation>
+        <translation>عرض الحد (0 لإلغاء الحد)</translation>
     </message>
     <message>
         <source>Shape stroke: solid color, gradient, or pattern</source>
@@ -28275,7 +28472,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Stroke dashes and saved stroke presets. Dash presets use butt caps; dot presets use round caps and corners</source>
-        <translation>شرطات الحد والإعدادات المسبقة المحفوظة للحد. إعدادات الشرطات تستخدم نهايات مسطحة؛ وإعدادات النقاط تستخدم نهايات وزوايا مستديرة</translation>
+        <translation>شرطات الحد والإعدادات المسبقة المحفوظة للحد. إعدادات الشرطات تستخدم أطرافا مسطحة؛ وإعدادات النقاط تستخدم أطرافا وزوايا مستديرة</translation>
     </message>
     <message>
         <source>Inside</source>
@@ -28287,7 +28484,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Where the stroke sits on the shape&apos;s outline: inside it, centered on it, or outside it</source>
-        <translation>موضع الحد على المخطط الخارجي للشكل: داخله أو متمركزا عليه أو خارجه</translation>
+        <translation>موضع الحد على الحد الخارجي للشكل: داخله أو متمركزا عليه أو خارجه</translation>
     </message>
     <message>
         <source>Width of the active shape</source>
@@ -28423,7 +28620,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Zoom until the image fills the window (View &gt; Fill Screen)</source>
-        <translation>التكبير حتى تملأ الصورة النافذة (عرض &gt; ملء الشاشة)</translation>
+        <translation>التكبير حتى تملأ الصورة النافذة (عرض &gt; تعبئة الشاشة)</translation>
     </message>
     <message>
         <source>Rotation Angle:</source>
@@ -28507,11 +28704,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>%CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects layers in a rectangle; hold Shift before dragging to add. %ALT%+drag duplicates. Shift constrains layer movement.</source>
-        <translation>%CTRL%+نقر يحدد طبقة، و Shift+نقر يبدّل تحديدها. %CTRL%+سحب يحدد الطبقات داخل مستطيل؛ اضغط Shift قبل السحب للإضافة. %ALT%+سحب يكرر. Shift يقيّد حركة الطبقة.</translation>
+        <translation>%CTRL%+نقر يحدد طبقة، و Shift+نقر يبدّل تحديدها. %CTRL%+سحب يحدد الطبقات داخل مستطيل؛ اضغط Shift باستمرار قبل السحب للإضافة. %ALT%+سحب يكرر. Shift يقيّد حركة الطبقة.</translation>
     </message>
     <message>
         <source>Click to place points, drag for curves, Shift keeps 45 degrees. On a path: click a segment to add a point, click a point to delete it or an open end to continue it, %ALT%+click converts it, %CTRL% moves points, %CTRL%+click away ends the path.</source>
-        <translation>انقر لوضع النقاط، واسحب لرسم المنحنيات، و Shift يحافظ على 45 درجة. على المسار: انقر على مقطع لإضافة نقطة، انقر على نقطة لحذفها أو على طرف مفتوح لمتابعته، %ALT%+نقر يحوّلها، %CTRL% يحرك النقاط، %CTRL%+نقر بعيدا ينهي المسار.</translation>
+        <translation>انقر لوضع النقاط، واسحب لرسم المنحنيات، ويقيّد Shift الزاوية بمضاعفات 45 درجة. على المسار: انقر على مقطع لإضافة نقطة، انقر على نقطة لحذفها أو على طرف مفتوح لمتابعته، %ALT%+نقر يحوّلها، %CTRL% يحرك النقاط، %CTRL%+نقر بعيدا عن المسار ينهيه.</translation>
     </message>
     <message>
         <source>Select and move whole shapes. Shift+click adds or removes a shape, %ALT%+drag duplicates it, %CTRL% switches to Direct Select. %CTRL%+T transforms the selected shapes.</source>
@@ -28523,15 +28720,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click a path segment to insert a point.</source>
-        <translation>انقر مقطعا من المسار لإدراج نقطة.</translation>
+        <translation>انقر على مقطع من المسار لإدراج نقطة.</translation>
     </message>
     <message>
         <source>Click a point to remove it.</source>
-        <translation>انقر نقطة لإزالتها.</translation>
+        <translation>انقر على نقطة لإزالتها.</translation>
     </message>
     <message>
         <source>Click a point to switch it between corner and smooth.</source>
-        <translation>انقر نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
+        <translation>انقر على نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
     </message>
     <message>
         <source>Drag on empty space to add an artboard, drag an artboard to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it.</source>
@@ -28539,11 +28736,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click to place points, Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close.</source>
-        <translation>انقر لوضع النقاط، ويقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق.</translation>
+        <translation>انقر لوضع النقاط، ويقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر على نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق.</translation>
     </message>
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
-        <translation>اسحب مربعا أو انقر أربع زوايا حول منطقة مائلة، ثم اسحب الزوايا أو الجوانب إلى حوافها. يحدد السهم أعلى الناتج؛ ويقوّمها Enter إلى مستطيل.</translation>
+        <translation>اسحب مربعا أو انقر على أربع زوايا حول منطقة مائلة، ثم اسحب الزوايا أو الجوانب إلى حوافها. يحدد السهم أعلى الناتج؛ ويقوّمها Enter إلى مستطيل.</translation>
     </message>
     <message>
         <source>Drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to measure an angle.</source>
@@ -28575,7 +28772,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
-        <translation>القلم: انقر لإضافة نقاط، واسحب لرسم المنحنيات. على مسار، انقر مقطعا لإضافة نقطة، وانقر نقطة لحذفها، و %ALT%+نقرة تحولها، و %CTRL%+سحب يحدد النقاط أو يحركها.</translation>
+        <translation>القلم: انقر لإضافة نقاط، واسحب لرسم المنحنيات. على مسار، انقر على مقطع لإضافة نقطة، وانقر على نقطة لحذفها، و %ALT%+نقرة تحولها، و %CTRL%+سحب يحدد النقاط أو يحركها.</translation>
     </message>
     <message>
         <source>Path Select: click a shape to select it, drag to move it, %ALT%+drag to duplicate it. %CTRL%+T transforms the path, Delete removes the selected shape.</source>
@@ -28583,7 +28780,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Direct Select: click or marquee points, drag points or handles. Shift adds, arrows nudge, Delete removes, %CTRL%+T transforms the selected points.</source>
-        <translation>تحديد مباشر: انقر النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
+        <translation>تحديد مباشر: انقر على النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
     </message>
     <message>
         <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
@@ -28591,7 +28788,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>اقتصاص المنظور: اسحب مربعا أو انقر أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
+        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
     </message>
     <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
@@ -28599,15 +28796,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Add Anchor Point: click a path segment to insert a point.</source>
-        <translation>إضافة نقطة ربط: انقر مقطعا من المسار لإدراج نقطة.</translation>
+        <translation>إضافة نقطة ربط: انقر على مقطع من المسار لإدراج نقطة.</translation>
     </message>
     <message>
         <source>Delete Anchor Point: click a point to remove it.</source>
-        <translation>حذف نقطة ربط: انقر نقطة لإزالتها.</translation>
+        <translation>حذف نقطة ربط: انقر على نقطة لإزالتها.</translation>
     </message>
     <message>
         <source>Convert Point: click a point to switch it between corner and smooth.</source>
-        <translation>تحويل النقطة: انقر نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
+        <translation>تحويل النقطة: انقر على نقطة للتبديل بين نقطة زاوية ونقطة ناعمة.</translation>
     </message>
     <message>
         <source>Artboard: drag on empty space to add an artboard, drag one or its name to move it with its content (%ALT% copies it), drag a handle to resize it, click + to add one beside it, double-click a name to rename it. Arrows nudge.</source>
@@ -28615,7 +28812,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Red Eye: click a red pupil, or drag a box around the eye. Pupil Size takes in more of the reddish rim, Darken Amount sets how dark the pupil gets.</source>
-        <translation>العين الحمراء: انقر بؤبؤا أحمر، أو اسحب مربعا حول العين. حجم البؤبؤ يشمل قدرا أكبر من الحافة المحمرّة، ومقدار التغميق يحدد مدى قتامة البؤبؤ.</translation>
+        <translation>العين الحمراء: انقر على بؤبؤ أحمر، أو اسحب مربعا حول العين. حجم البؤبؤ يشمل قدرا أكبر من الحافة المحمرّة، ومقدار التغميق يحدد مدى قتامة البؤبؤ.</translation>
     </message>
     <message>
         <source>Patch: draw around the area to fix, then drag the selection to a clean source area, or press Enter to remove the object automatically</source>
@@ -28635,27 +28832,27 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Rectangular Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a square and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>تحديد مستطيل: اسحب للتحديد. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح، Shift+%SUBTRACT_KEY%+سحب يقاطع. عند عدم وجود تحديد، Shift يرسم مربعا و %SUBTRACT_KEY% يرسم من المركز.</translation>
+        <translation>تحديد مستطيل: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم مربعا و %SUBTRACT_KEY% يرسم من المركز.</translation>
     </message>
     <message>
         <source>Elliptical Marquee: drag to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. With nothing selected, Shift draws a circle and %SUBTRACT_KEY% draws from the center.</source>
-        <translation>تحديد بيضاوي: اسحب للتحديد. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح، Shift+%SUBTRACT_KEY%+سحب يقاطع. عند عدم وجود تحديد، Shift يرسم دائرة و %SUBTRACT_KEY% يرسم من المركز.</translation>
+        <translation>تحديد بيضاوي: اسحب للتحديد. Shift+سحب للإضافة، %SUBTRACT_KEY%+سحب للطرح، Shift+%SUBTRACT_KEY%+سحب للتقاطع. عند عدم وجود تحديد، Shift يرسم دائرة و %SUBTRACT_KEY% يرسم من المركز.</translation>
     </message>
     <message>
         <source>Lasso: drag around the area to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts, Shift+%SUBTRACT_KEY%+drag intersects. Press %ALT% mid-drag and let go of the button to click straight segments until %ALT% is released.</source>
-        <translation>الوهق: اسحب حول المنطقة لتحديدها. اسحب مع Shift للإضافة، ومع %SUBTRACT_KEY% للطرح، ومع Shift+%SUBTRACT_KEY% للتقاطع. اضغط %ALT% أثناء السحب وحرّر الزر لنقر مقاطع مستقيمة إلى أن تحرّر %ALT%.</translation>
+        <translation>الأنشوطة: اسحب حول المنطقة لتحديدها. اسحب مع Shift للإضافة، ومع %SUBTRACT_KEY% للطرح، ومع Shift+%SUBTRACT_KEY% للتقاطع. اضغط %ALT% أثناء السحب وحرّر الزر لنقر مقاطع مستقيمة إلى أن تحرّر %ALT%.</translation>
     </message>
     <message>
         <source>Polygonal Lasso: click to place points. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Shift keeps 45 degrees, %ALT%+drag draws freehand. Click the start point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.</source>
-        <translation>الوهق المضلع: انقر لوضع النقاط. ابدأ بالنقر مع Shift للإضافة، أو مع %SUBTRACT_KEY% للطرح، أو مع Shift+%SUBTRACT_KEY% للتقاطع. يقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق؛ يزيل Backspace آخر نقطة، ويلغي Esc العملية.</translation>
+        <translation>الأنشوطة المضلعة: انقر لوضع النقاط. ابدأ بالنقر مع Shift للإضافة، أو مع %SUBTRACT_KEY% للطرح، أو مع Shift+%SUBTRACT_KEY% للتقاطع. يقيّد Shift الزاوية بمضاعفات 45 درجة، والسحب مع %ALT% يرسم رسما حرا. انقر على نقطة البداية أو انقر نقرا مزدوجا أو اضغط Enter للإغلاق؛ يزيل Backspace آخر نقطة، ويلغي Esc العملية.</translation>
     </message>
     <message>
         <source>Magnetic Lasso: click an edge and follow it; click to pin a point. Start with Shift+click to add, %SUBTRACT_KEY%+click to subtract, Shift+%SUBTRACT_KEY%+click to intersect. Backspace removes the last point, Enter closes, Esc cancels.</source>
-        <translation>الوهق المغناطيسي: انقر على حافة واتبعها؛ انقر لتثبيت نقطة. ابدأ بـ Shift+نقر للإضافة، أو %SUBTRACT_KEY%+نقر للطرح، أو Shift+%SUBTRACT_KEY%+نقر للتقاطع. Backspace يزيل آخر نقطة، Enter يغلق، Esc يلغي.</translation>
+        <translation>الأنشوطة المغناطيسية: انقر على حافة واتبعها؛ انقر لتثبيت نقطة. ابدأ بـ Shift+نقر للإضافة، أو %SUBTRACT_KEY%+نقر للطرح، أو Shift+%SUBTRACT_KEY%+نقر للتقاطع. Backspace يزيل آخر نقطة، Enter يغلق، Esc يلغي.</translation>
     </message>
     <message>
         <source>Magic Wand: click a color to select it. Shift+click adds, %SUBTRACT_KEY%+click subtracts, Shift+%SUBTRACT_KEY%+click intersects.</source>
-        <translation>العصا السحرية: انقر على لون لتحديده. Shift+نقر يضيف، %SUBTRACT_KEY%+نقر يطرح، Shift+%SUBTRACT_KEY%+نقر يقاطع.</translation>
+        <translation>العصا السحرية: انقر على لون لتحديده. Shift+نقر للإضافة، %SUBTRACT_KEY%+نقر للطرح، Shift+%SUBTRACT_KEY%+نقر للتقاطع.</translation>
     </message>
     <message>
         <source>Quick Select: paint over the area to select; later strokes add to it. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
@@ -28719,23 +28916,23 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Lasso Tools</source>
-        <translation>أدوات الوهق</translation>
+        <translation>أدوات الأنشوطة</translation>
     </message>
     <message>
         <source>Lasso</source>
-        <translation>الوهق</translation>
+        <translation>الأنشوطة</translation>
     </message>
     <message>
         <source>Polygonal Lasso</source>
-        <translation>الوهق المضلع</translation>
+        <translation>الأنشوطة المضلعة</translation>
     </message>
     <message>
         <source>Magnetic Lasso</source>
-        <translation>الوهق المغناطيسي</translation>
+        <translation>الأنشوطة المغناطيسية</translation>
     </message>
     <message>
         <source>Cycle Lasso Tools</source>
-        <translation>التبديل بين أدوات الوهق</translation>
+        <translation>التبديل بين أدوات الأنشوطة</translation>
     </message>
     <message>
         <source>Wand Tools</source>
@@ -28751,7 +28948,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cycle Wand Tools</source>
-        <translation>التبديل بين أدوات العصا</translation>
+        <translation>التبديل بين أدوات العصا السحرية</translation>
     </message>
     <message>
         <source>Crop Tools</source>
@@ -28767,7 +28964,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cycle Crop Tools</source>
-        <translation>التنقل بين أدوات الاقتصاص</translation>
+        <translation>التبديل بين أدوات الاقتصاص</translation>
     </message>
     <message>
         <source>Brush Tools</source>
@@ -28975,7 +29172,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cycle Shape Tools</source>
-        <translation>التبديل بين أدوات الشكل</translation>
+        <translation>التبديل بين أدوات الأشكال</translation>
     </message>
     <message>
         <source>Type Tools</source>
@@ -28999,7 +29196,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cycle Pick Tools</source>
-        <translation>التنقل بين أدوات الالتقاط</translation>
+        <translation>التبديل بين أدوات الالتقاط</translation>
     </message>
     <message>
         <source>Hand Tools</source>
@@ -29015,7 +29212,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Cycle Hand Tools</source>
-        <translation>التنقل بين أدوات اليد</translation>
+        <translation>التبديل بين أدوات اليد</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -29111,7 +29308,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
-        <translation>حل الخطوط المفقودة...</translation>
+        <translation>معالجة الخطوط المفقودة...</translation>
     </message>
     <message>
         <source>Paste Lorem Ipsum</source>
@@ -29327,7 +29524,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>It finds objects much more accurately than the built-in model. The download is %1 MB from %2 and is kept on this computer. You can switch models at any time on the Object Selection options bar.</source>
-        <translation>يعثر على الكائنات بدقة أعلى بكثير من النموذج المضمّن. حجم التنزيل %1 MB من %2 ويبقى محفوظا على هذا الحاسوب. يمكنك تبديل النموذج في أي وقت من شريط خيارات تحديد الكائن.</translation>
+        <translation>يعثر على الكائنات بدقة أعلى بكثير من النموذج المدمج. حجم التنزيل %1 MB من %2 ويبقى محفوظا على هذا الحاسوب. يمكنك تبديل النموذج في أي وقت من شريط خيارات تحديد الكائن.</translation>
     </message>
     <message>
         <source>Download</source>
@@ -30447,7 +30644,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Top edge of the active shape</source>
-        <translation>الحافة العليا للشكل النشط</translation>
+        <translation>الحافة العلوية للشكل النشط</translation>
     </message>
     <message>
         <source>Width of the layer</source>
@@ -30593,7 +30790,7 @@ RGB: -
     </message>
     <message>
         <source>Canvas %1 x %2, off-canvas layers deleted: %3</source>
-        <translation>لوحة الرسم %1 x %2، الطبقات المحذوفة خارج اللوحة: %3</translation>
+        <translation>لوحة الرسم %1 x %2، الطبقات المحذوفة خارج لوحة الرسم: %3</translation>
     </message>
     <message>
         <source>Canvas %1 x %2</source>
@@ -30677,7 +30874,7 @@ RGB: -
     </message>
     <message>
         <source>&quot;%1&quot; (merged under an adjustment layer or blend mode)</source>
-        <translation>&quot;%1&quot; (مدمجة تحت طبقة ضبط أو وضع مزج)</translation>
+        <translation>&quot;%1&quot; (مدموجة تحت طبقة ضبط أو وضع مزج)</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -30986,7 +31183,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>Keep them as embedded smart objects? Each keeps its full-resolution original file for re-editing and PSD export. Converting to regular pixel layers keeps only the pixels at their placed size, which uses less memory but discards the originals.</source>
-        <translation>هل تريد إبقاءها ككائنات ذكية مضمّنة؟ يحتفظ كل منها بملفه الأصلي بالدقة الكاملة لإعادة التحرير والتصدير إلى PSD. أما التحويل إلى طبقات بكسل عادية فيُبقي البكسلات فقط بحجمها الموضوع، وهذا يستهلك ذاكرة أقل لكنه يستغني عن الملفات الأصلية.</translation>
+        <translation>هل تريد إبقاءها ككائنات ذكية مضمّنة؟ يحتفظ كل منها بملفه الأصلي بالدقة الكاملة لإعادة التحرير والتصدير إلى PSD. أما التحويل إلى طبقات بكسل عادية فيُبقي البكسلات فقط بالحجم الذي وُضعت به، وهذا يستهلك ذاكرة أقل لكنه يستغني عن الملفات الأصلية.</translation>
     </message>
     <message>
         <source>Keep as Smart Objects</source>
@@ -31010,11 +31207,11 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>Opened in Image &gt; Mode &gt; CMYK Proof, so saving as PSD, JPEG, TIFF or PDF writes CMYK again</source>
-        <translation>تم الفتح في صورة &gt; الوضع &gt; تجربة CMYK، لذا فإن الحفظ بصيغة PSD أو JPEG أو TIFF أو PDF يكتب CMYK من جديد</translation>
+        <translation>تم الفتح في صورة &gt; الوضع &gt; تجربة CMYK، لذا فإن الحفظ بتنسيق PSD أو JPEG أو TIFF أو PDF يكتب CMYK من جديد</translation>
     </message>
     <message>
         <source>Opened in Image &gt; Mode &gt; CMYK Proof, so saving as JPEG, TIFF or PDF writes CMYK again</source>
-        <translation>تم الفتح في صورة &gt; الوضع &gt; تجربة CMYK، لذا فإن الحفظ بصيغة JPEG أو TIFF أو PDF يكتب CMYK من جديد</translation>
+        <translation>تم الفتح في صورة &gt; الوضع &gt; تجربة CMYK، لذا فإن الحفظ بتنسيق JPEG أو TIFF أو PDF يكتب CMYK من جديد</translation>
     </message>
     <message>
         <source>CMYK Proof is an emulation: Patchy edits in RGB and converts to CMYK through the color profile, so colors and ink numbers can differ slightly from a true CMYK editor</source>
@@ -31249,7 +31446,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>%1 already exists. Overwrite existing photos?</source>
-        <translation>يوجد %1 بالفعل. هل تريد الكتابة فوق الصور الموجودة؟</translation>
+        <translation>يوجد %1 بالفعل. هل تريد استبدال الصور الموجودة؟</translation>
     </message>
     <message>
         <source>Saving photos...</source>
@@ -31335,7 +31532,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>%1 of %2 files already exist in this folder. Overwrite them?</source>
-        <translation>يوجد %1 من أصل %2 من الملفات في هذا المجلد بالفعل. هل تريد الكتابة فوقها؟</translation>
+        <translation>يوجد %1 من أصل %2 من الملفات في هذا المجلد بالفعل. هل تريد استبدالها؟</translation>
     </message>
     <message>
         <source>Frame</source>
@@ -31415,7 +31612,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>Export Animated WebP</source>
-        <translation>تصدير WebP متحركة</translation>
+        <translation>تصدير WebP متحرك</translation>
     </message>
     <message>
         <source>Export Animated PNG</source>
@@ -31431,7 +31628,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>Saving %1</source>
-        <translation>حفظ %1</translation>
+        <translation>جارٍ حفظ %1</translation>
     </message>
     <message>
         <source>Writing page %1 of %2...</source>
@@ -31511,7 +31708,7 @@ Baked into images: %1.</source>
     </message>
     <message>
         <source>The image is placed on white paper and separated through the CMYK profile %1 with the %2 rendering intent, and that profile is embedded in the file. Patchy opens CMYK files as RGB again, so keep a PSD copy for further editing. The profile is chosen in Preferences.</source>
-        <translation>توضع الصورة على ورق أبيض وتفصل ألوانها عبر ملف تعريف CMYK %1 بهدف التصيير %2، ويتم تضمين ملف التعريف ذلك في الملف. يفتح Patchy ملفات CMYK بألوان RGB مجددا، لذا احتفظ بنسخة PSD لمواصلة التحرير. يتم اختيار ملف التعريف من التفضيلات.</translation>
+        <translation>توضع الصورة على ورق أبيض وتفصل ألوانها عبر ملف تعريف CMYK %1 باستخدام هدف التصيير %2، ويتم تضمين ملف التعريف ذلك في الملف. يفتح Patchy ملفات CMYK بألوان RGB مجددا، لذا احتفظ بنسخة PSD لمواصلة التحرير. يتم اختيار ملف التعريف من التفضيلات.</translation>
     </message>
     <message>
         <source>Black and grays in black ink only</source>
@@ -31651,11 +31848,11 @@ Changed: %1.</source>
     </message>
     <message>
         <source>Saved animated WebP copy %1</source>
-        <translation>تم حفظ نسخة WebP المتحركة %1</translation>
+        <translation>تم حفظ نسخة WebP متحركة %1</translation>
     </message>
     <message>
         <source>Saved animated JPEG XL copy %1</source>
-        <translation>تم حفظ نسخة JPEG XL المتحركة %1</translation>
+        <translation>تم حفظ نسخة JPEG XL متحركة %1</translation>
     </message>
     <message>
         <source>Saved flattened copy %1</source>
@@ -31808,9 +32005,9 @@ To update, paste this into a terminal:
         <source>Patchy %1 is available. You are using version %2.
 
 Patchy can download the update, replace this AppImage, and start again. You will be asked about unsaved work first.</source>
-        <translation>يتوفر Patchy %1. أنت تستخدم الإصدار %2.
+        <translation>يتوفر الإصدار %1 من Patchy. أنت تستخدم الإصدار %2.
 
-يستطيع Patchy تنزيل التحديث واستبدال ملف AppImage هذا وإعادة التشغيل. ستسأل أولا عن العمل غير المحفوظ.</translation>
+يستطيع Patchy تنزيل التحديث واستبدال ملف AppImage هذا وإعادة التشغيل. سيسألك أولا عن العمل غير المحفوظ.</translation>
     </message>
     <message>
         <source>Patchy %1 is available. You are using version %2.
@@ -31818,9 +32015,9 @@ Patchy can download the update, replace this AppImage, and start again. You will
 Download the new AppImage, quit Patchy, and replace this file with it:
 
 %3</source>
-        <translation>يتوفر Patchy %1. أنت تستخدم الإصدار %2.
+        <translation>يتوفر الإصدار %1 من Patchy. أنت تستخدم الإصدار %2.
 
-نزّل ملف AppImage الجديد، وأغلق Patchy، واستبدل هذا الملف به:
+نزّل ملف AppImage الجديد، واخرج من Patchy، واستبدل هذا الملف به:
 
 %3</translation>
     </message>
@@ -31828,9 +32025,9 @@ Download the new AppImage, quit Patchy, and replace this file with it:
         <source>Patchy %1 is available. You are using version %2.
 
 Patchy can download the update, close, install it, and start again. You will be asked about unsaved work first.</source>
-        <translation>يتوفر Patchy %1. أنت تستخدم الإصدار %2.
+        <translation>يتوفر الإصدار %1 من Patchy. أنت تستخدم الإصدار %2.
 
-يستطيع Patchy تنزيل التحديث ثم الإغلاق وتثبيته وإعادة التشغيل. ستسأل أولا عن العمل غير المحفوظ.</translation>
+يستطيع Patchy تنزيل التحديث ثم الإغلاق وتثبيته وإعادة التشغيل. سيسألك أولا عن العمل غير المحفوظ.</translation>
     </message>
     <message>
         <source>Patchy %1 is available. You are using version %2.
@@ -31854,7 +32051,7 @@ Save your work and close Patchy before running the installer.</source>
     </message>
     <message>
         <source>Download Installer</source>
-        <translation>تنزيل المثبّت</translation>
+        <translation>تنزيل برنامج التثبيت</translation>
     </message>
     <message>
         <source>Don&apos;t ask again about version %1</source>
@@ -31894,7 +32091,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>&amp;%1 %2</source>
-        <translation>%1 %2 (&amp;%)</translation>
+        <translation>&amp;%1 %2</translation>
     </message>
     <message>
         <source>Recent Files %1-%2</source>
@@ -31986,7 +32183,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Added another %1 Smart Filter</source>
-        <translation>تمت إضافة مرشح ذكي %1 آخر</translation>
+        <translation>تمت إضافة مرشح ذكي آخر %1</translation>
     </message>
     <message>
         <source>This Smart Filter descriptor cannot be edited safely</source>
@@ -32634,7 +32831,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
-        <translation>يرجع %1 صورة بحجم %2 x %3 بكسل. يتم تطبيق الجزء الواقع فوق التحديد فقط، وتحتفظ الطبقة بحجمها. ألغ التحديد لتطبيق النتيجة كاملة.</translation>
+        <translation>يرجع %1 صورة بحجم %2 x %3 بكسل. يتم تطبيق الجزء الواقع فوق التحديد فقط، وتحتفظ الطبقة بحجمها. ألغِ التحديد لتطبيق النتيجة كاملة.</translation>
     </message>
     <message numerus="yes">
         <source>Adds %n new layer(s). The preview already shows them on the canvas and in the Layers panel.</source>
@@ -32660,7 +32857,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Rasterize the Smart Object before using %1</source>
-        <translation>قم بتنقيط الكائن الذكي قبل استخدام %1</translation>
+        <translation>نقّط الكائن الذكي قبل استخدام %1</translation>
     </message>
     <message>
         <source>G&apos;MIC Filter Library</source>
@@ -32749,17 +32946,17 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Select a visible layer with content to copy as CSS</source>
-        <translation>حدد طبقة مرئية ذات محتوى لنسخها بصيغة CSS</translation>
+        <translation>حدد طبقة مرئية ذات محتوى لنسخها بتنسيق CSS</translation>
     </message>
     <message numerus="yes">
         <source>Copied %n layer(s) as CSS</source>
         <translation>
-            <numerusform>لم تُنسخ أي طبقة بصيغة CSS</numerusform>
-            <numerusform>تم نسخ طبقة واحدة بصيغة CSS</numerusform>
-            <numerusform>تم نسخ طبقتين بصيغة CSS</numerusform>
-            <numerusform>تم نسخ %n طبقات بصيغة CSS</numerusform>
-            <numerusform>تم نسخ %n طبقة بصيغة CSS</numerusform>
-            <numerusform>تم نسخ %n طبقة بصيغة CSS</numerusform>
+            <numerusform>لم تُنسخ أي طبقة بتنسيق CSS</numerusform>
+            <numerusform>تم نسخ طبقة واحدة بتنسيق CSS</numerusform>
+            <numerusform>تم نسخ طبقتين بتنسيق CSS</numerusform>
+            <numerusform>تم نسخ %n طبقات بتنسيق CSS</numerusform>
+            <numerusform>تم نسخ %n طبقة بتنسيق CSS</numerusform>
+            <numerusform>تم نسخ %n طبقة بتنسيق CSS</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -32854,7 +33051,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Could not complete the Copy Merged command because the selected area is empty.</source>
-        <translation>تعذر إتمام أمر النسخ المدمج لأن المنطقة المحددة فارغة.</translation>
+        <translation>تعذر إتمام أمر النسخ المدموج لأن المنطقة المحددة فارغة.</translation>
     </message>
     <message>
         <source>Copied merged %1 x %2 px</source>
@@ -33761,7 +33958,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Removed object with content-aware fill, variation %1 (%2 patches)</source>
-        <translation>تمت إزالة الكائن بتعبئة مدركة للمحتوى، التنويع %1 (الرقع: %2)</translation>
+        <translation>تمت إزالة الكائن بالتعبئة المدركة للمحتوى، التنويع %1 (عدد الرقع: %2)</translation>
     </message>
     <message>
         <source>Removed object with the nearest edge (source %1 of %2)</source>
@@ -33829,11 +34026,11 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Make a selection before selecting a border</source>
-        <translation>أنشئ تحديدا قبل تحديد الحد</translation>
+        <translation>أنشئ تحديدا قبل تحديد الإطار</translation>
     </message>
     <message>
         <source>Border Selection</source>
-        <translation>حد التحديد</translation>
+        <translation>إطار التحديد</translation>
     </message>
     <message>
         <source>Make a selection before smoothing</source>
@@ -33911,7 +34108,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Use Free Transform or rasterize Smart Objects before rotating</source>
-        <translation>استخدم التحويل الحر أو قم بتنقيط الكائنات الذكية قبل التدوير</translation>
+        <translation>استخدم التحويل الحر أو نقّط الكائنات الذكية قبل التدوير</translation>
     </message>
     <message>
         <source>Rotate layer</source>
@@ -33947,7 +34144,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Cropped, off-canvas layers deleted: %1</source>
-        <translation>تم الاقتصاص، الطبقات المحذوفة خارج اللوحة: %1</translation>
+        <translation>تم الاقتصاص، الطبقات المحذوفة خارج لوحة الرسم: %1</translation>
     </message>
     <message>
         <source>Cropped</source>
@@ -34482,7 +34679,7 @@ Clipped to the layer below</source>
     </message>
     <message>
         <source>RGB: %1, %2, %3  #%4%5%6</source>
-        <translation>RGB: %1, %2, %3  #%4%5%6</translation>
+        <translation>RGB: %1، %2، %3  #%4%5%6</translation>
     </message>
     <message>
         <source>CMYK: %1, %2, %3, %4</source>
@@ -34498,7 +34695,7 @@ Clipped to the layer below</source>
     </message>
     <message>
         <source>%1: %2 x %3  at %4, %5</source>
-        <translation>%1: %2 x %3  عند %4, %5</translation>
+        <translation>%1: %2 x %3  عند %4، %5</translation>
     </message>
     <message>
         <source>X: %1
@@ -34629,7 +34826,7 @@ Y: %2
     </message>
     <message>
         <source>Resolve Missing Fonts</source>
-        <translation>حل الخطوط المفقودة</translation>
+        <translation>معالجة الخطوط المفقودة</translation>
     </message>
     <message numerus="yes">
         <source>(%n symbol font(s) kept: no installed font has the same symbols)</source>
@@ -34757,22 +34954,22 @@ Y: %2
         <source>Text was recognized on %n page(s) and added as text layers over each scan, in a Recognized Text group.</source>
         <translation>
             <numerusform>لم يُتعرَّف على نص في أي صفحة.</numerusform>
-            <numerusform>تم التعرف على النص في صفحة واحدة وأضيف كطبقات نص فوق الصورة الممسوحة، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
-            <numerusform>تم التعرف على النص في صفحتين وأضيف كطبقات نص فوق كل صورة ممسوحة، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحات وأضيف كطبقات نص فوق كل صورة ممسوحة، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحة وأضيف كطبقات نص فوق كل صورة ممسوحة، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحة وأضيف كطبقات نص فوق كل صورة ممسوحة، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
+            <numerusform>تم التعرف على النص في صفحة واحدة وأضيف كطبقات نص فوق الصورة الممسوحة ضوئيا، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
+            <numerusform>تم التعرف على النص في صفحتين وأضيف كطبقات نص فوق كل صورة ممسوحة ضوئيا، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحات وأضيف كطبقات نص فوق كل صورة ممسوحة ضوئيا، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحة وأضيف كطبقات نص فوق كل صورة ممسوحة ضوئيا، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحة وأضيف كطبقات نص فوق كل صورة ممسوحة ضوئيا، في مجموعة &quot;النص المتعرف عليه&quot;.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Text was recognized on %n page(s). Each scan is hidden under its Recognized Text group; show the scan layer to see it again.</source>
         <translation>
             <numerusform>لم يُتعرَّف على نص في أي صفحة.</numerusform>
-            <numerusform>تم التعرف على النص في صفحة واحدة. الصورة الممسوحة مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة لرؤيتها مجددا.</numerusform>
-            <numerusform>تم التعرف على النص في صفحتين. كل صورة ممسوحة مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة لرؤيتها مجددا.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحات. كل صورة ممسوحة مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة لرؤيتها مجددا.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحة. كل صورة ممسوحة مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة لرؤيتها مجددا.</numerusform>
-            <numerusform>تم التعرف على النص في %n صفحة. كل صورة ممسوحة مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة لرؤيتها مجددا.</numerusform>
+            <numerusform>تم التعرف على النص في صفحة واحدة. الصورة الممسوحة ضوئيا مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة ضوئيا لرؤيتها مجددا.</numerusform>
+            <numerusform>تم التعرف على النص في صفحتين. كل صورة ممسوحة ضوئيا مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة ضوئيا لرؤيتها مجددا.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحات. كل صورة ممسوحة ضوئيا مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة ضوئيا لرؤيتها مجددا.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحة. كل صورة ممسوحة ضوئيا مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة ضوئيا لرؤيتها مجددا.</numerusform>
+            <numerusform>تم التعرف على النص في %n صفحة. كل صورة ممسوحة ضوئيا مخفية تحت مجموعة &quot;النص المتعرف عليه&quot; الخاصة بها؛ أظهر طبقة الصورة الممسوحة ضوئيا لرؤيتها مجددا.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -34824,7 +35021,7 @@ Y: %2
     </message>
     <message>
         <source>Select an area first, with a marquee, lasso or Object Selection.</source>
-        <translation>حدد منطقة أولا، بأداة تحديد أو الوهق أو تحديد الكائن.</translation>
+        <translation>حدد منطقة أولا، بأداة تحديد أو الأنشوطة أو تحديد الكائن.</translation>
     </message>
     <message>
         <source>The selection is outside the canvas.</source>
@@ -34875,7 +35072,7 @@ Y: %2
     </message>
     <message>
         <source>Remap existing pixels</source>
-        <translation>إعادة تعيين البكسلات الموجودة</translation>
+        <translation>إعادة تخطيط البكسلات الموجودة</translation>
     </message>
     <message>
         <source>Palette color updated</source>
@@ -35195,11 +35392,11 @@ Y: %2
     </message>
     <message>
         <source>Turn the selected shapes, combined as they show, into one outline you can move and edit</source>
-        <translation>تحويل الأشكال المحددة، مضمومة كما تظهر، إلى مخطط واحد يمكنك تحريكه وتحريره</translation>
+        <translation>تحويل الأشكال المحددة، مضمومة كما تظهر، إلى حد خارجي واحد يمكنك تحريكه وتحريره</translation>
     </message>
     <message>
         <source>Break the selected shapes into one shape per separate outline, holes kept with their outline</source>
-        <translation>تقسيم الأشكال المحددة إلى شكل لكل مخطط منفصل، مع إبقاء الثقوب مع مخططها</translation>
+        <translation>تقسيم الأشكال المحددة إلى شكل لكل حد خارجي منفصل، مع إبقاء الثقوب مع حدها الخارجي</translation>
     </message>
     <message>
         <source>Color Selected Shapes...</source>
@@ -35251,11 +35448,11 @@ Y: %2
     </message>
     <message>
         <source>Merge Shapes: turn the selected shapes, combined as they show, into one outline</source>
-        <translation>دمج الأشكال: تحويل الأشكال المحددة، مضمومة كما تظهر، إلى مخطط واحد</translation>
+        <translation>دمج الأشكال: تحويل الأشكال المحددة، مضمومة كما تظهر، إلى حد خارجي واحد</translation>
     </message>
     <message>
         <source>Split Shapes: one shape per separate outline</source>
-        <translation>تقسيم الأشكال: شكل لكل مخطط منفصل</translation>
+        <translation>تقسيم الأشكال: شكل لكل حد خارجي منفصل</translation>
     </message>
     <message>
         <source>Select shapes with Path Select or Direct Select first</source>
@@ -35327,7 +35524,7 @@ Y: %2
     </message>
     <message>
         <source>A text area keeps one outline</source>
-        <translation>منطقة النص تحتفظ بمخطط واحد</translation>
+        <translation>منطقة النص تحتفظ بحد خارجي واحد</translation>
     </message>
     <message>
         <source>The path has no shapes</source>
@@ -35347,7 +35544,7 @@ Y: %2
     </message>
     <message>
         <source>Merged %1 shape(s) into one outline</source>
-        <translation>الأشكال المدموجة في مخطط واحد: %1</translation>
+        <translation>الأشكال المدموجة في حد خارجي واحد: %1</translation>
     </message>
     <message>
         <source>Merged %1 shape(s) into one shape; %2 that overlap nothing kept their points</source>
@@ -35355,7 +35552,7 @@ Y: %2
     </message>
     <message>
         <source>The selected shapes have no separate outlines to split</source>
-        <translation>الأشكال المحددة ليس لها مخططات منفصلة لتقسيمها</translation>
+        <translation>الأشكال المحددة ليس لها حدود خارجية منفصلة لتقسيمها</translation>
     </message>
     <message>
         <source>Split shapes</source>
@@ -35511,7 +35708,7 @@ Y: %2
     </message>
     <message>
         <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
-        <translation>يثبّت شبكة التبليط على موضع الطبقة؛ وعند إلغاء التحديد يثبّتها على نقطة أصل المستند</translation>
+        <translation>يثبّت شبكة التبليط على موضع الطبقة؛ وعند إلغاء تفعيل الخيار يثبّتها على نقطة أصل المستند</translation>
     </message>
     <message>
         <source>Fill path</source>
@@ -35643,7 +35840,7 @@ Y: %2
     </message>
     <message>
         <source>%1: same plug-in as %2, listed once</source>
-        <translation>%1: الإضافة نفسها مثل %2، تم إدراجها مرة واحدة</translation>
+        <translation>%1: هي نفسها الإضافة %2، تم إدراجها مرة واحدة</translation>
     </message>
     <message>
         <source>Scanning plug-in folders...</source>
@@ -35677,7 +35874,7 @@ Y: %2
     </message>
     <message>
         <source>Plug-ins work on one layer at a time. Select a single layer and run it again.</source>
-        <translation>الإضافات تعمل على طبقة واحدة في كل مرة. حدد طبقة واحدة وشغّلها مجددا.</translation>
+        <translation>الإضافات تعمل على طبقة واحدة في كل مرة. حدد طبقة واحدة وشغّل الإضافة مجددا.</translation>
     </message>
     <message>
         <source>Select an editable 8-bit pixel layer before running the plug-in</source>
@@ -35833,7 +36030,7 @@ Y: %2
     </message>
     <message>
         <source>When enabled, opening a file shows the PSD compatibility report and an Import Notes popup. When disabled, import notes appear only in the status bar.</source>
-        <translation>عند التفعيل، يُظهر فتح ملف تقرير توافق PSD ونافذة منبثقة لملاحظات الاستيراد. عند التعطيل، تظهر ملاحظات الاستيراد في شريط الحالة فقط.</translation>
+        <translation>عند التفعيل، يؤدي فتح أي ملف إلى إظهار تقرير توافق PSD ونافذة منبثقة لملاحظات الاستيراد. عند التعطيل، تظهر ملاحظات الاستيراد في شريط الحالة فقط.</translation>
     </message>
     <message>
         <source>Show the develop dialog when opening camera raw files</source>
@@ -35873,7 +36070,7 @@ Y: %2
     </message>
     <message>
         <source>When disabled, File &gt; New creates only the Background layer, selected. Artboard documents and documents from the clipboard are unchanged.</source>
-        <translation>عند التعطيل، ينشئ ملف &gt; جديد طبقة الخلفية فقط، وهي محددة. لا تتغير مستندات ألواح الرسم والمستندات المنشأة من الحافظة.</translation>
+        <translation>عند التعطيل، ينشئ الأمر ملف &gt; جديد طبقة الخلفية فقط، وهي محددة. لا تتأثر مستندات ألواح الرسم والمستندات المنشأة من الحافظة.</translation>
     </message>
     <message>
         <source>Show the Missing Fonts dialog when opening a document with missing fonts</source>
@@ -35881,7 +36078,7 @@ Y: %2
     </message>
     <message>
         <source>Type &gt; Resolve Missing Fonts opens the same dialog at any time.</source>
-        <translation>الأمر نص &gt; حل الخطوط المفقودة يفتح مربع الحوار نفسه في أي وقت.</translation>
+        <translation>الأمر نص &gt; معالجة الخطوط المفقودة يفتح مربع الحوار نفسه في أي وقت.</translation>
     </message>
     <message>
         <source>Show font names in English</source>
@@ -35937,7 +36134,7 @@ Y: %2
     </message>
     <message>
         <source>Affinity documents place image files as &quot;Image&quot; layers. Smart objects keep each placed file&apos;s full-resolution original for re-editing and PSD export; pixel layers keep only the pixels at their placed size.</source>
-        <translation>تضع مستندات Affinity ملفات الصور كطبقات من نوع &quot;Image&quot;. تحتفظ الكائنات الذكية بالأصل الكامل الدقة لكل ملف موضوع لإعادة التحرير والتصدير إلى PSD؛ أما طبقات البكسل فتحتفظ بالبكسلات فقط بحجمها الموضوع.</translation>
+        <translation>تضع مستندات Affinity ملفات الصور كطبقات من نوع &quot;Image&quot;. تحتفظ الكائنات الذكية بالأصل الكامل الدقة لكل ملف تم وضعه لإعادة التحرير والتصدير إلى PSD؛ أما طبقات البكسل فتحتفظ بالبكسلات فقط بالحجم الذي وُضعت به.</translation>
     </message>
     <message>
         <source>Opening Affinity image layers:</source>
@@ -35985,7 +36182,7 @@ Y: %2
     </message>
     <message>
         <source>Flatten to one image</source>
-        <translation>التسطيح إلى صورة واحدة</translation>
+        <translation>تسطيح إلى صورة واحدة</translation>
     </message>
     <message>
         <source>Keep layers as editable objects</source>
@@ -36009,7 +36206,7 @@ Y: %2
     </message>
     <message>
         <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>ما يحدث لصورة تُفلت على لوحة رسم مستند. &quot;وضع ككائن ذكي&quot; يضمّنها في ذلك المستند، كما يفعل الأمر ملف &gt; وضع &gt; وضع مضمّن؛ و&quot;السؤال في كل مرة&quot; يعرض الخيارين. الملف المفلت على علامات تبويب المستندات ما زال يُفتح في علامة تبويب جديدة، وكذلك ملفات PDF وملفات Raw من الكاميرا.</translation>
+        <translation>ما يحدث لصورة تُفلت على لوحة رسم مستند. &quot;وضع ككائن ذكي&quot; يضمّنها في ذلك المستند، كما يفعل الأمر ملف &gt; وضع &gt; وضع مضمّن؛ و&quot;السؤال في كل مرة&quot; يعرض الخيارين. الملف المفلت على علامات تبويب المستندات ما زال يُفتح في علامة تبويب جديدة، وكذلك ملفات PDF وملفات raw من الكاميرا.</translation>
     </message>
     <message>
         <source>Files dropped on a canvas:</source>
@@ -36041,7 +36238,7 @@ Y: %2
     </message>
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة معلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
+        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
     </message>
     <message>
         <source>Patchy includes one CMYK profile, ISO Coated v2 (basICColor). The other profiles in this list were found on this computer, installed by the operating system or by other software such as Adobe applications; Patchy does not include them.</source>
@@ -36053,7 +36250,7 @@ Y: %2
     </message>
     <message>
         <source>Automatic (%1, included with Patchy)</source>
-        <translation>تلقائي (%1)</translation>
+        <translation>تلقائي (%1، مدمج)</translation>
     </message>
     <message>
         <source>Automatic (%1, found on this computer)</source>
@@ -36141,7 +36338,7 @@ Y: %2
     </message>
     <message>
         <source>Also applies to a pen button set to Scroll. Hold %CTRL% or Shift while scrolling to pan. Two-finger scrolling on a trackpad always pans; pinch to zoom.</source>
-        <translation>ينطبق أيضا على زر القلم المضبوط على التمرير. اضغط مطولا %CTRL% أو Shift أثناء التمرير لتحريك العرض. التمرير بإصبعين على لوحة اللمس يحرك العرض دائما؛ استخدم القرص بإصبعين للتكبير والتصغير.</translation>
+        <translation>ينطبق أيضا على زر القلم المضبوط على التمرير. اضغط مطولا على %CTRL% أو Shift أثناء التمرير لتحريك العرض. التمرير بإصبعين على لوحة اللمس يحرك العرض دائما؛ استخدم القرص بإصبعين للتكبير والتصغير.</translation>
     </message>
     <message>
         <source>Hold Shift to keep the aspect ratio when transforming</source>
@@ -36149,7 +36346,7 @@ Y: %2
     </message>
     <message>
         <source>When off, corner handles keep the aspect ratio and Shift resizes freely, matching current Photoshop. When on, corner handles resize freely and Shift keeps the aspect ratio.</source>
-        <translation>عند الإيقاف، تحافظ مقابض الزوايا على نسبة الأبعاد ويغيّر Shift الحجم بحرية، كما في Photoshop الحالي. عند التشغيل، تغيّر مقابض الزوايا الحجم بحرية ويحافظ Shift على نسبة الأبعاد.</translation>
+        <translation>عند التعطيل، تحافظ مقابض الزوايا على نسبة الأبعاد ويغيّر Shift الحجم بحرية، كما في Photoshop الحالي. عند التفعيل، تغيّر مقابض الزوايا الحجم بحرية ويحافظ Shift على نسبة الأبعاد.</translation>
     </message>
     <message>
         <source>Show transformation values while dragging</source>
@@ -36165,7 +36362,7 @@ Y: %2
     </message>
     <message>
         <source>Positions and sizes typed into the Free Transform bar land on whole pixels, like Photoshop&apos;s &quot;Snap Vector Tools and Transforms to Pixel Grid&quot;. Rotated transforms are not snapped. When off, a typed fraction such as 3.4 px is kept and the pixels are resampled.</source>
-        <translation>المواضع والأحجام المكتوبة في شريط التحويل الحر تستقر على بكسلات كاملة، مثل خيار &quot;Snap Vector Tools and Transforms to Pixel Grid&quot; في Photoshop. التحويلات المدوّرة لا تنجذب. عند الإيقاف، يبقى الكسر المكتوب مثل 3.4 px كما هو ويعاد تشكيل البكسلات.</translation>
+        <translation>المواضع والأحجام المكتوبة في شريط التحويل الحر تستقر على بكسلات كاملة، مثل خيار &quot;Snap Vector Tools and Transforms to Pixel Grid&quot; في Photoshop. التحويلات المدوّرة لا تنجذب. عند التعطيل، يبقى الكسر المكتوب مثل 3.4 px كما هو ويعاد تشكيل البكسلات.</translation>
     </message>
     <message>
         <source>Use Esc to commit text</source>
@@ -36173,7 +36370,7 @@ Y: %2
     </message>
     <message>
         <source>When on, Esc applies the text you are typing, like %CTRL%+Enter, and the options bar&apos;s Cancel button discards the edit. When off, Esc cancels the edit.</source>
-        <translation>عند التفعيل، يطبّق Esc النص الذي تكتبه، مثل %CTRL%+Enter، وزر إلغاء في شريط الخيارات يتجاهل التحرير. عند الإيقاف، يلغي Esc التحرير.</translation>
+        <translation>عند التفعيل، يطبّق Esc النص الذي تكتبه، مثل %CTRL%+Enter، وزر &quot;إلغاء&quot; في شريط الخيارات يتجاهل التحرير. عند التعطيل، يلغي Esc التحرير.</translation>
     </message>
     <message>
         <source>Downloads the High Quality model (%1 MB from %2). Object Selection finds objects more accurately with it.</source>
@@ -36181,7 +36378,7 @@ Y: %2
     </message>
     <message>
         <source>Deletes the downloaded High Quality model. Object Selection then uses the built-in model; you can download it again from the tool&apos;s options bar.</source>
-        <translation>يحذف نموذج الجودة العالية الذي تم تنزيله. بعدها يستخدم تحديد الكائن النموذج المدمج؛ ويمكنك تنزيله مجددا من شريط خيارات الأداة.</translation>
+        <translation>يحذف نموذج الجودة العالية الذي تم تنزيله. بعدها يستخدم تحديد الكائن النموذج المدمج؛ ويمكنك تنزيل نموذج الجودة العالية مجددا من شريط خيارات الأداة.</translation>
     </message>
     <message>
         <source>High Quality Object Selection model: downloaded (%1 MB)</source>
@@ -36337,7 +36534,7 @@ Y: %2
     </message>
     <message>
         <source>Downloads the Adobe TrustMark watermark models (Adobe&apos;s, MIT License; %1 MB from %2). File Info&apos;s Scan for Watermarks then reads TrustMark watermarks, and Image &gt; Add Invisible Watermark can add one.</source>
-        <translation>ينزّل نماذج العلامة المائية Adobe TrustMark (من Adobe، برخصة MIT؛ %1 MB من %2). بعدها يقرأ أمر البحث عن علامات مائية في معلومات الملف علامات TrustMark المائية، ويستطيع الأمر صورة &gt; إضافة علامة مائية غير مرئية إضافة واحدة.</translation>
+        <translation>ينزّل نماذج العلامة المائية Adobe TrustMark (من Adobe، برخصة MIT؛ %1 MB من %2). بعدها يقرأ أمر البحث عن علامات مائية في معلومات الملف علامات TrustMark المائية، ويمكن إضافة علامة منها بالأمر صورة &gt; إضافة علامة مائية غير مرئية.</translation>
     </message>
     <message>
         <source>Deletes the downloaded watermark models.</source>
@@ -36377,7 +36574,7 @@ Y: %2
     </message>
     <message>
         <source>Enable pen and tablet input</source>
-        <translation>تفعيل إدخال القلم والجهاز اللوحي</translation>
+        <translation>تفعيل إدخال القلم واللوح الرقمي</translation>
     </message>
     <message>
         <source>Pressure controls brush size</source>
@@ -36437,7 +36634,7 @@ Y: %2
     </message>
     <message>
         <source>Set the pen buttons to Right Mouse Click and Middle Mouse Click in your tablet driver: while the pen is over the canvas, a right click triggers the Upper action and a middle click the Lower one. Buttons set to Scroll or Pan are handled by the driver and cannot trigger these actions. Tablet pad buttons (express keys) are also driver-only: map them to keyboard shortcuts such as Undo, Redo, [ and ] for brush size, and E for the eraser.</source>
-        <translation>عيّن زرّي القلم على &quot;نقرة زر الفأرة الأيمن&quot; و&quot;نقرة زر الفأرة الأوسط&quot; في برنامج تشغيل الجهاز اللوحي: عندما يكون القلم فوق لوحة الرسم، تنفّذ النقرة اليمنى إجراء الزر العلوي والنقرة الوسطى إجراء الزر السفلي. الأزرار المعيّنة على التمرير أو التحريك يعالجها برنامج التشغيل ولا يمكنها تنفيذ هذه الإجراءات. أزرار لوحة الجهاز اللوحي (المفاتيح السريعة) يتحكم فيها برنامج التشغيل وحده أيضا: عيّنها على اختصارات لوحة المفاتيح مثل &quot;تراجع&quot; و&quot;إعادة&quot;، و [ و ] لحجم الفرشاة، و E للممحاة.</translation>
+        <translation>عيّن زرّي القلم على &quot;نقرة زر الفأرة الأيمن&quot; و&quot;نقرة زر الفأرة الأوسط&quot; في برنامج تشغيل اللوح الرقمي: عندما يكون القلم فوق لوحة الرسم، تنفّذ النقرة اليمنى إجراء الزر العلوي والنقرة الوسطى إجراء الزر السفلي. الأزرار المعيّنة على التمرير أو التحريك يعالجها برنامج التشغيل ولا يمكنها تنفيذ هذه الإجراءات. أزرار اللوح الرقمي (المفاتيح السريعة) يتحكم فيها برنامج التشغيل وحده أيضا: عيّنها على اختصارات لوحة المفاتيح مثل &quot;تراجع&quot; و&quot;إعادة&quot;، و [ و ] لحجم الفرشاة، و E للممحاة.</translation>
     </message>
     <message>
         <source>Upper pen button:</source>
@@ -36525,7 +36722,7 @@ Y: %2
     </message>
     <message>
         <source>Show pixel grid from:</source>
-        <translation>إظهار شبكة البكسل بدءا من:</translation>
+        <translation>إظهار شبكة البكسلات بدءا من:</translation>
     </message>
     <message>
         <source>Grid color:</source>
@@ -36737,7 +36934,7 @@ Y: %2
     </message>
     <message>
         <source>Canvas view uses the CMYK profile %1. Documents and exports are unchanged.</source>
-        <translation>عرض لوحة الرسم يستخدم ملف تعريف CMYK %1. المستندات والتصديرات لا تتغير.</translation>
+        <translation>عرض لوحة الرسم يستخدم ملف تعريف CMYK %1. المستندات والملفات المصدّرة لا تتغير.</translation>
     </message>
     <message>
         <source>Convert the document to RGB Color before turning on CMYK Proof.</source>
@@ -36745,11 +36942,11 @@ Y: %2
     </message>
     <message>
         <source>CMYK Proof needs a CMYK profile. Choose one in Preferences.</source>
-        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر واحدا من التفضيلات.</translation>
+        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر ملف تعريف في التفضيلات.</translation>
     </message>
     <message>
         <source>CMYK Proof: the canvas shows the CMYK profile %1. Saving as JPEG, TIFF or PDF writes CMYK.</source>
-        <translation>تجربة CMYK: لوحة الرسم تعرض ملف تعريف CMYK %1. الحفظ بصيغة JPEG أو TIFF أو PDF يكتب CMYK.</translation>
+        <translation>تجربة CMYK: لوحة الرسم تعرض ملف تعريف CMYK %1. الحفظ بتنسيق JPEG أو TIFF أو PDF يكتب CMYK.</translation>
     </message>
     <message>
         <source>RGB Color: saves are written in RGB again.</source>
@@ -36813,7 +37010,7 @@ Y: %2
     </message>
     <message>
         <source>Write every built-in icon as an SVG file into a folder, to start a theme&apos;s icons/ folder from.</source>
-        <translation>كتابة كل أيقونة مضمّنة كملف SVG في مجلد، ليكون نقطة بداية لمجلد icons/ الخاص بالسمة.</translation>
+        <translation>كتابة كل أيقونة مدمجة كملف SVG في مجلد، ليكون نقطة بداية لمجلد icons/ الخاص بالسمة.</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -36888,7 +37085,7 @@ Y: %2
     </message>
     <message>
         <source>Built into Patchy</source>
-        <translation>مضمّنة في Patchy</translation>
+        <translation>مدمجة في Patchy</translation>
     </message>
     <message>
         <source>Theme package</source>
@@ -37553,11 +37750,11 @@ Y: %2
     </message>
     <message>
         <source>The smart object&apos;s contents have no layers to convert</source>
-        <translation>محتوى الكائن الذكي لا يتضمن طبقات لتحويلها</translation>
+        <translation>محتويات الكائن الذكي لا تتضمن طبقات لتحويلها</translation>
     </message>
     <message>
         <source>The contents contain Smart Filters, which can&apos;t be moved out of the Smart Object yet</source>
-        <translation>المحتوى يتضمن مرشحات ذكية لا يمكن نقلها خارج الكائن الذكي بعد</translation>
+        <translation>المحتويات تتضمن مرشحات ذكية لا يمكن نقلها خارج الكائن الذكي بعد</translation>
     </message>
     <message>
         <source>Could not convert the smart object to layers</source>
@@ -37692,15 +37889,15 @@ Y: %2
     </message>
     <message>
         <source>Color emoji have no outlines and were left out.</source>
-        <translation>الرموز التعبيرية الملونة ليس لها مخططات فاستُبعدت.</translation>
+        <translation>الرموز التعبيرية الملونة ليس لها حدود خارجية فاستُبعدت.</translation>
     </message>
     <message>
         <source>Could not outline &quot;%1&quot;.</source>
-        <translation>تعذر إنشاء مخططات &quot;%1&quot;.</translation>
+        <translation>تعذر إنشاء الحدود الخارجية لـ &quot;%1&quot;.</translation>
     </message>
     <message>
         <source>The text has no outlines.</source>
-        <translation>النص ليس له مخططات.</translation>
+        <translation>النص ليس له حدود خارجية.</translation>
     </message>
     <message>
         <source>Create work path</source>
@@ -37932,11 +38129,11 @@ Y: %2
     </message>
     <message>
         <source>Auto-nesting allowed</source>
-        <translation>التداخل التلقائي مسموح</translation>
+        <translation>التداخل التلقائي مسموح به</translation>
     </message>
     <message>
         <source>Release Clipping Mask</source>
-        <translation>تحرير قناع القطع</translation>
+        <translation>إلغاء قناع القطع</translation>
     </message>
     <message>
         <source>Create Clipping Mask needs a pixel layer or group below</source>
@@ -37944,7 +38141,7 @@ Y: %2
     </message>
     <message>
         <source>Release clipping mask</source>
-        <translation>تحرير قناع القطع</translation>
+        <translation>إلغاء قناع القطع</translation>
     </message>
     <message>
         <source>Create clipping mask</source>
@@ -37952,7 +38149,7 @@ Y: %2
     </message>
     <message>
         <source>Clipping mask released</source>
-        <translation>تم تحرير قناع القطع</translation>
+        <translation>تم إلغاء قناع القطع</translation>
     </message>
     <message>
         <source>Clipping mask created</source>
@@ -38438,7 +38635,7 @@ Y: %2
     </message>
     <message>
         <source>Traced %1</source>
-        <translation>تم تتبع %1</translation>
+        <translation>تتبع %1</translation>
     </message>
     <message>
         <source>Select a path or shape layer to simplify</source>
@@ -39060,11 +39257,11 @@ Y: %2
     </message>
     <message>
         <source>Select the area to change (Marquee, Lasso or Object Selection), or nothing to change the whole picture. The result goes on a new layer, masked to the selection; Edge blend sets how softly it meets the rest. The picture is sent as image 1, so reference images start at image 2.</source>
-        <translation>حدد المنطقة المراد تغييرها (التحديد أو الوهق أو تحديد الكائن)، أو لا تحدد شيئا لتغيير الصورة كلها. توضع النتيجة على طبقة جديدة مقنّعة بالتحديد؛ و&quot;مزج الحافة&quot; يحدد مدى نعومة التقائها بالباقي. تُرسل الصورة بوصفها الصورة 1، لذا تبدأ الصور المرجعية من الصورة 2.</translation>
+        <translation>حدد المنطقة المراد تغييرها (التحديد أو الأنشوطة أو تحديد الكائن)، أو لا تحدد شيئا لتغيير الصورة كلها. توضع النتيجة على طبقة جديدة مقنّعة بالتحديد؛ و&quot;مزج الحافة&quot; يحدد مدى نعومة التقائها بالباقي. تُرسل الصورة بوصفها الصورة 1، لذا تبدأ الصور المرجعية من الصورة 2.</translation>
     </message>
     <message>
         <source>Describe what the selection should become, or leave it empty to continue the surroundings</source>
-        <translation>صف ما ينبغي أن يصير إليه التحديد، أو اتركه فارغا لمتابعة المحيط</translation>
+        <translation>صف ما ينبغي أن يصير إليه التحديد، أو اتركه فارغا لاستكمال ما يحيط به</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -39400,7 +39597,7 @@ Y: %2
     </message>
     <message>
         <source>%1 tokens used.</source>
-        <translation>الرموز المميزة المستخدمة: %1.</translation>
+        <translation>الرموز المميّزة المستخدمة: %1.</translation>
     </message>
     <message>
         <source>Type a prompt first.</source>
@@ -39654,7 +39851,7 @@ Y: %2
     </message>
     <message>
         <source>Two or more entries share the same color. Identical colors cannot be told apart in the artwork: exports and palette remaps always use the first matching index. Nudge one channel by 1 (for example #000000 and #010101) to control indexes separately.</source>
-        <translation>يتشارك مدخلان أو أكثر اللون نفسه. لا يمكن التمييز بين الألوان المتطابقة في العمل الفني: عمليات التصدير وإعادة تعيين لوحة الألوان تستخدم دائما أول فهرس مطابق. غيّر قناة واحدة بمقدار 1 (مثلا #000000 و #010101) للتحكم في الفهارس كلٍّ على حدة.</translation>
+        <translation>يتشارك مدخلان أو أكثر اللون نفسه. لا يمكن التمييز بين الألوان المتطابقة في العمل الفني: عمليات التصدير وإعادة تخطيط لوحة الألوان تستخدم دائما أول فهرس مطابق. غيّر قناة واحدة بمقدار 1 (مثلا #000000 و #010101) للتحكم في الفهارس كلٍّ على حدة.</translation>
     </message>
     <message>
         <source>Edit Color...</source>
@@ -39895,7 +40092,7 @@ Y: %2
     </message>
     <message>
         <source>Could not import patterns from &quot;%1&quot;. The file is not a supported Photoshop PAT file or is damaged.</source>
-        <translation>تعذر استيراد النقوش من &quot;%1&quot;. الملف ليس ملف PAT مدعوما من Photoshop أو أنه تالف.</translation>
+        <translation>تعذر استيراد النقوش من &quot;%1&quot;. الملف ليس ملف PAT مدعوما من ملفات Photoshop أو أنه تالف.</translation>
     </message>
     <message>
         <source>Some pattern data was skipped or repaired because it is unsupported or damaged.</source>
@@ -40104,7 +40301,7 @@ Y: %2
     </message>
     <message>
         <source>Full Screen (F11). Esc or a double-click returns.</source>
-        <translation>ملء الشاشة (F11). مفتاح Esc أو النقر المزدوج يعيدان العرض العادي.</translation>
+        <translation>ملء الشاشة (F11). اضغط Esc أو انقر نقرا مزدوجا للعودة.</translation>
     </message>
     <message>
         <source>Find</source>
@@ -40489,7 +40686,7 @@ Y: %2
     </message>
     <message>
         <source>Select Subject is not included in this build of Patchy; check doc.selection.subjectSelectionAvailable.</source>
-        <translation>أمر &quot;تحديد الموضوع&quot; غير مضمّن في هذه النسخة من Patchy؛ تحقق من doc.selection.subjectSelectionAvailable.</translation>
+        <translation>أمر &quot;تحديد الموضوع&quot; غير مدرج في هذه النسخة من Patchy؛ تحقق من doc.selection.subjectSelectionAvailable.</translation>
     </message>
     <message>
         <source>Automatic selection is not available in this build (%1).</source>
@@ -40841,7 +41038,7 @@ Y: %2
     </message>
     <message>
         <source>Traced %1</source>
-        <translation>تم تتبع %1</translation>
+        <translation>تتبع %1</translation>
     </message>
     <message>
         <source>%1 needs a text layer.</source>
@@ -40849,7 +41046,7 @@ Y: %2
     </message>
     <message>
         <source>convertToShape: the text has no outlines</source>
-        <translation>convertToShape: النص ليس له مخططات خارجية</translation>
+        <translation>convertToShape: النص ليس له حدود خارجية</translation>
     </message>
     <message>
         <source>Layer pixels are locked.</source>
@@ -40857,7 +41054,7 @@ Y: %2
     </message>
     <message>
         <source>createWorkPath: the text has no outlines</source>
-        <translation>createWorkPath: النص ليس له مخططات خارجية</translation>
+        <translation>createWorkPath: النص ليس له حدود خارجية</translation>
     </message>
     <message>
         <source>Work Path</source>
@@ -40897,7 +41094,7 @@ Y: %2
     </message>
     <message>
         <source>smooth needs a whole radius from %1 to %2.</source>
-        <translation>يتطلب smooth نصف قطر صحيحا من %1 إلى %2.</translation>
+        <translation>يتطلب smooth نصف قطر بعدد صحيح من %1 إلى %2.</translation>
     </message>
     <message>
         <source>feather needs a radius from %1 to %2.</source>
@@ -41181,7 +41378,7 @@ Y: %2
     </message>
     <message>
         <source>resizeImage method must be one of %1.</source>
-        <translation>يجب أن يكون method في resizeImage أحد القيم التالية: %1.</translation>
+        <translation>يجب أن يكون method في resizeImage إحدى القيم التالية: %1.</translation>
     </message>
     <message>
         <source>resizeCanvas needs a size between 1 and 30000.</source>
@@ -41189,7 +41386,7 @@ Y: %2
     </message>
     <message>
         <source>resizeCanvas anchor must be one of %1.</source>
-        <translation>يجب أن يكون anchor في resizeCanvas أحد القيم التالية: %1.</translation>
+        <translation>يجب أن يكون anchor في resizeCanvas إحدى القيم التالية: %1.</translation>
     </message>
     <message>
         <source>resizeCanvas %1 must be a number between -30000 and 30000.</source>
@@ -41293,7 +41490,7 @@ Y: %2
     </message>
     <message>
         <source>encodeForWeb: format must be one of %1.</source>
-        <translation>encodeForWeb: يجب أن يكون format أحد القيم التالية: %1.</translation>
+        <translation>encodeForWeb: يجب أن يكون format إحدى القيم التالية: %1.</translation>
     </message>
     <message>
         <source>encodeForWeb could not encode: %1</source>
@@ -41345,7 +41542,7 @@ Y: %2
     </message>
     <message>
         <source>CMYK Proof needs a CMYK profile. Choose one in Preferences.</source>
-        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر واحدا من التفضيلات.</translation>
+        <translation>تحتاج تجربة CMYK إلى ملف تعريف CMYK. اختر ملف تعريف في التفضيلات.</translation>
     </message>
     <message>
         <source>newDocument needs a size between 1 and 30000.</source>
@@ -41373,7 +41570,7 @@ Y: %2
     </message>
     <message>
         <source>buildBookPdf needs a book scan folder and an output path.</source>
-        <translation>يتطلب buildBookPdf مجلد مسح كتاب ومسار إخراج.</translation>
+        <translation>يتطلب buildBookPdf مجلد مسح ضوئي لكتاب ومسار إخراج.</translation>
     </message>
     <message>
         <source>buildBookPdf could not open %1: %2</source>
@@ -41437,7 +41634,7 @@ Y: %2
     </message>
     <message>
         <source>previewExposure needs a number of stops.</source>
-        <translation>يتطلب previewExposure عددا من الوقفات.</translation>
+        <translation>يتطلب previewExposure قيمة عددية بالوقفات.</translation>
     </message>
     <message>
         <source>zoom needs a number greater than 0 (percent).</source>
@@ -41445,7 +41642,7 @@ Y: %2
     </message>
     <message>
         <source>rotation needs a number of degrees.</source>
-        <translation>يتطلب rotation عددا من الدرجات.</translation>
+        <translation>يتطلب rotation قيمة عددية بالدرجات.</translation>
     </message>
     <message>
         <source>viewCenter needs an object with finite x and y numbers.</source>
@@ -41481,7 +41678,7 @@ Y: %2
     </message>
     <message>
         <source>The script result must be JSON serializable.</source>
-        <translation>يجب أن تكون نتيجة السكربت قابلة للتسلسل بصيغة JSON.</translation>
+        <translation>يجب أن تكون نتيجة السكربت قابلة للتسلسل بتنسيق JSON.</translation>
     </message>
     <message>
         <source>Undo and redo must run before any edits in a script.</source>
@@ -41509,7 +41706,7 @@ Y: %2
     </message>
     <message>
         <source>Could not allocate the preview image.</source>
-        <translation>تعذر تخصيص صورة المعاينة.</translation>
+        <translation>تعذر حجز ذاكرة لصورة المعاينة.</translation>
     </message>
     <message>
         <source>Strokes require an unlocked pixel layer.</source>
@@ -42009,7 +42206,7 @@ Y: %2
     </message>
     <message>
         <source>%1: points must be [x, y] pairs.</source>
-        <translation>%1: يجب أن تكون points أزواج [x, y].</translation>
+        <translation>%1: يجب أن يكون points أزواجا من [x, y].</translation>
     </message>
     <message>
         <source>%1: points needs at least one [x, y] point.</source>
@@ -42125,7 +42322,7 @@ Y: %2
     </message>
     <message>
         <source>writeImage: could not allocate the image.</source>
-        <translation>writeImage: تعذر تخصيص الصورة.</translation>
+        <translation>writeImage: تعذر حجز ذاكرة للصورة.</translation>
     </message>
     <message>
         <source>writeImage: could not write %1.</source>
@@ -42192,7 +42389,7 @@ Y: %2
     </message>
     <message>
         <source>%1: option &quot;%2&quot; must be one of %3.</source>
-        <translation>%1: يجب أن يكون الخيار &quot;%2&quot; أحد القيم التالية: %3.</translation>
+        <translation>%1: يجب أن يكون الخيار &quot;%2&quot; إحدى القيم التالية: %3.</translation>
     </message>
     <message>
         <source>%1: option &quot;%2&quot; does not apply to a .%3 file.</source>
@@ -42472,7 +42669,7 @@ Y: %2
     </message>
     <message>
         <source>Could not import styles from &quot;%1&quot;. The file is not a supported Photoshop ASL file or is damaged.</source>
-        <translation>تعذر استيراد الأنماط من &quot;%1&quot;. الملف ليس ملف ASL مدعوما من Photoshop أو أنه تالف.</translation>
+        <translation>تعذر استيراد الأنماط من &quot;%1&quot;. الملف ليس ملف Photoshop ASL مدعوما أو أنه تالف.</translation>
     </message>
     <message>
         <source>Imported Styles</source>
@@ -42527,7 +42724,7 @@ Y: %2
     </message>
     <message>
         <source>Wrap the image by half its size so the seams land in the middle for painting over. Press again to shift them back to the edges.</source>
-        <translation>يلف الصورة بمقدار نصف حجمها لتقع خطوط الالتحام في الوسط فيسهل الرسم فوقها. اضغط مرة أخرى لإعادتها إلى الحواف.</translation>
+        <translation>يزيح الصورة بمقدار نصف حجمها مع التفاف الحواف لتقع خطوط الالتحام في الوسط فيسهل الرسم فوقها. اضغط مرة أخرى لإعادتها إلى الحواف.</translation>
     </message>
     <message>
         <source>Drag to pan. Mouse wheel zooms. Double-click to recenter.</source>

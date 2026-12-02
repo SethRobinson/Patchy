@@ -412,7 +412,7 @@
     <message>
         <source>Output Ascii File</source>
         <extracomment>label; fx_asciiart</extracomment>
-        <translation>ملف إخراج ASCII</translation>
+        <translation>إخراج ملف ASCII</translation>
     </message>
     <message>
         <source>Output Folder</source>
@@ -737,7 +737,7 @@
     <message>
         <source>Outline</source>
         <extracomment>label; fx_imagegrid_hexagonal, fx_diffusiontensors, fx_ellipsionism, fx_quadtree</extracomment>
-        <translation>الخط المحيط</translation>
+        <translation>الحد الخارجي</translation>
     </message>
     <message>
         <source>Anti-Aliasing</source>
@@ -802,7 +802,7 @@
     <message>
         <source>Outline Color</source>
         <extracomment>label; fx_imagegrid_triangular, fx_taquin, fx_polygonize_delaunay, fx_polygonize (+8)</extracomment>
-        <translation>لون الخط المحيط</translation>
+        <translation>لون الحد الخارجي</translation>
     </message>
     <message>
         <source>Loose Photos</source>
@@ -982,7 +982,7 @@
     <message>
         <source>Add 1px Outline</source>
         <extracomment>label; fx_ministeck</extracomment>
-        <translation>إضافة خط محيط 1px</translation>
+        <translation>إضافة حد خارجي 1px</translation>
     </message>
     <message>
         <source>Montage</source>
@@ -1112,7 +1112,7 @@
     <message>
         <source>Connectors Variability</source>
         <extracomment>label; fx_puzzle</extracomment>
-        <translation>تباين الوصلات</translation>
+        <translation>تنوّع الوصلات</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Blending parameters:&lt;/b&gt;&lt;/small&gt;</source>
@@ -1132,12 +1132,12 @@
     <message>
         <source>Outline Smoothness</source>
         <extracomment>label; fx_puzzle</extracomment>
-        <translation>نعومة الخط المحيط</translation>
+        <translation>نعومة الحد الخارجي</translation>
     </message>
     <message>
         <source>Outline Contrast</source>
         <extracomment>label; fx_puzzle</extracomment>
-        <translation>تباين الخط المحيط</translation>
+        <translation>تباين الحد الخارجي</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Recomposition parameters:&lt;/b&gt;&lt;/small&gt;</source>
@@ -1162,7 +1162,7 @@
     <message>
         <source>Additional Outline</source>
         <extracomment>label; fx_puzzle</extracomment>
-        <translation>خط محيط إضافي</translation>
+        <translation>حد خارجي إضافي</translation>
     </message>
     <message>
         <source>Output Each Piece on a Different Layer</source>
@@ -1212,7 +1212,7 @@
     <message>
         <source>Border Outline</source>
         <extracomment>label; fx_taquin</extracomment>
-        <translation>الخط المحيط بالحد</translation>
+        <translation>الحد الخارجي للحد</translation>
     </message>
     <message>
         <source>Random Seed</source>
@@ -1677,7 +1677,7 @@
     <message>
         <source>Outline (%)</source>
         <extracomment>label; fx_bokeh, fx_polygonize_delaunay, fx_posterize</extracomment>
-        <translation>الخط المحيط (%)</translation>
+        <translation>الحد الخارجي (%)</translation>
     </message>
     <message>
         <source>Inner Shade</source>
@@ -1857,7 +1857,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Simplifies colors and adds black outlines for a comic book look. </source>
         <extracomment>note; cartoon</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يبسّط الألوان ويضيف خطوطا محيطة سوداء لمظهر القصص المصورة. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يبسّط الألوان ويضيف حدودا خارجية سوداء لمظهر القصص المصورة. </translation>
     </message>
     <message>
         <source>Sharpening</source>
@@ -1917,7 +1917,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Transforms the image into a cubist-style composition of rotated rectangles. </source>
         <extracomment>note; fx_cubism</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحوّل الصورة إلى تكوين بالأسلوب التكعيبي من مستطيلات مُدارة. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحوّل الصورة إلى تكوين بالأسلوب التكعيبي من مستطيلات مدوّرة. </translation>
     </message>
     <message>
         <source>Thickness</source>
@@ -2282,12 +2282,12 @@
     <message>
         <source>Marker Drawing</source>
         <extracomment>filter; fx_marker_drawing</extracomment>
-        <translation>رسم بقلم التحديد</translation>
+        <translation>رسم بقلم ماركر</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a marker drawing effect. </source>
         <extracomment>note; fx_marker_drawing</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد تأثير الرسم بقلم التحديد. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد تأثير الرسم بقلم ماركر. </translation>
     </message>
     <message>
         <source>Length (px)</source>
@@ -3212,7 +3212,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Colorizes B&amp;W photos. </source>
         <extracomment>note; fx_recolorize</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يلوّن الصور بالأبيض والأسود. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يلوّن صور الأبيض والأسود. </translation>
     </message>
     <message>
         <source>Output Mode</source>
@@ -3787,7 +3787,7 @@
     <message>
         <source>Boost-Fade</source>
         <extracomment>filter; fx_boost_fade</extracomment>
-        <translation>تعزيز-بهتان</translation>
+        <translation>تعزيز-باهت</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Enhances or reduces color vibrance. </source>
@@ -7377,7 +7377,7 @@
     <message>
         <source>Autumn</source>
         <extracomment>choice; fx_color_presets, fx_organic_fibers, fx_spline_spirograph</extracomment>
-        <translation>خريف</translation>
+        <translation>Autumn</translation>
     </message>
     <message>
         <source>Cinematic Lady Bird</source>
@@ -8827,7 +8827,7 @@
     <message>
         <source>8 Keypoints (RGB Corners)</source>
         <extracomment>choice; fx_customize_clut</extracomment>
-        <translation>8 نقاط مفتاحية (زوايا RGB)</translation>
+        <translation>8 نقاط مفتاحية (أركان RGB)</translation>
     </message>
     <message>
         <source>27 Keypoints</source>
@@ -9567,7 +9567,7 @@
     <message>
         <source>Cyan Factor</source>
         <extracomment>label; fx_mix_cmyk</extracomment>
-        <translation>معامل السماوي</translation>
+        <translation>عامل السماوي</translation>
     </message>
     <message>
         <source>Cyan Shift</source>
@@ -9582,7 +9582,7 @@
     <message>
         <source>Magenta Factor</source>
         <extracomment>label; fx_mix_cmyk</extracomment>
-        <translation>معامل الأرجواني</translation>
+        <translation>عامل الأرجواني</translation>
     </message>
     <message>
         <source>Magenta Shift</source>
@@ -9597,7 +9597,7 @@
     <message>
         <source>Yellow Factor</source>
         <extracomment>label; fx_mix_cmyk</extracomment>
-        <translation>معامل الأصفر</translation>
+        <translation>عامل الأصفر</translation>
     </message>
     <message>
         <source>Yellow Shift</source>
@@ -9612,7 +9612,7 @@
     <message>
         <source>Key Factor</source>
         <extracomment>label; fx_mix_cmyk</extracomment>
-        <translation>معامل الأسود</translation>
+        <translation>عامل الأسود</translation>
     </message>
     <message>
         <source>Key Shift</source>
@@ -9697,7 +9697,7 @@
     <message>
         <source>Hue Factor</source>
         <extracomment>label; fx_mix_hsv</extracomment>
-        <translation>معامل الصبغة</translation>
+        <translation>عامل الصبغة</translation>
     </message>
     <message>
         <source>Hue Smoothness</source>
@@ -9707,7 +9707,7 @@
     <message>
         <source>Saturation Factor</source>
         <extracomment>label; fx_mix_hsv</extracomment>
-        <translation>معامل التشبع</translation>
+        <translation>عامل التشبع</translation>
     </message>
     <message>
         <source>Saturation Shift</source>
@@ -9722,7 +9722,7 @@
     <message>
         <source>Value Factor</source>
         <extracomment>label; fx_mix_hsv</extracomment>
-        <translation>معامل القيمة</translation>
+        <translation>عامل القيمة</translation>
     </message>
     <message>
         <source>Value Shift</source>
@@ -9752,7 +9752,7 @@
     <message>
         <source>Lightness Factor</source>
         <extracomment>label; fx_mix_lab</extracomment>
-        <translation>معامل الإضاءة</translation>
+        <translation>عامل الإضاءة</translation>
     </message>
     <message>
         <source>Lightness Shift</source>
@@ -9767,7 +9767,7 @@
     <message>
         <source>A-Color Factor</source>
         <extracomment>label; fx_mix_lab</extracomment>
-        <translation>معامل اللون A</translation>
+        <translation>عامل اللون A</translation>
     </message>
     <message>
         <source>A-Color Shift</source>
@@ -9782,7 +9782,7 @@
     <message>
         <source>B-Color Factor</source>
         <extracomment>label; fx_mix_lab</extracomment>
-        <translation>معامل اللون B</translation>
+        <translation>عامل اللون B</translation>
     </message>
     <message>
         <source>B-Color Shift</source>
@@ -9807,7 +9807,7 @@
     <message>
         <source>Primary Factor</source>
         <extracomment>label; fx_mix_pca</extracomment>
-        <translation>المعامل الأساسي</translation>
+        <translation>العامل الأساسي</translation>
     </message>
     <message>
         <source>Primary Shift</source>
@@ -9827,7 +9827,7 @@
     <message>
         <source>Secondary Factor</source>
         <extracomment>label; fx_mix_pca</extracomment>
-        <translation>المعامل الثانوي</translation>
+        <translation>العامل الثانوي</translation>
     </message>
     <message>
         <source>Secondary Shift</source>
@@ -9847,7 +9847,7 @@
     <message>
         <source>Tertiary Factor</source>
         <extracomment>label; fx_mix_pca</extracomment>
-        <translation>المعامل الثالثي</translation>
+        <translation>العامل الثالثي</translation>
     </message>
     <message>
         <source>Tertiary Shift</source>
@@ -9882,7 +9882,7 @@
     <message>
         <source>Red Factor</source>
         <extracomment>label; fx_mix_rgb</extracomment>
-        <translation>معامل الأحمر</translation>
+        <translation>عامل الأحمر</translation>
     </message>
     <message>
         <source>Red Shift</source>
@@ -9892,7 +9892,7 @@
     <message>
         <source>Green Factor</source>
         <extracomment>label; fx_mix_rgb</extracomment>
-        <translation>معامل الأخضر</translation>
+        <translation>عامل الأخضر</translation>
     </message>
     <message>
         <source>Green Shift</source>
@@ -9902,7 +9902,7 @@
     <message>
         <source>Blue Factor</source>
         <extracomment>label; fx_mix_rgb</extracomment>
-        <translation>معامل الأزرق</translation>
+        <translation>عامل الأزرق</translation>
     </message>
     <message>
         <source>Blue Shift</source>
@@ -9922,7 +9922,7 @@
     <message>
         <source>Luminance Factor</source>
         <extracomment>label; fx_mix_ycbcr</extracomment>
-        <translation>معامل النصوع</translation>
+        <translation>عامل النصوع</translation>
     </message>
     <message>
         <source>Luminance Shift</source>
@@ -9937,7 +9937,7 @@
     <message>
         <source>Blue Chroma Factor</source>
         <extracomment>label; fx_mix_ycbcr</extracomment>
-        <translation>معامل الكروما الزرقاء</translation>
+        <translation>عامل الكروما الزرقاء</translation>
     </message>
     <message>
         <source>Blue Chroma Shift</source>
@@ -9952,7 +9952,7 @@
     <message>
         <source>Red Chroma Factor</source>
         <extracomment>label; fx_mix_ycbcr</extracomment>
-        <translation>معامل الكروما الحمراء</translation>
+        <translation>عامل الكروما الحمراء</translation>
     </message>
     <message>
         <source>Red Chroma Shift</source>
@@ -10022,7 +10022,7 @@
     <message>
         <source>Retro Fade</source>
         <extracomment>filter; fx_retrofade</extracomment>
-        <translation>بهتان عتيق</translation>
+        <translation>باهت عتيق</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Mimics the look of aged, faded photographs. </source>
@@ -12677,7 +12677,7 @@
     <message>
         <source>Nearest Neighbor</source>
         <extracomment>choice; fx_custom_deformation, fx_circle_transform, fx_quadrangle, fx_spherize (+6)</extracomment>
-        <translation>أقرب جار</translation>
+        <translation>أقرب جارٍ</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt;The parameters below can be used in the warping formulas:&lt;/small&gt;</source>
@@ -12932,12 +12932,12 @@
     <message>
         <source>&lt;small&gt;Parameters &lt;i&gt;Density&lt;/i&gt;, &lt;i&gt;Radius&lt;/i&gt;, &lt;i&gt;Variability&lt;/i&gt; and &lt;i&gt;Random seed&lt;/i&gt; are used only in &lt;i&gt;Procedural shapes&lt;/i&gt; mode.&lt;/small&gt;</source>
         <extracomment>note; fx_drop_water</extracomment>
-        <translation>&lt;small&gt;تستخدم المعلمات &lt;i&gt;الكثافة&lt;/i&gt; و&lt;i&gt;نصف القطر&lt;/i&gt; و&lt;i&gt;التنوع&lt;/i&gt; و&lt;i&gt;البذرة العشوائية&lt;/i&gt; في وضع &lt;i&gt;الأشكال الإجرائية&lt;/i&gt; فقط.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;تستخدم المعاملات &lt;i&gt;الكثافة&lt;/i&gt; و&lt;i&gt;نصف القطر&lt;/i&gt; و&lt;i&gt;التنوع&lt;/i&gt; و&lt;i&gt;البذرة العشوائية&lt;/i&gt; في وضع &lt;i&gt;الأشكال الإجرائية&lt;/i&gt; فقط.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Light parameters:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_drop_water</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;معلمات الضوء:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;معاملات الضوء:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Refraction</source>
@@ -12967,7 +12967,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Shadow parameters:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_drop_water</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;معلمات الظل:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;معاملات الظل:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Shadow Size</source>
@@ -12982,7 +12982,7 @@
     <message>
         <source>Shadow Smoothness</source>
         <extracomment>label; fx_drop_water, fx_frame_blur, fx_text_pointcloud3d</extracomment>
-        <translation>تنعيم الظل</translation>
+        <translation>نعومة الظل</translation>
     </message>
     <message>
         <source>Diffuse Shadow</source>
@@ -12997,17 +12997,17 @@
     <message>
         <source>Equirectangular to Nadir-Zenith</source>
         <extracomment>filter; fx_equirectangular2nadirzenith</extracomment>
-        <translation>من متساوي المستطيلات إلى النظير-السمت</translation>
+        <translation>من متساوي المستطيلات إلى النظير-سمت الرأس</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Converts 360 panoramas to nadir/zenith views. </source>
         <extracomment>note; fx_equirectangular2nadirzenith</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحول صور البانوراما 360 إلى مناظر النظير/السمت. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحول صور البانوراما 360 إلى مناظر النظير/سمت الرأس. </translation>
     </message>
     <message>
         <source>to Nadir / Zenith</source>
         <extracomment>choice; fx_equirectangular2nadirzenith</extracomment>
-        <translation>إلى النظير / السمت</translation>
+        <translation>إلى النظير / سمت الرأس</translation>
     </message>
     <message>
         <source>to Equirectangular</source>
@@ -13027,7 +13027,7 @@
     <message>
         <source>Stretch Factor</source>
         <extracomment>label; fx_euclidean2polar</extracomment>
-        <translation>معامل التمديد</translation>
+        <translation>عامل التمديد</translation>
     </message>
     <message>
         <source>Inverse Transform</source>
@@ -13097,17 +13097,17 @@
     <message>
         <source>Factor (%)</source>
         <extracomment>label; fx_heightfield_warp</extracomment>
-        <translation>المعامل (%)</translation>
+        <translation>العامل (%)</translation>
     </message>
     <message>
         <source>Smoothnness (%)</source>
         <extracomment>label; fx_heightfield_warp</extracomment>
-        <translation>التنعيم (%)</translation>
+        <translation>النعومة (%)</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;3D Parameters:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_heightfield_warp</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;المعلمات ثلاثية الأبعاد:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;المعاملات ثلاثية الأبعاد:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Align Camera Center</source>
@@ -13447,7 +13447,7 @@
     <message>
         <source>Waves Smoothness</source>
         <extracomment>label; fx_reflect</extracomment>
-        <translation>تنعيم الأمواج</translation>
+        <translation>نعومة الأمواج</translation>
     </message>
     <message>
         <source>Ripple</source>
@@ -13492,7 +13492,7 @@
     <message>
         <source>Border Smoothness</source>
         <extracomment>label; fx_map_sphere</extracomment>
-        <translation>تنعيم الحد</translation>
+        <translation>نعومة الحد</translation>
     </message>
     <message>
         <source>Border Width</source>
@@ -13547,12 +13547,12 @@
     <message>
         <source>X-Factor (%)</source>
         <extracomment>label; fx_square_circle</extracomment>
-        <translation>المعامل X (%)</translation>
+        <translation>العامل X (%)</translation>
     </message>
     <message>
         <source>Y-Factor (%)</source>
         <extracomment>label; fx_square_circle</extracomment>
-        <translation>المعامل Y (%)</translation>
+        <translation>العامل Y (%)</translation>
     </message>
     <message>
         <source>&lt;small&gt;This filter implements the mapping functions described in this page, by &lt;i&gt;C. Fong&lt;/i&gt;:&lt;/small&gt;</source>
@@ -13677,12 +13677,12 @@
     <message>
         <source>X-Smoothness</source>
         <extracomment>label; fx_textured_glass</extracomment>
-        <translation>التنعيم X</translation>
+        <translation>النعومة X</translation>
     </message>
     <message>
         <source>Y-Smoothness</source>
         <extracomment>label; fx_textured_glass</extracomment>
-        <translation>التنعيم Y</translation>
+        <translation>النعومة Y</translation>
     </message>
     <message>
         <source>Edge Attenuation</source>
@@ -13732,7 +13732,7 @@
     <message>
         <source>Lock Corners</source>
         <extracomment>choice; fx_warp_rbf</extracomment>
-        <translation>قفل الزوايا</translation>
+        <translation>قفل الأركان</translation>
     </message>
     <message>
         <source>Lock Edges</source>
@@ -13937,7 +13937,7 @@
     <message>
         <source>Parameter &lt;i&gt;Angle&lt;/i&gt; is only active when &lt;i&gt;Anisotropy&lt;/i&gt;&amp;gt;0</source>
         <extracomment>note; fx_blur_bloom</extracomment>
-        <translation>المعلمة &lt;i&gt;الزاوية&lt;/i&gt; لا تكون فعالة إلا عندما يكون &lt;i&gt;تباين الخواص&lt;/i&gt;&amp;gt;0</translation>
+        <translation>المعامل &lt;i&gt;الزاوية&lt;/i&gt; لا يكون فعالا إلا عندما يكون &lt;i&gt;تباين الخواص&lt;/i&gt;&amp;gt;0</translation>
     </message>
     <message>
         <source>Blur [Gaussian]</source>
@@ -14142,7 +14142,7 @@
     <message>
         <source>Upscale Factor</source>
         <extracomment>label; fx_crt_phosphors, fx_crt_scanlines</extracomment>
-        <translation>معامل التكبير</translation>
+        <translation>عامل التكبير</translation>
     </message>
     <message>
         <source>Rendering Precision</source>
@@ -14347,7 +14347,7 @@
     <message>
         <source>&lt;small&gt;&lt;span color="#EE5500"&gt;&lt;b&gt;Beware:&lt;/b&gt;&lt;/span&gt;\n\n - The preview does not perfectly reflect what the resulting image will be.  It just gives an idea on the kind of effects the filter produces with the specified parameters.\n\n - The filter is slow to compute on large images. &lt;/small&gt;</source>
         <extracomment>note; fx_huffman_glitches</extracomment>
-        <translation>&lt;small&gt;&lt;span color="#EE5500"&gt;&lt;b&gt;تنبيه:&lt;/b&gt;&lt;/span&gt;\n\n - لا تعكس المعاينة الصورة الناتجة بدقة تامة.  فهي تعطي فكرة فقط عن نوع التأثيرات التي ينتجها المرشح بالمعلمات المحددة.\n\n - حساب المرشح بطيء على الصور الكبيرة. &lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;span color="#EE5500"&gt;&lt;b&gt;تنبيه:&lt;/b&gt;&lt;/span&gt;\n\n - لا تعكس المعاينة الصورة الناتجة بدقة تامة.  فهي تعطي فكرة فقط عن نوع التأثيرات التي ينتجها المرشح بالمعاملات المحددة.\n\n - حساب المرشح بطيء على الصور الكبيرة. &lt;/small&gt;</translation>
     </message>
     <message>
         <source>JPEG Artefacts</source>
@@ -14372,12 +14372,12 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Simulates the high-contrast, vignetted look of Lomo cameras. </source>
         <extracomment>note; fx_lomo</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحاكي مظهر كاميرات Lomo عالي التباين ذا التظليل الطرفي. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يحاكي مظهر صور كاميرات Lomo بتباينه العالي وتعتيم حوافه. </translation>
     </message>
     <message>
         <source>Vignette Size</source>
         <extracomment>label; fx_lomo, fx_frame_painting</extracomment>
-        <translation>حجم التظليل الطرفي</translation>
+        <translation>حجم تعتيم الحواف</translation>
     </message>
     <message>
         <source>Mess with Bits</source>
@@ -14452,7 +14452,7 @@
     <message>
         <source>Smoothness[%]</source>
         <extracomment>label; fx_noise_gradient</extracomment>
-        <translation>التنعيم[%]</translation>
+        <translation>النعومة[%]</translation>
     </message>
     <message>
         <source>Noise [Perlin]</source>
@@ -14592,7 +14592,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Sorting parameters:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_pixelsort</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;معلمات الفرز:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;معاملات الفرز:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Order</source>
@@ -14647,7 +14647,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Masking parameters:&lt;/b&gt;&lt;/small&gt;</source>
         <extracomment>note; fx_pixelsort</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;معلمات القناع:&lt;/b&gt;&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;معاملات القناع:&lt;/b&gt;&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Mask By</source>
@@ -14677,7 +14677,7 @@
     <message>
         <source>Mask Smoothness (%)</source>
         <extracomment>label; fx_pixelsort</extracomment>
-        <translation>تنعيم القناع (%)</translation>
+        <translation>نعومة القناع (%)</translation>
     </message>
     <message>
         <source>Invert Mask</source>
@@ -14732,17 +14732,17 @@
     <message>
         <source>Regularization factor</source>
         <extracomment>label; fx_rebuild_from_similar_blocks</extracomment>
-        <translation>معامل التنظيم</translation>
+        <translation>عامل التنظيم</translation>
     </message>
     <message>
         <source>Luminance factor</source>
         <extracomment>label; fx_rebuild_from_similar_blocks</extracomment>
-        <translation>معامل النصوع</translation>
+        <translation>عامل النصوع</translation>
     </message>
     <message>
         <source>Norm type</source>
         <extracomment>label; fx_rebuild_from_similar_blocks</extracomment>
-        <translation>نوع النظيم</translation>
+        <translation>نوع المعيار</translation>
     </message>
     <message>
         <source>This filter subdivides the image into blocks, and replace each block by the most similar block found in the other blocks.</source>
@@ -14917,12 +14917,12 @@
     <message>
         <source>X-Factor</source>
         <extracomment>label; fx_warp_by_intensity, fx_circle_art</extracomment>
-        <translation>المعامل X</translation>
+        <translation>العامل X</translation>
     </message>
     <message>
         <source>Y-Factor</source>
         <extracomment>label; fx_warp_by_intensity, fx_circle_art</extracomment>
-        <translation>المعامل Y</translation>
+        <translation>العامل Y</translation>
     </message>
     <message>
         <source>Correlated Channels</source>
@@ -15092,12 +15092,12 @@
     <message>
         <source>Neighborhood Smoothness</source>
         <extracomment>label; fx_normalize_local</extracomment>
-        <translation>تنعيم الجوار</translation>
+        <translation>نعومة الجوار</translation>
     </message>
     <message>
         <source>Average Smoothness</source>
         <extracomment>label; fx_normalize_local</extracomment>
-        <translation>تنعيم المتوسط</translation>
+        <translation>نعومة المتوسط</translation>
     </message>
     <message>
         <source>Constrain Values</source>
@@ -15167,7 +15167,7 @@
     <message>
         <source>Details Smoothness</source>
         <extracomment>label; fx_mighty_details</extracomment>
-        <translation>تنعيم التفاصيل</translation>
+        <translation>نعومة التفاصيل</translation>
     </message>
     <message>
         <source>Sharpen [Alpha]</source>
@@ -15352,7 +15352,7 @@
     <message>
         <source>\n\n&lt;small&gt;&lt;b&gt;Note: &lt;/b&gt; This filter is inspired by the original GIMP &lt;i&gt;Unsharp Mask&lt;/i&gt; filter, with additional parameters. &lt;/small&gt;</source>
         <extracomment>note; fx_unsharp</extracomment>
-        <translation>\n\n&lt;small&gt;&lt;b&gt;ملاحظة: &lt;/b&gt; هذا المرشح مستوحى من مرشح &lt;i&gt;قناع غير حاد&lt;/i&gt; الأصلي في GIMP، مع معلمات إضافية. &lt;/small&gt;</translation>
+        <translation>\n\n&lt;small&gt;&lt;b&gt;ملاحظة: &lt;/b&gt; هذا المرشح مستوحى من مرشح &lt;i&gt;قناع غير حاد&lt;/i&gt; الأصلي في GIMP، مع معاملات إضافية. &lt;/small&gt;</translation>
     </message>
     <message>
         <source>Split Details [Alpha]</source>
@@ -15697,7 +15697,7 @@
     <message>
         <source>Vignette Contrast</source>
         <extracomment>label; fx_frame_painting</extracomment>
-        <translation>تباين التظليل الطرفي</translation>
+        <translation>تباين تعتيم الحواف</translation>
     </message>
     <message>
         <source>Defects Contrast</source>
@@ -15717,7 +15717,7 @@
     <message>
         <source>Defects Smoothness</source>
         <extracomment>label; fx_frame_painting</extracomment>
-        <translation>تنعيم العيوب</translation>
+        <translation>نعومة العيوب</translation>
     </message>
     <message>
         <source>Serial Number</source>
@@ -15772,7 +15772,7 @@
     <message>
         <source>&lt;b&gt;Crop parameters :&lt;/b&gt;</source>
         <extracomment>note; fx_frame</extracomment>
-        <translation>&lt;b&gt;معلمات الاقتصاص:&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;معاملات الاقتصاص:&lt;/b&gt;</translation>
     </message>
     <message>
         <source>X-Start (%)</source>
@@ -15797,7 +15797,7 @@
     <message>
         <source>&lt;b&gt;Frame parameters :&lt;/b&gt;</source>
         <extracomment>note; fx_frame</extracomment>
-        <translation>&lt;b&gt;معلمات الإطار:&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;معاملات الإطار:&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Frame [Round]</source>
@@ -15807,7 +15807,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds rounded corners or a circular frame. </source>
         <extracomment>note; fx_frame_round</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يضيف زوايا مستديرة أو إطارا دائريا. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يضيف أركانا مستديرة أو إطارا دائريا. </translation>
     </message>
     <message>
         <source>X-Size (%)</source>
@@ -15832,7 +15832,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Adds a smooth, vignetted frame. </source>
         <extracomment>note; fx_frame_smooth</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يضيف إطارا ناعما بتظليل طرفي. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يضيف إطارا ناعما مع تعتيم الحواف. </translation>
     </message>
     <message>
         <source>Old Photograph</source>
@@ -15847,17 +15847,17 @@
     <message>
         <source>Vignette Strength</source>
         <extracomment>label; fx_old_photo, fx_polaroid</extracomment>
-        <translation>شدة التظليل الطرفي</translation>
+        <translation>شدة تعتيم الحواف</translation>
     </message>
     <message>
         <source>Vignette Min Radius</source>
         <extracomment>label; fx_old_photo, fx_polaroid</extracomment>
-        <translation>أدنى نصف قطر للتظليل الطرفي</translation>
+        <translation>أدنى نصف قطر لتعتيم الحواف</translation>
     </message>
     <message>
         <source>Vignette Max Radius</source>
         <extracomment>label; fx_old_photo, fx_polaroid</extracomment>
-        <translation>أقصى نصف قطر للتظليل الطرفي</translation>
+        <translation>أقصى نصف قطر لتعتيم الحواف</translation>
     </message>
     <message>
         <source>Polaroid</source>
@@ -15902,17 +15902,17 @@
     <message>
         <source>Factor</source>
         <extracomment>label; fx_tunnel, fx_elevation3d, red_eye, fx_animate_elevation3d</extracomment>
-        <translation>المعامل</translation>
+        <translation>العامل</translation>
     </message>
     <message>
         <source>Vignette</source>
         <extracomment>filter; fx_vignette</extracomment>
-        <translation>التظليل الطرفي</translation>
+        <translation>تعتيم الحواف</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Darkens the corners of the image. </source>
         <extracomment>note; fx_vignette</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يغمّق زوايا الصورة. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يغمّق أركان الصورة. </translation>
     </message>
     <message>
         <source>Min Radius</source>
@@ -16057,7 +16057,7 @@
     <message>
         <source>Blend [Fade]</source>
         <extracomment>filter; fx_blend_fade</extracomment>
-        <translation>مزج [تلاشي]</translation>
+        <translation>مزج [تلاشٍ]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Spatially fades layers into one another. </source>
@@ -16082,22 +16082,22 @@
     <message>
         <source>\n&lt;small&gt; The parameters below are used in most presets. &lt;/small&gt;</source>
         <extracomment>note; fx_blend_fade</extracomment>
-        <translation>\n&lt;small&gt; تستخدم المعلمات أدناه في معظم الإعدادات المسبقة. &lt;/small&gt;</translation>
+        <translation>\n&lt;small&gt; تستخدم المعاملات أدناه في معظم الإعدادات المسبقة. &lt;/small&gt;</translation>
     </message>
     <message>
         <source>1st Parameter</source>
         <extracomment>label; fx_blend_fade</extracomment>
-        <translation>المعلمة الأولى</translation>
+        <translation>المعامل الأول</translation>
     </message>
     <message>
         <source>2nd Parameter</source>
         <extracomment>label; fx_blend_fade</extracomment>
-        <translation>المعلمة الثانية</translation>
+        <translation>المعامل الثاني</translation>
     </message>
     <message>
         <source>3rd Parameter</source>
         <extracomment>label; fx_blend_fade</extracomment>
-        <translation>المعلمة الثالثة</translation>
+        <translation>المعامل الثالث</translation>
     </message>
     <message>
         <source>\n&lt;small&gt; The formula below is used for the &lt;i&gt;Custom&lt;/i&gt; preset. &lt;/small&gt;</source>
@@ -16282,7 +16282,7 @@
     <message>
         <source>Shape Prevalent</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation>الشكل الغالب</translation>
+        <translation>الغالب في الشكل</translation>
     </message>
     <message>
         <source> Soft Burn</source>
@@ -16412,7 +16412,7 @@
     <message>
         <source>&lt;small&gt;For both parameters, &lt;i&gt;0&lt;/i&gt; means &lt;i&gt;automatic&lt;/i&gt;.&lt;/small&gt;</source>
         <extracomment>note; append_tiles</extracomment>
-        <translation>&lt;small&gt;في كلتا المعلمتين، &lt;i&gt;0&lt;/i&gt; يعني &lt;i&gt;تلقائي&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;في كلا المعاملين، &lt;i&gt;0&lt;/i&gt; يعني &lt;i&gt;تلقائي&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Morph Layers</source>
@@ -16597,12 +16597,12 @@
     <message>
         <source>Thickness (px)</source>
         <extracomment>label; fx_stroke, fx_lightning</extracomment>
-        <translation>السماكة (px)</translation>
+        <translation>السمك (px)</translation>
     </message>
     <message>
         <source>Smoothness (px)</source>
         <extracomment>label; fx_stroke</extracomment>
-        <translation>التنعيم (px)</translation>
+        <translation>النعومة (px)</translation>
     </message>
     <message>
         <source>Round</source>
@@ -16797,7 +16797,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates light rays emanating from a user-defined point. </source>
         <extracomment>note; fx_guided_lightrays</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد أشعة ضوء منبعثة من نقطة يحددها المستخدم. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد أشعة ضوء منبعثة من نقطة يحددها المستخدم. </translation>
     </message>
     <message>
         <source>Ray Length</source>
@@ -16907,7 +16907,7 @@
     <message>
         <source>&lt;small&gt;Parameter &lt;i&gt;Minimal shape area&lt;/i&gt; is only active in &lt;i&gt;Multiple colored shapes&lt;/i&gt; input mode.&lt;/small&gt;</source>
         <extracomment>note; fx_illuminate_shape2d</extracomment>
-        <translation>&lt;small&gt;المعلمة &lt;i&gt;أدنى مساحة للشكل&lt;/i&gt; لا تكون فعالة إلا في وضع الإدخال &lt;i&gt;أشكال ملونة متعددة&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;المعامل &lt;i&gt;أدنى مساحة للشكل&lt;/i&gt; لا يكون فعالا إلا في وضع الإدخال &lt;i&gt;أشكال ملونة متعددة&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Preview Detected Shapes</source>
@@ -16922,7 +16922,7 @@
     <message>
         <source>Bump Factor</source>
         <extracomment>label; fx_illuminate_shape2d</extracomment>
-        <translation>معامل النتوء</translation>
+        <translation>عامل النتوء</translation>
     </message>
     <message>
         <source>Std / Max Weight</source>
@@ -17047,7 +17047,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates volumetric light rays (crepuscular rays). </source>
         <extracomment>note; fx_lightrays</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد أشعة ضوء حجمية (أشعة الشفق). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد أشعة ضوء حجمية (أشعة الشفق). </translation>
     </message>
     <message>
         <source>Length</source>
@@ -17092,7 +17092,7 @@
     <message>
         <source>Light Smoothness</source>
         <extracomment>label; fx_light_relief</extracomment>
-        <translation>تنعيم الضوء</translation>
+        <translation>نعومة الضوء</translation>
     </message>
     <message>
         <source>XY-Light</source>
@@ -17302,7 +17302,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a military camouflage pattern. </source>
         <extracomment>note; fx_camouflage</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد نقش تمويه عسكري. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد نقش تمويه عسكري. </translation>
     </message>
     <message>
         <source>Color 1</source>
@@ -17372,7 +17372,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates procedural crack patterns. </source>
         <extracomment>note; fx_cracks</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد نقوش تشققات إجرائية. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد نقوش تشققات إجرائية. </translation>
     </message>
     <message>
         <source>Crystal</source>
@@ -17382,7 +17382,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a crystalline polygon pattern. </source>
         <extracomment>note; fx_crystal</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد نقش مضلعات بلوريا. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد نقش مضلعات بلوريا. </translation>
     </message>
     <message>
         <source>Fast Fill</source>
@@ -17397,7 +17397,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a background of abstract crystals. </source>
         <extracomment>note; fx_crystal_background</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد خلفية من بلورات تجريدية. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد خلفية من بلورات تجريدية. </translation>
     </message>
     <message>
         <source>Halftone</source>
@@ -17412,12 +17412,12 @@
     <message>
         <source>&lt;b&gt;&lt;small&gt;Image parameters :&lt;/small&gt;&lt;/b&gt;</source>
         <extracomment>note; fx_halftone</extracomment>
-        <translation>&lt;b&gt;&lt;small&gt;معلمات الصورة:&lt;/small&gt;&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;&lt;small&gt;معاملات الصورة:&lt;/small&gt;&lt;/b&gt;</translation>
     </message>
     <message>
         <source>&lt;b&gt;&lt;small&gt;Halftone parameters :&lt;/small&gt;&lt;/b&gt;</source>
         <extracomment>note; fx_halftone</extracomment>
-        <translation>&lt;b&gt;&lt;small&gt;معلمات الألوان النصفية:&lt;/small&gt;&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;&lt;small&gt;معاملات الألوان النصفية:&lt;/small&gt;&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Size for Dark Tones</source>
@@ -17527,7 +17527,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a pattern of flat-colored heart shapes. </source>
         <extracomment>note; fx_hearts</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد نقشا من أشكال قلوب بألوان موحدة. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد نقشا من أشكال قلوب بألوان موحدة. </translation>
     </message>
     <message>
         <source>Lava</source>
@@ -17537,7 +17537,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a fluid, lava-like pattern. </source>
         <extracomment>note; fx_lava</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد نقشا سائلا يشبه الحمم. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد نقشا سائلا يشبه الحمم. </translation>
     </message>
     <message>
         <source>Perturbation</source>
@@ -17552,7 +17552,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a marble-like texture. </source>
         <extracomment>note; fx_marble</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد خامة تشبه الرخام. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد خامة تشبه الرخام. </translation>
     </message>
     <message>
         <source>Image Weight</source>
@@ -17587,7 +17587,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a random maze. </source>
         <extracomment>note; fx_maze</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد متاهة عشوائية. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد متاهة عشوائية. </translation>
     </message>
     <message>
         <source>Cell Size</source>
@@ -17747,17 +17747,17 @@
     <message>
         <source>Zoom Factor</source>
         <extracomment>label; fx_shapes, fx_mandelbrot, fx_newton_fractal</extracomment>
-        <translation>معامل التكبير/التصغير</translation>
+        <translation>عامل التكبير/التصغير</translation>
     </message>
     <message>
         <source>Stencil Type</source>
         <extracomment>label; fx_shapes, fx_rorschach, fx_stencil</extracomment>
-        <translation>نوع القالب المفرغ</translation>
+        <translation>نوع الاستنسل</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; If you set the parameter &lt;i&gt;Shape&lt;/i&gt; to &lt;i&gt;Custom layers&lt;/i&gt;, the different shapes used to map the pixel intensities will be defined as the &lt;i&gt;Number of scales&lt;/i&gt; top layers of your image. Don't forget to set also &lt;i&gt;Input layers&lt;/i&gt; to &lt;i&gt;All&lt;/i&gt; to be sure these layers are passed to the filter. &lt;/small&gt;</source>
         <extracomment>note; fx_shapes</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;ملاحظة:&lt;/b&gt; إذا ضبطت المعلمة &lt;i&gt;الشكل&lt;/i&gt; على &lt;i&gt;طبقات مخصصة&lt;/i&gt;، فستعرّف الأشكال المختلفة المستخدمة لتمثيل شدات البكسلات بالطبقات العليا من صورتك وعددها &lt;i&gt;عدد المقاييس&lt;/i&gt;. لا تنس أيضا ضبط &lt;i&gt;طبقات الإدخال&lt;/i&gt; على &lt;i&gt;الكل&lt;/i&gt; للتأكد من تمرير هذه الطبقات إلى المرشح. &lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;ملاحظة:&lt;/b&gt; إذا ضبطت المعامل &lt;i&gt;الشكل&lt;/i&gt; على &lt;i&gt;طبقات مخصصة&lt;/i&gt;، فستعرّف الأشكال المختلفة المستخدمة لتمثيل شدات البكسلات بالطبقات العليا من صورتك وعددها &lt;i&gt;عدد المقاييس&lt;/i&gt;. لا تنس أيضا ضبط &lt;i&gt;طبقات الإدخال&lt;/i&gt; على &lt;i&gt;الكل&lt;/i&gt; للتأكد من تمرير هذه الطبقات إلى المرشح. &lt;/small&gt;</translation>
     </message>
     <message>
         <source>Organic Fibers</source>
@@ -17767,12 +17767,12 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a texture resembling organic fibers. </source>
         <extracomment>note; fx_organic_fibers</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولد خامة تشبه الألياف العضوية. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  يولّد خامة تشبه الألياف العضوية. </translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Global Parameters:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_organic_fibers</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;المعلمات العامة:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;المعاملات العامة:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Agent Density (%)</source>
@@ -17782,7 +17782,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Sensor Parameters:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_organic_fibers</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معلمات المستشعر:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معاملات المستشعر:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Sensor Distance (px)</source>
@@ -17797,7 +17797,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Motion Parameters:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_organic_fibers</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معلمات الحركة:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معاملات الحركة:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Motion Distance (px)</source>
@@ -17822,7 +17822,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Rendering Parameters:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
         <extracomment>note; fx_organic_fibers</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معلمات التصيير:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;معاملات التصيير:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Particle Size (px)</source>
@@ -17832,7 +17832,7 @@
     <message>
         <source>Particle Thickness (%)</source>
         <extracomment>label; fx_organic_fibers</extracomment>
-        <translation>سماكة الجسيم (%)</translation>
+        <translation>سمك الجسيم (%)</translation>
     </message>
     <message>
         <source>Quantize Orientations</source>
@@ -18327,7 +18327,7 @@
     <message>
         <source>Seamless Turbulence</source>
         <extracomment>filter; fx_seamless_turbulence</extracomment>
-        <translation>اضطراب سلس</translation>
+        <translation>اضطراب بلا فواصل</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Generates a tileable turbulence noise pattern. </source>
@@ -18477,7 +18477,7 @@
     <message>
         <source>Outline Size (px)</source>
         <extracomment>label; fx_stripes</extracomment>
-        <translation>حجم المحيط (px)</translation>
+        <translation>حجم الحد الخارجي (px)</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Section #1:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
@@ -18632,12 +18632,12 @@
     <message>
         <source>Outline thickness</source>
         <extracomment>label; fx_voronoi</extracomment>
-        <translation>سمك المحيط</translation>
+        <translation>سمك الحد الخارجي</translation>
     </message>
     <message>
         <source>Outline color</source>
         <extracomment>label; fx_voronoi</extracomment>
-        <translation>لون المحيط</translation>
+        <translation>لون الحد الخارجي</translation>
     </message>
     <message>
         <source>Centers radius</source>
@@ -18982,7 +18982,7 @@
     <message>
         <source>Bounding Box</source>
         <extracomment>choice; fx_mesh3d</extracomment>
-        <translation>المربع المحيط</translation>
+        <translation>الصندوق المحيط</translation>
     </message>
     <message>
         <source>Flat Shaded</source>
@@ -20807,7 +20807,7 @@
     <message>
         <source>Outlined</source>
         <extracomment>choice; fx_symmetric_shape2d</extracomment>
-        <translation>محيط فقط</translation>
+        <translation>حد خارجي فقط</translation>
     </message>
     <message>
         <source>Filled</source>
@@ -21192,7 +21192,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Smoothes image while preserving main edges, using an anisotropic diffusion PDE. </source>
         <extracomment>note; fx_smooth_anisotropic</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  ينعّم الصورة مع الحفاظ على الحواف الرئيسية، باستخدام معادلة تفاضلية جزئية للانتشار متباين الخواص. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  ينعّم الصورة مع الحفاظ على الحواف الرئيسية، باستخدام معادلة تفاضلية جزئية لانتشار متباين الخواص. </translation>
     </message>
     <message>
         <source>Spatial Precision</source>
@@ -21352,7 +21352,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Classic anisotropic diffusion smoothing. </source>
         <extracomment>note; fx_smooth_peronamalik</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  تنعيم تقليدي بالانتشار متباين الخواص. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;الوصف:&lt;/b&gt;&lt;/span&gt;  تنعيم تقليدي بالانتشار المتباين الخواص. </translation>
     </message>
     <message>
         <source>K-Factor</source>
@@ -21472,7 +21472,7 @@
     <message>
         <source>\n&lt;small&gt;&lt;b&gt;Note: &lt;/b&gt;This set of anisotropic smoothing parameters has been suggested by PhotoComiX.&lt;/small&gt;</source>
         <extracomment>note; fx_smooth_anisotropic#2</extracomment>
-        <translation>\n&lt;small&gt;&lt;b&gt;ملاحظة: &lt;/b&gt;اقترح PhotoComiX هذه المجموعة من معاملات التنعيم متباين الخواص.&lt;/small&gt;</translation>
+        <translation>\n&lt;small&gt;&lt;b&gt;ملاحظة: &lt;/b&gt;اقترح PhotoComiX هذه المجموعة من معاملات التنعيم المتباين الخواص.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Smooth [Total Variation]</source>
@@ -21497,7 +21497,7 @@
     <message>
         <source>Solidify</source>
         <extracomment>filter; fx_solidify_td</extracomment>
-        <translation>تصميت</translation>
+        <translation>ملء المناطق الشفافة</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Fills transparent areas to create a solid image. </source>
@@ -22570,12 +22570,12 @@
     <message>
         <source>Sequences</source>
         <extracomment>folder</extracomment>
-        <translation>تسلسلات</translation>
+        <translation>التسلسلات</translation>
     </message>
     <message>
         <source>Silhouettes</source>
         <extracomment>folder</extracomment>
-        <translation>صور ظلية</translation>
+        <translation>الصور الظلية</translation>
     </message>
     <message>
         <source>Misc</source>

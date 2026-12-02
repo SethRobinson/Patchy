@@ -1,5 +1,9 @@
 #include "ui/curved_slider.hpp"
 #include "ui/dialog_utils.hpp"
+#include <QTextLayout>
+#include <QGlyphRun>
+#include <QRawFont>
+#include "ui/ui_font.hpp"
 #include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
 #include <QWindow>
@@ -1611,6 +1615,75 @@ int run_bundled_web_fonts_probe() {
       continue;
     }
     std::printf("family: %s\n", qPrintable(family));
+  }
+  std::fflush(stdout);
+  std::fflush(stderr);
+  return failed ? 1 : 0;
+}
+
+int run_script_fallback_fonts_probe() {
+  // The interface font of a system that has neither script: Latin, Greek and Cyrillic only.
+  const auto latin_id = QFontDatabase::addApplicationFont(
+      QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/noto_sans/NotoSans-Regular.ttf"));
+  const auto latin_families = QFontDatabase::applicationFontFamilies(latin_id);
+  if (latin_families.isEmpty()) {
+    std::fprintf(stderr, "probe: the Latin interface font did not register\n");
+    return 1;
+  }
+  // What every platform registers at startup (load_bundled_fonts): third_party/fonts.
+  for (const auto* face : {"Regular", "Bold"}) {
+    if (QFontDatabase::addApplicationFont(
+            QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts/noto_naskh_arabic/NotoNaskhArabic-%1.ttf")
+                .arg(QLatin1String(face))) < 0) {
+      std::fprintf(stderr, "probe: Noto Naskh Arabic %s did not register\n", face);
+      return 1;
+    }
+  }
+  std::printf("hebrew-families-before: %d\n",
+              static_cast<int>(QFontDatabase::families(QFontDatabase::Hebrew).size()));
+  // What Linux adds when the system has no Hebrew font (main.cpp, the fonts-fallback folder).
+  const QStringList fallback_files = {
+      QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/liberation/LiberationSans-Regular.ttf"),
+      QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/liberation/LiberationSans-Bold.ttf")};
+  const auto added = patchy::ui::register_hebrew_fallback_fonts_if_needed(fallback_files);
+  std::printf("hebrew-fallback-registered: %s\n", qPrintable(added.join(QLatin1Char('|'))));
+  // A second call finds a Hebrew family and adds nothing.
+  std::printf("hebrew-fallback-registered-again: %d\n",
+              static_cast<int>(patchy::ui::register_hebrew_fallback_fonts_if_needed(fallback_files).size()));
+
+  bool failed = false;
+  const auto report = [&](const char* language, const QString& text, bool bold) {
+    QFont font(latin_families.front());
+    font.setPointSize(9);
+    font.setBold(bold);
+    QTextLayout layout(text, font);
+    layout.beginLayout();
+    auto line = layout.createLine();
+    line.setLineWidth(100000.0);
+    layout.endLayout();
+    QStringList families;
+    int glyphs = 0;
+    int missing = 0;
+    for (const auto& run : layout.glyphRuns()) {
+      const auto family = run.rawFont().familyName();
+      if (!families.contains(family)) {
+        families.push_back(family);
+      }
+      for (const auto glyph : run.glyphIndexes()) {
+        ++glyphs;
+        missing += glyph == 0 ? 1 : 0;
+      }
+    }
+    std::printf("%s%s: %s glyphs=%d missing=%d\n", language, bold ? "-bold" : "",
+                qPrintable(families.join(QLatin1Char('|'))), glyphs, missing);
+    failed = failed || glyphs == 0 || missing != 0;
+  };
+  // "Layers" in each language, as the Layers panel titles it.
+  const auto hebrew = QString::fromUtf16(u"שכבות");
+  const auto arabic = QString::fromUtf16(u"الطبقات");
+  for (const bool bold : {false, true}) {
+    report("he", hebrew, bold);
+    report("ar", arabic, bold);
   }
   std::fflush(stdout);
   std::fflush(stderr);

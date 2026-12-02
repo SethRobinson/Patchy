@@ -662,7 +662,7 @@
     <message>
         <source>Minimal Area</source>
         <extracomment>label; fx_extract_objects, fx_polygonize, fx_posterize, fx_engrave</extracomment>
-        <translation>שטח מזערי</translation>
+        <translation>שטח מינימלי</translation>
     </message>
     <message>
         <source>Connectivity</source>
@@ -827,32 +827,32 @@
     <message>
         <source>Maximal Size (%)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>גודל מרבי (%)</translation>
+        <translation>גודל מקסימלי (%)</translation>
     </message>
     <message>
         <source>Minimal Size (% of Max)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>גודל מזערי (% מהמרבי)</translation>
+        <translation>גודל מינימלי (% מהמקסימלי)</translation>
     </message>
     <message>
         <source>Maximal Ratio (%)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>יחס מרבי (%)</translation>
+        <translation>יחס מקסימלי (%)</translation>
     </message>
     <message>
         <source>Minimal Ratio (% of Max)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>יחס מזערי (% מהמרבי)</translation>
+        <translation>יחס מינימלי (% מהמקסימלי)</translation>
     </message>
     <message>
         <source>Maximal Angle (deg.)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>זווית מרבית (מעלות)</translation>
+        <translation>זווית מקסימלית (מעלות)</translation>
     </message>
     <message>
         <source>Minimal Angle (% of Max)</source>
         <extracomment>label; fx_loose_photos</extracomment>
-        <translation>זווית מזערית (% מהמרבית)</translation>
+        <translation>זווית מינימלית (% מהמקסימלית)</translation>
     </message>
     <message>
         <source>Frame Size (%)</source>
@@ -1272,12 +1272,12 @@
     <message>
         <source>Minimal Value</source>
         <extracomment>label; fx_normalize_tiles</extracomment>
-        <translation>ערך מזערי</translation>
+        <translation>ערך מינימלי</translation>
     </message>
     <message>
         <source>Maximal Value</source>
         <extracomment>label; fx_normalize_tiles</extracomment>
-        <translation>ערך מרבי</translation>
+        <translation>ערך מקסימלי</translation>
     </message>
     <message>
         <source>X-Overlap (%)</source>
@@ -1762,12 +1762,12 @@
     <message>
         <source>Maximal Size</source>
         <extracomment>label; fx_brushify, fx_shapeism, fx_boxfitting, fx_shapes</extracomment>
-        <translation>גודל מרבי</translation>
+        <translation>גודל מקסימלי</translation>
     </message>
     <message>
         <source>Minimal Size (%)</source>
         <extracomment>label; fx_brushify</extracomment>
-        <translation>גודל מזערי (%)</translation>
+        <translation>גודל מינימלי (%)</translation>
     </message>
     <message>
         <source>Number of Orientations</source>
@@ -2042,7 +2042,7 @@
     <message>
         <source>Minimal Stroke Length</source>
         <extracomment>label; fx_doodle</extracomment>
-        <translation>אורך משיכה מזערי</translation>
+        <translation>אורך משיכה מינימלי</translation>
     </message>
     <message>
         <source>Preview Progression While Running</source>
@@ -2802,7 +2802,7 @@
     <message>
         <source>Minimal Size</source>
         <extracomment>label; fx_shapeism, fx_boxfitting, fx_shapes</extracomment>
-        <translation>גודל מזערי</translation>
+        <translation>גודל מינימלי</translation>
     </message>
     <message>
         <source>Allow Angle</source>
@@ -3137,7 +3137,7 @@
     <message>
         <source>Use Maximum Tones</source>
         <extracomment>label; fx_blackandwhite</extracomment>
-        <translation>שימוש במרב הטונים</translation>
+        <translation>שימוש במקסימום טונים</translation>
     </message>
     <message>
         <source>Charcoal</source>
@@ -3182,12 +3182,12 @@
     <message>
         <source>Minimal Highlights</source>
         <extracomment>label; fx_charcoal</extracomment>
-        <translation>אזורי אור מזעריים</translation>
+        <translation>אזורי אור מינימליים</translation>
     </message>
     <message>
         <source>Maximal Highlights</source>
         <extracomment>label; fx_charcoal</extracomment>
-        <translation>אזורי אור מרביים</translation>
+        <translation>אזורי אור מקסימליים</translation>
     </message>
     <message>
         <source>Foreground Color</source>
@@ -3297,7 +3297,7 @@
     <message>
         <source>Preserve Initial Brightness</source>
         <extracomment>label; fx_bwrecolorize</extracomment>
-        <translation>שמירת הבהירות המקורית</translation>
+        <translation>שימור הבהירות המקורית</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;u&gt;User-defined gradient :&lt;/u&gt;&lt;/small&gt;</source>
@@ -3642,7 +3642,7 @@
     <message>
         <source>Negative</source>
         <extracomment>label, choice; fx_stamp, fx_morphological, fx_shapes, fx_sine_curve</extracomment>
-        <translation>נגטיב</translation>
+        <translation>שלילי</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Simplifies the image colors into a more abstract palette. </source>
@@ -3837,12 +3837,12 @@
     <message>
         <source>Equalization</source>
         <extracomment>label; fx_channel_processing</extracomment>
-        <translation>השוואה</translation>
+        <translation>השוואת היסטוגרמה</translation>
     </message>
     <message>
         <source>Negation</source>
         <extracomment>label, choice; fx_channel_processing, fx_blend</extracomment>
-        <translation>שלילה</translation>
+        <translation>היפוך</translation>
     </message>
     <message>
         <source>Tones Range</source>
@@ -7377,7 +7377,7 @@
     <message>
         <source>Autumn</source>
         <extracomment>choice; fx_color_presets, fx_organic_fibers, fx_spline_spirograph</extracomment>
-        <translation>סתיו</translation>
+        <translation>Autumn</translation>
     </message>
     <message>
         <source>Cinematic Lady Bird</source>
@@ -8707,7 +8707,7 @@
     <message>
         <source>This filter can be used to create custom palettes with given color shades. It has been inspired by &lt;a href="https://research.adobe.com/publication/playful-palette-an-interactive-parametric-color-mixer-for-artists/"&gt; Adobe's Playful Palette&lt;/a&gt;.</source>
         <extracomment>note; fx_colorful_blobs</extracomment>
-        <translation>מסנן זה מאפשר ליצור לוחות צבעים מותאמים אישית מגוונים נתונים. הוא נוצר בהשראת &lt;a href="https://research.adobe.com/publication/playful-palette-an-interactive-parametric-color-mixer-for-artists/"&gt; Playful Palette של Adobe&lt;/a&gt;.</translation>
+        <translation>מסנן זה מאפשר ליצור לוחות צבעים מותאמים אישית מתוך גוונים נתונים. הוא נוצר בהשראת &lt;a href="https://research.adobe.com/publication/playful-palette-an-interactive-parametric-color-mixer-for-artists/"&gt; Playful Palette של Adobe&lt;/a&gt;.</translation>
     </message>
     <message>
         <source>Colormap</source>
@@ -9467,7 +9467,7 @@
     <message>
         <source>Equalize HSI-HSL-HSV</source>
         <extracomment>filter; fx_equalize_hsv</extracomment>
-        <translation>אקולייזר HSI-HSL-HSV</translation>
+        <translation>השוואת היסטוגרמה HSI-HSL-HSV</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Equalizes histogram in HSI, HSL, or HSV color spaces. </source>
@@ -9632,7 +9632,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  A generic matrix mixer for color channels. </source>
         <extracomment>note; fx_mixer_generic</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מערבל מטריצות כללי לערוצי צבע. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מערבל מטריצי כללי לערוצי צבע. </translation>
     </message>
     <message>
         <source>HCY</source>
@@ -12577,7 +12577,7 @@
     <message>
         <source>Thinning (Slow)</source>
         <extracomment>choice; fx_skeleton</extracomment>
-        <translation>הדקה (איטי)</translation>
+        <translation>הדקה (איטית)</translation>
     </message>
     <message>
         <source>Super-Pixels</source>
@@ -12807,7 +12807,7 @@
     <message>
         <source>Aspect Ratio</source>
         <extracomment>label; fx_conformal_maps, fx_distort_lens</extracomment>
-        <translation>יחס גובה-רוחב</translation>
+        <translation>יחס הממדים</translation>
     </message>
     <message>
         <source>X-Shift</source>
@@ -12962,7 +12962,7 @@
     <message>
         <source>Specular Centering</source>
         <extracomment>label; fx_drop_water</extracomment>
-        <translation>מירכוז הברק</translation>
+        <translation>מרכוז הברק</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Shadow parameters:&lt;/b&gt;&lt;/small&gt;</source>
@@ -13517,7 +13517,7 @@
     <message>
         <source>Spherize</source>
         <extracomment>filter; fx_spherize</extracomment>
-        <translation>כידור</translation>
+        <translation>עיוות כדורי</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Distorts the image to look like it's projected on a sphere. </source>
@@ -13587,7 +13587,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Applies a stereographic projection (Little Planet effect). </source>
         <extracomment>note; fx_project_stereographic</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מחיל היטל סטריאוגרפי (אפקט Little Planet). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מחיל היטל סטריאוגרפי (אפקט כוכב לכת קטן). </translation>
     </message>
     <message>
         <source>Transform</source>
@@ -15032,12 +15032,12 @@
     <message>
         <source>Equalize Local Histograms</source>
         <extracomment>filter; fx_equalize_local_histograms</extracomment>
-        <translation>איזון היסטוגרמות מקומיות</translation>
+        <translation>השוואת היסטוגרמות מקומיות</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Enhances contrast locally using histogram equalization. </source>
         <extracomment>note; fx_equalize_local_histograms</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  משפר את הניגודיות באופן מקומי באמצעות איזון היסטוגרמה. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  משפר את הניגודיות באופן מקומי באמצעות השוואת היסטוגרמה. </translation>
     </message>
     <message>
         <source>Raw</source>
@@ -15117,7 +15117,7 @@
     <message>
         <source>Equalize</source>
         <extracomment>choice, label; fx_local_processing, fx_frame_blur, fx_stained_glass, fx_newton_fractal</extracomment>
-        <translation>איזון</translation>
+        <translation>השוואת היסטוגרמה</translation>
     </message>
     <message>
         <source>Neighborhood Size (%)</source>
@@ -15272,7 +15272,7 @@
     <message>
         <source>Maximal Radius</source>
         <extracomment>label; fx_unsharp_octave, fx_circle_art</extracomment>
-        <translation>רדיוס מרבי</translation>
+        <translation>רדיוס מקסימלי</translation>
     </message>
     <message>
         <source>Amount</source>
@@ -15542,7 +15542,7 @@
     <message>
         <source>Outline Size</source>
         <extracomment>label; fx_frame_blur, fx_frame</extracomment>
-        <translation>גודל המתאר</translation>
+        <translation>גודל קו המתאר</translation>
     </message>
     <message>
         <source>Shadow Contrast</source>
@@ -15552,12 +15552,12 @@
     <message>
         <source>X-Centering</source>
         <extracomment>label; fx_frame_blur, fx_apply_multiscale</extracomment>
-        <translation>מירכוז X</translation>
+        <translation>מרכוז X</translation>
     </message>
     <message>
         <source>Y-Centering</source>
         <extracomment>label; fx_frame_blur, fx_apply_multiscale</extracomment>
-        <translation>מירכוז Y</translation>
+        <translation>מרכוז Y</translation>
     </message>
     <message>
         <source>Frame [Cube]</source>
@@ -15852,12 +15852,12 @@
     <message>
         <source>Vignette Min Radius</source>
         <extracomment>label; fx_old_photo, fx_polaroid</extracomment>
-        <translation>רדיוס מזערי של הווינייטה</translation>
+        <translation>רדיוס מינימלי של הווינייטה</translation>
     </message>
     <message>
         <source>Vignette Max Radius</source>
         <extracomment>label; fx_old_photo, fx_polaroid</extracomment>
-        <translation>רדיוס מרבי של הווינייטה</translation>
+        <translation>רדיוס מקסימלי של הווינייטה</translation>
     </message>
     <message>
         <source>Polaroid</source>
@@ -15917,12 +15917,12 @@
     <message>
         <source>Min Radius</source>
         <extracomment>label; fx_vignette</extracomment>
-        <translation>רדיוס מזערי</translation>
+        <translation>רדיוס מינימלי</translation>
     </message>
     <message>
         <source>Max Radius</source>
         <extracomment>label; fx_vignette</extracomment>
-        <translation>רדיוס מרבי</translation>
+        <translation>רדיוס מקסימלי</translation>
     </message>
     <message>
         <source>Bandpass</source>
@@ -16072,7 +16072,7 @@
     <message>
         <source>Thinness</source>
         <extracomment>label; fx_blend_fade, fx_rainbow</extracomment>
-        <translation>דקות</translation>
+        <translation>דקיקות</translation>
     </message>
     <message>
         <source>Sharpest</source>
@@ -16217,27 +16217,27 @@
     <message>
         <source>Reflect</source>
         <extracomment>choice; fx_blend, fx_lightglow</extracomment>
-        <translation>החזר</translation>
+        <translation>השתקפות</translation>
     </message>
     <message>
         <source> Shape Area Max</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation> שטח צורה מרבי</translation>
+        <translation> שטח צורה מקסימלי</translation>
     </message>
     <message>
         <source>Shape Area Max0</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation>שטח צורה מרבי0</translation>
+        <translation>שטח צורה מקסימלי0</translation>
     </message>
     <message>
         <source>Shape Area Min</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation>שטח צורה מזערי</translation>
+        <translation>שטח צורה מינימלי</translation>
     </message>
     <message>
         <source>Shape Area Min0</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation>שטח צורה מזערי0</translation>
+        <translation>שטח צורה מינימלי0</translation>
     </message>
     <message>
         <source>Shape Average</source>
@@ -16282,7 +16282,7 @@
     <message>
         <source>Shape Prevalent</source>
         <extracomment>choice; fx_blend</extracomment>
-        <translation>צורה שכיחה</translation>
+        <translation>שכיח צורה</translation>
     </message>
     <message>
         <source> Soft Burn</source>
@@ -16352,7 +16352,7 @@
     <message>
         <source>Reference page for G'MIC blending modes</source>
         <extracomment>link; fx_blend</extracomment>
-        <translation>דף עיון למצבי המיזוג של G'MIC</translation>
+        <translation>דף עזר למצבי המיזוג של G'MIC</translation>
     </message>
     <message>
         <source>Colors to Layers</source>
@@ -16367,12 +16367,12 @@
     <message>
         <source>Maximum Number of Output Layers</source>
         <extracomment>label; fx_split_colors</extracomment>
-        <translation>מספר מרבי של שכבות פלט</translation>
+        <translation>מספר מקסימלי של שכבות פלט</translation>
     </message>
     <message>
         <source>Minimal Area (%)</source>
         <extracomment>label; fx_split_colors</extracomment>
-        <translation>שטח מזערי (%)</translation>
+        <translation>שטח מינימלי (%)</translation>
     </message>
     <message>
         <source>Autocrop Output Layers</source>
@@ -16467,12 +16467,12 @@
     <message>
         <source>Ending X-Centering</source>
         <extracomment>label; fx_apply_multiscale</extracomment>
-        <translation>מירכוז X סופי</translation>
+        <translation>מרכוז X סופי</translation>
     </message>
     <message>
         <source>Ending Y-Centering</source>
         <extracomment>label; fx_apply_multiscale</extracomment>
-        <translation>מירכוז Y סופי</translation>
+        <translation>מרכוז Y סופי</translation>
     </message>
     <message>
         <source>Ending Angle</source>
@@ -16512,7 +16512,7 @@
     <message>
         <source>Maximum Dimension</source>
         <extracomment>choice; fx_pack</extracomment>
-        <translation>ממד מרבי</translation>
+        <translation>ממד מקסימלי</translation>
     </message>
     <message>
         <source>Area</source>
@@ -16582,7 +16582,7 @@
     <message>
         <source>&lt;b&gt;Note&lt;/b&gt;: This filter requires several input layers. It creates a spatial blending of all  layers, oriented along the specified axis shown in the preview..\n\n For &lt;b&gt;N&lt;/b&gt; input frames, the colored dots corresponds respectively to frames  &lt;b&gt;\#1&lt;/b&gt; (Red), &lt;b&gt;\#N/4&lt;/b&gt; (Dark Orange), &lt;b&gt;\#N/2&lt;/b&gt; (Orange), &lt;b&gt;3*\#N/4&lt;/b&gt; (Yellow) and  &lt;b&gt;\#N&lt;/b&gt; (White).\n\n Move the dots on the preview widget to modify the geometry of the spatial blending.</source>
         <extracomment>note; fx_smbl</extracomment>
-        <translation>&lt;b&gt;הערה&lt;/b&gt;: מסנן זה דורש כמה שכבות קלט. הוא יוצר מיזוג מרחבי של כל  השכבות, בכיוון הציר שמוצג בתצוגה המקדימה.\n\n עבור &lt;b&gt;N&lt;/b&gt; מסגרות קלט, הנקודות הצבעוניות מתאימות בהתאמה למסגרות  &lt;b&gt;\#1&lt;/b&gt; (אדום), &lt;b&gt;\#N/4&lt;/b&gt; (כתום כהה), &lt;b&gt;\#N/2&lt;/b&gt; (כתום), &lt;b&gt;3*\#N/4&lt;/b&gt; (צהוב) ו-&lt;b&gt;\#N&lt;/b&gt; (לבן).\n\n יש להזיז את הנקודות ברכיב התצוגה המקדימה כדי לשנות את הגאומטריה של המיזוג המרחבי.</translation>
+        <translation>&lt;b&gt;הערה&lt;/b&gt;: מסנן זה דורש כמה שכבות קלט. הוא יוצר מיזוג מרחבי של כל  השכבות, בכיוון הציר שמוצג בתצוגה המקדימה.\n\n עבור &lt;b&gt;N&lt;/b&gt; מסגרות קלט, הנקודות הצבעוניות מייצגות בהתאמה את המסגרות  &lt;b&gt;\#1&lt;/b&gt; (אדום), &lt;b&gt;\#N/4&lt;/b&gt; (כתום כהה), &lt;b&gt;\#N/2&lt;/b&gt; (כתום), &lt;b&gt;3*\#N/4&lt;/b&gt; (צהוב) ו-&lt;b&gt;\#N&lt;/b&gt; (לבן).\n\n יש להזיז את הנקודות ברכיב התצוגה המקדימה כדי לשנות את הגאומטריה של המיזוג המרחבי.</translation>
     </message>
     <message>
         <source>Stroke</source>
@@ -16902,12 +16902,12 @@
     <message>
         <source>Minimal Shape Area</source>
         <extracomment>label; fx_illuminate_shape2d</extracomment>
-        <translation>שטח צורה מזערי</translation>
+        <translation>שטח צורה מינימלי</translation>
     </message>
     <message>
         <source>&lt;small&gt;Parameter &lt;i&gt;Minimal shape area&lt;/i&gt; is only active in &lt;i&gt;Multiple colored shapes&lt;/i&gt; input mode.&lt;/small&gt;</source>
         <extracomment>note; fx_illuminate_shape2d</extracomment>
-        <translation>&lt;small&gt;הפרמטר &lt;i&gt;שטח צורה מזערי&lt;/i&gt; פעיל רק במצב הקלט &lt;i&gt;כמה צורות צבעוניות&lt;/i&gt;.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;הפרמטר &lt;i&gt;שטח צורה מינימלי&lt;/i&gt; פעיל רק במצב הקלט &lt;i&gt;כמה צורות צבעוניות&lt;/i&gt;.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Preview Detected Shapes</source>
@@ -16927,7 +16927,7 @@
     <message>
         <source>Std / Max Weight</source>
         <extracomment>label; fx_illuminate_shape2d</extracomment>
-        <translation>משקל רגיל / מרבי</translation>
+        <translation>משקל רגיל / מקסימלי</translation>
     </message>
     <message>
         <source>Full (Slower)</source>
@@ -16977,7 +16977,7 @@
     <message>
         <source>Shininess</source>
         <extracomment>label; fx_illuminate_shape2d, fx_ball</extracomment>
-        <translation>מבריקות</translation>
+        <translation>ברק</translation>
     </message>
     <message>
         <source>Flatness</source>
@@ -17277,7 +17277,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; Set &lt;i&gt;Maximal size&lt;/i&gt; to &lt;i&gt;0&lt;/i&gt; to allow any size for the squares.&lt;/small&gt;</source>
         <extracomment>note; fx_boxfitting</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;הערה:&lt;/b&gt; יש להגדיר את &lt;i&gt;גודל מרבי&lt;/i&gt; כ-&lt;i&gt;0&lt;/i&gt; כדי לאפשר כל גודל לריבועים.&lt;/small&gt;</translation>
+        <translation>&lt;small&gt;&lt;b&gt;הערה:&lt;/b&gt; יש להגדיר את &lt;i&gt;גודל מקסימלי&lt;/i&gt; כ-&lt;i&gt;0&lt;/i&gt; כדי לאפשר כל גודל לריבועים.&lt;/small&gt;</translation>
     </message>
     <message>
         <source>Initial Density</source>
@@ -17287,7 +17287,7 @@
     <message>
         <source>Minimal Spacing</source>
         <extracomment>label; fx_boxfitting</extracomment>
-        <translation>ריווח מזערי</translation>
+        <translation>ריווח מינימלי</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; This filter has been highly inspired by the work of Jared Tarbell, described on the page:&lt;/small&gt;</source>
@@ -17472,7 +17472,7 @@
     <message>
         <source>Max Radius (%)</source>
         <extracomment>label; fx_generic_halftone</extracomment>
-        <translation>רדיוס מרבי (%)</translation>
+        <translation>רדיוס מקסימלי (%)</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;small&gt;&lt;b&gt;Halftoning Shape:&lt;/b&gt;&lt;/small&gt;&lt;/span&gt;</source>
@@ -18117,7 +18117,7 @@
     <message>
         <source>Preserve Image Size</source>
         <extracomment>label; fx_pack_ellipses</extracomment>
-        <translation>שמירה על גודל התמונה</translation>
+        <translation>שימור גודל התמונה</translation>
     </message>
     <message>
         <source>Pack Sprites</source>
@@ -18232,7 +18232,7 @@
     <message>
         <source>Aliasing</source>
         <extracomment>label; fx_polka_dots, fx_stencil</extracomment>
-        <translation>שינון קצוות</translation>
+        <translation>קצוות משוננים</translation>
     </message>
     <message>
         <source>Random Color Ellipses</source>
@@ -18607,7 +18607,7 @@
     <message>
         <source>Threshold on</source>
         <extracomment>label; fx_voronoi</extracomment>
-        <translation>סף על</translation>
+        <translation>החלת הסף על</translation>
     </message>
     <message>
         <source>Pixel values</source>
@@ -18757,7 +18757,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a field of 3D blocks based on image brightness. </source>
         <extracomment>note; fx_blocks3d</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד שדה של בלוקים תלת-ממדיים לפי בהירות התמונה. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר שדה של בלוקים תלת-ממדיים לפי בהירות התמונה. </translation>
     </message>
     <message>
         <source>Elevation</source>
@@ -18807,7 +18807,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a custom 3D colored object. </source>
         <extracomment>note; fx_coloredobject3d</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד אובייקט תלת-ממדי צבעוני מותאם אישית. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר אובייקט תלת-ממדי צבעוני מותאם אישית. </translation>
     </message>
     <message>
         <source>Plane</source>
@@ -18892,7 +18892,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders the image as a 3D terrain heightmap. </source>
         <extracomment>note; fx_elevation3d</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד את התמונה כמפת גובה של שטח תלת-ממדי. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר מהתמונה מפת גובה של שטח תלת-ממדי. </translation>
     </message>
     <message>
         <source>Top Layer Defines Object Texture</source>
@@ -19177,7 +19177,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a 3D sphere/ball. </source>
         <extracomment>note; fx_ball</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד כדור תלת-ממדי. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר כדור תלת-ממדי. </translation>
     </message>
     <message>
         <source>Ambient Light</source>
@@ -19757,7 +19757,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders Mandelbrot and Julia set fractals. </source>
         <extracomment>note; fx_mandelbrot</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטלים של קבוצות Mandelbrot ו-Julia. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטלים של קבוצות Mandelbrot ו-Julia. </translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Fractal Type:&lt;/b&gt;&lt;/small&gt;</source>
@@ -19852,7 +19852,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Newton fractal. </source>
         <extracomment>note; fx_newton_fractal</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטל Newton. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטל Newton. </translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Fractal Type:&lt;/b&gt;&lt;/span&gt;</source>
@@ -19947,7 +19947,7 @@
     <message>
         <source>Equalize and Normalize</source>
         <extracomment>choice; fx_newton_fractal</extracomment>
-        <translation>השוואה ונרמול</translation>
+        <translation>השוואת היסטוגרמה ונרמול</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;span color="#EE5500"&gt;&lt;b&gt;Tips for Custom expressions:&lt;/b&gt;&lt;/span&gt;\n - Variables &lt;b&gt;i0,i1&lt;/b&gt; stand for the real and imaginary parts of the iterated complex number.\n - Variable &lt;b&gt;i2&lt;/b&gt; is the number of iterations required for convergence.\n - Variable &lt;b&gt;z&lt;/b&gt; is the complex number with value &lt;b&gt;[ i0,i1 ]&lt;/b&gt;.\n - Functions &lt;b&gt;p(z), dp(z)&lt;/b&gt; and &lt;b&gt;d2p(z)&lt;/b&gt; are the expressions used for computing the fractal. &lt;/small&gt;</source>
@@ -19977,7 +19977,7 @@
     <message>
         <source>Equalization (%)</source>
         <extracomment>label; fx_newton_fractal</extracomment>
-        <translation>השוואה (%)</translation>
+        <translation>השוואת היסטוגרמה (%)</translation>
     </message>
     <message>
         <source>&lt;small&gt;&lt;b&gt;Note:&lt;/b&gt; Anti-aliasing is applied to final rendering only, not on preview.&lt;/small&gt;</source>
@@ -20217,7 +20217,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders "shade bobs" (accumulated transparent shapes). </source>
         <extracomment>note; fx_shadebobs</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד "shade bobs" (צורות שקופות מצטברות). </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר "shade bobs" (צורות שקופות מצטברות). </translation>
     </message>
     <message>
         <source>&lt;small&gt;Bobs parameters :&lt;/small&gt;</source>
@@ -20542,7 +20542,7 @@
     <message>
         <source>Preserve</source>
         <extracomment>choice; fx_sine_curve</extracomment>
-        <translation>שמירה</translation>
+        <translation>שימור</translation>
     </message>
     <message>
         <source>Positive</source>
@@ -20752,7 +20752,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders curve based on the Superformula equation. </source>
         <extracomment>note; fx_superformula</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד עקומה על בסיס משוואת הסופר-נוסחה. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר עקומה על בסיס משוואת הסופר-נוסחה. </translation>
     </message>
     <message>
         <source>Symmetric 2D Shape</source>
@@ -20952,7 +20952,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a turbulence noise texture. </source>
         <extracomment>note; fx_turbulence</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד מרקם של רעש טורבולנציה. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר מרקם של רעש טורבולנציה. </translation>
     </message>
     <message>
         <source>Octaves</source>
@@ -21192,7 +21192,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Smoothes image while preserving main edges, using an anisotropic diffusion PDE. </source>
         <extracomment>note; fx_smooth_anisotropic</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מחליק את התמונה תוך שמירה על הקצוות העיקריים, באמצעות משוואת PDE של דיפוזיה אנאיזוטרופית. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מחליק את התמונה תוך שימור הקצוות העיקריים, באמצעות משוואת PDE של דיפוזיה אנאיזוטרופית. </translation>
     </message>
     <message>
         <source>Spatial Precision</source>
@@ -21222,7 +21222,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Reduces aliasing (jaggies) on edges. </source>
         <extracomment>note; fx_smooth_antialias</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מפחית שינון (מדרגות) בקצוות. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מפחית קצוות משוננים (אפקט מדרגות). </translation>
     </message>
     <message>
         <source>Edge Threshold (%)</source>
@@ -21272,7 +21272,7 @@
     <message>
         <source>Guide As</source>
         <extracomment>label; fx_smooth_guided</extracomment>
-        <translation>המנחה בתור</translation>
+        <translation>תמונת ההנחיה</translation>
     </message>
     <message>
         <source>Smooth [Mean-Curvature]</source>
@@ -21772,12 +21772,12 @@
     <message>
         <source>Cartoon [Animated]</source>
         <extracomment>filter; fx_animate_cartoon</extracomment>
-        <translation>סרט מצויר [אנימציה]</translation>
+        <translation>קריקטורה [אנימציה]</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Animates the parameters of the cartoon effect. </source>
         <extracomment>note; fx_animate_cartoon</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מנפיש את הפרמטרים של אפקט הסרט המצויר. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מנפיש את הפרמטרים של אפקט הקריקטורה. </translation>
     </message>
     <message>
         <source>\n&lt;b&gt;Global Parameters :&lt;/b&gt;</source>
@@ -21957,7 +21957,7 @@
     <message>
         <source>&lt;small&gt;&lt;b&gt;&lt;span color="#EE5500"&gt;Instructions:&lt;/span&gt;&lt;/b&gt;\n\n This filter renders Moire Animations, as shown on &lt;a href="https://www.youtube.com/watch?v=f5plDb_JRq4"&gt;this video&lt;/a&gt;.\n To make the animation visible:\n\n &amp;bull; Before running the filter, ensure that all frames are aligned and have the same size (and preferably without alpha)!\n &amp;bull; Run the filter. It is recommended to keep the number of frames &amp;lt;=6.\n &amp;bull; Print the first layer (merged frames) on a A4 blank paper, at 300 PPI.\n &amp;bull; Print the second layer (mask) on a A4 transparent sheet, at 300 PPI.\n &amp;bull; Drag the transparent layer over the A4 paper to render the animation effect. </source>
         <extracomment>note; fx_moire</extracomment>
-        <translation>&lt;small&gt;&lt;b&gt;&lt;span color="#EE5500"&gt;הוראות:&lt;/span&gt;&lt;/b&gt;\n\n מסנן זה מעבד אנימציות מוארה, כפי שמוצג ב&lt;a href="https://www.youtube.com/watch?v=f5plDb_JRq4"&gt;סרטון זה&lt;/a&gt;.\n כדי שהאנימציה תיראה:\n\n &amp;bull; לפני הפעלת המסנן, יש לוודא שכל המסגרות מיושרות ובאותו גודל (ועדיף ללא אלפא)!\n &amp;bull; יש להפעיל את המסנן. מומלץ לשמור על מספר מסגרות &amp;lt;=6.\n &amp;bull; יש להדפיס את השכבה הראשונה (המסגרות הממוזגות) על דף A4 ריק, ב-300 PPI.\n &amp;bull; יש להדפיס את השכבה השנייה (המסכה) על שקף A4, ב-300 PPI.\n &amp;bull; יש לגרור את השקף מעל דף ה-A4 כדי ליצור את אפקט האנימציה. </translation>
+        <translation>&lt;small&gt;&lt;b&gt;&lt;span color="#EE5500"&gt;הוראות:&lt;/span&gt;&lt;/b&gt;\n\n מסנן זה יוצר אנימציות מוארה, כפי שמוצג ב&lt;a href="https://www.youtube.com/watch?v=f5plDb_JRq4"&gt;סרטון זה&lt;/a&gt;.\n כדי שהאנימציה תיראה:\n\n &amp;bull; לפני הפעלת המסנן, יש לוודא שכל המסגרות מיושרות ובאותו גודל (ועדיף ללא אלפא)!\n &amp;bull; יש להפעיל את המסנן. מומלץ לשמור על מספר מסגרות &amp;lt;=6.\n &amp;bull; יש להדפיס את השכבה הראשונה (המסגרות הממוזגות) על דף A4 ריק, ב-300 PPI.\n &amp;bull; יש להדפיס את השכבה השנייה (המסכה) על שקף A4, ב-300 PPI.\n &amp;bull; יש לגרור את השקף מעל דף ה-A4 כדי ליצור את אפקט האנימציה. </translation>
     </message>
     <message>
         <source>Rodilius [Animated]</source>
@@ -22052,7 +22052,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Cupid silhouette. </source>
         <extracomment>note; fx_cupid</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד צללית של קופידון. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר צללית של קופידון. </translation>
     </message>
     <message>
         <source>Gear</source>
@@ -22062,7 +22062,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a gear/cog silhouette. </source>
         <extracomment>note; fx_gear</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד צללית של גלגל שיניים. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר צללית של גלגל שיניים. </translation>
     </message>
     <message>
         <source>Number of Teeth</source>
@@ -22077,7 +22077,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a heart silhouette. </source>
         <extracomment>note; fx_heart</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד צללית של לב. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר צללית של לב. </translation>
     </message>
     <message>
         <source>Sierpinski Triangle</source>
@@ -22087,7 +22087,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Sierpinski triangle fractal. </source>
         <extracomment>note; fx_sierpinski</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטל של משולש Sierpinski. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטל של משולש Sierpinski. </translation>
     </message>
     <message>
         <source>Recursions</source>
@@ -22132,7 +22132,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Barnsley Fern fractal. </source>
         <extracomment>note; fx_barnsley_fern</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטל של שרך Barnsley. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטל של שרך Barnsley. </translation>
     </message>
     <message>
         <source>Asplenium Adiantum-Nigrum</source>
@@ -22152,7 +22152,7 @@
     <message>
         <source>This filter renders the Barnsley fern fractal, described here:</source>
         <extracomment>note; fx_barnsley_fern</extracomment>
-        <translation>מסנן זה מעבד את פרקטל שרך Barnsley, המתואר כאן:</translation>
+        <translation>מסנן זה יוצר את פרקטל שרך Barnsley, המתואר כאן:</translation>
     </message>
     <message>
         <source>Snowflake</source>
@@ -22162,7 +22162,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Koch snowflake fractal. </source>
         <extracomment>note; fx_snowflake</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטל של פתית השלג של Koch. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטל של פתית השלג של Koch. </translation>
     </message>
     <message>
         <source>Dragon Curve</source>
@@ -22172,7 +22172,7 @@
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Renders a Dragon Curve fractal. </source>
         <extracomment>note; fx_dragoncurve</extracomment>
-        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  מעבד פרקטל של עקומת הדרקון. </translation>
+        <translation>&lt;span color="#EE5500"&gt;&lt;b&gt;תיאור:&lt;/b&gt;&lt;/span&gt;  יוצר פרקטל של עקומת הדרקון. </translation>
     </message>
     <message>
         <source>Import RGB-565 File</source>

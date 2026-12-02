@@ -385,12 +385,15 @@ void keep_preferences_fields_compact(QWidget& pages) {
       combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
       combo->setMinimumContentsLength(kPreferencesComboMinimumCharacters);
     }
-    // An explicit minimum replaces the size hint's in the layout: keep the larger.
-    combo->setMinimumWidth(std::max(combo->minimumSizeHint().width(), kPreferencesComboMinWidth));
+    // An explicit minimum replaces the size hint's in the layout: keep the larger. A minimum
+    // the page set itself stays too (the CMYK profile list at a larger text size: this pass
+    // used to put it back to 24 characters and clip the entry the page had made room for).
+    const int minimum =
+        std::max({combo->minimumSizeHint().width(), kPreferencesComboMinWidth, combo->minimumWidth()});
+    combo->setMinimumWidth(minimum);
     combo->setMaximumWidth(combo->sizeAdjustPolicy() == QComboBox::AdjustToMinimumContentsLengthWithIcon
-                               ? std::max(kPreferencesFieldMaxWidth, combo->minimumSizeHint().width())
-                               : std::max({combo->sizeHint().width(), combo->minimumSizeHint().width(),
-                                           kPreferencesComboMinWidth}));
+                               ? std::max(kPreferencesFieldMaxWidth, minimum)
+                               : std::max(combo->sizeHint().width(), minimum));
     // The open list shows every entry whole, however compact the box (GitHub issue 489).
     fit_combo_popup_to_entries(*combo);
   }
@@ -1141,6 +1144,11 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
         text_width = std::max(text_width, metrics.horizontalAdvance(cmyk_profile_combo->itemText(row)));
       }
     }
+    // The theme's style sheet reaches the combo only once it sits in the dialog, and its
+    // padding and drop-down button take about 15 pixels more than the base style
+    // allows for here. Without them the widest entry was clipped whenever it was the
+    // selected one (the Hebrew Automatic entry at 125%: 317 px of text in a 302 px field).
+    text_width += ui_text_length(15);
     QStyleOptionComboBox option;
     option.initFrom(cmyk_profile_combo);
     const auto fitted = cmyk_profile_combo->style()->sizeFromContents(

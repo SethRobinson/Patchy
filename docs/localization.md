@@ -5,6 +5,12 @@ language, or working on `LocalizationManager`. English is the source language; e
 language falls back to the English text for any string its catalog lacks, so a missing
 translation is never a crash or a blank label, only English.
 
+Related documents:
+
+- [localization-rtl.md](localization-rtl.md): Hebrew and Arabic in a left-to-right window (the
+  pinned layout, direction isolates, names as data, Qt's standard texts, why the window is
+  not mirrored).
+
 ## Shipped languages
 
 | Code | Language | Native name |
@@ -30,9 +36,12 @@ The list lives in exactly two places that must agree: the table in
 `preferences/language` settings key and never change. Arabic is one catalog for every
 `ar-*` locale: software is written in Modern Standard Arabic, not in a dialect.
 
-Nobody who reads Hebrew or Arabic has checked those two catalogs (December 2026). Their
-structure, placeholders and plural forms are machine-checked like every catalog; the wording
-is not.
+Hebrew and Arabic were translated by machine and then read a second time, every entry
+against its source, by independent machine reviewers (December 2026). That pass corrected
+about 430 Hebrew and 540 Arabic entries (wrong word senses, agreement,
+terms that had drifted between translators) and judged the rest professional. No person who
+reads either language has checked them yet; structure, placeholders and plural forms are
+machine-checked like every catalog.
 
 ## Files
 
@@ -188,75 +197,21 @@ fields whose display unit differs from their stored native unit.
 ## Right-to-left languages
 
 Hebrew and Arabic are translated, but the window stays left to right: menus, panels and
-dialogs sit where they do in English. Patchy does not mirror its layout, and should not be
-made to without a project of its own (see "Why not mirror" below).
+dialogs sit where they do in English. The rules, each explained in
+[localization-rtl.md](localization-rtl.md):
 
-- **The layout is pinned.** Qt's own `qtbase_he.qm` and `qtbase_ar.qm` translate
-  `QT_LAYOUT_DIRECTION` to RTL, which makes Qt mirror every layout the moment the catalog
-  loads. `LocalizationManager` sets `QGuiApplication::setLayoutDirection(Qt::LeftToRight)`
-  explicitly (at construction and after each catalog load); Qt leaves an explicit direction
-  alone on a language change. `ui_language_rtl_catalogs_keep_the_window_left_to_right`.
-- **Translated text is isolated at load time.** Qt draws a button, menu item, tab, combo
-  entry or list row as a left-to-right paragraph (a plain `QLabel` is the one widget that
-  looks at its text). In such a paragraph a Hebrew string that ends in `:` or `...`, starts
-  with a number, or holds a Latin word or a file name comes out in the wrong order. So
-  Patchy's translator (`IsolatingTranslator` in `src/ui/localization.cpp`) wraps every
-  string that has a right-to-left letter in a direction isolate, U+2067 ... U+2069
-  (`isolate_rtl_text`). The isolate is invisible and has zero width, and makes the string one
-  right-to-left unit wherever it is drawn, custom-painted text included. Text built in code
-  around a translated word (`label + ": " + value`) keeps its left-to-right order of parts.
-  The G'MIC lookups (`gmic_display_text.cpp`) isolate the same way. Qt's own catalog is left
-  as it is.
-- **What is not isolated:** text without a right-to-left letter (so no other language ever
-  holds an isolate), rich text (anything with a tag: a text document lays out its own
-  paragraphs), and the trailing pattern of a file-dialog filter (`" (*.png)"` stays outside,
-  because the dialog reads it). Each line of a multi-line string gets its own isolate.
-- **Catalogs stay bare.** A `.ts` file holds no direction mark or isolate; the validator
-  rejects one. Translators write plain text.
-- **Names are data.** A translated default that becomes a layer, folder, path or document
-  name, a preset name, a file name, or anything saved or handed to a script must not keep the
-  isolate. About a hundred call sites build such names, so the stripping lives at the entry
-  points, where a new call site is covered without knowing about it:
-  - the core: `Layer`, `DocumentPath` and `DocumentChannel` drop it in their constructors
-    and `set_name` (`without_rtl_isolates`, `src/support/string_utils.hpp`);
-  - documents: `add_document_session` strips the title;
-  - preset stores: `PresetLibraryT::rename_entry`/`set_entry_folder` and each library's add
-    function (brush tips, patterns, styles, gradients, contours, custom shapes, assets, Saved
-    Looks), plus the writers of crop, New Document, stroke and shortcut-set presets;
-  - files: `get_save_file_name` (every save dialog) and `sanitized_file_name` (batch
-    exports) strip the suggested and the returned name;
-  - scripts and the connector: `ScriptEngineHost::throw_js_error`, the connector's error and
-    log text, `--script-output` and the console help.
-  A new kind of store strips in its own add and rename functions
-  (`without_direction_isolates` for a `QString`, `plain_utf8` for a `std::string`). A loop
-  that looks for an unused name compares bare text, or it never finds a match. Code that
-  inspects translated text (`endsWith`, `left(n)`, a mnemonic or ellipsis strip, a typed
-  unit) works on the bare text and isolates the result again when it is shown.
-  `ui_language_rtl_default_names_carry_no_direction_isolates`, `names_drop_the_right_to_left_isolate`
-  (core) and the `ui_*_names_carry_no_direction_isolates` tests of each store guard this.
-- **Accelerators** follow the CJK catalogs: the English letter in parentheses, `(&F)`,
-  before a trailing `...` or `:`. It works whichever keyboard layout is active.
-- **Unit abbreviations** (`px`, `pt`, `%`) and key names stay Latin, digits stay Western;
-  numbers typed and shown follow the system locale as in every language.
-- **Fonts.** Windows and macOS interface fonts carry both scripts. The web build names a
-  bundled family per language (`wasm_script_fallback_families`: Liberation Sans for Hebrew,
-  Noto Naskh Arabic for Arabic), since Noto Sans has neither.
-- **The Windows installer** shows its translated messages with right-to-left reading order
-  (`Get-PatchyMessageBoxOptions`, `Set-PatchyLabelText` in `InstallPatchy.ps1`).
-
-### Why not mirror
-
-Surveyed December 2026 (issue 758). Qt mirrors what layouts build; Patchy's interface is
-largely hand-built: 88 `paintEvent` overrides, 13 item delegates, 5 layouts that place from
-the left edge (the options bar among them), about 96 `move`/`setGeometry` calls, 87 popup
-placements and about 42 per-side stylesheet rules. Running with Qt's `-reverse` switch lost
-the File and Edit menus under the window buttons, reversed the R, G, B fields, and mirrored
-the panels while the options bar and tool palette stayed. About 25 surfaces would need
-hand-written right-to-left code, the canvas and every graph widget a guard to stay left to
-right, and each new painted widget, delegate, popup and stylesheet rule could break it again
-with nobody on the project able to see the damage. File and layer names with Latin text
-would also reorder in a mirrored window. Photoshop's Middle Eastern edition keeps a
-left-to-right interface too.
+- **Never mirror the layout.** `LocalizationManager` pins it left to right against Qt's own
+  catalogs, which ask for a mirrored window.
+- **Translated text is isolated at load time** (`isolate_rtl_text`: U+2067 ... U+2069), Qt's
+  own catalog included. Catalogs stay bare; the validator rejects a direction mark in one.
+- **Names are data.** An isolate never reaches a layer, path or document name, a preset, a
+  file name, a setting or script output. The stripping lives at the entry points; a new kind
+  of store strips in its own add and rename functions (`without_direction_isolates`,
+  `plain_utf8`), and code that inspects translated text works on the bare text.
+- **Qt's standard buttons and edit menu come from Patchy's catalog**
+  (`kQtTextsInPatchysCatalog`), and key names stay Latin.
+- **No font is added**; an Arabic interface on Windows leads with Segoe UI
+  ([fonts.md](fonts.md#hebrew-and-arabic-always-draw)).
 
 ## Language selection
 
@@ -359,7 +314,7 @@ quality. Issue 11 on GitHub tracks community translations.
   fixture. Run through CTest as `patchy_translation_validator_tests`.
 - `tests/ui/app_shell_tests_language_chrome.cpp`: `ui_language_*` (switching, startup
   preference, system locale matching, combo contents, every catalog loads and translates,
-  the three `ui_language_rtl_*` tests of "Right-to-left languages"),
+  the four `ui_language_rtl_*` tests of "Right-to-left languages"),
   `ui_language_catalog_covers_dialog_status_and_properties` (pins Japanese strings),
   `ui_filter_gallery_action_retranslates`.
 - `tests/core/translation_marker_tests.cpp`: `translation_markers_cover_core_messages`.

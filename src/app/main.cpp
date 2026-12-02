@@ -39,6 +39,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFileOpenEvent>
@@ -97,6 +98,18 @@ void load_bundled_fonts() {
   // Installed layout (Flatpak / prefix installs): binary in <prefix>/bin, fonts under
   // <prefix>/share/patchy/fonts.
   load_font_directory(QDir(QCoreApplication::applicationDirPath() + QStringLiteral("/../share/patchy/fonts")));
+  // A system with no Hebrew font at all gets the staged Liberation Sans faces, so a Hebrew
+  // interface is never empty boxes (register_hebrew_fallback_fonts_if_needed, docs/fonts.md).
+  QStringList hebrew_fallback_files;
+  for (const auto* location : {"/fonts-fallback", "/../share/patchy/fonts-fallback"}) {
+    QDirIterator files(QCoreApplication::applicationDirPath() + QLatin1String(location), {QStringLiteral("*.ttf")},
+                       QDir::Files, QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+      hebrew_fallback_files.push_back(files.next());
+    }
+  }
+  hebrew_fallback_files.sort();
+  (void)patchy::ui::register_hebrew_fallback_fonts_if_needed(hebrew_fallback_files);
 #endif
 }
 
@@ -219,7 +232,8 @@ QFont application_font() {
   }
   auto font = family.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont) : QFont(family);
   // A Chinese, Japanese or Korean interface draws its own script in the family Windows uses
-  // for it, not whatever Qt's fallback picks (MingLiU for Traditional Chinese).
+  // for it, not whatever Qt's fallback picks (MingLiU for Traditional Chinese); an Arabic
+  // one leads with that family, because Arial's own Arabic is too small to read at 9 pt.
   font.setFamilies(patchy::ui::windows_ui_font_families(
       font.family(), patchy::ui::LocalizationManager::instance().current_language(), installed));
   font.setPointSize(9);
