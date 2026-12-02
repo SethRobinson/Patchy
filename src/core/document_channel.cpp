@@ -1,6 +1,7 @@
 #include "core/document_channel.hpp"
 
 #include "core/pixel_depth.hpp"
+#include "support/string_utils.hpp"
 #include "support/translate_noop.hpp"
 
 #include <atomic>
@@ -38,7 +39,7 @@ void validate_display_info(const DocumentChannelDisplayInfo& display_info) {
 }  // namespace
 
 DocumentChannel::DocumentChannel(ChannelId id, std::string name, DocumentChannelKind kind, PixelBuffer pixels)
-    : id_(id), name_(std::move(name)), kind_(kind), pixels_(std::move(pixels)) {
+    : id_(id), name_(without_rtl_isolates(std::move(name))), kind_(kind), pixels_(std::move(pixels)) {
   if (id == 0) {
     throw std::invalid_argument(PATCHY_TRANSLATE_NOOP("QObject", "Document channel id 0 is reserved"));
   }
@@ -87,7 +88,7 @@ std::uint64_t DocumentChannel::content_revision() const noexcept {
 }
 
 void DocumentChannel::set_name(std::string name) {
-  name_ = std::move(name);
+  name_ = without_rtl_isolates(std::move(name));
   mark_changed();
 }
 

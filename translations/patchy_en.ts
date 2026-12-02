@@ -9096,10 +9096,6 @@ RGB: %2, %3, %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16592,6 +16588,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

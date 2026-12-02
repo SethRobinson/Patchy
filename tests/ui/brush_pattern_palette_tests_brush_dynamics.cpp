@@ -3167,6 +3167,57 @@ void ui_brush_tip_restores_on_startup() {
   clear_brush_tip_test_state();
 }
 
+// Names are data (docs/localization.md, "Right-to-left languages"): a translated default such
+// as "Brush 7" reaches the library wrapped in a direction isolate (U+2067 ... U+2069) in Hebrew
+// and Arabic. The library stores the name and the folder without it, so the sidecar holds plain
+// text and a later name comparison works.
+void ui_brush_tip_library_names_carry_no_direction_isolates() {
+  clear_brush_tip_test_state();
+  const QString name = QString::fromUtf8("מברשת 7");
+  const QString renamed = QString::fromUtf8("מברשת 8");
+  const QString folder = QString::fromUtf8("ברירות מחדל");
+  const QString moved = QString::fromUtf8("תיקייה");
+  const auto isolated = [](const QString& text) -> QString {
+    return QString(QChar(0x2067)) + text + QString(QChar(0x2069));
+  };
+  const auto has_isolate = [](const QString& text) {
+    return text.contains(QChar(0x2067)) || text.contains(QChar(0x2069));
+  };
+  QString tip_id;
+  {
+    patchy::ui::BrushTipLibrary library(brush_tip_test_storage_dir());
+    tip_id = library.add_tip(isolated(name), make_bar_tip_image(), 0.25, isolated(folder));
+    CHECK(!tip_id.isEmpty());
+    const auto* added = library.find_entry(tip_id);
+    CHECK(added != nullptr);
+    CHECK(!has_isolate(added->name));
+    CHECK(!has_isolate(added->folder));
+    CHECK(added->name == name);
+    CHECK(added->folder == folder);
+    CHECK(library.folders() == (QStringList{folder}));
+
+    CHECK(library.rename_tip(tip_id, isolated(renamed)));
+    CHECK(library.set_tip_folder(tip_id, isolated(moved)));
+    const auto* edited = library.find_entry(tip_id);
+    CHECK(edited != nullptr);
+    CHECK(edited->name == renamed);
+    CHECK(edited->folder == moved);
+  }
+  {
+    // What the sidecar holds, read back by a fresh library over the same storage.
+    patchy::ui::BrushTipLibrary reopened(brush_tip_test_storage_dir());
+    const auto* saved = reopened.find_entry(tip_id);
+    CHECK(saved != nullptr);
+    CHECK(!has_isolate(saved->name));
+    CHECK(!has_isolate(saved->folder));
+    CHECK(saved->name == renamed);
+    CHECK(saved->folder == moved);
+  }
+  // The seeded defaults' names and folder are plain in every language too.
+  CHECK(!has_isolate(patchy::ui::default_brush_tips_folder_name()));
+  clear_brush_tip_test_state();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> brush_pattern_palette_tests_part2() {
@@ -3214,5 +3265,7 @@ std::vector<patchy::test::TestCase> brush_pattern_palette_tests_part2() {
     {"ui_default_pattern_duplicate_files_collapse_once_on_upgrade",
      ui_default_pattern_duplicate_files_collapse_once_on_upgrade},
     {"ui_brush_tip_restores_on_startup", ui_brush_tip_restores_on_startup},
+    {"ui_brush_tip_library_names_carry_no_direction_isolates",
+     ui_brush_tip_library_names_carry_no_direction_isolates},
   };
 }

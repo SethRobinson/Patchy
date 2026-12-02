@@ -8,6 +8,7 @@
 #include "core/text_area.hpp"
 #include "core/text_path.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/qt_geometry.hpp"
@@ -209,7 +210,7 @@ void MainWindow::create_work_path_from_text() {
     // Anchor-selection keys into the replaced geometry are stale.
     canvas_->clear_path_edit_selection();
   } else {
-    DocumentPath created(doc.allocate_path_id(), tr("Work Path").toStdString(), DocumentPathKind::Work,
+    DocumentPath created(doc.allocate_path_id(), plain_utf8(tr("Work Path")), DocumentPathKind::Work,
                          std::move(path));
     created.mark_dirty();  // authored: no original resource bytes to re-emit
     work_id = doc.add_path(std::move(created)).id();

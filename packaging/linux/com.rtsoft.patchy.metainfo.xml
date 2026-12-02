@@ -5,9 +5,11 @@
   <project_license>MIT</project_license>
   <name>Patchy</name>
   <summary>PSD-oriented raster image editor</summary>
+  <summary xml:lang="ar">محرر صور نقطية يركز على تنسيق PSD</summary>
   <summary xml:lang="de">Rastergrafik-Editor mit Schwerpunkt auf dem PSD-Format</summary>
   <summary xml:lang="es">Editor de imágenes de mapa de bits centrado en el formato PSD</summary>
   <summary xml:lang="fr">Éditeur d'images matricielles axé sur le format PSD</summary>
+  <summary xml:lang="he">עורך תמונות רסטר המתמקד בפורמט PSD</summary>
   <summary xml:lang="it">Editor di immagini raster incentrato sul formato PSD</summary>
   <summary xml:lang="ja">PSD 対応のラスター画像エディタ</summary>
   <summary xml:lang="ko">PSD 중심의 래스터 이미지 편집기</summary>
@@ -27,6 +29,9 @@
       and CMYK export for print, PDF and Affinity import, JPEG XL,
       palette-constrained pixel-art editing with exact indexed PNG/BMP export,
       nearly 400 G'MIC filters with live preview, and JavaScript scripting.
+    </p>
+    <p xml:lang="ar">
+      Patchy محرر صور سريع مبني حول تنسيقي PSD و PSB الخاصين ببرنامج Photoshop: الطبقات والمجموعات والأقنعة وأقنعة القطع وطبقات الضبط وأنماط الطبقات والنص القابل للتحرير وطبقات الأشكال والكائنات الذكية مع المرشحات الذكية تبقى محفوظة عند تبادل الملفات مع Photoshop. يتضمن أدوات رسم وتنقيح وتحديد على غرار Photoshop (ومنها تحديد الكائن)، ومسارات متجهة ونصًا ملتويًا، وتحريرًا بعمق 16 و 32 بت، و Camera Raw، وتجربة ألوان CMYK وتصدير CMYK للطباعة، واستيراد ملفات PDF و Affinity، و JPEG XL، وتحرير فن البكسل المقيّد بلوحة ألوان مع تصدير دقيق إلى PNG/BMP المفهرس، وما يقارب 400 مرشح G'MIC مع معاينة حية، وكتابة السكربتات بلغة JavaScript.
     </p>
     <p xml:lang="de">
       Patchy ist ein schneller Bildeditor rund um die Photoshop-Formate PSD und
@@ -65,6 +70,9 @@
       PDF et Affinity, le JPEG XL, une édition pixel art limitée à une palette
       avec un export exact en PNG/BMP indexé, près de 400 filtres G'MIC avec
       aperçu en direct et des scripts JavaScript.
+    </p>
+    <p xml:lang="he">
+      Patchy הוא עורך תמונות מהיר הבנוי סביב הפורמטים PSD ו-PSB של Photoshop: שכבות, קבוצות, מסכות, מסכות חיתוך, שכבות התאמה, סגנונות שכבה, טקסט ניתן לעריכה, שכבות צורה ואובייקטים חכמים עם מסננים חכמים נשמרים בהעברת קבצים הלוך ושוב מול Photoshop. הוא כולל כלי ציור, ריטוש ובחירה בסגנון Photoshop (ביניהם בחירת אובייקט), נתיבים וקטוריים וטקסט מעוקם, עריכה ב-16 וב-32 סיביות, Camera Raw, הגהת CMYK וייצוא CMYK לדפוס, ייבוא קובצי PDF ו-Affinity, JPEG XL, עריכת פיקסל-ארט מוגבלת ללוח צבעים עם ייצוא מדויק ל-PNG/BMP באינדקס, כמעט 400 מסנני G'MIC עם תצוגה מקדימה חיה וסקריפטים ב-JavaScript.
     </p>
     <p xml:lang="it">
       Patchy è un editor di immagini veloce costruito attorno ai formati PSD e

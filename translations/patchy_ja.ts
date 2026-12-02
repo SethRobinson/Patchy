@@ -9078,10 +9078,6 @@ Mixed selection</source>
         <translation>次のフォントにはテキストのグリフがありません: %1。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>この実行のみに適用される UI 言語 (保存されません): en、de、es、fr、it、ja、ko、pl、pt_BR、ru、zh_CN、zh_TW。</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>アニメーションWebPが無効または破損しています。</translation>
     </message>
@@ -16554,6 +16550,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>枠、辺、線をドラッグして移動します。マウスホイールでポインターの位置を中心にズームし、マウスの中ボタンまたは右ボタンでドラッグすると表示位置を移動できます。</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>この実行のみに適用される UI 言語 (保存されません): %1。</translation>
     </message>
 </context>
 <context>

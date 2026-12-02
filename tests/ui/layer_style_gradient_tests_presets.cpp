@@ -2090,6 +2090,223 @@ void ui_style_browser_folder_selection_exports_asl() {
   CHECK(parsed->styles[1].name == "A Two");
 }
 
+// Names are data (docs/localization.md, "Right-to-left languages"): a translated default such
+// as "Style 7" reaches a preset library wrapped in a direction isolate (U+2067 ... U+2069) in
+// Hebrew and Arabic. Each library stores names and folders without it, so sidecars and exported
+// files hold plain text and name comparisons work. The four tests below hand each library an
+// isolated name the way a right-to-left catalog would.
+[[nodiscard]] QString preset_test_isolated(const QString& text) {
+  return QString(QChar(0x2067)) + text + QString(QChar(0x2069));
+}
+
+[[nodiscard]] bool preset_test_has_isolate(const QString& text) {
+  return text.contains(QChar(0x2067)) || text.contains(QChar(0x2069));
+}
+
+void ui_style_library_names_carry_no_direction_isolates() {
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto library_dir = directory.filePath(QStringLiteral("library"));
+  const QString name = QString::fromUtf8("סגנון 7");
+  const QString renamed = QString::fromUtf8("סגנון 8");
+  const QString folder = QString::fromUtf8("יסודות");
+  const QString moved = QString::fromUtf8("תיקייה");
+  QString storage_id;
+  {
+    patchy::ui::StyleLibrary library(library_dir);
+    storage_id = library.add_style(preset_test_isolated(name), style_test_shadow_recipe(), std::nullopt, {},
+                                   preset_test_isolated(folder));
+    CHECK(!storage_id.isEmpty());
+    const auto* added = library.find_entry(storage_id);
+    CHECK(added != nullptr);
+    CHECK(added->name == name);
+    CHECK(added->folder == folder);
+
+    CHECK(library.rename_style(storage_id, preset_test_isolated(renamed)));
+    CHECK(library.set_style_folder(storage_id, preset_test_isolated(moved)));
+    const auto* edited = library.find_entry(storage_id);
+    CHECK(edited != nullptr);
+    CHECK(edited->name == renamed);
+    CHECK(edited->folder == moved);
+
+    // The copy's name is built from a translated pattern around the original's name.
+    const auto copy_id = library.duplicate_style(storage_id);
+    CHECK(!copy_id.isEmpty());
+    const auto* copy = library.find_entry(copy_id);
+    CHECK(copy != nullptr);
+    CHECK(!preset_test_has_isolate(copy->name));
+    CHECK(copy->name.contains(renamed));
+    CHECK(copy->folder == moved);
+
+    // An exported .asl carries the plain name.
+    const auto exported_path = directory.filePath(QStringLiteral("isolates.asl"));
+    QString error;
+    CHECK(library.export_asl(QStringList{storage_id}, exported_path, error));
+    QFile exported(exported_path);
+    CHECK(exported.open(QIODevice::ReadOnly));
+    const auto bytes = exported.readAll();
+    std::string parse_error;
+    const auto parsed = patchy::psd::read_asl(
+        std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(bytes.constData()),
+                                      static_cast<std::size_t>(bytes.size())),
+        parse_error);
+    CHECK(parsed.has_value());
+    CHECK(parsed->styles.size() == 1U);
+    CHECK(parsed->styles[0].name == renamed.toStdString());
+  }
+  // What the sidecars and .asl files hold, read back by a fresh library over the same storage.
+  patchy::ui::StyleLibrary reloaded(library_dir);
+  CHECK(reloaded.entries().size() == 2U);
+  for (const auto& entry : reloaded.entries()) {
+    CHECK(!preset_test_has_isolate(entry.name));
+    CHECK(!preset_test_has_isolate(entry.folder));
+    CHECK(entry.name.contains(renamed));
+    CHECK(entry.folder == moved);
+  }
+  CHECK(reloaded.find_entry(storage_id) != nullptr);
+  CHECK(reloaded.find_entry(storage_id)->name == renamed);
+}
+
+void ui_gradient_library_names_carry_no_direction_isolates() {
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto library_dir = directory.filePath(QStringLiteral("gradients"));
+  const auto definition = patchy::builtin_gradient_presets().front().definition;
+  const QString name = QString::fromUtf8("מעבר צבע 7");
+  const QString renamed = QString::fromUtf8("מעבר צבע 8");
+  const QString folder = QString::fromUtf8("יסודות");
+  const QString moved = QString::fromUtf8("תיקייה");
+  QString storage_id;
+  {
+    patchy::ui::GradientLibrary library(library_dir);
+    storage_id = library.add_gradient(preset_test_isolated(name), definition, preset_test_isolated(folder));
+    CHECK(!storage_id.isEmpty());
+    const auto* added = library.find_entry(storage_id);
+    CHECK(added != nullptr);
+    CHECK(added->name == name);
+    CHECK(added->folder == folder);
+
+    CHECK(library.rename_gradient(storage_id, preset_test_isolated(renamed)));
+    CHECK(library.set_gradient_folder(storage_id, preset_test_isolated(moved)));
+    const auto* edited = library.find_entry(storage_id);
+    CHECK(edited != nullptr);
+    CHECK(edited->name == renamed);
+    CHECK(edited->folder == moved);
+
+    // The copy's name is built from a translated pattern around the original's name.
+    const auto copy_id = library.duplicate_gradient(storage_id);
+    CHECK(!copy_id.isEmpty());
+    const auto* copy = library.find_entry(copy_id);
+    CHECK(copy != nullptr);
+    CHECK(!preset_test_has_isolate(copy->name));
+    CHECK(copy->name.contains(renamed));
+    CHECK(copy->folder == moved);
+  }
+  // What the .grd files and sidecars hold, read back by a fresh library over the same storage.
+  patchy::ui::GradientLibrary reloaded(library_dir);
+  CHECK(reloaded.entries().size() == 2U);
+  for (const auto& entry : reloaded.entries()) {
+    CHECK(!preset_test_has_isolate(entry.name));
+    CHECK(!preset_test_has_isolate(entry.folder));
+    CHECK(entry.name.contains(renamed));
+    CHECK(entry.folder == moved);
+  }
+  CHECK(reloaded.find_entry(storage_id) != nullptr);
+  CHECK(reloaded.find_entry(storage_id)->name == renamed);
+}
+
+void ui_contour_library_names_carry_no_direction_isolates() {
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto library_dir = directory.filePath(QStringLiteral("contours"));
+  const auto* ring = patchy::find_builtin_contour_preset("contour.ring");
+  CHECK(ring != nullptr);
+  const QString name = QString::fromUtf8("קו מתאר 7");
+  const QString renamed = QString::fromUtf8("קו מתאר 8");
+  QString storage_id;
+  {
+    patchy::ui::ContourLibrary library(library_dir);
+    storage_id = library.add_contour(preset_test_isolated(name), ring->contour);
+    CHECK(!storage_id.isEmpty());
+    const auto* added = library.find_entry(storage_id);
+    CHECK(added != nullptr);
+    CHECK(added->name == name);
+    // The contour's own copy of the name is what the .shc file holds.
+    CHECK(added->contour.name == name.toStdString());
+
+    CHECK(library.rename_contour(storage_id, preset_test_isolated(renamed)));
+    const auto* edited = library.find_entry(storage_id);
+    CHECK(edited != nullptr);
+    CHECK(edited->name == renamed);
+    CHECK(edited->contour.name == renamed.toStdString());
+  }
+  // What the .shc file holds, read back by a fresh library over the same storage.
+  patchy::ui::ContourLibrary reloaded(library_dir);
+  const auto* saved = reloaded.find_entry(storage_id);
+  CHECK(saved != nullptr);
+  CHECK(!preset_test_has_isolate(saved->name));
+  CHECK(saved->name == renamed);
+}
+
+void ui_custom_shape_library_names_carry_no_direction_isolates() {
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto library_dir = directory.filePath(QStringLiteral("shapes"));
+  const QString name = QString::fromUtf8("צורה 7");
+  const QString renamed = QString::fromUtf8("צורה 8");
+  const QString folder = QString::fromUtf8("חצים");
+  const QString moved = QString::fromUtf8("תיקייה");
+  QString storage_id;
+  QString copy_id;
+  {
+    patchy::ui::CustomShapeLibrary library(library_dir);
+    CHECK(library.restore_default_shapes() > 0);
+    // A copy of a built-in's outline: add_shape reallocates the entries.
+    const auto path = library.entries().front().path;
+    storage_id = library.add_shape(preset_test_isolated(name), path, preset_test_isolated(folder));
+    CHECK(!storage_id.isEmpty());
+    const auto* added = library.find_entry(storage_id);
+    CHECK(added != nullptr);
+    CHECK(added->name == name);
+    CHECK(added->folder == folder);
+
+    CHECK(library.rename_shape(storage_id, preset_test_isolated(renamed)));
+    CHECK(library.set_shape_folder(storage_id, preset_test_isolated(moved)));
+    CHECK(library.find_entry(storage_id) != nullptr);
+    CHECK(library.find_entry(storage_id)->name == renamed);
+    CHECK(library.find_entry(storage_id)->folder == moved);
+
+    // A folder rename finds the plain stored folder from an isolated name, and stores a plain one.
+    CHECK(library.rename_folder(preset_test_isolated(moved), preset_test_isolated(folder)) == 1);
+    CHECK(library.find_entry(storage_id)->folder == folder);
+    CHECK(library.move_shapes_to_folder(QStringList{storage_id}, preset_test_isolated(moved)) == 1);
+    CHECK(library.find_entry(storage_id)->folder == moved);
+
+    // The copy's name is built from a translated pattern around the original's name.
+    copy_id = library.duplicate_shape(storage_id);
+    CHECK(!copy_id.isEmpty());
+    const auto* copy = library.find_entry(copy_id);
+    CHECK(copy != nullptr);
+    CHECK(!preset_test_has_isolate(copy->name));
+    CHECK(copy->name.contains(renamed));
+    CHECK(copy->folder == moved);
+  }
+  // What the sidecars hold, read back by a fresh library over the same storage.
+  patchy::ui::CustomShapeLibrary reloaded(library_dir);
+  for (const auto& entry : reloaded.entries()) {
+    CHECK(!preset_test_has_isolate(entry.name));
+    CHECK(!preset_test_has_isolate(entry.folder));
+  }
+  const auto* saved = reloaded.find_entry(storage_id);
+  CHECK(saved != nullptr);
+  CHECK(saved->name == renamed);
+  CHECK(saved->folder == moved);
+  const auto* saved_copy = reloaded.find_entry(copy_id);
+  CHECK(saved_copy != nullptr);
+  CHECK(saved_copy->name.contains(renamed));
+  CHECK(saved_copy->folder == moved);
+}
+
 // Every top-level dialog the capture tooling opens without a MainWindow, grabbed
 // offscreen in Dark and Light through capture_widget_artifact, whose theme guard
 // (capture_theme_mismatch) rejects an unthemed or wrong-scheme widget instead of
@@ -2438,6 +2655,14 @@ std::vector<patchy::test::TestCase> layer_style_gradient_tests_part2() {
        ui_layer_style_new_style_saves_current_settings},
       {"ui_style_browser_folder_selection_exports_asl",
        ui_style_browser_folder_selection_exports_asl},
+      {"ui_style_library_names_carry_no_direction_isolates",
+       ui_style_library_names_carry_no_direction_isolates},
+      {"ui_gradient_library_names_carry_no_direction_isolates",
+       ui_gradient_library_names_carry_no_direction_isolates},
+      {"ui_contour_library_names_carry_no_direction_isolates",
+       ui_contour_library_names_carry_no_direction_isolates},
+      {"ui_custom_shape_library_names_carry_no_direction_isolates",
+       ui_custom_shape_library_names_carry_no_direction_isolates},
       {"ui_offscreen_dialog_sweep_is_themed_in_both_schemes",
        ui_offscreen_dialog_sweep_is_themed_in_both_schemes},
       {"ui_style_manager_lists_renames_and_uses_styles",

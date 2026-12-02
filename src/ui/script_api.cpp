@@ -6,6 +6,7 @@
 // mutations run prepare_mutation() first so the run's single undo entry exists.
 
 #include "ui/script_api.hpp"
+#include "ui/localization.hpp"
 #include "ui/book_pdf_export.hpp"
 #include "ui/ocr_recognition.hpp"
 #include "ui/font_face_name_index.hpp"
@@ -2091,7 +2092,7 @@ QJSValue ScriptLayerObject::traceToShapes(const QJSValue& options) {
   const auto bounds = std::as_const(source).bounds();
   auto group = build_image_trace_group(
       *document, result, bounds.x, bounds.y,
-      ScriptEngineHost::tr("Traced %1").arg(QString::fromStdString(source.name())).toStdString());
+      plain_utf8(ScriptEngineHost::tr("Traced %1").arg(QString::fromStdString(source.name()))));
   const auto group_id = group.id();
   source.set_visible(false);
   parent->insert(parent->begin() + static_cast<std::ptrdiff_t>(index) + 1, std::move(group));
@@ -2183,7 +2184,7 @@ QJSValue ScriptLayerObject::createWorkPath() {
     work_id = work->id();
   } else {
     work_id = document->allocate_path_id();
-    DocumentPath created(work_id, ScriptEngineHost::tr("Work Path").toStdString(), DocumentPathKind::Work,
+    DocumentPath created(work_id, plain_utf8(ScriptEngineHost::tr("Work Path")), DocumentPathKind::Work,
                          std::move(path));
     created.mark_dirty();
     document->add_path(std::move(created));
@@ -3472,7 +3473,7 @@ QJSValue ScriptDocumentObject::addLayer(const QString& name) {
     return QJSValue();
   }
   Layer layer(document->allocate_layer_id(),
-              name.isEmpty() ? ScriptEngineHost::tr("Layer").toStdString() : name.toStdString(),
+              name.isEmpty() ? plain_utf8(ScriptEngineHost::tr("Layer")) : name.toStdString(),
               PixelBuffer{});
   const auto id = layer.id();
   document->add_layer(std::move(layer));
@@ -3835,7 +3836,7 @@ void ScriptDocumentObject::flatten() {
                        : Compositor{}.flatten_rgba_deep(*document);
   document->clear_active_layer();
   document->layers().clear();
-  document->add_pixel_layer(ScriptEngineHost::tr("Background").toStdString(),
+  document->add_pixel_layer(plain_utf8(ScriptEngineHost::tr("Background")),
                             std::move(flattened));
   host_.note_structure_changed(session_id_);
 }

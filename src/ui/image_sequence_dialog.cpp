@@ -3,6 +3,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/document_order_list.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/localization.hpp"
 
 #include <QButtonGroup>
 #include <QDialog>
@@ -54,9 +55,13 @@ int trailing_digit_count(const QString& text) {
 
 QString sanitized_file_name(const QString& name) {
   static const QString illegal = QStringLiteral("\\/:*?\"<>|");
+  // The batch exports write these names with no dialog in between, so a translated default
+  // must lose its direction isolate here: it is invisible in a file name and hides the
+  // extension from anything that reads the name.
+  const auto plain = without_direction_isolates(name);
   QString cleaned;
-  cleaned.reserve(name.size());
-  for (const auto ch : name) {
+  cleaned.reserve(plain.size());
+  for (const auto ch : plain) {
     cleaned.append(illegal.contains(ch) || ch.unicode() < 0x20 ? QChar(QLatin1Char('_')) : ch);
   }
   while (!cleaned.isEmpty() && (cleaned.back() == QLatin1Char('.') || cleaned.back() == QLatin1Char(' '))) {
@@ -206,7 +211,7 @@ QStringList image_sequence_file_names(const std::vector<QString>& layer_names,
   for (std::size_t index = 0; index < layer_names.size(); ++index) {
     auto base = sanitized_file_name(layer_names[index]);
     if (base.isEmpty()) {
-      base = QObject::tr("Frame %1").arg(index + 1);
+      base = without_direction_isolates(QObject::tr("Frame %1").arg(index + 1));
     }
     auto candidate = base;
     for (int copy = 2; used.contains(candidate.toLower()); ++copy) {

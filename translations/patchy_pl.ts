@@ -9134,10 +9134,6 @@ RGB: %2, %3, %4</translation>
         <translation>Przeciągnij uchwyt środka lub promienia, aby ustawić filtr. Przeciągnij w innym miejscu, aby przesunąć widok; kółko myszy zmienia powiększenie.</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Język interfejsu tylko dla tego uruchomienia (bez zapisywania): en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN lub zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>Nieprawidłowy lub uszkodzony animowany WebP.</translation>
     </message>
@@ -16668,6 +16664,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Przeciągnij ramkę, krawędź lub linię, aby ją przesunąć. Kółko myszy zmienia powiększenie w miejscu wskaźnika, a przeciąganie środkowym lub prawym przyciskiem myszy przesuwa widok.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Język interfejsu tylko dla tego uruchomienia (bez zapisywania): %1.</translation>
     </message>
 </context>
 <context>

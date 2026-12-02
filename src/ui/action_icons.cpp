@@ -1,6 +1,7 @@
 #include "ui/action_icons.hpp"
 
 #include "ui/icon_theme.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QApplication>
@@ -461,6 +462,15 @@ class ProceduralIconEngine final : public QIconEngine {
 };
 
 }  // namespace
+
+QString letter_icon_text(const QString& label) {
+  auto text = without_direction_isolates(label).trimmed();
+  const QString article = QString::fromUtf8("ال");
+  if (text.size() > 3 && text.startsWith(article)) {
+    text.remove(0, article.size());
+  }
+  return text.left(3).toUpper();
+}
 
 QIcon simple_icon(QString text, QColor accent) {
   ensure_icon_resources();

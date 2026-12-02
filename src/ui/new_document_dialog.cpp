@@ -15,6 +15,7 @@
 #include "core/pixel_depth.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/theme_qss.hpp"
@@ -318,7 +319,8 @@ void store_user_presets(const std::vector<UserPreset>& presets) {
   for (const auto& preset : presets) {
     auto entry = document_settings_to_json(preset.settings);
     entry.insert(QStringLiteral("id"), preset.id);
-    entry.insert(QStringLiteral("name"), preset.name);
+    // Names are data: a name built from a translated default is saved without its direction isolate.
+    entry.insert(QStringLiteral("name"), without_direction_isolates(preset.name));
     array.append(entry);
   }
   app_settings().setValue(QStringLiteral("newDocument/userPresets"),
@@ -1810,11 +1812,14 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
     prompt.setWindowTitle(QObject::tr("Save Preset"));
     prompt.setLabelText(QObject::tr("Preset name:"));
     prompt.setInputMode(QInputDialog::TextInput);
-    prompt.setTextValue(QObject::tr("%1 x %2 px").arg(state.pixel_width).arg(state.pixel_height));
+    // The name is saved, so the translated default is offered, and the answer taken, without a
+    // direction isolate (a line edit works out the direction of its text itself).
+    prompt.setTextValue(
+        without_direction_isolates(QObject::tr("%1 x %2 px").arg(state.pixel_width).arg(state.pixel_height)));
     if (exec_dialog(prompt) != QDialog::Accepted) {
       return;
     }
-    const auto preset_name = prompt.textValue().simplified();
+    const auto preset_name = without_direction_isolates(prompt.textValue()).simplified();
     if (preset_name.isEmpty()) {
       return;
     }

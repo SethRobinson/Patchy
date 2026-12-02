@@ -9106,10 +9106,6 @@ RGB: %2, %3, %4</translation>
         <translation>Estas fuentes no tienen glifos para su texto: %1. Al editar esta previsualización rasterizada del PSD se sustituirán por otras fuentes. ¿Desea continuar?</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Idioma de la interfaz solo para esta ejecución, no se guarda: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN o zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>WebP animado no válido o dañado.</translation>
     </message>
@@ -16611,6 +16607,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Arrastre un recuadro, un borde o una línea para moverlo. La rueda del ratón hace zoom en el puntero, y al arrastrar con el botón central o derecho del ratón se desplaza la vista.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Idioma de la interfaz solo para esta ejecución, no se guarda: %1.</translation>
     </message>
 </context>
 <context>

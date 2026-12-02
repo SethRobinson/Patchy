@@ -6,6 +6,7 @@
 
 #include "ui/action_icons.hpp"
 #include "ui/icon_theme.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui/window_effects.hpp"
@@ -3026,10 +3027,13 @@ namespace {
 
 template <typename Spin, typename Value>
 SpinStepButtons add_spin_step_buttons_impl(Spin* spin, QBoxLayout* layout, const QString& field_name) {
-  auto name = field_name.trimmed();
+  // A translated right-to-left label ends in a direction isolate, not in its colon: take the
+  // colon off the bare text and isolate what is left for the button names that show it.
+  auto name = without_direction_isolates(field_name).trimmed();
   if (name.endsWith(QLatin1Char(':'))) {
     name.chop(1);
   }
+  name = isolate_rtl_text(name.trimmed());
   const auto step_style = spin_step_button_style();
   const auto make_button = [&](const QString& symbol, const QString& suffix, const QString& accessible) {
     auto* button = new QPushButton(symbol, layout->parentWidget());
@@ -4426,6 +4430,10 @@ void install_save_name_follows_filter(QFileDialog& dialog) {
 
 QString get_save_file_name(QWidget* parent, const QString& caption, const QString& dir, const QString& filter,
                            QString* selected_filter, const QString& object_name, const QStringList& recent_files) {
+  // A suggested name is often a translated default ("Untitled.psd"), which a right-to-left
+  // language wraps in a direction isolate. A file name is data: the isolate would hide the
+  // extension from the checks below and end up in the name on disk.
+  const auto initial_path = without_direction_isolates(dir);
 #ifdef Q_OS_WASM
   // Saving in the browser means downloading, so there is no location to pick;
   // a small name + format prompt stands in for the save dialog and the chosen
@@ -4433,16 +4441,18 @@ QString get_save_file_name(QWidget* parent, const QString& caption, const QStrin
   // per-site offer_browser_download_for_saved_file hook then downloads.
   Q_UNUSED(object_name);
   Q_UNUSED(recent_files);
-  return wasm_files::prompt_save_file(parent, caption, dir, filter, selected_filter);
+  return without_direction_isolates(
+      wasm_files::prompt_save_file(parent, caption, initial_path, filter, selected_filter));
 #else
   QFileDialog dialog(parent, caption, QString(), filter);
-  configure_file_dialog(dialog, object_name, dir, QFileDialog::AcceptSave, QFileDialog::AnyFile, selected_filter);
+  configure_file_dialog(dialog, object_name, initial_path, QFileDialog::AcceptSave, QFileDialog::AnyFile,
+                        selected_filter);
   if (dialog.testOption(QFileDialog::DontUseNativeDialog)) {
     install_save_file_recent_dropdown(dialog, recent_files);
   }
   // The dialog opens on the type of the suggested name, so pressing Save at once keeps the
   // format that name has always meant (Export Flat Image suggests a .png with no row picked).
-  if (const QFileInfo initial(dir); !dir.isEmpty() && !initial.isDir()) {
+  if (const QFileInfo initial(initial_path); !initial_path.isEmpty() && !initial.isDir()) {
     const auto filters = dialog.nameFilters();
     const auto name = initial.fileName();
     if (save_name_for_picked_filter(name, dialog.selectedNameFilter(), filters) != name) {
@@ -4467,8 +4477,10 @@ QString get_save_file_name(QWidget* parent, const QString& caption, const QStrin
     // dialog cannot be renamed while open). The dialog only asked about replacing the
     // typed name, so a renamed one that exists is asked about here; No goes back to the
     // dialog with the new name, as the dialog's own question does.
+    // A name pasted into the dialog can carry an isolate too; the returned path never does.
     const auto picked_filter = dialog.selectedNameFilter();
-    const auto path = save_name_for_picked_filter(files.front(), picked_filter, dialog.nameFilters());
+    const auto path = save_name_for_picked_filter(without_direction_isolates(files.front()), picked_filter,
+                                                  dialog.nameFilters());
     if (path != files.front() && QFileInfo::exists(path)) {
       const auto answer = show_warning_message(
           dialog.parentWidget() != nullptr ? dialog.parentWidget() : &dialog, caption,

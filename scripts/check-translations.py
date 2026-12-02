@@ -75,6 +75,23 @@ def compare_keys(expected, actual, label):
     return problems
 
 
+def plural_form_count(language):
+    # The number of forms Qt's lrelease expects: Arabic has zero, one, two, few
+    # (3-10), many (11-99) and other; Hebrew has singular and plural.
+    if language in ("ja", "ko") or language.startswith("zh"):
+        return 1
+    if language in ("pl", "ru"):
+        return 3
+    if language == "ar":
+        return 6
+    return 2
+
+
+# Direction marks and isolates. Patchy isolates right-to-left text when it loads a
+# catalog (docs/localization.md, "Right-to-left languages"), so a catalog holds none.
+BIDI_CONTROLS = "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+
+
 def placeholder_problems(source, forms):
     problems = []
     # Consume the entire Qt argument, including %L1 and two-digit arguments.
@@ -93,6 +110,8 @@ def placeholder_problems(source, forms):
             problems.append("trailing ellipsis dropped")
         if source.endswith(":") and not text.endswith((":", "\uff1a")):
             problems.append("trailing colon dropped")
+        if any(mark in text for mark in BIDI_CONTROLS) and not any(mark in source for mark in BIDI_CONTROLS):
+            problems.append("direction control character (the app adds its own)")
     if "%n" in source and not any("%n" in text for text in forms):
         problems.append("%n missing from every plural form")
     return sorted(set(problems))
@@ -122,8 +141,7 @@ def check_catalogs(manifest, template):
             plural = message.get("numerus") == "yes"
             if plural:
                 forms = [form.text or "" for form in translation.findall("numerusform")]
-                expected = (1 if language in ("ja", "ko") or language.startswith("zh")
-                            else 3 if language in ("pl", "ru") else 2)
+                expected = plural_form_count(language)
                 if len(forms) != expected:
                     problems.append(prefix + f"{len(forms)} plural forms, expected {expected}")
                 if ((translation.text or "").strip() or

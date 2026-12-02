@@ -34,7 +34,7 @@ The Windows runtime includes the following files.
 - Qt libraries for the UI, printing, networking, SVG and the QML scripting engine, plus Qt PDF on x64
 - the Windows and offscreen platform plugins (offscreen is what `--headless` loads; the script smoke-tests the staged tree headless before zipping), current Windows style plugin, SVG icon engine, TLS backend, and JPEG, SVG, TIFF, and WebP image plugins
 - app-local Microsoft Visual C++ runtime DLLs copied from the local Visual Studio redist CRT directory, plus `vcomp140.dll` from the OpenMP directory beside it (the G'MIC engine)
-- app and Qt base translations for every shipped language (German, Spanish, French, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian, Simplified and Traditional Chinese) under `translations`
+- app and Qt base translations for every shipped language (Arabic, German, Spanish, French, Hebrew, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian, Simplified and Traditional Chinese) under `translations`
 - bundled compatibility fonts under `fonts`, JavaScript under `scripts`, the ONNX Runtime DLLs beside `patchy.exe`, and MobileSAM models under `ai-models`
 - `README.md`, `LICENSE`, `NOTICE-THIRD-PARTY.md`, Qt module SPDX notices (including Qt QML's `qtdeclarative` notice) under `licenses\qt`, and the G'MIC and pocketfft license texts under `licenses\gmic`
 

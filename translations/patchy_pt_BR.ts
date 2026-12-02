@@ -9106,10 +9106,6 @@ RGB: %2, %3, %4</translation>
         <translation>Arraste a alça central ou do raio para posicionar o filtro. Arraste em outra área para deslocar a visualização; a roda do mouse ajusta o zoom.</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Idioma da interface apenas nesta execução (não será salvo): en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN ou zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>WebP animado inválido ou danificado.</translation>
     </message>
@@ -16611,6 +16607,10 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Arraste um quadro, uma borda ou uma linha para movê-lo. A roda do mouse ajusta o zoom no ponteiro, e arrastar com o botão do meio ou o botão direito do mouse desloca a visualização.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Idioma da interface apenas nesta execução (não será salvo): %1.</translation>
     </message>
 </context>
 <context>

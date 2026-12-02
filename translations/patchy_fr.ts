@@ -9106,10 +9106,6 @@ RVB : %2, %3, %4</translation>
         <translation>Ces polices n&apos;ont aucun glyphe pour leur texte : %1. La modification de cet aperçu pixellisé PSD remplacera ces polices par d&apos;autres. Continuer ?</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Langue de l&apos;interface pour cette exécution uniquement, non enregistrée : en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN ou zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>WebP animé non valide ou endommagé.</translation>
     </message>
@@ -16611,6 +16607,10 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Faites glisser un cadre, un bord ou une ligne pour le déplacer. La molette de la souris zoome sous le pointeur, et un glissement avec le bouton central ou droit de la souris déplace la vue.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Langue de l&apos;interface pour cette exécution uniquement, non enregistrée : %1.</translation>
     </message>
 </context>
 <context>

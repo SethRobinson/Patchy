@@ -2,6 +2,7 @@
 
 #include "ui/app_settings.hpp"
 #include "ui/hotkey_files.hpp"
+#include "ui/localization.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -369,7 +370,8 @@ void store_user_hotkey_sets(const std::vector<UserHotkeySet>& sets, const QStrin
     const auto& set = sets[static_cast<std::size_t>(index)];
     settings.setArrayIndex(index);
     settings.setValue(QStringLiteral("id"), set.id);
-    settings.setValue(QStringLiteral("name"), set.name);
+    // Names are data: a name built from a translated default is saved without its direction isolate.
+    settings.setValue(QStringLiteral("name"), without_direction_isolates(set.name));
     settings.setValue(QStringLiteral("shortcuts"), QString::fromUtf8(hotkey_overrides_to_json(set.overrides)));
     settings.setValue(QStringLiteral("toolModifiers"), tool_modifier_style_token(set.tool_modifiers));
   }

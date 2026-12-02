@@ -66,6 +66,16 @@ QStringList wasm_cjk_fallback_families(const QString& language_code) {
   return {jp, sc, tc, ko};
 }
 
+QStringList wasm_script_fallback_families(const QString& language_code) {
+  if (language_code.startsWith(QStringLiteral("he"))) {
+    return {QStringLiteral("Liberation Sans")};
+  }
+  if (language_code.startsWith(QStringLiteral("ar"))) {
+    return {QStringLiteral("Noto Naskh Arabic")};
+  }
+  return {};
+}
+
 QStringList ui_font_files_to_register(const QStringList& installed_families) {
   if (!installed_ui_font_family(installed_families).isEmpty()) {
     return {};  // the family is installed: registering its file would break PDF embedding

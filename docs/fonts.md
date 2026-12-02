@@ -118,7 +118,9 @@ Accepted side effect: editing a text layer whose PSD says "Arial" on wasm
 commits the alias family (the same outcome as accepting the desktop
 missing-font substitution prompt, but silent and correctly rendered).
 
-The wasm UI font starts with Noto Sans, followed by
+The wasm UI font starts with Noto Sans, then, for a Hebrew or Arabic interface,
+the bundled family that has that script (`wasm_script_fallback_families`:
+Liberation Sans, Noto Naskh Arabic; Noto Sans has neither), followed by
 `wasm_cjk_fallback_families`. Korean puts NanumGothic first among the fallbacks;
 Chinese and Japanese keep their regional Noto order, with NanumGothic last.
 The same list supplies document-text fallback and refreshes when the UI language

@@ -852,10 +852,12 @@ QString open_file_filter() {
                                                             visible_pattern_hint(entry.open_extensions),
                                                             extension_patterns(entry.open_extensions)));
   }
+  // Sorted by the bare names: the order must not depend on how a collator treats the
+  // direction isolate a right-to-left name starts with.
   QCollator collator;
   collator.setCaseSensitivity(Qt::CaseInsensitive);
   std::stable_sort(format_rows.begin(), format_rows.end(), [&collator](const QString& left, const QString& right) {
-    return collator.compare(left, right) < 0;
+    return collator.compare(without_direction_isolates(left), without_direction_isolates(right)) < 0;
   });
   QStringList filters;
   filters.push_back(QStringLiteral("%1 (%2)").arg(supported_name, extension_patterns(all_extensions)));
@@ -918,6 +920,13 @@ QString extension_for_path(const QString& path) {
     return QStringLiteral("xcf");
   }
   return QFileInfo(path).suffix().toLower();
+}
+
+// The base name an export suggests for a document: its title without the extension, or the
+// translated `untitled`. A file name is data, so it carries no direction isolate
+// (docs/localization.md, "Right-to-left languages").
+QString suggested_file_base_name(const QString& title, const QString& untitled) {
+  return without_direction_isolates(QFileInfo(title.isEmpty() ? untitled : title).completeBaseName());
 }
 
 QString save_file_filter_for_path(const QString& path) {
@@ -1721,7 +1730,7 @@ bool open_tiff_pages(const QString& path, TiffPagesChoice choice, Document& open
   for (std::size_t index = 0; index < pages.size(); ++index) {
     const auto number = index + 1U;
     const auto layer_name = pages[index].name.empty()
-                                ? QObject::tr("Page %1").arg(static_cast<qulonglong>(number)).toStdString()
+                                ? plain_utf8(QObject::tr("Page %1").arg(static_cast<qulonglong>(number)))
                                 : pages[index].name;
     bool cmyk = false;
     auto document = decode_tiff_page(path, bytes, pages[index], layer_name, notices, cmyk);
@@ -3057,7 +3066,7 @@ MainWindow::AddFilesAsLayersResult MainWindow::add_files_as_layers(
         // A multi-layer file (a PSD, GIF frames, a layered SVG) stays one unit: a
         // pass-through folder named after the file with its layers inside, in
         // their own order.
-        Layer folder(document.allocate_layer_id(), layer_name.empty() ? tr("Folder").toStdString() : layer_name,
+        Layer folder(document.allocate_layer_id(), layer_name.empty() ? plain_utf8(tr("Folder")) : layer_name,
                      LayerKind::Group);
         folder.set_blend_mode(BlendMode::PassThrough);
         for (auto& layer : document.layers()) {
@@ -5480,7 +5489,7 @@ std::optional<QStringList> MainWindow::save_divided_photos_to_folder(
     progress.setValue(0);
     // Captured by value where UI state would otherwise be read (the wasm
     // worker rule); the save modes are desktop-only but the rule holds.
-    const std::string background_name = tr("Background").toStdString();
+    const std::string background_name = plain_utf8(tr("Background"));
     run_filter_compute_with_progress(
         progress, [](const QString& detail) { return tr("Saving photos...\n%1").arg(detail); }, {},
         [&photos, &targets, &extension, &image_options, &print_settings,
@@ -5600,7 +5609,7 @@ void MainWindow::export_sprite_sheet() {
   }
 
   QString selected_filter;
-  const auto base_name = QFileInfo(session().title.isEmpty() ? tr("Untitled") : session().title).completeBaseName();
+  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
   auto path = get_save_file_name(this, tr("Export Sprite Sheet"),
                                  file_dialog_initial_path(QString(), base_name + QStringLiteral("-sheet.png")),
                                  export_image_filter(), &selected_filter,
@@ -5619,7 +5628,7 @@ void MainWindow::export_sprite_sheet() {
     // The sheet routes through the normal export machinery (export transforms, indexed GIF/PCX
     // quantization, ...) as a flat document. It inherits the source document's print
     // resolution (the composed QImage would otherwise contribute Qt's screen default).
-    auto sheet_document = document_from_qimage(sheet, tr("Sprite Sheet").toStdString());
+    auto sheet_document = document_from_qimage(sheet, plain_utf8(tr("Sprite Sheet")));
     sheet_document.print_settings() = document().print_settings();
     write_flat_image_file(sheet_document, path, extension, *image_options);
     offer_browser_download_for_saved_file(path);
@@ -5702,7 +5711,7 @@ void MainWindow::export_image_sequence() {
   }
 
   QString selected_filter;
-  const auto base_name = QFileInfo(session().title.isEmpty() ? tr("Untitled") : session().title).completeBaseName();
+  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
   auto path = get_save_file_name(this, tr("Export Image Sequence"),
                                  file_dialog_initial_path(QString(), base_name + QStringLiteral("_001.png")),
                                  export_image_filter(), &selected_filter,
@@ -5754,7 +5763,7 @@ void MainWindow::export_image_sequence() {
       }
       // Each frame routes through the normal export machinery as a flat document and
       // inherits the source document's print resolution (same as the sprite sheet).
-      auto frame_document = document_from_qimage(render_layer_isolated(document(), layer), tr("Frame").toStdString());
+      auto frame_document = document_from_qimage(render_layer_isolated(document(), layer), plain_utf8(tr("Frame")));
       frame_document.print_settings() = document().print_settings();
       write_flat_image_file(frame_document, directory.filePath(file_names[frame_index]), extension, *image_options);
       ++frame_index;
@@ -5883,10 +5892,12 @@ void MainWindow::export_selected_layers(bool choose_format, LayerExportSource so
     }
     layers.push_back(layer);
     const auto name = QString::fromStdString(layer->name());
-    // A mask file is named after its layer and kind.
+    // A mask file is named after its layer and kind. These become file names, so the
+    // translated text loses its direction isolate.
     layer_names.push_back(!mask_export ? name
-                          : source == LayerExportSource::VectorMask ? tr("%1 vector mask").arg(name)
-                                                                    : tr("%1 mask").arg(name));
+                          : without_direction_isolates(source == LayerExportSource::VectorMask
+                                                           ? tr("%1 vector mask").arg(name)
+                                                           : tr("%1 mask").arg(name)));
   }
   if (layers.empty()) {
     show_status_error(!mask_export ? tr("Select a layer to export")
@@ -6330,7 +6341,9 @@ QString MainWindow::duplicate_document_title(const DocumentSession& source) cons
     }
     return std::pair<QString, QString>{title, QString()};
   };
-  const auto source_title = source.title.isEmpty() ? tr("Untitled") : source.title;
+  // A title is data (it names the tab and the suggested file), so the translated fallback is
+  // taken bare.
+  const auto source_title = without_direction_isolates(source.title.isEmpty() ? tr("Untitled") : source.title);
   const auto [stem, extension] = split(source_title);
   // Numbered against every open tab, as Duplicate Layer numbers against every layer.
   std::set<std::string> open_names;
@@ -6362,7 +6375,9 @@ bool MainWindow::save_document_as() {
   const auto still_saving_same_session = [this, saving_session_id] {
     return has_active_document() && session().session_id == saving_session_id;
   };
-  const auto fallback_name = session().title.isEmpty() ? tr("Untitled.psd") : session().title;
+  // Bare: a direction isolate after ".psd" would hide the extension from the checks below.
+  const auto fallback_name =
+      without_direction_isolates(session().title.isEmpty() ? tr("Untitled.psd") : session().title);
   auto initial_path = file_dialog_initial_path(session().path, fallback_name);
   if (const auto content_extension = session().content_extension; !content_extension.isEmpty()) {
     // A file opened by its content (GitHub issue 362) suggests the extension of what it
@@ -6952,7 +6967,7 @@ void MainWindow::export_flat_image() {
   finish_active_text_editor();
   if (animation_preview_window_ != nullptr) animation_preview_window_->stop_playback_for(&document());
   QString selected_filter;
-  const auto base_name = QFileInfo(session().title.isEmpty() ? tr("Untitled") : session().title).completeBaseName();
+  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
   auto path =
       get_save_file_name(this, tr("Export Flat Image"),
                          file_dialog_initial_path(QString(), base_name + QStringLiteral(".png")),
@@ -7070,7 +7085,7 @@ void MainWindow::export_for_web(const WebExportOpening* opening) {
   const auto filter = job.format == WebExportFormat::Jpeg
                           ? QStringLiteral("%1 (*.jpg *.jpeg)").arg(QCoreApplication::translate("QObject", filter_name))
                           : QStringLiteral("%1 (*.%2)").arg(QCoreApplication::translate("QObject", filter_name), extension);
-  const auto base_name = QFileInfo(session().title.isEmpty() ? tr("Untitled") : session().title).completeBaseName();
+  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
   auto path = get_save_file_name(this, tr("Export for Web"),
                                  file_dialog_initial_path(QString(), base_name + QLatin1Char('.') + extension), filter,
                                  nullptr, QStringLiteral("exportForWebFileDialog"));
@@ -7133,7 +7148,7 @@ void MainWindow::export_multipage_pdf() {
   }
   finish_active_text_editor();
   // The file first, then PDF Options, the same order as Save As.
-  const auto base_name = QFileInfo(session().title.isEmpty() ? tr("Untitled") : session().title).completeBaseName();
+  const auto base_name = suggested_file_base_name(session().title, tr("Untitled"));
   auto path = get_save_file_name(this, tr("Export Multi-Page PDF"),
                                  file_dialog_initial_path(QString(), base_name + QStringLiteral(".pdf")),
                                  QStringLiteral("%1 (*.pdf)").arg(QCoreApplication::translate("QObject", "PDF Document")),
@@ -7281,9 +7296,10 @@ void MainWindow::export_artboards_to_files() {
     entries.push_back({QString::fromStdString(artboard->name()), static_cast<std::int64_t>(artboard->id())});
   }
   // "Poster - Artboard 1.png": the document's name, then the artboard's.
-  auto base = QFileInfo(session().title).completeBaseName();
+  // The prefix becomes part of each file name, so it carries no direction isolate.
+  auto base = without_direction_isolates(QFileInfo(session().title).completeBaseName());
   if (base.isEmpty()) {
-    base = tr("Untitled");
+    base = without_direction_isolates(tr("Untitled"));
   }
   const auto active = canvas_ != nullptr ? canvas_->selected_root_artboard_id() : std::nullopt;
   const auto choice = run_export_documents_folder_dialog(

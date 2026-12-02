@@ -9078,10 +9078,6 @@ RGB：%2, %3, %4</translation>
         <translation>以下字体没有其文字所需的字形：%1。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>仅本次运行使用的界面语言，不会保存：en、de、es、fr、it、ja、ko、pl、pt_BR、ru、zh_CN 或 zh_TW。</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>动画 WebP 无效或已损坏。</translation>
     </message>
@@ -16554,6 +16550,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>拖动框、边或线可移动它。鼠标滚轮以指针位置为中心缩放，用鼠标中键或右键拖动可移动视图。</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>仅本次运行使用的界面语言，不会保存：%1。</translation>
     </message>
 </context>
 <context>

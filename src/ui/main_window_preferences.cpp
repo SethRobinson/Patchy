@@ -3109,15 +3109,19 @@ void MainWindow::new_guide_layout_dialog() {
     if (exec_dialog(input) != QDialog::Accepted) {
       return;
     }
-    const auto name = input.textValue().simplified();
+    // A preset name is saved with the settings, so it is taken without a direction isolate, and
+    // compared with the plain text of the translated built-in names (an isolated name never
+    // equals a typed one).
+    const auto name = without_direction_isolates(input.textValue()).simplified();
     if (name.isEmpty()) {
       (void)show_warning_message(&dialog, title, tr("Enter a name for the preset."), QMessageBox::Ok, QMessageBox::Ok,
                                  QStringLiteral("newGuideLayoutPresetNameMessageBox"));
       return;
     }
-    bool builtin = name.compare(tr("Custom"), Qt::CaseInsensitive) == 0;
+    bool builtin = name.compare(without_direction_isolates(tr("Custom")), Qt::CaseInsensitive) == 0;
     for (const auto& preset : presets) {
-      builtin = builtin || name.compare(translate_data_text(preset.name), Qt::CaseInsensitive) == 0 ||
+      builtin = builtin ||
+                name.compare(without_direction_isolates(translate_data_text(preset.name)), Qt::CaseInsensitive) == 0 ||
                 name.compare(QLatin1String(preset.name), Qt::CaseInsensitive) == 0;
     }
     if (builtin) {

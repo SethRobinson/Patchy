@@ -1,6 +1,7 @@
 #include "ui/default_brush_tips.hpp"
 
 #include "core/splitmix64.hpp"
+#include "ui/localization.hpp"
 
 #include <QObject>
 
@@ -1071,7 +1072,8 @@ void stamp_shoe_print(CoverageBuffer& buffer, float cx, float cy) {
 }  // namespace
 
 QString default_brush_tips_folder_name() {
-  return QObject::tr("Patchy Defaults");
+  // A folder name is stored and compared as data, so it carries no direction isolate.
+  return without_direction_isolates(QObject::tr("Patchy Defaults"));
 }
 
 QString default_brush_tip_id(const DefaultBrushTipSpec& spec) {
@@ -1287,9 +1289,12 @@ std::vector<DefaultBrushTipSpec> generate_default_brush_tips() {
   specs.push_back({QObject::tr("Wet Edge Wash"), QStringLiteral("Wet Edge Wash"), 0.12, make_smoke_tip(),
                    {.opacity_jitter = 0.10, .wet_edges = true}, 4});
 
-  // The tips carry their own spacing too; keep both in sync for callers using either.
+  // The tips carry their own spacing too; keep both in sync for callers using either. The
+  // translated name is stored as the tip's name and matched against stored names, so it is
+  // plain text without a direction isolate.
   for (auto& spec : specs) {
     spec.tip.default_spacing = spec.spacing;
+    spec.name = without_direction_isolates(spec.name);
   }
   return specs;
 }

@@ -1,8 +1,9 @@
 // Every character a shipped catalog uses must exist in a font the web build bundles
 // (docs/fonts.md, docs/localization.md).
 //
-// The browser exposes no system fonts, so on wasm the bundled tree under
-// third_party/fonts-web is the whole font inventory: a character no bundled face
+// The browser exposes no system fonts, so on wasm the bundled trees under
+// third_party/fonts-web and third_party/fonts (the faces every platform ships, Noto
+// Naskh Arabic among them) are the whole font inventory: a character no bundled face
 // covers renders as a box. Desktop builds fall back to the operating system's fonts
 // and are not affected, which is why this reads the source tree rather than the
 // running font database. Before September 2026 the only bundled CJK face was
@@ -30,13 +31,15 @@
 namespace {
 
 QStringList bundled_web_font_files() {
-  const QDir root(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web"));
   QStringList files;
-  for (const auto& family : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-    const QDir dir(root.filePath(family));
-    for (const auto& file :
-         dir.entryList({QStringLiteral("*.ttf"), QStringLiteral("*.otf")}, QDir::Files, QDir::Name)) {
-      files.push_back(dir.filePath(file));
+  for (const auto* tree : {PATCHY_SOURCE_DIR "/third_party/fonts-web", PATCHY_SOURCE_DIR "/third_party/fonts"}) {
+    const QDir root(QString::fromUtf8(tree));
+    for (const auto& family : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+      const QDir dir(root.filePath(family));
+      for (const auto& file :
+           dir.entryList({QStringLiteral("*.ttf"), QStringLiteral("*.otf")}, QDir::Files, QDir::Name)) {
+        files.push_back(dir.filePath(file));
+      }
     }
   }
   return files;
@@ -141,6 +144,41 @@ void ui_wasm_cjk_fallback_order_follows_the_language() {
   }
 }
 
+// Noto Sans has no Hebrew and no Arabic: the web interface names the bundled family that
+// does, ahead of the CJK fallbacks, and the named family really covers the catalog.
+void ui_wasm_script_fallback_covers_hebrew_and_arabic() {
+  using patchy::ui::wasm_script_fallback_families;
+  CHECK(wasm_script_fallback_families(QStringLiteral("he")) == QStringList({QStringLiteral("Liberation Sans")}));
+  CHECK(wasm_script_fallback_families(QStringLiteral("ar")) == QStringList({QStringLiteral("Noto Naskh Arabic")}));
+  for (const auto* code : {"en", "de", "ja", "zh_TW", "ru", ""}) {
+    CHECK(wasm_script_fallback_families(QString::fromLatin1(code)).isEmpty());
+  }
+  const auto covered_by = [](const QString& language, const QString& file, const QString& family) {
+    QRawFont font(file, 16.0);
+    CHECK(font.isValid());
+    CHECK(font.familyName() == family);
+    int script_letters = 0;
+    for (const auto rune : catalog_characters(language)) {
+      const auto direction = QChar::direction(rune);
+      if (direction != QChar::DirR && direction != QChar::DirAL) {
+        continue;
+      }
+      ++script_letters;
+      if (!font.supportsCharacter(static_cast<uint>(rune))) {
+        std::fprintf(stderr, "%s: U+%04X has no glyph in %s\n", qPrintable(language), static_cast<uint>(rune),
+                     qPrintable(family));
+        CHECK(false);
+      }
+    }
+    CHECK(script_letters >= 22);
+  };
+  covered_by(QStringLiteral("he"), QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/liberation/LiberationSans-Regular.ttf"),
+             QStringLiteral("Liberation Sans"));
+  covered_by(QStringLiteral("ar"),
+             QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts/noto_naskh_arabic/NotoNaskhArabic-Regular.ttf"),
+             QStringLiteral("Noto Naskh Arabic"));
+}
+
 void ui_windows_ui_font_adds_the_languages_cjk_family() {
   using patchy::ui::windows_ui_font_families;
   const auto arial = QStringLiteral("Arial");
@@ -198,6 +236,7 @@ std::vector<patchy::test::TestCase> font_coverage_tests() {
       {"ui_bundled_web_fonts_cover_every_catalog_character", ui_bundled_web_fonts_cover_every_catalog_character},
       {"ui_bundled_web_fonts_cover_modern_korean_in_both_weights", ui_bundled_web_fonts_cover_modern_korean_in_both_weights},
       {"ui_wasm_cjk_fallback_order_follows_the_language", ui_wasm_cjk_fallback_order_follows_the_language},
+      {"ui_wasm_script_fallback_covers_hebrew_and_arabic", ui_wasm_script_fallback_covers_hebrew_and_arabic},
       {"ui_windows_ui_font_adds_the_languages_cjk_family", ui_windows_ui_font_adds_the_languages_cjk_family},
   };
 }

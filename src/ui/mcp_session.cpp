@@ -2,6 +2,7 @@
 #include "ui/mcp_activity.hpp"
 #include "ui/ai_control_paths.hpp"
 #include "ui/connector_freshness.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/background_workers.hpp"
@@ -110,7 +111,8 @@ struct McpSession::Impl final : public QObject {
         activity_(std::make_unique<McpActivity>(window, [this] { cancel_current(); })) {
     connect(&host_, &ui::ScriptEngineHost::message_emitted, this, [this](int kind, const QString& text) {
       if (script_pending_ && logs_.size() < 1000) {
-        logs_.append(QJsonObject{{"level", kind == 2 ? "error" : kind == 1 ? "warning" : "info"}, {"text", text.left(16000)}});
+        // Wire text carries no direction isolates (docs/localization.md, "Right-to-left languages").
+        logs_.append(QJsonObject{{"level", kind == 2 ? "error" : kind == 1 ? "warning" : "info"}, {"text", without_direction_isolates(text).left(16000)}});
       }
     });
     connect(&host_, &ui::ScriptEngineHost::run_state_changed, this, [this] {
@@ -432,7 +434,7 @@ struct McpSession::Impl final : public QObject {
         return;  // run_state_changed completes the response, including timers.
       }
     } catch (const std::exception& e) {
-      complete_tool(id, {{"error", cancelled_ ? "cancelled" : "operation_failed"}, {"message", QString::fromUtf8(e.what())}}, true);
+      complete_tool(id, {{"error", cancelled_ ? "cancelled" : "operation_failed"}, {"message", without_direction_isolates(QString::fromUtf8(e.what()))}}, true);
     }
   }
 

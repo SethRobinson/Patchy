@@ -4,6 +4,7 @@
 // Delete Path. The panel widget itself is presentation-only (paths_panel.cpp).
 #include "core/layer.hpp"
 #include "ui/main_window.hpp"
+#include "ui/localization.hpp"
 #include <QStatusBar>
 #include "ui/angle_dial.hpp"
 #include "ui/canvas_widget.hpp"
@@ -591,7 +592,7 @@ QString MainWindow::unique_saved_path_name() {
   int suffix = 1;
   std::string name;
   do {
-    name = tr("Path %1").arg(suffix++).toStdString();
+    name = plain_utf8(tr("Path %1").arg(suffix++));
   } while (existing.contains(name));
   return QString::fromStdString(name);
 }
@@ -1221,7 +1222,7 @@ void MainWindow::make_work_path_from_selection() {
     // Anchor-selection keys into the replaced geometry are stale.
     canvas_->clear_path_edit_selection();
   } else {
-    DocumentPath created(doc.allocate_path_id(), tr("Work Path").toStdString(),
+    DocumentPath created(doc.allocate_path_id(), plain_utf8(tr("Work Path")),
                          DocumentPathKind::Work, std::move(fitted));
     created.mark_dirty();  // authored: no original resource bytes to re-emit
     work_id = doc.add_path(std::move(created)).id();

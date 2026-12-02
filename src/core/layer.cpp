@@ -2,6 +2,7 @@
 #include "core/environment.hpp"
 #include "core/smart_filter.hpp"
 #include "core/vector_shape.hpp"
+#include "support/string_utils.hpp"
 #include "support/translate_noop.hpp"
 
 #include <algorithm>
@@ -222,7 +223,7 @@ Rect Rect::from_size(std::int32_t width, std::int32_t height) {
 
 Layer::Layer(LayerId id, std::string name, PixelBuffer pixels)
     : id_(id),
-      name_(std::move(name)),
+      name_(without_rtl_isolates(std::move(name))),
       kind_(LayerKind::Pixel),
       bounds_(Rect::from_size(pixels.width(), pixels.height())),
       pixels_(std::move(pixels)) {
@@ -236,7 +237,7 @@ Layer::Layer(LayerId id, std::string name, PixelBuffer pixels)
 }
 
 Layer::Layer(LayerId id, std::string name, LayerKind kind)
-    : id_(id), name_(std::move(name)), kind_(kind) {
+    : id_(id), name_(without_rtl_isolates(std::move(name))), kind_(kind) {
   render_revision_ = next_layer_revision();
   content_revision_ = next_layer_revision();
   pixel_revision_ = next_layer_revision();
@@ -549,7 +550,8 @@ next_photoshop_layer_id(const std::vector<Layer>& layers) {
 }
 
 void Layer::set_name(std::string name) {
-  name_ = std::move(name);
+  // A name is data: it never keeps the direction isolate translated interface text carries.
+  name_ = without_rtl_isolates(std::move(name));
   render_revision_ = next_layer_revision();
 }
 

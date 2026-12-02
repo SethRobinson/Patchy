@@ -1085,12 +1085,14 @@ void MainWindow::install_window_panel_entries() {
 }
 
 std::vector<QAction*> MainWindow::sorted_window_panel_actions() const {
-  // Alphabetical in the current language, like Photoshop's panel list.
+  // Alphabetical in the current language, like Photoshop's panel list. The bare names are
+  // compared, so the order never depends on how a collator treats a direction isolate.
   QCollator collator;
   collator.setCaseSensitivity(Qt::CaseInsensitive);
   auto sorted = window_panel_actions_;
   std::sort(sorted.begin(), sorted.end(), [&collator](const QAction* left, const QAction* right) {
-    return collator.compare(clean_action_text(left), clean_action_text(right)) < 0;
+    return collator.compare(without_direction_isolates(clean_action_text(left)),
+                            without_direction_isolates(clean_action_text(right))) < 0;
   });
   return sorted;
 }

@@ -9078,10 +9078,6 @@ RGB：%2, %3, %4</translation>
         <translation>這些字體沒有其文字所需的字符：%1。編輯這個 PSD 點陣預視時會以其他字體取代。要繼續嗎？</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>僅本次執行使用的介面語言，不會儲存：en、de、es、fr、it、ja、ko、pl、pt_BR、ru、zh_CN 或 zh_TW。</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>動畫 WebP 無效或已損毀。</translation>
     </message>
@@ -16554,6 +16550,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>拖曳框、邊或線可移動它。滑鼠滾輪以指標位置為中心縮放，用滑鼠中鍵或右鍵拖曳可移動檢視。</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>僅本次執行使用的介面語言，不會儲存：%1。</translation>
     </message>
 </context>
 <context>

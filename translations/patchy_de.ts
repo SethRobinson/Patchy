@@ -9106,10 +9106,6 @@ RGB: %2, %3, %4</translation>
         <translation>Diese Schriftarten enthalten keine Glyphen für ihren Text: %1. Beim Bearbeiten dieser PSD-Rastervorschau werden Ersatzschriften verwendet. Fortfahren?</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>UI-Sprache nur für diesen Start, nicht gespeichert: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN oder zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>Ungültige oder beschädigte WebP-Animation.</translation>
     </message>
@@ -16611,6 +16607,10 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Ziehen Sie einen Rahmen, eine Kante oder eine Linie, um sie zu verschieben. Das Mausrad zoomt am Mauszeiger, und Ziehen mit der mittleren oder rechten Maustaste verschiebt die Ansicht.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>UI-Sprache nur für diesen Start, nicht gespeichert: %1.</translation>
     </message>
 </context>
 <context>

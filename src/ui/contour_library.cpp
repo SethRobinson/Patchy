@@ -103,9 +103,11 @@ const ContourLibraryEntry* ContourLibrary::find_matching(const StyleContour& con
 }
 
 QString ContourLibrary::add_contour(const QString& name, const StyleContour& contour) {
-  auto trimmed = name.trimmed();
+  // Names are data: a translated default arrives wrapped in a direction isolate, which must
+  // not reach the .shc file or the name comparisons.
+  auto trimmed = without_direction_isolates(name).trimmed();
   if (trimmed.isEmpty()) {
-    trimmed = tr("Contour %1").arg(entries_.size() + 1U);
+    trimmed = without_direction_isolates(tr("Contour %1").arg(entries_.size() + 1U));
   }
   ContourLibraryEntry entry;
   entry.storage_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -180,7 +182,7 @@ QStringList ContourLibrary::import_shc(const QString& path, QString& error, QStr
   QStringList ids;
   bool added = false;
   for (const auto& contour : parsed->contours) {
-    const auto name = presets::qstring_from_utf8(contour.name).trimmed();
+    const auto name = without_direction_isolates(presets::qstring_from_utf8(contour.name)).trimmed();
     const auto duplicate = find_entry_if([&](const ContourLibraryEntry& existing) {
       return existing.name == name && style_contours_same_shape(existing.contour, contour);
     });
@@ -190,7 +192,7 @@ QStringList ContourLibrary::import_shc(const QString& path, QString& error, QStr
     }
     ContourLibraryEntry entry;
     entry.storage_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    entry.name = name.isEmpty() ? tr("Contour %1").arg(entries_.size() + 1U) : name;
+    entry.name = name.isEmpty() ? without_direction_isolates(tr("Contour %1").arg(entries_.size() + 1U)) : name;
     entry.contour = stored_form(entry.name, contour);
     if (!write_entry(entry)) {
       error = tr("Could not save the contour \"%1\".").arg(entry.name);

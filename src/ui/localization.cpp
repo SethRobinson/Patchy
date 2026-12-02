@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QSettings>
@@ -58,7 +59,140 @@ QString qtbase_catalog_file(const QString& code) {
   return QStringLiteral("qtbase_%1.qm").arg(code);
 }
 
+constexpr QChar kRightToLeftIsolate(0x2067);
+constexpr QChar kPopDirectionalIsolate(0x2069);
+
+bool has_rtl_letter(QStringView text) {
+  for (const auto ch : text) {
+    const auto direction = ch.direction();
+    if (direction == QChar::DirR || direction == QChar::DirAL) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// "<b>", "</a>", "<br>": a tag opens with a letter, a slash or an exclamation mark.
+bool has_markup(QStringView text) {
+  for (qsizetype index = 0; index + 1 < text.size(); ++index) {
+    if (text[index] == QLatin1Char('<')) {
+      const auto next = text[index + 1];
+      if (next.isLetter() || next == QLatin1Char('/') || next == QLatin1Char('!')) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Where the trailing " (*.png *.jpg)" of a file-dialog filter starts, or the text's size.
+// Qt and the native dialogs read that pattern and need its closing parenthesis last.
+qsizetype file_pattern_start(QStringView text) {
+  if (!text.endsWith(QLatin1Char(')'))) {
+    return text.size();
+  }
+  const auto open = text.lastIndexOf(QLatin1Char('('));
+  if (open < 0 || !text.mid(open).contains(QLatin1Char('*'))) {
+    return text.size();
+  }
+  auto start = open;
+  while (start > 0 && text[start - 1].isSpace()) {
+    --start;
+  }
+  return start;
+}
+
+QString isolate_piece(QStringView piece) {
+  if (!has_rtl_letter(piece)) {
+    return piece.toString();
+  }
+  qsizetype begin = 0;
+  qsizetype end = piece.size();
+  while (begin < end && piece[begin].isSpace()) {
+    ++begin;
+  }
+  while (end > begin && piece[end - 1].isSpace()) {
+    --end;
+  }
+  const auto core = piece.mid(begin, end - begin);
+  const auto name_end = file_pattern_start(core);
+  const auto name = core.left(name_end);
+  if (!has_rtl_letter(name) ||
+      (name.startsWith(kRightToLeftIsolate) && name.endsWith(kPopDirectionalIsolate))) {
+    return piece.toString();
+  }
+  QString result;
+  result.reserve(piece.size() + 2);
+  result += piece.left(begin);
+  result += kRightToLeftIsolate;
+  result += name;
+  result += kPopDirectionalIsolate;
+  result += core.mid(name_end);
+  result += piece.mid(end);
+  return result;
+}
+
+// One translator for Patchy's own catalog: every string it returns is isolated.
+class IsolatingTranslator final : public QTranslator {
+public:
+  using QTranslator::QTranslator;
+
+  [[nodiscard]] QString translate(const char* context, const char* source_text, const char* disambiguation,
+                                  int n) const override {
+    return isolate_rtl_text(QTranslator::translate(context, source_text, disambiguation, n));
+  }
+};
+
 }  // namespace
+
+QString isolate_rtl_text(const QString& text) {
+  if (!has_rtl_letter(text) || has_markup(text)) {
+    return text;
+  }
+  // An isolate ends at a paragraph break, so each line gets its own; so does each entry
+  // of a ";;" list of file-dialog filters.
+  QString result;
+  result.reserve(text.size() + 8);
+  qsizetype start = 0;
+  const QStringView view(text);
+  while (start <= view.size()) {
+    auto line_end = view.indexOf(QLatin1Char('\n'), start);
+    if (line_end < 0) {
+      line_end = view.size();
+    }
+    const auto line = view.mid(start, line_end - start);
+    qsizetype piece_start = 0;
+    while (piece_start <= line.size()) {
+      auto piece_end = line.indexOf(QLatin1String(";;"), piece_start);
+      const bool more = piece_end >= 0;
+      if (!more) {
+        piece_end = line.size();
+      }
+      result += isolate_piece(line.mid(piece_start, piece_end - piece_start));
+      if (!more) {
+        break;
+      }
+      result += QLatin1String(";;");
+      piece_start = piece_end + 2;
+    }
+    if (line_end >= view.size()) {
+      break;
+    }
+    result += QLatin1Char('\n');
+    start = line_end + 1;
+  }
+  return result;
+}
+
+QString without_direction_isolates(QString text) {
+  text.remove(kRightToLeftIsolate);
+  text.remove(kPopDirectionalIsolate);
+  return text;
+}
+
+std::string plain_utf8(const QString& text) {
+  return without_direction_isolates(text).toStdString();
+}
 
 QString translate_data_text(const char* english) {
   if (english == nullptr || *english == '\0') {
@@ -86,9 +220,11 @@ QString LocalizationManager::source_language() {
 
 LocalizationManager::LocalizationManager()
     : languages_{{QStringLiteral("en"), QStringLiteral("English"), QStringLiteral("English")},
+                 {QStringLiteral("ar"), QStringLiteral("Arabic"), QStringLiteral("العربية")},
                  {QStringLiteral("de"), QStringLiteral("German"), QStringLiteral("Deutsch")},
                  {QStringLiteral("es"), QStringLiteral("Spanish"), QStringLiteral("Español")},
                  {QStringLiteral("fr"), QStringLiteral("French"), QStringLiteral("Français")},
+                 {QStringLiteral("he"), QStringLiteral("Hebrew"), QStringLiteral("עברית")},
                  {QStringLiteral("it"), QStringLiteral("Italian"), QStringLiteral("Italiano")},
                  {QStringLiteral("ja"), QStringLiteral("Japanese"), QStringLiteral("日本語")},
                  {QStringLiteral("ko"), QStringLiteral("Korean"), QStringLiteral("한국어")},
@@ -98,8 +234,18 @@ LocalizationManager::LocalizationManager()
                  {QStringLiteral("zh_CN"), QStringLiteral("Chinese (Simplified)"), QStringLiteral("简体中文")},
                  {QStringLiteral("zh_TW"), QStringLiteral("Chinese (Traditional)"), QStringLiteral("繁體中文")}},
       current_language_(source_language()),
-      patchy_translator_(new QTranslator(qApp)),
-      qtbase_translator_(new QTranslator(qApp)) {}
+      patchy_translator_(new IsolatingTranslator(qApp)),
+      qtbase_translator_(new QTranslator(qApp)) {
+  keep_left_to_right_layout();
+}
+
+void LocalizationManager::keep_left_to_right_layout() {
+  // Qt's Hebrew and Arabic catalogs translate QT_LAYOUT_DIRECTION to RTL, and Qt then
+  // mirrors every layout. Patchy's window is not built for that (docs/localization.md,
+  // "Right-to-left languages"): the text is translated, the layout stays as it is. An
+  // explicit direction is one Qt leaves alone on a language change.
+  QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+}
 
 const std::vector<LanguageInfo>& LocalizationManager::languages() const noexcept {
   return languages_;
@@ -235,6 +381,7 @@ bool LocalizationManager::load_translators(const QString& code) {
   if (qtbase_loaded && !qtbase_translator_->isEmpty()) {
     QCoreApplication::installTranslator(qtbase_translator_);
   }
+  keep_left_to_right_layout();
   return true;
 }
 

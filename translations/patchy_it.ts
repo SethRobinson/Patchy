@@ -9106,10 +9106,6 @@ RGB: %2, %3, %4</translation>
         <translation>Questi font non hanno glifi per il loro testo: %1. Modificando questa anteprima raster PSD verranno sostituiti con altri font. Continuare?</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Lingua dell&apos;interfaccia solo per questa esecuzione, non salvata: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN o zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>WebP animato non valido o danneggiato.</translation>
     </message>
@@ -16611,6 +16607,10 @@ Sostituirlo?</translation>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Trascina un riquadro, un bordo o una linea per spostarlo. La rotellina del mouse esegue lo zoom sul puntatore, e il trascinamento con il pulsante centrale o destro del mouse sposta la vista.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Lingua dell&apos;interfaccia solo per questa esecuzione, non salvata: %1.</translation>
     </message>
 </context>
 <context>

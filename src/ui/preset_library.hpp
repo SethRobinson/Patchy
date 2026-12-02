@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ui/localization.hpp"
+
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -128,7 +130,8 @@ class PresetLibraryT : public PresetLibraryBase {
   template <typename WriteEntryFn>
   bool rename_entry(const QString& id, const QString& name, bool skip_unchanged,
                     WriteEntryFn&& write) {
-    const auto trimmed = name.trimmed();
+    // Names are data: a translated default carries a direction isolate that must not be stored.
+    const auto trimmed = without_direction_isolates(name).trimmed();
     const auto found = entry_iterator(id);
     if (found == entries_.end() || trimmed.isEmpty()) {
       return false;
@@ -154,7 +157,7 @@ class PresetLibraryT : public PresetLibraryBase {
     if (found == entries_.end()) {
       return false;
     }
-    const auto trimmed = folder.trimmed();
+    const auto trimmed = without_direction_isolates(folder).trimmed();
     if (skip_unchanged && found->folder == trimmed) {
       return true;
     }

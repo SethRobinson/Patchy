@@ -195,7 +195,8 @@ QJSValue ScriptOcrObject::engines() {
     entry.setProperty(QStringLiteral("id"), from_utf8(engine->id()));
     entry.setProperty(QStringLiteral("name"), QString::fromStdString(engine->display_name()));
     entry.setProperty(QStringLiteral("available"), engine->unavailable() == ocr::Unavailable::None);
-    entry.setProperty(QStringLiteral("unavailableReason"), translate_data_text(engine->unavailable_reason()));
+    entry.setProperty(QStringLiteral("unavailableReason"),
+                      without_direction_isolates(translate_data_text(engine->unavailable_reason())));
     entry.setProperty(QStringLiteral("defaultLanguage"), QString::fromStdString(engine->default_language()));
     const auto languages = engine->languages();
     auto language_array = js.newArray(static_cast<quint32>(languages.size()));

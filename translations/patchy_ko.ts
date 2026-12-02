@@ -9078,10 +9078,6 @@ RGB: %2, %3, %4</translation>
         <translation>중심 또는 반경 핸들을 드래그하여 필터를 배치합니다. 이동하려면 다른 곳으로 드래그하세요. 마우스 휠이 확대됩니다.</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>이번 실행에만 적용할 UI 언어(저장되지 않음): en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN 또는 zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>애니메이션 WebP가 잘못되었거나 손상되었습니다.</translation>
     </message>
@@ -16554,6 +16550,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>상자, 가장자리 또는 선을 드래그하여 이동합니다. 마우스 휠은 포인터 위치에서 확대하거나 축소하고, 마우스 가운데 버튼이나 오른쪽 버튼으로 드래그하면 화면이 이동합니다.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>이번 실행에만 적용할 UI 언어(저장되지 않음): %1.</translation>
     </message>
 </context>
 <context>

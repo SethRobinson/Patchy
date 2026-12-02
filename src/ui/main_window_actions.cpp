@@ -515,6 +515,7 @@ void MainWindow::retranslate_ui() {
   // leaves the choice to Qt.
   if (QFontDatabase::families().contains(QStringLiteral("Noto Sans"))) {
     QStringList families{QStringLiteral("Noto Sans")};
+    families += wasm_script_fallback_families(LocalizationManager::instance().current_language());
     families += wasm_cjk_fallback_families(LocalizationManager::instance().current_language());
     if (QApplication::font().families() != families) {
       auto font = QApplication::font();

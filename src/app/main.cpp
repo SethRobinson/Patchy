@@ -235,8 +235,9 @@ QFont application_font() {
   auto font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
   if (QFontDatabase::families().contains(QStringLiteral("Noto Sans"))) {
     QStringList families{QStringLiteral("Noto Sans")};
-    families += patchy::ui::wasm_cjk_fallback_families(
-        patchy::ui::LocalizationManager::instance().current_language());
+    const auto language = patchy::ui::LocalizationManager::instance().current_language();
+    families += patchy::ui::wasm_script_fallback_families(language);
+    families += patchy::ui::wasm_cjk_fallback_families(language);
     font.setFamilies(families);
   }
   return font;
@@ -566,98 +567,109 @@ int main(int argc, char* argv[]) {
   // Parse command-line arguments after translations load so option descriptions are localized.
   patchy::startup_trace::Scope parse_phase("cli.parse");
   QCommandLineParser parser;
+  // --help prints these to a console, which has no use for the direction isolate a
+  // right-to-left translation carries and often shows it as a box: each description is bare.
+  const auto console_text = [](const QString& text) { return patchy::ui::without_direction_isolates(text); };
   parser.setApplicationDescription(
-      QCoreApplication::translate("QObject", "Patchy raster image editor."));
+      console_text(QCoreApplication::translate("QObject", "Patchy raster image editor.")));
   parser.addHelpOption();
   parser.addVersionOption();
-  parser.addPositionalArgument(QStringLiteral("files"),
-                               QCoreApplication::translate("QObject",
-                                                           "Image or Photoshop files, or folders of images, to open."),
-                               QStringLiteral("[files...]"));
+  parser.addPositionalArgument(
+      QStringLiteral("files"),
+      console_text(QCoreApplication::translate("QObject", "Image or Photoshop files, or folders of images, to open.")),
+      QStringLiteral("[files...]"));
   // Listed first in --help. The platform switch itself already happened above
   // (headless_flag_present); this entry documents the flag and keeps the parser
   // from rejecting it as unknown.
   QCommandLineOption headless_option(
       QStringLiteral("headless"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "Run without a display (Qt offscreen platform) and never reuse a running "
                      "instance. Needs --run-script, --export, --stress-test, or --screenshot; "
-                     "exits 2 otherwise."));
+                     "exits 2 otherwise.")));
   parser.addOption(headless_option);
   // Applied above (language_flag_value); listed so the parser accepts it and --help shows it.
+  // The codes come from the language table, so the help never lags behind a new language.
+  QStringList language_codes;
+  for (const auto& language : patchy::ui::LocalizationManager::instance().languages()) {
+    language_codes << language.code;
+  }
   QCommandLineOption language_option(
       QStringLiteral("language"),
-      QCoreApplication::translate(
-          "QObject", "UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW."),
+      console_text(QCoreApplication::translate("QObject", "UI language for this run only, not saved: %1.")
+                       .arg(language_codes.join(QStringLiteral(", ")))),
       QStringLiteral("code"));
   parser.addOption(language_option);
   QCommandLineOption stress_option(
       QStringLiteral("stress-test"),
-      QCoreApplication::translate(
-          "QObject", "Run the profiling stress test and exit (preset: quick, small, standard, or huge)."),
+      console_text(QCoreApplication::translate(
+          "QObject", "Run the profiling stress test and exit (preset: quick, small, standard, or huge).")),
       QStringLiteral("preset"), QString());
   parser.addOption(stress_option);
   QCommandLineOption stress_report_dir_option(
       QStringLiteral("stress-report-dir"),
-      QCoreApplication::translate("QObject", "Directory for stress test reports (with --stress-test)."),
+      console_text(QCoreApplication::translate("QObject", "Directory for stress test reports (with --stress-test).")),
       QStringLiteral("dir"));
   parser.addOption(stress_report_dir_option);
   QCommandLineOption stress_depth_option(
       QStringLiteral("stress-depth"),
-      QCoreApplication::translate("QObject", "Bits per channel for the stress test documents: 8, 16, or 32."),
+      console_text(
+          QCoreApplication::translate("QObject", "Bits per channel for the stress test documents: 8, 16, or 32.")),
       QStringLiteral("bits"), QStringLiteral("8"));
   parser.addOption(stress_depth_option);
   QCommandLineOption screenshot_option(
       QStringLiteral("screenshot"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "Save a PNG of the Patchy window to <path>. With a running instance this forwards "
-                     "the request and exits; otherwise the new instance captures after startup and exits."),
+                     "the request and exits; otherwise the new instance captures after startup and exits.")),
       QStringLiteral("path"));
   parser.addOption(screenshot_option);
   QCommandLineOption screenshot_widget_option(
       QStringLiteral("screenshot-widget"),
-      QCoreApplication::translate("QObject", "Limit --screenshot to the child widget with this Qt object name."),
+      console_text(
+          QCoreApplication::translate("QObject", "Limit --screenshot to the child widget with this Qt object name.")),
       QStringLiteral("name"));
   parser.addOption(screenshot_widget_option);
   QCommandLineOption screenshot_rect_option(
       QStringLiteral("screenshot-rect"),
-      QCoreApplication::translate("QObject", "Limit --screenshot to this region of the captured widget."),
+      console_text(
+          QCoreApplication::translate("QObject", "Limit --screenshot to this region of the captured widget.")),
       QStringLiteral("x,y,w,h"));
   parser.addOption(screenshot_rect_option);
   QCommandLineOption export_option(
       QStringLiteral("export"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "Open the given file, save it to <path> (format follows the extension), and exit. "
-                     "Runs unattended: prompts are suppressed and no running instance is reused."),
+                     "Runs unattended: prompts are suppressed and no running instance is reused.")),
       QStringLiteral("path"));
   parser.addOption(export_option);
   QCommandLineOption append_text_option(
       QStringLiteral("append-text"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "With --export: append this text to every text layer, re-rendering each through "
-                     "Patchy's text engine, before saving."),
+                     "Patchy's text engine, before saving.")),
       QStringLiteral("text"));
   parser.addOption(append_text_option);
   QCommandLineOption run_script_option(
       QStringLiteral("run-script"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "Run the JavaScript file. With a running instance this forwards the request and "
                      "exits; otherwise a new unattended instance opens the given files, runs the "
-                     "script, and exits (0 = ok, 4 = script error)."),
+                     "script, and exits (0 = ok, 4 = script error).")),
       QStringLiteral("path"));
   parser.addOption(run_script_option);
   QCommandLineOption script_output_option(
       QStringLiteral("script-output"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "With --run-script: write console output, errors, and a final [done]/[failed] "
-                     "line to this file when the script completes."),
+                     "line to this file when the script completes.")),
       QStringLiteral("path"));
   parser.addOption(script_output_option);
   QCommandLineOption script_arg_option(
       QStringLiteral("script-arg"),
-      QCoreApplication::translate(
+      console_text(QCoreApplication::translate(
           "QObject", "With --run-script: pass key=value to the script as patchy.args.key "
-                     "(repeatable)."),
+                     "(repeatable).")),
       QStringLiteral("key=value"));
   parser.addOption(script_arg_option);
   // Developer timing (docs/startup-performance.md): writes the phase report to <path>

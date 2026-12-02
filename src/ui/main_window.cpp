@@ -5197,9 +5197,12 @@ std::optional<Layer> renderable_merge_layer_copy(const Layer& source) {
 
 QString rasterized_text_layer_name(const Layer& layer) {
   auto name = QString::fromStdString(layer.name()).trimmed();
+  // Layer names are stored bare, so the translated prefix is compared without its direction
+  // isolate.
   const QStringList prefixes = {
       QStringLiteral("Text: "),
-      QCoreApplication::translate(kMainWindowTranslationContext, "Text: %1").arg(QString()),
+      without_direction_isolates(
+          QCoreApplication::translate(kMainWindowTranslationContext, "Text: %1").arg(QString())),
   };
   for (const auto& prefix : prefixes) {
     if (prefix.isEmpty() || !name.startsWith(prefix, Qt::CaseInsensitive)) {
@@ -5238,9 +5241,11 @@ bool text_layer_name_is_auto(const Layer& layer) {
   if (current == auto_name) {
     return true;
   }
+  // As in rasterized_text_layer_name: stored names are bare, so the prefix is too.
   const QStringList prefixes = {
       QStringLiteral("Text: "),
-      QCoreApplication::translate(kMainWindowTranslationContext, "Text: %1").arg(QString()),
+      without_direction_isolates(
+          QCoreApplication::translate(kMainWindowTranslationContext, "Text: %1").arg(QString())),
   };
   for (const auto& prefix : prefixes) {
     if (!prefix.isEmpty() && current.compare(prefix + auto_name, Qt::CaseInsensitive) == 0) {
@@ -8342,7 +8347,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     if (type_mask) {
       // The preview takes the provisional's opacity: at zero the letters only cut the clear
       // shape out of the tint (CanvasWidget::draw_type_mask_overlay), showing the image.
-      provisional.set_name(tr("Type Mask").toStdString());
+      provisional.set_name(plain_utf8(tr("Type Mask")));
       provisional.set_opacity(0.0F);
     }
     provisional_layer = provisional.id();
@@ -11666,7 +11671,7 @@ std::optional<Layer> MainWindow::make_recognized_text_group(Document& document, 
     return std::nullopt;
   }
   const auto depth = document.color_state().bit_depth;
-  Layer group(document.allocate_layer_id(), tr("Recognized Text").toStdString(), LayerKind::Group);
+  Layer group(document.allocate_layer_id(), plain_utf8(tr("Recognized Text")), LayerKind::Group);
   group.set_blend_mode(BlendMode::PassThrough);
   group.metadata()[kLayerMetadataOcrGroup] = std::string(engine_id) + ' ' + std::string(language);
   if (replace) {
@@ -11688,7 +11693,7 @@ std::optional<Layer> MainWindow::make_recognized_text_group(Document& document, 
         }
       }
     }
-    Layer paper_layer(document.allocate_layer_id(), tr("Paper").toStdString(), LayerKind::Pixel);
+    Layer paper_layer(document.allocate_layer_id(), plain_utf8(tr("Paper")), LayerKind::Pixel);
     paper_layer.set_pixels(convert_pixel_buffer_depth(paper, depth, SampleKind::Color));
     paper_layer.set_bounds(Rect{source.origin.x(), source.origin.y(), source.image.width(), source.image.height()});
     group.add_child(std::move(paper_layer));
@@ -14106,7 +14111,7 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
     editor->setProperty("patchy.textPreviewLayerId", QVariant());
   }
 
-  Layer preview(doc.allocate_layer_id(), tr("Text Preview").toStdString(), std::move(pixels));
+  Layer preview(doc.allocate_layer_id(), plain_utf8(tr("Text Preview")), std::move(pixels));
   preview.set_bounds(preview_bounds);
   preview.metadata()["patchy.internal.text_preview"] = "true";
   preview.set_opacity(source->opacity());

@@ -1,4 +1,5 @@
 #include "ui/script_vector.hpp"
+#include "ui/localization.hpp"
 #include "ui/script_api.hpp"
 #include "ui/qt_geometry.hpp"
 #include <algorithm>
@@ -189,7 +190,7 @@ QJSValue ScriptDocumentObject::setWorkPath(const QJSValue& data) {
     if (id) { doc.find_path(*id)->set_path(std::move(path)); }
     else {
       id = doc.allocate_path_id();
-      DocumentPath created(*id, ScriptEngineHost::tr("Work Path").toStdString(), DocumentPathKind::Work, std::move(path));
+      DocumentPath created(*id, plain_utf8(ScriptEngineHost::tr("Work Path")), DocumentPathKind::Work, std::move(path));
       created.mark_dirty(); doc.add_path(std::move(created));
     }
     host_.note_vector_changed(session_id_);

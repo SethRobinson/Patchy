@@ -6,6 +6,7 @@
 
 #include "ui/main_window.hpp"
 #include "ui/command_search.hpp"
+#include "ui/localization.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/theme_script_host.hpp"
 #include <QCheckBox>
@@ -122,7 +123,9 @@ void MainWindow::add_document_session(Document document, QString title, QString 
     session->document.grid_settings().horizontal_cycle_32 = view_grid_spacing_32_;
     session->document.grid_settings().vertical_cycle_32 = view_grid_spacing_32_;
   }
-  session->title = std::move(title);
+  // A title is data: it names the tab and becomes the suggested file name, so a translated
+  // default such as "Untitled-1" loses its direction isolate here.
+  session->title = without_direction_isolates(std::move(title));
   session->path = std::move(path);
   collect_initially_collapsed_layer_groups(session->document.layers(), session->collapsed_layer_groups);
   collect_initial_layer_fx_disclosure(session->document.layers(), session->expanded_layer_effects,

@@ -2,6 +2,7 @@
 
 #include "ui/action_icons.hpp"
 #include "ui/hotkey_registry.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -940,10 +941,32 @@ QString entry_description(const QAction* action, const QString& id, const QStrin
   return tip;
 }
 
+// The letters Hebrew and Arabic attach to the front of a word (the article, "and", "in",
+// "to", "from", "as", "that"): a word typed without them still starts the word it is in.
+bool is_attached_prefix(QStringView letters) {
+  static const QString prefixes = QString::fromUtf8("הובלמכשالوبفك");
+  if (letters.isEmpty() || letters.size() > 3) {
+    return false;
+  }
+  for (const auto letter : letters) {
+    if (!prefixes.contains(letter)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // A description matches a word only at a word start: "move" must not find "Remove EXIF".
 bool contains_word_start(const QString& text, const QString& word) {
   for (qsizetype at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
     if (at == 0 || !text.at(at - 1).isLetterOrNumber()) {
+      return true;
+    }
+    auto word_start = at;
+    while (word_start > 0 && text.at(word_start - 1).isLetterOrNumber()) {
+      --word_start;
+    }
+    if (is_attached_prefix(QStringView(text).mid(word_start, at - word_start))) {
       return true;
     }
   }
@@ -953,13 +976,16 @@ bool contains_word_start(const QString& text, const QString& word) {
 }  // namespace
 
 QString strip_menu_ellipsis(QString label) {
+  // A right-to-left label carries a direction isolate (localization.hpp): trim the bare
+  // text, then isolate what is left.
+  label = without_direction_isolates(std::move(label));
   while (label.endsWith(QStringLiteral("..."))) {
     label.chop(3);
   }
   while (label.endsWith(QChar(0x2026))) {
     label.chop(1);
   }
-  return label.trimmed();
+  return isolate_rtl_text(label.trimmed());
 }
 
 void for_each_menu_bar_command(
@@ -1228,9 +1254,10 @@ std::vector<int> match_menu_commands(const std::vector<MenuCommandEntry>& entrie
   std::vector<std::pair<int, int>> ranked;  // (tier, index)
   for (int index = 0; index < static_cast<int>(entries.size()); ++index) {
     const auto& entry = entries[static_cast<std::size_t>(index)];
-    const auto name = entry.name.toLower();
-    const auto path = entry.path.toLower();
-    const auto description = entry.description.toLower();
+    // Matched bare: a right-to-left name starts with a direction isolate, not its first letter.
+    const auto name = without_direction_isolates(entry.name).toLower();
+    const auto path = without_direction_isolates(entry.path).toLower();
+    const auto description = without_direction_isolates(entry.description).toLower();
     bool all = true;
     for (const auto& word : words) {
       if (!name.contains(word) && !path.contains(word) && !contains_word_start(description, word)) {

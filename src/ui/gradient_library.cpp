@@ -31,8 +31,8 @@ LayerStyleGradient render_gradient(const GradientDefinition &definition) {
 
 QByteArray bytes_for(const QString &name, const QString &folder,
                      const GradientDefinition &definition) {
-  const patchy::psd::GrdGradient item{
-      name.toUtf8().toStdString(), folder.toUtf8().toStdString(), definition};
+  // The name and folder are written into the .grd payload: plain text, no direction isolate.
+  const patchy::psd::GrdGradient item{plain_utf8(name), plain_utf8(folder), definition};
   const auto bytes = patchy::psd::write_grd(
       std::span<const patchy::psd::GrdGradient>(&item, 1));
   return QByteArray(reinterpret_cast<const char *>(bytes.data()),
@@ -282,9 +282,15 @@ QString GradientLibrary::add_gradient(const QString &name,
     id = QUuid::createUuid().toString(QUuid::WithoutBraces);
   if (find_entry(id) != nullptr)
     return {};
+  // Names are data: a translated default arrives wrapped in a direction isolate,
+  // which must not reach the .grd payload, the sidecar or the name comparisons.
+  const auto plain_name = without_direction_isolates(name).trimmed();
   GradientLibraryEntry entry{
-      id, name.trimmed().isEmpty() ? tr("Untitled Gradient") : name.trimmed(),
-      folder.trimmed(), definition, thumbnail_for(definition)};
+      id,
+      plain_name.isEmpty() ? without_direction_isolates(tr("Untitled Gradient"))
+                           : plain_name,
+      without_direction_isolates(folder).trimmed(), definition,
+      thumbnail_for(definition)};
   if (!save_entry(entry))
     return {};
   entries_.push_back(std::move(entry));
@@ -297,8 +303,8 @@ QString GradientLibrary::duplicate_gradient(const QString &id) {
   const auto *entry = find_entry(id);
   if (!entry)
     return {};
-  return add_gradient(tr("%1 Copy").arg(entry->name), entry->definition,
-                      entry->folder);
+  return add_gradient(without_direction_isolates(tr("%1 Copy").arg(entry->name)),
+                      entry->definition, entry->folder);
 }
 
 bool GradientLibrary::rename_gradient(const QString &id, const QString &name) {
@@ -357,7 +363,8 @@ QString GradientLibrary::import_grd(const QString &path, QString &error,
   const auto fallback_folder = QFileInfo(path).completeBaseName();
   QString first;
   for (const auto &item : parsed->gradients) {
-    const auto name = QString::fromUtf8(item.name);
+    // Compared with stored names below, which never hold a direction isolate.
+    const auto name = without_direction_isolates(QString::fromUtf8(item.name));
     const auto folder =
         item.folder.empty() ? fallback_folder : QString::fromUtf8(item.folder);
     const auto duplicate = std::find_if(

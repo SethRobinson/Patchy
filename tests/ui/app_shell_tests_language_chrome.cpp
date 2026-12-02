@@ -1272,6 +1272,157 @@ void ui_language_every_catalog_loads_and_translates() {
   CHECK(manager.set_language(QStringLiteral("en"), false));
 }
 
+void ui_language_rtl_text_is_isolated_for_left_to_right_widgets() {
+  using patchy::ui::isolate_rtl_text;
+  using patchy::ui::without_direction_isolates;
+  const QChar rli(0x2067);
+  const QChar pdi(0x2069);
+  const auto isolated = [&](const QString& text) { return rli + text + pdi; };
+  const QString save_as = QString::fromUtf8("שמירה בשם (&A)...");
+  const QString arabic = QString::fromUtf8("حفظ باسم (&A)...");
+
+  // Text without a right-to-left letter is never touched, so no other language sees an isolate.
+  for (const auto* text : {"Save &As...", "ファイル(&F)", "Сохранить как...", "RGB", "%1 px", ""}) {
+    CHECK(isolate_rtl_text(QString::fromUtf8(text)) == QString::fromUtf8(text));
+  }
+  CHECK(isolate_rtl_text(save_as) == isolated(save_as));
+  CHECK(isolate_rtl_text(arabic) == isolated(arabic));
+  // Spaces around the text stay outside, so "label: " + value still reads label, then value.
+  CHECK(isolate_rtl_text(QStringLiteral("  ") + save_as + QStringLiteral(" ")) ==
+        QStringLiteral("  ") + isolated(save_as) + QStringLiteral(" "));
+  // An isolate ends at a line break: each line gets its own, and a line without
+  // right-to-left letters none.
+  CHECK(isolate_rtl_text(save_as + QStringLiteral("\nphoto.png\n") + arabic) ==
+        isolated(save_as) + QStringLiteral("\nphoto.png\n") + isolated(arabic));
+  // Rich text lays out its own paragraphs, and a leading isolate would hide the first tag.
+  const QString rich = QStringLiteral("<b>") + save_as + QStringLiteral("</b><br>") + arabic;
+  CHECK(isolate_rtl_text(rich) == rich);
+  // A file-dialog filter keeps its pattern outside the isolate: the dialog reads it and
+  // needs the closing parenthesis last.
+  const QString images = QString::fromUtf8("תמונות");
+  const QString all_files = QString::fromUtf8("כל הקבצים");
+  CHECK(isolate_rtl_text(images + QStringLiteral(" (*.png *.jpg)")) == isolated(images) + QStringLiteral(" (*.png *.jpg)"));
+  CHECK(isolate_rtl_text(images + QStringLiteral(" (*.png);;") + all_files + QStringLiteral(" (*)")) ==
+        isolated(images) + QStringLiteral(" (*.png);;") + isolated(all_files) + QStringLiteral(" (*)"));
+  // A parenthesis without a pattern is ordinary text.
+  const QString merged = QString::fromUtf8("הנראות מוזגו (עותק)");
+  CHECK(isolate_rtl_text(merged) == isolated(merged));
+  // Isolating twice changes nothing, and the plain text comes back exactly.
+  CHECK(isolate_rtl_text(isolated(save_as)) == isolated(save_as));
+  CHECK(without_direction_isolates(isolated(save_as)) == save_as);
+  CHECK(without_direction_isolates(QStringLiteral("Layer 1")) == QStringLiteral("Layer 1"));
+  CHECK(patchy::ui::plain_utf8(isolated(save_as)) == save_as.toStdString());
+  // Zero width: an isolated label needs no more room than the bare one.
+  const QFontMetrics metrics(QApplication::font());
+  CHECK(metrics.horizontalAdvance(isolated(save_as)) == metrics.horizontalAdvance(save_as));
+}
+
+// Qt's Hebrew and Arabic catalogs ask for a mirrored application. Patchy keeps its window
+// left to right (docs/localization.md, "Right-to-left languages") and isolates the text.
+void ui_language_rtl_catalogs_keep_the_window_left_to_right() {
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  const QChar rli(0x2067);
+  const QChar pdi(0x2069);
+  QRect english_file;
+  QRect english_edit;
+  {
+    CHECK(manager.set_language(QStringLiteral("en"), false));
+    patchy::ui::MainWindow window;
+    show_window(window);
+    const auto actions = window.menuBar()->actions();
+    CHECK(actions.size() >= 2);
+    english_file = window.menuBar()->actionGeometry(actions.at(0));
+    english_edit = window.menuBar()->actionGeometry(actions.at(1));
+    CHECK(english_file.left() < english_edit.left());
+  }
+  for (const char* code : {"he", "ar"}) {
+    const auto language = QString::fromLatin1(code);
+    CHECK(manager.set_language(language, false));
+    QApplication::processEvents();
+    CHECK(manager.current_language() == language);
+    CHECK(QGuiApplication::layoutDirection() == Qt::LeftToRight);
+    // Qt's own catalog for the language is loaded and still does not turn the window.
+    CHECK(QCoreApplication::translate("QGuiApplication", "QT_LAYOUT_DIRECTION") == QStringLiteral("RTL"));
+
+    const auto file_menu = QCoreApplication::translate("patchy::ui::MainWindow", "&File");
+    CHECK(file_menu.startsWith(rli));
+    CHECK(file_menu.endsWith(pdi));
+    CHECK(file_menu.contains(QStringLiteral("(&F)")));
+
+    patchy::ui::MainWindow window;
+    show_window(window);
+    CHECK(window.layoutDirection() == Qt::LeftToRight);
+    const auto actions = window.menuBar()->actions();
+    CHECK(actions.size() >= 2);
+    CHECK(actions.front()->text() == file_menu);
+    // File is still the leftmost menu, with Edit to its right.
+    CHECK(window.menuBar()->actionGeometry(actions.at(0)).left() == english_file.left());
+    CHECK(window.menuBar()->actionGeometry(actions.at(0)).left() <
+          window.menuBar()->actionGeometry(actions.at(1)).left());
+    // A switch made in the running window keeps it left to right as well.
+    choose_preferences_language(window, QStringLiteral("en"));
+    CHECK(QGuiApplication::layoutDirection() == Qt::LeftToRight);
+    choose_preferences_language(window, language);
+    QApplication::processEvents();
+    CHECK(QGuiApplication::layoutDirection() == Qt::LeftToRight);
+    CHECK(window.layoutDirection() == Qt::LeftToRight);
+    CHECK(top_level_menu_texts(*window.menuBar()).front() == QString(file_menu).remove('&'));
+  }
+  CHECK(manager.set_language(QStringLiteral("en"), false));
+}
+
+// Names are data: a layer, folder or document named by a translated default must hold the
+// bare words, never the direction isolate the interface text carries.
+void ui_language_rtl_default_names_carry_no_direction_isolates() {
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  const auto has_isolate = [](const QString& text) {
+    return text.contains(QChar(0x2067)) || text.contains(QChar(0x2069));
+  };
+  const auto has_rtl_letter = [](const QString& text) {
+    return std::any_of(text.begin(), text.end(), [](QChar ch) {
+      return ch.direction() == QChar::DirR || ch.direction() == QChar::DirAL;
+    });
+  };
+  for (const char* code : {"he", "ar"}) {
+    CHECK(manager.set_language(QString::fromLatin1(code), false));
+    patchy::ui::MainWindow window;
+    show_window(window);
+    for (const char* action :
+         {"layerNewAction", "layerNewFolderAction", "layerDuplicateAction", "layerNewAction", "layerViaCopyAction"}) {
+      require_action(window, action)->trigger();
+      QApplication::processEvents();
+    }
+    auto& document = patchy::ui::MainWindowTestAccess::document(window);
+    int named_in_language = 0;
+    std::function<void(const std::vector<patchy::Layer>&)> walk = [&](const std::vector<patchy::Layer>& layers) {
+      for (const auto& layer : layers) {
+        const auto name = QString::fromStdString(layer.name());
+        if (has_isolate(name)) {
+          fprintf(stderr, "%s: layer name carries a direction isolate: %s\n", code, qPrintable(name));
+        }
+        CHECK(!has_isolate(name));
+        named_in_language += has_rtl_letter(name) ? 1 : 0;
+        walk(layer.children());
+      }
+    };
+    walk(std::as_const(document).layers());
+    // The defaults really are translated, so the check above looked at translated names.
+    CHECK(named_in_language >= 3);
+    for (const auto& path : std::as_const(document).paths()) {
+      CHECK(!has_isolate(QString::fromStdString(path.name())));
+    }
+
+    // The title a new document gets: the tab shows it and Save As suggests it as the file name.
+    const auto untitled = QCoreApplication::translate("patchy::ui::MainWindow", "Untitled-%1").arg(7);
+    CHECK(has_rtl_letter(untitled));
+    window.add_document_session(patchy::Document(8, 8, patchy::PixelFormat::rgba8()), untitled);
+    const auto title = patchy::ui::MainWindowTestAccess::active_session_title(window);
+    CHECK(has_rtl_letter(title));
+    CHECK(!has_isolate(title));
+  }
+  CHECK(manager.set_language(QStringLiteral("en"), false));
+}
+
 void ui_language_catalog_covers_dialog_status_and_properties() {
   CHECK(patchy::ui::LocalizationManager::instance().set_language(QStringLiteral("ja"), false));
   QApplication::processEvents();
@@ -3292,6 +3443,11 @@ std::vector<patchy::test::TestCase> app_shell_tests_part3() {
       {"ui_language_matching_maps_locales_to_shipped_codes", ui_language_matching_maps_locales_to_shipped_codes},
       {"ui_language_combo_lists_every_shipped_language", ui_language_combo_lists_every_shipped_language},
       {"ui_language_every_catalog_loads_and_translates", ui_language_every_catalog_loads_and_translates},
+      {"ui_language_rtl_text_is_isolated_for_left_to_right_widgets",
+       ui_language_rtl_text_is_isolated_for_left_to_right_widgets},
+      {"ui_language_rtl_catalogs_keep_the_window_left_to_right", ui_language_rtl_catalogs_keep_the_window_left_to_right},
+      {"ui_language_rtl_default_names_carry_no_direction_isolates",
+       ui_language_rtl_default_names_carry_no_direction_isolates},
       {"ui_language_catalog_covers_dialog_status_and_properties", ui_language_catalog_covers_dialog_status_and_properties},
       {"ui_filter_gallery_action_retranslates", ui_filter_gallery_action_retranslates},
       {"ui_polygonal_lasso_tool_retranslates", ui_polygonal_lasso_tool_retranslates},

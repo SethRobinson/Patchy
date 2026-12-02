@@ -232,6 +232,37 @@ void unit_spin_box_parses_unit_tokens() {
   CHECK(close_to(point.entry.value, 1.5));
 }
 
+// A right-to-left catalog's unit suffix is displayed inside a direction isolate (U+2067 ...
+// U+2069, docs/localization.md "Right-to-left languages"); the leading space stays outside it.
+// The marks are invisible and nobody types them, so the display text and the same text typed
+// by hand both read as the native number, as "100.00%" does with the plain "%" suffix.
+void ui_unit_spin_box_accepts_an_isolated_unit_suffix() {
+  const QLocale c = QLocale::c();
+  const QString word = QStringLiteral("פיקסלים");  // Hebrew "pixels"
+  const QString bare_suffix = QStringLiteral(" ") + word;
+  const QString isolated_suffix = QStringLiteral(" ") + QString(QChar(0x2067)) + word + QString(QChar(0x2069));
+  const QStringList entries{QStringLiteral("100.00") + isolated_suffix, QStringLiteral("100.00") + bare_suffix};
+  for (const auto& typed : entries) {
+    const auto parsed = patchy::ui::parse_unit_entry(typed, c, QString(), isolated_suffix);
+    CHECK(parsed.state == QValidator::Acceptable);
+    CHECK(!parsed.has_unit_token);
+    CHECK(close_to(parsed.entry.value, 100.0));
+  }
+  // An isolated prefix is taken off the same way.
+  const QString isolated_prefix = QString(QChar(0x2067)) + word + QString(QChar(0x2069)) + QStringLiteral(" ");
+  const auto prefixed = patchy::ui::parse_unit_entry(word + QStringLiteral(" 12.5"), c, isolated_prefix, QString());
+  CHECK(prefixed.state == QValidator::Acceptable);
+  CHECK(!prefixed.has_unit_token);
+  CHECK(close_to(prefixed.entry.value, 12.5));
+  // An English token typed in front of the kept suffix, as Qt's validator hands it over,
+  // still converts.
+  const auto english = patchy::ui::parse_unit_entry(QStringLiteral("2 in") + isolated_suffix, c, QString(),
+                                                    isolated_suffix);
+  CHECK(english.state == QValidator::Acceptable);
+  CHECK(close_to(english.entry.value, 2.0));
+  CHECK(english.entry.unit == SpinUnit::Inches);
+}
+
 void unit_spin_box_converts_between_units() {
   const UnitConversionContext at_300{300.0, 0.0};
   const auto convert = [](double value, SpinUnit unit, SpinUnit native, const UnitConversionContext& context) {
@@ -808,6 +839,7 @@ std::vector<patchy::test::TestCase> unit_spin_box_tests() {
       {"ui_scrub_stops_at_range_limits_and_reverses_from_edge", ui_scrub_stops_at_range_limits_and_reverses_from_edge},
       {"ui_scrub_wraps_while_the_value_can_still_change", ui_scrub_wraps_while_the_value_can_still_change},
       {"unit_spin_box_parses_unit_tokens", unit_spin_box_parses_unit_tokens},
+      {"ui_unit_spin_box_accepts_an_isolated_unit_suffix", ui_unit_spin_box_accepts_an_isolated_unit_suffix},
       {"unit_spin_box_converts_between_units", unit_spin_box_converts_between_units},
       {"unit_spin_box_pixel_field_accepts_percent_and_physical", unit_spin_box_pixel_field_accepts_percent_and_physical},
       {"unit_spin_box_percent_field_accepts_pixels", unit_spin_box_percent_field_accepts_pixels},

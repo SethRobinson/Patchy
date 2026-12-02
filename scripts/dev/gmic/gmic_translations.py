@@ -37,7 +37,7 @@ CATALOG_DIR = ROOT / "translations" / "gmic"
 CONTEXTS_FILE = CATALOG_DIR / "gmic_contexts.txt"
 
 # The shipped non-English languages (docs/localization.md); English is the source.
-LANGUAGES = ["de", "es", "fr", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW"]
+LANGUAGES = ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW"]
 
 # The shared context, folder names' own context (a folder "Frames" holds picture frames, a
 # label "Frames" counts animation frames), and the prefix of a filter's own context

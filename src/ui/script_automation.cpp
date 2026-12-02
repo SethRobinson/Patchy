@@ -4,6 +4,7 @@
 #include "ui/main_window.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/brush_automation.hpp"
+#include "ui/localization.hpp"
 #include "ui/mcp_activity.hpp"
 #include "ui/qt_geometry.hpp"
 #include "core/layer_metadata.hpp"
@@ -193,16 +194,18 @@ bool ScriptEngineHost::manual_edit_in_progress() const {
 
 QImage ScriptEngineHost::render_preview(std::int64_t id, const QJsonObject& options, QJsonObject* metadata) {
   const auto* doc = session_document_const(id);
-  if (!doc) { throw std::runtime_error(tr("The document is no longer open.").toStdString()); }
+  // These messages reach a script or an MCP tool result, so they are thrown as plain text
+  // (docs/localization.md, "Right-to-left languages").
+  if (!doc) { throw std::runtime_error(plain_utf8(tr("The document is no longer open."))); }
   const QStringList allowed{"rect", "maxWidth", "maxHeight", "nearestNeighbor"};
   for (auto it = options.begin(); it != options.end(); ++it) {
-    if (!allowed.contains(it.key())) { throw std::runtime_error(tr("Unknown preview option: %1").arg(it.key()).toStdString()); }
+    if (!allowed.contains(it.key())) { throw std::runtime_error(plain_utf8(tr("Unknown preview option: %1").arg(it.key()))); }
   }
   const auto dimension = [&](const char* key) {
     const auto v = options.value(QLatin1String(key));
     const auto n = v.isUndefined() ? 1024.0 : v.toDouble(-1);
     if (!std::isfinite(n) || n < 1 || n > 4096 || n != std::floor(n)) {
-      throw std::runtime_error(tr("Preview dimensions must be integers from 1 to 4096.").toStdString());
+      throw std::runtime_error(plain_utf8(tr("Preview dimensions must be integers from 1 to 4096.")));
     }
     return static_cast<int>(n);
   };
@@ -212,25 +215,25 @@ QImage ScriptEngineHost::render_preview(std::int64_t id, const QJsonObject& opti
   if (options.contains("rect")) {
     const auto value = options.value("rect");
     const auto r = value.toObject();
-    if (!value.isObject() || r.size() != 4) { throw std::runtime_error(tr("Invalid preview rectangle.").toStdString()); }
+    if (!value.isObject() || r.size() != 4) { throw std::runtime_error(plain_utf8(tr("Invalid preview rectangle."))); }
     for (const auto& key : {"x", "y", "width", "height"}) {
       const auto v = r.value(QLatin1String(key));
       const auto n = v.toDouble(-1);
       if (!v.isDouble() || !std::isfinite(n) || n < 0 || n > 1000000 || n != std::floor(n)) {
-        throw std::runtime_error(tr("Invalid preview rectangle.").toStdString());
+        throw std::runtime_error(plain_utf8(tr("Invalid preview rectangle.")));
       }
     }
     const QRect requested(r["x"].toInt(), r["y"].toInt(), r["width"].toInt(), r["height"].toInt());
     rect = rect.intersected(requested);
-    if (rect.isEmpty()) { throw std::runtime_error(tr("The preview rectangle is outside the canvas.").toStdString()); }
+    if (rect.isEmpty()) { throw std::runtime_error(plain_utf8(tr("The preview rectangle is outside the canvas."))); }
   }
   if (options.contains("nearestNeighbor") && !options["nearestNeighbor"].isBool()) {
-    throw std::runtime_error(tr("nearestNeighbor must be a boolean.").toStdString());
+    throw std::runtime_error(plain_utf8(tr("nearestNeighbor must be a boolean.")));
   }
   const bool nearest = options["nearestNeighbor"].toBool(false);
   const auto pixels = flatten_document_rgba8(*doc);
   QImage full(doc->width(), doc->height(), QImage::Format_RGBA8888);
-  if (full.isNull()) { throw std::runtime_error(tr("Could not allocate the preview image.").toStdString()); }
+  if (full.isNull()) { throw std::runtime_error(plain_utf8(tr("Could not allocate the preview image."))); }
   for (int y = 0; y < doc->height(); ++y) {
     std::copy_n(pixels.row(y).begin(), static_cast<std::size_t>(doc->width()) * 4, full.scanLine(y));
   }
@@ -339,16 +342,16 @@ QJSValue ScriptAppObject::getDocument(const QString& id) {
 QJSValue ScriptDocumentObject::renderPreview(const QString& path, const QJSValue& options) {
   const ScriptApiCall api_call(host_);
   try {
-    if (path.isEmpty()) { throw std::runtime_error(ScriptEngineHost::tr("A preview output path is required.").toStdString()); }
+    if (path.isEmpty()) { throw std::runtime_error(plain_utf8(ScriptEngineHost::tr("A preview output path is required."))); }
     if (!options.isUndefined() && (!options.isObject() || options.isArray())) {
-      throw std::runtime_error(ScriptEngineHost::tr("Preview options must be an object.").toStdString());
+      throw std::runtime_error(plain_utf8(ScriptEngineHost::tr("Preview options must be an object.")));
     }
     const auto params = QJsonObject::fromVariantMap(options.toVariant().toMap());
     QJsonObject metadata;
     const auto image = host_.render_preview(session_id_, params, &metadata);
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") || !file.commit()) {
-      throw std::runtime_error(ScriptEngineHost::tr("Could not save the preview: %1").arg(path).toStdString());
+      throw std::runtime_error(plain_utf8(ScriptEngineHost::tr("Could not save the preview: %1").arg(path)));
     }
     metadata["path"] = path;
     return host_.engine()->toScriptValue(metadata.toVariantMap());

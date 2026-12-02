@@ -1,5 +1,6 @@
 #include "ui/unit_spin_box.hpp"
 
+#include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
 
 #include <QAction>
@@ -57,13 +58,14 @@ const std::vector<std::pair<QString, SpinUnit>>& english_tokens() {
 }
 
 // Localized suffixes (trimmed, lowercased) so a translated display suffix round-trips.
+// Bare: a right-to-left suffix is displayed inside a direction isolate, which nobody types.
 std::vector<std::pair<QString, SpinUnit>> localized_tokens() {
   std::vector<std::pair<QString, SpinUnit>> tokens;
   constexpr std::array<SpinUnit, 7> kUnits = {SpinUnit::Pixels,  SpinUnit::Inches,  SpinUnit::Centimeters,
                                               SpinUnit::Millimeters, SpinUnit::Points, SpinUnit::Percent,
                                               SpinUnit::Degrees};
   for (const auto unit : kUnits) {
-    const auto suffix = spin_unit_suffix(unit).trimmed().toLower();
+    const auto suffix = without_direction_isolates(spin_unit_suffix(unit)).trimmed().toLower();
     if (!suffix.isEmpty()) {
       tokens.emplace_back(suffix, unit);
     }
@@ -176,11 +178,18 @@ QString spin_unit_suffix(SpinUnit unit) {
 UnitEntryParse parse_unit_entry(QString text, const QLocale& locale, const QString& prefix,
                                 const QString& suffix) {
   UnitEntryParse result;
-  if (!prefix.isEmpty() && text.startsWith(prefix)) {
-    text.remove(0, prefix.size());
+  // A translated right-to-left prefix or suffix is displayed inside a direction isolate
+  // (docs/localization.md, "Right-to-left languages"). The marks are invisible and nobody
+  // types them, so the entry is read without them: the display text and the same text
+  // typed by hand parse alike.
+  text = without_direction_isolates(std::move(text));
+  const auto bare_prefix = without_direction_isolates(prefix);
+  const auto bare_suffix = without_direction_isolates(suffix);
+  if (!bare_prefix.isEmpty() && text.startsWith(bare_prefix)) {
+    text.remove(0, bare_prefix.size());
   }
-  if (!suffix.isEmpty() && text.endsWith(suffix)) {
-    text.chop(suffix.size());
+  if (!bare_suffix.isEmpty() && text.endsWith(bare_suffix)) {
+    text.chop(bare_suffix.size());
   }
   text = text.trimmed();
   if (text.isEmpty()) {

@@ -8,6 +8,7 @@
 #include "core/pixel_depth.hpp"
 #include "core/smart_object.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/localization.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
@@ -266,7 +267,7 @@ std::optional<LayerId> MainWindow::apply_perspective_edits(LayerId layer_id,
   const auto changed = to_qrect(rect);
   auto layer_pixels = depth == BitDepth::UInt8 ? std::move(pixels)
                                                : convert_pixel_buffer_depth(pixels, depth, SampleKind::Color);
-  Layer layer(doc.allocate_layer_id(), tr("Perspective").toStdString(), std::move(layer_pixels));
+  Layer layer(doc.allocate_layer_id(), plain_utf8(tr("Perspective")), std::move(layer_pixels));
   layer.set_bounds(rect);
   const auto new_id = layer.id();
   insert_layer_after_anchor(doc, std::move(layer), layer_id);

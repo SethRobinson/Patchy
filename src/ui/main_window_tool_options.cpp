@@ -71,6 +71,7 @@
 #include "ui/layer_style_gradient_controls.hpp"
 #include "ui/layer_list_widget.hpp"
 #include "ui/layer_lock_dialog.hpp"
+#include "ui/localization.hpp"
 #include "ui/pattern_library.hpp"
 #include "ui/shape_appearance_dialog.hpp"
 #include "ui/shape_pixel_options.hpp"
@@ -1350,9 +1351,11 @@ void MainWindow::define_brush_tip_from_selection() {
     return;
   }
   bool accepted = false;
-  const auto name = QInputDialog::getText(this, tr("Define Brush Tip"), tr("Name:"), QLineEdit::Normal,
-                                          tr("Brush %1").arg(brush_tip_library().entries().size() + 1),
-                                          &accepted);
+  // The default is offered without its direction isolate: it becomes the tip's stored name (a
+  // line edit works out the direction of its text itself; the library strips an isolate again).
+  const auto name = QInputDialog::getText(
+      this, tr("Define Brush Tip"), tr("Name:"), QLineEdit::Normal,
+      without_direction_isolates(tr("Brush %1").arg(brush_tip_library().entries().size() + 1)), &accepted);
   if (!accepted || name.trimmed().isEmpty()) {
     return;
   }
@@ -1412,7 +1415,9 @@ void MainWindow::define_pattern_from_document() {
     return;
   }
 
-  const auto default_name = tr("Pattern %1").arg(pattern_library().entries().size() + 1);
+  // Plain, without the translation's direction isolate: it becomes the pattern's stored name.
+  const auto default_name =
+      without_direction_isolates(tr("Pattern %1").arg(pattern_library().entries().size() + 1));
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("definePatternDialog"));
   dialog.setWindowTitle(tr("Define Pattern"));

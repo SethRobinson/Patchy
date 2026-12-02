@@ -7,6 +7,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/localization.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/ocr_controls.hpp"
 #include "ui/ocr_recognition.hpp"
@@ -2631,7 +2632,9 @@ void BookScanDialog::build_review_page() {
   });
   connect(open_folder, &QPushButton::clicked, this, &BookScanDialog::open_book_folder);
   connect(export_button, &QPushButton::clicked, this, [this] {
-    QString name = project_.title.trimmed().isEmpty() ? tr("Book") : project_.title.trimmed();
+    // The name becomes a file name, so the translated fallback loses its direction isolate.
+    QString name =
+        without_direction_isolates(project_.title.trimmed().isEmpty() ? tr("Book") : project_.title.trimmed());
     for (const QChar bad : QStringLiteral("\\/:*?\"<>|")) {
       name.replace(bad, QLatin1Char('_'));
     }

@@ -2,6 +2,7 @@
 
 #include "ui/dialog_utils.hpp"
 #include "ui/gradient_library.hpp"
+#include "ui/localization.hpp"
 #include "ui/preset_manager_scaffold.hpp"
 
 #include <QDialog>
@@ -190,7 +191,9 @@ QString request_gradient_manager(QWidget *parent, GradientLibrary &library,
     bool ok = false;
     const auto chosen = QInputDialog::getText(
         &dialog, QObject::tr("New Gradient"), QObject::tr("Name"),
-        QLineEdit::Normal, QObject::tr("New Gradient"), &ok);
+        QLineEdit::Normal,
+        // Offered without its direction isolate: it becomes the gradient's stored name.
+        without_direction_isolates(QObject::tr("New Gradient")), &ok);
     if (ok && current) {
       const auto id = library.add_gradient(chosen, *current, folder->text());
       reload(id);

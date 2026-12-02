@@ -9134,10 +9134,6 @@ RGB: %2, %3, %4</translation>
         <translation>Перетащите центральный или радиусный маркер, чтобы расположить фильтр. Перетащите в другое место для панорамирования; колесо мыши масштабируется.</translation>
     </message>
     <message>
-        <source>UI language for this run only, not saved: en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN, or zh_TW.</source>
-        <translation>Язык интерфейса только для этого запуска (не сохраняется): en, de, es, fr, it, ja, ko, pl, pt_BR, ru, zh_CN или zh_TW.</translation>
-    </message>
-    <message>
         <source>Invalid or damaged animated WebP.</source>
         <translation>Неверный или повреждённый анимированный WebP.</translation>
     </message>
@@ -16668,6 +16664,10 @@ Do you want to replace it?</source>
     <message>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Перетащите рамку, край или линию, чтобы переместить их. Колесо мыши масштабирует изображение под указателем, а перетаскивание средней или правой кнопкой мыши сдвигает вид.</translation>
+    </message>
+    <message>
+        <source>UI language for this run only, not saved: %1.</source>
+        <translation>Язык интерфейса только для этого запуска (не сохраняется): %1.</translation>
     </message>
 </context>
 <context>
