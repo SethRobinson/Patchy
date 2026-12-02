@@ -23138,6 +23138,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>選擇已繪製像素輪廓的顏色和寬度</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>複製整張影像，以便貼到其他程式</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>將檔案複製到新分頁，在備份上嘗試修改</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37933,6 +37941,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>已繪製像素輪廓選項(&amp;O)...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>複製影像到剪貼簿</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>依所有可見圖層的顯示效果複製整張影像，以便貼到其他程式</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>複製文件(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>在新分頁中開啟此文件的副本，包含圖層和步驟記錄，可用新名稱儲存</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>無法複製影像，因為其中沒有可見內容。</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>已將 %1 的影像複製到剪貼簿，%2 x %3 px</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>已將 %1 複製為 %2</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>複製文件</translation>
     </message>
 </context>
 <context>

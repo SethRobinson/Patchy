@@ -1,7 +1,7 @@
 # Document tab context menu
 
-Read this before changing the menu a right-click on a document tab opens, Rename File, Revert,
-the full-path tab tooltips and Properties File line, or what opening an already open file
+Read this before changing the menu a right-click on a document tab opens, Duplicate Document,
+Copy Image to Clipboard, Rename File, Revert, the full-path tab tooltips and Properties File line, or what opening an already open file
 does, the Reload or Keep question included.
 Floating a document (also on this menu) is in [float-windows.md](float-windows.md).
 
@@ -12,6 +12,8 @@ menu `documentTabContextMenu` fresh on each right-click:
 |---|---|---|
 | Close / Close Others / Close All | `documentTabClose*Action` | Close Others needs a second document |
 | Float in Window | `documentTabFloatAction` | on wasm it shows the [desktop-only prompt](wasm.md#desktop-only-commands) |
+| Duplicate Document | `documentTabDuplicateAction` | after a separator; below |
+| Copy Image to Clipboard | `documentTabCopyImageAction` | below; a separator follows |
 | Reopen Document | `documentTabReopenAction` | reloads the file in place; asks first when modified |
 | Revert | `documentTabRevertAction` | Revert below for the clicked document; shows F12 |
 | Reveal in Explorer (Finder, file manager) | `documentTabRevealAction` | per-platform label |
@@ -29,6 +31,68 @@ Scan for Watermarks works on any document, saved or not. It activates the clicke
 Watermarks page with the scan already run ([watermarks.md](watermarks.md#scan-results)). The
 item shows the shortcut of File > Metadata > Scan for Watermarks... (`fileScanForWatermarksAction`, hotkey
 id `file.scan_for_watermarks`, no default key), which owns the key.
+
+## Duplicate Document
+
+A new tab with an independent copy of the clicked document, for trying changes while the
+original stays as it is. `MainWindow::duplicate_document_session` (main_window_sessions.cpp);
+Image > Duplicate Document (`imageDuplicateDocumentAction`, hotkey id
+`image.duplicate_document`, no default key) is the same command for the active document, and
+the tab item shows its key. Both work on any document, saved or not; a preview dialog's edit
+lock refuses them.
+
+- **What is copied**: the `Document` by value, which is everything a file holds (every layer,
+  hidden ones included, groups, masks, effects, Smart Objects, text, vectors, channels,
+  guides, paths, artboards, color mode, bit depth, profile, resolution, metadata), plus the
+  undo history (`SessionHistory`, by value), the selection, the Layers panel's open and
+  closed folders and effect rows, an Alt-click eye isolation, CMYK Proof and the Perspective
+  Planes. Pixels are copy-on-write in documents, history states and stroke patches, so the
+  two share memory until one paints and no edit, undo or redo reaches the other. The
+  history budget counts the copy's states like any document's.
+- **What is settled first**: a pending Free Transform or pixel shape in the clicked document,
+  and, when it is the active one, an open text edit and a coalesced opacity, fill or blend
+  edit. The copy is the document as its tab shows it.
+- **Not copied**: the file path, save options, import notes, the Layers panel filter, and a
+  Smart Object link. A copy of an Edit Contents tab is a plain document: its Save does not
+  write back into the parent.
+- **The copy's state**: no path, so Save goes to Save As and the original's file is never
+  written; `saved_revision` is -1, a revision no state has, so the copy counts as unsaved
+  however far it is undone and closing it asks. The revision counters go on from the
+  source's, because history states carry the revisions they restore.
+- **Name** (`duplicate_document_title`, main_window_files.cpp): "photo.psd" becomes
+  "photo copy.psd", keeping the extension so Save As suggests the same format; a title that
+  does not end in a format Patchy opens ("Untitled-1", "photo.psd (Recovered)") takes
+  " copy" at its end. `next_duplicate_name` numbers it against every open tab ("photo copy
+  2.psd"), as Duplicate Layer numbers layers.
+- **Place**: the tab right after its original, active, at the opening view. A floated
+  original's copy is the last tab.
+- `add_document_session`'s `before_activation` callback hands the history and panel state
+  over before the new tab's panels are built, so the History and Layers rows are built once.
+
+## Copy Image to Clipboard
+
+Puts the clicked document's picture on the system clipboard for another program: the whole
+canvas as its visible layers show it, whatever is selected. `MainWindow::copy_document_image_to_clipboard`
+(main_window_layer_ops.cpp); Edit > Copy Image to Clipboard (`editCopyImageToClipboardAction`,
+hotkey id `edit.copy_image_to_clipboard`, no default key) is the same command for the active
+document.
+
+- It is Copy Merged without a selection, for a document that need not be the active one
+  (`copy_composite_to_clipboard`, shared with `copy_merged`): the same render at the
+  document's depth, the same clipboard formats with alpha
+  ([clipboard.md](clipboard.md#edit--copy-and-the-system-clipboard)), a 16 or 32-bit
+  document encoded for display to 8 bits, and Patchy's own clipboard set to the copied
+  pixels at the document's depth, so Paste in Patchy adds them as a layer.
+- The active document, the tool and every selection stay as they are, and nothing is added
+  to any history. A pending Free Transform in the clicked document is settled first, as
+  Copy Merged does.
+- A document with no visible pixel refuses with a warning and keeps the clipboard, like
+  Copy over transparent pixels.
+
+Tests: `ui_document_tab_duplicate_document_is_independent`,
+`ui_document_tab_copy_image_to_clipboard_copies_the_clicked_document`; captures
+`ui_document_tab_duplicate_review_captures` (`duplicate_document_tab_menu_*`,
+`duplicate_document_window_*`), all in tests/ui/document_rename_tests.cpp.
 
 ## Rename File
 

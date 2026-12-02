@@ -6318,6 +6318,30 @@ void MainWindow::run_save_write(const QString& path, bool on_worker, bool show_p
   future.get();  // rethrows the writer's failure
 }
 
+QString MainWindow::duplicate_document_title(const DocumentSession& source) const {
+  // "photo.psd" keeps its extension, so Save As suggests the same format: the copy is
+  // "photo copy.psd". A title that does not end in a format Patchy knows ("Untitled-1",
+  // "photo.psd (Recovered)") takes " copy" at its end.
+  const auto split = [](const QString& title) {
+    const auto dot = title.lastIndexOf(QLatin1Char('.'));
+    if (dot > 0 && (is_photoshop_document_extension(title.mid(dot + 1).toLower()) ||
+                    is_supported_image_extension(title.mid(dot + 1).toLower()))) {
+      return std::pair<QString, QString>{title.left(dot), title.mid(dot)};
+    }
+    return std::pair<QString, QString>{title, QString()};
+  };
+  const auto source_title = source.title.isEmpty() ? tr("Untitled") : source.title;
+  const auto [stem, extension] = split(source_title);
+  // Numbered against every open tab, as Duplicate Layer numbers against every layer.
+  std::set<std::string> open_names;
+  for (const auto& candidate : sessions_) {
+    if (candidate != nullptr) {
+      open_names.insert(split(candidate->title).first.toStdString());
+    }
+  }
+  return QString::fromStdString(next_duplicate_name(stem.toStdString(), open_names)) + extension;
+}
+
 bool MainWindow::save_document() {
   if (!has_active_document()) {
     show_status_error(tr("No document"));

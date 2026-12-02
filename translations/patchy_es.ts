@@ -23218,6 +23218,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>Elegir el color y la anchura del contorno de píxeles pintados</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>Copiar toda la imagen para pegarla en otro programa</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>Clonar el archivo en una pestaña nueva para probar cambios en una copia de reserva</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38070,6 +38078,38 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>&amp;Opciones del contorno de píxeles pintados...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>Copiar imagen al portapapeles</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>Copia toda la imagen, tal como la muestran todas las capas visibles, para pegarla en otro programa</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>D&amp;uplicar documento</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>Abre una copia de este documento en una pestaña nueva, con sus capas e historial, para guardarla con otro nombre</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>No se pudo copiar la imagen porque no hay nada visible en ella.</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>Imagen de %1 copiada al portapapeles, %2 x %3 px</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>%1 duplicado como %2</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>Duplicar documento</translation>
     </message>
 </context>
 <context>

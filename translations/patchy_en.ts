@@ -23200,6 +23200,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37983,6 +37991,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

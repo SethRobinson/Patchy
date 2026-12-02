@@ -23298,6 +23298,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>Выбрать цвет и толщину контура закрашенных пикселей</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>Скопировать всё изображение, чтобы вставить его в другую программу</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>Клонировать файл в новую вкладку, чтобы опробовать изменения на запасном экземпляре</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38207,6 +38215,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>&amp;Параметры контура закрашенных пикселей...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>Копировать изображение в буфер обмена</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>Скопировать всё изображение таким, каким его показывают все видимые слои, для вставки в другую программу</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>Создать д&amp;убликат документа</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>Открыть копию этого документа в новой вкладке, со слоями и историей, чтобы сохранить под новым именем</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>Не удалось скопировать изображение: в нём нет ничего видимого.</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>Изображение %1 скопировано в буфер обмена, %2 x %3 пикселей</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>%1 продублирован как %2</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>Создать дубликат документа</translation>
     </message>
 </context>
 <context>

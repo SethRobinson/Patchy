@@ -725,6 +725,25 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(copy_svg_action, "edit.copy_svg");
   connect(copy_svg_action, &QAction::triggered, this, [this] { copy_as_svg(); });
   register_document_action(copy_svg_action);
+  {
+    // The whole canvas as every visible layer shows it, whatever is selected; also on the
+    // document tab's menu, for the clicked document (docs/document-tabs.md).
+    auto* copy_image_action = new QAction(tr("Copy Image to Clipboard"), this);
+    copy_image_action->setObjectName(QStringLiteral("editCopyImageToClipboardAction"));
+    bind_action_text(copy_image_action, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Copy Image to Clipboard"));
+    bind_translated_status_tip(
+        copy_image_action,
+        QT_TR_NOOP("Copy the whole image, as all visible layers show it, for pasting into another program"));
+    apply_bound_translation(copy_image_action);
+    edit_menu->insertAction(paste_action, copy_image_action);
+    register_hotkey(copy_image_action, "edit.copy_image_to_clipboard");
+    connect(copy_image_action, &QAction::triggered, this, [this] {
+      if (has_active_document()) {
+        copy_document_image_to_clipboard(session().session_id);
+      }
+    });
+    register_document_action(copy_image_action);
+  }
   connect(paste_action, &QAction::triggered, this, [this] { paste_clipboard(); });
   connect(paste_in_place_action, &QAction::triggered, this, [this] { paste_clipboard(true); });
   connect(transform_action, &QAction::triggered, this, [this] { transform_active_layer_dialog(); });
@@ -2441,6 +2460,25 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_document_action(auto_all_action);
   image_menu->addSeparator();
 
+  {
+    // A second, independent copy of the document in a new tab; also on the document tab's
+    // menu, for the clicked document (docs/document-tabs.md).
+    auto* duplicate_document_action = image_menu->addAction(QString());
+    duplicate_document_action->setObjectName(QStringLiteral("imageDuplicateDocumentAction"));
+    bind_action_text(duplicate_document_action,
+                     QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "D&uplicate Document"));
+    bind_translated_status_tip(
+        duplicate_document_action,
+        QT_TR_NOOP("Open a copy of this document in a new tab, with its layers and history, to save under a new name"));
+    apply_bound_translation(duplicate_document_action);
+    register_hotkey(duplicate_document_action, QStringLiteral("image.duplicate_document"));
+    connect(duplicate_document_action, &QAction::triggered, this, [this] {
+      if (has_active_document()) {
+        duplicate_document_session(session().session_id);
+      }
+    });
+    register_document_action(duplicate_document_action);
+  }
   auto* image_size_action = image_menu->addAction(tr("&Image Size..."));
   image_size_action->setObjectName(QStringLiteral("imageSizeAction"));
   auto* canvas_size_action = image_menu->addAction(tr("&Canvas Size..."));

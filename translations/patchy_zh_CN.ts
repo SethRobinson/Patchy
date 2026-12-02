@@ -23138,6 +23138,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>选择已绘制像素轮廓的颜色和宽度</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>复制整幅图像，以便粘贴到其他程序</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>将文件克隆到新标签页，在备份上尝试修改</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37933,6 +37941,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>已绘制像素轮廓选项(&amp;O)...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>复制图像到剪贴板</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>按所有可见图层的显示效果复制整幅图像，以便粘贴到其他程序</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>复制文档(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>在新标签页中打开此文档的副本，包含图层和历史记录，可另存为新名称</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>无法复制图像，因为其中没有可见内容。</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>已将 %1 的图像复制到剪贴板，%2 x %3 px</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>已将 %1 复制为 %2</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>复制文档</translation>
     </message>
 </context>
 <context>

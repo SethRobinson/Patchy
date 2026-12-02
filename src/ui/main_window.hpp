@@ -326,9 +326,13 @@ public:
   // after the first, where activating 84 documents only to land back on page 1 was pure
   // cost. The session fits its view the first time it IS activated.
   enum class SessionActivation { Activate, Background };
+  // `before_activation` runs on the new session once its history is initialized and before
+  // its tab exists and its panels are built: Duplicate Document hands over the copied
+  // history and panel state there, so the rows are built once, from the final state.
   void add_document_session(Document document, QString title, QString path = {},
                             QString initial_history_label = {},
-                            SessionActivation activation = SessionActivation::Activate);
+                            SessionActivation activation = SessionActivation::Activate,
+                            const std::function<void(DocumentSession&)>& before_activation = {});
   // The opening view for a session just added outside the open paths (recovery, Edit
   // Contents, documents made from history, layers or patterns): fitted when larger than the
   // view, 100% otherwise (GitHub issue 247), again once the event loop has laid the page out.
@@ -1802,6 +1806,16 @@ private:
   void cut_selection();
   void copy_selection();
   void copy_merged();
+  // Copy Image to Clipboard (the document tab menu and Edit): the whole canvas of that
+  // document as all its visible layers show it, whatever is selected, as Copy Merged
+  // without a selection would copy it. The document need not be the active one, and
+  // nothing about the active document, tool or selection changes (docs/document-tabs.md).
+  void copy_document_image_to_clipboard(std::int64_t session_id);
+  // The shared end of Copy Merged and Copy Image to Clipboard: composites `copy_rect` of
+  // the session's document, cuts it to `selection_canvas`'s selection when one is given,
+  // and puts it on Patchy's clipboard and the system's. False, with nothing changed, when
+  // no pixel in it is visible.
+  bool copy_composite_to_clipboard(DocumentSession& source, Rect copy_rect, const CanvasWidget* selection_canvas);
   // Copy's work after the picker and Palette routing; false when nothing reached the
   // clipboard (a marquee over transparent pixels keeps the previous clipboard, as in
   // Photoshop). `cutting` only picks the refusal's wording.
@@ -3795,6 +3809,12 @@ private:
   // the deep copy (copy-on-write pixels), so edits cannot leak between the
   // documents.
   void open_history_state_as_new_document(std::int64_t state_id);
+  // Duplicate Document (the document tab menu and Image): a new tab with an independent
+  // copy of that session's document, its undo history and its selection. The copy has no
+  // file, so Save asks for a name, and it starts modified (docs/document-tabs.md).
+  void duplicate_document_session(std::int64_t session_id);
+  // "photo.psd" -> "photo copy.psd", then "photo copy 2.psd" while a tab has that name.
+  [[nodiscard]] QString duplicate_document_title(const DocumentSession& source) const;
   // Centralized undo-stack push: cap eviction, redo clear, coalescing reset,
   // and the label/id handoff from the live state to the stored snapshot.
   void record_history_push(DocumentSession& target_session, DocumentSession::HistoryState state,

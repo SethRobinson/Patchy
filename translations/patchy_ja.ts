@@ -23138,6 +23138,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>描画ピクセルの輪郭の色と幅を選択</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>画像全体をコピーして他のアプリに貼り付ける</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>ファイルを新しいタブに複製し、控えで変更を試す</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37933,6 +37941,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>描画ピクセルの輪郭オプション(&amp;O)...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>画像をクリップボードにコピー</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>表示中の全レイヤーの見た目どおりに画像全体をコピーし、他のアプリに貼り付けられるようにします</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>ドキュメントを複製(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>このドキュメントのコピーをレイヤーと履歴ごと新しいタブで開きます。別の名前で保存できます</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>表示されているものがないため、画像をコピーできませんでした。</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>%1 の画像をクリップボードにコピーしました (%2 x %3 px)</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>%1 を %2 として複製しました</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>ドキュメントを複製</translation>
     </message>
 </context>
 <context>

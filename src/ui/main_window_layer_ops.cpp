@@ -1157,28 +1157,65 @@ void MainWindow::copy_merged() {
     return;
   }
 
-  const auto depth = std::as_const(document()).color_state().bit_depth;
+  if (!copy_composite_to_clipboard(session(), copy_rect, canvas_)) {
+    report_empty();
+    return;
+  }
+  statusBar()->showMessage(tr("Copied merged %1 x %2 px").arg(copy_rect.width).arg(copy_rect.height));
+}
+
+bool MainWindow::copy_composite_to_clipboard(DocumentSession& source, Rect copy_rect,
+                                             const CanvasWidget* selection_canvas) {
+  const auto& source_document = std::as_const(source.document);
+  const auto depth = source_document.color_state().bit_depth;
   QImage image;
   {
     const ScopedDocumentDepthRender depth_render;
     // Only the selected rect: compositing the whole canvas first took 20 s on a grid of
     // imported PDF pages as artboards.
-    image = qimage_from_document_rect(document(), QRect(copy_rect.x, copy_rect.y, copy_rect.width, copy_rect.height),
-                                      true);
+    image = qimage_from_document_rect(source_document,
+                                      QRect(copy_rect.x, copy_rect.y, copy_rect.width, copy_rect.height), true);
   }
   auto copied = pixels_from_image_at_depth(image, depth);
-  // The selection's shape, not just its bounding box (a lasso or Object Selection), with soft
-  // edges kept: the same mask Copy applies.
-  apply_selection_mask(copied, copy_rect, *canvas_);
+  if (selection_canvas != nullptr) {
+    // The selection's shape, not just its bounding box (a lasso or Object Selection), with soft
+    // edges kept: the same mask Copy applies.
+    apply_selection_mask(copied, copy_rect, *selection_canvas);
+  }
   if (!has_visible_pixels(copied)) {
-    report_empty();
-    return;
+    return false;
   }
   clipboard_ = ClipboardPayload{std::move(copied), QPoint(copy_rect.x, copy_rect.y)};
-  clipboard_->source_artboard_origin = artboard_origin_at(std::as_const(document()), copy_rect);
-  clipboard_->source_session_id = session().session_id;
+  clipboard_->source_artboard_origin = artboard_origin_at(source_document, copy_rect);
+  clipboard_->source_session_id = source.session_id;
+  // 16 and 32-bit pixels go out encoded for display, 8 bits a channel with their alpha.
   set_system_clipboard_image(display_qimage_from_pixel_buffer(clipboard_->pixels));
-  statusBar()->showMessage(tr("Copied merged %1 x %2 px").arg(copy_rect.width).arg(copy_rect.height));
+  return true;
+}
+
+void MainWindow::copy_document_image_to_clipboard(std::int64_t session_id) {
+  auto* source = session_with_id(session_id);
+  if (source == nullptr || preview_dialog_edit_locked()) {
+    return;
+  }
+  // What the tab shows, as Copy Merged settles a pending transform before it copies.
+  if (source->canvas != nullptr) {
+    source->canvas->finish_free_transform();
+  }
+  source = session_with_id(session_id);
+  if (source == nullptr) {
+    return;
+  }
+  const auto copy_rect = Rect::from_size(source->document.width(), source->document.height());
+  if (copy_rect.empty() || !copy_composite_to_clipboard(*source, copy_rect, nullptr)) {
+    report_empty_copy_area(tr("Copy Image to Clipboard"),
+                           tr("Could not copy the image because nothing in it is visible."));
+    return;
+  }
+  statusBar()->showMessage(tr("Copied the image of %1 to the clipboard, %2 x %3 px")
+                               .arg(source->title.isEmpty() ? tr("Untitled") : source->title)
+                               .arg(copy_rect.width)
+                               .arg(copy_rect.height));
 }
 
 bool MainWindow::paste_svg_from_clipboard() {

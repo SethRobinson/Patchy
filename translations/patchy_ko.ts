@@ -23138,6 +23138,14 @@ Do you want to replace it?</source>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>칠한 픽셀 윤곽선의 색상과 너비 선택</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>전체 이미지를 복사하여 다른 프로그램에 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>파일을 새 탭에 복제하여 여벌에서 변경 사항 시험하기</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -37933,6 +37941,38 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>칠한 픽셀 윤곽선 옵션(&amp;O)...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>이미지를 클립보드에 복사</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>보이는 모든 레이어가 나타내는 그대로 전체 이미지를 복사하여 다른 프로그램에 붙여넣을 수 있게 합니다</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>문서 복제(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>이 문서의 사본을 레이어와 작업 내역과 함께 새 탭에서 엽니다. 새 이름으로 저장할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>보이는 내용이 없어 이미지를 복사할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>%1의 이미지를 클립보드에 복사했습니다. %2 x %3픽셀</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>%1을(를) %2(으)로 복제했습니다.</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>문서 복제</translation>
     </message>
 </context>
 <context>

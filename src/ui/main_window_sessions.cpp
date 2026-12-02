@@ -100,7 +100,8 @@ void MainWindow::apply_opening_view(DocumentSession& target_session) {
 }
 
 void MainWindow::add_document_session(Document document, QString title, QString path,
-                                      QString initial_history_label, SessionActivation activation) {
+                                      QString initial_history_label, SessionActivation activation,
+                                      const std::function<void(DocumentSession&)>& before_activation) {
   // A background session needs an active document to stay behind; with none, it is
   // simply the first session and activates like any other.
   const bool background = activation == SessionActivation::Background && canvas_ != nullptr;
@@ -302,6 +303,9 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   initialize_session_history(*session, initial_history_label.isEmpty()
                                                     ? tr("New document")
                                                     : std::move(initial_history_label));
+  if (before_activation) {
+    before_activation(*session);
+  }
   // Hide the welcome panel before adding a visible canvas or pumping progress.
   // Tab insertion activates the first page synchronously; handle activation
   // once below so a large document does not rebuild every layer row twice.
@@ -1314,6 +1318,89 @@ bool MainWindow::any_document_floated() const noexcept {
                      [](const auto& candidate) { return candidate->float_window != nullptr; });
 }
 
+void MainWindow::duplicate_document_session(std::int64_t session_id) {
+  auto* source = session_with_id(session_id);
+  if (source == nullptr) {
+    return;
+  }
+  if (preview_dialog_edit_locked()) {
+    // add_document_session's activation tail must never run under the lock.
+    show_preview_dialog_edit_lock_message();
+    return;
+  }
+  // The copy is the document as its tab shows it: settle what is still pending in it.
+  // Text, opacity and blend edits in flight belong to the active document only; a
+  // document left for another tab committed its text edit on the way out.
+  if (source == active_session()) {
+    finish_active_text_editor();
+    cancel_layer_blend_preview();
+    finish_pending_shape_appearance_edit();
+    finish_pending_layer_opacity_edit();
+    finish_pending_layer_fill_opacity_edit();
+    finish_pending_layer_blend_edit();
+  }
+  if (source->canvas != nullptr) {
+    source->canvas->commit_pending_pixel_shape();
+    source->canvas->finish_free_transform();
+  }
+  source = session_with_id(session_id);
+  if (source == nullptr) {
+    return;
+  }
+  const auto source_title = source->title.isEmpty() ? tr("Untitled") : source->title;
+  auto title = duplicate_document_title(*source);
+  const auto selection = source->canvas != nullptr ? std::optional(source->canvas->capture_selection_snapshot())
+                                                   : std::nullopt;
+  const bool cmyk_proof = source->cmyk_proof;
+  const auto source_tab = document_tabs_ != nullptr ? document_tabs_->indexOf(source->canvas) : -1;
+  // Every copy below is by value. Documents, history states and stroke patches hold their
+  // pixels copy-on-write, so the two documents share memory until one of them paints, and
+  // an edit, undo or redo in one never reaches the other.
+  const auto hand_over = [source](DocumentSession& copy) {
+    copy.history = source->history;
+    // A held nudge or a selection move in the source is not a run in the copy.
+    copy.history.set_edit_run_token(0);
+    copy.history.set_selection_move_coalescing(false);
+    // The history states carry the revisions they restore, so the copy counts on from the
+    // source's. No state of it was ever saved: -1 is a revision no document reaches, so
+    // the copy stays modified however far it is undone.
+    copy.revision = source->revision;
+    copy.next_revision = source->next_revision;
+    copy.saved_revision = -1;
+    copy.collapsed_layer_groups = source->collapsed_layer_groups;
+    copy.expanded_layer_effects = source->expanded_layer_effects;
+    copy.collapsed_smart_filters = source->collapsed_smart_filters;
+    copy.visibility_isolation = source->visibility_isolation;
+    copy.perspective_planes = source->perspective_planes;
+  };
+  const auto first_new_id = next_session_id_;
+  add_document_session(Document(std::as_const(source->document)), title, QString(), QString(),
+                       SessionActivation::Activate, hand_over);
+  auto* copy = session_with_id(first_new_id);
+  if (copy == nullptr || copy != active_session()) {
+    return;
+  }
+  if (cmyk_proof) {
+    (void)set_session_cmyk_proof(*copy, true);
+  }
+  if (selection.has_value() && canvas_ != nullptr) {
+    canvas_->apply_selection_snapshot(*selection);
+  }
+  // Beside its original rather than after the last tab.
+  if (source_tab >= 0 && document_tabs_ != nullptr) {
+    if (const auto new_tab = document_tabs_->indexOf(copy->canvas); new_tab >= 0 && new_tab != source_tab + 1) {
+      document_tabs_->tabBar()->moveTab(new_tab, std::min(source_tab + 1, document_tabs_->count() - 1));
+    }
+  }
+  apply_opening_view(*copy);
+  enforce_history_memory_budget(*copy);
+  refresh_history_panel();
+  update_undo_redo_actions();
+  refresh_document_tab_titles();
+  refresh_document_info();
+  statusBar()->showMessage(tr("Duplicated %1 as %2").arg(source_title, title));
+}
+
 void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   if (document_tabs_ == nullptr) {
     return;
@@ -1335,6 +1422,10 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   auto* close_all_action = menu.addAction(tr("Close All"));
   auto* float_action = menu.addAction(tr("Float in Window"));
   menu.addSeparator();
+  // Both work on the clicked document as it is, saved or not (docs/document-tabs.md).
+  auto* duplicate_action = menu.addAction(tr("Duplicate Document"));
+  auto* copy_image_action = menu.addAction(tr("Copy Image to Clipboard"));
+  menu.addSeparator();
   auto* reopen_action = menu.addAction(tr("Reopen Document"));
   // Revert (F12) left the File menu for this menu (GitHub issue 619): the window's action
   // for the clicked document, with its key shown.
@@ -1355,6 +1446,18 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   close_others_action->setObjectName(QStringLiteral("documentTabCloseOthersAction"));
   close_all_action->setObjectName(QStringLiteral("documentTabCloseAllAction"));
   float_action->setObjectName(QStringLiteral("documentTabFloatAction"));
+  duplicate_action->setObjectName(QStringLiteral("documentTabDuplicateAction"));
+  copy_image_action->setObjectName(QStringLiteral("documentTabCopyImageAction"));
+  // Shown only; the window's actions (Image > Duplicate Document, Edit > Copy Image to
+  // Clipboard) own any key the user gave them.
+  for (const auto& [tab_action, window_action_name] :
+       {std::pair<QAction*, QString>{duplicate_action, QStringLiteral("imageDuplicateDocumentAction")},
+        std::pair<QAction*, QString>{copy_image_action, QStringLiteral("editCopyImageToClipboardAction")}}) {
+    if (const auto* window_action = findChild<QAction*>(window_action_name); window_action != nullptr) {
+      tab_action->setShortcut(window_action->shortcut());
+      tab_action->setShortcutContext(Qt::WidgetShortcut);
+    }
+  }
   reopen_action->setObjectName(QStringLiteral("documentTabReopenAction"));
   revert_action->setObjectName(QStringLiteral("documentTabRevertAction"));
   if (revert_action_ != nullptr) {
@@ -1377,6 +1480,10 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   const auto document_path = target_session != nullptr ? target_session->path : QString();
   const auto session_id = target_session != nullptr ? target_session->session_id : 0;
   const bool has_path = !document_path.isEmpty();
+  // A preview dialog holds its document as it is: no new tab, and no pending transform
+  // settled under it.
+  duplicate_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked());
+  copy_image_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked());
   reopen_action->setEnabled(has_path);
   revert_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked() &&
                             session_can_revert(*target_session));
@@ -1413,6 +1520,14 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
     }
   });
 #endif
+  // After the menu has closed: the new tab's progress and a refusal box do not run inside
+  // its loop.
+  connect(duplicate_action, &QAction::triggered, this, [this, session_id] {
+    QTimer::singleShot(0, this, [this, session_id] { duplicate_document_session(session_id); });
+  });
+  connect(copy_image_action, &QAction::triggered, this, [this, session_id] {
+    QTimer::singleShot(0, this, [this, session_id] { copy_document_image_to_clipboard(session_id); });
+  });
   connect(reopen_action, &QAction::triggered, this, [this, session_id] {
     if (auto* reopen_session = session_with_id(session_id); reopen_session != nullptr) {
       reopen_document_session(*reopen_session);

@@ -23298,6 +23298,14 @@ Czy chcesz go zastąpić?</translation>
         <source>Choose the color and width of the painted pixel outline</source>
         <translation>Wybierz kolor i szerokość obrysu zamalowanych pikseli</translation>
     </message>
+    <message>
+        <source>Copy the whole picture to paste into another program</source>
+        <translation>Skopiuj cały obraz, aby wkleić go w innym programie</translation>
+    </message>
+    <message>
+        <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation>Sklonuj plik do nowej karty, aby wypróbować zmiany na zapasowej kopii</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38207,6 +38215,38 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>Painted Pixel Outline &amp;Options...</source>
         <translation>&amp;Opcje obrysu zamalowanych pikseli...</translation>
+    </message>
+    <message>
+        <source>Copy Image to Clipboard</source>
+        <translation>Kopiuj obraz do schowka</translation>
+    </message>
+    <message>
+        <source>Copy the whole image, as all visible layers show it, for pasting into another program</source>
+        <translation>Skopiuj cały obraz, tak jak pokazują go wszystkie widoczne warstwy, do wklejenia w innym programie</translation>
+    </message>
+    <message>
+        <source>D&amp;uplicate Document</source>
+        <translation>Powiel dok&amp;ument</translation>
+    </message>
+    <message>
+        <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
+        <translation>Otwórz kopię tego dokumentu w nowej karcie, z warstwami i historią, do zapisania pod nową nazwą</translation>
+    </message>
+    <message>
+        <source>Could not copy the image because nothing in it is visible.</source>
+        <translation>Nie można skopiować obrazu, ponieważ nic w nim nie jest widoczne.</translation>
+    </message>
+    <message>
+        <source>Copied the image of %1 to the clipboard, %2 x %3 px</source>
+        <translation>Skopiowano obraz %1 do schowka, %2 x %3 px</translation>
+    </message>
+    <message>
+        <source>Duplicated %1 as %2</source>
+        <translation>Powielono %1 jako %2</translation>
+    </message>
+    <message>
+        <source>Duplicate Document</source>
+        <translation>Powiel dokument</translation>
     </message>
 </context>
 <context>
