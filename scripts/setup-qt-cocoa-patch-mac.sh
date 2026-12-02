@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # One-time (idempotent) build of the patched Qt cocoa platform plugin the macOS app ships
 # (docs/building-qt.md, "Patched Qt cocoa plugin"; GitHub issue 95): libqcocoa.dylib from the
-# pinned qtbase 6.8.3 source with packaging/macos/qt-patches/*.patch applied, built for the
-# host architecture and Patchy's deployment target, into .deps (gitignored). The Qt kit in
-# .deps/Qt is never modified; packaging/macos/make-dmg.sh puts this plugin in the bundle.
+# pinned qtbase 6.8.3 source with packaging/macos/qt-patches/*.patch applied, built for one
+# architecture (the host's, or PATCHY_MAC_ARCH; scripts/mac-arch.sh) and Patchy's deployment
+# target, into .deps (gitignored). The Qt kit in .deps/Qt is never modified;
+# packaging/macos/make-dmg.sh puts this plugin in the bundle.
 #
 #   bash scripts/setup-qt-cocoa-patch-mac.sh            # provisions <main checkout>/.deps
 #   bash scripts/setup-qt-cocoa-patch-mac.sh /some/deps  # explicit deps folder
-# Rerunning is a fast no-op until the patch file changes.
+#   PATCHY_MAC_ARCH=x86_64 bash scripts/setup-qt-cocoa-patch-mac.sh   # the Intel test build's
+# Rerunning is a fast no-op until the patch file changes. The arm64 folder has no
+# architecture in its name; the x86_64 one ends in -x86_64. An x86_64 build on an Apple
+# silicon host runs the Qt tools it builds, so it needs Rosetta.
 #
 # The plugin must drop into the aqt kit's frameworks, so the build is checked against them
 # before it is accepted: identical QtCore/QtGui feature headers, the same @rpath libraries
@@ -39,18 +43,19 @@ KIT="$DEPS_DIR/Qt/$QT_VERSION/macos"
 STOCK_PLUGIN="$KIT/plugins/platforms/libqcocoa.dylib"
 [[ -f "$STOCK_PLUGIN" ]] || { echo "Qt $QT_VERSION kit not found at $KIT (run scripts/remote/setup-mac.sh)" >&2; exit 1; }
 
-DEST_NAME="qt-cocoa-$QT_VERSION-patched"
-DEST="$DEPS_DIR/$DEST_NAME"
+. "$SCRIPT_DIR/mac-arch.sh"
+ARCH="$(patchy_mac_arch)"
+ARCH_SUFFIX="$(patchy_mac_arch_suffix "$ARCH")"
+DEST="$DEPS_DIR/qt-cocoa-$QT_VERSION-patched$ARCH_SUFFIX"
 PATCHES=("$PATCH_DIR"/qtbase-"$QT_VERSION"-*.patch)
 [[ -f "${PATCHES[0]}" ]] || { echo "no qtbase $QT_VERSION patches in $PATCH_DIR" >&2; exit 1; }
 PATCH_STAMP="$(cat "${PATCHES[@]}" | shasum -a 256 | cut -d' ' -f1)"
 if [[ -f "$DEST/platforms/libqcocoa.dylib" && -f "$DEST/patches.sha256" \
       && "$(cat "$DEST/patches.sha256")" == "$PATCH_STAMP" ]]; then
-  echo "patched Qt $QT_VERSION cocoa plugin is in place: $DEST"
+  echo "patched Qt $QT_VERSION cocoa plugin ($ARCH) is in place: $DEST"
   exit 0
 fi
 
-ARCH="$(uname -m)"
 STOCK_ARCHS="$(lipo -archs "$STOCK_PLUGIN")"
 [[ " $STOCK_ARCHS " == *" $ARCH "* ]] || { echo "the kit's cocoa plugin has no $ARCH slice ($STOCK_ARCHS)" >&2; exit 1; }
 
@@ -62,7 +67,17 @@ for candidate in /Library/Developer/CommandLineTools/SDKs/MacOSX15*.sdk \
                  "$(xcode-select -p)"/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15*.sdk; do
   [[ -d "$candidate" ]] && SDK="$candidate"
 done
-[[ -n "$SDK" ]] || { echo "no macOS 15 SDK found; install the Command Line Tools for Xcode 16 (they carry MacOSX15.x.sdk)" >&2; exit 1; }
+# An Xcode update can remove that SDK from the host. PATCHY_QT_COCOA_NEWER_SDK=1 opts in to
+# the current SDK instead, with the AGL link line taken out of qtbase's FindWrapOpenGL.cmake
+# (OpenGL.framework is all Qt needs; CMakeLists.txt drops AGL the same way for the app). The
+# checks against the kit below apply either way. Used for the Intel test build only.
+DROP_AGL=0
+if [[ -z "$SDK" && "${PATCHY_QT_COCOA_NEWER_SDK:-0}" == "1" ]]; then
+  SDK="$(xcrun --show-sdk-path)"
+  [[ -d "$SDK" ]] || { echo "xcrun reported no SDK" >&2; exit 1; }
+  DROP_AGL=1
+fi
+[[ -n "$SDK" ]] || { echo "no macOS 15 SDK found; install the Command Line Tools for Xcode 16 (they carry MacOSX15.x.sdk), or set PATCHY_QT_COCOA_NEWER_SDK=1 to build against the current SDK" >&2; exit 1; }
 echo "building against $SDK ($ARCH)"
 
 # The pip-installed cmake and ninja from scripts/remote/setup-mac.sh, when present.
@@ -95,12 +110,24 @@ for patch_file in "${PATCHES[@]}"; do
   echo "applying $(basename "$patch_file")"
   patch -d "$SRC" -p1 --forward --batch < "$patch_file"
 done
+if [[ "$DROP_AGL" == "1" ]]; then
+  # Exactly one line links AGL, or the edit could drop something else.
+  AGL_FILE="$SRC/cmake/FindWrapOpenGL.cmake"
+  [[ "$(grep -c 'INTERFACE ${__opengl_agl_fw_path})' "$AGL_FILE")" == "1" ]] || { echo "$AGL_FILE: expected one line linking AGL" >&2; exit 1; }
+  grep -v 'INTERFACE ${__opengl_agl_fw_path})' "$AGL_FILE" > "$AGL_FILE.patchy" && mv "$AGL_FILE.patchy" "$AGL_FILE"
+  echo "newer SDK: AGL link line removed from FindWrapOpenGL.cmake"
+fi
 
 # Apple clang 17+ only declares the __yield builtin qyieldcpu.h calls through arm_acle.h,
 # which Qt 6.8.3 does not include.
 EXTRA_FLAGS=()
 if [[ "$ARCH" == "arm64" ]]; then
   EXTRA_FLAGS=("-DCMAKE_CXX_FLAGS=-include arm_acle.h" "-DCMAKE_OBJCXX_FLAGS=-include arm_acle.h")
+fi
+# Qt treats another architecture as a cross build and wants host tools (moc, rcc): the kit's
+# are universal.
+if [[ "$ARCH" != "$(uname -m)" ]]; then
+  EXTRA_FLAGS+=("-DQT_HOST_PATH=$KIT")
 fi
 BUILD="$WORK/build"
 cmake -S "$SRC" -B "$BUILD" -G Ninja \
@@ -116,7 +143,7 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja \
   || { tail -40 "$WORK/configure.log" >&2; exit 1; }
 
 # Every core but four (at least one), like the remote builds.
-JOBS=$(( $(sysctl -n hw.ncpu) - 4 ))
+JOBS=${PATCHY_BUILD_JOBS:-$(( $(sysctl -n hw.ncpu) - 4 ))}
 [[ "$JOBS" -ge 1 ]] || JOBS=1
 nice -n 10 ninja -C "$BUILD" -j "$JOBS" QCocoaIntegrationPlugin > "$WORK/build.log" 2>&1 \
   || { grep -E -A12 '^FAILED' "$WORK/build.log" | head -60 >&2; exit 1; }
@@ -163,12 +190,13 @@ done
 # install_name_tool invalidated the linker's signature; the dmg build re-signs it.
 codesign --force -s - "$BUILT"
 
+[[ "$(lipo -archs "$BUILT")" == "$ARCH" ]] || { echo "built $(lipo -archs "$BUILT"), expected $ARCH" >&2; exit 1; }
 if [[ -d "$DEST" ]]; then
-  rm -rf "${DEPS_DIR:?}/$DEST_NAME"
+  rm -rf "${DEPS_DIR:?}/qt-cocoa-$QT_VERSION-patched$ARCH_SUFFIX"
 fi
-rm -rf "${DEPS_DIR:?}/$DEST_NAME.partial"
-mkdir -p "$DEPS_DIR/$DEST_NAME.partial/platforms"
-cp "$BUILT" "$DEPS_DIR/$DEST_NAME.partial/platforms/libqcocoa.dylib"
-echo "$PATCH_STAMP" > "$DEPS_DIR/$DEST_NAME.partial/patches.sha256"
-mv "$DEPS_DIR/$DEST_NAME.partial" "$DEST"
-echo "patched Qt $QT_VERSION cocoa plugin installed: $DEST/platforms/libqcocoa.dylib"
+rm -rf "${DEPS_DIR:?}/qt-cocoa-$QT_VERSION-patched$ARCH_SUFFIX.partial"
+mkdir -p "$DEST.partial/platforms"
+cp "$BUILT" "$DEST.partial/platforms/libqcocoa.dylib"
+echo "$PATCH_STAMP" > "$DEST.partial/patches.sha256"
+mv "$DEST.partial" "$DEST"
+echo "patched Qt $QT_VERSION cocoa plugin ($ARCH) installed: $DEST/platforms/libqcocoa.dylib"

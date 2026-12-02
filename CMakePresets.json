@@ -127,6 +127,16 @@
       }
     },
     {
+      "name": "mac-x86_64-release",
+      "displayName": "macOS Intel (x86_64) test build, cross-compiled on Apple silicon and run under Rosetta",
+      "inherits": "mac-release",
+      "binaryDir": "${sourceDir}/build/mac-x86_64-release",
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "PATCHY_ENABLE_AI_SELECTION": "OFF"
+      }
+    },
+    {
       "name": "linux-release",
       "displayName": "Linux release build",
       "generator": "Ninja",
@@ -276,6 +286,10 @@
     {
       "name": "mac-dev",
       "configurePreset": "mac-dev"
+    },
+    {
+      "name": "mac-x86_64-release",
+      "configurePreset": "mac-x86_64-release"
     },
     {
       "name": "linux-release",

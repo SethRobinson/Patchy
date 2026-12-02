@@ -14,7 +14,7 @@ if(WIN32)
   endif()
   set(PATCHY_GEGL_BUNDLE_LIBRARY "bin/libgegl-0.4-0.dll")
 elseif(APPLE)
-  set(PATCHY_GEGL_BUNDLE_PLATFORM "osx-arm64")
+  set(PATCHY_GEGL_BUNDLE_PLATFORM "osx-${PATCHY_MAC_ARCH}")  # osx-arm64 or osx-x86_64
   set(PATCHY_GEGL_BUNDLE_LIBRARY "lib/libgegl-0.4.0.dylib")
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
   set(PATCHY_GEGL_BUNDLE_PLATFORM "linux-aarch64")

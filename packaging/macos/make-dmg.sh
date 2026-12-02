@@ -15,6 +15,12 @@
 # runs set it (scripts/remote/release-mac.ps1) because an unsigned or un-notarized dmg
 # is not a shippable artifact -- Gatekeeper refuses to open it -- and the skip messages
 # scroll past in a long build log. Leave it unset for a local unsigned dev build.
+#
+# The Intel test build (docs/platform.md, "Intel Mac test build") is packaged from its own tree:
+#   PATCHY_MAC_PRESET=mac-x86_64-release bash packaging/macos/make-dmg.sh
+# An x86_64 tree never writes into build/package, which holds only the release dmg the
+# release scripts pick up: it writes build/package-intel-test/Patchy-<version>-intel-test.dmg.
+# PATCHY_DMG_WITHOUT_GEGL=1 (x86_64 only) packages a tree that has no GEGL bundle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
@@ -35,13 +41,33 @@ remove_scratch() {
   done
 }
 
-BUILD_DIR=build/mac-release
+PRESET="${PATCHY_MAC_PRESET:-mac-release}"
+case "$PRESET" in
+  mac-release|mac-x86_64-release) ;;
+  *) echo "ERROR: PATCHY_MAC_PRESET is '$PRESET'; expected mac-release or mac-x86_64-release."; exit 1 ;;
+esac
+BUILD_DIR="build/$PRESET"
 APP="$BUILD_DIR/Patchy.app"
 QT_BIN=".deps/Qt/6.8.3/macos/bin"
-PACKAGE_DIR="$ROOT/build/package"
 
-[ -d "$APP" ] || { echo "ERROR: $APP not found; build the mac-release preset first."; exit 1; }
+[ -d "$APP" ] || { echo "ERROR: $APP not found; build the $PRESET preset first."; exit 1; }
 [ -x "$QT_BIN/macdeployqt" ] || { echo "ERROR: $QT_BIN/macdeployqt not found."; exit 1; }
+# The architecture the tree was configured for decides the folders and the dmg name.
+. "$ROOT/scripts/mac-arch.sh"
+MAC_ARCH=$(patchy_mac_arch_of_build "$BUILD_DIR")
+MAC_ARCH_SUFFIX=$(patchy_mac_arch_suffix "$MAC_ARCH")
+WITHOUT_GEGL=0
+if [ "$MAC_ARCH" = "arm64" ]; then
+  PACKAGE_DIR="$ROOT/build/package"
+  DMG_SUFFIX=""
+  VOLUME_SUFFIX=""
+else
+  PACKAGE_DIR="$ROOT/build/package-intel-test"
+  DMG_SUFFIX="-intel-test"
+  VOLUME_SUFFIX=" Intel test"
+  [ "${PATCHY_DMG_WITHOUT_GEGL:-0}" != "1" ] || WITHOUT_GEGL=1
+fi
+echo "== packaging $BUILD_DIR ($MAC_ARCH) =="
 # Packaging always records its own build date, even when the source is unchanged.
 export PATH="$HOME/.patchy-tools/bin:$HOME/.local/bin:$PATH"
 JOBS=$(( $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 5) - 4 ))
@@ -50,30 +76,43 @@ nice -n 10 cmake --build "$BUILD_DIR" --target patchy_refresh_build_stamp -j "$J
 nice -n 10 cmake --build "$BUILD_DIR" --target patchy_bundle_resources -j "$JOBS"
 # The G'MIC engine must be multithreaded in a release (docs/gmic.md, "Threads").
 grep -q '^PATCHY_GMIC_OPENMP_ENABLED:INTERNAL=TRUE$' "$BUILD_DIR/CMakeCache.txt" || {
-  echo "ERROR: $BUILD_DIR has a single-threaded G'MIC engine; run bash scripts/setup-openmp-mac.sh, then rebuild."
+  echo "ERROR: $BUILD_DIR has a single-threaded G'MIC engine; run PATCHY_MAC_ARCH=$MAC_ARCH bash scripts/setup-openmp-mac.sh, then rebuild."
   exit 1
 }
 # A release carries Patchy's own GEGL, its licenses, and a SOURCES.txt whose archives are all
 # in sources.lock (docs/gegl-filters.md, "Bundled GEGL" and "Sources").
-for gegl_file in Frameworks/gegl/lib/libgegl-0.4.0.dylib Resources/gegl/licenses/SOURCES.txt \
-                 Resources/gegl/licenses/gegl-COPYING.txt Resources/gegl/licenses/gegl-COPYING.LESSER.txt \
-                 Resources/gegl/licenses/babl-COPYING.txt Resources/gegl/licenses/libintl-COPYING.LIB.txt \
-                 Resources/gegl/licenses/pcre2-LICENCE.txt MacOS/patchy-gegl-host; do
-  [ -f "$APP/Contents/$gegl_file" ] || {
-    echo "ERROR: $APP has no Contents/$gegl_file; build GEGL with scripts/dev/gegl/build-gegl-macos.sh, then rebuild."
+if [ "$WITHOUT_GEGL" = "1" ]; then
+  [ ! -e "$APP/Contents/Frameworks/gegl" ] || {
+    echo "ERROR: PATCHY_DMG_WITHOUT_GEGL=1 but $APP carries a GEGL bundle; unset it to package and check that bundle."
     exit 1
   }
-done
-PATCHY_GEGL_SCRIPTS="$ROOT/scripts/dev/gegl"
-. "$PATCHY_GEGL_SCRIPTS/common.sh"
-patchy_gegl_check_sources "$APP/Contents/Resources/gegl/licenses/SOURCES.txt" || exit 1
+  echo "PATCHY_DMG_WITHOUT_GEGL=1: packaging an Intel test build with no GEGL filters."
+else
+  for gegl_file in Frameworks/gegl/lib/libgegl-0.4.0.dylib Resources/gegl/licenses/SOURCES.txt \
+                   Resources/gegl/licenses/gegl-COPYING.txt Resources/gegl/licenses/gegl-COPYING.LESSER.txt \
+                   Resources/gegl/licenses/babl-COPYING.txt Resources/gegl/licenses/libintl-COPYING.LIB.txt \
+                   Resources/gegl/licenses/pcre2-LICENCE.txt MacOS/patchy-gegl-host; do
+    [ -f "$APP/Contents/$gegl_file" ] || {
+      echo "ERROR: $APP has no Contents/$gegl_file; build GEGL with scripts/dev/gegl/build-gegl-macos.sh, then rebuild."
+      exit 1
+    }
+  done
+  PATCHY_GEGL_SCRIPTS="$ROOT/scripts/dev/gegl"
+  . "$PATCHY_GEGL_SCRIPTS/common.sh"
+  patchy_gegl_check_sources "$APP/Contents/Resources/gegl/licenses/SOURCES.txt" || exit 1
+fi
 
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
-DMG="$PACKAGE_DIR/Patchy-$VERSION.dmg"
+DMG="$PACKAGE_DIR/Patchy-$VERSION$DMG_SUFFIX.dmg"
 mkdir -p "$PACKAGE_DIR"
 # Delete ALL previous dmgs up front (not just this version's): if any later step fails,
-# nothing stale remains for the newest-file upload script to pick up by accident.
-rm -f "${ROOT:?}/build/package"/Patchy-*.dmg
+# nothing stale remains for the newest-file upload script to pick up by accident. Each
+# architecture clears only its own folder.
+if [ "$MAC_ARCH" = "arm64" ]; then
+  rm -f "${ROOT:?}/build/package"/Patchy-*.dmg
+else
+  rm -f "${ROOT:?}/build/package-intel-test"/Patchy-*-intel-test.dmg
+fi
 
 STAGE=$(mktemp -d "$SCRATCH_PARENT/patchy-dmg-stage.XXXXXX")
 trap 'remove_scratch "$STAGE"' EXIT
@@ -102,10 +141,10 @@ cp "$QT_OFFSCREEN_PLUGIN" "$STAGE/Patchy.app/Contents/PlugIns/platforms/libqoffs
 # The kit's cocoa plugin crashes when an accessibility client has read a list that is
 # then reset (GitHub issue 95); the bundle carries the patched build instead
 # (docs/building-qt.md, "Patched Qt cocoa plugin"). Before codesign, like the plugin above.
-PATCHED_COCOA_PLUGIN=".deps/qt-cocoa-6.8.3-patched/platforms/libqcocoa.dylib"
+PATCHED_COCOA_PLUGIN=".deps/qt-cocoa-6.8.3-patched$MAC_ARCH_SUFFIX/platforms/libqcocoa.dylib"
 BUNDLED_COCOA_PLUGIN="$STAGE/Patchy.app/Contents/PlugIns/platforms/libqcocoa.dylib"
 if [ ! -f "$PATCHED_COCOA_PLUGIN" ]; then
-  echo "ERROR: $PATCHED_COCOA_PLUGIN not found; run bash scripts/setup-qt-cocoa-patch-mac.sh." >&2
+  echo "ERROR: $PATCHED_COCOA_PLUGIN not found; run PATCHY_MAC_ARCH=$MAC_ARCH bash scripts/setup-qt-cocoa-patch-mac.sh." >&2
   exit 1
 fi
 [ -f "$BUNDLED_COCOA_PLUGIN" ] || { echo "ERROR: macdeployqt bundled no cocoa plugin." >&2; exit 1; }
@@ -133,8 +172,10 @@ if [ -n "${PATCHY_MAC_SIGN_IDENTITY:-}" ]; then
   echo "== codesign (hardened runtime) =="
   # Patchy's own GEGL sits in Frameworks/gegl/lib and its module folders, which --deep does
   # not reliably reach: each library is signed first (docs/gegl-filters.md).
-  find "$STAGE/Patchy.app/Contents/Frameworks/gegl" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 |
-    xargs -0 codesign --force --options runtime --timestamp -s "$PATCHY_MAC_SIGN_IDENTITY"
+  if [ "$WITHOUT_GEGL" != "1" ]; then
+    find "$STAGE/Patchy.app/Contents/Frameworks/gegl" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 |
+      xargs -0 codesign --force --options runtime --timestamp -s "$PATCHY_MAC_SIGN_IDENTITY"
+  fi
   # The GEGL helper needs no entitlements: it loads only these libraries, signed by the same
   # team, through their @rpath names (checked November 2, 2026 with a hardened helper).
   codesign --force --deep --options runtime --timestamp -s "$PATCHY_MAC_SIGN_IDENTITY" "$STAGE/Patchy.app"
@@ -160,7 +201,11 @@ SMOKE=$(mktemp -d "$SCRATCH_PARENT/patchy-dmg-smoke.XXXXXX")
 trap 'remove_scratch "$STAGE" "$SMOKE"' EXIT
 mkdir -p "$SMOKE/settings"
 # Also runs a GEGL filter through the signed patchy-gegl-host and the bundle in Frameworks/gegl.
-cp packaging/gegl-smoke.js "$SMOKE/smoke.js"
+if [ "$WITHOUT_GEGL" = "1" ]; then
+  cp packaging/macos/no-gegl-smoke.js "$SMOKE/smoke.js"
+else
+  cp packaging/gegl-smoke.js "$SMOKE/smoke.js"
+fi
 PATCHY_SETTINGS_DIR="$SMOKE/settings" PATCHY_NO_SOUND=1 \
   "$STAGE/Patchy.app/Contents/MacOS/Patchy" --headless \
   --run-script "$SMOKE/smoke.js" --script-output "$SMOKE/smoke-output.txt" \
@@ -201,7 +246,7 @@ DMG_STAGE=$(mktemp -d "$SCRATCH_PARENT/patchy-dmg-image.XXXXXX")
 cp -R "$STAGE/Patchy.app" "$DMG_STAGE/"
 ln -s /Applications "$DMG_STAGE/Applications"
 rm -f "$DMG"
-hdiutil create -volname "Patchy $VERSION" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG"
+hdiutil create -volname "Patchy $VERSION$VOLUME_SUFFIX" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG"
 remove_scratch "$DMG_STAGE"
 
 if [ -n "${PATCHY_MAC_SIGN_IDENTITY:-}" ]; then

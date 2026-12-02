@@ -1443,6 +1443,45 @@ void update_platform_prefers_windows_arm64_on_arm64_pcs() {
   CHECK(!arm64_build.update.has_value());
 }
 
+// Intel Macs (docs/auto-update.md): an x86_64 build reads only the "macos-x64" entry, so a
+// manifest whose "macos" entry names the Apple silicon dmg never offers it that file.
+void update_platform_keeps_intel_macs_off_the_apple_silicon_dmg() {
+  using patchy::ui::mac_update_platforms;
+  const auto arm64 = QStringLiteral("macos");
+  const auto x64 = QStringLiteral("macos-x64");
+  CHECK(mac_update_platforms(false) == QStringList{arm64});
+  CHECK(mac_update_platforms(true) == QStringList{x64});
+#if defined(Q_OS_MACOS)
+#if defined(Q_PROCESSOR_X86_64)
+  CHECK(patchy::ui::current_update_platforms() == QStringList{x64});
+#else
+  CHECK(patchy::ui::current_update_platforms() == QStringList{arm64});
+#endif
+#endif
+
+  const QByteArray arm64_only = R"({"platforms": {
+    "macos": {"version": "0.2", "download_url": "https://rtsoft.com/patchy/PatchyMacOS.dmg"}
+  }})";
+  const auto apple_silicon =
+      patchy::ui::inspect_update_manifest(arm64_only, mac_update_platforms(false), QStringLiteral("0.1"));
+  CHECK(apple_silicon.update.has_value() && apple_silicon.update->platform == arm64);
+  const auto intel = patchy::ui::inspect_update_manifest(arm64_only, mac_update_platforms(true), QStringLiteral("0.1"));
+  CHECK(intel.status == patchy::ui::UpdateCheckStatus::MissingPlatform);
+  CHECK(intel.platform == x64);
+  CHECK(!intel.update.has_value());
+
+  const QByteArray both = R"({"platforms": {
+    "macos": {"version": "0.2", "download_url": "https://rtsoft.com/patchy/PatchyMacOS.dmg"},
+    "macos-x64": {"version": "0.2", "download_url": "https://rtsoft.com/patchy/PatchyMacOSIntel.dmg"}
+  }})";
+  const auto intel_entry =
+      patchy::ui::inspect_update_manifest(both, mac_update_platforms(true), QStringLiteral("0.1"));
+  CHECK(intel_entry.update.has_value() && intel_entry.update->platform == x64);
+  if (intel_entry.update.has_value()) {
+    CHECK(intel_entry.update->download_url == QUrl(QStringLiteral("https://rtsoft.com/patchy/PatchyMacOSIntel.dmg")));
+  }
+}
+
 // Save dialogs: the file name follows the picked file type, and the picked type wins over
 // a typed extension of another listed type (GitHub issue 651).
 const QStringList& save_name_test_filters() {
@@ -1965,6 +2004,7 @@ void ui_update_check_fetches_manifest_after_resolving_host() {
   ManifestServer server(R"({"platforms": {"windows": {"version": "9.9", "download_url": "https://rtsoft.com/w.exe"},
                                           "windows-arm64": {"version": "9.9", "download_url": "https://rtsoft.com/wa.exe"},
                                           "macos": {"version": "9.9", "download_url": "https://rtsoft.com/m.dmg"},
+                                          "macos-x64": {"version": "9.9", "download_url": "https://rtsoft.com/mx.dmg"},
                                           "linux": {"version": "9.9", "download_url": "https://rtsoft.com/l.flatpak"}}})");
   const UpdateManifestUrlOverride override(server.manifest_url());
   QObject owner;
@@ -2760,6 +2800,7 @@ void ui_update_checks_can_be_switched_off() {
   ManifestServer server(R"({"platforms": {"windows": {"version": "9.9", "download_url": "https://rtsoft.com/w.exe"},
                                           "windows-arm64": {"version": "9.9", "download_url": "https://rtsoft.com/wa.exe"},
                                           "macos": {"version": "9.9", "download_url": "https://rtsoft.com/m.dmg"},
+                                          "macos-x64": {"version": "9.9", "download_url": "https://rtsoft.com/mx.dmg"},
                                           "linux": {"version": "9.9", "download_url": "https://rtsoft.com/l.flatpak"}}})");
   const UpdateManifestUrlOverride override(server.manifest_url());
 
@@ -2792,6 +2833,7 @@ QByteArray about_update_manifest(const char* version) {
   return QByteArray(R"({"platforms": {"windows": {"version": "V", "download_url": "https://rtsoft.com/w.exe"},
                                        "windows-arm64": {"version": "V", "download_url": "https://rtsoft.com/wa.exe"},
                                        "macos": {"version": "V", "download_url": "https://rtsoft.com/m.dmg"},
+                                       "macos-x64": {"version": "V", "download_url": "https://rtsoft.com/mx.dmg"},
                                        "linux": {"version": "V", "download_url": "https://rtsoft.com/l.flatpak"}}})")
       .replace("V", version);
 }
@@ -4030,6 +4072,7 @@ void ui_update_startup_check_honors_stored_interval() {
   ManifestServer server(R"({"platforms": {"windows": {"version": "0.0.1", "download_url": "https://rtsoft.com/w.exe"},
                                           "windows-arm64": {"version": "0.0.1", "download_url": "https://rtsoft.com/wa.exe"},
                                           "macos": {"version": "0.0.1", "download_url": "https://rtsoft.com/m.dmg"},
+                                          "macos-x64": {"version": "0.0.1", "download_url": "https://rtsoft.com/mx.dmg"},
                                           "linux": {"version": "0.0.1", "download_url": "https://rtsoft.com/l.flatpak"}}})");
   const UpdateManifestUrlOverride override(server.manifest_url());
   patchy::ui::MainWindow window;
@@ -4204,6 +4247,7 @@ void ui_update_prompt_skip_version_silences_until_a_newer_one() {
     return QByteArray(R"({"platforms": {"windows": {"version": "V", "download_url": "https://rtsoft.com/w.exe"},
                                          "windows-arm64": {"version": "V", "download_url": "https://rtsoft.com/wa.exe"},
                                          "macos": {"version": "V", "download_url": "https://rtsoft.com/m.dmg"},
+                                         "macos-x64": {"version": "V", "download_url": "https://rtsoft.com/mx.dmg"},
                                          "linux": {"version": "V", "download_url": "https://rtsoft.com/l.flatpak"}}})")
         .replace("V", version);
   };
@@ -5172,6 +5216,8 @@ std::vector<patchy::test::TestCase> app_shell_tests_part2() {
       {"ui_save_as_name_follows_the_picked_type", ui_save_as_name_follows_the_picked_type},
       {"update_manifest_parser_handles_supported_cases", update_manifest_parser_handles_supported_cases},
       {"update_platform_prefers_windows_arm64_on_arm64_pcs", update_platform_prefers_windows_arm64_on_arm64_pcs},
+      {"update_platform_keeps_intel_macs_off_the_apple_silicon_dmg",
+       update_platform_keeps_intel_macs_off_the_apple_silicon_dmg},
       {"ui_background_worker_wait_is_bounded", ui_background_worker_wait_is_bounded},
       {"ui_update_manifest_url_honors_environment_override", ui_update_manifest_url_honors_environment_override},
       {"ui_update_check_fetches_manifest_after_resolving_host", ui_update_check_fetches_manifest_after_resolving_host},
