@@ -38111,6 +38111,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Duplicate Document</source>
         <translation>Duplica documento</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Aggancia alle schede</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

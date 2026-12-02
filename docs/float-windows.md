@@ -15,6 +15,47 @@ The bottom of the Window menu lists every open document, tabbed or floated (rebu
 `aboutToShow` by `rebuild_window_document_entries`; checked = active; triggering one
 activates the session by id). `ui_window_menu_lists_open_documents` pins it.
 
+## The document menu
+
+A floated document has no tab, so the tab's right-click menu
+([document-tabs.md](document-tabs.md)) opens from its window instead, with Dock to Tabs
+(`documentTabDockAction`) in place of Float in Window. Both menus come from
+`MainWindow::populate_document_context_menu`, so they hold the same entries, and each acts
+on that window's document.
+
+- **Windows**: a right-click on the float's title bar opens it.
+  `DocumentFloatWindow::nativeEvent` takes the `WM_CONTEXTMENU` whose position hit-tests
+  as `HTCAPTION` (`handle_native_message`) and opens the menu from a 0 ms timer, after the
+  message has returned. That message is the one to take: `DefWindowProc` makes it from the
+  caption's right-button messages and opens the system menu from it, and Qt passes it on
+  for a point outside the client area. A `WM_NCRBUTTONUP` on `HTCAPTION` is taken the same
+  way, and a second message within 250 ms is swallowed, so one click opens one menu
+  whichever of the two Windows delivers. A keyboard context menu (position -1) and the
+  client area are left alone. The system menu (Restore, Move, Size,
+  Minimize, Maximize, Close) stays on the window icon (left or right click) and on
+  Alt+Space; it is not appended to the document menu. The click position comes from the
+  message, scaled through the window's own frame rectangle.
+- **macOS and Linux (X11, Wayland)**: the system owns the title bar and sends the
+  application nothing for a click on it, so there is no title-bar menu. Every entry has a
+  menu-bar command that acts on the focused document, which is the float once it is
+  clicked: File > Close and Close All, Window > Arrange > Dock to Tabs, Image > Duplicate
+  Document, Edit > Copy Image to Clipboard, F12 for Revert, File > Metadata > Scan for
+  Watermarks. Reopen Document, Reveal, Copy File Path, Rename File and Close Others are on
+  a tab's menu only: dock the document to reach them.
+- `MainWindow::show_float_window_context_menu` activates the float's document first
+  (`activate_document_canvas`), as any click on a float does; when a preview dialog's edit
+  lock refuses that, no menu opens. The menu is owned by the main window, because Close and
+  Dock to Tabs on it release the float. Dock to Tabs runs after the menu has closed.
+- `DocumentFloatWindow::show_document_menu(global_position)` is the entry point on every
+  platform, and what the tests call.
+
+Test: `ui_float_window_document_menu_matches_the_tab_menu`
+(tests/ui/document_rename_tests.cpp): the same entries as the tab menu, activation, each
+entry on the float's document, and on Windows the title-bar message. Run on the real
+Windows platform (`PATCHY_UI_TEST_PLATFORM=windows`) it posts the message to the float's
+window, checks that the icon still opens the system menu and saves
+`float_document_menu_on_title_bar.png`. No test clicks the real mouse.
+
 ## Gestures and arrangement
 
 - **Tear-off**: dragging a tab 24+ px above or below the tab bar floats its document at

@@ -38111,6 +38111,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>Duplicate Document</source>
         <translation>Duplicar documento</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Acoplar a pestañas</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

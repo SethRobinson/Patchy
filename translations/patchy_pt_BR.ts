@@ -38111,6 +38111,10 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Duplicate Document</source>
         <translation>Duplicar documento</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Encaixar em abas</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

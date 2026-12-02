@@ -38111,6 +38111,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>Duplicate Document</source>
         <translation>Dokument duplizieren</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>An Registerkarten andocken</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

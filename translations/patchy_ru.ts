@@ -38248,6 +38248,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Duplicate Document</source>
         <translation>Создать дубликат документа</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Закрепить на вкладках</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

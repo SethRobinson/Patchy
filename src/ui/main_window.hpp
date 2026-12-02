@@ -994,6 +994,8 @@ private:
                               CloseConfirmation confirmation = CloseConfirmation::Ask);
   bool close_active_document();
   void close_other_document_tabs(int index);
+  // Close Others for any document, tabbed or floated: every other session closes.
+  void close_other_document_sessions(std::int64_t keep_id);
   void close_all_document_tabs();
   // Float in Window / Dock to Tabs: moves the session's canvas between the tab
   // widget and its own DocumentFloatWindow. Refused while the preview-dialog
@@ -1038,6 +1040,14 @@ private:
   [[nodiscard]] CanvasWidget* fallback_active_canvas() noexcept;
   [[nodiscard]] bool any_document_floated() const noexcept;
   void show_document_tab_context_menu(const QPoint& position);
+  // The document menu of a floated document, opened at `global_position` (a right-click on
+  // its window's title bar, Windows only: docs/float-windows.md). Activates the document
+  // first, as any click on a float does.
+  void show_float_window_context_menu(DocumentFloatWindow* window, QPoint global_position);
+  // The one list both menus show (docs/document-tabs.md): a tab's entries, with Dock to
+  // Tabs in place of Float in Window for a floated document. Every entry acts on that
+  // session, found by id when it runs.
+  void populate_document_context_menu(QMenu& menu, std::int64_t session_id);
   [[nodiscard]] bool confirm_close_session(DocumentSession& target_session);
   // A close that walks several documents (quit, Close All, Close Others) runs inside a
   // batch: while two or more of its documents still have unsaved changes, the Save

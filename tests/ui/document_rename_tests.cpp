@@ -12,6 +12,7 @@
 #include "support/path_utils.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/document_float_window.hpp"
 #include "ui/document_path_label.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
@@ -30,8 +31,10 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
@@ -43,9 +46,11 @@
 #include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QTest>
 #include <QTimer>
 #include <QToolTip>
 #include <algorithm>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -55,6 +60,13 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -728,7 +740,75 @@ struct TabMenuEntry {
   bool enabled{false};
   QString text;
   QStringList order;  // objectNames, "-" for a separator
+  QStringList texts;  // every entry's text, in order
+  QString active_title;  // the active document while the menu was open
+  QPoint menu_position;  // global, where the menu opened
+  QImage menu_image;
 };
+
+// Records the open document menu `menu_name`, optionally captures it with `object_name`
+// highlighted, runs that entry with `trigger`, and closes the menu. False while no such
+// menu is open.
+bool drive_document_menu(patchy::ui::MainWindow& window, const QString& menu_name, const QString& object_name,
+                         bool trigger, const std::string& menu_capture, TabMenuEntry& entry) {
+  for (auto* widget : QApplication::topLevelWidgets()) {
+    auto* menu = qobject_cast<QMenu*>(widget);
+    if (menu == nullptr || menu->objectName() != menu_name || !menu->isVisible()) {
+      continue;
+    }
+    entry.menu_seen = true;
+    entry.active_title = MainWindowTestAccess::active_session_title(window);
+    entry.menu_position = menu->pos();
+    QAction* found = nullptr;
+    for (auto* action : menu->actions()) {
+      entry.order << (action->isSeparator() ? QStringLiteral("-") : action->objectName());
+      entry.texts << action->text();
+      if (action->objectName() == object_name) {
+        found = action;
+      }
+    }
+    entry.present = found != nullptr && found->isVisible();
+    entry.enabled = found != nullptr && found->isEnabled();
+    entry.text = found != nullptr ? found->text() : QString();
+    if (found != nullptr) {
+      menu->setActiveAction(found);
+    }
+    if (!menu_capture.empty()) {
+      save_widget_artifact(menu_capture, *menu);
+    }
+    entry.menu_image = menu->grab().toImage();
+    if (trigger && found != nullptr && found->isEnabled()) {
+      found->trigger();
+    }
+    menu->close();
+    return true;
+  }
+  return false;
+}
+
+// The same for a floated document's menu, opened as a right-click on its title bar opens
+// it. The menu runs its own event loop, so the driver is armed first.
+TabMenuEntry use_float_menu_entry(patchy::ui::MainWindow& window, patchy::ui::DocumentFloatWindow& float_window,
+                                  const QString& object_name, bool trigger, const std::string& menu_capture = {}) {
+  TabMenuEntry entry;
+  QTimer::singleShot(0, [&] {
+    drive_document_menu(window, QStringLiteral("documentFloatContextMenu"), object_name, trigger, menu_capture, entry);
+  });
+  float_window.show_document_menu(float_window.mapToGlobal(QPoint(40, 4)));
+  QApplication::processEvents();
+  QApplication::processEvents();
+  return entry;
+}
+
+patchy::ui::DocumentFloatWindow* only_float_window(patchy::ui::MainWindow& window) {
+  const auto floats = window.findChildren<patchy::ui::DocumentFloatWindow*>(QStringLiteral("documentFloatWindow"));
+  for (auto* candidate : floats) {
+    if (candidate->canvas() != nullptr) {
+      return candidate;
+    }
+  }
+  return nullptr;
+}
 
 // Opens the context menu of `tab_index`, records `object_name`'s entry and, with
 // `trigger`, runs it. The commands run once the menu has closed, so events are pumped
@@ -742,34 +822,7 @@ TabMenuEntry use_tab_menu_entry(patchy::ui::MainWindow& window, int tab_index, c
     return entry;
   }
   QTimer::singleShot(0, [&] {
-    for (auto* widget : QApplication::topLevelWidgets()) {
-      auto* menu = qobject_cast<QMenu*>(widget);
-      if (menu == nullptr || menu->objectName() != QStringLiteral("documentTabContextMenu")) {
-        continue;
-      }
-      entry.menu_seen = true;
-      QAction* found = nullptr;
-      for (auto* action : menu->actions()) {
-        entry.order << (action->isSeparator() ? QStringLiteral("-") : action->objectName());
-        if (action->objectName() == object_name) {
-          found = action;
-        }
-      }
-      entry.present = found != nullptr && found->isVisible();
-      entry.enabled = found != nullptr && found->isEnabled();
-      entry.text = found != nullptr ? found->text() : QString();
-      if (!menu_capture.empty()) {
-        if (found != nullptr) {
-          menu->setActiveAction(found);
-        }
-        save_widget_artifact(menu_capture, *menu);
-      }
-      if (trigger && found != nullptr && found->isEnabled()) {
-        found->trigger();
-      }
-      menu->close();
-      return;
-    }
+    drive_document_menu(window, QStringLiteral("documentTabContextMenu"), object_name, trigger, menu_capture, entry);
   });
   const auto point = tab_bar->tabRect(tab_index).center();
   QContextMenuEvent event(QContextMenuEvent::Mouse, point, tab_bar->mapToGlobal(point));
@@ -1117,6 +1170,369 @@ void ui_document_tab_duplicate_review_captures() {
   }
 }
 
+#ifdef Q_OS_WIN
+// Patchy's own window as the system draws it, title bar included (PrintWindow renders the
+// one window; nothing else on the screen is read).
+QImage native_window_image(HWND hwnd) {
+  RECT frame{};
+  if (hwnd == nullptr || GetWindowRect(hwnd, &frame) == FALSE) {
+    return {};
+  }
+  const int width = frame.right - frame.left;
+  const int height = frame.bottom - frame.top;
+  if (width <= 0 || height <= 0) {
+    return {};
+  }
+  QImage image(width, height, QImage::Format_RGB32);
+  HDC reference = GetDC(nullptr);
+  HDC memory = CreateCompatibleDC(reference);
+  HBITMAP bitmap = CreateCompatibleBitmap(reference, width, height);
+  HGDIOBJ previous = SelectObject(memory, bitmap);
+  const bool printed = PrintWindow(hwnd, memory, 2 /* PW_RENDERFULLCONTENT */) != FALSE;
+  SelectObject(memory, previous);
+  BITMAPINFO info{};
+  info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  info.bmiHeader.biWidth = width;
+  info.bmiHeader.biHeight = -height;
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  const bool read = GetDIBits(memory, bitmap, 0, static_cast<UINT>(height), image.bits(), &info, DIB_RGB_COLORS) != 0;
+  DeleteObject(bitmap);
+  DeleteDC(memory);
+  ReleaseDC(nullptr, reference);
+  return printed && read ? image : QImage();
+}
+#endif
+
+// A floated document has no tab, so its window's title bar opens the same menu (Windows:
+// a right-click there). The list is the tab menu's with Dock to Tabs in place of Float in
+// Window, opening it makes that document the active one, and every entry acts on the
+// float's document.
+void ui_float_window_document_menu_matches_the_tab_menu() {
+  const auto folder = fresh_folder(QStringLiteral("float-menu"));
+  const auto path = QDir(folder).filePath(QStringLiteral("garden.psd"));
+  write_garden_psd(path);
+
+  patchy::ui::MainWindow window;
+  show_window(window);  // tab 0: the untitled startup document
+  auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  CHECK(tabs != nullptr);
+  if (tabs == nullptr) {
+    return;
+  }
+  const auto untitled = MainWindowTestAccess::active_session_title(window);
+  const auto source_tab = open_and_find_tab(window, path);
+  const auto garden_picture = composite_of(MainWindowTestAccess::document(window));
+  const auto tab_menu = use_tab_menu_entry(window, source_tab, QStringLiteral("documentTabFloatAction"), false);
+  CHECK(tab_menu.menu_seen && tab_menu.present);
+  CHECK(tab_menu.text == QStringLiteral("Float in Window"));
+
+  MainWindowTestAccess::float_active_document(window);
+  QApplication::processEvents();
+  auto* float_window = only_float_window(window);
+  CHECK(float_window != nullptr);
+  if (float_window == nullptr) {
+    return;
+  }
+  CHECK(tabs->count() == 1);
+  // Another document is the active one when the title bar is right-clicked.
+  MainWindowTestAccess::activate_session(window, 0);
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::active_session_title(window) == untitled);
+
+  // The same entries in the same order; only the float entry differs.
+  const auto float_menu = use_float_menu_entry(window, *float_window, QStringLiteral("documentTabDockAction"), false);
+  CHECK(float_menu.menu_seen && float_menu.present && float_menu.enabled);
+  CHECK(float_menu.text == QStringLiteral("Dock to Tabs"));
+  auto expected_order = tab_menu.order;
+  auto expected_texts = tab_menu.texts;
+  const auto float_row = expected_order.indexOf(QStringLiteral("documentTabFloatAction"));
+  CHECK(float_row == 3);
+  if (float_row >= 0) {
+    expected_order[float_row] = QStringLiteral("documentTabDockAction");
+    expected_texts[float_row] = QStringLiteral("Dock to Tabs");
+  }
+  if (float_menu.order != expected_order) {
+    std::cerr << "float menu: " << float_menu.order.join(QStringLiteral(", ")).toStdString() << '\n';
+  }
+  CHECK(float_menu.order == expected_order);
+  CHECK(float_menu.texts == expected_texts);
+  // Opening it made the float's document the active one, as any click on a float does.
+  CHECK(float_menu.active_title == QStringLiteral("garden.psd"));
+  CHECK(MainWindowTestAccess::active_session_is_floated(window));
+
+  // Copy Image to Clipboard copies the float's picture, not the document that was active.
+  MainWindowTestAccess::activate_session(window, 0);
+  QApplication::processEvents();
+  QApplication::clipboard()->clear();
+  CHECK(use_float_menu_entry(window, *float_window, QStringLiteral("documentTabCopyImageAction"), true).enabled);
+  const auto copied = QApplication::clipboard()->image().convertToFormat(QImage::Format_RGBA8888);
+  CHECK(copied.size() == QSize(kGardenWidth, kGardenHeight));
+  CHECK(same_picture(copied, garden_picture));
+
+  // Close Others keeps the float and closes the tabbed document.
+  CHECK(MainWindowTestAccess::session_count(window) == 2);
+  CHECK(use_float_menu_entry(window, *float_window, QStringLiteral("documentTabCloseOthersAction"), true).enabled);
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::session_count(window) == 1);
+  CHECK(tabs->count() == 0);
+  CHECK(only_float_window(window) == float_window);
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("garden.psd"));
+  // With one document left there are no others to close.
+  CHECK(!use_float_menu_entry(window, *float_window, QStringLiteral("documentTabCloseOthersAction"), false).enabled);
+
+  // Duplicate Document copies the float's document into a new tab; the float stays.
+  CHECK(use_float_menu_entry(window, *float_window, QStringLiteral("documentTabDuplicateAction"), true).enabled);
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::session_count(window) == 2);
+  CHECK(tabs->count() == 1);
+  CHECK(tab_text(window, 0) == QStringLiteral("garden copy.psd*"));
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("garden copy.psd"));
+  CHECK(same_picture(composite_of(MainWindowTestAccess::document(window)), garden_picture));
+  CHECK(only_float_window(window) == float_window);
+
+#ifdef Q_OS_WIN
+  // The title bar's right-click itself. Windows sends the window WM_CONTEXTMENU for it;
+  // on the caption that opens the document menu once the message has returned, and only
+  // there, so the window icon keeps the system menu. On the real Windows platform
+  // (PATCHY_UI_TEST_PLATFORM=windows) the message goes to the float's own window. Under
+  // the offscreen platform the float has no native window, so the handler gets the
+  // message with a hidden window of this test's to hit-test.
+  {
+    const bool native = QGuiApplication::platformName() == QStringLiteral("windows");
+    HWND hwnd = native ? reinterpret_cast<HWND>(float_window->winId()) : nullptr;
+    HWND scratch = nullptr;
+    if (!native) {
+      WNDCLASSW window_class{};
+      window_class.lpfnWndProc = DefWindowProcW;
+      window_class.hInstance = GetModuleHandleW(nullptr);
+      window_class.lpszClassName = L"PatchyFloatMenuTestWindow";
+      RegisterClassW(&window_class);  // a second registration fails harmlessly
+      scratch = CreateWindowExW(0, window_class.lpszClassName, L"", WS_OVERLAPPEDWINDOW, 200, 200, 480, 320,
+                                nullptr, nullptr, window_class.hInstance, nullptr);
+      hwnd = scratch;
+    }
+    const auto destroy_scratch = qScopeGuard([scratch] {
+      if (scratch != nullptr) {
+        DestroyWindow(scratch);
+      }
+    });
+    CHECK(hwnd != nullptr);
+    RECT frame{};
+    CHECK(hwnd != nullptr && GetWindowRect(hwnd, &frame) != FALSE);
+    const QPoint offset(160, 16);  // on the caption, in physical pixels from the frame's corner
+    const auto at = [&frame](int x, int y) {
+      return MAKELPARAM(static_cast<WORD>(frame.left + x), static_cast<WORD>(frame.top + y));
+    };
+    const auto caption = at(offset.x(), offset.y());
+    CHECK(SendMessageW(hwnd, WM_NCHITTEST, 0, caption) == HTCAPTION);
+    MainWindowTestAccess::activate_session(window, 1);  // the copy, a tab
+    QApplication::processEvents();
+    CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("garden copy.psd"));
+
+    // Not the title bar's: the client area, the keyboard's context menu, the icon, the
+    // left button.
+    qintptr result = 1;
+    const POINT origin{frame.left, frame.top};
+    MSG client{hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), at(160, 200), 0, origin};
+    CHECK(!float_window->handle_native_message(&client, &result));
+    MSG keyboard{hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), static_cast<LPARAM>(-1), 0, origin};
+    CHECK(!float_window->handle_native_message(&keyboard, &result));
+    MSG icon_up{hwnd, WM_NCRBUTTONUP, HTSYSMENU, caption, 0, origin};
+    CHECK(!float_window->handle_native_message(&icon_up, &result));
+    MSG left_up{hwnd, WM_NCLBUTTONUP, HTCAPTION, caption, 0, origin};
+    CHECK(!float_window->handle_native_message(&left_up, &result));
+    CHECK(result == 1);
+
+    TabMenuEntry title_bar_menu;
+    QImage window_image;
+    QTimer driver;
+    driver.setInterval(10);
+    QObject::connect(&driver, &QTimer::timeout, [&] {
+      for (auto* widget : QApplication::topLevelWidgets()) {
+        auto* menu = qobject_cast<QMenu*>(widget);
+        if (native && window_image.isNull() && menu != nullptr &&
+            menu->objectName() == QStringLiteral("documentFloatContextMenu") && menu->isVisible()) {
+          window_image = native_window_image(hwnd);
+        }
+      }
+      if (drive_document_menu(window, QStringLiteral("documentFloatContextMenu"),
+                              QStringLiteral("documentTabDuplicateAction"), false,
+                              native ? std::string() : std::string("float_document_menu"), title_bar_menu)) {
+        driver.stop();
+      }
+    });
+    const auto wait_for_menu = [&] {
+      QElapsedTimer waited;
+      waited.start();
+      while (!title_bar_menu.menu_seen && waited.elapsed() < 5000) {
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+      }
+      driver.stop();
+    };
+    driver.start();
+    if (native) {
+      CHECK(PostMessageW(hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), caption) != FALSE);
+    } else {
+      // Both messages a click may bring, one after the other: both are taken, one menu opens.
+      MSG button_up{hwnd, WM_NCRBUTTONUP, HTCAPTION, caption, 0, origin};
+      CHECK(float_window->handle_native_message(&button_up, &result));
+      CHECK(result == 0);
+      MSG context{hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), caption, 0, origin};
+      CHECK(float_window->handle_native_message(&context, &result));
+    }
+    wait_for_menu();
+    CHECK(title_bar_menu.menu_seen);
+    if (!native) {
+      TabMenuEntry second;
+      QApplication::processEvents();
+      CHECK(!drive_document_menu(window, QStringLiteral("documentFloatContextMenu"), QString(), false, {}, second));
+      // A later click opens it again.
+      QTest::qWait(300);
+      title_bar_menu = TabMenuEntry{};
+      driver.start();
+      MSG context{hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), caption, 0, origin};
+      CHECK(float_window->handle_native_message(&context, &result));
+      wait_for_menu();
+      CHECK(title_bar_menu.menu_seen);
+    }
+    CHECK(title_bar_menu.order == expected_order);
+    CHECK(title_bar_menu.active_title == QStringLiteral("garden.psd"));
+    if (native && title_bar_menu.menu_seen) {
+      // The menu opens where the title bar was clicked.
+      const auto ratio = float_window->devicePixelRatioF();
+      const auto expected_position = float_window->frameGeometry().topLeft() +
+                                     QPoint(qRound(offset.x() / ratio), qRound(offset.y() / ratio));
+      const auto delta = title_bar_menu.menu_position - expected_position;
+      if (std::abs(delta.x()) > 3 || std::abs(delta.y()) > 3) {
+        std::cerr << "title bar menu at " << title_bar_menu.menu_position.x() << ',' << title_bar_menu.menu_position.y()
+                  << " expected " << expected_position.x() << ',' << expected_position.y() << '\n';
+      }
+      CHECK(std::abs(delta.x()) <= 3 && std::abs(delta.y()) <= 3);
+      // Review capture for the desk card: the float as the system draws it, with the menu
+      // where it opened (both are Patchy's own windows).
+      if (!window_image.isNull() && !title_bar_menu.menu_image.isNull()) {
+        QImage composed(std::max(window_image.width(), offset.x() + title_bar_menu.menu_image.width() + 8),
+                        std::max(window_image.height(), offset.y() + title_bar_menu.menu_image.height() + 8),
+                        QImage::Format_ARGB32_Premultiplied);
+        composed.fill(Qt::transparent);
+        {
+          QPainter painter(&composed);
+          painter.drawImage(QPoint(0, 0), window_image);
+          painter.drawImage(offset, title_bar_menu.menu_image);
+        }
+        std::filesystem::create_directories("test-artifacts");
+        CHECK(composed.save(QStringLiteral("test-artifacts/float_document_menu_on_title_bar.png")));
+      }
+
+      // A native popup menu of this thread, closed as soon as it is seen: the system menu.
+      const auto system_menu_opens_after = [&](const std::function<void()>& post) {
+        bool seen = false;
+        int ticks = 0;
+        QTimer watch;
+        watch.setInterval(50);
+        QObject::connect(&watch, &QTimer::timeout, [&] {
+          ++ticks;
+          HWND popup = nullptr;
+          while ((popup = FindWindowExW(nullptr, popup, L"#32768", nullptr)) != nullptr) {
+            if (GetWindowThreadProcessId(popup, nullptr) == GetCurrentThreadId() && IsWindowVisible(popup) != FALSE) {
+              seen = true;
+            }
+          }
+          if (seen || ticks > 30) {
+            EndMenu();
+            if (GetCapture() != nullptr) {
+              ReleaseCapture();
+            }
+            watch.stop();
+          }
+        });
+        watch.start();
+        post();
+        QElapsedTimer waited;
+        waited.start();
+        while (watch.isActive() && waited.elapsed() < 4000) {
+          QApplication::processEvents(QEventLoop::AllEvents, 20);
+        }
+        watch.stop();
+        return seen;
+      };
+      // The window icon keeps the system menu.
+      LPARAM icon = 0;
+      for (int x = 10; x <= 40 && icon == 0; x += 2) {
+        if (SendMessageW(hwnd, WM_NCHITTEST, 0, at(x, 18)) == HTSYSMENU) {
+          icon = at(x, 18);
+        }
+      }
+      CHECK(icon != 0);
+      const bool icon_menu = icon != 0 && system_menu_opens_after([&] {
+        PostMessageW(hwnd, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(hwnd), icon);
+      });
+      CHECK(icon_menu);
+      // Told only: the button messages of a right-click on the caption, as far as posted
+      // messages can stand in for the mouse. The document menu, not the system menu, should
+      // follow. Not a check: only a real click shows what Windows sends.
+      title_bar_menu = TabMenuEntry{};
+      driver.start();
+      RECT client_rect{};
+      POINT client_origin{0, 0};
+      GetClientRect(hwnd, &client_rect);
+      ClientToScreen(hwnd, &client_origin);
+      const auto client_point = MAKELPARAM(static_cast<WORD>(frame.left + offset.x() - client_origin.x),
+                                           static_cast<WORD>(frame.top + offset.y() - client_origin.y));
+      const bool system_menu_after_buttons = system_menu_opens_after([&] {
+        PostMessageW(hwnd, WM_NCRBUTTONDOWN, HTCAPTION, caption);
+        PostMessageW(hwnd, WM_RBUTTONUP, 0, client_point);
+      });
+      wait_for_menu();
+      std::cout << "  native title bar: document menu on the caption yes, system menu on the icon "
+                << (icon_menu ? "yes" : "no") << "; posted button messages: document menu "
+                << (title_bar_menu.menu_seen ? "yes" : "no") << ", system menu "
+                << (system_menu_after_buttons ? "yes" : "no") << '\n';
+    }
+  }
+#endif
+
+  // Dock to Tabs puts the float's document back among the tabs, where its menu offers
+  // Float in Window again.
+  CHECK(use_float_menu_entry(window, *float_window, QStringLiteral("documentTabDockAction"), true).enabled);
+  QApplication::processEvents();
+  QApplication::processEvents();
+  CHECK(only_float_window(window) == nullptr);
+  CHECK(tabs->count() == 2);
+  int garden_tab = -1;
+  for (int index = 0; index < tabs->count(); ++index) {
+    if (tab_text(window, index) == QStringLiteral("garden.psd")) {
+      garden_tab = index;
+    }
+  }
+  CHECK(garden_tab >= 0);
+  if (garden_tab < 0) {
+    return;
+  }
+  const auto docked_menu = use_tab_menu_entry(window, garden_tab, QStringLiteral("documentTabFloatAction"), false);
+  CHECK(docked_menu.present && docked_menu.order == tab_menu.order);
+
+  // Close on a float's menu closes that document, not the active one.
+  activate_tab(window, garden_tab);
+  MainWindowTestAccess::float_active_document(window);
+  QApplication::processEvents();
+  float_window = only_float_window(window);
+  CHECK(float_window != nullptr);
+  if (float_window == nullptr) {
+    return;
+  }
+  MainWindowTestAccess::activate_session(window, 1);
+  QApplication::processEvents();
+  CHECK(use_float_menu_entry(window, *float_window, QStringLiteral("documentTabCloseAction"), true).enabled);
+  QApplication::processEvents();
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::session_count(window) == 1);
+  CHECK(only_float_window(window) == nullptr);
+  CHECK(MainWindowTestAccess::active_session_title(window) == QStringLiteral("garden copy.psd"));
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> document_rename_tests() {
@@ -1135,5 +1551,6 @@ std::vector<patchy::test::TestCase> document_rename_tests() {
       {"ui_document_tab_copy_image_to_clipboard_copies_the_clicked_document",
        ui_document_tab_copy_image_to_clipboard_copies_the_clicked_document},
       {"ui_document_tab_duplicate_review_captures", ui_document_tab_duplicate_review_captures},
+      {"ui_float_window_document_menu_matches_the_tab_menu", ui_float_window_document_menu_matches_the_tab_menu},
   };
 }

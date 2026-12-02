@@ -813,20 +813,26 @@ bool MainWindow::close_document_session(DocumentSession& target_session, CloseCo
 }
 
 void MainWindow::close_other_document_tabs(int index) {
+  if (document_tabs_ == nullptr || index < 0 || index >= document_tabs_->count()) {
+    return;
+  }
+  if (const auto* keep_session = session_for_canvas(dynamic_cast<CanvasWidget*>(document_tabs_->widget(index)));
+      keep_session != nullptr) {
+    close_other_document_sessions(keep_session->session_id);
+  }
+}
+
+void MainWindow::close_other_document_sessions(std::int64_t keep_id) {
   if (preview_dialog_edit_locked()) {
     show_preview_dialog_edit_lock_message();
     return;
   }
-  if (document_tabs_ == nullptr || index < 0 || index >= document_tabs_->count()) {
-    return;
-  }
-  auto* keep_session = session_for_canvas(dynamic_cast<CanvasWidget*>(document_tabs_->widget(index)));
-  if (keep_session == nullptr) {
+  if (session_with_id(keep_id) == nullptr) {
     return;
   }
   // Sessions, not tab indexes: "others" includes documents floated into their own
-  // windows. Ids are snapshotted first because closing mutates sessions_.
-  const auto keep_id = keep_session->session_id;
+  // windows, and the one kept may be floated too. Ids are snapshotted first because
+  // closing mutates sessions_.
   auto other_ids = sessions_.ids();
   std::erase(other_ids, keep_id);
   const CloseBatchScope batch(*this, other_ids);
@@ -1414,13 +1420,51 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   if (tab_index < 0 || tab_index >= document_tabs_->count()) {
     return;
   }
+  const auto* target_session = session_for_canvas(dynamic_cast<CanvasWidget*>(document_tabs_->widget(tab_index)));
+  if (target_session == nullptr) {
+    return;
+  }
 
   QMenu menu(tab_bar);
   menu.setObjectName(QStringLiteral("documentTabContextMenu"));
+  populate_document_context_menu(menu, target_session->session_id);
+  menu.exec(tab_bar->mapToGlobal(position));
+}
+
+void MainWindow::show_float_window_context_menu(DocumentFloatWindow* window, QPoint global_position) {
+  if (shutting_down_) {
+    return;
+  }
+  auto* target_session = session_for_float_window(window);
+  if (target_session == nullptr || target_session->canvas == nullptr) {
+    return;
+  }
+  // Any click on a float makes its document the active one, the title bar's right-click
+  // included (the system may not have activated the window for it yet).
+  if (target_session->canvas != canvas_) {
+    activate_document_canvas(target_session->canvas);
+  }
+  if (target_session->canvas != canvas_) {
+    return;  // a preview dialog holds another document; activation said so
+  }
+  // Owned by the main window, not the float: Close on this menu releases the float.
+  QMenu menu(this);
+  menu.setObjectName(QStringLiteral("documentFloatContextMenu"));
+  populate_document_context_menu(menu, target_session->session_id);
+  menu.exec(global_position);
+}
+
+void MainWindow::populate_document_context_menu(QMenu& menu, std::int64_t session_id) {
+  const auto* target_session = session_with_id(session_id);
+  if (target_session == nullptr) {
+    return;
+  }
+  // A floated document has no tab to float: its entry docks it instead.
+  const bool floated = target_session->float_window != nullptr;
   auto* close_action = menu.addAction(tr("Close"));
   auto* close_others_action = menu.addAction(tr("Close Others"));
   auto* close_all_action = menu.addAction(tr("Close All"));
-  auto* float_action = menu.addAction(tr("Float in Window"));
+  auto* float_action = menu.addAction(floated ? tr("Dock to Tabs") : tr("Float in Window"));
   menu.addSeparator();
   // Both work on the clicked document as it is, saved or not (docs/document-tabs.md).
   auto* duplicate_action = menu.addAction(tr("Duplicate Document"));
@@ -1445,17 +1489,20 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   close_action->setObjectName(QStringLiteral("documentTabCloseAction"));
   close_others_action->setObjectName(QStringLiteral("documentTabCloseOthersAction"));
   close_all_action->setObjectName(QStringLiteral("documentTabCloseAllAction"));
-  float_action->setObjectName(QStringLiteral("documentTabFloatAction"));
+  float_action->setObjectName(floated ? QStringLiteral("documentTabDockAction")
+                                      : QStringLiteral("documentTabFloatAction"));
   duplicate_action->setObjectName(QStringLiteral("documentTabDuplicateAction"));
   copy_image_action->setObjectName(QStringLiteral("documentTabCopyImageAction"));
-  // Shown only; the window's actions (Image > Duplicate Document, Edit > Copy Image to
-  // Clipboard) own any key the user gave them.
-  for (const auto& [tab_action, window_action_name] :
-       {std::pair<QAction*, QString>{duplicate_action, QStringLiteral("imageDuplicateDocumentAction")},
+  // Shown only; the window's actions (Window > Arrange, Image > Duplicate Document, Edit >
+  // Copy Image to Clipboard) own any key the user gave them.
+  for (const auto& [menu_action, window_action_name] :
+       {std::pair<QAction*, QString>{float_action, floated ? QStringLiteral("windowDockDocumentAction")
+                                                            : QStringLiteral("windowFloatDocumentAction")},
+        std::pair<QAction*, QString>{duplicate_action, QStringLiteral("imageDuplicateDocumentAction")},
         std::pair<QAction*, QString>{copy_image_action, QStringLiteral("editCopyImageToClipboardAction")}}) {
     if (const auto* window_action = findChild<QAction*>(window_action_name); window_action != nullptr) {
-      tab_action->setShortcut(window_action->shortcut());
-      tab_action->setShortcutContext(Qt::WidgetShortcut);
+      menu_action->setShortcut(window_action->shortcut());
+      menu_action->setShortcutContext(Qt::WidgetShortcut);
     }
   }
   reopen_action->setObjectName(QStringLiteral("documentTabReopenAction"));
@@ -1475,18 +1522,16 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   close_others_action->setEnabled(sessions_.size() > 1);
   // The file actions need a disk path; never-saved documents (and embedded
   // smart-object child tabs) have none.
-  const auto* target_session =
-      session_for_canvas(dynamic_cast<CanvasWidget*>(document_tabs_->widget(tab_index)));
-  const auto document_path = target_session != nullptr ? target_session->path : QString();
-  const auto session_id = target_session != nullptr ? target_session->session_id : 0;
+  const auto document_path = target_session->path;
   const bool has_path = !document_path.isEmpty();
-  // A preview dialog holds its document as it is: no new tab, and no pending transform
-  // settled under it.
-  duplicate_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked());
-  copy_image_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked());
+  // A preview dialog holds its document as it is: no new tab, no move between the tabs
+  // and a window, and no pending transform settled under it.
+  const bool unlocked = !preview_dialog_edit_locked();
+  float_action->setEnabled(unlocked || !floated);  // Float answers with the lock's message, as it did
+  duplicate_action->setEnabled(unlocked);
+  copy_image_action->setEnabled(unlocked);
   reopen_action->setEnabled(has_path);
-  revert_action->setEnabled(target_session != nullptr && !preview_dialog_edit_locked() &&
-                            session_can_revert(*target_session));
+  revert_action->setEnabled(unlocked && session_can_revert(*target_session));
   reveal_action->setEnabled(has_path);
   copy_path_action->setEnabled(has_path);
   // A linked smart object's tab is the parent's link target: renaming it would break
@@ -1497,29 +1542,42 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
   rename_file_action->setVisible(false);
 #endif
 
-  connect(close_action, &QAction::triggered, this, [this, tab_index] { close_document_tab(tab_index); });
-  connect(close_others_action, &QAction::triggered, this,
-          [this, tab_index] { close_other_document_tabs(tab_index); });
-  connect(close_all_action, &QAction::triggered, this, [this] { close_all_document_tabs(); });
-#ifdef Q_OS_WASM
-  // Float windows are off on wasm (float_document_session): the entry stays and answers
-  // with the desktop-only prompt, like Window > Arrange > Float in Window (docs/wasm.md).
-  connect(float_action, &QAction::triggered, this,
-          [this, name = strip_menu_ellipsis(clean_action_text(float_action))] {
-            // After the menu has closed, so the prompt does not run inside its loop.
-            QTimer::singleShot(0, this, [this, name] { show_desktop_only_feature_message(this, name); });
-          });
-#else
-  connect(float_action, &QAction::triggered, this, [this, tab_index] {
-    if (document_tabs_ == nullptr) {
-      return;
-    }
-    if (auto* target_session = session_for_canvas(dynamic_cast<CanvasWidget*>(document_tabs_->widget(tab_index)));
-        target_session != nullptr) {
-      float_document_session(*target_session);
+  // Every entry finds its document by session id when it runs: the document may have
+  // closed, floated or docked while the menu was open.
+  connect(close_action, &QAction::triggered, this, [this, session_id] {
+    if (auto* target = session_with_id(session_id); target != nullptr) {
+      (void)close_document_session(*target);
     }
   });
+  connect(close_others_action, &QAction::triggered, this,
+          [this, session_id] { close_other_document_sessions(session_id); });
+  connect(close_all_action, &QAction::triggered, this, [this] { close_all_document_tabs(); });
+  if (floated) {
+    connect(float_action, &QAction::triggered, this, [this, session_id] {
+      // After the menu has closed: docking deletes the window the menu opened over.
+      QTimer::singleShot(0, this, [this, session_id] {
+        if (auto* target = session_with_id(session_id); target != nullptr) {
+          dock_document_session(*target);
+        }
+      });
+    });
+  } else {
+#ifdef Q_OS_WASM
+    // Float windows are off on wasm (float_document_session): the entry stays and answers
+    // with the desktop-only prompt, like Window > Arrange > Float in Window (docs/wasm.md).
+    connect(float_action, &QAction::triggered, this,
+            [this, name = strip_menu_ellipsis(clean_action_text(float_action))] {
+              // After the menu has closed, so the prompt does not run inside its loop.
+              QTimer::singleShot(0, this, [this, name] { show_desktop_only_feature_message(this, name); });
+            });
+#else
+    connect(float_action, &QAction::triggered, this, [this, session_id] {
+      if (auto* target = session_with_id(session_id); target != nullptr) {
+        float_document_session(*target);
+      }
+    });
 #endif
+  }
   // After the menu has closed: the new tab's progress and a refusal box do not run inside
   // its loop.
   connect(duplicate_action, &QAction::triggered, this, [this, session_id] {
@@ -1559,7 +1617,6 @@ void MainWindow::show_document_tab_context_menu(const QPoint& position) {
       }
     });
   });
-  menu.exec(tab_bar->mapToGlobal(position));
 }
 
 MainWindow::CloseBatchScope::CloseBatchScope(MainWindow& window, std::vector<std::int64_t> session_ids)

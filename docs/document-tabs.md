@@ -5,13 +5,19 @@ Copy Image to Clipboard, Rename File, Revert, the full-path tab tooltips and Pro
 does, the Reload or Keep question included.
 Floating a document (also on this menu) is in [float-windows.md](float-windows.md).
 
-`MainWindow::show_document_tab_context_menu` (src/ui/main_window_sessions.cpp) builds the
-menu `documentTabContextMenu` fresh on each right-click:
+`MainWindow::populate_document_context_menu` (src/ui/main_window_sessions.cpp) builds the
+list for one document session, fresh each time, and two menus show it:
+`documentTabContextMenu` on a tab's right-click (`show_document_tab_context_menu`) and
+`documentFloatContextMenu` for a floated document, which has no tab
+(`show_float_window_context_menu`: a right-click on its window's title bar on Windows,
+[float-windows.md](float-windows.md#the-document-menu)). A new entry goes in the builder,
+never in one of the two menus. Every entry finds its document by session id when it runs.
 
 | Item | objectName | Notes |
 |---|---|---|
 | Close / Close Others / Close All | `documentTabClose*Action` | Close Others needs a second document |
 | Float in Window | `documentTabFloatAction` | on wasm it shows the [desktop-only prompt](wasm.md#desktop-only-commands) |
+| Dock to Tabs | `documentTabDockAction` | in Float in Window's place for a floated document; off under a preview dialog |
 | Duplicate Document | `documentTabDuplicateAction` | after a separator; below |
 | Copy Image to Clipboard | `documentTabCopyImageAction` | below; a separator follows |
 | Reopen Document | `documentTabReopenAction` | reloads the file in place; asks first when modified |
@@ -20,6 +26,10 @@ menu `documentTabContextMenu` fresh on each right-click:
 | Copy File Path | `documentTabCopyPathAction` | native separators |
 | Rename File... | `documentTabRenameFileAction` | below; hidden on wasm |
 | Scan for Watermarks... | `documentTabScanForWatermarksAction` | after a separator; File > Metadata > Scan for Watermarks for the clicked document |
+
+Close Others closes every other document, tabbed or floated
+(`close_other_document_sessions`), and Float in Window, Dock to Tabs, Duplicate Document and
+Copy Image to Clipboard show the key of their Window, Image and Edit menu commands.
 
 The file items act on the session under the clicked tab (by session id, since the session
 may close while the menu is open) and are disabled when it has no path: a never-saved

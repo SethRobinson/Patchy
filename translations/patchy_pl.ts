@@ -38248,6 +38248,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Duplicate Document</source>
         <translation>Powiel dokument</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Zadokuj na kartach</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

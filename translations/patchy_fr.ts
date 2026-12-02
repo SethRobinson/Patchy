@@ -38111,6 +38111,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Duplicate Document</source>
         <translation>Dupliquer le document</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>Ancrer dans les onglets</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

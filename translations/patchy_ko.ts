@@ -37974,6 +37974,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Duplicate Document</source>
         <translation>문서 복제</translation>
     </message>
+    <message>
+        <source>Dock to Tabs</source>
+        <translation>탭에 고정</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
