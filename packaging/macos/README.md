@@ -10,7 +10,7 @@ code-signs and notarizes when the environment is configured (see below), runs a
 `scripts/remote/release-mac.ps1` drives the whole flow from the Windows machine.
 
 `PATCHY_MAC_PRESET=mac-x86_64-release` packages the unsupported Intel test build instead,
-into `build/package-intel-test/Patchy-<version>-intel-test.dmg`, never into
+into `build/package-intel/PatchyMacOSIntel.dmg` (its permanent download name), never into
 `build/package` ([platform.md](../../docs/platform.md#intel-mac-test-build)).
 
 Run the staged connector's `--check` after code signing, like the headless app

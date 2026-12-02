@@ -19,7 +19,9 @@
 # The Intel test build (docs/platform.md, "Intel Mac test build") is packaged from its own tree:
 #   PATCHY_MAC_PRESET=mac-x86_64-release bash packaging/macos/make-dmg.sh
 # An x86_64 tree never writes into build/package, which holds only the release dmg the
-# release scripts pick up: it writes build/package-intel-test/Patchy-<version>-intel-test.dmg.
+# release scripts pick up: it writes build/package-intel/PatchyMacOSIntel.dmg. That name has
+# no version because it is the permanent name of the Intel download (the Apple silicon dmg
+# gets its permanent name, PatchyMacOS.dmg, from the publish script).
 # PATCHY_DMG_WITHOUT_GEGL=1 (x86_64 only) packages a tree that has no GEGL bundle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -59,12 +61,10 @@ MAC_ARCH_SUFFIX=$(patchy_mac_arch_suffix "$MAC_ARCH")
 WITHOUT_GEGL=0
 if [ "$MAC_ARCH" = "arm64" ]; then
   PACKAGE_DIR="$ROOT/build/package"
-  DMG_SUFFIX=""
   VOLUME_SUFFIX=""
 else
-  PACKAGE_DIR="$ROOT/build/package-intel-test"
-  DMG_SUFFIX="-intel-test"
-  VOLUME_SUFFIX=" Intel test"
+  PACKAGE_DIR="$ROOT/build/package-intel"
+  VOLUME_SUFFIX=" Intel"
   [ "${PATCHY_DMG_WITHOUT_GEGL:-0}" != "1" ] || WITHOUT_GEGL=1
 fi
 echo "== packaging $BUILD_DIR ($MAC_ARCH) =="
@@ -103,7 +103,11 @@ else
 fi
 
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
-DMG="$PACKAGE_DIR/Patchy-$VERSION$DMG_SUFFIX.dmg"
+if [ "$MAC_ARCH" = "arm64" ]; then
+  DMG="$PACKAGE_DIR/Patchy-$VERSION.dmg"
+else
+  DMG="$PACKAGE_DIR/PatchyMacOSIntel.dmg"
+fi
 mkdir -p "$PACKAGE_DIR"
 # Delete ALL previous dmgs up front (not just this version's): if any later step fails,
 # nothing stale remains for the newest-file upload script to pick up by accident. Each
@@ -111,7 +115,7 @@ mkdir -p "$PACKAGE_DIR"
 if [ "$MAC_ARCH" = "arm64" ]; then
   rm -f "${ROOT:?}/build/package"/Patchy-*.dmg
 else
-  rm -f "${ROOT:?}/build/package-intel-test"/Patchy-*-intel-test.dmg
+  rm -f "${ROOT:?}/build/package-intel/PatchyMacOSIntel.dmg"
 fi
 
 STAGE=$(mktemp -d "$SCRATCH_PARENT/patchy-dmg-stage.XXXXXX")
