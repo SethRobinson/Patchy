@@ -16612,6 +16612,10 @@ Do you want to replace it?</source>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Arrastre un recuadro, un borde o una línea para moverlo. La rueda del ratón hace zoom en el puntero, y al arrastrar con el botón central o derecho del ratón se desplaza la vista.</translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation>PP-OCR lee japonés, chino, coreano, inglés y muchos otros idiomas en cualquier sistema. Antes necesita sus modelos, una descarga única. Son los modelos PP-OCR de PaddlePaddle, bajo la Apache License 2.0.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>

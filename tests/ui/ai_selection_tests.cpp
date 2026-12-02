@@ -652,6 +652,20 @@ void ui_model_download_dialog_shows_the_link() {
         QStringLiteral("github.com/SethRobinson/Patchy (release ai-models-3)"));
   CHECK(patchy::ui::model_download_source_text(patchy::ui::high_quality_model_files()) ==
         QStringLiteral("github.com/SethRobinson/Patchy (release ai-models-2)"));
+  // The same source as a link to the release's own page (the Preferences model rows); a
+  // download that is not a GitHub release has no page and stays plain, escaped text.
+  CHECK(patchy::ui::model_download_source_page(patchy::ui::watermark_model_files()) ==
+        QUrl(QStringLiteral("https://github.com/SethRobinson/Patchy/releases/tag/ai-models-3")));
+  CHECK(patchy::ui::model_download_source_link(patchy::ui::high_quality_model_files()) ==
+        QStringLiteral("<a style=\"color:@link_text\" "
+                       "href=\"https://github.com/SethRobinson/Patchy/releases/tag/ai-models-2\">"
+                       "github.com/SethRobinson/Patchy (release ai-models-2)</a>"));
+  const std::vector<patchy::ui::DownloadableModelFile> elsewhere{
+      {QStringLiteral("a.onnx"), QUrl(QStringLiteral("https://models.example/a&b/a.onnx")), 1, QByteArray()}};
+  CHECK(patchy::ui::model_download_source_page(elsewhere).isEmpty());
+  CHECK(patchy::ui::model_download_source_link(elsewhere) == QStringLiteral("models.example"));
+  CHECK(patchy::ui::model_download_source_page({}).isEmpty());
+  CHECK(patchy::ui::model_download_source_link({}).isEmpty());
   for (const auto& file : patchy::ui::watermark_model_files()) {
     CHECK(file.url.toString().startsWith(
         QStringLiteral("https://github.com/SethRobinson/Patchy/releases/download/ai-models-3/")));

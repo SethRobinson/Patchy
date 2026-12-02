@@ -23,7 +23,8 @@ sync with `scripts/setup-ai-deps.*`, `PATCHY_AI_WATERMARK_MODEL_FILES` (cmake/pa
 `trustmark_model_files()` and `packaging/windows/UninstallPatchy.cs` (which also lists the
 license). "Adobe" and "TrustMark" only describe the files: no Adobe logo, nothing implying Adobe
 endorses Patchy. The offer texts say "Adobe's, MIT License" and name the release
-(`model_download_source_text`).
+(`model_download_source_text`); the Preferences status line names it as a link to the release's page
+([ai-selection-models.md](ai-selection-models.md#models-and-runtime), "Preferences model rows").
 
 | File | Upstream | Size | SHA-256 |
 |---|---|---|---|

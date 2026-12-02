@@ -460,19 +460,49 @@ bool delete_downloaded_high_quality_model(const QString& folder, QString* error)
   return failed.isEmpty();
 }
 
+namespace {
+
+// The owner, repository and tag of a GitHub release download link
+// (https://github.com/<owner>/<repo>/releases/download/<tag>/<file>); empty for any other.
+QStringList github_release_parts(const QUrl& url) {
+  const auto parts = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
+  if (url.host() == QStringLiteral("github.com") && parts.size() >= 5 && parts[2] == QStringLiteral("releases") &&
+      parts[3] == QStringLiteral("download")) {
+    return {parts[0], parts[1], parts[4]};
+  }
+  return {};
+}
+
+}  // namespace
+
 QString model_download_source_text(const std::vector<DownloadableModelFile>& files) {
   if (files.empty()) {
     return {};
   }
   const auto& url = files.front().url;
-  const auto parts = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
-  // https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
-  if (url.host() == QStringLiteral("github.com") && parts.size() >= 5 && parts[2] == QStringLiteral("releases") &&
-      parts[3] == QStringLiteral("download")) {
+  if (const auto release = github_release_parts(url); !release.isEmpty()) {
     return QCoreApplication::translate("ModelDownload", "%1 (release %2)")
-        .arg(QStringLiteral("github.com/%1/%2").arg(parts[0], parts[1]), parts[4]);
+        .arg(QStringLiteral("github.com/%1/%2").arg(release[0], release[1]), release[2]);
   }
   return url.host();
+}
+
+QUrl model_download_source_page(const std::vector<DownloadableModelFile>& files) {
+  if (files.empty()) {
+    return {};
+  }
+  const auto release = github_release_parts(files.front().url);
+  return release.isEmpty() ? QUrl()
+                           : QUrl(QStringLiteral("https://github.com/%1/%2/releases/tag/%3")
+                                      .arg(release[0], release[1], release[2]));
+}
+
+QString model_download_source_link(const std::vector<DownloadableModelFile>& files) {
+  const auto text = model_download_source_text(files).toHtmlEscaped();
+  const auto page = model_download_source_page(files);
+  return page.isEmpty() ? text
+                        : QStringLiteral("<a style=\"color:@link_text\" href=\"%1\">%2</a>")
+                              .arg(page.toString(QUrl::FullyEncoded).toHtmlEscaped(), text);
 }
 
 std::shared_ptr<ModelDownload> start_model_download(QObject* owner, QString folder,

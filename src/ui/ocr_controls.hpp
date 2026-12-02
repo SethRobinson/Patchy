@@ -42,6 +42,11 @@ public:
   void on_changed(std::function<void()> callback);
   // Asks the engines again: languages installed while the dialog was open show up.
   void refresh();
+  // For an owner that has its own download control beside the picker (Preferences' status
+  // row with Download and Delete): the picker then shows no Download button of its own, and
+  // its note about models that are not downloaded leaves the size and the source to the
+  // owner. Off by default: a dialog has no other place to download from.
+  void set_owner_offers_download(bool owner_offers);
 
 private:
   void fill_engines();
@@ -54,6 +59,7 @@ private:
   QLabel* note_{nullptr};
   QPushButton* language_settings_{nullptr};
   QPushButton* download_{nullptr};
+  bool owner_offers_download_{false};
   std::function<void()> changed_;
 };
 

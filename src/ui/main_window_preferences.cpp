@@ -1331,14 +1331,26 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   // Object Selection's downloaded High Quality model (docs/ai-selection-models.md): its status
   // and a way to delete it (exactly its own files; Object Selection falls back to Standard).
   configure_automatic_selection_models();
+  // The status line of a downloadable model's row. While the model is not downloaded it
+  // names the release the download comes from as a link to that release's page
+  // (model_download_source_link, GitHub issue 764), so it is rich text: every text it shows
+  // goes through set_themed_label_text, escaped.
+  const auto make_model_status_label = [](QWidget* parent, const char* name) {
+    auto* label = new QLabel(parent);
+    label->setObjectName(QLatin1String(name));
+    label->setWordWrap(true);
+    label->setTextFormat(Qt::RichText);
+    // The link by mouse and by keyboard; the text itself stays as it was, not selectable.
+    label->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    label->setOpenExternalLinks(true);
+    return label;
+  };
   if (patchy::ai::segmentation_available()) {
     auto* model_group = new QFrame(tools_page);
     model_group->setObjectName(QStringLiteral("preferencesObjectSelectionModelGroup"));
     configure_panel(model_group);
     auto* model_layout = new QHBoxLayout(model_group);
-    auto* model_status = new QLabel(model_group);
-    model_status->setObjectName(QStringLiteral("preferencesObjectSelectionModelStatus"));
-    model_status->setWordWrap(true);
+    auto* model_status = make_model_status_label(model_group, "preferencesObjectSelectionModelStatus");
     const auto model_megabytes = static_cast<int>((high_quality_model_download_bytes() + 500000) / 1000000);
     auto* download_model_button = new QPushButton(tr("Download"), model_group);
     download_model_button->setObjectName(QStringLiteral("preferencesDownloadObjectSelectionModelButton"));
@@ -1356,10 +1368,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     model_layout->addWidget(delete_model_button);
     const auto refresh_model_status = [model_status, download_model_button, delete_model_button, model_megabytes] {
       const bool present = downloaded_high_quality_model_present(downloaded_models_folder());
-      model_status->setText(present ? tr("High Quality Object Selection model: downloaded (%1 MB)").arg(model_megabytes)
-                                    : tr("High Quality Object Selection model: not downloaded (%1 MB from %2)")
-                                          .arg(model_megabytes)
-                                          .arg(model_download_source_text(high_quality_model_files())));
+      set_themed_label_text(
+          *model_status,
+          present ? tr("High Quality Object Selection model: downloaded (%1 MB)").arg(model_megabytes).toHtmlEscaped()
+                  : tr("High Quality Object Selection model: not downloaded (%1 MB from %2)")
+                        .toHtmlEscaped()
+                        .arg(model_megabytes)
+                        .arg(model_download_source_link(high_quality_model_files())));
       download_model_button->setEnabled(!present);
       delete_model_button->setEnabled(present);
     };
@@ -1406,12 +1421,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     ocr_layout->addWidget(ocr_heading);
     ocr_picker = new OcrEnginePicker(QStringLiteral("preferencesOcr"), ocr_group);
     ocr_layout->addWidget(ocr_picker);
-    // The PP-OCR models: status, Download and Delete (exactly their files).
+    // The PP-OCR models: status, Download and Delete (exactly their files). This row is the
+    // one place Preferences downloads them from, so the picker above leaves its own Download
+    // button out and its note says neither the size nor the source (GitHub issue 764).
     if (patchy::ai::ocr_models_supported()) {
+      ocr_picker->set_owner_offers_download(true);
       auto* ocr_models_row = new QHBoxLayout();
-      auto* ocr_models_status = new QLabel(ocr_group);
-      ocr_models_status->setObjectName(QStringLiteral("preferencesOcrModelsStatus"));
-      ocr_models_status->setWordWrap(true);
+      auto* ocr_models_status = make_model_status_label(ocr_group, "preferencesOcrModelsStatus");
       auto* download_ocr_button = new QPushButton(tr("Download"), ocr_group);
       download_ocr_button->setObjectName(QStringLiteral("preferencesDownloadOcrModelsButton"));
       download_ocr_button->setToolTip(
@@ -1427,10 +1443,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
       ocr_layout->addLayout(ocr_models_row);
       const auto refresh_ocr_models = [ocr_models_status, download_ocr_button, delete_ocr_button, ocr_picker] {
         const bool present = downloaded_ocr_models_present(downloaded_models_folder());
-        ocr_models_status->setText(present ? tr("PP-OCR text recognition models: downloaded (%1 MB)")
-                                                 .arg(ocr_model_download_megabytes())
-                                           : tr("PP-OCR text recognition models: not downloaded (%1)")
-                                                 .arg(ocr_model_download_summary()));
+        set_themed_label_text(*ocr_models_status,
+                              present ? tr("PP-OCR text recognition models: downloaded (%1 MB)")
+                                            .arg(ocr_model_download_megabytes())
+                                            .toHtmlEscaped()
+                                      : tr("PP-OCR text recognition models: not downloaded (%1)")
+                                            .toHtmlEscaped()
+                                            .arg(ocr_model_download_summary_link()));
         download_ocr_button->setEnabled(!present);
         delete_ocr_button->setEnabled(present);
         ocr_picker->refresh();
@@ -1656,9 +1675,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     configure_panel(models_group);
     auto* models_layout = new QVBoxLayout(models_group);
     auto* models_row = new QHBoxLayout();
-    auto* watermark_status = new QLabel(models_group);
-    watermark_status->setObjectName(QStringLiteral("preferencesWatermarkModelsStatus"));
-    watermark_status->setWordWrap(true);
+    auto* watermark_status = make_model_status_label(models_group, "preferencesWatermarkModelsStatus");
     const auto watermark_megabytes = watermark_model_download_megabytes();
     auto* download_watermark_button = new QPushButton(tr("Download"), models_group);
     download_watermark_button->setObjectName(QStringLiteral("preferencesDownloadWatermarkModelsButton"));
@@ -1703,10 +1720,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     refresh_watermark_page = [watermark_status, download_watermark_button, delete_watermark_button,
                               watermark_megabytes] {
       const bool present = downloaded_watermark_models_present(downloaded_models_folder());
-      watermark_status->setText(present ? tr("TrustMark watermark models: downloaded (%1 MB)").arg(watermark_megabytes)
-                                        : tr("TrustMark watermark models: not downloaded (%1 MB from %2)")
-                                              .arg(watermark_megabytes)
-                                              .arg(model_download_source_text(watermark_model_files())));
+      set_themed_label_text(
+          *watermark_status,
+          present ? tr("TrustMark watermark models: downloaded (%1 MB)").arg(watermark_megabytes).toHtmlEscaped()
+                  : tr("TrustMark watermark models: not downloaded (%1 MB from %2)")
+                        .toHtmlEscaped()
+                        .arg(watermark_megabytes)
+                        .arg(model_download_source_link(watermark_model_files())));
       download_watermark_button->setEnabled(!present);
       delete_watermark_button->setEnabled(present);
     };

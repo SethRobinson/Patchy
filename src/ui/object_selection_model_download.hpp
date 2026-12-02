@@ -30,6 +30,15 @@ struct DownloadableModelFile {
 // Where a download comes from, for the text that offers it: "github.com/SethRobinson/Patchy
 // (release ai-models-3)" for a GitHub release, otherwise the host of the first file's link.
 [[nodiscard]] QString model_download_source_text(const std::vector<DownloadableModelFile>& files);
+// The page that shows where a download comes from: the release's own page
+// (https://github.com/<owner>/<repo>/releases/tag/<tag>) for a GitHub release, otherwise
+// empty.
+[[nodiscard]] QUrl model_download_source_page(const std::vector<DownloadableModelFile>& files);
+// model_download_source_text as rich text for a label that can be clicked (the Preferences
+// model rows): a link to model_download_source_page in the theme's link color, or the
+// escaped text alone without a page. The color is a theme token, so hand the result to
+// set_themed_label_text (theme_qss.hpp), never straight to QLabel::setText.
+[[nodiscard]] QString model_download_source_link(const std::vector<DownloadableModelFile>& files);
 
 // The High quality model's files. Keep in sync with scripts/setup-ai-deps.* and the
 // PATCHY_AI_DOWNLOAD_MODEL_FILES list in cmake/patchy_ai.cmake.

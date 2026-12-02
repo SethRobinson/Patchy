@@ -16612,6 +16612,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, and a drag with the middle or right mouse button moves the view.</source>
         <translation>Ziehen Sie einen Rahmen, eine Kante oder eine Linie, um sie zu verschieben. Das Mausrad zoomt am Mauszeiger, und Ziehen mit der mittleren oder rechten Maustaste verschiebt die Ansicht.</translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation>PP-OCR liest Japanisch, Chinesisch, Koreanisch, Englisch und viele weitere Sprachen auf jedem System. Zuerst werden seine Modelle benötigt, ein einmaliger Download. Es sind die PP-OCR-Modelle von PaddlePaddle unter der Apache License 2.0.</translation>
+    </message>
 </context>
 <context>
     <name>ScannerImport</name>
