@@ -38864,6 +38864,14 @@ Y: %2
         <comment>when a tool group opens</comment>
         <translation>النقر مع الاستمرار</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>الاحتفاظ بالصور المصغرة للشاشة الرئيسية في عرض القائمة</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>عند التعطيل، يؤدي الإنهاء والملفات الأخيرة في عرض القائمة إلى حذف الصور المصغرة التي أُنشئت لعرض الشبكة. عند التفعيل، يتم الاحتفاظ بها، فتظهر في عرض الشبكة من جديد دون إنشائها مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

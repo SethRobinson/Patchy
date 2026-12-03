@@ -38316,6 +38316,14 @@ Y: %2
         <comment>when a tool group opens</comment>
         <translation>לחיצה ממושכת</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>שמירת התמונות הממוזערות של מסך הבית בתצוגת רשימה</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>כשהאפשרות מושבתת, יציאה כשהקבצים האחרונים בתצוגת רשימה מוחקת את התמונות הממוזערות שנוצרו עבור תצוגת הרשת. כשהיא מופעלת, הן נשמרות, כך שתצוגת הרשת מציגה אותן שוב בלי ליצור אותן מחדש.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
