@@ -940,6 +940,19 @@ void RecentThumbnailCache::send_to_worker(std::vector<Job> jobs) {
                            (queued.kind == Job::Kind::retain && !queued.keys.contains(key));
                   });
               if (wanted) {
+                // Posted before the network worker can take the load (it takes one under this
+                // lock), so the stored picture never arrives after that worker's answer.
+                if (app != nullptr) {
+                  QMetaObject::invokeMethod(
+                      app,
+                      [owner, key, box, result = std::move(result)]() mutable {
+                        if (owner != nullptr) {
+                          owner->handed_to_network(key, std::move(result.image), result.available, result.reduced,
+                                                   box);
+                        }
+                      },
+                      Qt::QueuedConnection);
+                }
                 job.server = server;
                 job.slow = false;
                 shared->network_jobs.push_back(std::move(job));
@@ -949,16 +962,6 @@ void RecentThumbnailCache::send_to_worker(std::vector<Job> jobs) {
               }
             }
             if (handed) {
-              if (app != nullptr) {
-                QMetaObject::invokeMethod(
-                    app,
-                    [owner, key, box, result = std::move(result)]() mutable {
-                      if (owner != nullptr) {
-                        owner->handed_to_network(key, std::move(result.image), result.available, result.reduced, box);
-                      }
-                    },
-                    Qt::QueuedConnection);
-              }
               if (start_network) {
                 start_network_worker(shared, app, owner);
               }
@@ -1054,13 +1057,15 @@ void RecentThumbnailCache::start_network_worker(std::shared_ptr<Shared> shared, 
         }
       }
       bool dropped = false;
+      bool closed = false;
       bool waits_for_slow_pass = false;
       {
         const std::lock_guard<std::mutex> lock(shared->mutex);
-        dropped = shared->network_active_dropped || shared->closed;
+        dropped = shared->network_active_dropped;
+        closed = shared->closed;
         if (!dropped && result.needs_slow) {
           const bool still_wanted =
-              !background_workers_stop_requested() &&
+              !closed && !background_workers_stop_requested() &&
               std::none_of(shared->jobs.cbegin(), shared->jobs.cend(), [&key](const Job& queued) {
                 return (queued.kind == Job::Kind::forget && queued.keys.contains(key)) ||
                        (queued.kind == Job::Kind::retain && !queued.keys.contains(key));
@@ -1082,8 +1087,8 @@ void RecentThumbnailCache::start_network_worker(std::shared_ptr<Shared> shared, 
         delete_cache_files(directory, {key});
         continue;
       }
-      if (app == nullptr) {
-        continue;
+      if (closed || app == nullptr) {
+        continue;  // nobody to tell; what was stored stays for the next start
       }
       QMetaObject::invokeMethod(
           app,
