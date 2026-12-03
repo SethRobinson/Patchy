@@ -11,7 +11,10 @@
 #
 #   bash scripts/setup-openmp-mac.sh            # provisions <main checkout>/.deps
 #   bash scripts/setup-openmp-mac.sh /some/deps  # explicit deps folder
-# Rerunning is a fast no-op once the library is there.
+#   PATCHY_MAC_ARCH=x86_64 bash scripts/setup-openmp-mac.sh   # the Intel test build's copy
+# Rerunning is a fast no-op once the library is there. The library is built for one
+# architecture: the host's, or PATCHY_MAC_ARCH (scripts/mac-arch.sh). The arm64 folder has no
+# architecture in its name; the x86_64 one ends in -x86_64.
 set -euo pipefail
 
 # Keep in sync with cmake/patchy_gmic.cmake (PATCHY_LIBOMP_VERSION) and the mac-release
@@ -23,6 +26,9 @@ CMAKE_SHA256="85735f20fd8c81ecb0a09abb0c267018475420e93b65050cc5b7634eab744de9"
 RELEASE_URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION"
 
 [[ "$(uname -s)" == "Darwin" ]] || { echo "setup-openmp-mac: macOS only" >&2; exit 1; }
+. "$(cd "$(dirname "$0")" && pwd)/mac-arch.sh"
+ARCH="$(patchy_mac_arch)"
+ARCH_SUFFIX="$(patchy_mac_arch_suffix "$ARCH")"
 
 if [[ $# -ge 1 ]]; then
   DEPS_DIR="$1"
@@ -33,16 +39,16 @@ else
   DEPS_DIR="$MAIN_CHECKOUT/.deps"
 fi
 mkdir -p "$DEPS_DIR"
-DEST="$DEPS_DIR/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET"
+DEST="$DEPS_DIR/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET$ARCH_SUFFIX"
 if [[ -f "$DEST/lib/libomp.dylib" && -f "$DEST/include/omp.h" && -s "$DEST/LICENSE.TXT" ]]; then
-  echo "libomp $LLVM_VERSION for macOS $DEPLOYMENT_TARGET is in place: $DEST"
+  echo "libomp $LLVM_VERSION for macOS $DEPLOYMENT_TARGET ($ARCH) is in place: $DEST"
   exit 0
 fi
 # An earlier static build in the same folder is replaced.
 if [[ -d "$DEST" ]]; then
-  rm -rf "${DEPS_DIR:?}/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET"
+  rm -rf "${DEPS_DIR:?}/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET$ARCH_SUFFIX"
 fi
-rm -rf "${DEPS_DIR:?}/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET.partial"
+rm -rf "${DEPS_DIR:?}/libomp-$LLVM_VERSION-macos$DEPLOYMENT_TARGET$ARCH_SUFFIX.partial"
 
 # The pip-installed cmake and ninja from scripts/remote/setup-mac.sh, when present.
 export PATH="$HOME/.patchy-tools/bin:$PATH"
@@ -74,6 +80,7 @@ mv "$WORK/cmake-$LLVM_VERSION.src" "$WORK/cmake"
 
 cmake -S "$WORK/openmp" -B "$WORK/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
   -DCMAKE_INSTALL_PREFIX="$WORK/install" \
   -DLIBOMP_ENABLE_SHARED=ON \
@@ -90,9 +97,13 @@ cmake --install "$WORK/build"
   echo "setup-openmp-mac: unexpected install name: $(otool -D "$WORK/install/lib/libomp.dylib" | tail -n 1)" >&2
   exit 1
 }
+[[ "$(lipo -archs "$WORK/install/lib/libomp.dylib")" == "$ARCH" ]] || {
+  echo "setup-openmp-mac: built $(lipo -archs "$WORK/install/lib/libomp.dylib"), expected $ARCH" >&2
+  exit 1
+}
 mkdir -p "$DEST.partial/lib" "$DEST.partial/include"
 cp -L "$WORK/install/lib/libomp.dylib" "$DEST.partial/lib/libomp.dylib"
 cp "$WORK/install/include/omp.h" "$DEST.partial/include/"
 cp "$WORK/openmp/LICENSE.TXT" "$DEST.partial/LICENSE.TXT"
 mv "$DEST.partial" "$DEST"
-echo "libomp $LLVM_VERSION for macOS $DEPLOYMENT_TARGET installed: $DEST"
+echo "libomp $LLVM_VERSION for macOS $DEPLOYMENT_TARGET ($ARCH) installed: $DEST"

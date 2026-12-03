@@ -105,6 +105,18 @@ Checking one translation unit is far cheaper than a full flatpak run. Take the o
 Compiling a copy of the pre-fix file the same way confirms a fix removed the warning
 rather than being compiled by something that never reported it.
 
+## Intel Mac test build
+
+Releases are Apple silicon only. An x86_64 build exists as an unsupported test build for Intel Mac users (GitHub issue 763): cross-compiled on the Apple silicon build host and run there under Rosetta. It is not part of a release, the release scripts never build or upload it, and the update manifest has no entry for it.
+
+- **Preset.** `mac-x86_64-release` (`CMAKE_OSX_ARCHITECTURES=x86_64`, tree `build/mac-x86_64-release`); `scripts\remote\remote-build.ps1 -Target mac -Preset mac-x86_64-release` builds and tests it. `cmake/patchy_mac_arch.cmake` sets `PATCHY_MAC_ARCH` from that variable, else from the host. One tree is one architecture and a universal build is refused, because the `.deps` libraries are single-architecture. On an Intel Mac the plain `mac-release` preset takes the same x86_64 paths.
+- **Rosetta.** CMake does not treat arm64 to x86_64 on macOS as cross-compiling, so the build runs the x86_64 tools it builds, and the suites and `make-dmg.sh` run the app: the host needs Rosetta (`softwareupdate --install-rosetta`). macOS 27 is the last release that has it for ordinary apps.
+- **Dependencies.** The aqt Qt kit is universal. The arm64 folders in `.deps` keep their names and the x86_64 ones end in `-x86_64` (`scripts/mac-arch.sh` holds the rule): `PATCHY_MAC_ARCH=x86_64 bash scripts/setup-openmp-mac.sh` builds `libomp-<version>-macos<target>-x86_64`, and the same variable on `scripts/setup-qt-cocoa-patch-mac.sh` builds `qt-cocoa-6.8.3-patched-x86_64` (`build-and-test.sh` runs it for the tree's architecture).
+- **Missing features.** Object Selection, text recognition and the TrustMark watermark scan need ONNX Runtime, and Microsoft has published no macOS x86_64 package since 1.24: the preset sets `PATCHY_ENABLE_AI_SELECTION=OFF` and the stub engine builds. GEGL filters are missing too: `scripts/dev/gegl/build-gegl-macos.sh` builds arm64 only (its jpeg-turbo and libpng come from the host's Homebrew), so CMake finds no `.deps/gegl/<version>/osx-x86_64`.
+- **Packaging.** `PATCHY_MAC_PRESET=mac-x86_64-release PATCHY_DMG_WITHOUT_GEGL=1 bash packaging/macos/make-dmg.sh` writes `build/package-intel/PatchyMacOSIntel.dmg`: the permanent, unversioned name of the Intel download, as `PatchyMacOS.dmg` is for Apple silicon. An x86_64 tree never writes into `build/package`, whose dmg the release scripts pick up by pattern. The download is `https://www.rtsoft.com/patchy/PatchyMacOSIntel.dmg` (1.45, uploaded December 3, 2026), beside the web app, whose upload copies files and deletes none; `scripts\release\upload-one-file.bat build\package-intel\PatchyMacOSIntel.dmg patchy` replaces it after Seth's go-ahead, and no release step does. The smoke check for a tree without GEGL is `packaging/macos/no-gegl-smoke.js`.
+- **Updates.** The build reads the manifest key `macos-x64` ([auto-update.md](auto-update.md#intel-macs)), never `macos`.
+- **What a Rosetta run does not show.** Behavior on a macOS older than the host's (every Intel Mac runs macOS 26 or older), speed on Intel hardware, and the VNNI and AVX-512 paths Rosetta does not report.
+
 ## Remote build machinery
 
 Remote builds (ssh targets, the per-host lock and busy probe, the Windows offload hosts) are in [building.md](building.md#remote-build-machinery); `-BuildTarget`, `-Preset` and one-target iteration are in [building-incremental.md](building-incremental.md#remote-iteration-one-target-opt-dev).

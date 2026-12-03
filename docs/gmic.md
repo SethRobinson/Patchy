@@ -93,7 +93,8 @@ which reports per language how many filter strings are new, and fill them before
   Linux: `libgomp`, part of the Flatpak runtime. macOS: Apple's compiler ships no OpenMP
   runtime and Homebrew's `libomp` targets the build host's macOS, not 12.0, so `scripts/setup-openmp-mac.sh` (run once per build host;
   `setup-mac.sh` calls it) builds libomp from the pinned LLVM release source for the
-  deployment target into `.deps/libomp-<version>-macos<target>/`. The engine compiles with
+  deployment target into `.deps/libomp-<version>-macos<target>/` (`-x86_64` appended for the
+  [Intel test build](platform.md#intel-mac-test-build)). The engine compiles with
   `-Xclang -fopenmp` and links `libomp.dylib`, which the bundle carries in
   `Contents/Frameworks` (rpath `@executable_path/../Frameworks`; the test binaries use the
   `.deps` folder). Never link libomp statically: a static libomp does not unregister a

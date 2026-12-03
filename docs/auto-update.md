@@ -153,6 +153,16 @@ installer refuses an x64 or x86 PC before touching anything
 ([packaging/windows/README.md](../packaging/windows/README.md)). Test:
 `update_platform_prefers_windows_arm64_on_arm64_pcs`.
 
+## Intel Macs
+
+A macOS build reads one manifest entry, chosen by its own architecture
+(`mac_update_platforms`): Apple silicon reads `macos`, whose `download_url` is the arm64
+`PatchyMacOS.dmg`; an x86_64 build reads `macos-x64` only (a permanent key, never a rename
+of `macos`). The manifest has no `macos-x64` entry while the Intel build is a one-off test
+build ([platform.md](platform.md#intel-mac-test-build)), so that build is never prompted,
+and Check for Updates reports `MissingPlatform` instead of offering a dmg it cannot run.
+Test: `update_platform_keeps_intel_macs_off_the_apple_silicon_dmg`.
+
 ## Switching it off from the manifest
 
 If a release's self-update turns out to be broken, edit `latest_version.json` on `main`; no

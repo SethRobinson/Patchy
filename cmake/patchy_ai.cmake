@@ -98,7 +98,10 @@ if(WIN32)
     set(PATCHY_ONNXRUNTIME_PLATFORM "win-x64")
   endif()
 elseif(APPLE)
-  set(PATCHY_ONNXRUNTIME_PLATFORM "osx-arm64")
+  # osx-arm64, or osx-x86_64 for an Intel build. Microsoft has published no macOS x86_64
+  # package since ONNX Runtime 1.24, so an Intel build finds none and gets the stub engine
+  # (docs/platform.md, "Intel Mac test build").
+  set(PATCHY_ONNXRUNTIME_PLATFORM "osx-${PATCHY_MAC_ARCH}")
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
   set(PATCHY_ONNXRUNTIME_PLATFORM "linux-aarch64")
 else()

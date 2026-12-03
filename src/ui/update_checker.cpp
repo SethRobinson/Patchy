@@ -193,6 +193,12 @@ QStringList windows_update_platforms(bool build_is_arm64, bool machine_is_arm64)
   return {QStringLiteral("windows")};
 }
 
+QStringList mac_update_platforms(bool build_is_x64) {
+  // "macos-x64" is a permanent manifest key beside "macos" (docs/auto-update.md). An Intel
+  // build never reads "macos": that entry names the Apple silicon dmg, which it cannot run.
+  return {build_is_x64 ? QStringLiteral("macos-x64") : QStringLiteral("macos")};
+}
+
 QStringList current_update_platforms() {
 #if defined(Q_OS_WIN)
 #if defined(Q_PROCESSOR_ARM_64)
@@ -201,7 +207,11 @@ QStringList current_update_platforms() {
   return windows_update_platforms(false, windows_machine_is_arm64());
 #endif
 #elif defined(Q_OS_MACOS)
-  return {QStringLiteral("macos")};
+#if defined(Q_PROCESSOR_X86_64)
+  return mac_update_platforms(true);
+#else
+  return mac_update_platforms(false);
+#endif
 #elif defined(Q_OS_LINUX)
   return {QStringLiteral("linux")};
 #else

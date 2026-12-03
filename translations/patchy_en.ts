@@ -16681,6 +16681,10 @@ Do you want to replace it?</source>
         <source>UI language for this run only, not saved: %1.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -43,8 +43,12 @@ the plugin alone, so the kit's frameworks stay as shipped.
 
 - `bash scripts/setup-qt-cocoa-patch-mac.sh` builds it into
   `.deps/qt-cocoa-6.8.3-patched/platforms/` (about 90 s; reruns are a no-op until a patch
-  changes). It needs a macOS 15 SDK, which the Command Line Tools carry: 6.8.3 links AGL,
-  which the macOS 26 SDK dropped. The script refuses a build whose QtCore/QtGui feature
+  changes). It builds one architecture: the host's, or `PATCHY_MAC_ARCH=x86_64` into
+  `qt-cocoa-6.8.3-patched-x86_64` for the [Intel test build](platform.md#intel-mac-test-build). It needs a macOS 15 SDK, which the Command Line Tools carry: 6.8.3 links AGL,
+  which the macOS 26 SDK dropped. An Xcode update can remove that SDK from the host:
+  `PATCHY_QT_COCOA_NEWER_SDK=1` opts in to the current SDK with the AGL link line removed
+  from qtbase's `FindWrapOpenGL.cmake` (the x86_64 plugin of December 3, 2026 was built that
+  way against SDK 27.2; the shipped arm64 plugin against SDK 15). The script refuses a build whose QtCore/QtGui feature
   headers, rpaths, or linked Qt libraries differ from the kit's, or that imports a symbol
   the kit's frameworks do not export. `setup-mac.sh` and the remote `build-and-test.sh` run it.
 - `make-dmg.sh` refuses to package without it and swaps it in after `macdeployqt`, before

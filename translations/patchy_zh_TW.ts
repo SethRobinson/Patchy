@@ -16642,6 +16642,10 @@ Do you want to replace it?</source>
         <source>UI language for this run only, not saved: %1.</source>
         <translation>僅本次執行使用的介面語言，不會儲存：%1。</translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation>PP-OCR 可在任何系統上讀取日文、中文、韓文、英文和許多其他語言。它需要先下載模型（一次性下載）。這些是 PaddlePaddle 的 PP-OCR 模型，採用 Apache License 2.0。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

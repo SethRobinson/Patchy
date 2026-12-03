@@ -65,6 +65,9 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) ORT_PLATFORM="osx-arm64"; ORT_SHA256="6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012" ;;
   Linux-x86_64) ORT_PLATFORM="linux-x64"; ORT_SHA256="a5ed5a3cac51fbb2e90da632ae43d19212faaa20e76484e62bcb7c23ddb3b3fd" ;;
   Linux-aarch64) ORT_PLATFORM="linux-aarch64"; ORT_SHA256="e16a27a8ed330bbc698df7330b0cf56e722f354e3bcc92118682c74ef3c3e3da" ;;
+  # ONNX Runtime has had no macOS x86_64 package since 1.24: an Intel Mac build uses the
+  # stub engine (docs/platform.md, "Intel Mac test build").
+  Darwin-x86_64) echo "setup-ai-deps: ONNX Runtime $ORT_VERSION has no macOS x86_64 package; an Intel Mac build has no automatic selection" >&2; exit 1 ;;
   *) echo "setup-ai-deps: unsupported platform $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
 

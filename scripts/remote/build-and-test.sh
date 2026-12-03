@@ -219,12 +219,17 @@ fi
 # Qt cocoa plugin"). The setup script is a no-op until the patch changes; the test needs
 # the real cocoa platform, which the logged-in console session provides.
 if [ "$(uname -s)" = "Darwin" ] && built patchy_mac_a11y_tests; then
-  echo "== patched Qt cocoa plugin =="
+  # The plugin of the architecture this preset builds (scripts/mac-arch.sh): arm64, or
+  # x86_64 for the Intel test build, whose folder ends in -x86_64.
+  . scripts/mac-arch.sh
+  MAC_ARCH=$(patchy_mac_arch_of_build "$BUILD_DIR")
+  COCOA_DIR=".deps/qt-cocoa-6.8.3-patched$(patchy_mac_arch_suffix "$MAC_ARCH")"
+  echo "== patched Qt cocoa plugin ($MAC_ARCH) =="
   SUITE_STATUS=0
-  bash scripts/setup-qt-cocoa-patch-mac.sh || SUITE_STATUS=$?
+  PATCHY_MAC_ARCH="$MAC_ARCH" bash scripts/setup-qt-cocoa-patch-mac.sh || SUITE_STATUS=$?
   if [ "$SUITE_STATUS" = "0" ]; then
     echo "== patchy_mac_a11y_tests (cocoa) =="
-    (cd "$BUILD_DIR" && ./patchy_mac_a11y_tests "$PWD/../../.deps/qt-cocoa-6.8.3-patched") || SUITE_STATUS=$?
+    (cd "$BUILD_DIR" && ./patchy_mac_a11y_tests "$PWD/../../$COCOA_DIR") || SUITE_STATUS=$?
   fi
   note_failure "$SUITE_STATUS"
 elif [ "$(uname -s)" = "Darwin" ]; then

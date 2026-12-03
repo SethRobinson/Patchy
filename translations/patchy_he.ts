@@ -16699,6 +16699,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Drag the center or radius handle to position the filter. Drag elsewhere to pan; the mouse wheel zooms.</source>
         <translation>גררו את ידית המרכז או את ידית הרדיוס כדי למקם את המסנן. גרירה במקום אחר מזיזה את התצוגה; גלגל העכבר משנה את הזום.</translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation>המנוע PP-OCR קורא יפנית, סינית, קוריאנית, אנגלית ושפות רבות אחרות בכל מערכת. תחילה הוא זקוק למודלים שלו, בהורדה חד-פעמית. אלה מודלי PP-OCR של PaddlePaddle, תחת Apache License 2.0.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

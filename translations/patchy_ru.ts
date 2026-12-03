@@ -16756,6 +16756,10 @@ Do you want to replace it?</source>
         <source>UI language for this run only, not saved: %1.</source>
         <translation>Язык интерфейса только для этого запуска (не сохраняется): %1.</translation>
     </message>
+    <message>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <translation>PP-OCR читает японский, китайский, корейский, английский и многие другие языки в любой системе. Сначала нужны его модели, разовая загрузка. Это модели PP-OCR от PaddlePaddle под лицензией Apache License 2.0.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -28,6 +28,9 @@ namespace patchy::ui {
 // "100 MB from github.com/SethRobinson/Patchy (release ai-models-4)": what every offer of
 // the download says about it, with the license line beside it.
 [[nodiscard]] QString ocr_model_download_summary();
+// The same line as rich text with the source as a link to the release page
+// (model_download_source_link): for set_themed_label_text, where the text can be clicked.
+[[nodiscard]] QString ocr_model_download_summary_link();
 
 // True when every model file (not the license text) is in `folder`.
 [[nodiscard]] bool downloaded_ocr_models_present(const QString& folder);

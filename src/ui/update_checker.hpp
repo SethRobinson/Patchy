@@ -93,6 +93,9 @@ using UpdateCheckResultCallback = std::function<void(UpdateCheckResult)>;
 // ARM64 PC (Windows runs it emulated): there it reads "windows-arm64" first, so its next
 // update installs the native build, and "windows" when the manifest has no ARM64 entry.
 [[nodiscard]] QStringList windows_update_platforms(bool build_is_arm64, bool machine_is_arm64);
+// The macOS rule, separate for the same reason. An Apple silicon build reads "macos"; an
+// Intel (x86_64) build reads "macos-x64" only, so it is never offered the Apple silicon dmg.
+[[nodiscard]] QStringList mac_update_platforms(bool build_is_x64);
 [[nodiscard]] QUrl update_manifest_url();
 [[nodiscard]] bool update_version_is_newer(const QString& latest_version, const QString& current_version);
 [[nodiscard]] UpdateCheckResult inspect_update_manifest(const QByteArray& json, const QString& platform,

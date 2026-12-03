@@ -127,6 +127,13 @@ QString ocr_model_download_summary() {
       .arg(model_download_source_text(ocr_model_download_files()));
 }
 
+QString ocr_model_download_summary_link() {
+  return QObject::tr("%1 MB from %2")
+      .toHtmlEscaped()
+      .arg(ocr_model_download_megabytes())
+      .arg(model_download_source_link(ocr_model_download_files()));
+}
+
 bool downloaded_ocr_models_present(const QString& folder) {
   for (const auto& file : ocr_model_download_files()) {
     if (file.name == QLatin1String(kLicenseFileName)) {

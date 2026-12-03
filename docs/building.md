@@ -64,7 +64,7 @@ macOS produces `build/mac-release/Patchy.app`; Linux produces
 ([appimage.md](appimage.md)) create the distributable artifacts. Both test suites
 run offscreen on all three platforms (`QT_QPA_PLATFORM=offscreen`).
 
-Qt version status (the 6.8.3 pin and the facts for the 6.12 bump) and the Patched Qt cocoa plugin (macOS), which `make-dmg.sh` requires, are in [building-qt.md](building-qt.md).
+Qt version status (the 6.8.3 pin and the facts for the 6.12 bump) and the Patched Qt cocoa plugin (macOS), which `make-dmg.sh` requires, are in [building-qt.md](building-qt.md). The `mac-x86_64-release` preset is the unsupported Intel Mac test build, cross-compiled on Apple silicon: [platform.md](platform.md#intel-mac-test-build).
 
 ## Local Windows release build
 

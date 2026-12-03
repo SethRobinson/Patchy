@@ -9,6 +9,10 @@ code-signs and notarizes when the environment is configured (see below), runs a
 `hdiutil`.
 `scripts/remote/release-mac.ps1` drives the whole flow from the Windows machine.
 
+`PATCHY_MAC_PRESET=mac-x86_64-release` packages the unsupported Intel test build instead,
+into `build/package-intel/PatchyMacOSIntel.dmg` (its permanent download name), never into
+`build/package` ([platform.md](../../docs/platform.md#intel-mac-test-build)).
+
 Run the staged connector's `--check` after code signing, like the headless app
 check. `macdeployqt` rewrites Mach-O load commands and invalidates existing
 signatures; executing that intermediate connector can be killed by macOS.

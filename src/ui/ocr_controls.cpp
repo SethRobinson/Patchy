@@ -233,11 +233,19 @@ void OcrEnginePicker::update_note() {
       text += QLatin1Char(' ') + QObject::tr("Or pick PP-OCR above: it brings its own languages.");
     }
   } else if (engine->unavailable() == ocr::Unavailable::NotDownloaded) {
-    text = QObject::tr("PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. "
-                       "It needs its models first, a one-time download: %1. They are PaddlePaddle's PP-OCR "
-                       "models, under the Apache License 2.0.")
-               .arg(ocr_model_download_summary());
-    offer_download = static_cast<bool>(ocr_model_downloader());
+    if (owner_offers_download_) {
+      // The owner's own row says how large the download is and where it comes from, and has
+      // the button.
+      text = QObject::tr("PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. "
+                         "It needs its models first, a one-time download. They are PaddlePaddle's PP-OCR "
+                         "models, under the Apache License 2.0.");
+    } else {
+      text = QObject::tr("PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. "
+                         "It needs its models first, a one-time download: %1. They are PaddlePaddle's PP-OCR "
+                         "models, under the Apache License 2.0.")
+                 .arg(ocr_model_download_summary());
+      offer_download = static_cast<bool>(ocr_model_downloader());
+    }
   } else if (engine->unavailable() != ocr::Unavailable::None) {
     text = QObject::tr("Text recognition is not available: %1.").arg(translate_data_text(engine->unavailable_reason()));
   }
@@ -284,6 +292,13 @@ void OcrEnginePicker::refresh() {
   fill_engines();
   if (was_usable != usable() || engine != engine_id() || language != language_tag()) {
     notify();
+  }
+}
+
+void OcrEnginePicker::set_owner_offers_download(bool owner_offers) {
+  if (owner_offers_download_ != owner_offers) {
+    owner_offers_download_ = owner_offers;
+    update_note();
   }
 }
 

@@ -265,6 +265,7 @@ add_library(patchy_core
 )
 patchy_configure_target(patchy_core)
 
+include(cmake/patchy_mac_arch.cmake)
 include(cmake/patchy_ai.cmake)
 include(cmake/patchy_gegl.cmake)
 
