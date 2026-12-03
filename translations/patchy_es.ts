@@ -39908,6 +39908,25 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Sin miniatura: el archivo está en una ubicación de red. Se crea una al abrir el archivo en Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Sin miniatura: no se encontró el archivo.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Sin miniatura: no se pudo leer el archivo en este momento.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Sin miniatura: el archivo es demasiado grande, está dañado o es de un tipo que no se puede previsualizar.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

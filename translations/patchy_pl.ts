@@ -40050,6 +40050,25 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Brak miniatury: plik znajduje się w lokalizacji sieciowej. Miniatura powstaje po otwarciu pliku w Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Brak miniatury: nie znaleziono pliku.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Brak miniatury: pliku nie udało się teraz odczytać.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Brak miniatury: plik jest za duży, uszkodzony albo jest rodzaju, którego nie można podejrzeć.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

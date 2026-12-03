@@ -40050,6 +40050,25 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Нет миниатюры: файл находится в сетевом расположении. Она создаётся, когда вы открываете файл в Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Нет миниатюры: файл не найден.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Нет миниатюры: сейчас файл не удалось прочитать.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Нет миниатюры: файл слишком большой, повреждён или имеет тип, для которого нет предпросмотра.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

@@ -50,6 +50,7 @@
 #include <QFileInfo>
 #include <QFontInfo>
 #include <QFontMetrics>
+#include <QHelpEvent>
 #include <QImage>
 #include <QLabel>
 #include <QLayout>
@@ -75,6 +76,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QToolTip>
 
 #ifdef Q_OS_WIN
 #include <fcntl.h>
@@ -104,6 +106,7 @@ using patchy::ui::MainWindow;
 using patchy::ui::MainWindowTestAccess;
 using patchy::ui::RecentFileList;
 using patchy::ui::RecentThumbnailCache;
+using patchy::ui::RecentThumbnailReason;
 using patchy::ui::RecentThumbnailState;
 using patchy::ui::StartPanel;
 
@@ -715,6 +718,33 @@ void ui_start_panel_tagline_takes_one_line_and_wraps_when_narrow() {
 
 // --- The thumbnail cache --------------------------------------------------------------------
 
+// Whether "//host/share/file" is still a network name once it is spelled as a clean absolute
+// path, the way the cache keys it: on Windows it is, elsewhere the doubled slash goes.
+bool unc_paths_stay_network() {
+  const auto spelled =
+      QDir::cleanPath(QFileInfo(QStringLiteral("//patchy-test-host.invalid/share/photo.png")).absoluteFilePath());
+  return patchy::ui::path_is_on_network_location(spelled, {});
+}
+
+// The tooltip a help event over the picture of `path`'s cell shows.
+QString cell_tooltip(PanelParts& parts, const QString& path) {
+  for (int row = 0; row < parts.list->count(); ++row) {
+    auto* item = parts.list->item(row);
+    if (item->data(kRecentPathRole).toString() != path) {
+      continue;
+    }
+    QToolTip::hideText();
+    QApplication::processEvents();
+    const QPoint at = RecentFileList::grid_picture_rect(parts.list->visualItemRect(item)).center();
+    QHelpEvent help(QEvent::ToolTip, at, parts.list->viewport()->mapToGlobal(at));
+    QApplication::sendEvent(parts.list->viewport(), &help);
+    QApplication::processEvents();
+    return QToolTip::isVisible() ? QToolTip::text() : QString();
+  }
+  CHECK(false);
+  return {};
+}
+
 void ui_recent_thumbnails_cache_reads_and_writes_unicode_paths() {
   using namespace patchy::test::ui;
   // Unicode in the files' folder, in their names and in the cache folder itself.
@@ -979,6 +1009,9 @@ void ui_recent_thumbnails_skip_network_missing_and_unreadable_files() {
             << QStringLiteral("\\\\patchy-test-host.invalid\\share\\drawing.svg")
             << QStringLiteral("\\\\patchy-test-host.invalid\\share\\photo.nef")
             << QStringLiteral("\\\\patchy-test-host.invalid\\share\\painting.kra");
+  // A path's network form survives the cache's own spelling of it where "//host/share" is a
+  // network name (Windows); elsewhere a network location is a mount, which a test cannot make.
+  const bool unc_is_network = unc_paths_stay_network();
   RecentThumbnailCache cache;
   {
     const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
@@ -988,8 +1021,16 @@ void ui_recent_thumbnails_skip_network_missing_and_unreadable_files() {
     for (const auto& path : untouched) {
       CHECK(settled_state(cache, path) == RecentThumbnailState::unavailable);
       CHECK(cache.image(path) == nullptr);
+      CHECK(!cache.reason_text(path).isEmpty());  // the cell's tooltip says why
     }
     CHECK(wait_until_idle(cache));
+    if (unc_is_network) {
+      for (const auto& path : not_local) {
+        CHECK(cache.reason(path) == RecentThumbnailReason::network);
+      }
+    }
+    CHECK(cache.reason(missing) == RecentThumbnailReason::missing);
+    CHECK(cache.reason(folder) == RecentThumbnailReason::missing);
     // No reader was reached, and nothing was written: the folder was not even created.
     CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
     CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads);
@@ -1001,18 +1042,52 @@ void ui_recent_thumbnails_skip_network_missing_and_unreadable_files() {
   for (const auto& path : no_picture) {
     CHECK(settled_state(cache, path) == RecentThumbnailState::unavailable);
     CHECK(cache.image(path) == nullptr);
+    CHECK(cache.reason(path) == RecentThumbnailReason::no_picture);
   }
   CHECK(wait_until_idle(cache));
   CHECK(QDir(cache_dir).entryList({QStringLiteral("*.png")}, QDir::Files).isEmpty());
   CHECK(QDir(cache_dir).entryList({QStringLiteral("*.none")}, QDir::Files).size() == no_picture.size());
   cache.retain_only({});
   CHECK(wait_until_idle(cache));
-  // The picture of an open document is refused for a network path too.
-  QImage composite(64, 64, QImage::Format_RGBA8888);
-  composite.fill(Qt::blue);
-  cache.store(network_paths[0], composite);
-  CHECK(process_events_until([&] { return cache.state(network_paths[0]) == RecentThumbnailState::unavailable; }, 8000));
-  CHECK(wait_until_idle(cache));
+  // The picture of a document Patchy has open is the one picture a network file gets: stored
+  // from memory, with no look at the file (its host does not exist), and shown as stored from
+  // then on.
+  if (unc_is_network) {
+    const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+    const int reads = patchy::ui::recent_thumbnail_document_reads_for_testing();
+    const QColor color(40, 110, 200);
+    QImage composite(1280, 640, QImage::Format_RGBA8888);
+    composite.fill(color);
+    cache.store(network_paths[0], composite, patchy::ui::FileStamp{226239, 1428748695000});
+    CHECK(process_events_until([&] { return cache.state(network_paths[0]) == RecentThumbnailState::ready; }, 8000));
+    CHECK(wait_until_idle(cache));
+    CHECK(cache.reason(network_paths[0]) == RecentThumbnailReason::none);
+    CHECK(cache.reason_text(network_paths[0]).isEmpty());
+    CHECK(cache.image(network_paths[0]) != nullptr);
+    CHECK(near_color(center_color(*cache.image(network_paths[0])), color));
+    const auto stored_name = QFileInfo(patchy::ui::recent_thumbnail_cache_file(network_paths[0])).fileName();
+    CHECK(QDir(cache_dir).entryList(QDir::Files) == QStringList{stored_name});
+    QImage stored;
+    CHECK(stored.load(patchy::ui::recent_thumbnail_cache_file(network_paths[0]), "PNG"));
+    CHECK(stored.size() == QSize(patchy::ui::kRecentThumbnailStoredSide, patchy::ui::kRecentThumbnailStoredSide / 2));
+    {
+      // The next start of Patchy: the stored picture, and still none for a file never opened.
+      RecentThumbnailCache next_start;
+      CHECK(settled_state(next_start, network_paths[0]) == RecentThumbnailState::ready);
+      CHECK(near_color(center_color(*next_start.image(network_paths[0])), color));
+      CHECK(settled_state(next_start, network_paths[1]) == RecentThumbnailState::unavailable);
+      CHECK(next_start.reason(network_paths[1]) == RecentThumbnailReason::network);
+      // The Home Screen is shown again: the same picture, with no look at the file.
+      next_start.refresh_all();
+      CHECK(settled_state(next_start, network_paths[0]) == RecentThumbnailState::ready);
+      CHECK(wait_until_idle(next_start));
+    }
+    CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+    CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads);
+    // A removed entry's picture is deleted like any other.
+    cache.forget({network_paths[0]});
+    CHECK(wait_until_idle(cache));
+  }
   CHECK(QDir(cache_dir).entryList(QDir::Files).isEmpty());
   // An empty path (the no-match placeholder row) is never a request.
   cache.request(QString());
@@ -1369,6 +1444,91 @@ void ui_start_panel_recent_grid_stores_the_opened_documents_picture() {
   CHECK(all_thumbnails_settled(parts));
   CHECK(parts.panel->recent_thumbnails().state(path) == RecentThumbnailState::ready);
   save_widget_artifact("ui_start_panel_recent_grid_stored_picture", window);
+}
+
+// A file on a network location is never read for its picture, so its cell shows the picture
+// Patchy stored when the file was opened or saved, or none; and a cell without a picture says
+// why on a second line of its tooltip.
+void ui_start_panel_recent_grid_network_files_and_no_picture_reasons() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("network-grid-cache")));
+  const bool unc_is_network = unc_paths_stay_network();
+  // The reported share layout: a folder and a file with a trade mark sign in their names.
+  const auto opened = q(u8"//patchy-test-host.invalid/Vault/Screenshots/Bloodborne\u2122/Bloodborne\u2122_20150411193815.jpg");
+  const auto never_opened = QStringLiteral("//patchy-test-host.invalid/Vault/Screenshots/never-opened.jpg");
+  const auto local = write_png(scratch_file(QStringLiteral("network-grid-local.png")), QColor(50, 170, 70));
+  const auto broken = write_bytes(scratch_file(QStringLiteral("network-grid-broken.png")), QByteArray(2048, 'z'));
+  QStringList recent;
+  if (unc_is_network) {
+    recent << opened << never_opened;
+  }
+  recent << local << broken;
+  settings.set_recent(recent);
+
+  MainWindow window;
+  show_window_empty(window);
+  window.resize(1280, 860);
+  QApplication::processEvents();
+  auto parts = panel_parts(window);
+  CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+  CHECK(parts.list->shows_cells());
+  CHECK(all_thumbnails_settled(parts));
+  auto& thumbnails = parts.panel->recent_thumbnails();
+  const auto shown_path = [](const QString& path) { return QDir::toNativeSeparators(path); };
+  const auto with_reason = [&](const QString& path) {
+    return shown_path(path) + QLatin1Char('\n') + thumbnails.reason_text(path);
+  };
+
+  // A cell with a picture keeps the plain path; one without says why under it.
+  CHECK(thumbnails.state(local) == RecentThumbnailState::ready);
+  CHECK(cell_tooltip(parts, local) == shown_path(local));
+  CHECK(thumbnails.reason(broken) == RecentThumbnailReason::no_picture);
+  CHECK(!thumbnails.reason_text(broken).isEmpty());
+  CHECK(cell_tooltip(parts, broken) == with_reason(broken));
+
+  if (unc_is_network) {
+    for (const auto& path : {opened, never_opened}) {
+      CHECK(thumbnails.state(path) == RecentThumbnailState::unavailable);
+      CHECK(thumbnails.reason(path) == RecentThumbnailReason::network);
+      CHECK(thumbnails.reason_text(path).contains(QStringLiteral("network location")));
+      CHECK(cell_tooltip(parts, path) == with_reason(path));
+    }
+    // The tooltip itself, as it is drawn: the path, and the reason under it.
+    for (auto* top : QApplication::topLevelWidgets()) {
+      if (top->inherits("QTipLabel") && top->isVisible()) {
+        save_widget_artifact("ui_start_panel_recent_grid_network_tooltip", *top);
+      }
+    }
+    QToolTip::hideText();
+    save_widget_artifact("ui_start_panel_recent_grid_network_no_picture", window);
+
+    // What the window does when a file is opened or saved with the grid on: the canvas picture
+    // is stored. On a network location it is kept as it is, and nothing looks at the file.
+    const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+    const QColor color(40, 110, 200);
+    QImage canvas(960, 540, QImage::Format_RGB32);
+    canvas.fill(color);
+    thumbnails.store(opened, canvas, patchy::ui::FileStamp{226239, 1428748695000});
+    CHECK(process_events_until([&] { return thumbnails.state(opened) == RecentThumbnailState::ready; }, 8000));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(thumbnails.image(opened) != nullptr);
+    CHECK(near_color(center_color(*thumbnails.image(opened)), color));
+    CHECK(cell_tooltip(parts, opened) == shown_path(opened));
+    CHECK(cell_tooltip(parts, never_opened) == with_reason(never_opened));
+    // The panel is shown again (a document was closed): every cell gets another look, and the
+    // network file's is at its stored picture only.
+    thumbnails.refresh_all();
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(thumbnails.state(opened) == RecentThumbnailState::ready);
+    CHECK(thumbnails.state(never_opened) == RecentThumbnailState::unavailable);
+    // No file was opened for any of it: the local picture comes from its cache file and the
+    // broken file's marker answers.
+    CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+  }
+  QToolTip::hideText();
+  save_widget_artifact("ui_start_panel_recent_grid_network_stored_picture", window);
 }
 
 // --- The section uses the window's space (GitHub issue 750 follow-up) ---------------------------
@@ -3095,6 +3255,7 @@ void ui_recent_thumbnails_file_that_does_not_open_gets_no_marker() {
           CHECK(false);
         }
         CHECK(cache.image(file.path) == nullptr);
+        CHECK(cache.reason(file.path) == RecentThumbnailReason::unreadable);
       }
       CHECK(wait_until_idle(cache));
       // Neither a picture nor a marker: the folder holds nothing, if it was made at all.
@@ -3972,5 +4133,7 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
       {"ui_start_panel_recent_grid_click_and_enter_open_files", ui_start_panel_recent_grid_click_and_enter_open_files},
       {"ui_start_panel_recent_grid_stores_the_opened_documents_picture",
        ui_start_panel_recent_grid_stores_the_opened_documents_picture},
+      {"ui_start_panel_recent_grid_network_files_and_no_picture_reasons",
+       ui_start_panel_recent_grid_network_files_and_no_picture_reasons},
   };
 }

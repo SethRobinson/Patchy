@@ -40476,6 +40476,25 @@ Y: %2
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>لا توجد صورة مصغرة: الملف موجود في موقع على الشبكة. تُنشأ صورة مصغرة عند فتح الملف في Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>لا توجد صورة مصغرة: لم يُعثر على الملف.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>لا توجد صورة مصغرة: تعذّرت قراءة الملف الآن.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>لا توجد صورة مصغرة: الملف كبير جدًا أو تالف أو من نوع لا يمكن معاينته.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

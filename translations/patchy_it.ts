@@ -39908,6 +39908,25 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Nessuna miniatura: il file si trova in un percorso di rete. Ne viene creata una quando apri il file in Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Nessuna miniatura: il file non è stato trovato.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Nessuna miniatura: al momento non è stato possibile leggere il file.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Nessuna miniatura: il file è troppo grande, danneggiato o di un tipo di cui non è possibile mostrare l&apos;anteprima.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

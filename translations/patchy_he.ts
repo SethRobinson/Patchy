@@ -39908,6 +39908,25 @@ Y: %2
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>אין תמונה ממוזערת: הקובץ נמצא במיקום רשת. תמונה ממוזערת נוצרת כשפותחים את הקובץ ב-Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>אין תמונה ממוזערת: הקובץ לא נמצא.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>אין תמונה ממוזערת: לא ניתן היה לקרוא את הקובץ כרגע.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>אין תמונה ממוזערת: הקובץ גדול מדי, פגום או מסוג שלא ניתן להציג לו תצוגה מקדימה.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

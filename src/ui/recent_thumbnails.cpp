@@ -221,6 +221,19 @@ CachedPicture read_cache_file(const QString& file, const FileStamp& stamp) {
   return version == QString::fromLatin1(kOlderVersionValue) ? CachedPicture{image, false} : CachedPicture{};
 }
 
+// The stored picture of a path whose file is never looked at (a network location): any
+// picture this cache wrote for it, whatever the file is by now.
+QImage read_cache_file_unchecked(const QString& file) {
+  QImage image;
+  if (!QFileInfo::exists(file) || !image.load(file, "PNG")) {
+    return {};
+  }
+  const auto version = image.text(QString::fromLatin1(kVersionKey));
+  return version == QString::fromLatin1(kVersionValue) || version == QString::fromLatin1(kOlderVersionValue)
+             ? image
+             : QImage();
+}
+
 }  // namespace
 
 QString recent_thumbnails_directory() {
@@ -284,19 +297,52 @@ struct LoadResult {
   bool available{false};
   bool reduced{false};     // the stored picture is larger than `image`
   bool needs_slow{false};  // no answer yet: the slow pass has to look
+  RecentThumbnailReason reason{RecentThumbnailReason::none};  // why there is no picture
 };
+
+LoadResult no_thumbnail(RecentThumbnailReason reason) {
+  LoadResult result;
+  result.reason = reason;
+  return result;
+}
+
+// A file on a network location is never stat'ed or read here: touching it contacts its server,
+// and a server that is gone would hold the worker (and quit) for the length of its timeout. The
+// picture of the document Patchy has open is stored all the same: the user opened or saved that
+// file, the pixels are in memory, and `pictured` is the stamp that open or save took. A stored
+// picture is shown as it is, with no look at the file; opening or saving it again replaces it.
+LoadResult network_thumbnail(const QString& directory, const QString& key, const QImage& composite,
+                             const std::optional<FileStamp>& pictured, QSize display_box) {
+  const auto file = QDir(directory).filePath(cache_file_name(key));
+  QImage image;
+  if (!composite.isNull()) {
+    image = fitted(display_image(composite), {kRecentThumbnailStoredSide, kRecentThumbnailStoredSide});
+    write_cache_file(directory, file, image, pictured.value_or(FileStamp{}));  // shown now even if not written
+  } else {
+    image = read_cache_file_unchecked(file);
+  }
+  if (image.isNull()) {
+    return no_thumbnail(RecentThumbnailReason::network);
+  }
+  auto shown = fitted(image, display_box);
+  const bool reduced = shown.size() != image.size();
+  return {drawable_image(shown), true, reduced, false};
+}
 
 // Runs on the worker. Returns the picture for the grid, no picture, or (from the quick pass
 // only) the word that the slow pass has to look.
 LoadResult make_thumbnail(const QString& directory, const QString& key, const QImage& composite,
                           const std::optional<FileStamp>& pictured, QSize display_box,
                           const std::vector<MountEntry>& mounts, RecentThumbnailPass pass) {
-  if (directory.isEmpty() || !source_location_allowed(key, mounts)) {
+  if (directory.isEmpty()) {
     return {};
+  }
+  if (!source_location_allowed(key, mounts)) {
+    return network_thumbnail(directory, key, composite, pictured, display_box);
   }
   const QFileInfo info(key);
   if (!info.isFile()) {
-    return {};
+    return no_thumbnail(RecentThumbnailReason::missing);
   }
   const auto stamp = stamp_of(info);
   // Another program saved the file after Patchy loaded or saved it: the open document shows an
@@ -321,6 +367,8 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
   }
   QImage image = cached.current ? cached.image : QImage();
   if (image.isNull()) {
+    // A matching marker says the file has no picture; the read below may say otherwise.
+    auto reason = RecentThumbnailReason::no_picture;
     if (store_composite) {
       image = stored_source;
     } else if (!marker_matches(marker, stamp)) {
@@ -341,6 +389,7 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
           write_marker(directory, marker, stamp);
           break;
         case RecentThumbnailOutcome::unreadable:
+          reason = RecentThumbnailReason::unreadable;
           break;  // locked or gone just now: the next look tries again
       }
     }
@@ -361,7 +410,7 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
       image = cached.image;
     }
     if (image.isNull()) {
-      return {};
+      return no_thumbnail(reason);
     }
   }
   auto shown = fitted(image, display_box);
@@ -414,6 +463,29 @@ RecentThumbnailCache::~RecentThumbnailCache() {
 RecentThumbnailState RecentThumbnailCache::state(const QString& path) const {
   const auto found = entries_.constFind(thumbnail_key(path));
   return found == entries_.constEnd() ? RecentThumbnailState::unknown : found->state;
+}
+
+RecentThumbnailReason RecentThumbnailCache::reason(const QString& path) const {
+  const auto found = entries_.constFind(thumbnail_key(path));
+  return found == entries_.constEnd() || found->state != RecentThumbnailState::unavailable
+             ? RecentThumbnailReason::none
+             : found->reason;
+}
+
+QString RecentThumbnailCache::reason_text(const QString& path) const {
+  switch (reason(path)) {
+    case RecentThumbnailReason::network:
+      return tr("No thumbnail: the file is on a network location. One is made when you open the file in Patchy.");
+    case RecentThumbnailReason::missing:
+      return tr("No thumbnail: the file was not found.");
+    case RecentThumbnailReason::unreadable:
+      return tr("No thumbnail: the file could not be read just now.");
+    case RecentThumbnailReason::no_picture:
+      return tr("No thumbnail: the file is too large, damaged or not a kind that can be previewed.");
+    case RecentThumbnailReason::none:
+      break;
+  }
+  return {};
 }
 
 const QImage* RecentThumbnailCache::image(const QString& path) const {
@@ -564,7 +636,7 @@ void RecentThumbnailCache::trim_loaded() {
 }
 
 void RecentThumbnailCache::finish(const QString& key, bool was_load, QImage image, bool available, bool reduced,
-                                  QSize box) {
+                                  QSize box, RecentThumbnailReason reason) {
   if (was_load) {
     load_answered();
   }
@@ -579,6 +651,7 @@ void RecentThumbnailCache::finish(const QString& key, bool was_load, QImage imag
   found->image = available ? std::move(image) : QImage();
   found->reduced = available && reduced;
   found->loaded_box = box;
+  found->reason = available ? RecentThumbnailReason::none : reason;
   trim_loaded();
   emit thumbnail_changed(key);
 }
@@ -721,7 +794,8 @@ void RecentThumbnailCache::send_to_worker(std::vector<Job> jobs) {
               [owner, key = job.key, was_load = job.kind == Job::Kind::load, box = job.display_box,
                result = std::move(result)]() mutable {
                 if (owner != nullptr) {
-                  owner->finish(key, was_load, std::move(result.image), result.available, result.reduced, box);
+                  owner->finish(key, was_load, std::move(result.image), result.available, result.reduced, box,
+                                result.reason);
                 }
               },
               Qt::QueuedConnection);

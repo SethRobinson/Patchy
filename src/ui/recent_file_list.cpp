@@ -342,6 +342,15 @@ bool RecentFileList::viewportEvent(QEvent* event) {
       QToolTip::showText(help->globalPos(), remove_tooltip_, viewport());
       return true;
     }
+    // A cell without a picture says why under its path (a hash lookup; nothing is asked for).
+    if (const auto* cell = cells_ && thumbnails_ != nullptr ? itemAt(help->pos()) : nullptr; cell != nullptr) {
+      const auto path = cell->data(kRecentPathRole).toString();
+      if (const auto reason = path.isEmpty() ? QString() : thumbnails_->reason_text(path); !reason.isEmpty()) {
+        QToolTip::showText(help->globalPos(), cell->toolTip() + QLatin1Char('\n') + reason, viewport(),
+                           visualItemRect(cell));
+        return true;
+      }
+    }
   }
   if (event->type() == QEvent::Leave) {
     set_remove_hover_row(-1);

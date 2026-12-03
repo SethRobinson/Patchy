@@ -39766,6 +39766,25 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>축소판 없음: 파일이 네트워크 위치에 있습니다. Patchy에서 파일을 열면 만들어집니다.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>축소판 없음: 파일을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>축소판 없음: 지금은 파일을 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>축소판 없음: 파일이 너무 크거나 손상되었거나 미리 볼 수 없는 종류입니다.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

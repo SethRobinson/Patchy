@@ -11,7 +11,8 @@
 // - Nothing here decodes, stats or reads on the UI thread, and nothing runs per repaint: the list
 //   asks for a path once, and every later paint is a hash lookup.
 // - A path on a network location (path_is_on_network_location, classify_path_location) is never
-//   stat'ed or read. It gets no thumbnail.
+//   stat'ed or read. Its only thumbnail is the picture of the document Patchy had open (store),
+//   shown as stored: nothing asks the server whether the file changed since.
 // - A file that is missing, unreadable, damaged or past a cap gets no thumbnail and no message.
 //   A file that has none is marked (a `.none` text file beside the pictures, stamped like them),
 //   so it is not decoded again until it changes.
@@ -68,6 +69,15 @@ enum class RecentThumbnailState {
   unavailable,  // no thumbnail: network location, missing, unreadable, damaged or past a cap
 };
 
+// Why a path has no thumbnail, for its cell's tooltip.
+enum class RecentThumbnailReason {
+  none,        // it has one, has not been answered yet, or there is nothing to say
+  network,     // on a network location, and Patchy has not stored a picture of it
+  missing,     // no file at the path
+  unreadable,  // the file did not open or read just now
+  no_picture,  // past a cap, damaged, or a kind without a picture (it has a marker)
+};
+
 class RecentThumbnailCache final : public QObject {
   Q_OBJECT
 
@@ -76,6 +86,10 @@ class RecentThumbnailCache final : public QObject {
   ~RecentThumbnailCache() override;
 
   [[nodiscard]] RecentThumbnailState state(const QString& path) const;
+  // Why `path` has no thumbnail; `none` unless its state is `unavailable`.
+  [[nodiscard]] RecentThumbnailReason reason(const QString& path) const;
+  // That reason as a sentence for the cell's tooltip, in the current language; empty for `none`.
+  [[nodiscard]] QString reason_text(const QString& path) const;
   // The loaded thumbnail, or null. Still returned while a refresh of the same path is pending.
   // It has an alpha channel only when some of it is transparent.
   [[nodiscard]] const QImage* image(const QString& path) const;
@@ -94,7 +108,8 @@ class RecentThumbnailCache final : public QObject {
   // file the worker draws (recent_thumbnail_is_drawn: an SVG) keeps its drawing, made now if
   // there is none; `composite` is stored only when it cannot be drawn. With `pictured` (the
   // version of the file `composite` shows), the worker drops `composite` when the file on
-  // disk is another version by now and makes the picture from the file.
+  // disk is another version by now and makes the picture from the file. A file on a network
+  // location is not looked at: `composite` is stored as it is, whatever kind the file is.
   void store(const QString& path, const QImage& composite, std::optional<FileStamp> pictured = std::nullopt);
   // Deletes the cached thumbnails and markers of `paths` (a removed or cleared recent entry) and
   // forgets them.
@@ -132,6 +147,7 @@ class RecentThumbnailCache final : public QObject {
     QSize loaded_box;      // the display box the image was fitted to
     bool reduced{false};   // the stored picture is larger than what is loaded
     quint64 last_used{0};  // the cache's clock at the latest request
+    RecentThumbnailReason reason{RecentThumbnailReason::none};  // why it is unavailable
   };
   struct Shared;
   struct Job;
@@ -142,7 +158,8 @@ class RecentThumbnailCache final : public QObject {
   // Releases the loads held for the event loop's first idle moment (see held_).
   void release_held();
   // The worker's answer for one path, delivered on the UI thread.
-  void finish(const QString& key, bool was_load, QImage image, bool available, bool reduced, QSize box);
+  void finish(const QString& key, bool was_load, QImage image, bool available, bool reduced, QSize box,
+              RecentThumbnailReason reason);
   // Lets the pictures used longest ago go once the loaded ones pass their byte bound.
   void trim_loaded();
   // One load asked for has its answer, or will never get one (its slow pass was dropped).

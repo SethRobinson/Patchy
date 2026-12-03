@@ -39908,6 +39908,25 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Keine Miniatur: Die Datei liegt an einem Netzwerkspeicherort. Eine Miniatur entsteht, wenn Sie die Datei in Patchy öffnen.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Keine Miniatur: Die Datei wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Keine Miniatur: Die Datei konnte gerade nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Keine Miniatur: Die Datei ist zu groß, beschädigt oder von einem Typ, für den es keine Vorschau gibt.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

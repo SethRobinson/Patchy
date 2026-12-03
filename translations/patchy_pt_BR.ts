@@ -39908,6 +39908,25 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Sem miniatura: o arquivo está em um local de rede. Uma miniatura é criada quando você abre o arquivo no Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Sem miniatura: o arquivo não foi encontrado.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Sem miniatura: não foi possível ler o arquivo agora.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Sem miniatura: o arquivo é grande demais, está danificado ou é de um tipo que não pode ser pré-visualizado.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>

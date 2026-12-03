@@ -39908,6 +39908,25 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentThumbnailCache</name>
+    <message>
+        <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
+        <translation>Pas de vignette : le fichier se trouve sur un emplacement réseau. Une vignette est créée quand vous ouvrez le fichier dans Patchy.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file was not found.</source>
+        <translation>Pas de vignette : le fichier est introuvable.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file could not be read just now.</source>
+        <translation>Pas de vignette : le fichier n&apos;a pas pu être lu pour le moment.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
+        <translation>Pas de vignette : le fichier est trop volumineux, endommagé ou d&apos;un type sans aperçu possible.</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::ScriptEditorDialog</name>
     <message>
         <source>Script Manager</source>
