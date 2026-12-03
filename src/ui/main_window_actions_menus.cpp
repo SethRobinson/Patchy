@@ -2357,7 +2357,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     bind_action_text(action, source);
     const auto label = action->text();
     action->setObjectName(object_name);
-    action->setIcon(simple_icon(label.left(3).toUpper()));
+    action->setIcon(simple_icon(letter_icon_text(label)));
     register_hotkey(action, identifier, shortcut);
     action->setProperty("patchy.filterIdentifier", identifier);
     connect(action, &QAction::triggered, this, [this, identifier] { apply_filter(identifier); });
@@ -2893,7 +2893,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     action->setObjectName(filter_action_object_name(identifier));
     action->setProperty("patchy.channelViewBlocked", true);
     action->setProperty("patchy.filterIdentifier", identifier);
-    action->setIcon(simple_icon(display_name.left(3).toUpper()));
+    action->setIcon(simple_icon(letter_icon_text(display_name)));
     action->setStatusTip(tr("Apply %1 to the active layer").arg(display_name));
     refresh_action_tooltip(action);
     QPointer<QAction> filter_action(action);
@@ -2907,7 +2907,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
       }
       const auto display_name = filter_display_name(*filter);
       filter_action->setText(escape_qaction_ampersands(display_name));
-      filter_action->setIcon(simple_icon(display_name.left(3).toUpper()));
+      filter_action->setIcon(simple_icon(letter_icon_text(display_name)));
       filter_action->setStatusTip(tr("Apply %1 to the active layer").arg(display_name));
       refresh_action_tooltip(filter_action);
     });

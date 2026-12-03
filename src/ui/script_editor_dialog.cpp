@@ -21,6 +21,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/js_syntax_highlighter.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/qt_text_file.hpp"
 #include "ui/script_engine.hpp"
@@ -952,8 +953,10 @@ void ScriptEditorDialog::run_current() {
   }
   console_->appendPlainText(QStringLiteral("--- %1 ---").arg(file_label_->text()));
   ScriptEngineHost::RunOptions options;
-  options.name =
-      current_path_.isEmpty() ? tr("untitled.js") : QFileInfo(current_path_).fileName();
+  // The run name is handed to the engine (stack traces, the run record): data, so the
+  // translated fallback loses its direction isolate.
+  options.name = without_direction_isolates(current_path_.isEmpty() ? tr("untitled.js")
+                                                                    : QFileInfo(current_path_).fileName());
   options.path = current_path_;
   (void)host_.run_source(editor_->toPlainText(), std::move(options));
 }

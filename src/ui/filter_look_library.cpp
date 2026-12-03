@@ -1,6 +1,7 @@
 #include "ui/filter_look_library.hpp"
 
 #include "psd/psd_layer_effects.hpp"
+#include "ui/localization.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -510,7 +511,8 @@ QString FilterLookLibrary::add_look(const QString& name,
                                     const FilterRecipe& recipe,
                                     FilterLookLibraryError* error) {
   set_error(error, FilterLookLibraryError::None);
-  const auto trimmed = name.trimmed();
+  // Names are data: a name built from translated text is stored without its direction isolate.
+  const auto trimmed = without_direction_isolates(name).trimmed();
   if (!bounded_text(trimmed, kMaximumLookNameBytes)) {
     set_error(error, FilterLookLibraryError::InvalidName);
     return {};
@@ -550,7 +552,7 @@ bool FilterLookLibrary::rename_look(const QString& id, const QString& name,
     set_error(error, FilterLookLibraryError::NotFound);
     return false;
   }
-  const auto trimmed = name.trimmed();
+  const auto trimmed = without_direction_isolates(name).trimmed();
   if (!bounded_text(trimmed, kMaximumLookNameBytes)) {
     set_error(error, FilterLookLibraryError::InvalidName);
     return false;

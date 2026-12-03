@@ -5,6 +5,7 @@
 #include "ui/asset_thumbnails.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/ui_text_size.hpp"
@@ -614,8 +615,11 @@ void AssetsPanel::rename_category_interactive() {
   if (category == nullptr) {
     return;
   }
+  // The unnamed category shows a translated name. It is offered without its direction isolate,
+  // since accepting it stores it (a line edit works out the direction of its text itself; the
+  // library strips an isolate again).
   const auto name = request_text_input(this, QStringLiteral("assetCategoryNameDialog"), tr("Rename Category"),
-                                       tr("Name:"), category_display_name(*category));
+                                       tr("Name:"), without_direction_isolates(category_display_name(*category)));
   if (!name.has_value() || AssetLibrary::cleaned_name(*name).isEmpty()) {
     return;
   }

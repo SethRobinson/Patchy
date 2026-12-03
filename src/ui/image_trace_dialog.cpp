@@ -785,14 +785,18 @@ std::optional<ImageTraceDialogResult> request_image_trace(QWidget* parent, std::
     delete_preset->setEnabled(kind == kPresetKindUser);
     debounce->start();
   });
-  const auto is_builtin_name = [&](const QString& name) {
+  // A typed name is plain and a translated one is wrapped in a direction isolate, so the plain
+  // text of both is compared: an isolated name never equals a typed one.
+  const auto is_builtin_name = [&](const QString& typed) {
+    const auto name = without_direction_isolates(typed);
     for (const auto& preset : presets) {
-      if (name.compare(translate_data_text(preset.english_name), Qt::CaseInsensitive) == 0 ||
+      if (name.compare(without_direction_isolates(translate_data_text(preset.english_name)), Qt::CaseInsensitive) ==
+              0 ||
           name.compare(QLatin1String(preset.english_name), Qt::CaseInsensitive) == 0) {
         return true;
       }
     }
-    return name.compare(QObject::tr("Custom"), Qt::CaseInsensitive) == 0;
+    return name.compare(without_direction_isolates(QObject::tr("Custom")), Qt::CaseInsensitive) == 0;
   };
   QObject::connect(save_preset, &QToolButton::clicked, &dialog, [&] {
     QString initial_name;
@@ -811,7 +815,8 @@ std::optional<ImageTraceDialogResult> request_image_trace(QWidget* parent, std::
     if (exec_dialog(input) != QDialog::Accepted) {
       return;
     }
-    const auto name = input.textValue().trimmed();
+    // A preset name is saved with the settings: plain text, no direction isolate.
+    const auto name = without_direction_isolates(input.textValue()).trimmed();
     if (name.isEmpty()) {
       (void)show_warning_message(&dialog, QObject::tr("Save Trace Preset"), QObject::tr("Enter a name for the preset."),
                            QMessageBox::Ok, QMessageBox::Ok, QStringLiteral("imageTracePresetNameMessageBox"));

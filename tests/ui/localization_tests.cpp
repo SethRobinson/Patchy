@@ -253,6 +253,17 @@ void ui_translation_compiled_catalogs_match_sources() {
           CHECK(message.translations.size() == 2);
           CHECK(translated == message.translations[count <= 1 ? 0 : 1]);
         }
+        if (message.numerus && language == QStringLiteral("ar")) {
+          CHECK(message.translations.size() == 6);
+          // Qt's Arabic rules: zero, one, two, few (a number ending in 03 to 10), many
+          // (ending in 11 to 99) and other (100, 101, 102...).
+          const int form = count == 0 ? 0 : count == 1 ? 1 : count == 2 ? 2 : count == 5 ? 3 : count == 101 ? 5 : 4;
+          CHECK(translated == message.translations[form]);
+        }
+        if (message.numerus && language == QStringLiteral("he")) {
+          CHECK(message.translations.size() == 2);
+          CHECK(translated == message.translations[count == 1 ? 0 : 1]);
+        }
         if (message.numerus && language == QStringLiteral("ko")) {
           CHECK(message.translations.size() == 1);
           CHECK(translated == message.translations.front());

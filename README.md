@@ -115,7 +115,7 @@ palette mode, Camera Raw, Perspective Planes, and more.
   more memory available and add printing, scanner and camera import, and command-line
   automation.
 
-Twelve interface languages, dark and light schemes, and importable themes are included.
+Fourteen interface languages, dark and light schemes, and importable themes are included.
 To make a theme of your own (colors, icons, sounds, effects), see
 [Making a Patchy theme](docs/making-themes.md).
 

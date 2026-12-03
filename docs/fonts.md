@@ -8,7 +8,7 @@ live in [wasm.md](wasm.md).
 
 ## Bundled fonts
 
-Two trees, one staging target:
+Two trees and one Linux-only fallback folder, one staging target:
 
 - `third_party/fonts/` ships on every platform (today: Noto Naskh Arabic
   Regular and Bold, for Photoshop text-layer compatibility).
@@ -21,6 +21,9 @@ Two trees, one staging target:
   Montserrat, Oswald, Caveat (Regular and Bold each), and Abril Fatface, Pacifico,
   Lobster (Regular each). About 62 MiB
   total, of which the three CJK families are about 45 MB.
+- `fonts-fallback/liberation/` exists only in Linux desktop builds and packages: Liberation
+  Sans Regular and Bold, copied from the web tree and NOT registered at startup
+  ("Hebrew and Arabic always draw" below).
 
 The `patchy_bundled_fonts` CMake target cleans and rebuilds
 `${CMAKE_BINARY_DIR}/fonts` from `third_party/fonts`, and under EMSCRIPTEN
@@ -96,6 +99,46 @@ nature (they are not installed), so text in those families still exports to PDF 
 outlines. That is a Qt limitation with no workaround short of writing the font
 programme into the file ourselves; see [pdf-editable-export.md](pdf-editable-export.md).
 
+- For an Arabic interface the Windows family comes FIRST: Segoe UI, else Tahoma, then the
+  Latin family. Arial has Arabic glyphs, so a family listed after it is never asked for them,
+  and Arial draws Arabic much smaller than its Latin (a 9 pt interface is hard to read; the
+  same word is about a fifth wider in Segoe UI). Latin text in an Arabic interface is Segoe
+  UI too. Hebrew stays on Arial, whose Hebrew matches its Latin. Because the first family is
+  then not the Latin one, a language switch rebuilds the list from `windows_latin_ui_family`
+  (the installed candidate), never from `font.family()`:
+  `ui_windows_ui_font_leads_with_an_arabic_family`.
+
+## Hebrew and Arabic always draw
+
+No font has to be added for the two right-to-left languages; what each platform relies on:
+
+| Platform | Hebrew | Arabic |
+|---|---|---|
+| Windows | Arial (always installed) | Segoe UI or Tahoma (always installed) |
+| macOS | system fonts, through Qt's fallback | system fonts, through Qt's fallback |
+| Linux Flatpak | the runtime's own DejaVu Sans, FreeSans and Liberation Sans, with or without host fonts (checked in `org.kde.Platform` 6.11, December 2026) | the runtime's DejaVu Sans |
+| Linux AppImage, distribution packages | the system's fonts; with none, the Liberation Sans fallback | the system's fonts; with none, the bundled Noto Naskh Arabic |
+| Web | Liberation Sans (bundled) | Noto Naskh Arabic (bundled) |
+
+- Qt's fallback reaches a registered application font when the interface font lacks a script,
+  on the FreeType database and on fontconfig alike, so Noto Naskh Arabic (registered on every
+  platform) is the last resort for Arabic everywhere.
+- Hebrew has no such font in `third_party/fonts`, and Liberation Sans is installed on many
+  Linux systems, where registering a second copy is what the rule above forbids. So Linux
+  stages its Regular and Bold in `fonts-fallback/` (`<prefix>/share/patchy/fonts-fallback`
+  when installed) and `register_hebrew_fallback_fonts_if_needed` (src/ui/ui_font.cpp, called
+  from `load_bundled_fonts`) registers them only when `QFontDatabase::families(Hebrew)` is
+  empty. A system that has Liberation Sans has Hebrew, so the two never meet.
+- `ui_script_fallback_fonts_draw_hebrew_and_arabic` proves it in a child process whose font
+  database holds a Latin-only interface font, the bundled fonts and that fallback: every
+  glyph of a Hebrew and an Arabic word is drawn, regular and bold, by Liberation Sans and
+  Noto Naskh Arabic. The child sees no system font (offscreen on Windows; on Linux a
+  `FONTCONFIG_FILE` that names no font folder; on macOS, which always has both scripts, only
+  "no missing glyph" is asserted).
+- Not covered: a Linux desktop whose platform theme draws Qt's menus itself, and CJK, which
+  has no fallback outside the web build (a system with no CJK font shows boxes for Japanese,
+  Chinese and Korean, as before).
+
 ## Wasm family aliases and UI font
 
 `patchy::ui::user_fonts::kWasmFamilyAliases` (src/ui/user_fonts.hpp) maps
@@ -118,7 +161,9 @@ Accepted side effect: editing a text layer whose PSD says "Arial" on wasm
 commits the alias family (the same outcome as accepting the desktop
 missing-font substitution prompt, but silent and correctly rendered).
 
-The wasm UI font starts with Noto Sans, followed by
+The wasm UI font starts with Noto Sans, then, for a Hebrew or Arabic interface,
+the bundled family that has that script (`wasm_script_fallback_families`:
+Liberation Sans, Noto Naskh Arabic; Noto Sans has neither), followed by
 `wasm_cjk_fallback_families`. Korean puts NanumGothic first among the fallbacks;
 Chinese and Japanese keep their regional Noto order, with NanumGothic last.
 The same list supplies document-text fallback and refreshes when the UI language

@@ -11,6 +11,7 @@
 #include "ui/command_search.hpp"
 #include "ui/document_float_window.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window_shared.hpp"
 
 #include "ui/ai_setup_dialog.hpp"
@@ -100,7 +101,8 @@ void run_script_writing_output(ScriptEngineHost& host, const QString& script_pat
       QFile file(output_path);
       if (file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
         for (const auto& line : *capture) {
-          file.write(line.toUtf8());
+          // A file another program reads: host messages lose their direction isolates.
+          file.write(without_direction_isolates(line).toUtf8());
           file.write("\n");
         }
         file.write(ok ? "[done]\n" : "[failed]\n");

@@ -515,6 +515,7 @@ void MainWindow::retranslate_ui() {
   // leaves the choice to Qt.
   if (QFontDatabase::families().contains(QStringLiteral("Noto Sans"))) {
     QStringList families{QStringLiteral("Noto Sans")};
+    families += wasm_script_fallback_families(LocalizationManager::instance().current_language());
     families += wasm_cjk_fallback_families(LocalizationManager::instance().current_language());
     if (QApplication::font().families() != families) {
       auto font = QApplication::font();
@@ -523,13 +524,14 @@ void MainWindow::retranslate_ui() {
     }
   }
 #elif defined(Q_OS_WIN)
-  // The interface font's CJK family follows the language (windows_ui_font_families), so a
-  // switch to or from Chinese, Japanese or Korean takes effect without a restart. Offscreen
-  // runs keep the font their harness chose.
+  // The interface font's CJK or Arabic family follows the language (windows_ui_font_families),
+  // so a switch to or from Chinese, Japanese, Korean or Arabic takes effect without a restart.
+  // Offscreen runs keep the font their harness chose.
   if (QGuiApplication::platformName() != QLatin1String("offscreen")) {
     auto font = QApplication::font();
-    const auto families = windows_ui_font_families(
-        font.family(), LocalizationManager::instance().current_language(), QFontDatabase::families());
+    const auto installed = QFontDatabase::families();
+    const auto families = windows_ui_font_families(windows_latin_ui_family(font.families(), installed),
+                                                   LocalizationManager::instance().current_language(), installed);
     if (font.families() != families) {
       font.setFamilies(families);
       QApplication::setFont(font);

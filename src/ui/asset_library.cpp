@@ -1,6 +1,7 @@
 #include "ui/asset_library.hpp"
 
 #include "ui/background_workers.hpp"
+#include "ui/localization.hpp"
 
 #include <QBuffer>
 #include <QCollator>
@@ -327,7 +328,9 @@ bool AssetLibrary::is_asset_id(const QString& text) {
 }
 
 QString AssetLibrary::cleaned_name(const QString& name) {
-  auto cleaned = name;
+  // Names are data: a translated default ("General", a default asset name) arrives wrapped in
+  // a direction isolate, which must not reach the index file.
+  auto cleaned = without_direction_isolates(name);
   cleaned.replace(QLatin1Char('\n'), QLatin1Char(' '));
   cleaned.replace(QLatin1Char('\r'), QLatin1Char(' '));
   cleaned.replace(QLatin1Char('\t'), QLatin1Char(' '));

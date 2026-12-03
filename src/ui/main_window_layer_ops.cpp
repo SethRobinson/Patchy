@@ -1510,7 +1510,7 @@ void MainWindow::paste_clipboard(bool in_place) {
   // The marquee that produced the copy must not stay live over the new layer
   // (Photoshop parity); Undo of the paste brings it back.
   canvas_->clear_selection();
-  Layer pasted(document().allocate_layer_id(), tr("Pasted Layer").toStdString(), std::move(pixels));
+  Layer pasted(document().allocate_layer_id(), plain_utf8(tr("Pasted Layer")), std::move(pixels));
   pasted.set_bounds(Rect{origin.x(), origin.y(), std::as_const(pasted).pixels().width(),
                          std::as_const(pasted).pixels().height()});
   const auto pasted_id = pasted.id();
@@ -2060,7 +2060,7 @@ void MainWindow::create_layer_folder_from_layers(std::vector<LayerId> ids) {
   int suffix = 1;
   std::string name;
   do {
-    name = tr("Folder %1").arg(suffix++).toStdString();
+    name = plain_utf8(tr("Folder %1").arg(suffix++));
   } while (existing_names.contains(name));
 
   auto grouped_ids = root_drop_layer_ids(doc.layers(), ids);
@@ -2135,7 +2135,7 @@ void MainWindow::layer_via_copy() {
   // A copy taken from one layer is named as Duplicate Layer names it ("Photo copy", then
   // "Photo copy 2"), so both commands agree (#752); one from several layers has no single
   // source to name it after.
-  auto copied_name = tr("Layer Via Copy").toStdString();
+  auto copied_name = plain_utf8(tr("Layer Via Copy"));
   if (payload->source_layer_ids.size() == 1U) {
     if (const auto* source = std::as_const(doc).find_layer(payload->source_layer_ids.front()); source != nullptr) {
       std::set<std::string> existing_names;
@@ -2199,7 +2199,7 @@ void MainWindow::layer_via_cut() {
     affected = unite_rect(affected, patchy::clear_rect(doc, id, clear_area, options));
   }
 
-  Layer cut_layer(doc.allocate_layer_id(), tr("Layer Via Cut").toStdString(), std::move(payload->pixels));
+  Layer cut_layer(doc.allocate_layer_id(), plain_utf8(tr("Layer Via Cut")), std::move(payload->pixels));
   cut_layer.set_bounds(Rect{payload->origin.x(), payload->origin.y(), cut_layer.pixels().width(), cut_layer.pixels().height()});
   const auto cut_id = cut_layer.id();
   insert_layer_after_anchor(doc, std::move(cut_layer), payload->source_layer_ids.back());
@@ -5540,7 +5540,7 @@ void MainWindow::merge_visible_to_new_layer() {
       const auto& content = std::as_const(group).children().size() == 1 ? std::as_const(group).children().front() : group;
       auto copy = clone_layer_tree_with_document_ids(prepared, content);
       if (!copy) { throw std::runtime_error("Could not duplicate merged layer resources"); }
-      copy->set_name(tr("Merged Visible (Copy)").toStdString());
+      copy->set_name(plain_utf8(tr("Merged Visible (Copy)")));
       copy_id = copy->id();
       if (options.hide_originals) {
         for (auto& layer : prepared.layers()) { if (layer.visible()) { layer.set_visible(false); } }
@@ -5558,7 +5558,7 @@ void MainWindow::merge_visible_to_new_layer() {
         });
       }
       auto pixels = future.get();
-      copy_id = prepared.add_pixel_layer(tr("Merged Visible (Copy)").toStdString(), std::move(pixels)).id();
+      copy_id = prepared.add_pixel_layer(plain_utf8(tr("Merged Visible (Copy)")), std::move(pixels)).id();
     }
   } catch (const std::exception&) {
     show_status_error(tr("Could not copy the visible layers. The original layers are unchanged."));
@@ -5605,7 +5605,7 @@ void MainWindow::merge_selected_to_new_layer() {
     return;
   }
   const auto anchor_id = top->id();
-  const auto name = tr("%1 (merged)").arg(QString::fromStdString(top->name())).toStdString();
+  const auto name = plain_utf8(tr("%1 (merged)").arg(QString::fromStdString(top->name())));
   auto edit_lock = lock_preview_dialog_edits();
   const QPointer<CanvasWidget> target(canvas_);
   if (target) { target->begin_processing_operation(tr("Merging layers...")); }
@@ -6935,7 +6935,7 @@ void MainWindow::content_aware_fill_selection(bool to_new_layer, BlendMode blend
     canvas_->document_changed(changed);
     return;
   }
-  Layer copied(doc.allocate_layer_id(), tr("Content-Aware Fill").toStdString(),
+  Layer copied(doc.allocate_layer_id(), plain_utf8(tr("Content-Aware Fill")),
                copy_pixels_from_layer(filled, copy_rect, canvas_));
   copied.set_bounds(Rect{copy_rect.x, copy_rect.y, copied.pixels().width(), copied.pixels().height()});
   copied.set_blend_mode(blend_mode_supported_at_depth(blend, document_bit_depth(doc)) ? blend : BlendMode::Normal);

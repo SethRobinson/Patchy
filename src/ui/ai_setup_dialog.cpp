@@ -2,6 +2,7 @@
 #include "ui/appimage_environment.hpp"
 
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_qss.hpp"
 
 #include <QClipboard>
@@ -124,7 +125,8 @@ AiSetupDialog::AiSetupDialog(const AiControlPaths& paths, QWidget* parent)
   connect(examples, &QComboBox::currentIndexChanged, this, update_example);
   update_example();
   connect(example_copy, &QPushButton::clicked, this, [example_text, example_copy] {
-    QGuiApplication::clipboard()->setText(example_text->toPlainText());
+    // Pasted into another program, so the copy carries no direction isolates.
+    QGuiApplication::clipboard()->setText(without_direction_isolates(example_text->toPlainText()));
     example_copy->setText(tr("Copied"));
     QTimer::singleShot(1200, example_copy,
         [example_copy] { example_copy->setText(tr("Copy Example Prompt")); });
@@ -220,7 +222,8 @@ AiSetupDialog::AiSetupDialog(const AiControlPaths& paths, QWidget* parent)
 QString AiSetupDialog::blurb_text() const { return blurb_->toPlainText(); }
 
 void AiSetupDialog::copy_blurb() {
-  QGuiApplication::clipboard()->setText(blurb_->toPlainText());
+  // Pasted into another program, so the copy carries no direction isolates.
+  QGuiApplication::clipboard()->setText(without_direction_isolates(blurb_->toPlainText()));
   copy_button_->setText(tr("Copied"));
   QTimer::singleShot(1200, copy_button_,
                      [button = copy_button_] { button->setText(tr("Copy Setup Prompt")); });

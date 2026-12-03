@@ -26,6 +26,11 @@ namespace patchy::ui {
 // map (icon_success, icon_danger, ...), so pass nothing for those.
 QIcon simple_icon(QString text, QColor accent = QColor());
 
+// The letters simple_icon draws for a command that has no icon of its own: the start of
+// its (translated) name, without the direction isolate a right-to-left name carries and
+// without the Arabic article nearly every Arabic name begins with.
+[[nodiscard]] QString letter_icon_text(const QString& label);
+
 // Same, but the accent is a palette role resolved at paint time, so the glyph
 // follows the color scheme. Prefer this over passing theme().some_role directly:
 // that would freeze the color at the moment the icon was built.

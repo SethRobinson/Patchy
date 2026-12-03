@@ -4115,7 +4115,9 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
     auto* form = new QFormLayout(&prompt);
     auto* name_edit = new QLineEdit(&prompt);
     name_edit->setObjectName(QStringLiteral("layerStyleNewStyleNameEdit"));
-    name_edit->setText(QObject::tr("Style %1").arg(style_library->entries().size() + 1));
+    // Offered without its direction isolate: it becomes the style's stored name (a line edit
+    // works out the direction of its text itself; the library strips an isolate again).
+    name_edit->setText(without_direction_isolates(QObject::tr("Style %1").arg(style_library->entries().size() + 1)));
     name_edit->selectAll();
     form->addRow(QObject::tr("Name:"), name_edit);
     auto* folder_combo = new QComboBox(&prompt);

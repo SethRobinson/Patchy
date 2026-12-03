@@ -10,6 +10,7 @@
 #include "core/layer.hpp"
 #include "core/pixel_buffer.hpp"
 #include "ui/main_window.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_script_host.hpp"
 #include <QStatusBar>
 #include "ui/canvas_widget.hpp"
@@ -1482,7 +1483,7 @@ void MainWindow::reset_document(std::int32_t width, std::int32_t height, QColor 
   // Preferences, or the New Document checkbox for one document, can leave a new document as
   // the Background alone, selected (GitHub issue 363).
   if (add_empty_layer.value_or(app_settings().value(QStringLiteral("newDocument/addEmptyLayer"), true).toBool())) {
-    new_document.add_pixel_layer(tr("Paint Layer").toStdString(),
+    new_document.add_pixel_layer(plain_utf8(tr("Paint Layer")),
                                  make_solid_pixels(new_document.width(), new_document.height(), QColor(0, 0, 0, 0),
                                                    PixelFormat::rgba8()));
   } else {
@@ -1509,7 +1510,7 @@ void MainWindow::create_clipboard_document(const QImage& image, QString history_
   // Photoshop's Clipboard preset convention: pasted pixels carry no reliable density.
   new_document.print_settings().horizontal_ppi = kUntaggedImportPpi;
   new_document.print_settings().vertical_ppi = kUntaggedImportPpi;
-  new_document.add_pixel_layer(tr("Clipboard Image").toStdString(), std::move(pixels));
+  new_document.add_pixel_layer(plain_utf8(tr("Clipboard Image")), std::move(pixels));
   if (title.isEmpty()) {
     title = tr("Untitled-%1").arg(sessions_.size() + 1);
   }
@@ -1554,7 +1555,7 @@ void MainWindow::create_new_document() {
                                         RgbColor{static_cast<std::uint8_t>(color.red()),
                                                  static_cast<std::uint8_t>(color.green()),
                                                  static_cast<std::uint8_t>(color.blue())});
-    Layer layer(doc.allocate_layer_id(), tr("Layer 1").toStdString(),
+    Layer layer(doc.allocate_layer_id(), plain_utf8(tr("Layer 1")),
                 PixelBuffer(doc.width(), doc.height(), PixelFormat::rgba8()));
     const auto layer_id = layer.id();
     artboard.add_child(std::move(layer));

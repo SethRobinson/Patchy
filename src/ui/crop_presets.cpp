@@ -1,6 +1,7 @@
 #include "ui/crop_presets.hpp"
 
 #include "ui/app_settings.hpp"
+#include "ui/localization.hpp"
 #include "ui/new_document_dialog.hpp"
 
 #include <QCoreApplication>
@@ -99,7 +100,8 @@ void store_crop_user_presets(const std::vector<CropUserPreset>& presets) {
   for (const auto& preset : presets) {
     QJsonObject entry;
     entry.insert(QStringLiteral("id"), preset.id);
-    entry.insert(QStringLiteral("name"), preset.name);
+    // Names are data: a name built from a translated default is saved without its direction isolate.
+    entry.insert(QStringLiteral("name"), without_direction_isolates(preset.name));
     entry.insert(QStringLiteral("kind"), QString(preset.size ? kKindSize : kKindRatio));
     entry.insert(QStringLiteral("w"), preset.value.width());
     entry.insert(QStringLiteral("h"), preset.value.height());
@@ -125,7 +127,7 @@ QString add_crop_user_preset(const QString& name, bool size, QSizeF value) {
   }
   CropUserPreset preset;
   preset.id = kUserIdPrefix + QString::number(next);
-  preset.name = name.simplified();
+  preset.name = without_direction_isolates(name).simplified();
   preset.size = size;
   preset.value = value;
   const auto id = preset.id;

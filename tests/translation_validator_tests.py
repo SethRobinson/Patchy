@@ -16,7 +16,7 @@ SCRIPT = ROOT / "scripts/check-translations.py"
 spec = importlib.util.spec_from_file_location("translation_validator", SCRIPT)
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
-LANGUAGES = ("de", "es", "fr", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW")
+LANGUAGES = ("ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW")
 
 
 class TranslationValidatorTests(unittest.TestCase):
@@ -87,6 +87,13 @@ class TranslationValidatorTests(unittest.TestCase):
         self.assertEqual([], validator.placeholder_problems("%n files", ["One file", "%n files"]))
         self.assertEqual([], validator.placeholder_problems("RGB", ["RGB"]))
         self.assertEqual([], validator.placeholder_problems("A && B", ["A && B"]))
+        # Hebrew and Arabic text is stored bare: the app isolates it when it loads the
+        # catalog, so a direction mark or isolate in a translation is a mistake.
+        self.assertEqual([], validator.placeholder_problems("Save &As...", ["שמירה בשם (&A)..."]))
+        self.assertEqual([], validator.placeholder_problems("Width:", ["العرض:"]))
+        for mark in ("‏", "‎", "‫", "⁧", "⁩", "؜"):
+            self.assertTrue(validator.placeholder_problems("Width:", ["רוחב" + mark + ":"]))
+            self.assertTrue(validator.placeholder_problems("Open", [mark + "פתיחה"]))
         path = self.write_catalog("de")
         tree = ET.parse(path)
         message = tree.getroot().find("context/message")
@@ -100,12 +107,12 @@ class TranslationValidatorTests(unittest.TestCase):
     def test_plural_form_counts_for_every_language(self):
         # Independent expectations include Korean's single form and both Slavic
         # three-form catalogs; a two-form assumption must never silently pass.
-        counts = {"de": 2, "es": 2, "fr": 2, "it": 2, "ja": 1, "ko": 1,
+        counts = {"ar": 6, "de": 2, "es": 2, "fr": 2, "he": 2, "it": 2, "ja": 1, "ko": 1,
                   "pl": 3, "pt_BR": 2, "ru": 3, "zh_CN": 1, "zh_TW": 1}
         template = validator.read_catalog(self.template, "en")
         next(iter(template.values())).set("numerus", "yes")
         for language, expected in counts.items():
-            for actual in (1, 2, 3, 4):
+            for actual in (1, 2, 3, 4, 6):
                 with self.subTest(language=language, forms=actual):
                     path = self.write_catalog(language)
                     tree = ET.parse(path)

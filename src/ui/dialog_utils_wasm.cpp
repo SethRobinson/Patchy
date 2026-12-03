@@ -1,5 +1,7 @@
 #include "ui/dialog_utils_wasm.hpp"
 
+#include "ui/localization.hpp"
+
 #include <emscripten.h>
 #include <emscripten/val.h>
 
@@ -310,6 +312,9 @@ QString next_transfer_directory(const char* root) {
 }
 
 QString sanitized_file_name(QString name) {
+  // A translated suggestion carries a direction isolate in a right-to-left language; a
+  // downloaded file's name must not.
+  name = without_direction_isolates(std::move(name));
   name.replace(QLatin1Char('\\'), QLatin1Char('_'));
   name.replace(QLatin1Char('/'), QLatin1Char('_'));
   name = name.trimmed();

@@ -5,14 +5,22 @@ language, or working on `LocalizationManager`. English is the source language; e
 language falls back to the English text for any string its catalog lacks, so a missing
 translation is never a crash or a blank label, only English.
 
+Related documents:
+
+- [localization-rtl.md](localization-rtl.md): Hebrew and Arabic in a left-to-right window (the
+  pinned layout, direction isolates, names as data, Qt's standard texts, why the window is
+  not mirrored).
+
 ## Shipped languages
 
 | Code | Language | Native name |
 |---|---|---|
 | en | English (source) | English |
+| ar | Arabic (Modern Standard) | العربية |
 | de | German | Deutsch |
 | es | Spanish | Español |
 | fr | French | Français |
+| he | Hebrew | עברית |
 | it | Italian | Italiano |
 | ja | Japanese | 日本語 |
 | ko | Korean | 한국어 |
@@ -25,7 +33,15 @@ translation is never a crash or a blank label, only English.
 The list lives in exactly two places that must agree: the table in
 `src/ui/localization.cpp` (codes, English and native names, display order) and
 `PATCHY_TRANSLATED_LANGUAGES` in `CMakeLists.txt`. Codes are persisted under the
-`preferences/language` settings key and never change.
+`preferences/language` settings key and never change. Arabic is one catalog for every
+`ar-*` locale: software is written in Modern Standard Arabic, not in a dialect.
+
+Hebrew and Arabic were translated by machine and then read a second time, every entry
+against its source, by independent machine reviewers (December 2026). That pass corrected
+about 430 Hebrew and 540 Arabic entries (wrong word senses, agreement,
+terms that had drifted between translators) and judged the rest professional. No person who
+reads either language has checked them yet; structure, placeholders and plural forms are
+machine-checked like every catalog.
 
 ## Files
 
@@ -77,7 +93,8 @@ CMake-generated lupdate manifest. It compares a fresh extraction in temporary bu
 storage with the English template, then validates every configured catalog's exact
 message keys, language, plural forms, completion, placeholders, accelerators and
 punctuation. Korean, Japanese and Chinese have one plural form; Russian and Polish
-have three; the remaining shipped languages have two. Duplicate messages and malformed catalogs fail too. Ordinary builds never
+have three; Arabic has six (zero, one, two, 3 to 10, 11 to 99, other); the remaining
+shipped languages have two. A direction mark or isolate in a translation fails too. Duplicate messages and malformed catalogs fail too. Ordinary builds never
 update source catalogs. `scripts/update-translations.ps1 -Check` runs this same gate;
 the update target remains independent so unfinished catalogs can still be regenerated.
 
@@ -177,6 +194,25 @@ appends the same suffixes to a locale-formatted number.
 Both unit spin-box classes refresh their suffix on `LanguageChange`, including
 fields whose display unit differs from their stored native unit.
 
+## Right-to-left languages
+
+Hebrew and Arabic are translated, but the window stays left to right: menus, panels and
+dialogs sit where they do in English. The rules, each explained in
+[localization-rtl.md](localization-rtl.md):
+
+- **Never mirror the layout.** `LocalizationManager` pins it left to right against Qt's own
+  catalogs, which ask for a mirrored window.
+- **Translated text is isolated at load time** (`isolate_rtl_text`: U+2067 ... U+2069), Qt's
+  own catalog included. Catalogs stay bare; the validator rejects a direction mark in one.
+- **Names are data.** An isolate never reaches a layer, path or document name, a preset, a
+  file name, a setting or script output. The stripping lives at the entry points; a new kind
+  of store strips in its own add and rename functions (`without_direction_isolates`,
+  `plain_utf8`), and code that inspects translated text works on the bare text.
+- **Qt's standard buttons and edit menu come from Patchy's catalog**
+  (`kQtTextsInPatchysCatalog`), and key names stay Latin.
+- **No font is added**; an Arabic interface on Windows leads with Segoe UI
+  ([fonts.md](fonts.md#hebrew-and-arabic-always-draw)).
+
 ## Language selection
 
 `LocalizationManager` (`src/ui/localization.cpp`) resolves any code, locale name or BCP 47
@@ -228,7 +264,12 @@ stay as they were, and translations must not assume localized decimal separators
 ## Adding a language
 
 1. Add the row to the table in `src/ui/localization.cpp` and the code to
-   `PATCHY_TRANSLATED_LANGUAGES` in `CMakeLists.txt`.
+   `PATCHY_TRANSLATED_LANGUAGES` in `CMakeLists.txt`. The other lists that name every
+   language: `LANGUAGES` in `scripts/dev/gmic/gmic_translations.py` (the G'MIC catalog is
+   required too, [gmic-translations.md](gmic-translations.md)), `plural_form_count` in
+   `scripts/check-translations.py`, the lists in `tests/translation_validator_tests.py` and
+   `ui_animation_texts_explain_all_layers_in_every_language`, and the culture match in
+   `packaging/windows/InstallPatchy.ps1`. `--language`'s help builds its list from the table.
 2. Run `scripts\update-translations.ps1`; it creates `translations/patchy_<code>.ts` with
    every string unfinished (lupdate guesses the language from the file name; check the
    `language=` attribute is the bare code).
@@ -272,7 +313,8 @@ quality. Issue 11 on GitHub tracks community translations.
   plural counts, real lupdate freshness, Unicode paths and a CMake failure-propagation
   fixture. Run through CTest as `patchy_translation_validator_tests`.
 - `tests/ui/app_shell_tests_language_chrome.cpp`: `ui_language_*` (switching, startup
-  preference, system locale matching, combo contents, every catalog loads and translates),
+  preference, system locale matching, combo contents, every catalog loads and translates,
+  the four `ui_language_rtl_*` tests of "Right-to-left languages"),
   `ui_language_catalog_covers_dialog_status_and_properties` (pins Japanese strings),
   `ui_filter_gallery_action_retranslates`.
 - `tests/core/translation_marker_tests.cpp`: `translation_markers_cover_core_messages`.

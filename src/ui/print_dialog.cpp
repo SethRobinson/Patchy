@@ -76,7 +76,9 @@ QString default_documents_path(QString filename) {
 }
 
 void configure_printer(QPrinter& printer, const QPageLayout& page_layout, const QString& document_name) {
-  printer.setDocName(document_name.isEmpty() ? QObject::tr("Patchy Document") : document_name);
+  // The job name reaches the print queue and a PDF's title: data, so no direction isolate.
+  printer.setDocName(
+      without_direction_isolates(document_name.isEmpty() ? QObject::tr("Patchy Document") : document_name));
   printer.setCreator(QStringLiteral("Patchy"));
   printer.setColorMode(QPrinter::Color);
   printer.setPageLayout(valid_page_layout(page_layout));

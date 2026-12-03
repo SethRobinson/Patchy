@@ -91,7 +91,10 @@ name, so a search by synonym finds it ("resize" finds Image Size).
 
 `match_menu_commands`: the query splits on spaces and every word must appear, ignoring case,
 in the name or the path, or start a word of the description ("move" does not find "Remove
-EXIF"). A name or description equal to the query ranks
+EXIF"). Hebrew and Arabic attach the article and short prepositions to the front of a word,
+so a word that follows up to three such letters still counts as a word start, and names are
+matched without the direction isolate they carry ([localization.md](localization.md#right-to-left-languages));
+`clean_action_text` drops their `(F)` accelerator. A name or description equal to the query ranks
 first, then one that starts with it, then everything else; each group keeps the list's order
 (menu bar order, then tools, then other keys), so File results come before Edit results. An
 empty query lists everything.

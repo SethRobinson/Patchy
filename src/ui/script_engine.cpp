@@ -320,7 +320,8 @@ bool ScriptEngineHost::run_source(const QString& source, RunOptions options) {
     }
   }
   run_ = std::make_unique<ScriptRun>();
-  run_->name = options.name.isEmpty() ? tr("Untitled Script") : options.name;
+  // The name is the file name the engine reports in a script's stack trace: data, so bare.
+  run_->name = without_direction_isolates(options.name.isEmpty() ? tr("Untitled Script") : options.name);
   run_->unattended = options.unattended;
   // Parse "key=value" tokens once; install_bindings surfaces them as
   // patchy.args and show_options_dialog merges them over field defaults.
@@ -1035,8 +1036,10 @@ void ScriptEngineHost::play_sound_file(const QString& path) {
 }
 
 void ScriptEngineHost::throw_js_error(const QString& message) {
+  // A script (and the MCP tool result built from its failure) gets the message as data: a
+  // translated right-to-left message loses its direction isolates here.
   if (engine_ != nullptr) {
-    engine_->throwError(QJSValue::GenericError, message);
+    engine_->throwError(QJSValue::GenericError, without_direction_isolates(message));
   }
 }
 
@@ -1255,7 +1258,7 @@ bool ScriptEngineHost::export_session_animated_webp(std::int64_t session_id, con
   try {
     write_animated_webp_file(std::as_const(session->document), path, options);
   } catch (const std::exception& exception) {
-    *error = translate_data_text(exception.what());
+    *error = without_direction_isolates(translate_data_text(exception.what()));
     return false;
   }
   session->document.metadata().values[webp::kLoopCountMetadata] = std::to_string(options.webp_loop_count);
@@ -1280,7 +1283,7 @@ bool ScriptEngineHost::export_session_animated_png(std::int64_t session_id, cons
   try {
     write_animated_png_file(std::as_const(session->document), path, options);
   } catch (const std::exception& exception) {
-    *error = translate_data_text(exception.what());
+    *error = without_direction_isolates(translate_data_text(exception.what()));
     return false;
   }
   session->document.metadata().values[apng::kLoopCountMetadata] = std::to_string(options.apng_loop_count);
@@ -3709,7 +3712,8 @@ QJSValue ScriptEngineHost::legacy_plugin_list() {
     value.setProperty(QStringLiteral("category"), QString::fromStdString(entry.probe.category));
     value.setProperty(QStringLiteral("path"), QDir::fromNativeSeparators(entry.path));
     value.setProperty(QStringLiteral("supported"), entry.probe.supported);
-    value.setProperty(QStringLiteral("reason"), translate_data_text(entry.probe.reason));
+    value.setProperty(QStringLiteral("reason"),
+                      without_direction_isolates(translate_data_text(entry.probe.reason)));
     value.setProperty(QStringLiteral("architecture"), QString::fromStdString(entry.probe.architecture));
     array.setProperty(index++, value);
   }

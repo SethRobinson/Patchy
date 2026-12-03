@@ -1020,5 +1020,8 @@ std::vector<patchy::test::TestCase> ui_text_size_tests() {
       {"ui_text_size_sweep_keeps_text_fitting_fr", [] { sweep_language(QStringLiteral("fr")); }},
       {"ui_text_size_sweep_keeps_text_fitting_ru", [] { sweep_language(QStringLiteral("ru")); }},
       {"ui_text_size_sweep_keeps_text_fitting_ja", [] { sweep_language(QStringLiteral("ja")); }},
+      // The two right-to-left languages: every tool, panel and dialog opened with isolated text.
+      {"ui_text_size_sweep_keeps_text_fitting_he", [] { sweep_language(QStringLiteral("he")); }},
+      {"ui_text_size_sweep_keeps_text_fitting_ar", [] { sweep_language(QStringLiteral("ar")); }},
   };
 }

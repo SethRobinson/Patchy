@@ -1152,6 +1152,33 @@ void ui_image_sequence_export_names_and_dialog() {
   CHECK(!chosen->visible_layers_only);
 }
 
+// A translated default name carries a direction isolate (U+2067 ... U+2069) in Hebrew and
+// Arabic (docs/localization.md, "Right-to-left languages"). The batch exports write their
+// names with no dialog in between, so the name helpers drop it: invisible in a file name, it
+// would otherwise sit between the name and its extension.
+void ui_exported_file_names_carry_no_direction_isolates() {
+  const QString letters = QStringLiteral("מסגרת");  // Hebrew, five letters
+  const QString isolated = QString(QChar(0x2067)) + letters + QString(QChar(0x2069));
+  const auto has_isolate = [](const QString& text) {
+    return text.contains(QChar(0x2067)) || text.contains(QChar(0x2069));
+  };
+  const auto cleaned = patchy::ui::sanitized_file_name(isolated);
+  CHECK(!has_isolate(cleaned));
+  CHECK(cleaned == letters);
+
+  patchy::ui::ImageSequenceNaming by_name;
+  by_name.use_layer_names = true;
+  const auto named =
+      patchy::ui::image_sequence_file_names({isolated, isolated, QString()}, by_name, QStringLiteral("png"));
+  CHECK(named.size() == 3);
+  CHECK(named.value(0) == letters + QStringLiteral(".png"));
+  CHECK(named.value(1) == letters + QStringLiteral(" 2.png"));
+  for (const auto& name : named) {
+    CHECK(!has_isolate(name));
+    CHECK(name.endsWith(QStringLiteral(".png")));
+  }
+}
+
 void ui_tile_preview_window_tracks_document_edits() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -2263,6 +2290,7 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part1() {
       {"ui_image_sequence_ordering_and_numbered_expansion", ui_image_sequence_ordering_and_numbered_expansion},
       {"ui_image_sequence_import_builds_layers", ui_image_sequence_import_builds_layers},
       {"ui_image_sequence_export_names_and_dialog", ui_image_sequence_export_names_and_dialog},
+      {"ui_exported_file_names_carry_no_direction_isolates", ui_exported_file_names_carry_no_direction_isolates},
       {"ui_tile_preview_window_tracks_document_edits", ui_tile_preview_window_tracks_document_edits},
       {"ui_tile_preview_follows_document_switches_and_large_edits", ui_tile_preview_follows_document_switches_and_large_edits},
       {"ui_shift_seams_action_wraps_document_and_toggles_back", ui_shift_seams_action_wraps_document_and_toggles_back},

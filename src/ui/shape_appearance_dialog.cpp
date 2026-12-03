@@ -16,6 +16,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/gradient_library.hpp"
 #include "ui/gradient_manager_dialog.hpp"
+#include "ui/localization.hpp"
 #include "ui/pattern_library.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/theme_palette.hpp"
@@ -227,7 +228,9 @@ QString stroke_style_presets_json(const std::vector<StrokeStylePreset>& presets)
   for (const auto& preset : presets) {
     QJsonArray dashes;
     for (const auto dash : preset.dashes) dashes.append(dash);
-    array.append(QJsonObject{{QStringLiteral("name"), preset.name},
+    // Names are data: a name built from a translated default must lose its direction isolate
+    // before it is saved.
+    array.append(QJsonObject{{QStringLiteral("name"), without_direction_isolates(preset.name)},
                              {QStringLiteral("alignment"), enum_token(kAlignmentTokens, preset.alignment)},
                              {QStringLiteral("cap"), enum_token(kCapTokens, preset.cap)},
                              {QStringLiteral("join"), enum_token(kJoinTokens, preset.join)},
@@ -268,10 +271,12 @@ std::vector<StrokeStylePreset> parse_stroke_style_presets_json(const QString& js
 }
 
 bool stroke_preset_name_is_builtin(const QString& name) {
-  const auto trimmed = name.trimmed();
+  // A typed name is plain and a translated label is isolated: compare the plain text of both.
+  const auto trimmed = without_direction_isolates(name).trimmed();
   return std::any_of(stroke_dash_presets_in_menu_order().begin(), stroke_dash_presets_in_menu_order().end(),
                      [&](StrokeDashPreset preset) {
-                       return stroke_dash_preset_label(preset).compare(trimmed, Qt::CaseInsensitive) == 0;
+                       return without_direction_isolates(stroke_dash_preset_label(preset))
+                                  .compare(trimmed, Qt::CaseInsensitive) == 0;
                      });
 }
 
@@ -1048,8 +1053,10 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
         const auto name = display.isEmpty() ? QObject::tr("Embedded pattern") : display;
         combo->addItem(QIcon(pattern_thumbnail(resource.tile, combo->iconSize().width())), name,
                        QString::fromStdString(resource.id));
+        // The saved name is written into the document: the translated fallback goes in plain.
         combo->setItemData(combo->count() - 1,
-                           resource.name.empty() ? name : QString::fromStdString(resource.name),
+                           resource.name.empty() ? without_direction_isolates(name)
+                                                 : QString::fromStdString(resource.name),
                            kPatternSavedNameRole);
       }
     }
@@ -2838,10 +2845,13 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
     prompt.setObjectName(QStringLiteral("shapeStrokePresetNameDialog"));
     prompt.setWindowTitle(QObject::tr("Save Stroke Preset"));
     prompt.setLabelText(QObject::tr("Preset name:"));
-    prompt.setTextValue(saved_chosen ? (*stroke_presets)[static_cast<std::size_t>(current)].name
-                                     : QObject::tr("Stroke preset %1").arg(static_cast<int>(stroke_presets->size()) + 1));
+    // The name is saved, so the translated default is offered, and the answer taken, without a
+    // direction isolate.
+    const auto default_name =
+        without_direction_isolates(QObject::tr("Stroke preset %1").arg(static_cast<int>(stroke_presets->size()) + 1));
+    prompt.setTextValue(saved_chosen ? (*stroke_presets)[static_cast<std::size_t>(current)].name : default_name);
     if (exec_dialog(prompt) != QDialog::Accepted) return;
-    const auto name = prompt.textValue().trimmed();
+    const auto name = without_direction_isolates(prompt.textValue()).trimmed();
     if (name.isEmpty()) return;
     if (stroke_preset_name_is_builtin(name)) {
       QMessageBox::warning(&dialog, QObject::tr("Save Stroke Preset"),

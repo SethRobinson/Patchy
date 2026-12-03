@@ -48,7 +48,11 @@ vertical-only `preferencesTabScroll`, except Hotkeys (below).
   six) and at most 320 px (a longer list elides, down to 16 characters), spin
   boxes stop at 160 px, one-line text fields at 360 px, and a button with the
   `preferencesTextWidthButton` property at its text. Lists (plug-in folders) still stretch. Do
-  not undo it with an Expanding policy.
+  not undo it with an Expanding policy. A minimum width a page set on a combo itself is kept
+  and raises that combo's maximum with it: the CMYK profile list sets one at a text size other
+  than 100% so its own entries fit whole, with 15 px added for the themed padding the base
+  style does not count (the pass used to reset it, and the Hebrew Automatic entry clipped at
+  125%; `ui_text_size_sweep_keeps_text_fitting_he`).
 - **Open combo lists (issue 489).** Qt opens a list as wide as its box, and the list's own
   row padding then elided entries a compact box shows whole. `keep_preferences_fields_compact`
   gives every combo `fit_combo_popup_to_entries`, which widens the list on each open to its

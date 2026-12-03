@@ -31,6 +31,22 @@ constexpr const char* kDataTranslationContext = "QObject";
 [[nodiscard]] QString translate_data_text(const char* english);
 [[nodiscard]] QString translate_data_text(const std::string& english);
 
+// Right-to-left text in a left-to-right window (docs/localization.md, "Right-to-left
+// languages"). Qt draws a button, menu, tab or list entry as a left-to-right paragraph, so a
+// Hebrew or Arabic string that ends in punctuation or holds a Latin word, a file name or a
+// leading number comes out in the wrong order. Each such string is wrapped in a Unicode
+// direction isolate (U+2067 ... U+2069): invisible, zero width, and it makes the string one
+// right-to-left unit wherever it is drawn. Every translation Patchy loads passes through
+// isolate_rtl_text; text without a right-to-left letter is returned unchanged, so the other
+// languages never see an isolate. Rich text (anything with a tag) is left alone, since a
+// text document lays out its own paragraphs, and a trailing file-dialog pattern such as
+// " (*.png)" stays outside the isolate because the dialog reads it.
+[[nodiscard]] QString isolate_rtl_text(const QString& text);
+// The text without those isolates. Use it wherever translated text becomes data: a layer,
+// document, path or preset name, a file name, anything saved or handed to a script.
+[[nodiscard]] QString without_direction_isolates(QString text);
+[[nodiscard]] std::string plain_utf8(const QString& text);
+
 // The path of a compiled catalog (`patchy_de.qm`, `gmic_de.qm`) in the first translation
 // directory that holds it, or empty.
 [[nodiscard]] QString find_translation_file(const QString& file_name);
@@ -72,6 +88,7 @@ private:
   [[nodiscard]] bool load_translators(const QString& code);
   void remove_translators();
   void persist_language(const QString& code) const;
+  static void keep_left_to_right_layout();
 
   std::vector<LanguageInfo> languages_;
   QString current_language_;

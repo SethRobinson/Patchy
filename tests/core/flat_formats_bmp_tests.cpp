@@ -559,6 +559,47 @@ void string_utils_normalize_extensions_and_names() {
   CHECK(patchy::normalized_extension("") == "");
 }
 
+// Translated interface text carries a right-to-left isolate; a name never does
+// (docs/localization.md, "Right-to-left languages").
+void names_drop_the_right_to_left_isolate() {
+  const std::string rli = "\xE2\x81\xA7";  // U+2067
+  const std::string pdi = "\xE2\x81\xA9";  // U+2069
+  const std::string lri = "\xE2\x81\xA6";  // U+2066
+  const std::string fsi = "\xE2\x81\xA8";  // U+2068
+  const std::string hebrew = "\xD7\xA9\xD7\x9B\xD7\x91\xD7\x94 1";  // "Layer 1" in Hebrew
+
+  CHECK(patchy::without_rtl_isolates("Layer 1") == "Layer 1");
+  CHECK(patchy::without_rtl_isolates("") == "");
+  CHECK(patchy::without_rtl_isolates(rli + hebrew + pdi) == hebrew);
+  // Two translated parts joined in code, and one nested in another.
+  CHECK(patchy::without_rtl_isolates(rli + hebrew + pdi + " 0.25s") == hebrew + " 0.25s");
+  CHECK(patchy::without_rtl_isolates(rli + "a " + rli + hebrew + pdi + " b" + pdi) == "a " + hebrew + " b");
+  // Only the right-to-left isolate goes: another isolate a user typed keeps both its ends,
+  // also inside one that is removed, and a stray terminator stays.
+  CHECK(patchy::without_rtl_isolates(lri + "abc" + pdi) == lri + "abc" + pdi);
+  CHECK(patchy::without_rtl_isolates(rli + fsi + hebrew + pdi + pdi) == fsi + hebrew + pdi);
+  CHECK(patchy::without_rtl_isolates(hebrew + pdi) == hebrew + pdi);
+  CHECK(patchy::without_rtl_isolates(rli + hebrew) == hebrew);
+
+  patchy::Layer layer(1, rli + hebrew + pdi, patchy::LayerKind::Group);
+  CHECK(layer.name() == hebrew);
+  layer.set_name(rli + hebrew + pdi + " copy");
+  CHECK(layer.name() == hebrew + " copy");
+  patchy::Layer pixels(2, rli + hebrew + pdi, patchy::PixelBuffer(2, 2, patchy::PixelFormat::rgba8()));
+  CHECK(pixels.name() == hebrew);
+
+  patchy::DocumentPath path(1, rli + hebrew + pdi, patchy::DocumentPathKind::Work, patchy::VectorPath{});
+  CHECK(path.name() == hebrew);
+  path.set_name(rli + hebrew + pdi);
+  CHECK(path.name() == hebrew);
+
+  patchy::DocumentChannel channel(1, rli + hebrew + pdi, patchy::DocumentChannelKind::Alpha,
+                                  patchy::PixelBuffer(2, 2, patchy::PixelFormat::gray8()));
+  CHECK(channel.name() == hebrew);
+  channel.set_name(rli + hebrew + pdi);
+  CHECK(channel.name() == hebrew);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> flat_formats_bmp_tests() {
@@ -573,6 +614,7 @@ std::vector<patchy::test::TestCase> flat_formats_bmp_tests() {
       {"bmp_palette_file_export_uses_pal_and_bmp_palettes", bmp_palette_file_export_uses_pal_and_bmp_palettes},
       {"bmp_rgb24_and_rgba32_write_and_read", bmp_rgb24_and_rgba32_write_and_read},
       {"string_utils_normalize_extensions_and_names", string_utils_normalize_extensions_and_names},
+      {"names_drop_the_right_to_left_isolate", names_drop_the_right_to_left_isolate},
       {"format_registry_finds_psd", format_registry_finds_psd},
       {"format_registry_allows_read_only_handlers", format_registry_allows_read_only_handlers},
   };

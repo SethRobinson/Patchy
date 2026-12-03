@@ -7,6 +7,7 @@
 #include "ui/brush_stroke_preview.hpp"
 #include "ui/brush_tip_library.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/preset_manager_scaffold.hpp"
 #include "ui/preset_tree_widget.hpp"
 #include "ui/theme_qss.hpp"
@@ -339,9 +340,10 @@ void request_brush_tip_manager(QWidget* parent, BrushTipLibrary& library, const 
       return;
     }
     bool accepted = false;
-    const auto name = QInputDialog::getText(&dialog, QObject::tr("Define Brush Tip"), QObject::tr("Name:"),
-                                            QLineEdit::Normal,
-                                            QObject::tr("Brush %1").arg(library.entries().size() + 1), &accepted);
+    // The default is offered without its direction isolate: it becomes the tip's stored name.
+    const auto name = QInputDialog::getText(
+        &dialog, QObject::tr("Define Brush Tip"), QObject::tr("Name:"), QLineEdit::Normal,
+        without_direction_isolates(QObject::tr("Brush %1").arg(library.entries().size() + 1)), &accepted);
     if (!accepted || name.trimmed().isEmpty()) {
       return;
     }
@@ -388,7 +390,7 @@ void request_brush_tip_manager(QWidget* parent, BrushTipLibrary& library, const 
     if (tip == nullptr) {
       return;
     }
-    const auto new_id = library.add_tip(QObject::tr("%1 Copy").arg(entry->name),
+    const auto new_id = library.add_tip(without_direction_isolates(QObject::tr("%1 Copy").arg(entry->name)),
                                         coverage_image_from_brush_tip(*tip), entry->spacing, entry->folder);
     if (!new_id.isEmpty()) {
       tree->remember_collapsed_folders();

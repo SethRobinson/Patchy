@@ -2,6 +2,7 @@
 #include "ui/command_search.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/hotkey_sets.hpp"
+#include "ui/localization.hpp"
 #include "ui/tool_modifier_style.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -614,7 +615,8 @@ HotkeyFileReadResult HotkeyEditorPanel::import_from_file(const QString& path, co
     return result;
   }
   remember_hotkey_file_folder(path);
-  auto name = set_name.trimmed();
+  // A set's name is saved with the settings: plain text, no direction isolate.
+  auto name = without_direction_isolates(set_name).trimmed();
   if (name.isEmpty()) {
     name = unique_set_name(QFileInfo(path).completeBaseName().trimmed());
   }
@@ -650,7 +652,7 @@ void HotkeyEditorPanel::apply_shortcut_set(const QString& set_id) {
 
 bool HotkeyEditorPanel::rename_shortcut_set(const QString& set_id, const QString& name) {
   auto* set = find_user_set(set_id);
-  const auto trimmed = name.trimmed();
+  const auto trimmed = without_direction_isolates(name).trimmed();
   if (set == nullptr || trimmed.isEmpty() || set_name_taken(trimmed, set_id)) {
     return false;
   }
@@ -682,7 +684,9 @@ void HotkeyEditorPanel::delete_shortcut_set(const QString& set_id) {
 
 std::optional<QString> HotkeyEditorPanel::ask_set_name(const QString& title, const QString& initial,
                                                        const QString& except_id) {
-  auto text = initial;
+  // The answer becomes a saved set name, so a translated default is offered, and the answer
+  // returned, without a direction isolate (a line edit works out the direction of its text).
+  auto text = without_direction_isolates(initial);
   for (;;) {
     QInputDialog dialog(this);
     dialog.setObjectName(QStringLiteral("hotkeySetNameDialog"));
@@ -693,7 +697,7 @@ std::optional<QString> HotkeyEditorPanel::ask_set_name(const QString& title, con
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
-    text = dialog.textValue().trimmed();
+    text = without_direction_isolates(dialog.textValue()).trimmed();
     if (text.isEmpty()) {
       continue;
     }
@@ -845,7 +849,12 @@ QString HotkeyEditorPanel::next_user_set_id() const {
 // Names are unique among the user's sets and never repeat a built-in set's or Custom's, in
 // any letter case, so the list never shows two entries that read alike.
 bool HotkeyEditorPanel::set_name_taken(const QString& name, const QString& except_id) const {
-  const auto same = [&name](const QString& other) { return name.compare(other, Qt::CaseInsensitive) == 0; };
+  // A typed or stored name is plain and a translated one is wrapped in a direction isolate, so
+  // the plain text of both is compared: an isolated name never equals a plain one.
+  const auto plain = without_direction_isolates(name);
+  const auto same = [&plain](const QString& other) {
+    return plain.compare(without_direction_isolates(other), Qt::CaseInsensitive) == 0;
+  };
   if (same(tr("Custom")) || same(shortcut_set_name(QString::fromLatin1(kPatchyHotkeySetId)))) {
     return true;
   }
@@ -860,7 +869,7 @@ bool HotkeyEditorPanel::set_name_taken(const QString& name, const QString& excep
 }
 
 QString HotkeyEditorPanel::unique_set_name(const QString& base) const {
-  const auto start = base.isEmpty() ? tr("Imported shortcuts") : base;
+  const auto start = without_direction_isolates(base.isEmpty() ? tr("Imported shortcuts") : base);
   if (!set_name_taken(start, QString())) {
     return start;
   }

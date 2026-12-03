@@ -75,7 +75,9 @@ under the SIL Open Font License, Version 1.1; the license text is included at
 
 The WebAssembly build bundles a set of open fonts under `third_party/fonts-web/`
 because a browser exposes no system fonts to the app. Desktop packages do not
-include these files. Every family is distributed under the SIL Open Font
+include these files, with one exception: the Linux packages carry Liberation Sans
+Regular and Bold with their `OFL.txt` in `share/patchy/fonts-fallback/liberation/`,
+used only on a system that has no Hebrew font. Every family is distributed under the SIL Open Font
 License, Version 1.1, and each family directory carries its own license text as
 `OFL.txt`, packaged into the web build's preloaded data file. All files are
 unmodified static-instance builds fetched from the projects' official

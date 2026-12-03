@@ -6,6 +6,7 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QObject>
+#include <QRegularExpression>
 #include <QStringList>
 #include <algorithm>
 #include <stdexcept>
@@ -36,7 +37,13 @@ QString clean_action_text(const QAction* action) {
   if (action == nullptr) {
     return {};
   }
-  const auto source = action->text();
+  auto source = action->text();
+  // A Hebrew or Arabic menu text ends in its accelerator, "(&F)", the English letter in
+  // parentheses: that is a key hint, not part of the command's name.
+  if (source.contains(QChar(0x2067))) {
+    static const QRegularExpression accelerator(QStringLiteral("\\s*\\(&[A-Za-z0-9]\\)"));
+    source.remove(accelerator);
+  }
   QString label;
   label.reserve(source.size());
   for (qsizetype index = 0; index < source.size(); ++index) {

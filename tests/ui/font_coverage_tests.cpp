@@ -1,8 +1,9 @@
 // Every character a shipped catalog uses must exist in a font the web build bundles
 // (docs/fonts.md, docs/localization.md).
 //
-// The browser exposes no system fonts, so on wasm the bundled tree under
-// third_party/fonts-web is the whole font inventory: a character no bundled face
+// The browser exposes no system fonts, so on wasm the bundled trees under
+// third_party/fonts-web and third_party/fonts (the faces every platform ships, Noto
+// Naskh Arabic among them) are the whole font inventory: a character no bundled face
 // covers renders as a box. Desktop builds fall back to the operating system's fonts
 // and are not affected, which is why this reads the source tree rather than the
 // running font database. Before September 2026 the only bundled CJK face was
@@ -15,6 +16,9 @@
 #include "ui_test_groups.hpp"
 #include "ui/localization.hpp"
 #include "ui/ui_font.hpp"
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFont>
@@ -30,13 +34,15 @@
 namespace {
 
 QStringList bundled_web_font_files() {
-  const QDir root(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web"));
   QStringList files;
-  for (const auto& family : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-    const QDir dir(root.filePath(family));
-    for (const auto& file :
-         dir.entryList({QStringLiteral("*.ttf"), QStringLiteral("*.otf")}, QDir::Files, QDir::Name)) {
-      files.push_back(dir.filePath(file));
+  for (const auto* tree : {PATCHY_SOURCE_DIR "/third_party/fonts-web", PATCHY_SOURCE_DIR "/third_party/fonts"}) {
+    const QDir root(QString::fromUtf8(tree));
+    for (const auto& family : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+      const QDir dir(root.filePath(family));
+      for (const auto& file :
+           dir.entryList({QStringLiteral("*.ttf"), QStringLiteral("*.otf")}, QDir::Files, QDir::Name)) {
+        files.push_back(dir.filePath(file));
+      }
     }
   }
   return files;
@@ -141,6 +147,41 @@ void ui_wasm_cjk_fallback_order_follows_the_language() {
   }
 }
 
+// Noto Sans has no Hebrew and no Arabic: the web interface names the bundled family that
+// does, ahead of the CJK fallbacks, and the named family really covers the catalog.
+void ui_wasm_script_fallback_covers_hebrew_and_arabic() {
+  using patchy::ui::wasm_script_fallback_families;
+  CHECK(wasm_script_fallback_families(QStringLiteral("he")) == QStringList({QStringLiteral("Liberation Sans")}));
+  CHECK(wasm_script_fallback_families(QStringLiteral("ar")) == QStringList({QStringLiteral("Noto Naskh Arabic")}));
+  for (const auto* code : {"en", "de", "ja", "zh_TW", "ru", ""}) {
+    CHECK(wasm_script_fallback_families(QString::fromLatin1(code)).isEmpty());
+  }
+  const auto covered_by = [](const QString& language, const QString& file, const QString& family) {
+    QRawFont font(file, 16.0);
+    CHECK(font.isValid());
+    CHECK(font.familyName() == family);
+    int script_letters = 0;
+    for (const auto rune : catalog_characters(language)) {
+      const auto direction = QChar::direction(rune);
+      if (direction != QChar::DirR && direction != QChar::DirAL) {
+        continue;
+      }
+      ++script_letters;
+      if (!font.supportsCharacter(static_cast<uint>(rune))) {
+        std::fprintf(stderr, "%s: U+%04X has no glyph in %s\n", qPrintable(language), static_cast<uint>(rune),
+                     qPrintable(family));
+        CHECK(false);
+      }
+    }
+    CHECK(script_letters >= 22);
+  };
+  covered_by(QStringLiteral("he"), QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/liberation/LiberationSans-Regular.ttf"),
+             QStringLiteral("Liberation Sans"));
+  covered_by(QStringLiteral("ar"),
+             QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts/noto_naskh_arabic/NotoNaskhArabic-Regular.ttf"),
+             QStringLiteral("Noto Naskh Arabic"));
+}
+
 void ui_windows_ui_font_adds_the_languages_cjk_family() {
   using patchy::ui::windows_ui_font_families;
   const auto arial = QStringLiteral("Arial");
@@ -170,8 +211,104 @@ void ui_windows_ui_font_adds_the_languages_cjk_family() {
     const bool cjk = language.code.startsWith(QStringLiteral("zh")) || language.code.startsWith(QStringLiteral("ja")) ||
                      language.code.startsWith(QStringLiteral("ko"));
     CHECK(families.size() == (cjk ? 2 : 1));
-    CHECK(families.front() == arial);
+    CHECK(families.front() == arial);  // `installed` has no Arabic family, so Arabic is the Latin one too
   }
+}
+
+// Arial draws Arabic much smaller than its Latin, and a family listed after it is never asked
+// for a script Arial has. So an Arabic interface leads with the family Windows uses for its
+// own Arabic interface, and the Latin family is found again on the next language switch.
+void ui_windows_ui_font_leads_with_an_arabic_family() {
+  using patchy::ui::windows_latin_ui_family;
+  using patchy::ui::windows_ui_font_families;
+  const auto arial = QStringLiteral("Arial");
+  const auto segoe = QStringLiteral("Segoe UI");
+  const auto tahoma = QStringLiteral("Tahoma");
+  const QStringList installed = {arial, QStringLiteral("segoe ui"), tahoma, QStringLiteral("Malgun Gothic")};
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ar"), installed) == QStringList({segoe, arial}));
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ar"), {arial, tahoma}) == QStringList({tahoma, arial}));
+  // The Latin family is already the Arabic one: listed once.
+  CHECK(windows_ui_font_families(segoe, QStringLiteral("ar"), installed) == QStringList({segoe}));
+  // Neither installed: the Latin family alone, as before.
+  CHECK(windows_ui_font_families(arial, QStringLiteral("ar"), {arial}) == QStringList({arial}));
+  // Hebrew stays on the Latin family, whose Hebrew matches its Latin.
+  CHECK(windows_ui_font_families(arial, QStringLiteral("he"), installed) == QStringList({arial}));
+
+  // Leaving Arabic: the Latin family comes from the installed candidates, not from the head
+  // of the Arabic list, so English does not stay in Segoe UI.
+  const auto arabic_list = windows_ui_font_families(arial, QStringLiteral("ar"), installed);
+  const auto latin = windows_latin_ui_family(arabic_list, installed);
+  CHECK(latin == arial);
+  CHECK(windows_ui_font_families(latin, QStringLiteral("en"), installed) == QStringList({arial}));
+  CHECK(windows_ui_font_families(latin, QStringLiteral("ko"), installed) ==
+        QStringList({arial, QStringLiteral("Malgun Gothic")}));
+  // A database with none of the candidates keeps whatever leads the current list.
+  CHECK(windows_latin_ui_family({QStringLiteral("Verdana")}, {QStringLiteral("Verdana")}) == QStringLiteral("Verdana"));
+  CHECK(windows_latin_ui_family({}, {}).isEmpty());
+}
+
+// "These languages always show something": on a system with no Hebrew and no Arabic font, the
+// fonts Patchy registers draw both. A child process holds a font database with only a Latin
+// interface font, the fonts every platform registers (Noto Naskh Arabic) and the Hebrew
+// fallback Linux adds; Qt's own fallback must then reach them from the Latin font, regular and
+// bold. The offscreen platform lists no system fonts on Windows; on Linux the child gets a
+// fontconfig file that names no font folder. macOS always has system fonts for both scripts
+// (the fallback registers nothing there), so only "no missing glyph" is asserted.
+void ui_script_fallback_fonts_draw_hebrew_and_arabic() {
+  QProcess probe;
+  probe.setProgram(QCoreApplication::applicationFilePath());
+  probe.setArguments({QStringLiteral("--script-fallback-fonts-probe")});
+  auto environment = QProcessEnvironment::systemEnvironment();
+#if defined(Q_OS_LINUX)
+  const QDir config_dir(QDir::current().absoluteFilePath(QStringLiteral("test-artifacts/no-system-fonts")));
+  CHECK(QDir().mkpath(config_dir.absolutePath()));
+  QFile config(config_dir.filePath(QStringLiteral("fonts.conf")));
+  CHECK(config.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  config.write("<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\n<fontconfig>\n  <cachedir>");
+  config.write(config_dir.filePath(QStringLiteral("cache")).toUtf8());
+  config.write("</cachedir>\n</fontconfig>\n");
+  config.close();
+  environment.insert(QStringLiteral("FONTCONFIG_FILE"), config.fileName());
+#endif
+  probe.setProcessEnvironment(environment);
+  probe.start();
+  CHECK(probe.waitForStarted(30000));
+  CHECK(probe.waitForFinished(120000));
+  auto output = QString::fromUtf8(probe.readAllStandardOutput());
+  output.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+  if (probe.exitStatus() != QProcess::NormalExit || probe.exitCode() != 0) {
+    std::printf("  script-fallback-fonts probe output:\n%s\n%s\n", output.toUtf8().constData(),
+                probe.readAllStandardError().constData());
+  }
+  CHECK(probe.exitStatus() == QProcess::NormalExit);
+  CHECK(probe.exitCode() == 0);
+  const auto lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+  const auto line_starting = [&](const QString& prefix) {
+    for (const auto& line : lines) {
+      if (line.startsWith(prefix)) {
+        return line;
+      }
+    }
+    return QString();
+  };
+  for (const auto* key : {"he: ", "he-bold: ", "ar: ", "ar-bold: "}) {
+    const auto line = line_starting(QString::fromLatin1(key));
+    CHECK(!line.isEmpty());
+    CHECK(line.endsWith(QStringLiteral(" missing=0")));
+    CHECK(!line.contains(QStringLiteral("glyphs=0 ")));
+  }
+#if !defined(Q_OS_MACOS)
+  // No system font in the child: the registered faces are the ones that drew the text.
+  CHECK(line_starting(QStringLiteral("hebrew-families-before: ")) == QStringLiteral("hebrew-families-before: 0"));
+  CHECK(line_starting(QStringLiteral("hebrew-fallback-registered: ")) ==
+        QStringLiteral("hebrew-fallback-registered: Liberation Sans"));
+  CHECK(line_starting(QStringLiteral("hebrew-fallback-registered-again: ")) ==
+        QStringLiteral("hebrew-fallback-registered-again: 0"));
+  CHECK(line_starting(QStringLiteral("he: ")).startsWith(QStringLiteral("he: Liberation Sans glyphs=")));
+  CHECK(line_starting(QStringLiteral("he-bold: ")).startsWith(QStringLiteral("he-bold: Liberation Sans glyphs=")));
+  CHECK(line_starting(QStringLiteral("ar: ")).startsWith(QStringLiteral("ar: Noto Naskh Arabic glyphs=")));
+  CHECK(line_starting(QStringLiteral("ar-bold: ")).startsWith(QStringLiteral("ar-bold: Noto Naskh Arabic glyphs=")));
+#endif
 }
 
 void ui_bundled_web_fonts_cover_modern_korean_in_both_weights() {
@@ -198,6 +335,9 @@ std::vector<patchy::test::TestCase> font_coverage_tests() {
       {"ui_bundled_web_fonts_cover_every_catalog_character", ui_bundled_web_fonts_cover_every_catalog_character},
       {"ui_bundled_web_fonts_cover_modern_korean_in_both_weights", ui_bundled_web_fonts_cover_modern_korean_in_both_weights},
       {"ui_wasm_cjk_fallback_order_follows_the_language", ui_wasm_cjk_fallback_order_follows_the_language},
+      {"ui_wasm_script_fallback_covers_hebrew_and_arabic", ui_wasm_script_fallback_covers_hebrew_and_arabic},
       {"ui_windows_ui_font_adds_the_languages_cjk_family", ui_windows_ui_font_adds_the_languages_cjk_family},
+      {"ui_windows_ui_font_leads_with_an_arabic_family", ui_windows_ui_font_leads_with_an_arabic_family},
+      {"ui_script_fallback_fonts_draw_hebrew_and_arabic", ui_script_fallback_fonts_draw_hebrew_and_arabic},
   };
 }

@@ -19,6 +19,7 @@
 // docs/patent-research-content-aware-move.md.
 
 #include "ui/canvas_widget.hpp"
+#include "ui/localization.hpp"
 
 #include "core/blend_math.hpp"
 #include "core/exemplar_inpaint.hpp"
@@ -557,7 +558,7 @@ void CanvasWidget::split_content_aware_move_to_new_layer(LayerId source_id, cons
   // Back to the untouched original (set_pixels bumps every revision).
   source->set_pixels(before_pixels);
   source->set_bounds(before_bounds);
-  Layer result(document_->allocate_layer_id(), tr("Content-Aware Move").toStdString(), std::move(changed));
+  Layer result(document_->allocate_layer_id(), plain_utf8(tr("Content-Aware Move")), std::move(changed));
   result.set_bounds(changed_bounds);
   const auto result_id = result.id();
   insert_layer_after_anchor(*document_, std::move(result), source_id);

@@ -488,8 +488,10 @@ void MainWindow::create_or_extend_shape_layer(std::vector<PathSubpath> subpaths,
   collect_shape_layer_names(doc.layers(), existing_names);
   int suffix = 1;
   std::string name;
+  // The pattern is a translation, so it carries a direction isolate; the layer names it is
+  // checked against are plain, and so is the name the layer gets.
   do {
-    name = name_pattern.arg(suffix++).toStdString();
+    name = plain_utf8(name_pattern.arg(suffix++));
   } while (existing_names.contains(name));
 
   auto anchor_id = doc.active_layer_id();
@@ -537,7 +539,7 @@ Layer MainWindow::shape_layer_from_subpaths(std::vector<PathSubpath> subpaths) {
   int suffix = 1;
   std::string name;
   do {
-    name = tr("Shape %1").arg(suffix++).toStdString();
+    name = plain_utf8(tr("Shape %1").arg(suffix++));
   } while (existing_names.contains(name));
   Layer layer(doc.allocate_layer_id(), name, PixelBuffer());
   auto content = current_shape_appearance_content();
@@ -691,7 +693,7 @@ void MainWindow::add_subpaths_to_work_path(std::vector<PathSubpath> subpaths, st
       subpath.op = op;
       path.subpaths.push_back(std::move(subpath));
     }
-    DocumentPath created(doc.allocate_path_id(), tr("Work Path").toStdString(),
+    DocumentPath created(doc.allocate_path_id(), plain_utf8(tr("Work Path")),
                          DocumentPathKind::Work, std::move(path));
     created.mark_dirty();  // authored: no original resource bytes to re-emit
     record_live(created, group);
@@ -1397,8 +1399,10 @@ QString MainWindow::unique_fill_layer_name(const QString& base) {
   collect_shape_layer_names(document().layers(), existing_names);
   int suffix = 1;
   std::string name;
+  // `base` is a translation, so it carries a direction isolate; the layer names it is checked
+  // against are plain, and so is the name returned.
   do {
-    name = base.arg(suffix++).toStdString();
+    name = plain_utf8(base.arg(suffix++));
   } while (existing_names.contains(name));
   return QString::fromStdString(name);
 }
@@ -2635,9 +2639,10 @@ void MainWindow::define_custom_shape_from_path() {
   const auto scale = 1.0 / std::max(width, height);
   transform_vector_path(normalized, {scale, 0.0, 0.0, scale, -bounds->left * scale,
                                      -bounds->top * scale});
-  // Name prompt, prefilled with the generated fallback (Photoshop's flow).
+  // Name prompt, prefilled with the generated fallback (Photoshop's flow). The fallback becomes
+  // the shape's stored name, so it carries no direction isolate.
   const auto default_name =
-      tr("Custom Shape %1").arg(custom_shape_library().entries().size() + 1);
+      without_direction_isolates(tr("Custom Shape %1").arg(custom_shape_library().entries().size() + 1));
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("defineCustomShapeDialog"));
   dialog.setWindowTitle(tr("Define Custom Shape"));
@@ -4922,7 +4927,7 @@ std::optional<LayerId> MainWindow::insert_image_trace_layers(LayerId source_id, 
     return std::nullopt;
   }
   auto group = build_image_trace_group(doc, result, source_bounds.x, source_bounds.y,
-                                       tr("Traced %1").arg(QString::fromStdString(source->name())).toStdString());
+                                       plain_utf8(tr("Traced %1").arg(QString::fromStdString(source->name()))));
   const auto group_id = group.id();
   // The frontmost traced shape becomes active (not the group): the pen and
   // path tools edit the active layer's path, so the trace is editable at once.

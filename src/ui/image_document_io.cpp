@@ -1,4 +1,5 @@
 #include "ui/image_document_io.hpp"
+#include "ui/localization.hpp"
 #include "color/rgb_profiles.hpp"
 #include "ui/document_save_coordinator.hpp"
 #include "ui/edit_conversions.hpp"
@@ -1789,7 +1790,7 @@ Document document_from_qimage(const QImage& image, std::string layer_name) {
       }
     }
     if (layer_name.empty()) {
-      layer_name = QObject::tr("Imported Image").toStdString();
+      layer_name = plain_utf8(QObject::tr("Imported Image"));
     }
     Document document(native.width(), native.height(), pixels.format());
     document.color_state().bit_depth = *depth;
@@ -1814,7 +1815,7 @@ Document document_from_qimage(const QImage& image, std::string layer_name) {
   }
 
   if (layer_name.empty()) {
-    layer_name = QObject::tr("Imported Image").toStdString();
+    layer_name = plain_utf8(QObject::tr("Imported Image"));
   }
   Document document(converted.width(), converted.height(), has_alpha ? PixelFormat::rgba8() : PixelFormat::rgb8());
   document.print_settings().horizontal_ppi = ppi_from_dots_per_meter(image.dotsPerMeterX());

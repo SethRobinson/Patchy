@@ -8,6 +8,7 @@
 #include "ui/crop_presets.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/hotkey_registry.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window_shared.hpp"
 
 #include <QAction>
@@ -223,11 +224,14 @@ void MainWindow::apply_crop_preset_row(int combo_index) {
         prompt.setWindowTitle(tr("Save Crop Preset"));
         prompt.setLabelText(tr("Preset name:"));
         prompt.setInputMode(QInputDialog::TextInput);
-        prompt.setTextValue(size_style ? crop_size_preset_name(values.toSize()) : crop_ratio_preset_name(values));
+        // The name is saved, so the translated default is offered, and the answer taken, without
+        // a direction isolate (a line edit works out the direction of its text itself).
+        prompt.setTextValue(without_direction_isolates(size_style ? crop_size_preset_name(values.toSize())
+                                                                  : crop_ratio_preset_name(values)));
         if (exec_dialog(prompt) != QDialog::Accepted) {
           return;
         }
-        const auto name = prompt.textValue().simplified();
+        const auto name = without_direction_isolates(prompt.textValue()).simplified();
         if (name.isEmpty()) {
           return;
         }

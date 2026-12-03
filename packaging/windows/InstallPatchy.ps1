@@ -207,6 +207,30 @@ $PatchyInstallerText = @{
         InstallFolderNotWritable = ConvertFrom-PatchyUnicodeEscapes "\u5B89\u88DD\u7A0B\u5F0F\u7121\u6CD5\u5BEB\u5165 {0}\u3002\u6B64\u5B89\u88DD\u7A0B\u5F0F\u4E0D\u4F7F\u7528\u7CFB\u7D71\u7BA1\u7406\u54E1\u6B0A\u9650\uFF0C\u8ACB\u9078\u64C7\u60A8\u6709\u5BEB\u5165\u6B0A\u9650\u7684\u8CC7\u6599\u593E\uFF0C\u4F8B\u5982\u4F7F\u7528\u8005\u8CC7\u6599\u593E\u4E2D\u7684\u8CC7\u6599\u593E\u6216\u5176\u4ED6\u78C1\u789F\u6A5F\u3002"
         WrongArchitectureMessage = ConvertFrom-PatchyUnicodeEscapes "\u6B64\u5B89\u88DD\u7A0B\u5F0F\u9069\u7528\u65BC\u642D\u8F09 ARM64 \u8655\u7406\u5668\u7684\u96FB\u8166 (Windows on Arm)\uFF0C\u4F46\u9019\u53F0\u96FB\u8166\u4F7F\u7528\u7684\u662F\u5176\u4ED6\u8655\u7406\u5668\u3002\u8ACB\u6539\u5F9E {0} \u4E0B\u8F09\u6A19\u6E96\u7248 Patchy \u5B89\u88DD\u7A0B\u5F0F\u3002"
     }
+    he = @{
+        LicenseNotice = ConvertFrom-PatchyUnicodeEscapes "\u05D4\u05E7\u05D5\u05D3 \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9 \u05E9\u05DC Patchy \u05DE\u05D5\u05E4\u05E5 \u05D1\u05E8\u05D9\u05E9\u05D9\u05D5\u05DF MIT. \u05EA\u05E0\u05D0\u05D9 \u05D4\u05E8\u05D9\u05E9\u05D5\u05D9 \u05E9\u05DC \u05E6\u05D3 \u05E9\u05DC\u05D9\u05E9\u05D9 \u05DE\u05E4\u05D5\u05E8\u05D8\u05D9\u05DD \u05D1\u05E7\u05D5\u05D1\u05E5 NOTICE-THIRD-PARTY.md. Patchy \u05E0\u05D9\u05EA\u05DF \u05DB\u05DE\u05D5\u05EA \u05E9\u05D4\u05D5\u05D0, \u05DC\u05DC\u05D0 \u05D0\u05D7\u05E8\u05D9\u05D5\u05EA. \u05DE\u05D5\u05DE\u05DC\u05E5 \u05DC\u05D2\u05D1\u05D5\u05EA \u05E7\u05D1\u05E6\u05D9\u05DD \u05D7\u05E9\u05D5\u05D1\u05D9\u05DD."
+        RunningPatchyRetryMessage = ConvertFrom-PatchyUnicodeEscapes "Patchy \u05E4\u05D5\u05E2\u05DC \u05DB\u05E2\u05EA. \u05D9\u05E9 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05D0\u05EA \u05D4\u05E2\u05D1\u05D5\u05D3\u05D4, \u05DC\u05E1\u05D2\u05D5\u05E8 \u05D0\u05EA Patchy \u05D5\u05D0\u05D6 \u05DC\u05DC\u05D7\u05D5\u05E5 \u05E2\u05DC \u201C\u05E0\u05E1\u05D4 \u05E9\u05D5\u05D1\u201D \u05DB\u05D3\u05D9 \u05DC\u05D4\u05DE\u05E9\u05D9\u05DA \u05D1\u05D4\u05EA\u05E7\u05E0\u05D4."
+        RunningPatchyQuietMessage = ConvertFrom-PatchyUnicodeEscapes "Patchy \u05E4\u05D5\u05E2\u05DC \u05DB\u05E2\u05EA. \u05D9\u05E9 \u05DC\u05E1\u05D2\u05D5\u05E8 \u05D0\u05EA Patchy \u05D5\u05DC\u05D4\u05E4\u05E2\u05D9\u05DC \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D4\u05D4\u05EA\u05E7\u05E0\u05D4."
+        FileInUseQuietMessage = ConvertFrom-PatchyUnicodeEscapes "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05D4\u05D9\u05D4 \u05DC\u05E2\u05D3\u05DB\u05DF \u05D0\u05EA Patchy \u05DB\u05D9 \u05E7\u05D1\u05E6\u05D9\u05DD \u05DE\u05D5\u05EA\u05E7\u05E0\u05D9\u05DD \u05E0\u05DE\u05E6\u05D0\u05D9\u05DD \u05D1\u05E9\u05D9\u05DE\u05D5\u05E9. \u05D9\u05E9 \u05DC\u05E1\u05D2\u05D5\u05E8 \u05D0\u05EA Patchy \u05D5\u05DC\u05D4\u05E4\u05E2\u05D9\u05DC \u05E9\u05D5\u05D1 \u05D0\u05EA \u05D4\u05D4\u05EA\u05E7\u05E0\u05D4."
+        LockedFileRetryMessage = ConvertFrom-PatchyUnicodeEscapes "\u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D0\u05D9\u05E0\u05D4 \u05D9\u05DB\u05D5\u05DC\u05D4 \u05DC\u05D4\u05D7\u05DC\u05D9\u05E3 \u05D0\u05EA {0} \u05DB\u05D9 \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D0\u05D7\u05E8\u05EA \u05DE\u05E9\u05EA\u05DE\u05E9\u05EA \u05D1\u05D5. \u05D9\u05E9 \u05DC\u05E1\u05D2\u05D5\u05E8 \u05D0\u05EA \u05D4\u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05D6\u05D5 \u05D5\u05D0\u05D6 \u05DC\u05DC\u05D7\u05D5\u05E5 \u05E2\u05DC \u201C\u05E0\u05E1\u05D4 \u05E9\u05D5\u05D1\u201D \u05DB\u05D3\u05D9 \u05DC\u05D4\u05DE\u05E9\u05D9\u05DA."
+        InstallationCanceled = ConvertFrom-PatchyUnicodeEscapes "\u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D1\u05D5\u05D8\u05DC\u05D4."
+        InstallFolderInvalid = ConvertFrom-PatchyUnicodeEscapes "\u05D9\u05E9 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05E0\u05EA\u05D9\u05D1 \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05DE\u05DC\u05D0 \u05E2\u05D1\u05D5\u05E8 Patchy, \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4 D:\Apps\Patchy. \u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05D4\u05E9\u05EA\u05DE\u05E9 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05EA \u05D4\u05E9\u05D5\u05E8\u05E9 \u05E9\u05DC \u05DB\u05D5\u05E0\u05DF \u05D0\u05D5 \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05EA Windows."
+        InstallFolderNotEmpty = ConvertFrom-PatchyUnicodeEscapes "\u05D4\u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 {0} \u05DB\u05D1\u05E8 \u05DE\u05DB\u05D9\u05DC\u05D4 \u05E7\u05D1\u05E6\u05D9\u05DD \u05D0\u05D7\u05E8\u05D9\u05DD. \u05D9\u05E9 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05E8\u05D9\u05E7\u05D4 \u05D0\u05D5 \u05E9\u05DD \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05D7\u05D3\u05E9, \u05DB\u05D3\u05D9 \u05E9\u05D4\u05E1\u05E8\u05EA Patchy \u05DC\u05E2\u05D5\u05DC\u05DD \u05DC\u05D0 \u05EA\u05DE\u05D7\u05E7 \u05D3\u05D1\u05E8 \u05E9\u05D0\u05D9\u05E0\u05D5 \u05E9\u05DC\u05D5."
+        InstallFolderNotWritable = ConvertFrom-PatchyUnicodeEscapes "\u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D0\u05D9\u05E0\u05D4 \u05D9\u05DB\u05D5\u05DC\u05D4 \u05DC\u05DB\u05EA\u05D5\u05D1 \u05D0\u05DC {0}. \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D4\u05D6\u05D5 \u05D0\u05D9\u05E0\u05D4 \u05DE\u05E9\u05EA\u05DE\u05E9\u05EA \u05D1\u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05DE\u05E0\u05D4\u05DC, \u05D5\u05DC\u05DB\u05DF \u05D9\u05E9 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05EA\u05D9\u05E7\u05D9\u05D9\u05D4 \u05E9\u05E0\u05D9\u05EA\u05DF \u05DC\u05DB\u05EA\u05D5\u05D1 \u05D0\u05DC\u05D9\u05D4, \u05DC\u05DE\u05E9\u05DC \u05D1\u05EA\u05D9\u05E7\u05D9\u05D9\u05EA \u05D4\u05DE\u05E9\u05EA\u05DE\u05E9 \u05D0\u05D5 \u05D1\u05DB\u05D5\u05E0\u05DF \u05D0\u05D7\u05E8."
+        WrongArchitectureMessage = ConvertFrom-PatchyUnicodeEscapes "\u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D4\u05D6\u05D5 \u05DE\u05D9\u05D5\u05E2\u05D3\u05EA \u05DC\u05DE\u05D7\u05E9\u05D1\u05D9\u05DD \u05E2\u05DD \u05DE\u05E2\u05D1\u05D3 ARM64 (Windows on Arm), \u05D5\u05D1\u05DE\u05D7\u05E9\u05D1 \u05D4\u05D6\u05D4 \u05D9\u05E9 \u05DE\u05E2\u05D1\u05D3 \u05D0\u05D7\u05E8. \u05D9\u05E9 \u05DC\u05D4\u05D5\u05E8\u05D9\u05D3 \u05D1\u05DE\u05E7\u05D5\u05DE\u05D4 \u05D0\u05EA \u05EA\u05D5\u05DB\u05E0\u05D9\u05EA \u05D4\u05D4\u05EA\u05E7\u05E0\u05D4 \u05D4\u05E8\u05D2\u05D9\u05DC\u05D4 \u05E9\u05DC Patchy \u05DE\u05D4\u05DB\u05EA\u05D5\u05D1\u05EA {0}."
+    }
+    ar = @{
+        LicenseNotice = ConvertFrom-PatchyUnicodeEscapes "\u064A\u062E\u0636\u0639 \u0643\u0648\u062F Patchy \u0627\u0644\u0623\u0635\u0644\u064A \u0644\u062A\u0631\u062E\u064A\u0635 MIT. \u0631\u0627\u062C\u0639 \u0627\u0644\u0645\u0644\u0641 NOTICE-THIRD-PARTY.md \u0644\u0645\u0639\u0631\u0641\u0629 \u0634\u0631\u0648\u0637 \u0627\u0644\u0623\u0637\u0631\u0627\u0641 \u0627\u0644\u0623\u062E\u0631\u0649. \u064A\u064F\u0642\u062F\u064E\u0651\u0645 Patchy \u0643\u0645\u0627 \u0647\u0648\u060C \u062F\u0648\u0646 \u0623\u064A \u0636\u0645\u0627\u0646. \u0627\u062D\u062A\u0641\u0638 \u0628\u0646\u0633\u062E\u0629 \u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u0645\u0646 \u0645\u0644\u0641\u0627\u062A\u0643 \u0627\u0644\u0645\u0647\u0645\u0629."
+        RunningPatchyRetryMessage = ConvertFrom-PatchyUnicodeEscapes "Patchy \u0642\u064A\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u062D\u0627\u0644\u064A\u064B\u0627. \u0627\u062D\u0641\u0638 \u0639\u0645\u0644\u0643 \u0648\u0623\u063A\u0644\u0642 Patchy\u060C \u062B\u0645 \u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u201C\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629\u201D \u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0627\u0644\u062A\u062B\u0628\u064A\u062A."
+        RunningPatchyQuietMessage = ConvertFrom-PatchyUnicodeEscapes "Patchy \u0642\u064A\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u062D\u0627\u0644\u064A\u064B\u0627. \u0623\u063A\u0644\u0642 Patchy \u062B\u0645 \u0634\u063A\u0651\u0644 \u0628\u0631\u0646\u0627\u0645\u062C \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0645\u0631\u0629 \u0623\u062E\u0631\u0649."
+        FileInUseQuietMessage = ConvertFrom-PatchyUnicodeEscapes "\u062A\u0639\u0630\u0631 \u062A\u062D\u062F\u064A\u062B Patchy \u0644\u0623\u0646 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0627\u0644\u0645\u062B\u0628\u062A\u0629 \u0642\u064A\u062F \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645. \u0623\u063A\u0644\u0642 Patchy \u062B\u0645 \u0634\u063A\u0651\u0644 \u0628\u0631\u0646\u0627\u0645\u062C \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0645\u0631\u0629 \u0623\u062E\u0631\u0649."
+        LockedFileRetryMessage = ConvertFrom-PatchyUnicodeEscapes "\u064A\u062A\u0639\u0630\u0631 \u0639\u0644\u0649 \u0628\u0631\u0646\u0627\u0645\u062C \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0627\u0633\u062A\u0628\u062F\u0627\u0644 {0} \u0644\u0623\u0646 \u0628\u0631\u0646\u0627\u0645\u062C\u064B\u0627 \u0622\u062E\u0631 \u064A\u0633\u062A\u062E\u062F\u0645\u0647. \u0623\u063A\u0644\u0642 \u0630\u0644\u0643 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C\u060C \u062B\u0645 \u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u201C\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629\u201D \u0644\u0644\u0645\u062A\u0627\u0628\u0639\u0629."
+        InstallationCanceled = ConvertFrom-PatchyUnicodeEscapes "\u062A\u0645 \u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u062B\u0628\u064A\u062A."
+        InstallFolderInvalid = ConvertFrom-PatchyUnicodeEscapes "\u0627\u062E\u062A\u0631 \u0645\u0633\u0627\u0631 \u0645\u062C\u0644\u062F \u0643\u0627\u0645\u0644\u064B\u0627 \u0644\u0640 Patchy\u060C \u0645\u062B\u0644 D:\Apps\Patchy. \u0644\u0627 \u064A\u0645\u0643\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u062C\u0630\u0631 \u0645\u062D\u0631\u0643 \u0627\u0644\u0623\u0642\u0631\u0627\u0635 \u0623\u0648 \u0645\u062C\u0644\u062F Windows."
+        InstallFolderNotEmpty = ConvertFrom-PatchyUnicodeEscapes "\u0627\u0644\u0645\u062C\u0644\u062F {0} \u064A\u062D\u062A\u0648\u064A \u0628\u0627\u0644\u0641\u0639\u0644 \u0639\u0644\u0649 \u0645\u0644\u0641\u0627\u062A \u0623\u062E\u0631\u0649. \u0627\u062E\u062A\u0631 \u0645\u062C\u0644\u062F\u064B\u0627 \u0641\u0627\u0631\u063A\u064B\u0627 \u0623\u0648 \u0627\u0633\u0645 \u0645\u062C\u0644\u062F \u062C\u062F\u064A\u062F\u064B\u0627\u060C \u062D\u062A\u0649 \u0644\u0627 \u062A\u062D\u0630\u0641 \u0625\u0632\u0627\u0644\u0629 Patchy \u0623\u064A \u0634\u064A\u0621 \u0644\u0627 \u064A\u062E\u0635\u0647."
+        InstallFolderNotWritable = ConvertFrom-PatchyUnicodeEscapes "\u064A\u062A\u0639\u0630\u0631 \u0639\u0644\u0649 \u0628\u0631\u0646\u0627\u0645\u062C \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0643\u062A\u0627\u0628\u0629 \u0641\u064A {0}. \u0647\u0630\u0627 \u0627\u0644\u0645\u062B\u0628\u0651\u062A \u0644\u0627 \u064A\u0633\u062A\u062E\u062F\u0645 \u0635\u0644\u0627\u062D\u064A\u0627\u062A \u0627\u0644\u0645\u0633\u0624\u0648\u0644\u060C \u0644\u0630\u0627 \u0627\u062E\u062A\u0631 \u0645\u062C\u0644\u062F\u064B\u0627 \u064A\u0645\u0643\u0646\u0643 \u0627\u0644\u0643\u062A\u0627\u0628\u0629 \u0641\u064A\u0647\u060C \u0645\u062B\u0644 \u0645\u062C\u0644\u062F \u062F\u0627\u062E\u0644 \u0645\u062C\u0644\u062F \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0623\u0648 \u0639\u0644\u0649 \u0645\u062D\u0631\u0643 \u0623\u0642\u0631\u0627\u0635 \u0622\u062E\u0631."
+        WrongArchitectureMessage = ConvertFrom-PatchyUnicodeEscapes "\u0647\u0630\u0627 \u0627\u0644\u0645\u062B\u0628\u0651\u062A \u0645\u062E\u0635\u0635 \u0644\u0644\u062D\u0648\u0627\u0633\u064A\u0628 \u0627\u0644\u0645\u0632\u0648\u062F\u0629 \u0628\u0645\u0639\u0627\u0644\u062C ARM64 (Windows on Arm)\u060C \u0648\u0647\u0630\u0627 \u0627\u0644\u062D\u0627\u0633\u0648\u0628 \u0645\u0632\u0648\u062F \u0628\u0645\u0639\u0627\u0644\u062C \u0645\u062E\u062A\u0644\u0641. \u0646\u0632\u0651\u0644 \u0645\u062B\u0628\u0651\u062A Patchy \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0645\u0646 {0} \u0628\u062F\u0644\u064B\u0627 \u0645\u0646\u0647."
+    }
 }
 
 function Get-PatchyInstallerLanguage {
@@ -233,7 +257,7 @@ function Get-PatchyInstallerLanguage {
     if ($language -eq "pt") {
         return "pt_BR"
     }
-    if (@("de", "es", "fr", "it", "ja", "ko", "pl", "ru") -contains $language) {
+    if (@("ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "ru") -contains $language) {
         return $language
     }
     return "en"
@@ -247,6 +271,39 @@ function Get-PatchyInstallerText {
         return $PatchyInstallerText[$language][$Key]
     }
     return $PatchyInstallerText["en"][$Key]
+}
+
+# Hebrew and Arabic text reads right to left. A message box or label that shows such text
+# (a translated message, possibly with a path or "Patchy" inside it) must use right-to-left
+# reading order, or the Latin parts and the final period land in the wrong places. The
+# wizard's other labels are English and keep the default.
+function Test-PatchyRightToLeftText {
+    param([string]$Text)
+
+    return [bool]($Text -and ($Text -match "[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]"))
+}
+
+function Get-PatchyMessageBoxOptions {
+    param([string]$Text)
+
+    if (Test-PatchyRightToLeftText -Text $Text) {
+        return [System.Windows.Forms.MessageBoxOptions]::RtlReading -bor [System.Windows.Forms.MessageBoxOptions]::RightAlign
+    }
+    return [System.Windows.Forms.MessageBoxOptions]0
+}
+
+function Set-PatchyLabelText {
+    param(
+        [Parameter(Mandatory = $true)]$Label,
+        [string]$Text = ""
+    )
+
+    if (Test-PatchyRightToLeftText -Text $Text) {
+        $Label.RightToLeft = [System.Windows.Forms.RightToLeft]::Yes
+    } else {
+        $Label.RightToLeft = [System.Windows.Forms.RightToLeft]::No
+    }
+    $Label.Text = $Text
 }
 
 # Where the refusal below sends someone who downloaded the wrong installer.
@@ -379,7 +436,8 @@ function Request-ClosePatchyRetry {
             "Patchy Setup",
             [System.Windows.Forms.MessageBoxButtons]::RetryCancel,
             [System.Windows.Forms.MessageBoxIcon]::Warning,
-            [System.Windows.Forms.MessageBoxDefaultButton]::Button1
+            [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
+            (Get-PatchyMessageBoxOptions -Text $message)
         )
     } else {
         $result = [System.Windows.Forms.MessageBox]::Show(
@@ -387,7 +445,8 @@ function Request-ClosePatchyRetry {
             "Patchy Setup",
             [System.Windows.Forms.MessageBoxButtons]::RetryCancel,
             [System.Windows.Forms.MessageBoxIcon]::Warning,
-            [System.Windows.Forms.MessageBoxDefaultButton]::Button1
+            [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
+            (Get-PatchyMessageBoxOptions -Text $message)
         )
     }
     return $result -eq [System.Windows.Forms.DialogResult]::Retry
@@ -1650,7 +1709,7 @@ function Show-PatchyInstallerWizard {
     $form.Controls.Add($desktopShortcutCheck)
 
     $legalNotice = New-Object System.Windows.Forms.Label
-    $legalNotice.Text = Get-PatchyInstallerText "LicenseNotice"
+    Set-PatchyLabelText -Label $legalNotice -Text (Get-PatchyInstallerText "LicenseNotice")
     $legalNotice.ForeColor = [System.Drawing.Color]::FromArgb(83, 92, 104)
     $legalNotice.MaximumSize = New-Object System.Drawing.Size 344, 0
     $legalNotice.AutoSize = $true
@@ -1729,7 +1788,9 @@ function Show-PatchyInstallerWizard {
                 $locationProblem,
                 "Patchy Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
-                [System.Windows.Forms.MessageBoxIcon]::Warning
+                [System.Windows.Forms.MessageBoxIcon]::Warning,
+                [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
+                (Get-PatchyMessageBoxOptions -Text $locationProblem)
             ) | Out-Null
             $pathBox.Focus() | Out-Null
             $pathBox.SelectAll()
@@ -1741,7 +1802,7 @@ function Show-PatchyInstallerWizard {
         $pathBox.Enabled = $false
         $browseButton.Enabled = $false
         $progress.Visible = $true
-        $status.Text = "Installing Patchy..."
+        Set-PatchyLabelText -Label $status -Text "Installing Patchy..."
         $form.UseWaitCursor = $true
         $form.Refresh()
         [System.Windows.Forms.Application]::DoEvents()
@@ -1771,17 +1832,19 @@ function Show-PatchyInstallerWizard {
             $installButton.Text = "Finish"
             $cancelButton.Visible = $false
         } catch [System.OperationCanceledException] {
-            $status.Text = Get-PatchyInstallerText "InstallationCanceled"
+            Set-PatchyLabelText -Label $status -Text (Get-PatchyInstallerText "InstallationCanceled")
             $cancelButton.Enabled = $true
         } catch {
-            $status.Text = "Installation failed."
+            Set-PatchyLabelText -Label $status -Text "Installation failed."
             $cancelButton.Enabled = $true
             [System.Windows.Forms.MessageBox]::Show(
                 $form,
                 $_.Exception.Message,
                 "Patchy Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
-                [System.Windows.Forms.MessageBoxIcon]::Error
+                [System.Windows.Forms.MessageBoxIcon]::Error,
+                [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
+                (Get-PatchyMessageBoxOptions -Text $_.Exception.Message)
             ) | Out-Null
         } finally {
             $progress.Visible = $false
@@ -2312,7 +2375,9 @@ try {
                 $_.Exception.Message,
                 "Patchy Setup",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
-                [System.Windows.Forms.MessageBoxIcon]::Error
+                [System.Windows.Forms.MessageBoxIcon]::Error,
+                [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
+                (Get-PatchyMessageBoxOptions -Text $_.Exception.Message)
             ) | Out-Null
         } catch {
         }

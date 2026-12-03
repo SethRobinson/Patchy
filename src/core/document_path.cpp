@@ -1,11 +1,13 @@
 #include "core/document_path.hpp"
 
+#include "support/string_utils.hpp"
+
 #include <utility>
 
 namespace patchy {
 
 DocumentPath::DocumentPath(DocumentPathId id, std::string name, DocumentPathKind kind, VectorPath path)
-    : id_(id), name_(std::move(name)), kind_(kind), path_(std::move(path)) {}
+    : id_(id), name_(without_rtl_isolates(std::move(name))), kind_(kind), path_(std::move(path)) {}
 
 DocumentPathId DocumentPath::id() const noexcept {
   return id_;
@@ -44,6 +46,7 @@ std::uint64_t DocumentPath::content_revision() const noexcept {
 }
 
 void DocumentPath::set_name(std::string name) {
+  name = without_rtl_isolates(std::move(name));
   if (name_ == name) {
     return;
   }

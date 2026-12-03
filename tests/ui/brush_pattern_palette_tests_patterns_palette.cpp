@@ -1885,6 +1885,64 @@ void ui_pattern_library_reimport_deduplicates_remapped_source_id() {
   CHECK(reloaded.entries().size() == 2);
 }
 
+// Names are data (docs/localization.md, "Right-to-left languages"): a translated default such
+// as "Pattern 7" reaches the library wrapped in a direction isolate (U+2067 ... U+2069) in
+// Hebrew and Arabic. The library stores the name and the folder without it.
+void ui_pattern_library_names_carry_no_direction_isolates() {
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto library_dir = directory.filePath(QStringLiteral("library"));
+  const QString name = QString::fromUtf8("תבנית 7");
+  const QString renamed = QString::fromUtf8("תבנית 8");
+  const QString folder = QString::fromUtf8("ברירות מחדל");
+  const QString moved = QString::fromUtf8("תיקייה");
+  const auto isolated = [](const QString& text) -> QString {
+    return QString(QChar(0x2067)) + text + QString(QChar(0x2069));
+  };
+  const auto has_isolate = [](const QString& text) {
+    return text.contains(QChar(0x2067)) || text.contains(QChar(0x2069));
+  };
+  QString storage_id;
+  QString copy_id;
+  {
+    patchy::ui::PatternLibrary library(library_dir);
+    storage_id = library.add_pattern(
+        isolated(name), solid_pixels(2, 2, patchy::PixelFormat::rgba8(), QColor(10, 20, 30, 255)), isolated(folder));
+    CHECK(!storage_id.isEmpty());
+    const auto* added = library.find_entry(storage_id);
+    CHECK(added != nullptr);
+    CHECK(added->name == name);
+    CHECK(added->folder == folder);
+
+    CHECK(library.rename_pattern(storage_id, isolated(renamed)));
+    CHECK(library.set_pattern_folder(storage_id, isolated(moved)));
+    const auto* edited = library.find_entry(storage_id);
+    CHECK(edited != nullptr);
+    CHECK(edited->name == renamed);
+    CHECK(edited->folder == moved);
+
+    // The copy's name is built from a translated pattern around the original's name.
+    copy_id = library.duplicate_pattern(storage_id);
+    CHECK(!copy_id.isEmpty());
+    const auto* copy = library.find_entry(copy_id);
+    CHECK(copy != nullptr);
+    CHECK(!has_isolate(copy->name));
+    CHECK(copy->name.contains(renamed));
+    CHECK(copy->folder == moved);
+  }
+  // What the sidecars hold, read back by a fresh library over the same storage.
+  patchy::ui::PatternLibrary reloaded(library_dir);
+  CHECK(reloaded.entries().size() == 2);
+  for (const auto& entry : reloaded.entries()) {
+    CHECK(!has_isolate(entry.name));
+    CHECK(!has_isolate(entry.folder));
+    CHECK(entry.name.contains(renamed));
+    CHECK(entry.folder == moved);
+  }
+  CHECK(reloaded.find_entry(storage_id) != nullptr);
+  CHECK(reloaded.find_entry(storage_id)->name == renamed);
+}
+
 void ui_pattern_library_rejects_oversized_pat_before_read() {
   QTemporaryDir directory;
   CHECK(directory.isValid());
@@ -3011,6 +3069,8 @@ std::vector<patchy::test::TestCase> brush_pattern_palette_tests_part1() {
        ui_pattern_library_import_reads_photoshop_preset_names},
       {"ui_pattern_library_reimport_deduplicates_remapped_source_id",
        ui_pattern_library_reimport_deduplicates_remapped_source_id},
+      {"ui_pattern_library_names_carry_no_direction_isolates",
+       ui_pattern_library_names_carry_no_direction_isolates},
       {"ui_pattern_library_rejects_oversized_pat_before_read",
        ui_pattern_library_rejects_oversized_pat_before_read},
       {"ui_pattern_library_imports_pat_past_the_old_limits",

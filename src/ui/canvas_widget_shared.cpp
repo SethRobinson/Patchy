@@ -3,6 +3,7 @@
 // behavior must stay identical.
 
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/localization.hpp"
 
 #include "core/blend_math.hpp"
 #include "core/layer.hpp"
@@ -741,13 +742,14 @@ QString default_new_layer_name(const Document& document) {
   int suffix = static_cast<int>(document.layers().size()) + 1;
   QString name;
   do {
-    name = QObject::tr("Layer %1").arg(suffix++);
+    // Plain, like the stored names it is compared with: a name is data (localization.hpp).
+    name = without_direction_isolates(QObject::tr("Layer %1").arg(suffix++));
   } while (existing_names.contains(name.toStdString()));
   return name;
 }
 
 std::string layer_from_background_name() {
-  return QObject::tr("Layer %1").arg(0).toStdString();
+  return plain_utf8(QObject::tr("Layer %1").arg(0));
 }
 
 int display_mip_level_for_zoom(double zoom) noexcept {

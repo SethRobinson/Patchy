@@ -149,7 +149,7 @@ QString gmic_display_text(std::string_view filter_id, const std::string& english
     return text;
   }
   const QString translated = lookup(filter_id, english);
-  return translated.isEmpty() ? text : translated;
+  return translated.isEmpty() ? text : isolate_rtl_text(translated);
 }
 
 QString gmic_display_folder(const std::string& english) {
@@ -159,7 +159,7 @@ QString gmic_display_folder(const std::string& english) {
     return text;
   }
   const QString translated = translator->translate(kFolderContext, english.c_str());
-  return translated.isEmpty() ? text : translated;
+  return translated.isEmpty() ? text : isolate_rtl_text(translated);
 }
 
 bool gmic_folder_is_translated(const std::string& english) {
@@ -178,7 +178,7 @@ QString gmic_display_note(std::string_view filter_id, const std::string& english
     return translated.isEmpty() ? text : fill(translated, captured);
   }
   const QString translated = lookup(filter_id, english);
-  return translated.isEmpty() ? text : translated;
+  return translated.isEmpty() ? text : isolate_rtl_text(translated);
 }
 
 bool gmic_display_text_is_translated(std::string_view filter_id, const std::string& english, bool note) {

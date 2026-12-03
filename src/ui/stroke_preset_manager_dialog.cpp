@@ -1,6 +1,7 @@
 #include "ui/stroke_preset_manager_dialog.hpp"
 
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/preset_manager_scaffold.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -104,9 +105,11 @@ QString stroke_preset_copy_name(const QString& name, const std::vector<StrokeSty
            std::any_of(saved.begin(), saved.end(),
                        [&](const StrokeStylePreset& preset) { return preset.name == candidate; });
   };
-  auto candidate = QObject::tr("%1 copy").arg(name);
+  // The copy's name is saved and compared with saved names: plain text, no direction isolate
+  // (a built-in's translated name carries one, and so does the translated pattern).
+  auto candidate = without_direction_isolates(QObject::tr("%1 copy").arg(name));
   for (int number = 2; taken(candidate); ++number) {
-    candidate = QObject::tr("%1 copy %2").arg(name).arg(number);
+    candidate = without_direction_isolates(QObject::tr("%1 copy %2").arg(name).arg(number));
   }
   return candidate;
 }
@@ -470,7 +473,7 @@ StrokePresetChoice request_stroke_preset_manager(QWidget* parent, const QString&
   QObject::connect(tree, &QTreeWidget::itemDoubleClicked, &dialog, [&](QTreeWidgetItem*, int) { use_selected(); });
   QObject::connect(name_edit, &QLineEdit::editingFinished, &dialog, [&] {
     const auto saved = saved_index(current_row());
-    const auto name = name_edit->text().trimmed();
+    const auto name = without_direction_isolates(name_edit->text()).trimmed();
     if (saved < 0 || name.isEmpty() || name == presets[static_cast<std::size_t>(saved)].name) {
       refresh_details();
       return;

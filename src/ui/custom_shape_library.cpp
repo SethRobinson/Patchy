@@ -415,8 +415,10 @@ QString CustomShapeLibrary::add_shape_without_signal(const QString& name, const 
                  ? QStringLiteral("shape.user.%1")
                        .arg(QUuid::createUuid().toString(QUuid::WithoutBraces))
                  : shape_id;
-  entry.name = name;
-  entry.folder = folder;
+  // Names are data: a translated default arrives wrapped in a direction isolate, which must
+  // not reach the sidecar or the name and folder comparisons.
+  entry.name = without_direction_isolates(name);
+  entry.folder = without_direction_isolates(folder);
   entry.path = path;
   entry.thumbnail = custom_shape_thumbnail(entry.path);
   if (!write_sidecar(entry)) {
@@ -453,7 +455,7 @@ QStringList CustomShapeLibrary::import_csh(const QString& path, QString& error, 
     ++number;
     auto name = QString::fromStdString(shape.name).trimmed();
     if (name.isEmpty()) {
-      name = tr("Shape %1").arg(number);
+      name = without_direction_isolates(tr("Shape %1").arg(number));
     }
     const auto storage_id = add_shape_without_signal(name, shape.path, folder, {}, {});
     if (storage_id.isEmpty()) {
@@ -480,7 +482,7 @@ bool CustomShapeLibrary::set_shape_folder(const QString& storage_id, const QStri
 }
 
 int CustomShapeLibrary::move_shapes_to_folder(const QStringList& storage_ids, const QString& folder) {
-  const auto target = folder.trimmed();
+  const auto target = without_direction_isolates(folder).trimmed();
   int moved = 0;
   for (auto& entry : entries_) {
     if (entry.bundled || !storage_ids.contains(entry.storage_id) || entry.folder == target) {
@@ -501,13 +503,15 @@ int CustomShapeLibrary::move_shapes_to_folder(const QStringList& storage_ids, co
 }
 
 int CustomShapeLibrary::rename_folder(const QString& from, const QString& to) {
-  const auto target = to.trimmed();
-  if (from.isEmpty() || target.isEmpty() || target == from) {
+  // Stored folders are plain text, so both names are compared and stored without an isolate.
+  const auto source = without_direction_isolates(from);
+  const auto target = without_direction_isolates(to).trimmed();
+  if (source.isEmpty() || target.isEmpty() || target == source) {
     return 0;
   }
   QStringList ids;
   for (const auto& entry : entries_) {
-    if (entry.folder == from && !entry.bundled) {
+    if (entry.folder == source && !entry.bundled) {
       ids.append(entry.storage_id);
     }
   }
@@ -538,7 +542,7 @@ QString CustomShapeLibrary::duplicate_shape(const QString& storage_id) {
     return {};
   }
   // Copies first: add_shape reallocates the entry vector.
-  const auto name = tr("%1 Copy").arg(custom_shape_display_name(*entry));
+  const auto name = without_direction_isolates(tr("%1 Copy").arg(custom_shape_display_name(*entry)));
   const auto path = entry->path;
   const auto folder = entry->folder;
   return add_shape(name, path, folder);

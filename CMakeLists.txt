@@ -893,7 +893,7 @@ if(PATCHY_BUILD_APP)
     find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
     # Every shipped UI language except the English source. Mirrors the table in
     # src/ui/localization.cpp; docs/localization.md describes adding one.
-    set(PATCHY_TRANSLATED_LANGUAGES de es fr it ja ko pl pt_BR ru zh_CN zh_TW)
+    set(PATCHY_TRANSLATED_LANGUAGES ar de es fr he it ja ko pl pt_BR ru zh_CN zh_TW)
     # The English template: every extractable string with empty translations. It is
     # regenerated with the language files and is never compiled.
     set(PATCHY_TRANSLATION_TEMPLATE "${PROJECT_SOURCE_DIR}/translations/patchy_en.ts")
@@ -1213,6 +1213,21 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
           COMMAND ${CMAKE_COMMAND} -E copy_directory
                   "${PATCHY_BUNDLED_FONTS_WEB_DIR}"
                   "${CMAKE_BINARY_DIR}/fonts")
+      endif()
+      # Linux only: the Hebrew fallback faces (Liberation Sans Regular and Bold from the web
+      # font set) in their own folder, registered at startup only when the system has no
+      # Hebrew font at all (register_hebrew_fallback_fonts_if_needed, docs/fonts.md).
+      if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND EXISTS "${PATCHY_BUNDLED_FONTS_WEB_DIR}/liberation")
+        set(PATCHY_HEBREW_FALLBACK_FONT_FILES
+          "${PATCHY_BUNDLED_FONTS_WEB_DIR}/liberation/LiberationSans-Regular.ttf"
+          "${PATCHY_BUNDLED_FONTS_WEB_DIR}/liberation/LiberationSans-Bold.ttf"
+          "${PATCHY_BUNDLED_FONTS_WEB_DIR}/liberation/OFL.txt")
+        list(APPEND PATCHY_BUNDLED_FONT_FILES ${PATCHY_HEBREW_FALLBACK_FONT_FILES})
+        list(APPEND PATCHY_FONTS_COPY_COMMANDS
+          COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_BINARY_DIR}/fonts-fallback"
+          COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/fonts-fallback/liberation"
+          COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PATCHY_HEBREW_FALLBACK_FONT_FILES}
+                  "${CMAKE_BINARY_DIR}/fonts-fallback/liberation")
       endif()
       set(PATCHY_FONTS_STAMP "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_bundled_fonts.stamp")
       set(PATCHY_FONTS_INPUT_MANIFEST "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_fonts_inputs.txt")
@@ -2576,6 +2591,10 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       # and the freedesktop integration files under share/.
       install(DIRECTORY "${PATCHY_BUNDLED_FONTS_DIR}/"
               DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/fonts")
+      if(PATCHY_HEBREW_FALLBACK_FONT_FILES)
+        install(FILES ${PATCHY_HEBREW_FALLBACK_FONT_FILES}
+                DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/fonts-fallback/liberation")
+      endif()
       if(EXISTS "${PATCHY_BUNDLED_SCRIPTS_DIR}")
         install(DIRECTORY "${PATCHY_BUNDLED_SCRIPTS_DIR}/"
                 DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/scripts")

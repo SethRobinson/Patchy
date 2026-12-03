@@ -2,6 +2,7 @@
 
 #include "ui/app_settings.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/localization.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/print_internal.hpp"
 
@@ -271,7 +272,9 @@ void render_print_page(QPainter& painter, const Document& document, const PrintS
 }
 
 QString default_print_pdf_filename(const QString& document_title) {
-  const auto title = document_title.isEmpty() ? QObject::tr("Untitled") : document_title;
+  // A file name carries no direction isolate, which a translated "Untitled" has in a
+  // right-to-left language.
+  const auto title = without_direction_isolates(document_title.isEmpty() ? QObject::tr("Untitled") : document_title);
   return QFileInfo(title).completeBaseName() + QStringLiteral(".pdf");
 }
 

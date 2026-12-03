@@ -8,6 +8,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/icon_theme.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -60,8 +61,10 @@ constexpr double kFrameDelayStepSeconds = 0.1;
 // decimals, 0 to kMaxFrameDelayMs), optionally followed by the unit suffix. nullopt for
 // anything else, empty text included.
 std::optional<int> parse_delay_field_text(QString text, const QString& suffix, const QLocale& locale) {
-  text = text.trimmed();
-  const auto unit = suffix.trimmed();
+  // A right-to-left unit is displayed inside a direction isolate, which a typed unit does
+  // not have: both sides are compared bare.
+  text = without_direction_isolates(std::move(text)).trimmed();
+  const auto unit = without_direction_isolates(suffix).trimmed();
   if (!unit.isEmpty() && text.endsWith(unit, Qt::CaseInsensitive)) {
     text.chop(unit.size());
     text = text.trimmed();
@@ -129,10 +132,11 @@ public:
   QValidator::State validate(QString& input, int& pos) const override {
     // Qt's spin validator keeps the suffix on the end of the text, so a unit typed by hand
     // lands in front of it ("0.125 s s"): the typed one replaces the kept one.
-    const auto unit = suffix().trimmed();
+    // The typed unit has no direction isolate, so it is compared with the bare suffix.
+    const auto unit = without_direction_isolates(suffix()).trimmed();
     if (!unit.isEmpty() && input.endsWith(suffix())) {
       const auto head = input.left(input.size() - suffix().size());
-      if (head.trimmed().endsWith(unit, Qt::CaseInsensitive)) {
+      if (without_direction_isolates(head).trimmed().endsWith(unit, Qt::CaseInsensitive)) {
         input = head;
         pos = std::min(pos, static_cast<int>(input.size()));
       }

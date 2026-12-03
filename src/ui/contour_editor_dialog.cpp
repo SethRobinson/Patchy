@@ -5,6 +5,7 @@
 #include "core/style_contour.hpp"
 #include "ui/contour_library.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/preset_grid_widget.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -442,7 +443,10 @@ std::optional<QString> request_contour_name(QWidget* parent, const QString& titl
   auto* layout = new QVBoxLayout(&dialog);
   auto* label = new QLabel(QObject::tr("Name:"), &dialog);
   layout->addWidget(label);
-  auto* name_edit = new QLineEdit(initial, &dialog);
+  // The answer becomes a saved contour's name, so a translated default ("Contour 3") is offered
+  // without its direction isolate (a line edit works out the direction of its text itself) and
+  // the answer is returned without one.
+  auto* name_edit = new QLineEdit(without_direction_isolates(initial), &dialog);
   name_edit->setObjectName(QStringLiteral("contourNameEdit"));
   label->setBuddy(name_edit);
   layout->addWidget(name_edit);
@@ -465,7 +469,7 @@ std::optional<QString> request_contour_name(QWidget* parent, const QString& titl
   if (exec_dialog(dialog) != QDialog::Accepted) {
     return std::nullopt;
   }
-  const auto name = name_edit->text().trimmed();
+  const auto name = without_direction_isolates(name_edit->text()).trimmed();
   if (name.isEmpty()) {
     return std::nullopt;
   }
@@ -839,8 +843,8 @@ bool save_contours_to_file(QWidget* parent, const ContourLibrary& library, const
     return false;
   }
   const auto title = QObject::tr("Save Contours");
-  auto path = get_save_file_name(parent, title, QObject::tr("Contours.shc"), QObject::tr("Photoshop Contours (*.shc)"),
-                                 nullptr, file_dialog_object_name);
+  auto path = get_save_file_name(parent, title, without_direction_isolates(QObject::tr("Contours.shc")),
+                                 QObject::tr("Photoshop Contours (*.shc)"), nullptr, file_dialog_object_name);
   if (path.isEmpty()) {
     return false;
   }

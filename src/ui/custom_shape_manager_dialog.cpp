@@ -3,6 +3,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/custom_shape_library.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/preset_grid_widget.hpp"
 #include "ui/preset_manager_scaffold.hpp"
 #include "ui/preset_tree_widget.hpp"
@@ -256,10 +257,12 @@ QString request_custom_shape_manager(QWidget* parent, CustomShapeLibrary& librar
     if (ids.isEmpty()) {
       return;
     }
+    // Stored folders are plain text (the library strips a direction isolate), so compare plain.
+    const auto target = without_direction_isolates(folder).trimmed();
     int already_there = 0;
     for (const auto& id : ids) {
       const auto* entry = library.find_entry(id);
-      already_there += entry != nullptr && entry->folder == folder.trimmed() ? 1 : 0;
+      already_there += entry != nullptr && entry->folder == target ? 1 : 0;
     }
     const auto moved = library.move_shapes_to_folder(ids, folder);
     tree->remember_collapsed_folders();
@@ -270,17 +273,19 @@ QString request_custom_shape_manager(QWidget* parent, CustomShapeLibrary& librar
     }
   };
   tree->set_drop_callback(move_to_folder);
-  // A folder name prompt the tests can find by object name.
+  // A folder name prompt the tests can find by object name. The answer becomes a stored folder
+  // name, so a translated default is offered, and the answer returned, without a direction
+  // isolate (a line edit works out the direction of its text itself).
   const auto ask_folder_name = [&](const QString& title, const QString& initial) -> QString {
     QInputDialog prompt(&dialog);
     prompt.setObjectName(QStringLiteral("customShapeManagerFolderNameDialog"));
     prompt.setWindowTitle(title);
     prompt.setLabelText(QObject::tr("Folder name:"));
-    prompt.setTextValue(initial);
+    prompt.setTextValue(without_direction_isolates(initial));
     if (exec_dialog(prompt) != QDialog::Accepted) {
       return {};
     }
-    return prompt.textValue().trimmed();
+    return without_direction_isolates(prompt.textValue()).trimmed();
   };
   QObject::connect(folder_edit, &QLineEdit::editingFinished, &dialog,
                    [&] { move_to_folder(tree->selected_ids(), folder_edit->text()); });
@@ -299,7 +304,8 @@ QString request_custom_shape_manager(QWidget* parent, CustomShapeLibrary& librar
     if (folder.isEmpty()) {
       return;
     }
-    const auto shown = custom_shape_folder_display_name(folder);
+    // Plain, like the answer it is compared with: an unchanged translated name is no rename.
+    const auto shown = without_direction_isolates(custom_shape_folder_display_name(folder));
     const auto name = ask_folder_name(QObject::tr("Rename Folder"), shown);
     if (name.isEmpty() || name == shown || name == folder) {
       return;

@@ -90,12 +90,14 @@ using presets::utf8_from_qstring;
 
 }  // namespace
 
+// A folder name is stored in sidecars and compared with stored folders, so these carry no
+// direction isolate.
 QString default_patterns_folder_name() {
-  return QObject::tr("Patchy Defaults");
+  return without_direction_isolates(QObject::tr("Patchy Defaults"));
 }
 
 QString photo_patterns_folder_name() {
-  return QObject::tr("Textures");
+  return without_direction_isolates(QObject::tr("Textures"));
 }
 
 QString document_pattern_display_name(const PatternResource& resource) {
@@ -425,8 +427,11 @@ QString PatternLibrary::add_pattern_internal(const QString& name, const PixelBuf
   entry.storage_id = storage_id;
   entry.id = pattern_id;
   entry.source_id = source_id;
-  entry.name = name.trimmed().isEmpty() ? tr("Untitled Pattern") : name.trimmed();
-  entry.folder = folder.trimmed();
+  // Names are data: a translated default arrives wrapped in a direction isolate, which must
+  // not reach the sidecar, a document's pattern resource or the name comparisons.
+  const auto plain_name = without_direction_isolates(name).trimmed();
+  entry.name = plain_name.isEmpty() ? without_direction_isolates(tr("Untitled Pattern")) : plain_name;
+  entry.folder = without_direction_isolates(folder).trimmed();
   entry.size = QSize(tile.width(), tile.height());
   set_thumbnail(entry, tile);
   if (!write_sidecar(entry)) {
@@ -499,7 +504,7 @@ QString PatternLibrary::import_pat(const QString& path, QString& error, QStringL
 
   auto folder = QFileInfo(path).completeBaseName().trimmed();
   if (folder.isEmpty()) {
-    folder = tr("Imported Patterns");
+    folder = without_direction_isolates(tr("Imported Patterns"));
   }
   QString first_storage_id;
   int added = 0;
@@ -515,7 +520,7 @@ QString PatternLibrary::import_pat(const QString& path, QString& error, QStringL
     // Photoshop's own .pat sets name each pattern with a localization key (issue 271).
     auto name = qstring_from_utf8(photoshop_zstring_display_text(imported.name)).trimmed();
     if (name.isEmpty()) {
-      name = tr("Pattern %1").arg(pattern_index);
+      name = without_direction_isolates(tr("Pattern %1").arg(pattern_index));
     }
     if (imported.tile.empty() || imported.tile.format() != PixelFormat::rgba8()) {
       warnings.append(tr("Skipped pattern \"%1\" because its pixels could not be decoded.").arg(name));
@@ -725,7 +730,8 @@ QString PatternLibrary::duplicate_pattern(const QString& storage_id) {
   if (!original.has_value()) {
     return {};
   }
-  const auto copy_name = tr("%1 Copy").arg(pattern_library_entry_display_name(*entry));
+  const auto copy_name =
+      without_direction_isolates(tr("%1 Copy").arg(pattern_library_entry_display_name(*entry)));
   const auto duplicate_id = add_pattern_internal(copy_name, original->tile, entry->folder, {});
   if (!duplicate_id.isEmpty()) {
     sort_entries();

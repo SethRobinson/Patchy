@@ -40,9 +40,11 @@ QString contour_copy_name(const QString& name, const ContourLibrary& library) {
     return std::any_of(entries.begin(), entries.end(),
                        [&candidate](const ContourLibraryEntry& entry) { return entry.name == candidate; });
   };
-  auto candidate = QObject::tr("%1 copy").arg(name);
+  // The copy's name is saved and compared with saved names: plain text, no direction isolate
+  // (a built-in's translated name carries one, and so does the translated pattern).
+  auto candidate = without_direction_isolates(QObject::tr("%1 copy").arg(name));
   for (int number = 2; taken(candidate); ++number) {
-    candidate = QObject::tr("%1 copy %2").arg(name).arg(number);
+    candidate = without_direction_isolates(QObject::tr("%1 copy %2").arg(name).arg(number));
   }
   return candidate;
 }
@@ -204,7 +206,8 @@ std::optional<StyleContour> request_contour_manager(QWidget* parent, ContourLibr
       name_edit->setText(entry->name);
       preview->set_contour(entry->contour);
     } else if (builtin != nullptr) {
-      name_edit->setText(translate_data_text(builtin->english_name));
+      // A line edit works out the direction of its own text, so it gets the name plain.
+      name_edit->setText(without_direction_isolates(translate_data_text(builtin->english_name)));
       preview->set_contour(builtin->contour);
     } else {
       name_edit->clear();
@@ -283,8 +286,8 @@ std::optional<StyleContour> request_contour_manager(QWidget* parent, ContourLibr
   // A name, then the editor on a straight line; OK saves it and selects it.
   const auto new_contour = [&] {
     const auto title = QObject::tr("New Contour");
-    const auto name =
-        request_contour_name(&dialog, title, QObject::tr("Contour %1").arg(library.entries().size() + 1U));
+    const auto name = request_contour_name(
+        &dialog, title, without_direction_isolates(QObject::tr("Contour %1").arg(library.entries().size() + 1U)));
     if (!name.has_value()) {
       return;
     }
@@ -309,7 +312,8 @@ std::optional<StyleContour> request_contour_manager(QWidget* parent, ContourLibr
     if (entry == nullptr && builtin == nullptr) {
       return;
     }
-    const auto name = entry != nullptr ? entry->name : translate_data_text(builtin->english_name);
+    const auto name =
+        entry != nullptr ? entry->name : without_direction_isolates(translate_data_text(builtin->english_name));
     const auto contour = entry != nullptr ? entry->contour : builtin->contour;
     const auto id = library.add_contour(contour_copy_name(name, library), contour);
     if (id.isEmpty()) {
@@ -353,7 +357,7 @@ std::optional<StyleContour> request_contour_manager(QWidget* parent, ContourLibr
   QObject::connect(tree, &QTreeWidget::itemDoubleClicked, &dialog, [&](QTreeWidgetItem*, int) { edit_selected(); });
   QObject::connect(name_edit, &QLineEdit::editingFinished, &dialog, [&] {
     const auto* entry = selected_entry();
-    const auto name = name_edit->text().trimmed();
+    const auto name = without_direction_isolates(name_edit->text()).trimmed();
     if (entry == nullptr || name.isEmpty() || name == entry->name) {
       refresh_details();
       return;

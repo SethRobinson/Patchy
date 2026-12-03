@@ -98,8 +98,9 @@ constexpr QRgb kStylePreviewInk = qRgb(58, 62, 69);
 }  // namespace
 
 QString style_preset_folder_display_name(const char* english_folder) {
-  // Keep the QObject translation context shared with the other preset names.
-  return translate_data_text(english_folder);
+  // Keep the QObject translation context shared with the other preset names. The result is
+  // stored as a folder name and compared with stored folders, so it carries no direction isolate.
+  return without_direction_isolates(translate_data_text(english_folder));
 }
 
 QString style_library_entry_display_name(const StyleLibraryEntry& entry) {
@@ -377,7 +378,8 @@ void StyleLibrary::reload() {
       continue;  // ids are unique within the installed library; first file wins
     }
     if (entry.name.trimmed().isEmpty()) {
-      entry.name = tr("Untitled Style");
+      // The name is written back to the sidecar and the .asl on the next edit: plain text.
+      entry.name = without_direction_isolates(tr("Untitled Style"));
     }
 
     entry.thumbnail = std::move(cached_thumbnail);
@@ -454,8 +456,11 @@ QString StyleLibrary::add_style_internal(const QString& name, const LayerStyle& 
   entry.storage_id = storage_id;
   entry.id = style_id;
   entry.source_id = source_id;
-  entry.name = name.trimmed().isEmpty() ? tr("Untitled Style") : name.trimmed();
-  entry.folder = folder.trimmed();
+  // Names are data: a translated default arrives wrapped in a direction isolate, which must
+  // not reach the sidecar, the .asl or the name comparisons.
+  const auto plain_name = without_direction_isolates(name).trimmed();
+  entry.name = plain_name.isEmpty() ? without_direction_isolates(tr("Untitled Style")) : plain_name;
+  entry.folder = without_direction_isolates(folder).trimmed();
   entry.style = style;
   entry.blend_settings = blend_settings;
   if (!write_sidecar(entry)) {
@@ -528,7 +533,7 @@ QString StyleLibrary::import_asl(const QString& path, QString& error, QStringLis
 
   auto folder = QFileInfo(path).completeBaseName().trimmed();
   if (folder.isEmpty()) {
-    folder = tr("Imported Styles");
+    folder = without_direction_isolates(tr("Imported Styles"));
   }
   QString first_storage_id;
   int added = 0;
@@ -543,7 +548,7 @@ QString StyleLibrary::import_asl(const QString& path, QString& error, QStringLis
     ++style_index;
     auto name = qstring_from_utf8(imported.name).trimmed();
     if (name.isEmpty()) {
-      name = tr("Style %1").arg(style_index);
+      name = without_direction_isolates(tr("Style %1").arg(style_index));
     }
 
     const auto source_style_id = qstring_from_utf8(imported.id);
@@ -659,7 +664,7 @@ QString StyleLibrary::duplicate_style(const QString& storage_id) {
   if (entry == nullptr) {
     return {};
   }
-  const auto copy_name = tr("%1 Copy").arg(style_library_entry_display_name(*entry));
+  const auto copy_name = without_direction_isolates(tr("%1 Copy").arg(style_library_entry_display_name(*entry)));
   const auto patterns = patterns_for_entry(storage_id);
   const auto duplicate_id =
       add_style_internal(copy_name, entry->style, entry->blend_settings, patterns, entry->folder, {});

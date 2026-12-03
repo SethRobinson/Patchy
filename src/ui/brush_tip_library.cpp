@@ -526,8 +526,10 @@ QString BrushTipLibrary::add_tip_internal(const QString& name, const QImage& cov
   }
   BrushTipEntry entry;
   entry.id = id;
-  entry.name = name;
-  entry.folder = folder.trimmed();
+  // Names are data: a translated default ("Brush 3", the defaults folder) arrives wrapped in a
+  // direction isolate, which must not reach the sidecar or the name comparisons.
+  entry.name = without_direction_isolates(name);
+  entry.folder = without_direction_isolates(folder).trimmed();
   entry.spacing = clamp_spacing(spacing);
   entry.base_angle_degrees = std::clamp(base_angle_degrees, -180.0, 360.0);
   entry.base_roundness = std::clamp(base_roundness, 1.0, 100.0);
@@ -584,7 +586,7 @@ QString BrushTipLibrary::import_abr(const QString& path, QString& error, QString
     ++brush_index;
     auto name = QString::fromStdString(brush.name).trimmed();
     if (name.isEmpty()) {
-      name = tr("Brush %1").arg(brush_index);
+      name = without_direction_isolates(tr("Brush %1").arg(brush_index));
     }
     patchy::BrushTip tip;
     tip.width = brush.width;
