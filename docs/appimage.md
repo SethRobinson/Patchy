@@ -29,7 +29,9 @@ provides compatible ones.
 `packaging/linux/make-appimage.sh` on the linux build host (prerequisite: `sudo apt-get
 install -y podman uidmap`, one time). It builds the image from
 `packaging/linux/appimage/Containerfile` on first use (tag = hash of the Containerfile and
-`scripts/setup-ai-deps.sh`, so editing either rebuilds it), then runs
+`scripts/setup-ai-deps.sh`, so editing either rebuilds it; the ONNX Runtime archive in the
+Flatpak build's download cache, or any file in `PATCHY_AI_DEPS_ARCHIVES`, is handed to the
+image build so it needs no upstream download, still checked against its pinned SHA-256), then runs
 `appimage/build-in-container.sh` in rootless podman with the repository mounted at `/src`
 (read-write, `--userns=keep-id`, so outputs belong to the host user):
 

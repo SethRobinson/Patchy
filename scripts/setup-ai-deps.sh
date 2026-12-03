@@ -9,6 +9,9 @@
 #   bash scripts/setup-ai-deps.sh /some/deps  # explicit deps folder
 #   bash scripts/setup-ai-deps.sh --web       # also onnxruntime-web (wasm builds)
 # Rerunning is a fast no-op once everything is present and verified.
+# PATCHY_AI_DEPS_ARCHIVES names a folder of files already downloaded elsewhere (by file name,
+# such as onnxruntime-linux-x64-1.30.0.tgz): one found there is used instead of the download,
+# after the same SHA-256 check. It keeps a host building when an upstream link is gone.
 set -euo pipefail
 
 # Keep in sync with scripts/setup-ai-deps.ps1 and cmake/patchy_ai.cmake.
@@ -94,6 +97,11 @@ sha256_of() {
 # file a later run would mistake for a verified one.
 fetch_verified() {
   local url="$1" destination="$2" expected="$3"
+  local local_copy="${PATCHY_AI_DEPS_ARCHIVES:-}/$(basename "$destination")"
+  if [[ ! -f "$destination" && -n "${PATCHY_AI_DEPS_ARCHIVES:-}" && -f "$local_copy" ]]; then
+    echo "using the local copy $local_copy"
+    cp "$local_copy" "$destination"
+  fi
   if [[ -f "$destination" ]]; then
     [[ "$(sha256_of "$destination")" == "$expected" ]] && return 0
     echo "checksum mismatch, downloading again: $destination"

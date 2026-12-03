@@ -36,8 +36,12 @@ RUN aqt install-qt linux desktop 6.8.3 linux_gcc_64 -m qtimageformats qtpdf -O /
 
 # ONNX Runtime and the segmentation models, pinned and checksummed by the same script the
 # dev trees use (ends up in /opt/deps/onnxruntime/<version>/linux-x64 and /opt/deps/ai-models).
+# ai-deps-archives holds what make-appimage.sh found already downloaded on the host (often
+# empty); the script takes a file from there instead of downloading it, after its checksum.
 COPY setup-ai-deps.sh /tmp/setup-ai-deps.sh
-RUN bash /tmp/setup-ai-deps.sh /opt/deps && rm /tmp/setup-ai-deps.sh
+COPY ai-deps-archives /tmp/ai-deps-archives
+RUN PATCHY_AI_DEPS_ARCHIVES=/tmp/ai-deps-archives bash /tmp/setup-ai-deps.sh /opt/deps \
+    && rm -rf /tmp/setup-ai-deps.sh /tmp/ai-deps-archives
 
 # The packaging tools, pinned to release tags and checked against SHA-256 before use.
 # linuxdeploy and its Qt plug-in collect the libraries; appimagetool packs the AppDir onto
