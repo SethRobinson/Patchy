@@ -615,8 +615,15 @@ RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const S
     case Kind::tiff:
       break;
   }
+  // The file is opened here, not by the reader, so a file that does not open is told apart from
+  // one Qt cannot decode. Another program may hold it locked, or it may be a cloud placeholder
+  // that is offline: no verdict on the file, so it gets no marker and is looked at again.
   ++g_file_opens;
-  QImageReader reader(path);
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return outcome(RecentThumbnailOutcome::unreadable);
+  }
+  QImageReader reader(&file);
   reader.setDecideFormatFromContent(true);
   if (reader.canRead()) {
     const auto format = reader.format().toLower();
@@ -636,9 +643,21 @@ RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const S
   }
   // A JPEG Qt's 8-bit reader refused may be a 12-bit or lossless one, whatever the file is
   // called: the slow pass reads its frame header. Nothing else has another reader.
-  const auto start = read_file_front(path, 2);
-  const bool jpeg = start.size() == 2 && start[0] == 0xff && start[1] == 0xd8;
+  char start[2] = {0, 0};
+  if (!file.seek(0) || file.read(start, 2) < 1) {
+    return outcome(RecentThumbnailOutcome::unreadable);  // it has bytes (the caller's stat) and gave none
+  }
+  const bool jpeg = static_cast<unsigned char>(start[0]) == 0xff && static_cast<unsigned char>(start[1]) == 0xd8;
   return outcome(jpeg ? RecentThumbnailOutcome::slow : RecentThumbnailOutcome::none);
+}
+
+// What a renderer's failure says about the file: nothing when the file does not even open just
+// now (locked by another program, a cloud placeholder that is offline), else that it has no
+// picture.
+RecentThumbnailOutcome no_picture_or_unreadable(const QString& path) {
+  ++g_file_opens;
+  QFile file(path);
+  return file.open(QIODevice::ReadOnly) ? RecentThumbnailOutcome::none : RecentThumbnailOutcome::unreadable;
 }
 
 RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const Source& source) {
@@ -651,8 +670,10 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
     if (auto page = pdf_first_page(path); !page.isNull()) {
       return picture(std::move(page));
     }
-#endif
+    return outcome(no_picture_or_unreadable(path));
+#else
     return outcome(RecentThumbnailOutcome::none);
+#endif
   }
   if (source.kind == Kind::svg) {
     if (source_bytes > kRecentThumbnailMaxSvgBytes) {
@@ -662,7 +683,7 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
     if (auto image = svg_picture(path, source_bytes); !image.isNull()) {
       return picture(std::move(image));
     }
-    return outcome(RecentThumbnailOutcome::none);
+    return outcome(no_picture_or_unreadable(path));
   }
   if (source_bytes > kRecentThumbnailMaxDocumentBytes) {
     return outcome(RecentThumbnailOutcome::none);

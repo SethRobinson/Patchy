@@ -76,6 +76,13 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -339,6 +346,16 @@ QByteArray png_bytes(QColor color, QSize size) {
   QBuffer buffer(&bytes);
   CHECK(buffer.open(QIODevice::WriteOnly));
   CHECK(image.save(&buffer, "PNG"));
+  return bytes;
+}
+
+QByteArray jpeg_bytes(QColor color, QSize size) {
+  QImage image(size, QImage::Format_RGB32);
+  image.fill(color);
+  QByteArray bytes;
+  QBuffer buffer(&bytes);
+  CHECK(buffer.open(QIODevice::WriteOnly));
+  CHECK(image.save(&buffer, "JPG", 95));
   return bytes;
 }
 
@@ -2850,6 +2867,10 @@ void ui_recent_thumbnails_new_kinds_read_unicode_paths() {
 #ifdef PATCHY_HAVE_QT_PDF
   stored_picture(cache, write_pdf(named("pdf"), {QColor(210, 40, 40), QColor(40, 40, 210)}), QSize(400, 200));
 #endif
+  // Qt's reader, on the file the worker opens for it (a JPEG decodes reduced).
+  CHECK(near_color(center_color(stored_picture(cache, write_bytes(named("jpg"), jpeg_bytes(QColor(40, 110, 200), QSize(900, 300))),
+                                               QSize(900, 300))),
+                   QColor(40, 110, 200)));
 }
 
 // --- GitHub issue 759 and the second follow-up of 750 -------------------------------------------
@@ -2896,16 +2917,6 @@ QByteArray jpeg_tiff_bytes(const QByteArray& jpeg, QSize claimed) {
   return tiff;
 }
 
-QByteArray jpeg_bytes(QColor color, QSize size) {
-  QImage image(size, QImage::Format_RGB32);
-  image.fill(color);
-  QByteArray bytes;
-  QBuffer buffer(&bytes);
-  CHECK(buffer.open(QIODevice::WriteOnly));
-  CHECK(image.save(&buffer, "JPG", 95));
-  return bytes;
-}
-
 // `jpeg` with the size in its frame header replaced; its data stays what it was.
 QByteArray with_frame_size(QByteArray jpeg, int width, int height) {
   qsizetype at = 2;
@@ -2925,10 +2936,11 @@ QByteArray with_frame_size(QByteArray jpeg, int width, int height) {
 }
 
 // The marker an earlier build left beside a file it could not picture.
-void write_old_marker(const QString& path) {
+void write_old_marker(const QString& path, int version = 1) {
   const QFileInfo info(path);
   CHECK(QDir().mkpath(QFileInfo(marker_file(path)).absolutePath()));
-  write_bytes(marker_file(path), QByteArray("PatchyNoThumbnail 1\n") + QByteArray::number(info.size()) + '\n' +
+  write_bytes(marker_file(path), QByteArray("PatchyNoThumbnail ") + QByteArray::number(version) + '\n' +
+                                     QByteArray::number(info.size()) + '\n' +
                                      QByteArray::number(info.lastModified().toMSecsSinceEpoch()) + '\n');
 }
 
@@ -2995,6 +3007,120 @@ void ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs() {
     }
     CHECK(wait_until_idle(cache));
     CHECK(QFileInfo::exists(marker_file(path)));
+  }
+}
+
+// Keeps a file from being opened for as long as it lives: held with no sharing, as a program
+// that has the file to itself holds it on Windows, and with its permissions taken away
+// elsewhere. The file can still be stat'ed, so the grid sees it is there.
+class UnopenableFile {
+ public:
+  explicit UnopenableFile(const QString& path) : path_(path) {
+#ifdef Q_OS_WIN
+    const auto native = QDir::toNativeSeparators(path);
+    if (_wsopen_s(&descriptor_, reinterpret_cast<const wchar_t*>(native.utf16()), _O_RDONLY | _O_BINARY, _SH_DENYRW,
+                  _S_IREAD) != 0) {
+      descriptor_ = -1;
+    }
+#else
+    permissions_ = QFile::permissions(path);
+    QFile::setPermissions(path, QFileDevice::Permissions());
+#endif
+  }
+  ~UnopenableFile() {
+#ifdef Q_OS_WIN
+    if (descriptor_ >= 0) {
+      _close(descriptor_);
+    }
+#else
+    QFile::setPermissions(path_, permissions_);
+#endif
+  }
+  UnopenableFile(const UnopenableFile&) = delete;
+  UnopenableFile& operator=(const UnopenableFile&) = delete;
+
+  // False where nothing stops this process from opening the file (a run as root).
+  [[nodiscard]] bool held() const {
+    QFile probe(path_);
+    return !probe.open(QIODevice::ReadOnly);
+  }
+
+ private:
+  QString path_;
+#ifdef Q_OS_WIN
+  int descriptor_{-1};
+#else
+  QFileDevice::Permissions permissions_;
+#endif
+};
+
+// A file that does not open at the moment the grid looks (another program holds it) is no
+// file without a picture: it gets no marker, and its picture is made at the next look. A JPEG,
+// a PNG, an SVG and a PDF took a marker for that, and then kept no picture for as long as the
+// file stayed the same. The JPEG has the name of the report: a trade mark sign in the middle.
+void ui_recent_thumbnails_file_that_does_not_open_gets_no_marker() {
+  using namespace patchy::test::ui;
+  const auto root = QFileInfo(patchy::ui::to_qstring(patchy::test::unicode_artifact_dir(u8"recent-thumbnail-locked")))
+                        .absoluteFilePath();
+  const auto cache_dir = fresh_cache_dir(QStringLiteral("locked-cache"));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", cache_dir);
+  const auto named = [&](const char* extension) {
+    return root + QLatin1Char('/') + q(u8"Bloodborne\u2122_20150411193815.") + QString::fromLatin1(extension);
+  };
+  const QColor color(40, 110, 200);
+  struct File {
+    QString path;
+    QSize canvas;
+  };
+  std::vector<File> files;
+  files.push_back({write_bytes(named("jpg"), jpeg_bytes(color, QSize(600, 300))), QSize(600, 300)});
+  files.push_back({write_png(named("png"), color, QSize(600, 300)), QSize(600, 300)});
+  files.push_back({write_bytes(named("svg"), QByteArray(kSvgText)), QSize(40, 20)});
+#ifdef PATCHY_HAVE_QT_PDF
+  files.push_back({write_pdf(named("pdf"), {color}), QSize(400, 200)});
+#endif
+
+  RecentThumbnailCache cache;
+  {
+    std::vector<std::unique_ptr<UnopenableFile>> holds;
+    bool all_held = true;
+    for (const auto& file : files) {
+      holds.push_back(std::make_unique<UnopenableFile>(file.path));
+      all_held = all_held && holds.back()->held();
+    }
+    if (all_held) {
+      for (const auto& file : files) {
+        if (settled_state(cache, file.path) != RecentThumbnailState::unavailable) {
+          std::cerr << "a picture was made for " << file.path.toStdString() << std::endl;
+          CHECK(false);
+        }
+        CHECK(cache.image(file.path) == nullptr);
+      }
+      CHECK(wait_until_idle(cache));
+      // Neither a picture nor a marker: the folder holds nothing, if it was made at all.
+      CHECK(!QFileInfo::exists(cache_dir) || QDir(cache_dir).entryList(QDir::Files).isEmpty());
+    }
+  }
+  // The files open again and the Home Screen is shown again (a document was closed, or Patchy
+  // started): each gets another look, and its picture.
+  cache.refresh_all();
+  for (const auto& file : files) {
+    const auto stored = stored_picture(cache, file.path, file.canvas);
+    if (file.canvas == QSize(600, 300)) {
+      CHECK(near_color(center_color(stored), color));
+    }
+  }
+
+  // What an earlier build left for such a file: its marker (version 2), which no longer counts.
+  cache.clear();
+  CHECK(wait_until_idle(cache));
+  CHECK(QDir(cache_dir).entryList(QDir::Files).isEmpty());
+  for (const auto& file : files) {
+    write_old_marker(file.path, 2);
+  }
+  RecentThumbnailCache next_start;
+  for (const auto& file : files) {
+    stored_picture(next_start, file.path, file.canvas);  // also checks that the marker is gone
   }
 }
 
@@ -3787,6 +3913,8 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
   return {
       {"ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs",
        ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs},
+      {"ui_recent_thumbnails_file_that_does_not_open_gets_no_marker",
+       ui_recent_thumbnails_file_that_does_not_open_gets_no_marker},
       {"ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available",
        ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available},
       {"ui_recent_thumbnails_opened_svg_keeps_its_drawing",
