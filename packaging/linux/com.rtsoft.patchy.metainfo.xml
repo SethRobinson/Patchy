@@ -155,7 +155,7 @@
     <control>tablet</control>
   </supports>
   <releases>
-    <release version="1.46" date="2026-12-03">
+    <release version="1.46" date="2026-12-04">
       <description>
         <ul>
           <li>Use Patchy in Hebrew and Arabic.</li>

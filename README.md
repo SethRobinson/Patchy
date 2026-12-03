@@ -18,7 +18,7 @@ For bug reports and feature requests, please [open an issue](https://github.com/
 
 ## Download
 
-**Latest release: 1.46** · December 3, 2026 · [Release notes](#whats-new) · [All releases](https://github.com/SethRobinson/Patchy/releases)
+**Latest release: 1.46** · December 4, 2026 · [Release notes](#whats-new) · [All releases](https://github.com/SethRobinson/Patchy/releases)
 
 Windows releases are code signed by Seth A. Robinson; the macOS app is signed and
 notarized (Robinson Technologies Corporation); the Linux Flatpak repository is GPG
@@ -177,7 +177,7 @@ and Affinity import has format-specific limitations. See [current compatibility]
 
 ## What's New
 
-### 1.46 - December 3, 2026
+### 1.46 - December 4, 2026
 
 - **Hebrew and Arabic.** The interface is available in Hebrew and Arabic. Their text reads right to left while the window keeps its left-to-right layout. ([Issue 758](https://github.com/SethRobinson/Patchy/issues/758))
 - **Scan a Book to PDF.** One book can hold pages of different sizes, and each scan keeps its own number of pages. Click, Ctrl+click or Shift+click highlights scans in the page strip, so the turn buttons, Use and Delete act on all of them at once. The scan view zooms and pans, a cover scanned in one piece has its own binding margin, and after an export the wizard returns to Set up for the next book.
