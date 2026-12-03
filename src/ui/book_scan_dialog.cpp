@@ -4176,10 +4176,11 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
     return;
   }
   // The page size before this scan, to say so when the scan makes the book's pages larger.
-  const std::optional<BookPageSize> size_before =
-      !replace && !project_.scans.empty() && project_.size_policy == BookPageSizePolicy::Median
-          ? std::optional<BookPageSize>(resolved_page_size(project_))
-          : std::nullopt;
+  // A flag and a plain value rather than an optional: GCC 12 reports the optional's value as
+  // maybe uninitialized at the read below (-Wmaybe-uninitialized).
+  const bool compare_size =
+      !replace && !project_.scans.empty() && project_.size_policy == BookPageSizePolicy::Median;
+  const BookPageSize size_before = compare_size ? resolved_page_size(project_) : BookPageSize{};
   BookScanEntry entry;
   entry.file = relative;
   entry.dpi = dpi;
@@ -4285,8 +4286,8 @@ void BookScanDialog::apply_page_scan(const QString& file, double dpi, ScanColorM
   }
   // A scan that made every page of the book larger says so: the strip changes with it.
   const BookPageSize size_now = resolved_page_size(project_);
-  const bool grew = size_before && (book_length_clearly_larger(size_now.width, size_before->width) ||
-                                    book_length_clearly_larger(size_now.height, size_before->height));
+  const bool grew = compare_size && (book_length_clearly_larger(size_now.width, size_before.width) ||
+                                     book_length_clearly_larger(size_now.height, size_before.height));
   status_label_->setText(replace && taken ? tr("Scan %1 was scanned again. Its boxes were kept.")
                                                 .arg(replace_index + 1)
                          : replace        ? tr("Scan %1 was scanned again.").arg(replace_index + 1)
