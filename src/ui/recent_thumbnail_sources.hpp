@@ -13,6 +13,8 @@
 // JPEGs Qt refuses as the open path does, renders page 1 of a PDF or renders an SVG. The worker
 // runs every queued quick pass before any slow one.
 
+#include "ui/recent_thumbnails.hpp"
+
 #include <QImage>
 #include <QString>
 
@@ -32,6 +34,25 @@ inline constexpr qint64 kRecentThumbnailMaxDocumentPixels = 40LL * 1000 * 1000;
 // their headers), and a decoded canvas may not either (16 and 32-bit flat images).
 inline constexpr qint64 kRecentThumbnailMaxDecodedBytes = 384LL * 1024 * 1024;
 
+// A file on a network location is read over a link that may be slow, so it has smaller limits:
+// no source over this is read whole or decoded, and none over the second goes through a
+// document reader or a renderer. A preview at the front of a file (a PSD's thumbnail, a
+// Paint.NET header) costs the same whatever the file's size, so those keep the local limit.
+inline constexpr qint64 kRecentThumbnailMaxNetworkSourceBytes = 64LL * 1024 * 1024;
+inline constexpr qint64 kRecentThumbnailMaxNetworkDocumentBytes = 32LL * 1024 * 1024;
+
+// The size limits of one look at a file; the defaults are a local file's.
+struct RecentThumbnailLimits {
+  qint64 source_bytes{kRecentThumbnailMaxSourceBytes};              // read whole, or decoded by Qt
+  qint64 front_read_bytes{kRecentThumbnailMaxSourceBytes};          // a PSD or Paint.NET file: only its front is read
+  qint64 preview_host_bytes{kRecentThumbnailMaxPreviewHostBytes};   // read whole for its embedded preview
+  qint64 document_bytes{kRecentThumbnailMaxDocumentBytes};          // through a document reader
+  qint64 rendered_bytes{kRecentThumbnailMaxSourceBytes};            // a PDF, which Qt PDF reads by itself
+};
+inline constexpr RecentThumbnailLimits kRecentThumbnailNetworkLimits{
+    kRecentThumbnailMaxNetworkSourceBytes, kRecentThumbnailMaxSourceBytes, kRecentThumbnailMaxNetworkSourceBytes,
+    kRecentThumbnailMaxNetworkDocumentBytes, kRecentThumbnailMaxNetworkDocumentBytes};
+
 enum class RecentThumbnailPass { quick, slow };
 
 enum class RecentThumbnailOutcome {
@@ -46,10 +67,12 @@ struct RecentThumbnailRead {
   RecentThumbnailOutcome outcome{RecentThumbnailOutcome::none};
 };
 
-// `source_bytes` is the file's size as the caller stat'ed it. The caller has already checked
-// that `path` is a local file (never a network location).
+// `source_bytes` is the file's size as the caller stat'ed it. The caller has already decided
+// that `path` may be read: a local file, or one of the user's recent files on a network location
+// (with kRecentThumbnailNetworkLimits) when Preferences allows those.
 [[nodiscard]] RecentThumbnailRead read_recent_thumbnail(const QString& path, qint64 source_bytes,
-                                                        RecentThumbnailPass pass);
+                                                        RecentThumbnailPass pass,
+                                                        const RecentThumbnailLimits& limits = {});
 
 // True for a file the worker draws at the stored size whatever size the document has (an
 // SVG): its drawing is then the file's picture, and the canvas picture of the opened

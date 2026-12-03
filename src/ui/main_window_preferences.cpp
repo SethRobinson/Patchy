@@ -52,6 +52,7 @@
 #include "ui/layer_list_widget.hpp"
 #include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/start_panel.hpp"
 #include "ui/stress_test.hpp"
 #include "ui/theme_file.hpp"
 #include "ui/theme_manager.hpp"
@@ -852,6 +853,17 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "When enabled, they are kept, so Grid view shows them again without making them."));
   keep_recent_thumbnails_check->setChecked(stored_start_panel_keep_thumbnails_in_list_view());
   application_form->addRow(keep_recent_thumbnails_check);
+  // Recent files on a network location are read in the background for their grid thumbnails
+  // unless this is off (docs/ui-conventions-menus.md, "Network locations").
+  auto* network_recent_thumbnails_check =
+      new WrappingCheckBox(tr("Make Home Screen thumbnails for files on network locations"), application_group);
+  network_recent_thumbnails_check->setObjectName(QStringLiteral("preferencesNetworkRecentThumbnailsCheck"));
+  network_recent_thumbnails_check->setToolTip(
+      tr("When enabled, Patchy reads recent files on network locations in the background to make their "
+         "thumbnails, and leaves a location that does not answer alone for a few minutes. "
+         "When disabled, such a file gets its thumbnail only when you open or save it in Patchy."));
+  network_recent_thumbnails_check->setChecked(stored_start_panel_network_thumbnails());
+  application_form->addRow(network_recent_thumbnails_check);
 #endif
   auto* psd_import_warnings_check =
       new WrappingCheckBox(tr("Show import warnings and notes in a popup (status bar otherwise)"), application_group);
@@ -2535,6 +2547,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     set_stored_recovery_interval_minutes(recovery_combo->currentData().toInt());
     apply_recovery_preferences();
     set_stored_start_panel_keep_thumbnails_in_list_view(keep_recent_thumbnails_check->isChecked());
+    if (const bool network_thumbnails = network_recent_thumbnails_check->isChecked();
+        network_thumbnails != stored_start_panel_network_thumbnails()) {
+      set_stored_start_panel_network_thumbnails(network_thumbnails);
+      if (start_panel_ != nullptr) {
+        start_panel_->set_network_thumbnails_enabled(network_thumbnails);
+      }
+    }
 #endif
 #ifdef Q_OS_WIN
     {

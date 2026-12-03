@@ -38872,6 +38872,14 @@ Y: %2
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>عند التعطيل، يؤدي الإنهاء والملفات الأخيرة في عرض القائمة إلى حذف الصور المصغرة التي أُنشئت لعرض الشبكة. عند التفعيل، يتم الاحتفاظ بها، فتظهر في عرض الشبكة من جديد دون إنشائها مرة أخرى.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>إنشاء صور مصغرة في الشاشة الرئيسية للملفات الموجودة في مواقع على الشبكة</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>عند التفعيل، يقرأ Patchy الملفات الأخيرة الموجودة في مواقع على الشبكة في الخلفية لإنشاء صورها المصغرة، ويترك الموقع الذي لا يستجيب لبضع دقائق. عند التعطيل، لا يحصل مثل هذا الملف على صورته المصغرة إلا عند فتحه أو حفظه في Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40492,6 +40500,10 @@ Y: %2
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>لا توجد صورة مصغرة: الملف كبير جدًا أو تالف أو من نوع لا يمكن معاينته.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>لا توجد صورة مصغرة: تعذّر الوصول إلى موقع الشبكة.</translation>
     </message>
 </context>
 <context>

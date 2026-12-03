@@ -38187,6 +38187,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>關閉後，在最近使用的檔案處於清單檢視時結束 Patchy，會刪除為格線檢視產生的縮圖。開啟後會保留這些縮圖，格線檢視無須重新產生即可再次顯示。</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>為網路位置上的檔案產生主畫面縮圖</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>啟用後，Patchy 會在背景讀取網路位置上的最近檔案以產生縮圖，並在幾分鐘內不再存取沒有回應的位置。停用後，這類檔案只有在 Patchy 中開啟或儲存時才會取得縮圖。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39782,6 +39790,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>沒有縮圖：檔案過大、已損毀或屬於無法預覽的類型。</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>沒有縮圖：無法存取該網路位置。</translation>
     </message>
 </context>
 <context>

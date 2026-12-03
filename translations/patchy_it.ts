@@ -38324,6 +38324,14 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Se disattivato, uscendo da Patchy con File recenti nella vista Elenco le miniature create per la vista Griglia vengono eliminate. Se attivato, vengono mantenute e la vista Griglia le mostra di nuovo senza ricrearle.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Crea le miniature della schermata iniziale per i file in percorsi di rete</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Se attivato, Patchy legge in background i file recenti in percorsi di rete per crearne le miniature e lascia stare per alcuni minuti un percorso che non risponde. Se disattivato, un file di questo tipo ottiene la miniatura solo quando lo apri o lo salvi in Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39924,6 +39932,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Nessuna miniatura: il file è troppo grande, danneggiato o di un tipo di cui non è possibile mostrare l&apos;anteprima.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Nessuna miniatura: il percorso di rete non è raggiungibile.</translation>
     </message>
 </context>
 <context>

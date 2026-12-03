@@ -39,6 +39,7 @@ QString start_panel_recent_grid_view_key() { return QStringLiteral("startPanel/r
 QString start_panel_keep_thumbnails_in_list_view_key() {
   return QStringLiteral("startPanel/keepThumbnailsInListView");
 }
+QString start_panel_network_thumbnails_key() { return QStringLiteral("startPanel/networkThumbnails"); }
 QString recovery_enabled_key() { return QStringLiteral("recovery/enabled"); }
 #endif
 QString recovery_interval_key() { return QStringLiteral("recovery/intervalMinutes"); }
@@ -399,6 +400,23 @@ void set_stored_start_panel_keep_thumbnails_in_list_view(bool keep) {
   } else {
     settings.remove(start_panel_keep_thumbnails_in_list_view_key());
   }
+#endif
+}
+
+bool stored_start_panel_network_thumbnails() {
+#ifdef Q_OS_WASM
+  return false;  // no recent files there
+#else
+  return app_settings().value(start_panel_network_thumbnails_key(), kDefaultStartPanelNetworkThumbnails).toBool();
+#endif
+}
+
+void set_stored_start_panel_network_thumbnails(bool enabled) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(enabled);  // never written there
+#else
+  // Both choices are written out, so a choice survives a later change of the default.
+  app_settings().setValue(start_panel_network_thumbnails_key(), enabled);
 #endif
 }
 

@@ -38187,6 +38187,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>끄면 최근 파일이 목록 보기인 상태로 Patchy를 종료할 때 격자 보기용으로 만든 축소판이 삭제됩니다. 켜면 축소판이 유지되어 격자 보기에서 다시 만들지 않고 바로 표시됩니다.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>네트워크 위치에 있는 파일의 홈 화면 축소판 만들기</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>사용하면 Patchy가 네트워크 위치에 있는 최근 파일을 백그라운드에서 읽어 축소판을 만들고, 응답하지 않는 위치는 몇 분 동안 건너뜁니다. 사용하지 않으면 그런 파일의 축소판은 Patchy에서 열거나 저장할 때만 만들어집니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39782,6 +39790,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>축소판 없음: 파일이 너무 크거나 손상되었거나 미리 볼 수 없는 종류입니다.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>축소판 없음: 네트워크 위치에 연결할 수 없습니다.</translation>
     </message>
 </context>
 <context>

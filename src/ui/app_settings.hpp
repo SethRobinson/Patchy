@@ -141,6 +141,15 @@ void set_stored_start_panel_recent_grid_view(bool grid);
 // after a start), and another Patchy may have changed it. Always off in the browser build.
 [[nodiscard]] bool stored_start_panel_keep_thumbnails_in_list_view();
 void set_stored_start_panel_keep_thumbnails_in_list_view(bool keep);
+// Preferences > Application: make the grid's thumbnails of recent files on network locations by
+// reading those files in the background (docs/ui-conventions-menus.md, "Network locations").
+// On by default. Off, a network file's only thumbnail is the one stored when it is opened or
+// saved, and the Home Screen contacts no server. Stored under `startPanel/networkThumbnails`
+// (a compatibility contract), both choices written when the user changes it. Always off in
+// the browser build.
+inline constexpr bool kDefaultStartPanelNetworkThumbnails = true;
+[[nodiscard]] bool stored_start_panel_network_thumbnails();
+void set_stored_start_panel_network_thumbnails(bool enabled);
 
 // Automatic document recovery (docs/document-recovery.md): the timer interval steps
 // offered in Preferences, in minutes. Photoshop's own list.

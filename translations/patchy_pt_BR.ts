@@ -38324,6 +38324,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Quando desativado, sair do Patchy com Arquivos recentes na visualização em lista exclui as miniaturas criadas para a visualização em grade. Quando ativado, elas são mantidas, e a visualização em grade as mostra novamente sem recriá-las.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Criar miniaturas da tela inicial para arquivos em locais de rede</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Quando ativado, o Patchy lê em segundo plano os arquivos recentes em locais de rede para criar suas miniaturas e deixa de lado por alguns minutos um local que não responde. Quando desativado, um arquivo assim só recebe sua miniatura quando você o abre ou salva no Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39924,6 +39932,10 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Sem miniatura: o arquivo é grande demais, está danificado ou é de um tipo que não pode ser pré-visualizado.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Sem miniatura: o local de rede não está acessível.</translation>
     </message>
 </context>
 <context>

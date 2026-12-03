@@ -38461,6 +38461,14 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Po wyłączeniu zamknięcie Patchy z ostatnimi plikami w widoku listy usuwa miniatury utworzone dla widoku siatki. Po włączeniu są zachowywane, więc widok siatki pokazuje je ponownie bez tworzenia ich od nowa.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Twórz miniatury ekranu startowego dla plików w lokalizacjach sieciowych</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Gdy opcja jest włączona, Patchy odczytuje w tle ostatnie pliki z lokalizacji sieciowych, aby utworzyć ich miniatury, a lokalizację, która nie odpowiada, pomija przez kilka minut. Gdy jest wyłączona, taki plik otrzymuje miniaturę tylko wtedy, gdy otworzysz go lub zapiszesz w Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40066,6 +40074,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Brak miniatury: plik jest za duży, uszkodzony albo jest rodzaju, którego nie można podejrzeć.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Brak miniatury: lokalizacja sieciowa jest nieosiągalna.</translation>
     </message>
 </context>
 <context>

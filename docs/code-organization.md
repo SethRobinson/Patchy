@@ -55,7 +55,7 @@ Session data must outlive canvas event delivery. `~MainWindow` detaches every ca
   phase and is measured with `patchy_perf_tests startup` ([startup-performance.md](startup-performance.md)).
 - Never leave a Qt host lookup pending at quit: `~QCoreApplication` waits for `QHostInfo`'s thread
   pool with no timeout (GitHub issue 48, a macOS quit freeze). `update_checker.cpp` resolves the host
-  on a detached thread first; any new network client does the same.
+  on a detached thread first; any new network client does the same. The Home Screen's reachability check of a network share (`ui/network_probe.hpp`) is such a thread too: untracked, Qt-free, waited for 2 s at most.
 - The tracked-worker wait after `app.exec()` is bounded (`finish_after_event_loop`): a worker still
   blocked after 10 s ends the process without destructors after dropping the recovery folder, so
   never rely on a destructor for anything the user could lose.

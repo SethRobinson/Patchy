@@ -1582,6 +1582,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/tiff_jpeg_reader.cpp
       src/ui/apng_reader.cpp
       src/ui/network_mounts.cpp
+      src/ui/network_probe.hpp
+      src/ui/network_probe.cpp
       src/ui/wayland_popup_anchor.hpp
       src/ui/wayland_popup_anchor.cpp
       src/ui/wayland_pointer_cursor.hpp

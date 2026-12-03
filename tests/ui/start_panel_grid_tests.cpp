@@ -24,6 +24,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/network_mounts.hpp"
+#include "ui/network_probe.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/recent_file_list.hpp"
 #include "ui/recent_thumbnail_sources.hpp"
@@ -86,13 +87,16 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
@@ -1012,7 +1016,10 @@ void ui_recent_thumbnails_skip_network_missing_and_unreadable_files() {
   // A path's network form survives the cache's own spelling of it where "//host/share" is a
   // network name (Windows); elsewhere a network location is a mount, which a test cannot make.
   const bool unc_is_network = unc_paths_stay_network();
+  // With the network reads off (Preferences), which is all this test is about: its host does
+  // not exist, and nothing may even ask for it.
   RecentThumbnailCache cache;
+  cache.set_network_reads_enabled(false);
   {
     const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
     const int reads = patchy::ui::recent_thumbnail_document_reads_for_testing();
@@ -1073,6 +1080,7 @@ void ui_recent_thumbnails_skip_network_missing_and_unreadable_files() {
     {
       // The next start of Patchy: the stored picture, and still none for a file never opened.
       RecentThumbnailCache next_start;
+      next_start.set_network_reads_enabled(false);
       CHECK(settled_state(next_start, network_paths[0]) == RecentThumbnailState::ready);
       CHECK(near_color(center_color(*next_start.image(network_paths[0])), color));
       CHECK(settled_state(next_start, network_paths[1]) == RecentThumbnailState::unavailable);
@@ -1453,6 +1461,11 @@ void ui_start_panel_recent_grid_network_files_and_no_picture_reasons() {
   using namespace patchy::test::ui;
   GridTestSettings settings;
   settings.set_grid(true);
+  // Preferences > Application keeps the network reads off here: the window then contacts no
+  // server (the test's host does not exist), and a network file's picture is the stored one.
+  SettingsValueRestorer network_restorer(QStringLiteral("startPanel/networkThumbnails"));
+  patchy::ui::set_stored_start_panel_network_thumbnails(false);
+  patchy::ui::app_settings().sync();
   EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("network-grid-cache")));
   const bool unc_is_network = unc_paths_stay_network();
   // The reported share layout: a folder and a file with a trade mark sign in their names.
@@ -1472,6 +1485,7 @@ void ui_start_panel_recent_grid_network_files_and_no_picture_reasons() {
   window.resize(1280, 860);
   QApplication::processEvents();
   auto parts = panel_parts(window);
+  CHECK(!parts.panel->recent_thumbnails().network_reads_enabled());  // the stored choice, read when built
   CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
   CHECK(parts.list->shows_cells());
   CHECK(all_thumbnails_settled(parts));
@@ -3285,6 +3299,313 @@ void ui_recent_thumbnails_file_that_does_not_open_gets_no_marker() {
   }
 }
 
+// --- Files on network locations, read in the background -----------------------------------------
+
+// Sends the files of `folders` the network files' way for a scope (each folder a server of its
+// own), with short times, and puts the real rules back.
+struct NetworkTestHooks {
+  NetworkTestHooks(const QStringList& folders, int probe_wait_ms, int backoff_ms, int recheck_ms) {
+    patchy::ui::set_recent_thumbnail_network_roots_for_testing(folders);
+    patchy::ui::set_recent_thumbnail_network_timing_for_testing(probe_wait_ms, backoff_ms, recheck_ms);
+  }
+  ~NetworkTestHooks() {
+    patchy::ui::set_network_probe_for_testing({});
+    patchy::ui::set_recent_thumbnail_network_roots_for_testing({});
+    patchy::ui::set_recent_thumbnail_network_timing_for_testing(0, 0, 0);
+  }
+  NetworkTestHooks(const NetworkTestHooks&) = delete;
+  NetworkTestHooks& operator=(const NetworkTestHooks&) = delete;
+};
+
+// What the reachability check's thread does in a test: answers, or hangs like a stat on a
+// server that is gone. Shared with that thread, which may still be waiting when the test ends.
+struct ProbeScript {
+  std::mutex mutex;
+  std::condition_variable released;
+  bool hang{false};
+  bool release{false};
+  std::atomic<int> calls{0};
+};
+
+std::shared_ptr<ProbeScript> install_probe_script() {
+  auto script = std::make_shared<ProbeScript>();
+  patchy::ui::set_network_probe_for_testing([script](const std::filesystem::path&) {
+    ++script->calls;
+    std::unique_lock<std::mutex> lock(script->mutex);
+    if (script->hang) {
+      script->released.wait(lock, [&script] { return script->release; });
+      return patchy::ui::NetworkProbeAnswer::unreachable;
+    }
+    return patchy::ui::NetworkProbeAnswer::reachable;
+  });
+  return script;
+}
+
+// The cache file of `path` filled with one color, its text keys kept: the "stored picture".
+void repaint_cache_file(const QString& path, QColor color) {
+  const auto cache_file = patchy::ui::recent_thumbnail_cache_file(path);
+  QImage stored;
+  CHECK(stored.load(cache_file, "PNG"));
+  QImage repainted = stored.copy();
+  repainted.fill(color);
+  for (const auto& key : stored.textKeys()) {
+    repainted.setText(key, stored.text(key));
+  }
+  CHECK(repainted.save(cache_file, "PNG"));
+}
+
+// A recent file on a network location gets its picture by itself: the network worker checks
+// that the server answers, once, and then looks at the file like a local one, within smaller
+// size limits. A stored picture is shown as long as the file is the one it was made from.
+// With Preferences off nothing is asked of the server and nothing read.
+void ui_recent_thumbnails_network_files_are_pictured_in_the_background() {
+  using namespace patchy::test::ui;
+  const auto share = QDir::cleanPath(scratch_file(QStringLiteral("network-share")));
+  if (QFileInfo::exists(share)) {
+    CHECK(remove_test_scratch_dir(share));
+  }
+  CHECK(QDir().mkpath(share));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("network-read-cache")));
+  NetworkTestHooks hooks({share}, 2000, 60000, 60000);
+  const auto script = install_probe_script();
+  const auto in_share = [&](const QString& name) { return share + QLatin1Char('/') + name; };
+  const QColor color(40, 110, 200);
+  const QColor other(200, 60, 40);
+  const auto jpeg = write_bytes(in_share(q(u8"Bloodborne\u2122_20150411193815.jpg")), jpeg_bytes(color, QSize(600, 300)));
+  const auto png = write_png(in_share(QStringLiteral("picture.png")), color, QSize(600, 300));
+  const auto garbage = write_bytes(in_share(QStringLiteral("garbage.png")), QByteArray(4096, 'x'));
+
+  {
+    RecentThumbnailCache cache;
+    CHECK(cache.network_reads_enabled());  // the default
+    CHECK(near_color(center_color(stored_picture(cache, jpeg, QSize(600, 300))), color));
+    CHECK(near_color(center_color(stored_picture(cache, png, QSize(600, 300))), color));
+#ifdef PATCHY_HAVE_QT_PDF
+    // A kind the slow pass makes: it waits behind the network worker's quick looks only.
+    stored_picture(cache, write_pdf(in_share(QStringLiteral("pages.pdf")), {color}), QSize(400, 200));
+#endif
+    // A file that has no picture gets its marker, as a local one does: its server answered.
+    CHECK(settled_state(cache, garbage) == RecentThumbnailState::unavailable);
+    CHECK(wait_until_idle(cache));
+    CHECK(cache.reason(garbage) == RecentThumbnailReason::no_picture);
+    CHECK(QFileInfo::exists(marker_file(garbage)));
+    // One check stood for the server, however many of its files were looked at.
+    CHECK(script->calls.load() == 1);
+  }
+
+  // The next start. A stored picture is shown as it is while its file is the same (the cache
+  // file is repainted here, and that is what comes back); a file that changed is pictured again.
+  repaint_cache_file(jpeg, QColor(255, 255, 255));
+  write_png(png, other, QSize(640, 320));
+  {
+    RecentThumbnailCache cache;
+    CHECK(settled_state(cache, jpeg) == RecentThumbnailState::ready);
+    CHECK(near_color(center_color(*cache.image(jpeg)), QColor(255, 255, 255)));
+    CHECK(near_color(center_color(stored_picture(cache, png, QSize(640, 320))), other));
+    CHECK(wait_until_idle(cache));
+  }
+
+  // Preferences off: the server is not asked and no file is opened. A stored picture still
+  // shows, and a file without one says it is on a network location.
+  {
+    const int calls = script->calls.load();
+    const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+    const auto unseen = write_png(in_share(QStringLiteral("unseen.png")), other, QSize(600, 300));
+    RecentThumbnailCache cache;
+    cache.set_network_reads_enabled(false);
+    CHECK(settled_state(cache, unseen) == RecentThumbnailState::unavailable);
+    CHECK(cache.reason(unseen) == RecentThumbnailReason::network);
+    CHECK(settled_state(cache, png) == RecentThumbnailState::ready);
+    CHECK(near_color(center_color(*cache.image(png)), other));
+    CHECK(wait_until_idle(cache));
+    CHECK(script->calls.load() == calls);
+    CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+    CHECK(!QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(unseen)));
+    CHECK(!QFileInfo::exists(marker_file(unseen)));
+  }
+
+  // A file past the network limit is not opened over the link. The same file is pictured once
+  // it counts as local.
+  const auto large = write_bytes(in_share(QStringLiteral("large.jpg")), jpeg_bytes(color, QSize(600, 300)));
+  {
+    QFile file(large);
+    CHECK(file.resize(patchy::ui::kRecentThumbnailMaxNetworkSourceBytes + 1));
+  }
+  {
+    const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+    RecentThumbnailCache cache;
+    CHECK(settled_state(cache, large) == RecentThumbnailState::unavailable);
+    CHECK(wait_until_idle(cache));
+    CHECK(cache.reason(large) == RecentThumbnailReason::no_picture);
+    CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+    cache.forget({large});  // its marker goes with the entry
+    CHECK(wait_until_idle(cache));
+  }
+  patchy::ui::set_recent_thumbnail_network_roots_for_testing({});
+  {
+    RecentThumbnailCache cache;
+    CHECK(near_color(center_color(stored_picture(cache, large, QSize(600, 300))), color));
+  }
+  QFile::remove(large);
+}
+
+// A server that does not answer holds nothing up. Its check waits on a thread of its own, for
+// a bounded time; meanwhile local pictures are made, and afterwards its files are skipped for
+// the back-off time without another check. They get no marker, a stored picture stays shown,
+// and nothing the cache or a quit waits for is left running. When the server is back, its
+// files are pictured.
+void ui_recent_thumbnails_unreachable_network_server_holds_nothing_up() {
+  using namespace patchy::test::ui;
+  const auto share = QDir::cleanPath(scratch_file(QStringLiteral("network-gone")));
+  if (QFileInfo::exists(share)) {
+    CHECK(remove_test_scratch_dir(share));
+  }
+  CHECK(QDir().mkpath(share));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("network-gone-cache")));
+  constexpr int kProbeWaitMs = 1500;
+  constexpr int kBackoffMs = 700;
+  NetworkTestHooks hooks({share}, kProbeWaitMs, kBackoffMs, 60000);
+  const auto script = install_probe_script();
+  {
+    const std::lock_guard<std::mutex> lock(script->mutex);
+    script->hang = true;  // the stat never comes back, as on a server that is gone
+  }
+  const auto in_share = [&](const char* name) { return share + QLatin1Char('/') + QString::fromLatin1(name); };
+  const QColor color(40, 110, 200);
+  const auto first = write_png(in_share("first.png"), color, QSize(600, 300));
+  const auto second = write_png(in_share("second.png"), color, QSize(600, 300));
+  const auto kept = write_png(in_share("kept.png"), color, QSize(600, 300));
+  QImage stored_before(512, 256, QImage::Format_RGB32);
+  stored_before.fill(QColor(255, 255, 255));
+  write_cache_picture(kept, stored_before);
+  const auto local = write_png(scratch_file(QStringLiteral("network-gone-local.png")), QColor(50, 170, 70), QSize(600, 300));
+  QFile::remove(patchy::ui::recent_thumbnail_cache_file(local));
+  const int workers_before = patchy::ui::tracked_background_worker_count();
+
+  RecentThumbnailCache cache;
+  cache.request(first);
+  cache.request(second);
+  cache.request(kept);
+  // The local picture arrives while the server's check is still waiting.
+  CHECK(settled_state(cache, local) == RecentThumbnailState::ready);
+  CHECK(cache.state(first) == RecentThumbnailState::pending);
+  CHECK(script->calls.load() <= 1);
+  // The stored picture of a file on that server shows at once, before any answer.
+  CHECK(process_events_until([&] { return cache.image(kept) != nullptr; }, 1000));
+  CHECK(cache.state(kept) == RecentThumbnailState::pending);
+  CHECK(near_color(center_color(*cache.image(kept)), QColor(255, 255, 255)));
+
+  // The wait runs out: the server's files are answered, one check for all of them.
+  for (const auto& path : {first, second}) {
+    CHECK(settled_state(cache, path) == RecentThumbnailState::unavailable);
+    CHECK(cache.reason(path) == RecentThumbnailReason::server_unreachable);
+    CHECK(!cache.reason_text(path).isEmpty());
+    CHECK(!QFileInfo::exists(marker_file(path)));
+    CHECK(!QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(path)));
+  }
+  CHECK(settled_state(cache, kept) == RecentThumbnailState::ready);
+  CHECK(near_color(center_color(*cache.image(kept)), QColor(255, 255, 255)));
+  CHECK(wait_until_idle(cache));
+  CHECK(script->calls.load() == 1);
+  // The check's own thread is still waiting for its server. Nothing waits for it: the cache is
+  // idle, and so is everything a quit waits for.
+  CHECK(!cache.busy());
+  CHECK(patchy::ui::tracked_background_worker_count() == workers_before);
+  CHECK(patchy::ui::wait_for_tracked_background_workers(std::chrono::milliseconds(2000)));
+
+  // The server is back, and its back-off time has passed: the next look pictures its files.
+  {
+    const std::lock_guard<std::mutex> lock(script->mutex);
+    script->hang = false;
+    script->release = true;
+  }
+  script->released.notify_all();
+  process_events_for(kBackoffMs + 300);
+  cache.refresh_all();
+  for (const auto& path : {first, second}) {
+    CHECK(near_color(center_color(stored_picture(cache, path, QSize(600, 300))), color));
+  }
+  CHECK(script->calls.load() == 2);
+}
+
+// The checkbox in Preferences > Application is on by default, stores the choice and tells the
+// Home Screen's cache at once.
+void ui_preferences_network_home_screen_thumbnails_saves_the_choice() {
+  using namespace patchy::test::ui;
+  using patchy::test::ui::app_shell_support::run_preferences_dialog;
+  const auto key = QStringLiteral("startPanel/networkThumbnails");
+  SettingsValueRestorer restorer(key);
+  {
+    auto store = patchy::ui::app_settings();
+    store.remove(key);
+    store.sync();
+  }
+  CHECK(patchy::ui::stored_start_panel_network_thumbnails());  // a new profile: on
+  const auto find_check = [](QDialog& dialog) {
+    return dialog.findChild<QCheckBox*>(QStringLiteral("preferencesNetworkRecentThumbnailsCheck"));
+  };
+  MainWindow window;
+  show_window(window);
+  auto& thumbnails = panel_parts(window).panel->recent_thumbnails();
+  CHECK(thumbnails.network_reads_enabled());
+  run_preferences_dialog(window, /*accept=*/true, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr);
+    if (check == nullptr) {
+      return;
+    }
+    CHECK(check->isChecked());
+    CHECK(check->text() == QStringLiteral("Make Home Screen thumbnails for files on network locations"));
+    CHECK(check->toolTip().contains(QStringLiteral("network locations")));
+    // Visual record: the row in the Application page.
+    CHECK(select_preferences_page(dialog, QStringLiteral("Application")));
+    dialog.resize(std::max(dialog.width(), 900), dialog.height());
+    for (auto* parent = check->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+      if (auto* scroll = qobject_cast<QScrollArea*>(parent)) {
+        scroll->ensureWidgetVisible(check, 50, 150);
+        break;
+      }
+    }
+    QApplication::processEvents();
+    CHECK(check->isVisible());
+    ensure_artifact_dir();
+    dialog.grab().save(QStringLiteral("test-artifacts/preferences-network-home-screen-thumbnails.png"));
+    check->setChecked(false);
+  });
+  CHECK(!patchy::ui::stored_start_panel_network_thumbnails());
+  CHECK(patchy::ui::app_settings().contains(key));
+  CHECK(!thumbnails.network_reads_enabled());
+
+  // Cancel leaves the stored choice alone.
+  run_preferences_dialog(window, /*accept=*/false, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr && !check->isChecked());
+    if (check != nullptr) {
+      check->setChecked(true);
+    }
+  });
+  CHECK(!patchy::ui::stored_start_panel_network_thumbnails());
+  CHECK(!thumbnails.network_reads_enabled());
+
+  // A window built with the choice stored starts with it.
+  {
+    MainWindow second;
+    show_window(second);
+    CHECK(!panel_parts(second).panel->recent_thumbnails().network_reads_enabled());
+  }
+
+  // On again.
+  run_preferences_dialog(window, /*accept=*/true, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr);
+    if (check != nullptr) {
+      check->setChecked(true);
+    }
+  });
+  CHECK(patchy::ui::stored_start_panel_network_thumbnails());
+  CHECK(thumbnails.network_reads_enabled());
+}
+
 // The five files of GitHub issue 759 (third-party, so local only).
 void ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available() {
   using namespace patchy::test::ui;
@@ -4076,6 +4397,12 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
        ui_recent_thumbnails_picture_jpeg_tiffs_and_deep_jpegs},
       {"ui_recent_thumbnails_file_that_does_not_open_gets_no_marker",
        ui_recent_thumbnails_file_that_does_not_open_gets_no_marker},
+      {"ui_recent_thumbnails_network_files_are_pictured_in_the_background",
+       ui_recent_thumbnails_network_files_are_pictured_in_the_background},
+      {"ui_recent_thumbnails_unreachable_network_server_holds_nothing_up",
+       ui_recent_thumbnails_unreachable_network_server_holds_nothing_up},
+      {"ui_preferences_network_home_screen_thumbnails_saves_the_choice",
+       ui_preferences_network_home_screen_thumbnails_saves_the_choice},
       {"ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available",
        ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available},
       {"ui_recent_thumbnails_opened_svg_keeps_its_drawing",

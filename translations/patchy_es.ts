@@ -38324,6 +38324,14 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Si está desactivado, al salir de Patchy con Archivos recientes en la vista de lista se eliminan las miniaturas creadas para la vista de cuadrícula. Si está activado, se conservan y la vista de cuadrícula las muestra de nuevo sin volver a crearlas.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Crear miniaturas de la pantalla de inicio para archivos en ubicaciones de red</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Si está activado, Patchy lee en segundo plano los archivos recientes en ubicaciones de red para crear sus miniaturas y deja en paz durante unos minutos una ubicación que no responde. Si está desactivado, un archivo así solo obtiene su miniatura cuando lo abre o lo guarda en Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39924,6 +39932,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Sin miniatura: el archivo es demasiado grande, está dañado o es de un tipo que no se puede previsualizar.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Sin miniatura: no se puede acceder a la ubicación de red.</translation>
     </message>
 </context>
 <context>

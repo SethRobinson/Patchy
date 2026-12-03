@@ -589,6 +589,9 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   section_layout->addLayout(recent_header);
 
   recent_thumbnails_ = new RecentThumbnailCache(this);
+  // Preferences > Application: whether recent files on network locations are read for their
+  // pictures. MainWindow passes a change on (set_network_thumbnails_enabled).
+  recent_thumbnails_->set_network_reads_enabled(stored_start_panel_network_thumbnails());
   recent_list_ = new RecentFileList(recent_section_, kMaxRecentEntries);
   recent_list_->setObjectName(QStringLiteral("startPanelRecentList"));
   retranslation_callbacks_.push_back([this] {
@@ -1217,6 +1220,15 @@ void StartPanel::paintEvent(QPaintEvent* event) {
   option.initFrom(this);
   style()->drawPrimitive(QStyle::PE_Widget, &option, &painter, this);
   paint_theme_backdrop(painter, event != nullptr ? event->rect() : rect(), *this, theme().canvas_backdrop);
+}
+
+void StartPanel::set_network_thumbnails_enabled(bool enabled) {
+  if (recent_thumbnails_->network_reads_enabled() == enabled) {
+    return;
+  }
+  recent_thumbnails_->set_network_reads_enabled(enabled);
+  recent_thumbnails_->refresh_all();
+  recent_list_->viewport()->update();
 }
 
 void StartPanel::showEvent(QShowEvent* event) {

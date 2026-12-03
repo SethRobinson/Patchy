@@ -38324,6 +38324,14 @@ Y: %2
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>כשהאפשרות מושבתת, יציאה כשהקבצים האחרונים בתצוגת רשימה מוחקת את התמונות הממוזערות שנוצרו עבור תצוגת הרשת. כשהיא מופעלת, הן נשמרות, כך שתצוגת הרשת מציגה אותן שוב בלי ליצור אותן מחדש.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>יצירת תמונות ממוזערות במסך הבית לקבצים במיקומי רשת</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>כשהאפשרות פעילה, Patchy קורא ברקע קבצים אחרונים במיקומי רשת כדי ליצור את התמונות הממוזערות שלהם, ומניח למיקום שאינו עונה למשך כמה דקות. כשהיא כבויה, קובץ כזה מקבל תמונה ממוזערת רק כשפותחים או שומרים אותו ב-Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39924,6 +39932,10 @@ Y: %2
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>אין תמונה ממוזערת: הקובץ גדול מדי, פגום או מסוג שלא ניתן להציג לו תצוגה מקדימה.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>אין תמונה ממוזערת: לא ניתן להגיע למיקום הרשת.</translation>
     </message>
 </context>
 <context>

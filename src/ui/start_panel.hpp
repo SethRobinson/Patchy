@@ -65,6 +65,9 @@ class StartPanel final : public QWidget {
   // The pictures behind the grid. MainWindow gives it the composite of a document it just
   // opened or saved and tells it which entries left the stored recent list.
   [[nodiscard]] RecentThumbnailCache& recent_thumbnails() { return *recent_thumbnails_; }
+  // Preferences changed whether recent files on network locations are read for their pictures:
+  // every cell gets another look under the new rule.
+  void set_network_thumbnails_enabled(bool enabled);
   // New, Clipboard and Open stand in a column beside the header while the panel has the room
   // for both side by side, else in a row under the header (GitHub issue 750 follow-up).
   [[nodiscard]] bool buttons_beside_header() const noexcept { return buttons_beside_header_; }

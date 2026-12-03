@@ -563,7 +563,8 @@ std::uint64_t decoded_canvas_bytes(const Document& document) {
          channel_bytes;
 }
 
-RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const Source& source) {
+RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const Source& source,
+                               const RecentThumbnailLimits& limits) {
   switch (source.kind) {
     case Kind::psd:
       if (auto embedded = psd_embedded_thumbnail(path); !embedded.isNull()) {
@@ -572,7 +573,7 @@ RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const S
       return outcome(RecentThumbnailOutcome::slow);
     case Kind::ora:
     case Kind::kra:
-      if (source_bytes <= kRecentThumbnailMaxPreviewHostBytes) {
+      if (source_bytes <= limits.preview_host_bytes) {
         const auto bytes = read_file_front(path, source_bytes);
         if (bytes.empty()) {
           return outcome(RecentThumbnailOutcome::unreadable);
@@ -595,7 +596,7 @@ RecentThumbnailRead quick_pass(const QString& path, qint64 source_bytes, const S
       return outcome(RecentThumbnailOutcome::slow);
     }
     case Kind::raw:
-      if (source_bytes <= kRecentThumbnailMaxPreviewHostBytes) {
+      if (source_bytes <= limits.preview_host_bytes) {
         auto bytes = read_file_front(path, source_bytes);
         if (bytes.empty()) {
           return outcome(RecentThumbnailOutcome::unreadable);
@@ -660,11 +661,15 @@ RecentThumbnailOutcome no_picture_or_unreadable(const QString& path) {
   return file.open(QIODevice::ReadOnly) ? RecentThumbnailOutcome::none : RecentThumbnailOutcome::unreadable;
 }
 
-RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const Source& source) {
+RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const Source& source,
+                              const RecentThumbnailLimits& limits) {
   if (background_workers_stop_requested()) {
     return outcome(RecentThumbnailOutcome::unreadable);
   }
   if (source.kind == Kind::pdf) {
+    if (source_bytes > limits.rendered_bytes) {
+      return outcome(RecentThumbnailOutcome::none);
+    }
 #ifdef PATCHY_HAVE_QT_PDF
     ++g_document_reads;
     if (auto page = pdf_first_page(path); !page.isNull()) {
@@ -685,7 +690,7 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
     }
     return outcome(no_picture_or_unreadable(path));
   }
-  if (source_bytes > kRecentThumbnailMaxDocumentBytes) {
+  if (source_bytes > limits.document_bytes) {
     return outcome(RecentThumbnailOutcome::none);
   }
   auto bytes = read_file_front(path, source_bytes);
@@ -717,16 +722,22 @@ RecentThumbnailRead slow_pass(const QString& path, qint64 source_bytes, const So
 
 }  // namespace
 
-RecentThumbnailRead read_recent_thumbnail(const QString& path, qint64 source_bytes, RecentThumbnailPass pass) {
-  if (source_bytes <= 0 || source_bytes > kRecentThumbnailMaxSourceBytes) {
+RecentThumbnailRead read_recent_thumbnail(const QString& path, qint64 source_bytes, RecentThumbnailPass pass,
+                                          const RecentThumbnailLimits& limits) {
+  if (source_bytes <= 0) {
     return outcome(RecentThumbnailOutcome::none);
   }
   // Every reader is guarded: a damaged file is a file without a picture, whatever it throws.
   Source source;
   try {
     source = source_for(path);
-    return pass == RecentThumbnailPass::quick ? quick_pass(path, source_bytes, source)
-                                              : slow_pass(path, source_bytes, source);
+    // Only the front of a PSD or Paint.NET file is read for its preview, whatever its size.
+    const bool front_read = source.kind == Kind::psd || source.kind == Kind::pdn;
+    if (source_bytes > (front_read ? limits.front_read_bytes : limits.source_bytes)) {
+      return outcome(RecentThumbnailOutcome::none);
+    }
+    return pass == RecentThumbnailPass::quick ? quick_pass(path, source_bytes, source, limits)
+                                              : slow_pass(path, source_bytes, source, limits);
   } catch (const raw::DevelopCancelled&) {
     return outcome(RecentThumbnailOutcome::unreadable);
   } catch (const std::bad_alloc&) {

@@ -38187,6 +38187,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>オフにすると、最近使用したファイルがリスト表示のままPatchyを終了したときに、グリッド表示用に作成されたサムネイルが削除されます。オンにすると保持され、グリッド表示で作り直さずに再び表示されます。</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>ネットワーク上の場所にあるファイルのホーム画面サムネイルを作成する</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>有効にすると、Patchy はネットワーク上の場所にある最近使ったファイルをバックグラウンドで読み込んでサムネイルを作成し、応答しない場所には数分間アクセスしません。無効にすると、そのようなファイルのサムネイルは Patchy で開くか保存したときにだけ作成されます。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39782,6 +39790,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>サムネイルなし: ファイルが大きすぎるか、破損しているか、プレビューできない種類です。</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>サムネイルなし: ネットワーク上の場所に接続できません。</translation>
     </message>
 </context>
 <context>

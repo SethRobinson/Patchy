@@ -11,8 +11,13 @@
 // - Nothing here decodes, stats or reads on the UI thread, and nothing runs per repaint: the list
 //   asks for a path once, and every later paint is a hash lookup.
 // - A path on a network location (path_is_on_network_location, classify_path_location) is never
-//   stat'ed or read. Its only thumbnail is the picture of the document Patchy had open (store),
-//   shown as stored: nothing asks the server whether the file changed since.
+//   stat'ed or read by the worker that makes the local pictures. Its stored picture is shown at
+//   once; a second worker, which only network files wait for, then looks at the file, after a
+//   reachability check of its server that cannot hold it (network_probe.hpp). A server that does
+//   not answer is left alone for some minutes, and its files get no marker. With Preferences >
+//   Application > "Make Home Screen thumbnails for files on network locations" off, nothing
+//   contacts a server: the only picture is the one stored from the open document. A device
+//   path is never touched either way.
 // - A file that is missing, unreadable, damaged or past a cap gets no thumbnail and no message.
 //   A file that has none is marked (a `.none` text file beside the pictures, stamped like them),
 //   so it is not decoded again until it changes.
@@ -26,6 +31,7 @@
 #include <QHash>
 #include <QImage>
 #include <QObject>
+#include <QPointer>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -33,6 +39,8 @@
 #include <memory>
 #include <optional>
 #include <vector>
+
+class QCoreApplication;
 
 namespace patchy::ui {
 
@@ -52,6 +60,13 @@ inline constexpr qint64 kRecentThumbnailMaxSourceBytes = 512LL * 1024 * 1024;
 // An image with more pixels than this is not decoded for a thumbnail, unless its format decodes
 // straight to a reduced size (JPEG).
 inline constexpr qint64 kRecentThumbnailMaxSourcePixels = 64LL * 1000 * 1000;
+
+// A network server gets this long to answer the reachability check that goes before the first
+// look at one of its files. One that does not is left alone for the back-off time, and one
+// that did is not checked again within the recheck time.
+inline constexpr int kRecentThumbnailNetworkProbeWaitMs = 2000;
+inline constexpr int kRecentThumbnailNetworkBackoffMs = 5 * 60 * 1000;
+inline constexpr int kRecentThumbnailNetworkRecheckMs = 30 * 1000;
 
 // The cache folder: PATCHY_RECENT_THUMBNAILS_DIR when set (the test suites), else a folder inside
 // a redirected settings root (PATCHY_SETTINGS_DIR: an isolated run keeps its own recent list, and
@@ -76,6 +91,7 @@ enum class RecentThumbnailReason {
   missing,     // no file at the path
   unreadable,  // the file did not open or read just now
   no_picture,  // past a cap, damaged, or a kind without a picture (it has a marker)
+  server_unreachable,  // on a network location that did not answer; looked at again later
 };
 
 class RecentThumbnailCache final : public QObject {
@@ -127,6 +143,10 @@ class RecentThumbnailCache final : public QObject {
   // Marks every loaded path for one more look at its file (changed size or time), keeping the
   // image shown meanwhile. The panel calls it when it reappears.
   void refresh_all();
+  // Whether the recent files on network locations are read for their pictures (Preferences >
+  // Application; on unless told otherwise). Off, nothing here contacts a server.
+  void set_network_reads_enabled(bool enabled);
+  [[nodiscard]] bool network_reads_enabled() const;
 
   // True while a job is queued or running (tests wait on it).
   [[nodiscard]] bool busy() const;
@@ -157,6 +177,12 @@ class RecentThumbnailCache final : public QObject {
   void send_to_worker(std::vector<Job> jobs);
   // Releases the loads held for the event loop's first idle moment (see held_).
   void release_held();
+  // Starts the worker that looks at network files; called by the first worker, on its thread.
+  static void start_network_worker(std::shared_ptr<Shared> shared, QCoreApplication* app,
+                                   QPointer<RecentThumbnailCache> owner);
+  // The first worker's word that the network worker now has the load of `key`: the load counts
+  // as answered, and a stored picture is shown while the file is looked at.
+  void handed_to_network(const QString& key, QImage image, bool available, bool reduced, QSize box);
   // The worker's answer for one path, delivered on the UI thread.
   void finish(const QString& key, bool was_load, QImage image, bool available, bool reduced, QSize box,
               RecentThumbnailReason reason);
@@ -184,5 +210,12 @@ class RecentThumbnailCache final : public QObject {
 // twice the stored side without smoothing, so the UI thread touches about a megapixel
 // whatever the document's size. The smooth scale to the stored size happens on the worker.
 [[nodiscard]] QImage recent_thumbnail_source(const QImage& composite);
+
+// Tests: folders (clean absolute paths) whose files count as being on a network location, each
+// folder a server of its own, so a local folder goes the network files' way. An empty list
+// puts the real rules back.
+void set_recent_thumbnail_network_roots_for_testing(const QStringList& roots);
+// Tests: the three network times above, in milliseconds; a zero puts that one's default back.
+void set_recent_thumbnail_network_timing_for_testing(int probe_wait_ms, int backoff_ms, int recheck_ms);
 
 }  // namespace patchy::ui

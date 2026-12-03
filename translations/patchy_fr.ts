@@ -38324,6 +38324,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Si cette option est désactivée, quitter Patchy avec Fichiers récents en vue Liste supprime les vignettes créées pour la vue Grille. Si elle est activée, elles sont conservées et la vue Grille les affiche de nouveau sans les recréer.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Créer les vignettes de l&apos;écran d&apos;accueil pour les fichiers sur des emplacements réseau</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Lorsque cette option est activée, Patchy lit en arrière-plan les fichiers récents sur des emplacements réseau pour créer leurs vignettes et laisse de côté pendant quelques minutes un emplacement qui ne répond pas. Lorsqu&apos;elle est désactivée, un tel fichier n&apos;obtient sa vignette que lorsque vous l&apos;ouvrez ou l&apos;enregistrez dans Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -39924,6 +39932,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Pas de vignette : le fichier est trop volumineux, endommagé ou d&apos;un type sans aperçu possible.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Pas de vignette : l&apos;emplacement réseau n&apos;est pas accessible.</translation>
     </message>
 </context>
 <context>

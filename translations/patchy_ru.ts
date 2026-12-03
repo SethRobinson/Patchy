@@ -38461,6 +38461,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
         <translation>Если отключено, при выходе из Patchy с последними файлами в режиме списка миниатюры, созданные для режима сетки, удаляются. Если включено, они сохраняются, и режим сетки снова показывает их, не создавая заново.</translation>
     </message>
+    <message>
+        <source>Make Home Screen thumbnails for files on network locations</source>
+        <translation>Создавать миниатюры начального экрана для файлов в сетевых расположениях</translation>
+    </message>
+    <message>
+        <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
+        <translation>Если включено, Patchy в фоновом режиме читает недавние файлы в сетевых расположениях, чтобы создать их миниатюры, и на несколько минут оставляет в покое расположение, которое не отвечает. Если отключено, такой файл получает миниатюру только тогда, когда вы открываете или сохраняете его в Patchy.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40066,6 +40074,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>No thumbnail: the file is too large, damaged or not a kind that can be previewed.</source>
         <translation>Нет миниатюры: файл слишком большой, повреждён или имеет тип, для которого нет предпросмотра.</translation>
+    </message>
+    <message>
+        <source>No thumbnail: the network location is not reachable.</source>
+        <translation>Нет миниатюры: сетевое расположение недоступно.</translation>
     </message>
 </context>
 <context>
