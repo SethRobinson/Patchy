@@ -155,6 +155,17 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.46" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Use Patchy in Hebrew and Arabic.</li>
+          <li>Scan books with pages of different sizes, and zoom into each scan.</li>
+          <li>Find stray pixels with View &gt; Show &gt; Painted Pixel Outline.</li>
+          <li>Duplicate a document or copy its image from the document tab's menu.</li>
+          <li>See Home Screen thumbnails for recent files on network locations.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.45" date="2026-12-01">
       <description>
         <ul>

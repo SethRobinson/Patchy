@@ -3,6 +3,14 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.45 - December 1, 2026
+
+- **Files changed outside Patchy.** Opening a file that is already open, after another program changed it on disk, asks whether to Reload it or Keep the open document. Keep is the default, and the question says when a reload would lose unsaved changes.
+- **Home Screen.** A Clear button beside Recent Files empties the list after asking. Tab reaches the recent files, where the arrow keys and Enter choose and open one. Transparent areas of the thumbnails show a checkerboard, and an SVG keeps its large thumbnail after you open it. Switching between List and Grid keeps the thumbnails, and quitting with List chosen deletes them. ([Issue 750](https://github.com/SethRobinson/Patchy/issues/750))
+- **Thumbnails.** TIFFs with JPEG compression and 12-bit and lossless JPEGs have thumbnails on the Home Screen, and files that had none are tried again. ([Issue 759](https://github.com/SethRobinson/Patchy/issues/759))
+- **SVG files.** Arrowheads and other line markers open as editable shapes, in a folder with their line. Text whose font is missing sits on its baseline. ([Issue 760](https://github.com/SethRobinson/Patchy/issues/760))
+- **Fixes.** An RGB profile conversion leaves text layers alone, so their color no longer shifts at the next edit. The preview swatch in Layer Style shows letters for text layers. ([Issue 732](https://github.com/SethRobinson/Patchy/issues/732))
+
 ## 1.44 - November 30, 2026
 
 - **G'MIC Filter Library in your language.** Filter and folder names, parameter labels, choices and notes show in all eleven translated interface languages. Scripts and saved settings keep using the English names.
