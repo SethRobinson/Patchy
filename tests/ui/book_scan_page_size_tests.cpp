@@ -1209,7 +1209,7 @@ void ui_book_scan_quarter_turn_one_scan() {
     CHECK(book.scans[2].extra_turns == 3);
     const QImage upside_down = rendered_page(book, 2);
     CHECK(marks_in(upside_down, long_w, long_h) == 0);  // every mark is on the opposite side
-    CHECK(marks_in(upside_down.mirrored(true, true), long_w, long_h) == 4);
+    CHECK(marks_in(patchy::test::ui::turned_half(upside_down), long_w, long_h) == 4);
     half->click();
     CHECK(book.scans[2].extra_turns == 1 && marks_in(rendered_page(book, 2), long_w, long_h) == 4);
     CHECK(same_scan(book.scans[0], first) && same_scan(book.scans[1], second));
@@ -1402,6 +1402,14 @@ void ui_book_scan_scan_area_while_scanning() {
     CHECK(!area->isHidden() && area->currentIndex() == 0);
     area->setCurrentIndex(1);
     CHECK(book.scan_book_area);  // the next scans' setting is not this one
+    // The added rows leave the box editor its room. On macOS the window takes the taller
+    // size they need one event loop turn later, so wait for it.
+    const auto editor_has_room = [&] { return editor->width() >= 360 && editor->height() >= 260 && strip->height() == 150; };
+    if (!patchy::test::ui::process_events_until(editor_has_room)) {
+      patchy::test::report_failure("box editor " + std::to_string(editor->width()) + "x" + std::to_string(editor->height()) +
+                                   ", page strip height " + std::to_string(strip->height()) + ", window " +
+                                   std::to_string(dialog.width()) + "x" + std::to_string(dialog.height()));
+    }
     patchy::test::ui::save_widget_artifact("ui_book_scan_area_dark", dialog);
     CHECK(shown_inside(area, dialog) && shown_inside(warning, dialog) && shown_inside(strip, dialog));
     for (const char* name : {"bookScanTurnLeftButton", "bookScanTurnRightButton", "bookScanRotateSpreadButton",
@@ -1409,8 +1417,6 @@ void ui_book_scan_scan_area_while_scanning() {
                              "bookScanRescanButton", "bookScanScanButton"}) {
       CHECK(shown_inside(dialog.findChild<QWidget*>(QString::fromLatin1(name)), dialog));
     }
-    // The added rows leave the box editor its room.
-    CHECK(editor->width() >= 360 && editor->height() >= 260 && strip->height() == 150);
     manager.set_preference(patchy::ui::ColorSchemePreference::Light, /*persist=*/false);
     patchy::ui::rebuild_themed_styles_in(dialog);
     QApplication::processEvents();

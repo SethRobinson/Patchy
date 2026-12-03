@@ -87,7 +87,7 @@ fixture exists) in the sandbox ([text-render-calibration.md](text-render-calibra
 
 The tests build on both Qt 6.8.3 and the runtime's Qt: `QImage::mirrored` is deprecated
 from Qt 6.9 and its replacement `flipped` does not exist in 6.8.3, so tests call a
-version-checked helper (`mirrored_horizontally`). The SDK's GCC 15 reports `-Warray-bounds`
+version-checked helper (`mirrored_horizontally`, or `turned_half` in `tests/ui/ui_test_support.hpp` for a half turn). The SDK's GCC 15 reports `-Warray-bounds`
 false positives in test helpers that reserving the vector up front avoids.
 
 ## Runtime updates and the spin box field (Qt 6.11.3)

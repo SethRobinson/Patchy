@@ -555,6 +555,10 @@ QImage image_from_pixels_for_visuals(const patchy::PixelBuffer& pixels);
 
 QImage flattened_on_white(const patchy::PixelBuffer& pixels);
 
+// The image turned half a turn (flipped both ways). QImage::mirrored is deprecated from Qt 6.9
+// (the Flatpak runtime's Qt) and its replacement, flipped, does not exist in 6.8.3.
+QImage turned_half(const QImage& image);
+
 patchy::PixelBuffer make_filter_stroke_source();
 
 patchy::Document make_filter_gallery_document(patchy::LayerId& layer_id, patchy::Rect& bounds,

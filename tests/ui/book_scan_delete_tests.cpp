@@ -278,7 +278,7 @@ std::vector<int> book_page_ids(const patchy::ui::BookProject& book) {
       ids.push_back(kCoverPage);
     } else {
       QImage image = patchy::ui::book_image_from_pixels(patchy::ui::render_book_page(book, page, size, 0, cache, false));
-      ids.push_back(page_id(page.turns % 4 == 2 ? image.mirrored(true, true) : image));
+      ids.push_back(page_id(page.turns % 4 == 2 ? patchy::test::ui::turned_half(image) : image));
     }
   }
   return ids;
@@ -1268,7 +1268,7 @@ void ui_book_scan_delete_follows_a_custom_order() {
         continue;
       }
       // Scan 1's left page was turned upside down in the review step.
-      const QImage page = i == 3 ? pages[i].mirrored(true, true) : pages[i];
+      const QImage page = i == 3 ? patchy::test::ui::turned_half(pages[i]) : pages[i];
       CHECK(page_id(page) == (final_ids[i] == kBlankPage ? 0 : final_ids[i]));
     }
   };

@@ -830,6 +830,14 @@ QImage flattened_on_white(const patchy::PixelBuffer& pixels) {
   return flattened;
 }
 
+QImage turned_half(const QImage& image) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+  return image.flipped(Qt::Horizontal | Qt::Vertical);
+#else
+  return image.mirrored(true, true);
+#endif
+}
+
 patchy::PixelBuffer make_filter_stroke_source() {
   QImage image(220, 160, QImage::Format_ARGB32);
   image.fill(Qt::transparent);
