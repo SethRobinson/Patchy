@@ -57,7 +57,8 @@ class StartPanel final : public QWidget {
   // beside the filter switch it; the choice is stored (`startPanel/recentFilesGridView`,
   // app_settings.hpp) and the grid is the default. Choosing the list keeps the cached
   // thumbnails while Patchy runs, so going back to the grid shows them at once; MainWindow
-  // deletes them when it quits with the list still chosen. The browser build keeps no recent
+  // deletes them when it quits with the list still chosen, unless Preferences keeps them
+  // (stored_start_panel_keep_thumbnails_in_list_view). The browser build keeps no recent
   // files, so it has the list only and no buttons.
   [[nodiscard]] bool recent_grid_view() const noexcept { return recent_grid_view_; }
   void set_recent_grid_view(bool grid);

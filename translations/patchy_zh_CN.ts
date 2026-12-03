@@ -37982,6 +37982,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Dock to Tabs</source>
         <translation>停靠到选项卡</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>在列表视图中保留主屏幕缩略图</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>关闭后，在最近使用的文件处于列表视图时退出 Patchy，会删除为网格视图生成的缩略图。开启后会保留这些缩略图，网格视图无需重新生成即可再次显示。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

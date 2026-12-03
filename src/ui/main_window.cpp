@@ -5623,13 +5623,19 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   // waits until startup is well over, so no worker starts and no folder is listed while the
   // window is being built or painting for the first time (docs/startup-performance.md). With
   // the list chosen it deletes the pictures a quit should have (a crash, a killed process),
-  // unless the grid was shown since this start: those pictures stay until quit.
+  // unless the grid was shown since this start: those pictures stay until quit. When
+  // Preferences keeps the pictures in list view, the list gets the grid's sweep instead, so
+  // a picture no stored entry owns still goes.
   QTimer::singleShot(kRecentThumbnailSweepDelayMs, this, [this] {
     if (start_panel_ == nullptr) {
       return;
     }
     if (start_panel_->recent_grid_view()) {
       start_panel_->recent_thumbnails().retain_only(recent_files_stored_);
+    } else if (stored_start_panel_keep_thumbnails_in_list_view()) {
+      if (!unattended_automation()) {  // an unattended run in list view deletes nothing
+        start_panel_->recent_thumbnails().retain_only(recent_files_stored_);
+      }
     } else if (start_panel_->recent_thumbnails().requests_made() == 0) {
       delete_recent_thumbnails_for_list_view();
     }
@@ -7064,7 +7070,8 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   }
   // The quit is settled. Queued on the thumbnail worker, which still runs its deletions while
   // quit waits for the tracked workers; a quit that never gets here is made up for after the
-  // next start (the sweep in the constructor).
+  // next start (the sweep in the constructor). Nothing is deleted while Preferences keeps the
+  // pictures in list view.
   delete_recent_thumbnails_for_list_view();
   event->accept();
 }

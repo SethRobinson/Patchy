@@ -38119,6 +38119,14 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>Dock to Tabs</source>
         <translation>Acoplar a pestañas</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Conservar las miniaturas de la pantalla de inicio en la vista de lista</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Si está desactivado, al salir de Patchy con Archivos recientes en la vista de lista se eliminan las miniaturas creadas para la vista de cuadrícula. Si está activado, se conservan y la vista de cuadrícula las muestra de nuevo sin volver a crearlas.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

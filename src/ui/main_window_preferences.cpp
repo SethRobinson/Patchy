@@ -838,6 +838,17 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   recovery_layout->addWidget(recovery_combo);
   recovery_layout->addStretch(1);
   application_form->addRow(recovery_row);
+  // The Home Screen's list deletes the grid's cached thumbnails at quit unless this is on
+  // (GitHub issue 750; docs/ui-conventions-menus.md, "Recent file thumbnails"). Off by
+  // default: the list is how a user keeps no pictures of their files on disk.
+  auto* keep_recent_thumbnails_check =
+      new WrappingCheckBox(tr("Keep Home Screen thumbnails in List view"), application_group);
+  keep_recent_thumbnails_check->setObjectName(QStringLiteral("preferencesKeepRecentThumbnailsInListCheck"));
+  keep_recent_thumbnails_check->setToolTip(
+      tr("When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. "
+         "When enabled, they are kept, so Grid view shows them again without making them."));
+  keep_recent_thumbnails_check->setChecked(stored_start_panel_keep_thumbnails_in_list_view());
+  application_form->addRow(keep_recent_thumbnails_check);
 #endif
   auto* psd_import_warnings_check =
       new WrappingCheckBox(tr("Show import warnings and notes in a popup (status bar otherwise)"), application_group);
@@ -2515,6 +2526,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     set_stored_recovery_enabled(recovery_check->isChecked());
     set_stored_recovery_interval_minutes(recovery_combo->currentData().toInt());
     apply_recovery_preferences();
+    set_stored_start_panel_keep_thumbnails_in_list_view(keep_recent_thumbnails_check->isChecked());
 #endif
 #ifdef Q_OS_WIN
     {

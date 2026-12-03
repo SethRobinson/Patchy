@@ -38256,6 +38256,14 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Dock to Tabs</source>
         <translation>Zadokuj na kartach</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Zachowuj miniatury ekranu startowego w widoku listy</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Po wyłączeniu zamknięcie Patchy z ostatnimi plikami w widoku listy usuwa miniatury utworzone dla widoku siatki. Po włączeniu są zachowywane, więc widok siatki pokazuje je ponownie bez tworzenia ich od nowa.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

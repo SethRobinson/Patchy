@@ -38119,6 +38119,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Dock to Tabs</source>
         <translation>Ancrer dans les onglets</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Conserver les vignettes de l&apos;écran d&apos;accueil en vue Liste</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Si cette option est désactivée, quitter Patchy avec Fichiers récents en vue Liste supprime les vignettes créées pour la vue Grille. Si elle est activée, elles sont conservées et la vue Grille les affiche de nouveau sans les recréer.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

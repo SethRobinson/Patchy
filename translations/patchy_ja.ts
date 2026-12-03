@@ -37982,6 +37982,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Dock to Tabs</source>
         <translation>タブにドッキング</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>リスト表示でもホーム画面のサムネイルを保持する</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>オフにすると、最近使用したファイルがリスト表示のままPatchyを終了したときに、グリッド表示用に作成されたサムネイルが削除されます。オンにすると保持され、グリッド表示で作り直さずに再び表示されます。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

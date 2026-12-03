@@ -104,7 +104,8 @@ class RecentThumbnailCache final : public QObject {
   void retain_only(const QStringList& paths);
   // Forgets every loaded picture and deletes every cache file. MainWindow calls it when
   // Patchy quits with Recent Files in list view, which leaves no pictures of the user's files
-  // on disk, or after the next start in list view when that quit never came.
+  // on disk, or after the next start in list view when that quit never came; never while
+  // Preferences keeps the pictures in list view.
   void clear();
   // Drops the loaded images of paths outside `paths`; the cache files stay.
   void keep_loaded_only(const QStringList& paths);

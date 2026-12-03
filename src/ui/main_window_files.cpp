@@ -8066,6 +8066,11 @@ void MainWindow::delete_recent_thumbnails_for_list_view() {
   if (stored_start_panel_recent_grid_view()) {
     return;
   }
+  // Preferences > Application > Keep Home Screen thumbnails in List view: the user chose to
+  // keep them. Read now, not when the window was built, for the same reason.
+  if (stored_start_panel_keep_thumbnails_in_list_view()) {
+    return;
+  }
   start_panel_->recent_thumbnails().clear();
 #endif
 }

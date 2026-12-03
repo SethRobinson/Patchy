@@ -37982,6 +37982,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Dock to Tabs</source>
         <translation>탭에 고정</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>목록 보기에서도 홈 화면 축소판 유지</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>끄면 최근 파일이 목록 보기인 상태로 Patchy를 종료할 때 격자 보기용으로 만든 축소판이 삭제됩니다. 켜면 축소판이 유지되어 격자 보기에서 다시 만들지 않고 바로 표시됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

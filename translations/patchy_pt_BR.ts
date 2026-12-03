@@ -38119,6 +38119,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Dock to Tabs</source>
         <translation>Encaixar em abas</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Manter as miniaturas da tela inicial na visualização em lista</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Quando desativado, sair do Patchy com Arquivos recentes na visualização em lista exclui as miniaturas criadas para a visualização em grade. Quando ativado, elas são mantidas, e a visualização em grade as mostra novamente sem recriá-las.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

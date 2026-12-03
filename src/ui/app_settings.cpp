@@ -36,6 +36,9 @@ QString layer_footer_icon_size_key() { return QStringLiteral("layersPanel/footer
 #ifndef Q_OS_WASM
 // The browser build keeps no recent files and has no recovery folder: it never reads these.
 QString start_panel_recent_grid_view_key() { return QStringLiteral("startPanel/recentFilesGridView"); }
+QString start_panel_keep_thumbnails_in_list_view_key() {
+  return QStringLiteral("startPanel/keepThumbnailsInListView");
+}
 QString recovery_enabled_key() { return QStringLiteral("recovery/enabled"); }
 #endif
 QString recovery_interval_key() { return QStringLiteral("recovery/intervalMinutes"); }
@@ -373,6 +376,29 @@ void set_stored_start_panel_recent_grid_view(bool grid) {
   // List stored as a missing key came back as the grid at the next start once the grid became
   // the default.
   app_settings().setValue(start_panel_recent_grid_view_key(), grid);
+#endif
+}
+
+bool stored_start_panel_keep_thumbnails_in_list_view() {
+#ifdef Q_OS_WASM
+  return false;  // no recent files there, so no thumbnails to keep
+#else
+  auto settings = app_settings();
+  settings.sync();  // another Patchy may have changed it since this one last looked
+  return settings.value(start_panel_keep_thumbnails_in_list_view_key(), false).toBool();
+#endif
+}
+
+void set_stored_start_panel_keep_thumbnails_in_list_view(bool keep) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(keep);  // never written there
+#else
+  auto settings = app_settings();
+  if (keep) {
+    settings.setValue(start_panel_keep_thumbnails_in_list_view_key(), true);
+  } else {
+    settings.remove(start_panel_keep_thumbnails_in_list_view_key());
+  }
 #endif
 }
 

@@ -2,6 +2,7 @@
 // issue 750; docs/ui-conventions-menus.md, "Recent file thumbnails"), the buttons beside the
 // header, the chrome it hides and Tab on it (the issue's follow-up; docs/screen-modes.md).
 
+#include "app_shell_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui_test_groups.hpp"
 
@@ -41,6 +42,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QByteArray>
+#include <QCheckBox>
 #include <QColor>
 #include <QContextMenuEvent>
 #include <QDir>
@@ -62,6 +64,7 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QTabWidget>
@@ -3345,6 +3348,222 @@ void ui_start_panel_recent_list_deletes_the_pictures_at_quit() {
   }
 }
 
+// Preferences > Application > Keep Home Screen thumbnails in List view (off by default; GitHub
+// issue 750). On: a quit in list view and the sweep after a start in list view keep the pictures,
+// the sweep still removes a picture no entry owns, and a removed entry and Clear still delete
+// theirs. The setting is read when it is used, so another Patchy's change counts.
+void ui_start_panel_recent_list_keeps_the_pictures_when_preferences_says_so() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  const auto key = QStringLiteral("startPanel/keepThumbnailsInListView");
+  SettingsValueRestorer keep_restorer(key);
+  const auto set_keep = [](bool keep) {
+    patchy::ui::set_stored_start_panel_keep_thumbnails_in_list_view(keep);
+    patchy::ui::app_settings().sync();
+  };
+  set_keep(false);
+  CHECK(!patchy::ui::app_settings().contains(key));  // off is no key
+  CHECK(!patchy::ui::stored_start_panel_keep_thumbnails_in_list_view());
+  settings.set_grid(true);
+  const auto cache_dir = fresh_cache_dir(QStringLiteral("keep-cache"));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", cache_dir);
+  auto recent = seed_recent_pictures(settings, QStringLiteral("kept"), 4);
+  // One file without a picture: its marker is kept and deleted with the pictures.
+  recent << write_bytes(scratch_file(QStringLiteral("kept-broken.png")), QByteArray(2048, 'z'));
+  settings.set_recent(recent);
+  const auto cached = [&] {
+    return QDir(cache_dir).entryList({QStringLiteral("*.png"), QStringLiteral("*.none")}, QDir::Files).size();
+  };
+  // A picture no recent entry owns, under a name the cache writes.
+  const auto orphan = QDir(cache_dir).filePath(QString(40, QLatin1Char('a')) + QStringLiteral(".png"));
+  const auto fill = [&](MainWindow& window, PanelParts& parts) {
+    show_window_empty(window);
+    window.resize(1280, 860);
+    parts = panel_parts(window);
+    CHECK(parts.panel->recent_grid_view());  // the grid was stored before the window was built
+    CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(parts.panel->recent_thumbnails()));
+    CHECK(cached() == recent.size());
+  };
+  const auto quit = [](MainWindow& window) {
+    CHECK(window.close());
+    // What main() waits for after the event loop.
+    CHECK(patchy::ui::wait_for_tracked_background_workers(std::chrono::seconds(8)));
+  };
+
+  // On: quitting in list view keeps every picture and marker.
+  set_keep(true);
+  CHECK(patchy::ui::app_settings().value(key).toBool());
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    quit(window);
+    CHECK(cached() == recent.size());
+  }
+
+  // The next start, in list view: the sweep keeps them too and removes only the orphan.
+  write_png(orphan, QColor(1, 2, 3), QSize(8, 8));
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    auto& thumbnails = parts.panel->recent_thumbnails();
+    CHECK(!parts.panel->recent_grid_view());
+    CHECK(process_events_until([&] { return parts.list->count() == recent.size(); }));
+    process_events_for(300);
+    CHECK(QFileInfo::exists(orphan));  // housekeeping, so never during startup
+    CHECK(process_events_until([&] { return !QFileInfo::exists(orphan); },
+                               patchy::ui::kRecentThumbnailSweepDelayMs + 6000));
+    CHECK(wait_until_idle(thumbnails));
+    CHECK(cached() == recent.size());
+
+    // Grid: the pictures are there without one file being read again.
+    const int opens = patchy::ui::recent_thumbnail_file_opens_for_testing();
+    const int reads = patchy::ui::recent_thumbnail_document_reads_for_testing();
+    click(*parts.grid_button, parts.grid_button->rect().center());
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(thumbnails));
+    for (int index = 0; index < 4; ++index) {
+      CHECK(thumbnails.state(recent[index]) == RecentThumbnailState::ready);
+    }
+    CHECK(patchy::ui::recent_thumbnail_file_opens_for_testing() == opens);
+    CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads);
+
+    // Back in the list, an entry that leaves it still takes its picture with it.
+    click(*parts.list_button, parts.list_button->rect().center());
+    auto without_first = recent;
+    without_first.removeFirst();
+    settings.set_recent(without_first);
+    CHECK(process_events_until(
+        [&] { return !QFileInfo::exists(patchy::ui::recent_thumbnail_cache_file(recent[0])); }, 8000));
+    CHECK(wait_until_idle(thumbnails));
+    CHECK(cached() == recent.size() - 1);
+
+    // File > Open Recent File > Clear Recent Files deletes the rest, markers included.
+    auto* clear_action = window.findChild<QAction*>(QStringLiteral("fileClearRecentAction"));
+    CHECK(clear_action != nullptr);
+    if (clear_action != nullptr) {
+      clear_action->trigger();
+    }
+    CHECK(process_events_until([&] { return cached() == 0; }, 8000));
+    quit(window);
+    for (const auto& path : recent) {
+      CHECK(QFileInfo::exists(path));  // the files themselves stay
+    }
+  }
+  settings.set_recent(recent);
+
+  // Read when it is used. Another Patchy turns it off while this one is in the list: the quit
+  // deletes. Turned on the same way, the quit keeps.
+  settings.set_grid(true);
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    set_keep(false);
+    quit(window);
+    CHECK(cached() == 0);
+  }
+  settings.set_grid(true);
+  {
+    MainWindow window;
+    PanelParts parts;
+    fill(window, parts);
+    click(*parts.list_button, parts.list_button->rect().center());
+    set_keep(true);
+    quit(window);
+    CHECK(cached() == recent.size());
+  }
+
+  // An unattended run in list view deletes nothing, the orphan included.
+  write_png(orphan, QColor(1, 2, 3), QSize(8, 8));
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.set_cli_automation_mode(true);
+    process_events_for(patchy::ui::kRecentThumbnailSweepDelayMs + 800);
+    CHECK(wait_until_idle(panel_parts(window).panel->recent_thumbnails()));
+    CHECK(QFileInfo::exists(orphan));
+    CHECK(cached() == recent.size() + 1);
+    quit(window);
+    CHECK(cached() == recent.size() + 1);
+    window.set_cli_automation_mode(false);
+  }
+}
+
+// The checkbox in Preferences > Application is off by default and stores the choice.
+void ui_preferences_keep_home_screen_thumbnails_saves_the_choice() {
+  using namespace patchy::test::ui;
+  using patchy::test::ui::app_shell_support::run_preferences_dialog;
+  const auto key = QStringLiteral("startPanel/keepThumbnailsInListView");
+  SettingsValueRestorer keep_restorer(key);
+  {
+    auto store = patchy::ui::app_settings();
+    store.remove(key);
+    store.sync();
+  }
+  const auto find_check = [](QDialog& dialog) {
+    return dialog.findChild<QCheckBox*>(QStringLiteral("preferencesKeepRecentThumbnailsInListCheck"));
+  };
+  MainWindow window;
+  show_window(window);
+  run_preferences_dialog(window, /*accept=*/true, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr);
+    if (check == nullptr) {
+      return;
+    }
+    CHECK(!check->isChecked());
+    CHECK(check->text() == QStringLiteral("Keep Home Screen thumbnails in List view"));
+    CHECK(check->toolTip().contains(QStringLiteral("List view")));
+    check->setChecked(true);
+    // Visual record: the row in the Application page.
+    CHECK(select_preferences_page(dialog, QStringLiteral("Application")));
+    dialog.resize(std::max(dialog.width(), 900), dialog.height());
+    for (auto* parent = check->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+      if (auto* scroll = qobject_cast<QScrollArea*>(parent)) {
+        scroll->ensureWidgetVisible(check, 50, 150);
+        break;
+      }
+    }
+    QApplication::processEvents();
+    CHECK(check->isVisible());
+    ensure_artifact_dir();
+    dialog.grab().save(QStringLiteral("test-artifacts/preferences-keep-home-screen-thumbnails.png"));
+    const auto top_left = check->mapTo(&dialog, QPoint(0, 0));
+    std::cout << "[i750] keep checkbox at " << top_left.x() << "," << top_left.y() << " size " << check->width()
+              << " x " << check->height() << " in a dialog of " << dialog.width() << " x " << dialog.height() << "\n";
+  });
+  CHECK(patchy::ui::stored_start_panel_keep_thumbnails_in_list_view());
+  CHECK(patchy::ui::app_settings().value(key).toBool());
+
+  // Cancel leaves the stored choice alone.
+  run_preferences_dialog(window, /*accept=*/false, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr && check->isChecked());
+    if (check != nullptr) {
+      check->setChecked(false);
+    }
+  });
+  CHECK(patchy::ui::stored_start_panel_keep_thumbnails_in_list_view());
+
+  // Off again is stored as no key at all, which is what a new profile has.
+  run_preferences_dialog(window, /*accept=*/true, [&](QDialog& dialog) {
+    auto* check = find_check(dialog);
+    CHECK(check != nullptr && check->isChecked());
+    if (check != nullptr) {
+      check->setChecked(false);
+    }
+  });
+  CHECK(!patchy::ui::stored_start_panel_keep_thumbnails_in_list_view());
+  CHECK(!patchy::ui::app_settings().contains(key));
+}
+
 // The Clear button beside the heading asks first; Cancel (the default) changes nothing, and
 // Clear Recent Files does what the menu's command does, which still never asks.
 void ui_start_panel_clear_button_asks_before_clearing() {
@@ -3578,6 +3797,10 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
        ui_start_panel_recent_list_then_grid_keeps_the_pictures},
       {"ui_start_panel_recent_list_deletes_the_pictures_at_quit",
        ui_start_panel_recent_list_deletes_the_pictures_at_quit},
+      {"ui_start_panel_recent_list_keeps_the_pictures_when_preferences_says_so",
+       ui_start_panel_recent_list_keeps_the_pictures_when_preferences_says_so},
+      {"ui_preferences_keep_home_screen_thumbnails_saves_the_choice",
+       ui_preferences_keep_home_screen_thumbnails_saves_the_choice},
       {"ui_start_panel_clear_button_asks_before_clearing",
        ui_start_panel_clear_button_asks_before_clearing},
       {"ui_home_screen_arrow_keys_and_enter_open_recent_files",

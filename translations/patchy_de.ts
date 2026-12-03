@@ -38119,6 +38119,14 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>Dock to Tabs</source>
         <translation>An Registerkarten andocken</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Startbildschirm-Miniaturen in der Listenansicht behalten</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Wenn deaktiviert, werden die für die Rasteransicht erstellten Miniaturen gelöscht, wenn Patchy mit „Zuletzt verwendete Dateien“ in der Listenansicht beendet wird. Wenn aktiviert, bleiben sie erhalten, sodass die Rasteransicht sie wieder anzeigt, ohne sie neu zu erstellen.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

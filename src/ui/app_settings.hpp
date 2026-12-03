@@ -132,6 +132,15 @@ void set_stored_use_shift_for_tool_switch(bool use_shift);
 inline constexpr bool kDefaultStartPanelRecentGridView = true;
 [[nodiscard]] bool stored_start_panel_recent_grid_view();
 void set_stored_start_panel_recent_grid_view(bool grid);
+// Preferences > Application: keep the grid's cached thumbnails while Recent Files is in list
+// view (GitHub issue 750). Off, the default, deletes them when Patchy quits with the list
+// chosen, so the list leaves no pictures of the user's files on disk; on keeps them, so the
+// grid shows them again without making them. Stored under
+// `startPanel/keepThumbnailsInListView` (a compatibility contract) as true only; off is no key.
+// The read syncs with the settings file first: it is asked where it is used (a quit, the sweep
+// after a start), and another Patchy may have changed it. Always off in the browser build.
+[[nodiscard]] bool stored_start_panel_keep_thumbnails_in_list_view();
+void set_stored_start_panel_keep_thumbnails_in_list_view(bool keep);
 
 // Automatic document recovery (docs/document-recovery.md): the timer interval steps
 // offered in Preferences, in minutes. Photoshop's own list.

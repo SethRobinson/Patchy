@@ -1058,7 +1058,8 @@ void StartPanel::set_recent_grid_view(bool grid) {
   // The list shows no pictures, but the grid's stay while Patchy runs, so going back to the
   // grid shows them without making them again (GitHub issue 750). Quitting with the list
   // still chosen deletes them: choosing List is how a user keeps no pictures of their files
-  // on disk (MainWindow::delete_recent_thumbnails_for_list_view).
+  // on disk (MainWindow::delete_recent_thumbnails_for_list_view), unless Preferences says
+  // to keep them.
   apply_recent_view();
   emit recent_grid_view_changed(grid);
 }

@@ -38119,6 +38119,14 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Dock to Tabs</source>
         <translation>Aggancia alle schede</translation>
     </message>
+    <message>
+        <source>Keep Home Screen thumbnails in List view</source>
+        <translation>Mantieni le miniature della schermata iniziale nella vista Elenco</translation>
+    </message>
+    <message>
+        <source>When disabled, quitting with Recent Files in List view deletes the thumbnails made for Grid view. When enabled, they are kept, so Grid view shows them again without making them.</source>
+        <translation>Se disattivato, uscendo da Patchy con File recenti nella vista Elenco le miniature create per la vista Griglia vengono eliminate. Se attivato, vengono mantenute e la vista Griglia le mostra di nuovo senza ricrearle.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

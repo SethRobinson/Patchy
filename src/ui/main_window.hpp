@@ -3739,7 +3739,8 @@ private:
   // render is still on its way; nothing happens while Recent Files is in list view.
   void capture_recent_thumbnail(const QString& path, int attempt = 0);
   // Deletes the grid's cached pictures (on their worker) when Recent Files is in list view:
-  // as Patchy quits, or after the next start in list view when that quit never came.
+  // as Patchy quits, or after the next start in list view when that quit never came. Does
+  // nothing while Preferences keeps them (stored_start_panel_keep_thumbnails_in_list_view).
   void delete_recent_thumbnails_for_list_view();
   // File > Open Recent File > Clear Recent Files, and the Home Screen's Clear button, which
   // asks first.
