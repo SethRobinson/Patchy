@@ -318,7 +318,9 @@ void ui_preferences_text_recognition_models_status_and_delete() {
 // Download button and its note leaves the size and the source to that row. The source in
 // that row, and in the Object Selection and watermark model rows, is a link to the release
 // page. The picker in the Recognize Text dialog has no other download control and keeps its
-// button and its whole note. Nothing here is pressed: every Download reaches the network.
+// button, its whole note and the size in its engine list; in Preferences the list reads plain
+// "PP-OCR", so the size shows once, in the status row. Nothing here is pressed: every Download
+// reaches the network.
 void ui_preferences_text_recognition_offers_one_download() {
   if (!patchy::ai::ocr_models_supported()) {
     patchy::test::skip(patchy::test::SkipKind::platform, "this build cannot run the text recognition models");
@@ -363,7 +365,25 @@ void ui_preferences_text_recognition_offers_one_download() {
         QApplication::processEvents();
         patchy::test::ui::capture_widget_artifact("ui_preferences_text_recognition_one_download", *group);
         patchy::test::ui::capture_widget_artifact("ui_preferences_tools_models_not_downloaded", *dialog);
-        CHECK(engine->currentText() == QStringLiteral("PP-OCR (100 MB download)"));
+        // The list names the engine without the size; the pick is still the same engine.
+        CHECK(engine->currentText() == QStringLiteral("PP-OCR"));
+        CHECK(engine->currentData().toString() == QStringLiteral("ppocr"));
+        // The size shows once in the whole group, in the status row: not in a list row, not in
+        // the note, not on a button.
+        int sizes = 0;
+        for (const auto* combo : group->findChildren<QComboBox*>()) {
+          for (int row = 0; row < combo->count(); ++row) {
+            sizes += static_cast<int>(combo->itemText(row).count(QStringLiteral("100 MB")));
+          }
+        }
+        for (const auto* label : group->findChildren<QLabel*>()) {
+          sizes += label->isVisibleTo(group) ? static_cast<int>(label->text().count(QStringLiteral("100 MB"))) : 0;
+        }
+        for (const auto* button : group->findChildren<QPushButton*>()) {
+          sizes += button->isVisibleTo(group) ? static_cast<int>(button->text().count(QStringLiteral("100 MB"))) : 0;
+        }
+        CHECK(sizes == 1);
+        CHECK(status->text().count(QStringLiteral("100 MB")) == 1);
         // One Download button in the group: the status row's.
         int shown = 0;
         for (const auto* button : group->findChildren<QPushButton*>()) {
@@ -401,13 +421,19 @@ void ui_preferences_text_recognition_offers_one_download() {
   patchy::ui::MainWindowTestAccess::show_preferences(window);
   CHECK(saw);
 
-  // Recognize Text: the picker's own Download button and the whole note.
+  // Cancelled, so nothing was stored.
+  CHECK(!patchy::ui::app_settings().contains(QStringLiteral("ocr/engine")));
+
+  // Recognize Text: the size in the engine list, the picker's own Download button and the
+  // whole note.
   bool saw_dialog = false;
   when_dialog_visible(QStringLiteral("recognizeTextDialog"), [&saw_dialog](QDialog& dialog) {
+    auto* engine = dialog.findChild<QComboBox*>(QStringLiteral("recognizeTextEngineCombo"));
     auto* note = dialog.findChild<QLabel*>(QStringLiteral("recognizeTextUnavailableNote"));
     auto* download = dialog.findChild<QPushButton*>(QStringLiteral("recognizeTextDownloadButton"));
-    CHECK(note != nullptr && download != nullptr);
-    if (note != nullptr && download != nullptr) {
+    CHECK(engine != nullptr && note != nullptr && download != nullptr);
+    if (engine != nullptr && note != nullptr && download != nullptr) {
+      CHECK(engine->currentText() == QStringLiteral("PP-OCR (100 MB download)"));
       CHECK(download->isVisibleTo(&dialog));
       CHECK(note->text().contains(QStringLiteral("100 MB from github.com/SethRobinson/Patchy (release ai-models-4)")));
       CHECK(note->text().contains(QStringLiteral("Apache License 2.0")));
@@ -417,6 +443,39 @@ void ui_preferences_text_recognition_offers_one_download() {
   });
   CHECK(!patchy::ui::request_recognize_text(nullptr, {}).has_value());
   CHECK(saw_dialog);
+
+  // The picker on its own: the option changes only what the row reads, and the row stays
+  // right when the models arrive and when they are deleted again (the owner calls refresh()).
+  QWidget host;
+  patchy::ui::OcrEnginePicker picker(QStringLiteral("ownerRowTest"), &host);
+  auto* list = host.findChild<QComboBox*>(QStringLiteral("ownerRowTestEngineCombo"));
+  CHECK(list != nullptr);
+  if (list != nullptr) {
+    const auto install = [](bool downloaded) {
+      patchy::ocr::set_engines_for_testing([engine = model_engine_stand_in(downloaded)] {
+        return std::vector<std::shared_ptr<patchy::ocr::Engine>>{engine};
+      });
+    };
+    int changes = 0;
+    picker.on_changed([&changes] { ++changes; });
+    CHECK(list->currentText() == QStringLiteral("PP-OCR (100 MB download)"));
+    picker.set_owner_offers_download(true);
+    CHECK(list->count() == 1 && list->currentIndex() == 0);
+    CHECK(list->currentText() == QStringLiteral("PP-OCR"));
+    CHECK(picker.engine_id() == QStringLiteral("ppocr"));
+    CHECK(!picker.usable());
+    CHECK(changes == 0);  // a new label is not a new pick
+    install(true);
+    picker.refresh();
+    CHECK(list->currentText() == QStringLiteral("PP-OCR") && picker.usable());
+    install(false);
+    picker.refresh();
+    CHECK(list->currentText() == QStringLiteral("PP-OCR") && !picker.usable());
+    CHECK(picker.engine_id() == QStringLiteral("ppocr"));
+    picker.set_owner_offers_download(false);
+    CHECK(list->currentText() == QStringLiteral("PP-OCR (100 MB download)"));
+    CHECK(picker.engine_id() == QStringLiteral("ppocr"));
+  }
 }
 
 // PATCHY_DOWNLOADED_MODELS_DIR (docs/visual-qa.md) moves the downloaded models folder for a
@@ -604,7 +663,7 @@ void ui_ocr_models_download_from_the_network_if_enabled() {
       const int row = engines->findData(QStringLiteral("ppocr"));
       return row < 0 ? QString() : engines->itemText(row);
     };
-    CHECK(row_text() == QStringLiteral("PP-OCR (100 MB download)"));
+    CHECK(row_text() == QStringLiteral("PP-OCR"));  // Preferences: the size is the status row's
 
     // Cancelled once bytes are arriving: the models are still missing and nothing partial
     // stays (files that had already arrived whole may).
@@ -675,7 +734,7 @@ void ui_ocr_models_download_from_the_network_if_enabled() {
     CHECK(status->text().contains(QStringLiteral("not downloaded")));
     CHECK(download->isEnabled());
     CHECK(!remove->isEnabled());
-    CHECK(row_text() == QStringLiteral("PP-OCR (100 MB download)"));
+    CHECK(row_text() == QStringLiteral("PP-OCR"));  // Preferences: the size is the status row's
     CHECK(!QDir(folder).exists());
     CHECK(engine->unavailable() == patchy::ocr::Unavailable::NotDownloaded);
     saw = true;

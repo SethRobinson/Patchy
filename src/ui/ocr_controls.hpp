@@ -43,9 +43,10 @@ public:
   // Asks the engines again: languages installed while the dialog was open show up.
   void refresh();
   // For an owner that has its own download control beside the picker (Preferences' status
-  // row with Download and Delete): the picker then shows no Download button of its own, and
-  // its note about models that are not downloaded leaves the size and the source to the
-  // owner. Off by default: a dialog has no other place to download from.
+  // row with Download and Delete): the picker then shows no Download button of its own, its
+  // note about models that are not downloaded leaves the size and the source to the owner,
+  // and the engine list reads "PP-OCR" without the download size, so the size shows once, in
+  // the owner's row. Off by default: a dialog has no other place to download from.
   void set_owner_offers_download(bool owner_offers);
 
 private:
@@ -64,8 +65,10 @@ private:
 };
 
 // The name an engine shows under: Patchy's own translated name for the ids it knows, the
-// engine's name otherwise.
-[[nodiscard]] QString ocr_engine_display_name(const ocr::Engine& engine);
+// engine's name otherwise. The downloadable engine reads "PP-OCR (100 MB download)" until its
+// models are there, plain "PP-OCR" with `with_download_size` off (a list beside a row that
+// already says the size).
+[[nodiscard]] QString ocr_engine_display_name(const ocr::Engine& engine, bool with_download_size = true);
 
 // "Windows (built in), English (United States)" for a resolved choice (resolve_ocr_choice):
 // the line a dialog shows beside an option that will use it. Empty without an engine.

@@ -41,13 +41,13 @@ std::shared_ptr<ocr::Engine> engine_with_id(const QString& id) {
 
 }  // namespace
 
-QString ocr_engine_display_name(const ocr::Engine& engine) {
+QString ocr_engine_display_name(const ocr::Engine& engine, bool with_download_size) {
   if (engine.id() == "windows") {
     return QObject::tr("Windows (built in)");
   }
   if (engine.id() == "ppocr") {
     // Its size while it is still a download, so the row says what picking it means.
-    return engine.unavailable() == ocr::Unavailable::NotDownloaded
+    return with_download_size && engine.unavailable() == ocr::Unavailable::NotDownloaded
                ? QObject::tr("PP-OCR (%1 MB download)").arg(ocr_model_download_megabytes())
                : QObject::tr("PP-OCR");
   }
@@ -164,7 +164,8 @@ void OcrEnginePicker::fill_engines() {
   engine_->clear();
   int first_available = -1;
   for (const auto& engine : ocr::engines()) {
-    engine_->addItem(ocr_engine_display_name(*engine), from_utf8(engine->id()));
+    // With the owner's own download row beside the picker, that row says the size.
+    engine_->addItem(ocr_engine_display_name(*engine, !owner_offers_download_), from_utf8(engine->id()));
     const int row = engine_->count() - 1;
     if (engine->unavailable() == ocr::Unavailable::None) {
       first_available = first_available < 0 ? row : first_available;
@@ -298,6 +299,12 @@ void OcrEnginePicker::refresh() {
 void OcrEnginePicker::set_owner_offers_download(bool owner_offers) {
   if (owner_offers_download_ != owner_offers) {
     owner_offers_download_ = owner_offers;
+    // Only what the rows read changes: the pick and each row's engine id stay.
+    for (int row = 0; row < engine_->count(); ++row) {
+      if (const auto engine = engine_with_id(engine_->itemData(row).toString()); engine != nullptr) {
+        engine_->setItemText(row, ocr_engine_display_name(*engine, !owner_offers_download_));
+      }
+    }
     update_note();
   }
 }
