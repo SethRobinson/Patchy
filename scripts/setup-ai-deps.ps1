@@ -11,6 +11,9 @@
 #   pwsh -File scripts\setup-ai-deps.ps1
 #   pwsh -File scripts\setup-ai-deps.ps1 -Web     # also onnxruntime-web (wasm builds)
 # Rerunning is a fast no-op once everything is present and verified.
+# PATCHY_AI_DEPS_ARCHIVES names a folder of files already downloaded elsewhere (by file name,
+# such as onnxruntime-win-x64-1.30.0.zip): one found there is used instead of the download,
+# after the same SHA-256 check. It keeps a host building when an upstream link is gone.
 param(
   [string]$DepsDir = '',
   [ValidateSet('win-x64', 'win-arm64')]
@@ -149,6 +152,13 @@ function Get-Sha256([string]$Path) {
 # Downloads to a .part sibling, verifies, then renames, so an interrupted run
 # never leaves a file that a later run would mistake for a verified one.
 function Get-VerifiedFile([string]$Url, [string]$Destination, [string]$Sha256) {
+  if (-not (Test-Path -LiteralPath $Destination) -and $env:PATCHY_AI_DEPS_ARCHIVES) {
+    $LocalCopy = Join-Path $env:PATCHY_AI_DEPS_ARCHIVES (Split-Path -Leaf $Destination)
+    if (Test-Path -LiteralPath $LocalCopy -PathType Leaf) {
+      Write-Host "using the local copy $LocalCopy"
+      Copy-Item -LiteralPath $LocalCopy -Destination $Destination
+    }
+  }
   if (Test-Path -LiteralPath $Destination) {
     if ((Get-Sha256 $Destination) -eq $Sha256) { return }
     Write-Host "checksum mismatch, downloading again: $Destination"
