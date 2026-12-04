@@ -256,7 +256,7 @@
     </message>
     <message>
         <source>Content-Aware</source>
-        <translation>מודע תוכן</translation>
+        <translation>מודע לתוכן</translation>
     </message>
     <message>
         <source>Transparent</source>
@@ -316,7 +316,7 @@
     </message>
     <message>
         <source>Put the content-aware fill on a new layer above this one, transparent outside the selection</source>
-        <translation>הצבת המילוי מודע התוכן בשכבה חדשה מעל השכבה הזו, שקופה מחוץ לבחירה</translation>
+        <translation>הצבת המילוי המודע לתוכן בשכבה חדשה מעל השכבה הזו, שקופה מחוץ לבחירה</translation>
     </message>
     <message>
         <source>Blending</source>
@@ -348,7 +348,7 @@
     </message>
     <message>
         <source>Content-Aware fills from the pixels around the selection</source>
-        <translation>מילוי מודע תוכן ממלא מהפיקסלים שסביב הבחירה</translation>
+        <translation>מילוי מודע לתוכן ממלא מהפיקסלים שסביב הבחירה</translation>
     </message>
 </context>
 <context>
@@ -714,7 +714,7 @@
     </message>
     <message>
         <source>Merge Visible to New Layer (Copy)</source>
-        <translation>מיזוג הנראות לשכבה חדשה (עותק)</translation>
+        <translation>מיזוג שכבות נראות לשכבה חדשה (עותק)</translation>
     </message>
     <message>
         <source>Merge Layers</source>
@@ -1399,7 +1399,7 @@
     </message>
     <message>
         <source>Photo Toning</source>
-        <translation>גיוון תצלומים</translation>
+        <translation>גוונון תצלומים</translation>
     </message>
     <message>
         <source>Blue Shadows, Gold Highlights</source>
@@ -1455,7 +1455,7 @@
     </message>
     <message>
         <source>Cel Shade</source>
-        <translation>הצללת סל</translation>
+        <translation>הצללה בסגנון קומיקס</translation>
     </message>
     <message>
         <source>Jewel Tone</source>
@@ -1955,7 +1955,7 @@
     </message>
     <message>
         <source>Trace Contour</source>
-        <translation>התוויית קו מתאר גובה</translation>
+        <translation>התוויית קווי מתאר</translation>
     </message>
     <message>
         <source>Diffuse</source>
@@ -2523,7 +2523,7 @@
     </message>
     <message>
         <source>Invalid Photoshop High Pass input</source>
-        <translation>קלט לא חוקי למעבר גבוה של Photoshop</translation>
+        <translation>קלט לא תקין למסנן מעביר תדרים גבוהים של Photoshop</translation>
     </message>
     <message>
         <source>Invalid Photoshop Median input</source>
@@ -5075,27 +5075,27 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>The contour file is too large</source>
-        <translation>קובץ קווי מתאר הגובה גדול מדי</translation>
+        <translation>קובץ קווי המתאר גדול מדי</translation>
     </message>
     <message>
         <source>Not a Photoshop contour file</source>
-        <translation>הקובץ אינו קובץ קווי מתאר גובה של Photoshop</translation>
+        <translation>הקובץ אינו קובץ קווי מתאר של Photoshop</translation>
     </message>
     <message>
         <source>Unsupported contour file version</source>
-        <translation>גרסה לא נתמכת של קובץ קווי מתאר גובה</translation>
+        <translation>גרסה לא נתמכת של קובץ קווי מתאר</translation>
     </message>
     <message>
         <source>Skipped a contour with fewer than two points</source>
-        <translation>קו מתאר גובה עם פחות משתי נקודות דולג</translation>
+        <translation>דולג על קו מתאר עם פחות משתי נקודות</translation>
     </message>
     <message>
         <source>The file is damaged past the last decoded contour</source>
-        <translation>הקובץ פגום אחרי קו מתאר הגובה האחרון שפוענח</translation>
+        <translation>הקובץ פגום אחרי קו המתאר האחרון שפוענח</translation>
     </message>
     <message>
         <source>The file holds no usable contours</source>
-        <translation>הקובץ אינו מכיל קווי מתאר גובה שמישים</translation>
+        <translation>הקובץ אינו מכיל קווי מתאר שמישים</translation>
     </message>
     <message>
         <source>The starter compositor currently supports RGB8 destinations only</source>
@@ -5549,11 +5549,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Tint</source>
-        <translation>גיוון</translation>
+        <translation>הוספת גוון</translation>
     </message>
     <message>
         <source>Tint color</source>
-        <translation>צבע הגיוון</translation>
+        <translation>צבע הגוון</translation>
     </message>
     <message>
         <source>Hue</source>
@@ -5581,7 +5581,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Tint Color</source>
-        <translation>צבע הגיוון</translation>
+        <translation>צבע הגוון</translation>
     </message>
     <message>
         <source>Gradient Map</source>
@@ -5589,7 +5589,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Gradient Stop Color</source>
-        <translation>צבע העצירה של מעבר הצבע</translation>
+        <translation>צבע נקודת העצירה של מעבר הצבע</translation>
     </message>
     <message>
         <source>Brightness</source>
@@ -6520,7 +6520,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Patchy preserved the editable data it understands and flagged areas that may differ from Photoshop or other PSD editors.</source>
-        <translation>Patchy שמר את הנתונים הניתנים לעריכה שהוא מבין, וסימן אזורים שעשויים להיראות שונה ב-Photoshop או בעורכי PSD אחרים.</translation>
+        <translation>Patchy שמר את הנתונים הניתנים לעריכה שהוא מבין, וסימן אזורים שעשויים להיראות שונים ב-Photoshop או בעורכי PSD אחרים.</translation>
     </message>
     <message>
         <source>Don&apos;t show this again</source>
@@ -6536,11 +6536,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Contour graph</source>
-        <translation>גרף קו מתאר הגובה</translation>
+        <translation>גרף קו המתאר</translation>
     </message>
     <message>
         <source>Edit Contour</source>
-        <translation>עריכת קו מתאר גובה</translation>
+        <translation>עריכת קו מתאר</translation>
     </message>
     <message>
         <source>The selected point&apos;s input level, left to right on the graph</source>
@@ -6580,43 +6580,43 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Save as New Contour…</source>
-        <translation>שמירה כקו מתאר גובה חדש…</translation>
+        <translation>שמירה כקו מתאר חדש…</translation>
     </message>
     <message>
         <source>Save this curve as a new contour under a name of your choice</source>
-        <translation>שמירת העקומה הזו כקו מתאר גובה חדש בשם לבחירתכם</translation>
+        <translation>שמירת העקומה הזו כקו מתאר חדש בשם לבחירתכם</translation>
     </message>
     <message>
         <source>New Contour</source>
-        <translation>קו מתאר גובה חדש</translation>
+        <translation>קו מתאר חדש</translation>
     </message>
     <message>
         <source>Contour %1</source>
-        <translation>קו מתאר גובה %1</translation>
+        <translation>קו מתאר %1</translation>
     </message>
     <message>
         <source>Could not save the contour.</source>
-        <translation>לא ניתן היה לשמור את קו מתאר הגובה.</translation>
+        <translation>לא ניתן היה לשמור את קו המתאר.</translation>
     </message>
     <message>
         <source>Saved Contours (%1)</source>
-        <translation>קווי מתאר גובה שמורים (%1)</translation>
+        <translation>קווי מתאר שמורים (%1)</translation>
     </message>
     <message>
         <source>Save Contours</source>
-        <translation>שמירת קווי מתאר גובה</translation>
+        <translation>שמירת קווי מתאר</translation>
     </message>
     <message>
         <source>Contours to save in the file:</source>
-        <translation>קווי מתאר גובה לשמירה בקובץ:</translation>
+        <translation>קווי מתאר לשמירה בקובץ:</translation>
     </message>
     <message>
         <source>Load Contours</source>
-        <translation>טעינת קווי מתאר גובה</translation>
+        <translation>טעינת קווי מתאר</translation>
     </message>
     <message>
         <source>Photoshop Contours (*.shc)</source>
-        <translation>קווי מתאר גובה של Photoshop (*.shc)</translation>
+        <translation>קווי מתאר של Photoshop (*.shc)</translation>
     </message>
     <message>
         <source>Contours.shc</source>
@@ -6632,19 +6632,19 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Contour Manager</source>
-        <translation>מנהל קווי מתאר הגובה</translation>
+        <translation>מנהל קווי המתאר</translation>
     </message>
     <message>
         <source>Built-in contour: it cannot be renamed, edited or deleted. Duplicate it to make a copy you can edit.</source>
-        <translation>קו מתאר גובה מובנה: לא ניתן לשנות את שמו, לערוך או למחוק אותו. שכפול שלו יוצר עותק שניתן לערוך.</translation>
+        <translation>קו מתאר מובנה: לא ניתן לשנות את שמו, לערוך או למחוק אותו. שכפול שלו יוצר עותק שניתן לערוך.</translation>
     </message>
     <message>
         <source>New Contour…</source>
-        <translation>קו מתאר גובה חדש…</translation>
+        <translation>קו מתאר חדש…</translation>
     </message>
     <message>
         <source>Name a new contour, then draw it starting from a straight line</source>
-        <translation>מתן שם לקו מתאר גובה חדש, ואז ציור שלו החל מקו ישר</translation>
+        <translation>מתן שם לקו מתאר חדש, ואז ציור שלו החל מקו ישר</translation>
     </message>
     <message>
         <source>Edit Curve…</source>
@@ -6652,23 +6652,23 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Edit this contour&apos;s curve</source>
-        <translation>עריכת העקומה של קו מתאר הגובה הזה</translation>
+        <translation>עריכת העקומה של קו המתאר הזה</translation>
     </message>
     <message>
         <source>Load Contours…</source>
-        <translation>טעינת קווי מתאר גובה…</translation>
+        <translation>טעינת קווי מתאר…</translation>
     </message>
     <message>
         <source>Save Contours…</source>
-        <translation>שמירת קווי מתאר גובה…</translation>
+        <translation>שמירת קווי מתאר…</translation>
     </message>
     <message>
         <source>Use Contour</source>
-        <translation>שימוש בקו מתאר הגובה</translation>
+        <translation>שימוש בקו המתאר</translation>
     </message>
     <message>
         <source>Use the selected contour in the picker this was opened from</source>
-        <translation>שימוש בקו מתאר הגובה הנבחר בבורר שממנו נפתח החלון הזה</translation>
+        <translation>שימוש בקו המתאר הנבחר בבורר שממנו נפתח החלון הזה</translation>
     </message>
     <message>
         <source>Built-in</source>
@@ -6676,23 +6676,23 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>New Contour: %1</source>
-        <translation>קו מתאר גובה חדש: %1</translation>
+        <translation>קו מתאר חדש: %1</translation>
     </message>
     <message>
         <source>Delete Contour</source>
-        <translation>מחיקת קו מתאר הגובה</translation>
+        <translation>מחיקת קו המתאר</translation>
     </message>
     <message>
         <source>Delete contour &quot;%1&quot;?</source>
-        <translation>למחוק את קו מתאר הגובה &quot;%1&quot;?</translation>
+        <translation>למחוק את קו המתאר &quot;%1&quot;?</translation>
     </message>
     <message>
         <source>Rename Contour</source>
-        <translation>שינוי שם קו מתאר הגובה</translation>
+        <translation>שינוי שם קו המתאר</translation>
     </message>
     <message>
         <source>Could not rename the contour.</source>
-        <translation>לא ניתן היה לשנות את שם קו מתאר הגובה.</translation>
+        <translation>לא ניתן היה לשנות את שם קו המתאר.</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -7996,7 +7996,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Direction:</source>
-        <translation>כיוון הצילום:</translation>
+        <translation>כיוון:</translation>
     </message>
     <message>
         <source>GPS time:</source>
@@ -8344,7 +8344,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>High Pass</source>
-        <translation>מעבר גבוה</translation>
+        <translation>מעביר תדרים גבוהים</translation>
     </message>
     <message>
         <source>Median</source>
@@ -9780,7 +9780,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Ignore white</source>
-        <translation>התעלמות מלבן</translation>
+        <translation>התעלמות מהצבע הלבן</translation>
     </message>
     <message>
         <source>Leave white areas transparent instead of tracing them</source>
@@ -9930,7 +9930,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Click the curve to edit this contour</source>
-        <translation>לחיצה על העקומה עורכת את קו מתאר הגובה הזה</translation>
+        <translation>לחיצה על העקומה עורכת את קו המתאר הזה</translation>
     </message>
     <message>
         <source>Blending Options</source>
@@ -10102,7 +10102,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Make a new contour from a straight line, rename or delete a saved one, or load and save contour files</source>
-        <translation>יצירת קו מתאר גובה חדש מקו ישר, שינוי שם או מחיקה של קו שמור, או טעינה ושמירה של קובצי קווי מתאר גובה</translation>
+        <translation>יצירת קו מתאר חדש מקו ישר, שינוי שם או מחיקה של קו שמור, או טעינה ושמירה של קובצי קווי מתאר</translation>
     </message>
     <message>
         <source>Save as Default</source>
@@ -10174,7 +10174,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Contour</source>
-        <translation>קו מתאר גובה</translation>
+        <translation>קו מתאר</translation>
     </message>
     <message>
         <source>Texture</source>
@@ -10250,11 +10250,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Rename Contour…</source>
-        <translation>שינוי שם קו מתאר הגובה…</translation>
+        <translation>שינוי שם קו המתאר…</translation>
     </message>
     <message>
         <source>Contour Manager…</source>
-        <translation>מנהל קווי מתאר הגובה…</translation>
+        <translation>מנהל קווי המתאר…</translation>
     </message>
     <message>
         <source>Choose Stroke Color</source>
@@ -10322,7 +10322,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Contour:</source>
-        <translation>קו מתאר גובה:</translation>
+        <translation>קו מתאר:</translation>
     </message>
     <message>
         <source>Inner Bevel</source>
@@ -10378,7 +10378,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Gloss Contour:</source>
-        <translation>קו מתאר גובה לברק:</translation>
+        <translation>קו מתאר הברק:</translation>
     </message>
     <message>
         <source>Highlight</source>
@@ -10462,7 +10462,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Choose Gradient Stop Color</source>
-        <translation>בחירת צבע לעצירת מעבר הצבע</translation>
+        <translation>בחירת צבע לנקודת עצירה במעבר הצבע</translation>
     </message>
     <message>
         <source>Distance:</source>
@@ -10514,7 +10514,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Layer Knocks Out Drop Shadow</source>
-        <translation>השכבה מנקבת את הצל המוטל</translation>
+        <translation>השכבה מסתירה את הצל המוטל שמתחתיה</translation>
     </message>
     <message>
         <source>Hide the shadow under the layer&apos;s own shape so it never shows through knocked-out or semi-transparent content, like Photoshop</source>
@@ -10542,11 +10542,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Add Stop</source>
-        <translation>הוספת עצירה</translation>
+        <translation>הוספת נקודת עצירה</translation>
     </message>
     <message>
         <source>Remove Stop</source>
-        <translation>הסרת עצירה</translation>
+        <translation>הסרת נקודת עצירה</translation>
     </message>
     <message>
         <source>Smoothness:</source>
@@ -12242,7 +12242,7 @@ Flow: %6
     </message>
     <message>
         <source>Edit Gradient Stops</source>
-        <translation>עריכת עצירות מעבר הצבע</translation>
+        <translation>עריכת נקודות העצירה של מעבר הצבע</translation>
     </message>
     <message>
         <source>Reset to FG/BG</source>
@@ -15178,7 +15178,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Show this gradient&apos;s handles on the canvas with any tool while this window is open. Drag them to move the gradient and its stops. One gradient shows its handles at a time.</source>
-        <translation>הצגת הידיות של מעבר הצבע הזה על הקנבס בכל כלי, כל עוד החלון הזה פתוח. גרירתן מזיזה את מעבר הצבע ואת העצירות שלו. רק מעבר צבע אחד מציג את ידיותיו בכל רגע.</translation>
+        <translation>הצגת הידיות של מעבר הצבע הזה על הקנבס בכל כלי, כל עוד החלון הזה פתוח. גרירתן מזיזה את מעבר הצבע ואת נקודות העצירה שלו. רק מעבר צבע אחד מציג את ידיותיו בכל רגע.</translation>
     </message>
     <message>
         <source>Shape Appearance</source>
@@ -18678,7 +18678,7 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
         <translation>
-            <numerusform>סריקה אחת מסומנת: &quot;עמודים&quot;, &quot;שימוש&quot; והסיבובים משנים את כל המסומנות, ו&quot;מחיקה&quot; מוחקת את כולן. המסגרות, &quot;הטיה&quot; והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
+            <numerusform>סריקה אחת מסומנת: &quot;עמודים&quot;, &quot;שימוש&quot; והסיבובים משנים אותה, ו&quot;מחיקה&quot; מוחקת אותה. המסגרות, &quot;הטיה&quot; והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
             <numerusform>%n סריקות מסומנות: &quot;עמודים&quot;, &quot;שימוש&quot; והסיבובים משנים את כולן, ו&quot;מחיקה&quot; מוחקת את כולן. המסגרות, &quot;הטיה&quot; והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
         </translation>
     </message>
@@ -19008,7 +19008,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Square</source>
-        <translation>מרובע</translation>
+        <translation>ריבוע</translation>
     </message>
     <message>
         <source>Working brush</source>
@@ -19278,7 +19278,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Count:</source>
-        <translation>ספירה:</translation>
+        <translation>כמות:</translation>
     </message>
     <message>
         <source>Count Jitter:</source>
@@ -19695,7 +19695,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Content-Aware Move is unavailable while editing a grayscale channel</source>
-        <translation>הזזה מודעת תוכן אינה זמינה בעת עריכת ערוץ בגווני אפור</translation>
+        <translation>הזזה מודעת לתוכן אינה זמינה בעת עריכת ערוץ בגווני אפור</translation>
     </message>
     <message>
         <source>Patch is unavailable while editing a grayscale channel</source>
@@ -19779,7 +19779,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Content-Aware Move Selection</source>
-        <translation>בחירה להזזה מודעת תוכן</translation>
+        <translation>בחירה להזזה מודעת לתוכן</translation>
     </message>
     <message>
         <source>Lasso</source>
@@ -19871,31 +19871,31 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click to add a color stop here (on the opacity stops&apos; side, an opacity stop), or drag to move the gradient.</source>
-        <translation>לחיצה מוסיפה כאן עצירת צבע (בצד של עצירות האטימות, עצירת אטימות), וגרירה מזיזה את מעבר הצבע.</translation>
+        <translation>לחיצה מוסיפה כאן נקודת עצירה של צבע (בצד של נקודות העצירה של האטימות, נקודת עצירה של אטימות), וגרירה מזיזה את מעבר הצבע.</translation>
     </message>
     <message>
         <source>Click to add an opacity stop here, or drag to move the gradient.</source>
-        <translation>לחיצה מוסיפה כאן עצירת אטימות, וגרירה מזיזה את מעבר הצבע.</translation>
+        <translation>לחיצה מוסיפה כאן נקודת עצירה של אטימות, וגרירה מזיזה את מעבר הצבע.</translation>
     </message>
     <message>
         <source>Drag to move this color stop. Drag it off the line or select it and press Delete to remove it, right-click for more, double-click to change its color.</source>
-        <translation>גרירה מזיזה עצירת צבע זו. כדי להסיר אותה יש לגרור אותה אל מחוץ לקו או לבחור בה ולהקיש Delete; לחיצה ימנית מציגה אפשרויות נוספות, ולחיצה כפולה משנה את הצבע שלה.</translation>
+        <translation>גרירה מזיזה נקודת עצירה זו של צבע. כדי להסיר אותה יש לגרור אותה אל מחוץ לקו או לבחור בה ולהקיש Delete; לחיצה ימנית מציגה אפשרויות נוספות, ולחיצה כפולה משנה את הצבע שלה.</translation>
     </message>
     <message>
         <source>Drag to move this opacity stop. Drag it off the line or select it and press Delete to remove it, right-click for more, double-click to set its opacity.</source>
-        <translation>גרירה מזיזה עצירת אטימות זו. כדי להסיר אותה יש לגרור אותה אל מחוץ לקו או לבחור בה ולהקיש Delete; לחיצה ימנית מציגה אפשרויות נוספות, ולחיצה כפולה קובעת את האטימות שלה.</translation>
+        <translation>גרירה מזיזה נקודת עצירה זו של אטימות. כדי להסיר אותה יש לגרור אותה אל מחוץ לקו או לבחור בה ולהקיש Delete; לחיצה ימנית מציגה אפשרויות נוספות, ולחיצה כפולה קובעת את האטימות שלה.</translation>
     </message>
     <message>
         <source>Drag to move the color midpoint between these color stops.</source>
-        <translation>גרירה מזיזה את נקודת האמצע של הצבע בין עצירות צבע אלה.</translation>
+        <translation>גרירה מזיזה את נקודת האמצע של הצבע בין נקודות העצירה האלה של הצבע.</translation>
     </message>
     <message>
         <source>Drag to move the opacity midpoint between these opacity stops.</source>
-        <translation>גרירה מזיזה את נקודת האמצע של האטימות בין עצירות אטימות אלה.</translation>
+        <translation>גרירה מזיזה את נקודת האמצע של האטימות בין נקודות העצירה האלה של האטימות.</translation>
     </message>
     <message>
         <source>Both stops have the same opacity, so it has no effect yet.</source>
-        <translation>לשתי העצירות אותה אטימות, ולכן לנקודת האמצע אין עדיין השפעה.</translation>
+        <translation>לשתי נקודות העצירה אותה אטימות, ולכן לנקודת האמצע אין עדיין השפעה.</translation>
     </message>
     <message>
         <source>Gradient start point</source>
@@ -19915,11 +19915,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Color stop at %1%</source>
-        <translation>עצירת צבע ב-%1%</translation>
+        <translation>נקודת עצירה של צבע ב-%1%</translation>
     </message>
     <message>
         <source>Opacity stop at %1%: %2% opacity</source>
-        <translation>עצירת אטימות ב-%1%: אטימות %2%</translation>
+        <translation>נקודת עצירה של אטימות ב-%1%: אטימות %2%</translation>
     </message>
     <message>
         <source>Color midpoint: %1%</source>
@@ -19935,15 +19935,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Release to delete this stop.</source>
-        <translation>שחרור מוחק עצירה זו.</translation>
+        <translation>יש לשחרר כדי למחוק נקודת עצירה זו.</translation>
     </message>
     <message>
         <source>Add Color Stop</source>
-        <translation>הוספת עצירת צבע</translation>
+        <translation>הוספת נקודת עצירה של צבע</translation>
     </message>
     <message>
         <source>Add Opacity Stop</source>
-        <translation>הוספת עצירת אטימות</translation>
+        <translation>הוספת נקודת עצירה של אטימות</translation>
     </message>
     <message>
         <source>Move Gradient Start Point</source>
@@ -19959,19 +19959,19 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Delete Color Stop</source>
-        <translation>מחיקת עצירת צבע</translation>
+        <translation>מחיקת נקודת עצירה של צבע</translation>
     </message>
     <message>
         <source>Move Color Stop</source>
-        <translation>הזזת עצירת צבע</translation>
+        <translation>הזזת נקודת עצירה של צבע</translation>
     </message>
     <message>
         <source>Delete Opacity Stop</source>
-        <translation>מחיקת עצירת אטימות</translation>
+        <translation>מחיקת נקודת עצירה של אטימות</translation>
     </message>
     <message>
         <source>Move Opacity Stop</source>
-        <translation>הזזת עצירת אטימות</translation>
+        <translation>הזזת נקודת עצירה של אטימות</translation>
     </message>
     <message>
         <source>Move Gradient Midpoint</source>
@@ -19979,11 +19979,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>A gradient keeps at least two opacity stops.</source>
-        <translation>מעבר צבע שומר על שתי עצירות אטימות לפחות.</translation>
+        <translation>במעבר צבע נדרשות לפחות שתי נקודות עצירה של אטימות.</translation>
     </message>
     <message>
         <source>A gradient keeps at least two color stops.</source>
-        <translation>מעבר צבע שומר על שתי עצירות צבע לפחות.</translation>
+        <translation>במעבר צבע נדרשות לפחות שתי נקודות עצירה של צבע.</translation>
     </message>
     <message>
         <source>Opacity...</source>
@@ -19991,7 +19991,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Delete Stop</source>
-        <translation>מחיקת עצירה</translation>
+        <translation>מחיקת נקודת עצירה</translation>
     </message>
     <message>
         <source>Fill Layer Settings...</source>
@@ -20007,7 +20007,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Set the gradient&apos;s opacity at this color stop (adds an opacity stop here when there is none)</source>
-        <translation>קובע את אטימות מעבר הצבע בעצירת צבע זו (מוסיף כאן עצירת אטימות אם אין)</translation>
+        <translation>קובע את אטימות מעבר הצבע בנקודת עצירה זו של צבע (מוסיף כאן נקודת עצירה של אטימות אם אין כזו)</translation>
     </message>
     <message>
         <source>Opacity:</source>
@@ -20015,7 +20015,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Stop opacity</source>
-        <translation>אטימות העצירה</translation>
+        <translation>אטימות נקודת העצירה</translation>
     </message>
     <message>
         <source>Set the opacity. Enter or a click outside keeps it, Esc puts it back.</source>
@@ -20023,7 +20023,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Change Opacity Stop</source>
-        <translation>שינוי עצירת אטימות</translation>
+        <translation>שינוי נקודת עצירה של אטימות</translation>
     </message>
     <message>
         <source>Showing extras</source>
@@ -20151,11 +20151,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Content-Aware Move needs unselected pixels around the selection to fill from</source>
-        <translation>הזזה מודעת תוכן דורשת פיקסלים לא נבחרים סביב הבחירה לצורך מילוי</translation>
+        <translation>הזזה מודעת לתוכן דורשת פיקסלים לא נבחרים סביב הבחירה לצורך מילוי</translation>
     </message>
     <message>
         <source>Content-Aware Move</source>
-        <translation>הזזה מודעת תוכן</translation>
+        <translation>הזזה מודעת לתוכן</translation>
     </message>
     <message>
         <source>Moving object...</source>
@@ -20459,11 +20459,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Removed object with content-aware fill, variation %1 (%2 patches)</source>
-        <translation>האובייקט הוסר במילוי מודע תוכן, וריאציה %1 (%2 טלאים)</translation>
+        <translation>האובייקט הוסר במילוי מודע לתוכן, וריאציה %1 (%2 טלאים)</translation>
     </message>
     <message>
         <source>Removed object with content-aware fill (%1 patches)</source>
-        <translation>האובייקט הוסר במילוי מודע תוכן (%1 טלאים)</translation>
+        <translation>האובייקט הוסר במילוי מודע לתוכן (%1 טלאים)</translation>
     </message>
     <message>
         <source>Remove Object found no clean source patches nearby; used the nearest edge instead (source %1 of %2)</source>
@@ -21457,7 +21457,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Manage saved layer style contours</source>
-        <translation>ניהול קווי מתאר גובה שמורים של סגנונות שכבה</translation>
+        <translation>ניהול קווי מתאר שמורים של סגנונות שכבה</translation>
     </message>
     <message>
         <source>Resize or scale the image</source>
@@ -23519,27 +23519,27 @@ Each item&apos;s own View setting still applies.</source>
     <name>patchy::ui::ContourLibrary</name>
     <message>
         <source>Contour %1</source>
-        <translation>קו מתאר גובה %1</translation>
+        <translation>קו מתאר %1</translation>
     </message>
     <message>
         <source>Could not read the contour file.</source>
-        <translation>לא ניתן לקרוא את קובץ קו מתאר הגובה.</translation>
+        <translation>לא ניתן לקרוא את קובץ קווי המתאר.</translation>
     </message>
     <message>
         <source>The contour file is too large.</source>
-        <translation>קובץ קו מתאר הגובה גדול מדי.</translation>
+        <translation>קובץ קווי המתאר גדול מדי.</translation>
     </message>
     <message>
         <source>Could not save the contour &quot;%1&quot;.</source>
-        <translation>לא ניתן לשמור את קו מתאר הגובה &quot;%1&quot;.</translation>
+        <translation>לא ניתן לשמור את קו המתאר &quot;%1&quot;.</translation>
     </message>
     <message>
         <source>Choose at least one contour to save.</source>
-        <translation>יש לבחור לפחות קו מתאר גובה אחד לשמירה.</translation>
+        <translation>יש לבחור לפחות קו מתאר אחד לשמירה.</translation>
     </message>
     <message>
         <source>Could not write the contour file.</source>
-        <translation>לא ניתן לכתוב את קובץ קו מתאר הגובה.</translation>
+        <translation>לא ניתן לכתוב את קובץ קווי המתאר.</translation>
     </message>
 </context>
 <context>
@@ -23768,7 +23768,7 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>G&apos;MIC (GREYC&apos;s Magic for Image Computing) is a free, open-source framework for image processing. Patchy includes its interpreter and %n of the filters from its standard library, and runs them in this Patchy dialog.</source>
         <translation>
-            <numerusform>G&apos;MIC (GREYC&apos;s Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ומסנן %n מהספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
+            <numerusform>G&apos;MIC (GREYC&apos;s Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ומסנן אחד מהספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
             <numerusform>G&apos;MIC (GREYC&apos;s Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ו-%n מהמסננים של הספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
         </translation>
     </message>
@@ -25148,7 +25148,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Merge &amp;Visible to New Layer (Copy)</source>
-        <translation>מיזוג הנראות לשכבה חדשה (עותק) (&amp;V)</translation>
+        <translation>מיזוג שכבות נראות לשכבה חדשה (עותק) (&amp;V)</translation>
     </message>
     <message>
         <source>Merge &amp;Down</source>
@@ -25480,7 +25480,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Edit Stops...</source>
-        <translation>עריכת עצירות...</translation>
+        <translation>עריכת נקודות עצירה...</translation>
     </message>
     <message>
         <source>Contiguous</source>
@@ -26064,7 +26064,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>&amp;Merge Visible</source>
-        <translation>מיזוג הנראות (&amp;M)</translation>
+        <translation>מיזוג שכבות נראות (&amp;M)</translation>
     </message>
     <message>
         <source>Merge every visible layer into one, keeping the hidden layers</source>
@@ -26096,7 +26096,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Send to &amp;Back</source>
-        <translation>שליחה לאחור (&amp;B)</translation>
+        <translation>העברה לתחתית (&amp;B)</translation>
     </message>
     <message>
         <source>Move the selected layers to the bottom of their folder, above a Background</source>
@@ -26788,7 +26788,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Float in &amp;Window</source>
-        <translation>הצפה בחלון (&amp;W)</translation>
+        <translation>העברה לחלון צף (&amp;W)</translation>
     </message>
     <message>
         <source>&amp;Dock to Tabs</source>
@@ -26796,7 +26796,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Float A&amp;ll in Windows</source>
-        <translation>הצפת הכול בחלונות (&amp;L)</translation>
+        <translation>העברת הכול לחלונות צפים (&amp;L)</translation>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
@@ -27724,7 +27724,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Fill the selection from its surroundings with the content-aware search (Enter)</source>
-        <translation>מילוי הבחירה מסביבתה באמצעות החיפוש מודע התוכן (Enter)</translation>
+        <translation>מילוי הבחירה מסביבתה באמצעות חיפוש מודע לתוכן (Enter)</translation>
     </message>
     <message>
         <source>Sampling:</source>
@@ -28492,7 +28492,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Content-Aware Move: draw around an object, then drag the selection to its new place. Move fills the spot it leaves, Extend keeps the original.</source>
-        <translation>הזזה מודעת תוכן: ציירו סביב אובייקט, ואז גררו את הבחירה למקומה החדש. הזזה ממלאת את המקום שהתפנה, הארכה שומרת על המקור.</translation>
+        <translation>הזזה מודעת לתוכן: ציירו סביב אובייקט, ואז גררו את הבחירה למקומה החדש. הזזה ממלאת את המקום שהתפנה, הארכה שומרת על המקור.</translation>
     </message>
     <message>
         <source>Rotate View: drag to turn the view like a sheet of paper, Shift snaps to 15 degrees. Esc turns it upright. Only the view turns; the image is unchanged.</source>
@@ -28724,7 +28724,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Content-Aware Move</source>
-        <translation>הזזה מודעת תוכן</translation>
+        <translation>הזזה מודעת לתוכן</translation>
     </message>
     <message>
         <source>Red Eye</source>
@@ -30208,7 +30208,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Merge Visible</source>
-        <translation>מיזוג הנראות</translation>
+        <translation>מיזוג שכבות נראות</translation>
     </message>
     <message>
         <source>Rasterize Layer</source>
@@ -30280,7 +30280,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Stroke Path</source>
-        <translation>קו מתאר לנתיב</translation>
+        <translation>ציור לאורך הנתיב</translation>
     </message>
     <message>
         <source>Make Selection</source>
@@ -31859,7 +31859,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Cancelled High Pass</source>
-        <translation>בוטל: מעבר גבוה</translation>
+        <translation>בוטל: מעביר תדרים גבוהים</translation>
     </message>
     <message>
         <source>Cancelled Gaussian Blur</source>
@@ -31959,11 +31959,11 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Add High Pass Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;מעבר גבוה&quot;</translation>
+        <translation>הוספת המסנן החכם &quot;מעביר תדרים גבוהים&quot;</translation>
     </message>
     <message>
         <source>Edit High Pass Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;מעבר גבוה&quot;</translation>
+        <translation>עריכת המסנן החכם &quot;מעביר תדרים גבוהים&quot;</translation>
     </message>
     <message>
         <source>Add Gaussian Blur Smart Filter</source>
@@ -32111,15 +32111,15 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Added High Pass as a Smart Filter</source>
-        <translation>המסנן &quot;מעבר גבוה&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן &quot;מעביר תדרים גבוהים&quot; נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another High Pass Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;מעבר גבוה&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג &quot;מעביר תדרים גבוהים&quot;</translation>
     </message>
     <message>
         <source>Updated High Pass Smart Filter</source>
-        <translation>המסנן החכם &quot;מעבר גבוה&quot; עודכן</translation>
+        <translation>המסנן החכם &quot;מעביר תדרים גבוהים&quot; עודכן</translation>
     </message>
     <message>
         <source>Added Gaussian Blur as a Smart Filter</source>
@@ -33126,7 +33126,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Send to back</source>
-        <translation>שליחה לאחור</translation>
+        <translation>העברה לתחתית</translation>
     </message>
     <message>
         <source>Select two or more layers in the same folder to reverse their order</source>
@@ -33202,7 +33202,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Merge Visible to New Layer (Copy)</source>
-        <translation>מיזוג הנראות לשכבה חדשה (עותק)</translation>
+        <translation>מיזוג שכבות נראות לשכבה חדשה (עותק)</translation>
     </message>
     <message>
         <source>Edit Layer Mask</source>
@@ -33286,7 +33286,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Merged Visible (Copy)</source>
-        <translation>מיזוג הנראות (עותק)</translation>
+        <translation>שכבות נראות ממוזגות (עותק)</translation>
     </message>
     <message>
         <source>Could not copy the visible layers. The original layers are unchanged.</source>
@@ -33294,7 +33294,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Merge visible (copy)</source>
-        <translation>מיזוג הנראות (עותק)</translation>
+        <translation>מיזוג שכבות נראות (עותק)</translation>
     </message>
     <message>
         <source>Created a merged copy of the visible layers</source>
@@ -33322,11 +33322,11 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Merge Visible needs at least two visible layers</source>
-        <translation>מיזוג הנראות דורש לפחות שתי שכבות נראות</translation>
+        <translation>מיזוג שכבות נראות דורש לפחות שתי שכבות נראות</translation>
     </message>
     <message>
         <source>Merge visible</source>
-        <translation>מיזוג הנראות</translation>
+        <translation>מיזוג שכבות נראות</translation>
     </message>
     <message>
         <source>Merged the visible layers</source>
@@ -33346,7 +33346,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Discard hidden layers?</source>
-        <translation>להשמיט שכבות מוסתרות?</translation>
+        <translation>למחוק את השכבות המוסתרות?</translation>
     </message>
     <message>
         <source>Flattening image...</source>
@@ -33510,7 +33510,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Content-aware fill (%1 patches)</source>
-        <translation>מילוי מודע תוכן (%1 טלאים)</translation>
+        <translation>מילוי מודע לתוכן (%1 טלאים)</translation>
     </message>
     <message>
         <source>No clean source patches nearby; used the nearest edge (source %1 of %2)</source>
@@ -33534,7 +33534,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Removed object with content-aware fill, variation %1 (%2 patches)</source>
-        <translation>האובייקט הוסר במילוי מודע תוכן, וריאציה %1 (%2 טלאים)</translation>
+        <translation>האובייקט הוסר במילוי מודע לתוכן, וריאציה %1 (%2 טלאים)</translation>
     </message>
     <message>
         <source>Removed object with the nearest edge (source %1 of %2)</source>
@@ -33542,19 +33542,19 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Content-Aware fill needs a selection: select the area to fill first</source>
-        <translation>מילוי מודע תוכן דורש בחירה: יש לבחור תחילה את האזור למילוי</translation>
+        <translation>מילוי מודע לתוכן דורש בחירה: יש לבחור תחילה את האזור למילוי</translation>
     </message>
     <message>
         <source>Content-Aware Fill</source>
-        <translation>מילוי מודע תוכן</translation>
+        <translation>מילוי מודע לתוכן</translation>
     </message>
     <message>
         <source>Filled the selection with content-aware fill (%1 patches)</source>
-        <translation>הבחירה מולאה במילוי מודע תוכן (טלאים: %1)</translation>
+        <translation>הבחירה מולאה במילוי מודע לתוכן (טלאים: %1)</translation>
     </message>
     <message>
         <source>Filled the selection with content-aware fill on a new layer (%1 patches)</source>
-        <translation>הבחירה מולאה במילוי מודע תוכן בשכבה חדשה (טלאים: %1)</translation>
+        <translation>הבחירה מולאה במילוי מודע לתוכן בשכבה חדשה (טלאים: %1)</translation>
     </message>
     <message>
         <source>Stroke Selection</source>
@@ -35080,7 +35080,7 @@ Y: %2
     </message>
     <message>
         <source>Select a path to stroke</source>
-        <translation>יש לבחור נתיב להוספת קו מתאר</translation>
+        <translation>יש לבחור נתיב לציור לאורכו</translation>
     </message>
     <message>
         <source>Select a path to convert</source>
@@ -35236,11 +35236,11 @@ Y: %2
     </message>
     <message>
         <source>Stroke path</source>
-        <translation>קו מתאר לנתיב</translation>
+        <translation>ציור לאורך הנתיב</translation>
     </message>
     <message>
         <source>Stroked the path with the current brush</source>
-        <translation>נוסף קו מתאר לנתיב במברשת הנוכחית</translation>
+        <translation>בוצע ציור לאורך הנתיב במברשת הנוכחית</translation>
     </message>
     <message>
         <source>Intersect with Selection</source>
@@ -36382,7 +36382,7 @@ Y: %2
     </message>
     <message>
         <source>Bottom:</source>
-        <translation>תחתונים:</translation>
+        <translation>תחתון:</translation>
     </message>
     <message>
         <source>Left margin:</source>
@@ -36390,7 +36390,7 @@ Y: %2
     </message>
     <message>
         <source>Right:</source>
-        <translation>ימניים:</translation>
+        <translation>ימין:</translation>
     </message>
     <message>
         <source>Save Guide Layout Preset</source>
@@ -36882,7 +36882,7 @@ Y: %2
     </message>
     <message>
         <source>Float in Window</source>
-        <translation>הצפה בחלון</translation>
+        <translation>העברה לחלון צף</translation>
     </message>
     <message>
         <source>Duplicate Document</source>
@@ -37437,11 +37437,11 @@ Y: %2
     </message>
     <message>
         <source>Contour Manager...</source>
-        <translation>מנהל קווי מתאר הגובה...</translation>
+        <translation>מנהל קווי המתאר...</translation>
     </message>
     <message>
         <source>Rename, edit, load and save the contours that layer styles use.</source>
-        <translation>שינוי שם, עריכה, טעינה ושמירה של קווי מתאר הגובה שסגנונות השכבה משתמשים בהם.</translation>
+        <translation>שינוי שם, עריכה, טעינה ושמירה של קווי המתאר שסגנונות השכבה משתמשים בהם.</translation>
     </message>
     <message>
         <source>Brush Tips...</source>
@@ -37844,11 +37844,11 @@ Y: %2
     </message>
     <message>
         <source>Gradient Stop Color</source>
-        <translation>צבע העצירה של מעבר הצבע</translation>
+        <translation>צבע נקודת העצירה של מעבר הצבע</translation>
     </message>
     <message>
         <source>Change Color Stop</source>
-        <translation>שינוי עצירת צבע</translation>
+        <translation>שינוי נקודת עצירה של צבע</translation>
     </message>
     <message>
         <source>No patterns are available.</source>
@@ -39116,7 +39116,7 @@ Y: %2
     </message>
     <message>
         <source>Editing...</source>
-        <translation>עורך...</translation>
+        <translation>בעריכה...</translation>
     </message>
     <message>
         <source>The images arrived, but the active layer changed or closed meanwhile.</source>

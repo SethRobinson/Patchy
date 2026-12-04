@@ -39,9 +39,11 @@ The list lives in exactly two places that must agree: the table in
 Hebrew and Arabic were translated by machine and then read a second time, every entry
 against its source, by independent machine reviewers (December 2026). That pass corrected
 about 430 Hebrew and 540 Arabic entries (wrong word senses, agreement,
-terms that had drifted between translators) and judged the rest professional. No person who
-reads either language has checked them yet; structure, placeholders and plural forms are
-machine-checked like every catalog.
+terms that had drifted between translators) and judged the rest professional. A Hebrew
+speaker's machine-assisted review of the 1.46 catalogs (issue 758) then corrected 145 Hebrew
+entries, 4 of them in the G'MIC catalog. Neither language has had a full proofread by a person
+who reads it yet; structure, placeholders and plural forms are machine-checked like every
+catalog.
 
 ## Files
 

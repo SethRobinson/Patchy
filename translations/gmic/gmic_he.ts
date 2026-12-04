@@ -3637,7 +3637,7 @@
     <message>
         <source>Grain</source>
         <extracomment>label; fx_stamp, fx_retrofade</extracomment>
-        <translation>גרעין</translation>
+        <translation>גרעיניות</translation>
     </message>
     <message>
         <source>Negative</source>
@@ -7377,7 +7377,7 @@
     <message>
         <source>Autumn</source>
         <extracomment>choice; fx_color_presets, fx_organic_fibers, fx_spline_spirograph</extracomment>
-        <translation>Autumn</translation>
+        <translation>סתיו</translation>
     </message>
     <message>
         <source>Cinematic Lady Bird</source>
@@ -9427,7 +9427,7 @@
     <message>
         <source>Equalize HSV</source>
         <extracomment>filter; fx_hsv_equalizer</extracomment>
-        <translation>אקולייזר HSV</translation>
+        <translation>איזון HSV</translation>
     </message>
     <message>
         <source>&lt;span color="#EE5500"&gt;&lt;b&gt;Description:&lt;/b&gt;&lt;/span&gt;  Equalizes the Hue, Saturation, or Value channels. </source>
@@ -16927,7 +16927,7 @@
     <message>
         <source>Std / Max Weight</source>
         <extracomment>label; fx_illuminate_shape2d</extracomment>
-        <translation>משקל רגיל / מקסימלי</translation>
+        <translation>משקל סטיית תקן / מקסימום</translation>
     </message>
     <message>
         <source>Full (Slower)</source>
