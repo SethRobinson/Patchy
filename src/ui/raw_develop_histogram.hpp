@@ -103,7 +103,7 @@ private:
 // histogram of a preview developed with the slider at `rendered` and returns
 // the new slider value (already clamped to its range), or nullopt when the
 // histogram is empty or flat. They reuse Image > Adjustments' clip scan
-// (auto_levels_clip_scan: 0.1% per end) and Auto Color's midtone target 128:
+// (auto_levels_clip_scan: 0.1% per end) and a midtone target of 128:
 //   Exposure (EV, -2..3): moves the mean luminance toward 128, never pushing
 //     the clip white point past white; darkens only when whites clip.
 //   Contrast (-100..100): Auto Contrast's stretch of the clip black and white

@@ -111,13 +111,13 @@ Filter > Last Filter (`filter.last`; Photoshop's Ctrl+Alt+F, Control+Command+F o
 
 ## Auto adjustments
 
-The three autos share one Qt-free kernel, `src/filters/auto_levels_math.{hpp,cpp}`, called by both execution contracts:
+The three autos share one Qt-free kernel, `src/filters/auto_levels_math.{hpp,cpp}`, called by both execution contracts (tests: `auto_color_`, `filter_auto_adjustments`):
 
 - Clip scan matches the Levels dialog Auto button: threshold `max(1, samples / 1000)` (0.1% per end), upward black scan, downward white scan bounded by `white > black + 1`. A scan that exhausts without exceeding the threshold leaves the channel unchanged (constant channels and 1x1 images are identity, as in Photoshop).
 - Application uses a 256-entry LUT from the kernel's own copy of the levels transfer, matching core `levels_channel` rounding: Auto Tone equals committing the Levels dialog's Auto scan per channel. The transfer formula is deliberately per-consumer (`clamp_levels_record`, `core/adjustment_layer.hpp`).
 - **Auto Tone** (`auto_tone`, Ctrl+Shift+L): per-channel clip scan and stretch; neutralizes color casts.
 - **Auto Contrast** (`auto_contrast`, Ctrl+Alt+Shift+L): one merged R+G+B histogram, a single black/white pair, the same LUT on all three channels; casts survive.
-- **Auto Color** (`auto_color`, Ctrl+Shift+B): the per-channel scan plus a neutral-midtone snap. The channel's whole-image mean, normalized into the stretched range, selects the integer `gamma_percent` in [10, 999] whose curve maps it closest to 128, ties preferring the smaller gamma. Every result is a Levels dialog state.
+- **Auto Color** (`auto_color`, Ctrl+Shift+B): `AutoColorAnalysis`, calibrated against Photoshop ([Auto Color](adjustments-calibration.md#auto-color)). Black and white points per channel from the image's darkest and lightest colors, kept inside the Auto Tone clip points, then one gamma per channel from the most neutral midtone pixels; the three gammas multiply to 1, so a dark scene stays dark. Points can lie outside 0 to 255, so the result is not always a Levels dialog state.
 - Whole-layer analysis even with a selection; the wrapper restores unselected pixels afterward. Alpha untouched; UInt8 buffers with 3+ channels only.
 - Menu, hotkey, and scripting invocations of the three autos (and Invert) apply immediately at the catalog defaults with no dialog. `amount` remains a catalog contract for recipes, Saved Looks, and explicit scripting invocations; `apply_filter` special-cases the immediate path (`filter_applies_without_settings_dialog`).
 - **Auto All** (`imageAdjustAutoAllAction`, persisted command ID `image.auto_all`, no default shortcut) applies Tone, Contrast, then Color as one three-entry recipe pass and one undo step (`MainWindow::auto_all_adjustments`), a MainWindow command, not a catalog filter. With a selection it follows the recipe contract (unselected pixels restore once at the end) and can differ from three menu applies; without one they are byte-identical.

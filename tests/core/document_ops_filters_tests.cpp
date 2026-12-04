@@ -1460,10 +1460,9 @@ void filters_builtin_effects_apply_and_write_artifacts() {
   CHECK(tone_high_px[1] == 255);
   CHECK(tone_high_px[2] == 255);
 
-  // Auto Color's neutral-midtone snap: 180 pixels of 40, 60 of 200, and 16 of
-  // 80 average exactly 80, one quarter into the stretched {40,200} range.
-  // The snap picks gamma 201, which lifts value 80 to the 128 target, while
-  // Auto Tone's plain stretch maps the same pixel to 64.
+  // A neutral image gives Auto Color no cast to remove, so it stretches exactly as Auto
+  // Tone does: 180 pixels of 40, 60 of 200 and 16 of 80 map 80 to 64. (Before the
+  // Photoshop calibration a gamma pushed the mean, 80, up to 128.)
   auto skewed_tone = patchy::PixelBuffer(16, 16, patchy::PixelFormat::rgb8());
   for (std::int32_t y = 0; y < 16; ++y) {
     for (std::int32_t x = 0; x < 16; ++x) {
@@ -1481,7 +1480,7 @@ void filters_builtin_effects_apply_and_write_artifacts() {
   CHECK(skewed_tone.pixel(8, 12)[0] == 255);
   CHECK(skewed_color.pixel(8, 12)[0] == 255);
   CHECK(skewed_tone.pixel(10, 15)[0] == 64);
-  CHECK(skewed_color.pixel(10, 15)[0] == 128);
+  CHECK(skewed_color.pixel(10, 15)[0] == 64);
 
   auto noir = make_filter_document();
   registry.apply("patchy.filters.noir", noir.layers().front().pixels());

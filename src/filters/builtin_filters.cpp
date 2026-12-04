@@ -322,24 +322,22 @@ void auto_color(PixelBuffer& pixels) {
     return;
   }
 
-  std::array<AutoLevelsHistogram, 3> histograms{};
+  AutoColorAnalysis analysis;
   for (std::int32_t y = 0; y < pixels.height(); ++y) {
     for (std::int32_t x = 0; x < pixels.width(); ++x) {
-      const auto* px = pixels.pixel(x, y);
-      for (std::uint16_t channel = 0; channel < 3; ++channel) {
-        ++histograms[channel][px[channel]];
-      }
+      analysis.add_extreme_sample(pixels.pixel(x, y));
+    }
+  }
+  if (!analysis.resolve_points()) {
+    return;
+  }
+  for (std::int32_t y = 0; y < pixels.height(); ++y) {
+    for (std::int32_t x = 0; x < pixels.width(); ++x) {
+      analysis.add_midtone_sample(pixels.pixel(x, y));
     }
   }
 
-  const auto total_samples =
-      static_cast<std::uint64_t>(pixels.width()) * static_cast<std::uint64_t>(pixels.height());
-  std::array<std::array<std::uint8_t, 256>, 3> luts;
-  for (std::size_t channel = 0; channel < 3; ++channel) {
-    const auto record = auto_color_channel_record(histograms[channel], total_samples);
-    luts[channel] = record.has_value() ? auto_levels_lut(*record) : auto_levels_identity_lut();
-  }
-
+  const auto luts = analysis.luts();
   for (std::int32_t y = 0; y < pixels.height(); ++y) {
     for (std::int32_t x = 0; x < pixels.width(); ++x) {
       auto* px = pixels.pixel(x, y);

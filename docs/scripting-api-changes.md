@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-04 (behavior): `layer.applyFilter("patchy.filters.auto_color")` and `app.runCommand("image.auto_all")`
+follow the Auto Color calibrated against Photoshop ([adjustments-calibration.md](adjustments-calibration.md#auto-color)):
+black and white points from the image's darkest and lightest colors and a gamma per channel from its neutral
+midtones. It no longer moves each channel's mean to 128, so a dark image stays dark. Same identifier and
+`amount` parameter. Pinned by `auto_color_matches_photoshop_probe_captures`.
+
 2026-12-01 (addition): `patchy.ui.paintedPixelOutline` (boolean, saved, off by default) reads and sets
 View > Show > Painted Pixel Outline (GitHub discussion 745, [painted-pixel-outline.md](painted-pixel-outline.md)).
 A permanent identifier. Pinned by `ui_painted_pixel_outline_settings_options_and_script`.

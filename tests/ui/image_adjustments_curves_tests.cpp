@@ -322,11 +322,10 @@ void ui_image_adjustments_auto_trio_distinguishes_casts() {
   QApplication::processEvents();
   CHECK(color_close(canvas_pixel(*canvas, QPoint(20, 90)), QColor(80, 50, 40), 6));
 
-  // Auto Color adds the midtone snap on top of the per-channel stretch. Every
-  // channel shares the same normalized profile here (the flat regions beside
-  // the drag skew all three means equally), so the snap gammas match and the
-  // midpoint must come out neutral. The exact 128 midtone target is pinned in
-  // the core suite, where the mean is constructed analytically.
+  // Auto Color maps the darkest and lightest colors to neutral and snaps the
+  // neutral midtones. Every channel shares the same normalized profile here, so
+  // the ends reach black and white and the midpoint comes out neutral. The
+  // Photoshop-calibrated values are pinned in the core suite (auto_color_).
   require_action(window, "imageAdjustAutoColorAction")->trigger();
   QApplication::processEvents();
   const auto color_dark = canvas_pixel(*canvas, QPoint(20, 90));
