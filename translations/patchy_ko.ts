@@ -16646,6 +16646,12 @@ Do you want to replace it?</source>
         <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
         <translation>PP-OCR은 모든 시스템에서 일본어, 중국어, 한국어, 영어 및 기타 여러 언어를 읽습니다. 먼저 모델이 필요합니다(한 번만 다운로드). PaddlePaddle의 PP-OCR 모델이며 Apache License 2.0이 적용됩니다.</translation>
     </message>
+    <message numerus="yes">
+        <source>%n layers each preserve %1 unknown PSD layer block(s): %2.</source>
+        <translation>
+            <numerusform>레이어 %n개가 각각 알 수 없는 PSD 레이어 블록 %1개를 보존합니다: %2.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -1424,6 +1424,71 @@ void psd_writer_preserves_layer_additional_blocks_and_long_names() {
   CHECK(read_again.layers().front().metadata().at(patchy::kLayerMetadataText) == text);
 }
 
+// A Photoshop 6 era file carries an empty 'shpa' pattern list (8 zero bytes) on every layer
+// record, folders included (GitHub issue 768). The key is understood data, and the block is
+// written back byte for byte, once per layer, on every save.
+void psd_shpa_layer_block_is_understood_and_round_trips() {
+  CHECK(patchy::psd::is_understood_layer_block_key("shpa"));
+  const std::vector<std::uint8_t> shpa(8, 0);
+
+  patchy::Document document(2, 2, patchy::PixelFormat::rgb8());
+  auto& pixel = document.add_pixel_layer("Layer 1", solid_rgba(2, 2, 20, 40, 60, 255));
+  pixel.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{"shpa", shpa});
+  patchy::Layer group(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  group.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{"shpa", shpa});
+  patchy::Layer child(document.allocate_layer_id(), "Child", solid_rgba(2, 2, 180, 20, 20, 255));
+  child.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{"shpa", shpa});
+  group.add_child(std::move(child));
+  document.add_layer(std::move(group));
+
+  const auto check_file = [&shpa](const std::vector<std::uint8_t>& bytes) {
+    const auto names = psd_raw_layer_record_names(bytes);
+    int records_with_block = 0;
+    for (std::size_t index = 0; index < names.size(); ++index) {
+      if (names[index] != "Layer 1" && names[index] != "Folder" && names[index] != "Child") {
+        continue;
+      }
+      const auto payload = patchy::test::psd_layer_block_payload(
+          patchy::test::psd_layer_extra_data(bytes, static_cast<std::int16_t>(index)), "shpa");
+      CHECK(payload.has_value());
+      CHECK(payload.has_value() && *payload == shpa);
+      ++records_with_block;
+    }
+    CHECK(records_with_block == 3);
+  };
+  const auto check_layer = [&shpa](const patchy::Layer& layer) {
+    int blocks = 0;
+    for (const auto& block : layer.unknown_psd_blocks()) {
+      if (block.key == "shpa") {
+        CHECK(block.payload == shpa);
+        ++blocks;
+      }
+    }
+    CHECK(blocks == 1);
+  };
+  const auto check_document = [&check_layer](const patchy::Document& read) {
+    CHECK(read.layers().size() == 2);
+    if (read.layers().size() != 2) {
+      return;
+    }
+    check_layer(read.layers()[0]);
+    check_layer(read.layers()[1]);
+    CHECK(read.layers()[1].kind() == patchy::LayerKind::Group);
+    CHECK(read.layers()[1].children().size() == 1);
+    if (read.layers()[1].children().size() == 1) {
+      check_layer(read.layers()[1].children().front());
+    }
+  };
+
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  check_file(bytes);
+  const auto read = patchy::psd::DocumentIo::read(bytes);
+  check_document(read);
+  const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(read);
+  check_file(resaved);
+  check_document(patchy::psd::DocumentIo::read(resaved));
+}
+
 // Saves `bytes` as test-artifacts/psd-background/<name> for the Photoshop open check
 // (scripts/dev/photoshop-open-check.ps1, docs/background-layer.md).
 void save_background_psd_artifact(const char* name, const std::vector<std::uint8_t>& bytes) {
@@ -1563,6 +1628,7 @@ std::vector<patchy::test::TestCase> psd_structure_tests() {
       {"psd_ipad_main_v04_preserves_folders_if_available", psd_ipad_main_v04_preserves_folders_if_available},
       {"psd_writer_preserves_layer_additional_blocks_and_long_names",
        psd_writer_preserves_layer_additional_blocks_and_long_names},
+      {"psd_shpa_layer_block_is_understood_and_round_trips", psd_shpa_layer_block_is_understood_and_round_trips},
       {"psd_fill_opacity_block_round_trips_and_omits_default",
        psd_fill_opacity_block_round_trips_and_omits_default},
       {"psd_bottom_record_without_transparency_reads_as_background",

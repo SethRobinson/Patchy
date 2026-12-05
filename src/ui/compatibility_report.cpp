@@ -8,6 +8,7 @@
 #include "ui/dialog_utils.hpp"
 
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QLabel>
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace patchy::ui {
 
@@ -73,12 +75,62 @@ int unknown_layer_block_count(const Layer& layer) {
                     [](const UnknownPsdBlock& block) { return !known_round_trip_layer_block(block); }));
 }
 
+// Layers that keep the same number of unknown blocks share one report line, so a key Patchy does
+// not list cannot fill the report with a line per layer (GitHub issue 768).
+struct UnknownBlockLine {
+  int blocks{0};
+  qsizetype line{0};  // the placeholder's index in the warnings list
+  QStringList layer_names;
+};
+
 // What the layer walk needs from the document, and what it counts for the document-level lines.
 struct LayerWarningContext {
   bool native_color_candidate{false};
   BitDepth document_depth{BitDepth::UInt8};
   int uneditable_pixel_layers{0};
+  std::vector<UnknownBlockLine> unknown_block_lines;
 };
+
+// Counts the layer under the line for its block count. The first layer with a count reserves the
+// line's place in the report; unknown_block_line_text writes it once every layer is counted.
+void note_unknown_layer_blocks(const Layer& layer, QStringList& warnings, LayerWarningContext& context) {
+  const auto blocks = unknown_layer_block_count(layer);
+  if (blocks <= 0) {
+    return;
+  }
+  auto found = std::find_if(context.unknown_block_lines.begin(), context.unknown_block_lines.end(),
+                            [blocks](const UnknownBlockLine& line) { return line.blocks == blocks; });
+  if (found == context.unknown_block_lines.end()) {
+    context.unknown_block_lines.push_back(UnknownBlockLine{blocks, warnings.size(), {}});
+    warnings << QString();
+    found = std::prev(context.unknown_block_lines.end());
+  }
+  found->layer_names << QString::fromStdString(layer.name());
+}
+
+// One layer keeps its own line with the quoted name (GitHub issue 712); several share a line
+// that counts them and names the first few.
+QString unknown_block_line_text(const UnknownBlockLine& line) {
+  if (line.layer_names.size() == 1) {
+    return QObject::tr("Layer '%1' preserves %2 unknown PSD layer block(s).")
+        .arg(line.layer_names.front(), QString::number(line.blocks));
+  }
+  constexpr qsizetype kNamedLayers = 8;
+  QStringList quoted;
+  for (const auto& name : line.layer_names.mid(0, kNamedLayers)) {
+    quoted << QStringLiteral("'%1'").arg(name);
+  }
+  auto named = quoted.join(QStringLiteral(", "));
+  if (line.layer_names.size() > kNamedLayers) {
+    // The entry the unsupported blend modes prompt uses for its layer list.
+    named = QCoreApplication::translate("patchy::ui::MainWindow", "%1 and %n more", nullptr,
+                                        static_cast<int>(line.layer_names.size() - kNamedLayers))
+                .arg(named);
+  }
+  return QObject::tr("%n layers each preserve %1 unknown PSD layer block(s): %2.", nullptr,
+                     static_cast<int>(line.layer_names.size()))
+      .arg(QString::number(line.blocks), named);
+}
 
 // Every line about one layer starts "Layer 'Name'", so the name cannot read as part of the
 // sentence (GitHub issue 712).
@@ -102,12 +154,7 @@ void append_layer_warnings(const Layer& layer, QStringList& warnings, LayerWarni
   }
 
   if (layer.kind() == LayerKind::Group) {
-    const auto unknown_blocks = unknown_layer_block_count(layer);
-    if (unknown_blocks > 0) {
-      warnings << QObject::tr("Layer '%1' preserves %2 unknown PSD layer block(s).")
-                       .arg(QString::fromStdString(layer.name()))
-                       .arg(unknown_blocks);
-    }
+    note_unknown_layer_blocks(layer, warnings, context);
     for (const auto& child : layer.children()) {
       append_layer_warnings(child, warnings, context);
     }
@@ -167,12 +214,7 @@ void append_layer_warnings(const Layer& layer, QStringList& warnings, LayerWarni
       (layer.pixels().format().bit_depth != context.document_depth || layer.pixels().format().channels < 3)) {
     ++context.uneditable_pixel_layers;
   }
-  const auto unknown_blocks = unknown_layer_block_count(layer);
-  if (unknown_blocks > 0) {
-    warnings << QObject::tr("Layer '%1' preserves %2 unknown PSD layer block(s).")
-                     .arg(QString::fromStdString(layer.name()))
-                     .arg(unknown_blocks);
-  }
+  note_unknown_layer_blocks(layer, warnings, context);
 }
 
 QString report_text(const QStringList& warnings) {
@@ -221,6 +263,9 @@ QStringList compatibility_warnings_for_document(const Document& document) {
   const auto first_layer_line = warnings.size();
   for (const auto& layer : document.layers()) {
     append_layer_warnings(layer, warnings, context);
+  }
+  for (const auto& line : context.unknown_block_lines) {
+    warnings[line.line] = unknown_block_line_text(line);
   }
   if (context.uneditable_pixel_layers > 0) {
     warnings.insert(first_layer_line,

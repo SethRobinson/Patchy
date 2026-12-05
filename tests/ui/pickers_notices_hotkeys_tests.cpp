@@ -768,7 +768,7 @@ void ui_compatibility_report_counts_routine_photoshop_blocks_as_known() {
                                                                QColor(20, 80, 200, 255)));
   for (const char* key : {"luni", "lnsr", "lyid", "clbl", "infx", "knko", "lspf", "lclr", "shmd", "fxrp",
                           "lyvr", "vscg", "vsms", "vogk", "vstk", "tsly", "lmgm", "vmgm", "sn2P", "ffxi",
-                          "cinf", "lfxs", "lmfx", "TySh", "artd"}) {
+                          "cinf", "lfxs", "lmfx", "TySh", "artd", "shpa"}) {
     CHECK(patchy::psd::is_understood_layer_block_key(key));
     layer.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{key, {0, 0, 0, 1}});
   }
@@ -801,6 +801,56 @@ void ui_compatibility_report_counts_routine_photoshop_blocks_as_known() {
   block.sources.push_back(std::move(source));
   document.metadata().smart_objects.blocks.push_back(std::move(block));
   CHECK(patchy::ui::compatibility_warnings_for_document(document).isEmpty());
+}
+// Layers that keep the same number of unknown blocks share one line that counts them and names
+// the first eight, so one unlisted key cannot fill the report with a line per layer; a layer
+// alone with its count keeps the quoted single-layer line (GitHub issue 768).
+void ui_compatibility_report_folds_layers_with_the_same_unknown_blocks() {
+  patchy::Document document(60, 40, patchy::PixelFormat::rgba8());
+  const auto pixels = [] { return solid_pixels(60, 40, patchy::PixelFormat::rgba8(), QColor(20, 80, 200, 255)); };
+  const patchy::UnknownPsdBlock unknown{"zzzz", {1, 2, 3, 4}};
+  // The Photoshop 6 pattern list old files carry on every record is understood data.
+  const patchy::UnknownPsdBlock routine{"shpa", {0, 0, 0, 0, 0, 0, 0, 0}};
+  for (int index = 1; index <= 2; ++index) {
+    auto& layer = document.add_pixel_layer("Layer " + std::to_string(index), pixels());
+    layer.unknown_psd_blocks().push_back(routine);
+  }
+  CHECK(patchy::ui::compatibility_warnings_for_document(document).isEmpty());
+
+  for (auto& layer : document.layers()) {
+    layer.unknown_psd_blocks().push_back(unknown);
+  }
+  auto warnings = patchy::ui::compatibility_warnings_for_document(document);
+  CHECK(warnings.size() == 1);
+  CHECK(!warnings.isEmpty() &&
+        warnings.front() ==
+            QStringLiteral("2 layers each preserve 1 unknown PSD layer block(s): 'Layer 1', 'Layer 2'."));
+
+  // A folder and its child count like any other layer, and a layer with another count keeps its
+  // own line, each at the place of the first layer it covers.
+  auto& two_blocks = document.add_pixel_layer("Two Blocks", pixels());
+  two_blocks.unknown_psd_blocks().push_back(unknown);
+  two_blocks.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{"yyyy", {5, 6}});
+  patchy::Layer group(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  group.unknown_psd_blocks().push_back(routine);
+  group.unknown_psd_blocks().push_back(unknown);
+  for (int index = 3; index <= 10; ++index) {
+    patchy::Layer child(document.allocate_layer_id(), "Layer " + std::to_string(index), pixels());
+    child.unknown_psd_blocks().push_back(unknown);
+    group.add_child(std::move(child));
+  }
+  document.add_layer(std::move(group));
+  warnings = patchy::ui::compatibility_warnings_for_document(document);
+  if (warnings.size() != 2) {
+    std::fprintf(stderr, "  %s\n", qPrintable(warnings.join(QLatin1Char('\n'))));
+  }
+  CHECK(warnings.size() == 2);
+  if (warnings.size() == 2) {
+    CHECK(warnings[0] == QStringLiteral("11 layers each preserve 1 unknown PSD layer block(s): 'Layer 1', "
+                                        "'Layer 2', 'Folder', 'Layer 3', 'Layer 4', 'Layer 5', 'Layer 6', "
+                                        "'Layer 7' and 3 more."));
+    CHECK(warnings[1] == QStringLiteral("Layer 'Two Blocks' preserves 2 unknown PSD layer block(s)."));
+  }
 }
 // A file Patchy saved reopens with nothing to report: its Background carries the 'lspf'
 // lock block from the second save on (GitHub issue 559).
@@ -6139,6 +6189,8 @@ std::vector<patchy::test::TestCase> pickers_notices_hotkeys_tests() {
        ui_compatibility_report_ignores_patchy_written_psd_blocks},
       {"ui_compatibility_report_counts_routine_photoshop_blocks_as_known",
        ui_compatibility_report_counts_routine_photoshop_blocks_as_known},
+      {"ui_compatibility_report_folds_layers_with_the_same_unknown_blocks",
+       ui_compatibility_report_folds_layers_with_the_same_unknown_blocks},
       {"ui_compatibility_report_is_empty_for_patchy_saved_background",
        ui_compatibility_report_is_empty_for_patchy_saved_background},
       {"ui_compatibility_report_is_empty_for_issue_559_files_if_available",
