@@ -155,6 +155,16 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.47" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Open Photoshop templates (.psdt) as new untitled documents, and save one from Save As.</li>
+          <li>Auto Color removes a color cast and keeps a dark picture dark.</li>
+          <li>Hebrew wording corrections from a native speaker's review.</li>
+          <li>The PSD Compatibility report no longer lists Photoshop 6 pattern data as unknown.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.46" date="2026-12-04">
       <description>
         <ul>

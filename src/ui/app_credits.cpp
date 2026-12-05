@@ -56,6 +56,7 @@ QString contributors_link_html(const QString& link_color) {
       {"sysman2007", "https://github.com/sysman2007", 1},
       {"UrQty1", "https://github.com/UrQty1", 1},
       {"liuyuxing2048", "https://github.com/liuyuxing2048", 1},
+      {"nocturney", "https://github.com/nocturney", 1},
   };
 
   QStringList links;

@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.46 - December 4, 2026
+
+- **Hebrew and Arabic.** The interface is available in Hebrew and Arabic. Their text reads right to left while the window keeps its left-to-right layout. ([Issue 758](https://github.com/SethRobinson/Patchy/issues/758))
+- **Scan a Book to PDF.** One book can hold pages of different sizes, and each scan keeps its own number of pages. Click, Ctrl+click or Shift+click highlights scans in the page strip, so the turn buttons, Use and Delete act on all of them at once. The scan view zooms and pans, a cover scanned in one piece has its own binding margin, and after an export the wizard returns to Set up for the next book.
+- **Painted Pixel Outline.** View > Show > Painted Pixel Outline outlines everything on the active layer that is not fully transparent, so stray and almost transparent pixels are easy to find. ([Issue 745](https://github.com/SethRobinson/Patchy/issues/745))
+- **Document menu.** The document tab's right-click menu adds Duplicate Document and Copy Image to Clipboard, which are also in the Image and Edit menus. On Windows, right-clicking the title bar of a document floated in its own window opens the same menu.
+- **Home Screen.** Recent files on network locations get thumbnails in the background (a Preferences option turns these reads off), and a file opened from the network keeps the picture of its document. Another Preferences option keeps the thumbnails while List view is chosen. A file that cannot be opened for a moment is no longer marked as having no picture. ([Issue 750](https://github.com/SethRobinson/Patchy/issues/750))
+- **Fixes.** Dragging the Gradient tool on a layer mask previews the masked picture instead of the bare gradient. ([Issue 762](https://github.com/SethRobinson/Patchy/issues/762)) Preferences has one Download button for the text recognition models. ([Issue 764](https://github.com/SethRobinson/Patchy/issues/764)) The macOS app icon fills its rounded tile, so macOS 27 no longer adds a gray background.
+
 ## 1.45 - December 1, 2026
 
 - **Files changed outside Patchy.** Opening a file that is already open, after another program changed it on disk, asks whether to Reload it or Keep the open document. Keep is the default, and the question says when a reload would lose unsaved changes.
