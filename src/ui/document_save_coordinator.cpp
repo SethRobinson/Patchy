@@ -64,8 +64,15 @@ void stamp_document_for_save(Document& document, const char* format, int color_m
 
 }  // namespace
 
+// A Photoshop template (.psdt, GitHub issue 767) holds a PSD's bytes: the PSD reader opens
+// it and the PSD writer saves it.
 bool is_photoshop_document_extension(const QString& extension) {
-  return extension == QStringLiteral("psd") || extension == QStringLiteral("psb");
+  return extension == QStringLiteral("psd") || extension == QStringLiteral("psb") ||
+         is_photoshop_template_extension(extension);
+}
+
+bool is_photoshop_template_extension(const QString& extension) {
+  return extension == QStringLiteral("psdt");
 }
 
 bool is_tiff_extension(const QString& extension) {

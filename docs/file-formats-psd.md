@@ -1,6 +1,17 @@
-# PSB, color modes, deep PSD import, saved channels, document alpha
+# PSB, templates, color modes, deep PSD import, saved channels, document alpha
 
-Split from [file-formats.md](file-formats.md): the PSB wire rules, how CMYK, gray and the other non-RGB modes convert on read, 16 and 32-bit PSD/PSB import, saved PSD channels, and how a flat image's alpha opens.
+Split from [file-formats.md](file-formats.md): the PSB wire rules, Photoshop templates (.psdt), how CMYK, gray and the other non-RGB modes convert on read, 16 and 32-bit PSD/PSB import, saved PSD channels, and how a flat image's alpha opens.
+
+## Templates (.psdt)
+
+A Photoshop template is a PSD under another extension (the bytes start with `8BPS`; GitHub issue 767). `is_photoshop_document_extension` accepts `psdt`, so the PSD reader opens it and the unchanged PSD writer saves it; `is_photoshop_template_extension` (document_save_coordinator.hpp) marks the two places that differ:
+
+- Open: `MainWindow::open_document_path` and Open Folder's background loop give a template a session with no path, no `disk_stamp` and the template's name without its extension as the title. It is not modified, so closing asks nothing; Save goes to Save As (which suggests `<name>.psd` for a layered document), and Revert, Rename File, Reopen and the changed-file prompt have no file to act on. The already-open check is skipped, so opening the template again gives another new document. The template still goes in the recent list. Drops, the command line, a second launch, Open Recent and `app.open` all take this path.
+- `TemplateOpen::InPlace` keeps the document tied to the file instead: Revert and the changed-file reload of a document that was saved as a template (`replace_session_with_its_file`), and Edit Contents of a linked template.
+- Filters: `.psdt` is an open extension of the Photoshop Document row (one Photoshop row in the Open dialog). Save As has its own row, `Photoshop Template (*.psdt)`, second in the list, with no open extensions; `save_file_filter_for_path` matches a row's save extensions before any row's open extensions so a `.psdt` path starts on it, and `path_with_default_extension` matches whole patterns (`*.psd` is not in `*.psdt`). The row is left out of Export Documents to Folder.
+- Save As to `.psdt` behaves like a PSD save: the document then points at the template and Save writes it in place. The registry row, `extensions_share_format`, the save-metadata list, the `unsupportedBlendModes` save option and the smart-object file type (`8BPS`) list the extension too.
+- Open with: Windows and macOS claim `.psdt`; shared-mime-info has no type for it, so Linux does not.
+- Tests: `ui_photoshop_template_opens_untitled_and_saves` (Unicode name), `ui_open_dialog_hides_name_filter_details`, `format_registry_finds_psd`, `open_with_lists_claim_every_openable_extension`.
 
 ## PSB (large document format) read + write
 

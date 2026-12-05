@@ -519,6 +519,9 @@ void format_registry_finds_psd() {
   patchy::register_builtin_formats(registry);
   CHECK(registry.find_by_extension(".psd") != nullptr);
   CHECK(registry.find_by_extension("PSB") != nullptr);
+  // A template (.psdt, GitHub issue 767) is a PSD inside.
+  CHECK(registry.find_by_extension(".psdt") != nullptr);
+  CHECK(registry.find_by_extension(".psdt") == registry.find_by_extension(".psd"));
   CHECK(registry.find_by_extension(".bmp") != nullptr);
 }
 

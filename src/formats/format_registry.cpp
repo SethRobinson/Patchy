@@ -60,7 +60,7 @@ const std::vector<FormatHandler>& FormatRegistry::handlers() const noexcept {
 void register_builtin_formats(FormatRegistry& registry) {
   registry.register_handler({"patchy.formats.psd",
                              "Photoshop Document",
-                             {".psd", ".psb"},
+                             {".psd", ".psb", ".psdt"},
                              [](std::span<const std::uint8_t> bytes) {
                                FormatReadResult result;
                                psd::ReadOptions options;

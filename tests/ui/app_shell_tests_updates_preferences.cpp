@@ -51,7 +51,9 @@
 #include <QTime>
 #include <QTimeZone>
 #include <QDialog>
+#include <QDragEnterEvent>
 #include <QEnterEvent>
+#include <QMimeData>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -1147,7 +1149,10 @@ void ui_open_dialog_hides_name_filter_details() {
     CHECK(displayed.size() > 10);
     CHECK(displayed.first().contains(QStringLiteral("*.psd")));
     CHECK(!displayed.first().contains(QStringLiteral("*.tif")));
-    CHECK(displayed.contains(QStringLiteral("Photoshop Document (*.psd *.psb)")));
+    CHECK(displayed.contains(QStringLiteral("Photoshop Document (*.psd *.psb *.psdt)")));
+    // A template opens from the Photoshop row; its own row is a Save As type only.
+    CHECK(filters.first().contains(QStringLiteral("*.psdt")));
+    CHECK(displayed.filter(QStringLiteral("Photoshop Template")).isEmpty());
     CHECK(displayed.contains(QStringLiteral("TIFF Image (*.tif *.tiff)")));
     CHECK(displayed.contains(QStringLiteral("JPEG XL Image (*.jxl)")));
     CHECK(displayed.contains(QStringLiteral("Affinity Document (*.af *.afphoto *.afdesign *.afpub)")));
@@ -1725,6 +1730,202 @@ void ui_save_as_name_follows_the_picked_type() {
   require_action(window, "fileSaveAsAction")->trigger();
   CHECK(saw_dialog);
   CHECK(seen == (QStringList{QStringLiteral("Test.jpg"), QStringLiteral("Test.png")}));
+}
+
+// A Photoshop template (.psdt, GitHub issue 767) is a PSD inside. It opens as an untitled
+// document named after the template: no file path, not modified, Save goes to Save As
+// with a .psd name, the template's bytes stay as they were, and opening it again gives
+// another document. Save As offers Photoshop Template; a document saved as one stays tied
+// to that file, Revert included.
+void ui_photoshop_template_opens_untitled_and_saves() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  SettingsValueRestorer recent_files_restorer(QStringLiteral("recentFiles"));
+  const auto folder = save_name_test_folder(u8"psdt");
+  const auto stem = patchy::ui::to_qstring(patchy::test::unicode_path_piece(patchy::test::kUnicodeCombinedStem));
+  const auto source_psd = QDir(folder).filePath(QStringLiteral("source.psd"));
+  const auto template_path = QDir(folder).filePath(stem + QStringLiteral(" poster.psdt"));
+  const auto saved_template = QDir(folder).filePath(stem + QStringLiteral(" saved.psdt"));
+  for (const auto& stale : {source_psd, template_path, saved_template}) {
+    QFile::remove(stale);
+  }
+  std::size_t layer_count = 0;
+  {
+    patchy::ui::MainWindow writer;
+    Access::create_document(writer, 40, 30);
+    patchy::PixelBuffer pixels(40, 30, patchy::PixelFormat::rgba8());
+    pixels.clear(128);
+    Access::document(writer).add_pixel_layer("Top", std::move(pixels));
+    layer_count = std::as_const(Access::document(writer)).layers().size();
+    CHECK(layer_count > 1U);  // layered, so Save As suggests a PSD
+    CHECK(Access::save_document_to_path(writer, source_psd));
+  }
+  CHECK(QFile::copy(source_psd, template_path));
+  const auto file_bytes = [](const QString& path) {
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    return file.readAll();
+  };
+  const auto template_bytes = file_bytes(template_path);
+  CHECK(template_bytes.startsWith("8BPS"));
+
+  CHECK(patchy::ui::MainWindow::openable_file_extensions().contains(QStringLiteral("psdt")));
+
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto before = Access::session_count(window);
+  {
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(template_path)});
+    QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    CHECK(Access::accept_open_file_drag(window, &enter));
+  }
+
+  // What the Save As dialog shows when Save or Save As opens it; the dialog is cancelled.
+  struct SaveAsDialog {
+    bool shown{false};
+    QString name;
+    QString picked_type;
+    QStringList types;
+  };
+  const auto cancelled_save_dialog = [&](const std::function<bool()>& start, bool capture_types = false) {
+    SaveAsDialog seen;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, guarded([&] {
+      auto* dialog = qobject_cast<QFileDialog*>(find_top_level_dialog(QStringLiteral("saveAsFileDialog")));
+      if (dialog == nullptr || !dialog->isVisible()) {
+        return;
+      }
+      poll.stop();
+      seen.shown = true;
+      const auto selected = dialog->selectedFiles();
+      seen.name = selected.isEmpty() ? QString() : QFileInfo(selected.first()).fileName();
+      seen.picked_type = dialog->selectedNameFilter();
+      seen.types = dialog->nameFilters();
+      if (auto* type_combo = dialog->findChild<QComboBox*>(QStringLiteral("fileTypeCombo"));
+          capture_types && type_combo != nullptr) {
+        // Review capture: the open type list alone (the dialog around it shows folders).
+        type_combo->showPopup();
+        QApplication::processEvents();
+        if (auto* popup = type_combo->view()->window(); popup != nullptr && popup->isVisible()) {
+          ensure_artifact_dir();
+          popup->grab().save(QStringLiteral("test-artifacts/save_as_template_type_list.png"));
+        }
+        type_combo->hidePopup();
+      }
+      dialog->reject();
+    }));
+    poll.start();
+    CHECK(!start());
+    poll.stop();
+    return seen;
+  };
+
+  // Open: a new untitled document named after the template.
+  Access::open_document_path(window, template_path);
+  QApplication::processEvents();
+  CHECK(Access::session_count(window) == before + 1U);
+  CHECK(Access::active_session_path(window).isEmpty());
+  CHECK(Access::active_session_title(window) == stem + QStringLiteral(" poster"));
+  CHECK(!Access::active_session_is_modified(window));
+  CHECK(std::as_const(Access::document(window)).width() == 40);
+  CHECK(std::as_const(Access::document(window)).layers().size() == layer_count);
+  CHECK(!require_action(window, "fileRevertAction")->isEnabled());
+  {
+    // The template is in the recent list, so it can be opened again from there.
+    auto settings = patchy::ui::app_settings();
+    settings.sync();
+    const auto recent = settings.value(QStringLiteral("recentFiles")).toStringList();
+    CHECK(std::any_of(recent.cbegin(), recent.cend(), [&](const QString& entry) {
+      return QFileInfo(entry) == QFileInfo(template_path);
+    }));
+  }
+
+  // Save asks for a name, suggesting a PSD; the template keeps its bytes.
+  const auto save = cancelled_save_dialog([&] { return Access::save_document(window); }, /*capture_types*/ true);
+  CHECK(save.shown);
+  CHECK(save.name == stem + QStringLiteral(" poster.psd"));
+  CHECK(save.picked_type.startsWith(QStringLiteral("Photoshop Document (")));
+  CHECK(save.types.size() > 2);
+  if (save.types.size() > 2) {
+    CHECK(save.types[0] == QStringLiteral("Photoshop Document (*.psd *.psb)"));
+    CHECK(save.types[1] == QStringLiteral("Photoshop Template (*.psdt)"));
+  }
+  CHECK(file_bytes(template_path) == template_bytes);
+  CHECK(Access::active_session_path(window).isEmpty());
+
+  // Opening the template again is a second new document, not a jump to the first.
+  Access::open_document_path_as_user(window, template_path);
+  QApplication::processEvents();
+  CHECK(Access::session_count(window) == before + 2U);
+  CHECK(Access::active_session_path(window).isEmpty());
+
+  // Save As with Photoshop Template picked: the name takes .psdt, also one typed without
+  // an extension, and the document is then that file.
+  bool saw_dialog = false;
+  QStringList names;
+  when_dialog_visible(QStringLiteral("saveAsFileDialog"), [&](QDialog& shown) {
+    auto& dialog = static_cast<QFileDialog&>(shown);
+    saw_dialog = true;
+    set_save_dialog_name_text(dialog, QStringLiteral("Typed.psd"));
+    pick_save_dialog_type_row(dialog, 1);
+    names << save_dialog_name_text(dialog);
+    pick_save_dialog_type_row(dialog, 0);
+    names << save_dialog_name_text(dialog);
+    pick_save_dialog_type_row(dialog, 1);
+    set_save_dialog_name_text(dialog, QDir::toNativeSeparators(saved_template.left(saved_template.size() - 5)));
+    shown.accept();
+  });
+  require_action(window, "fileSaveAsAction")->trigger();
+  QApplication::processEvents();
+  CHECK(saw_dialog);
+  CHECK(names == (QStringList{QStringLiteral("Typed.psdt"), QStringLiteral("Typed.psd")}));
+  CHECK(QFileInfo::exists(saved_template));
+  CHECK(QFileInfo(Access::active_session_path(window)) == QFileInfo(saved_template));
+  CHECK(Access::active_session_title(window) == QFileInfo(saved_template).fileName());
+  CHECK(!Access::active_session_is_modified(window));
+  const auto saved_bytes = file_bytes(saved_template);
+  CHECK(saved_bytes.startsWith(QByteArray("8BPS\x00\x01", 6)));  // a PSD, version 1
+
+  // Save now writes the template in place, and Save As starts on the template type.
+  {
+    bool dialog_seen = false;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+      if (auto* dialog = find_top_level_dialog(QStringLiteral("saveAsFileDialog")); dialog != nullptr) {
+        dialog_seen = true;
+        static_cast<QDialog*>(dialog)->reject();
+      }
+    });
+    poll.start();
+    CHECK(Access::save_document(window));
+    poll.stop();
+    CHECK(!dialog_seen);
+  }
+  const auto save_as = cancelled_save_dialog([&] {
+    require_action(window, "fileSaveAsAction")->trigger();
+    return false;
+  });
+  CHECK(save_as.shown);
+  CHECK(save_as.name == QFileInfo(saved_template).fileName());
+  CHECK(save_as.picked_type == QStringLiteral("Photoshop Template (*.psdt)"));
+
+  // Revert reloads the template into the same document, still tied to the file.
+  const auto tied_sessions = Access::session_count(window);
+  CHECK(require_action(window, "fileRevertAction")->isEnabled());
+  require_action(window, "fileRevertAction")->trigger();
+  QApplication::processEvents();
+  CHECK(Access::session_count(window) == tied_sessions);
+  CHECK(QFileInfo(Access::active_session_path(window)) == QFileInfo(saved_template));
+
+  // The saved template opens like any other: a new untitled document with its layers.
+  Access::open_document_path_as_user(window, saved_template);
+  QApplication::processEvents();
+  CHECK(Access::session_count(window) == tied_sessions + 1U);
+  CHECK(Access::active_session_path(window).isEmpty());
+  CHECK(Access::active_session_title(window) == stem + QStringLiteral(" saved"));
+  CHECK(std::as_const(Access::document(window)).width() == 40);
+  CHECK(std::as_const(Access::document(window)).layers().size() == layer_count);
 }
 
 void update_manifest_parser_handles_supported_cases() {
@@ -5214,6 +5415,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part2() {
       {"ui_save_dialog_name_follows_the_picked_type", ui_save_dialog_name_follows_the_picked_type},
       {"ui_save_dialog_asks_before_replacing_the_renamed_file", ui_save_dialog_asks_before_replacing_the_renamed_file},
       {"ui_save_as_name_follows_the_picked_type", ui_save_as_name_follows_the_picked_type},
+      {"ui_photoshop_template_opens_untitled_and_saves", ui_photoshop_template_opens_untitled_and_saves},
       {"update_manifest_parser_handles_supported_cases", update_manifest_parser_handles_supported_cases},
       {"update_platform_prefers_windows_arm64_on_arm64_pcs", update_platform_prefers_windows_arm64_on_arm64_pcs},
       {"update_platform_keeps_intel_macs_off_the_apple_silicon_dmg",

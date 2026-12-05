@@ -121,6 +121,7 @@
 			<key>CFBundleTypeExtensions</key>
 			<array>
 				<string>psb</string>
+				<string>psdt</string>
 				<string>apng</string>
 				<string>aseprite</string>
 				<string>ase</string>

@@ -577,9 +577,18 @@ bool heif_decoder_available() {
 const QList<FileFormatEntry>& file_format_entries() {
   static const QList<FileFormatEntry> entries = [] {
     QList<FileFormatEntry> list = {
+      // A template (.psdt, GitHub issue 767) is a PSD inside: it opens from this row, as an
+      // untitled document, and saves from the row below.
       {QT_TRANSLATE_NOOP("QObject", "Photoshop Document"),
+       {QStringLiteral("psd"), QStringLiteral("psb"), QStringLiteral("psdt")},
        {QStringLiteral("psd"), QStringLiteral("psb")},
-       {QStringLiteral("psd"), QStringLiteral("psb")},
+       true,
+       false},
+      // Save As only: the PSD writer's bytes under the template extension. No open
+      // extensions, so the Open dialog keeps one Photoshop row.
+      {QT_TRANSLATE_NOOP("QObject", "Photoshop Template"),
+       {},
+       {QStringLiteral("psdt")},
        true,
        false},
       {QT_TRANSLATE_NOOP("QObject", "PNG Image"),
@@ -934,12 +943,16 @@ QString save_file_filter_for_path(const QString& path) {
   if (extension.isEmpty()) {
     return {};
   }
-  for (const auto& entry : file_format_entries()) {
-    if (!entry.in_save_dialog || entry.save_extensions.isEmpty()) {
-      continue;
-    }
-    if (entry.save_extensions.contains(extension) || entry.open_extensions.contains(extension)) {
-      return format_filter_entry(entry, entry.save_extensions);
+  // The row that writes the extension first: .psdt opens from the Photoshop Document row
+  // and saves from the Photoshop Template row.
+  for (const bool by_save_extension : {true, false}) {
+    for (const auto& entry : file_format_entries()) {
+      if (!entry.in_save_dialog || entry.save_extensions.isEmpty()) {
+        continue;
+      }
+      if (by_save_extension ? entry.save_extensions.contains(extension) : entry.open_extensions.contains(extension)) {
+        return format_filter_entry(entry, entry.save_extensions);
+      }
     }
   }
   return {};
@@ -2415,6 +2428,19 @@ void show_open_failed_message_box(QWidget* parent, const QString& error_text, co
   }
 }
 
+// Whether `filter` lists "*.<extension>" as a whole pattern: "*.psd" is not in
+// "Photoshop Template (*.psdt)".
+bool filter_lists_extension(const QString& filter, const QString& extension) {
+  const auto pattern = QStringLiteral("*.") + extension;
+  for (auto at = filter.indexOf(pattern); at >= 0; at = filter.indexOf(pattern, at + 1)) {
+    const auto end = at + pattern.size();
+    if (end >= filter.size() || !filter.at(end).isLetterOrNumber()) {
+      return true;
+    }
+  }
+  return false;
+}
+
 QString path_with_default_extension(QString path, const QString& selected_filter) {
   if (!QFileInfo(path).suffix().isEmpty()) {
     return path;
@@ -2425,7 +2451,7 @@ QString path_with_default_extension(QString path, const QString& selected_filter
       continue;
     }
     for (const auto& extension : entry.save_extensions) {
-      if (selected_filter.contains(QStringLiteral("*.") + extension)) {
+      if (filter_lists_extension(selected_filter, extension)) {
         return path + QLatin1Char('.') + entry.save_extensions.front();
       }
     }
@@ -2681,6 +2707,9 @@ std::vector<ExportDocumentsFormatChoice> export_documents_format_choices() {
       continue;
     }
     const QString& extension = entry.save_extensions.front();
+    if (is_photoshop_template_extension(extension)) {
+      continue;  // a template is a Save As choice, not a batch format
+    }
     const bool layered = is_photoshop_document_extension(extension) || extension == QStringLiteral("aseprite");
     if (!layered && !entry.in_export_dialog) {
       continue;
@@ -2790,7 +2819,9 @@ int MainWindow::open_folder_path(const QString& directory) {
       cancelled = true;
       break;
     }
-    if (const auto* open_session = session_for_file_path(path); open_session != nullptr) {
+    // A template opens as a new untitled document every time (GitHub issue 767).
+    const bool template_copy = is_photoshop_template_extension(QFileInfo(path).suffix().toLower());
+    if (const auto* open_session = template_copy ? nullptr : session_for_file_path(path); open_session != nullptr) {
       // Already open (GitHub issue 560): no second copy. It stands in as the first
       // image when it comes first, so the folder still lands on that one.
       ++already_open;
@@ -2817,7 +2848,7 @@ int MainWindow::open_folder_path(const QString& directory) {
     try {
       const bool allow_raw_dialog = !script_engine_host_ || !script_engine_host_->run_active() ||
                                     script_engine_host_->manual_edit_pause();
-      const auto disk_stamp = file_stamp(path);
+      const auto disk_stamp = template_copy ? std::nullopt : file_stamp(path);
       auto loaded = load_document_interactive(this, path, !unattended_automation(), allow_raw_dialog);
       if (!loaded.has_value()) {
         continue;  // cancelled in a per-file dialog (a raw develop, say)
@@ -2829,8 +2860,9 @@ int MainWindow::open_folder_path(const QString& directory) {
       render_pending_pdf_image_layers(loaded->document);
       lay_out_raster_less_imported_text(loaded->document);
       record_text_layout_metrics_for_reopened_text(loaded->document);
-      add_document_session(std::move(loaded->document), loaded->file_name, path, tr("Open"),
-                           SessionActivation::Background);
+      add_document_session(std::move(loaded->document),
+                           template_copy ? QFileInfo(path).completeBaseName() : loaded->file_name,
+                           template_copy ? QString() : path, tr("Open"), SessionActivation::Background);
       (**sessions_.rbegin()).disk_stamp = disk_stamp;
       (**sessions_.rbegin()).content_extension = loaded->content_extension;
       (**sessions_.rbegin()).import_requires_save_as = loaded->import_requires_save_as;
@@ -3865,11 +3897,16 @@ void MainWindow::run_held_open_prompts(std::vector<std::pair<std::int64_t, std::
   }
 }
 
-void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen pdf) {
+void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen pdf, TemplateOpen template_open) {
   if (preview_dialog_edit_locked()) {
     show_preview_dialog_edit_lock_message();
     return;
   }
+  // A Photoshop template (.psdt, GitHub issue 767) opens as a new untitled document named
+  // after it: no file path, so Save asks for a name and the template is never saved over,
+  // and opening it again gives another new document.
+  const bool template_copy =
+      template_open == TemplateOpen::Untitled && is_photoshop_template_extension(QFileInfo(path).suffix().toLower());
   // A PDF opens in the viewer (docs/pdf-viewer.md): reading needs no import choices, and
   // the viewer's Edit... comes back here with PdfOpen::Import. A running script, an
   // unattended run and the Preferences switch keep the Import PDF dialog.
@@ -3896,7 +3933,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
   // A file that is already open switches to its document instead of loading a second
   // copy (GitHub issue 560), unsaved changes and all. Only when the disk copy changed since
   // Patchy loaded or saved it does the user get to choose Reload or Keep.
-  if (existing == OpenExisting::Activate && !browser_transfer) {
+  if (existing == OpenExisting::Activate && !browser_transfer && !template_copy) {
     if (auto* open_session = session_for_file_path(path); open_session != nullptr) {
       bool changed = changed_file_prompt_allowed() && session_file_changed_on_disk(*open_session);
       if (changed) {
@@ -3929,7 +3966,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     PdfImportDialogStart pdf_start = pdf_import_start_ != nullptr ? *pdf_import_start_ : PdfImportDialogStart{};
     pdf_start.type_tool_family = default_ocr_layer_style().family;
     // Before the read, so a write while it runs still counts as a change.
-    const auto disk_stamp = browser_transfer ? std::nullopt : file_stamp(path);
+    const auto disk_stamp = browser_transfer || template_copy ? std::nullopt : file_stamp(path);
     auto loaded = load_document_interactive(dialog_parent, path, !unattended_automation(), allow_raw_dialog,
                                             &pdf_start);
     if (!loaded.has_value()) {
@@ -3988,11 +4025,13 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     // function and keep the session pathless. Save will correctly use Save As
     // and download a new browser file; Reopen/Reveal will not point at a dead
     // sandbox path.
-    const auto session_path = browser_transfer ? QString() : path;
+    const auto session_path = browser_transfer || template_copy ? QString() : path;
     const auto loaded_file_name = loaded->file_name;
     // A PDF opened as separate documents titles every tab with its page, page 1
     // included, so the tabs read "file.pdf - Page 1", "file.pdf - Page 2", ...
-    const auto first_title = loaded->extra_documents.empty() || loaded->document_title.isEmpty()
+    // A template's document takes the template's name without the extension.
+    const auto first_title = template_copy ? QFileInfo(path).completeBaseName()
+                             : loaded->extra_documents.empty() || loaded->document_title.isEmpty()
                                  ? loaded_file_name
                                  : tr("%1 - %2").arg(loaded_file_name, loaded->document_title);
     {
@@ -4177,7 +4216,8 @@ bool MainWindow::replace_session_with_its_file(std::int64_t session_id) {
   const int tab_index =
       current->float_window == nullptr && document_tabs_ != nullptr ? document_tabs_->indexOf(current->canvas) : -1;
   const auto first_new_id = next_session_id_;
-  open_document_path(path, OpenExisting::LoadCopy);
+  // In place: a document saved as a template stays tied to its file.
+  open_document_path(path, OpenExisting::LoadCopy, PdfOpen::Viewer, TemplateOpen::InPlace);
   // Found by id and file, not by what is active: a dialog the load showed may have let
   // another file open, and that one must never stand in for a load that failed.
   const auto reloaded = std::find_if(sessions_.begin(), sessions_.end(), [&](const auto& candidate) {

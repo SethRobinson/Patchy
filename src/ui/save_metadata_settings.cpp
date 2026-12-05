@@ -111,7 +111,8 @@ QString data_mining_label(const QString& uri) {
 
 bool save_format_carries_metadata(const QString& extension) {
   static const QStringList formats{
-      QStringLiteral("psd"),  QStringLiteral("psb"),  QStringLiteral("jpg"), QStringLiteral("jpeg"),
+      QStringLiteral("psd"),  QStringLiteral("psb"),  QStringLiteral("psdt"), QStringLiteral("jpg"),
+      QStringLiteral("jpeg"),
       QStringLiteral("jpe"),  QStringLiteral("png"),  QStringLiteral("tif"), QStringLiteral("tiff"),
       QStringLiteral("webp"), QStringLiteral("gif"),  QStringLiteral("jxl"), QStringLiteral("avif"),
       QStringLiteral("pdf")};

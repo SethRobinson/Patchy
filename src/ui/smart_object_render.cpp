@@ -382,7 +382,7 @@ std::string smart_object_filetype_for_extension(const QString& extension) {
   if (extension == QStringLiteral("psb")) {
     return "8BPB";
   }
-  if (extension == QStringLiteral("psd")) {
+  if (extension == QStringLiteral("psd") || extension == QStringLiteral("psdt")) {
     return "8BPS";
   }
   if (extension == QStringLiteral("jpg") || extension == QStringLiteral("jpeg")) {

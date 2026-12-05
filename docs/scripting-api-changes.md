@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-05 (behavior): `app.open` of a Photoshop template (`.psdt`) returns a new untitled document:
+`doc.name` is the template's name without the extension and `doc.path` is empty, so the template is
+never saved over ([file-formats-psd.md](file-formats-psd.md#templates-psdt)). Before, the file opened by
+its content with `doc.path` set to the template. `doc.saveAs("name.psdt")` writes a template (the PSD
+writer's bytes) and the document then points at it. Pinned by `ui_photoshop_template_opens_untitled_and_saves`.
+
 2026-12-04 (behavior): `layer.applyFilter("patchy.filters.auto_color")` and `app.runCommand("image.auto_all")`
 follow the Auto Color calibrated against Photoshop ([adjustments-calibration.md](adjustments-calibration.md#auto-color)):
 black and white points from the image's darkest and lightest colors and a gamma per channel from its neutral

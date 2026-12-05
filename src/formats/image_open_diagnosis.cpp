@@ -54,7 +54,7 @@ using namespace std::string_view_literals;
   if (ext == "tif" || ext == "tiff") return "tiff";
   if (ext == "heic" || ext == "heif" || ext == "hif") return "heic";
   if (ext == "avif" || ext == "avifs") return "avif";
-  if (ext == "psd" || ext == "psb") return "psd";
+  if (ext == "psd" || ext == "psb" || ext == "psdt") return "psd";
   if (ext == "jp2" || ext == "j2k" || ext == "jpx" || ext == "jpf") return "jp2";
   if (ext == "xcf" || ext == "xcfgz" || ext == "xcfbz2" || ext == "xcfxz") return "xcf";
   if (ext == "kra" || ext == "krz") return "kra";

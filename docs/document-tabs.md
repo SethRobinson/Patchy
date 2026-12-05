@@ -178,6 +178,8 @@ widgets so no machine path shows).
 
 ## Opening a file that is already open
 
+A Photoshop template (`.psdt`) is the exception: every open is a new untitled document ([file-formats-psd.md](file-formats-psd.md#templates-psdt)).
+
 `MainWindow::open_document_path` (src/ui/main_window_files.cpp), which File > Open (each
 picked file), Open Recent, drops on the window, the tab bar or an empty Layers panel, and a
 second launch's forwarded files all go through, first looks for a session showing the file

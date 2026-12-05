@@ -16703,6 +16703,10 @@ Deseja substituí-lo?</translation>
         <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
         <translation>O PP-OCR lê japonês, chinês, coreano, inglês e muitos outros idiomas em qualquer sistema. Primeiro ele precisa de seus modelos, um download único. São os modelos PP-OCR da PaddlePaddle, sob a Apache License 2.0.</translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Modelo do Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
