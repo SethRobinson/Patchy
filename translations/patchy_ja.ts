@@ -16652,6 +16652,10 @@ Do you want to replace it?</source>
             <numerusform>%n 個のレイヤーがそれぞれ不明な PSD レイヤーブロック %1 個を保持しています: %2。</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Photoshop テンプレート</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

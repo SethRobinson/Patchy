@@ -17,6 +17,9 @@ class SaveProgress;
 
 // Classification shared by Save routing and the dialog preflight.
 [[nodiscard]] bool is_photoshop_document_extension(const QString& extension);
+// A Photoshop template (.psdt): a PSD that File > Open opens as an untitled document, so the
+// template is never saved over by accident (docs/file-formats-psd.md, "Templates").
+[[nodiscard]] bool is_photoshop_template_extension(const QString& extension);
 [[nodiscard]] bool is_tiff_extension(const QString& extension);
 [[nodiscard]] bool is_read_only_source_extension(const QString& extension);
 [[nodiscard]] bool flat_save_discards_layers(const Document& document);

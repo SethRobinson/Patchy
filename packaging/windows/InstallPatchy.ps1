@@ -1110,7 +1110,7 @@ function Get-PatchyDefaultInstallRoot {
 # src/formats/raw_document_io.cpp (open_with_lists_claim_every_openable_extension
 # checks it). PDF is left out on purpose.
 $PatchyOpenWithExtensions = @(
-    "psd", "psb", "png", "apng", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "gif",
+    "psd", "psb", "psdt", "png", "apng", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "gif",
     "aseprite", "ase", "ora", "tga", "ico", "cur", "pcx", "lbm", "iff", "bbm", "pbm", "pgm", "ppm", "pnm",
     "svg", "svgz",
     "heic", "heif", "hif", "jxr", "wdp", "hdp", "jxl", "rttex", "dds",

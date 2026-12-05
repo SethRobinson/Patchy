@@ -16652,6 +16652,10 @@ Do you want to replace it?</source>
             <numerusform>%n 个图层各保留了 %1 个未知的 PSD 图层块：%2。</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Photoshop 模板</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

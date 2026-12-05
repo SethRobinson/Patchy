@@ -16768,6 +16768,10 @@ Czy chcesz go zastąpić?</translation>
             <numerusform>%n warstw zachowuje nieznane bloki warstwy PSD (po %1 w każdej): %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Szablon Photoshopa</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

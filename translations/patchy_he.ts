@@ -16710,6 +16710,10 @@ Each item&apos;s own View setting still applies.</source>
             <numerusform>%n שכבות שומרות בלוקי שכבה לא מוכרים של PSD (%1 בכל שכבה): %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>תבנית Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

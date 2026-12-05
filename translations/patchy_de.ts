@@ -16710,6 +16710,10 @@ Möchten Sie die Datei ersetzen?</translation>
             <numerusform>%n Ebenen behalten jeweils %1 unbekannte(n) PSD-Ebenenblock (-blöcke) bei: %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Photoshop-Vorlage</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

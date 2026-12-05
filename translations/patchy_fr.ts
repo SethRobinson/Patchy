@@ -16710,6 +16710,10 @@ Voulez-vous le remplacer ?</translation>
             <numerusform>%n calques conservent chacun %1 bloc(s) de calque PSD inconnu(s) : %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Modèle Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

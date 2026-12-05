@@ -87,6 +87,7 @@ const QHash<QString, QString>& linux_mime_types() {
   static const QHash<QString, QString> types = {
       {QStringLiteral("psd"), QStringLiteral("image/vnd.adobe.photoshop")},
       {QStringLiteral("psb"), {}},
+      {QStringLiteral("psdt"), {}},
       {QStringLiteral("png"), QStringLiteral("image/png")},
       {QStringLiteral("apng"), QStringLiteral("image/apng")},
       {QStringLiteral("jpg"), QStringLiteral("image/jpeg")},

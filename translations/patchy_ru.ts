@@ -16768,6 +16768,10 @@ Do you want to replace it?</source>
             <numerusform>%n слоёв сохраняют неизвестные блоки слоя PSD (по %1 в каждом): %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Шаблон Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

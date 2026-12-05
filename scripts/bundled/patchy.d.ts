@@ -1108,7 +1108,7 @@ interface PatchySaveOptions {
    *  colorMode "cmyk" default to false. A TIFF with layers is RGB, so true with colorMode
    *  "cmyk" throws. */
   layers?: boolean;
-  /** .psd, .psb, layered .tif/.tiff, .aseprite/.ase: layers whose blend mode the format
+  /** .psd, .psb, .psdt, layered .tif/.tiff, .aseprite/.ase: layers whose blend mode the format
    *  cannot store (Paint.NET's Reflect, Glow, Negation and Xor everywhere; more in
    *  Aseprite). "normal" (the default) writes them as Normal, so the saved image can look
    *  different; "bake" rebuilds each as a Normal layer that keeps the look. The document
@@ -1580,7 +1580,8 @@ interface PatchyDocument {
     left?: boolean;
     right?: boolean;
   }): PatchyRect | null;
-  /** Saves to the path; the format follows the extension (.psd, .png, ...). The document
+  /** Saves to the path; the format follows the extension (.psd, .png, ...; .psdt writes a
+   * Photoshop template, a PSD that opens as an untitled document). The document
    * then points at that file (a layered document saved to a flat format keeps its own
    * path and stays modified, Photoshop's save-a-copy rule). .ora (OpenRaster) keeps the layer
    * tree like .psd: what it cannot hold (text, effects, masks, adjustment layers) is baked into
@@ -1643,7 +1644,7 @@ interface PatchyApp {
    * Connector sessions reject false to preserve recoverable edit history.
    */
   undoEnabled: boolean;
-  /** Opens a file; throws on failure. RAW opens read the photo's .rawprefs sidecar or use defaults, without writing settings. Unattended PDF opens use default import settings. */
+  /** Opens a file; throws on failure. A Photoshop template (.psdt) opens as an untitled document with an empty path. RAW opens read the photo's .rawprefs sidecar or use defaults, without writing settings. Unattended PDF opens use default import settings. */
   open(path: string): PatchyDocument;
   /**
    * Creates a document with a white Background layer. `name` is the tab title and the

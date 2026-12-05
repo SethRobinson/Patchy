@@ -16710,6 +16710,10 @@ Sostituirlo?</translation>
             <numerusform>%n livelli conservano ciascuno %1 blocchi di livello PSD sconosciuti: %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Modello Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

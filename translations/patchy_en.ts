@@ -16692,6 +16692,10 @@ Do you want to replace it?</source>
             <numerusform></numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

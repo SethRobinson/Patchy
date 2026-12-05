@@ -2181,6 +2181,7 @@ void sniff_openable_image_format_names_what_patchy_opens() {
   CHECK(extensions_share_format("jpg", "JPEG"));
   CHECK(extensions_share_format("tif", "tiff"));
   CHECK(extensions_share_format("psd", "PSB"));
+  CHECK(extensions_share_format("psd", "psdt"));
   CHECK(extensions_share_format("png", "apng"));
   CHECK(!extensions_share_format("psd", "bin"));
   CHECK(!extensions_share_format("png", "jpg"));

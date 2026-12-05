@@ -16652,6 +16652,10 @@ Do you want to replace it?</source>
             <numerusform>레이어 %n개가 각각 알 수 없는 PSD 레이어 블록 %1개를 보존합니다: %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Photoshop 템플릿</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

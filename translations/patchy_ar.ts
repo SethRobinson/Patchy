@@ -16942,6 +16942,10 @@ Each item&apos;s own View setting still applies.</source>
             <numerusform>%n طبقة تحتفظ كل منها بكتل طبقات PSD غير معروفة عددها %1: %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>قالب Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

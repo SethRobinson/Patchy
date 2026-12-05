@@ -16710,6 +16710,10 @@ Do you want to replace it?</source>
             <numerusform>%n capas conservan cada una %1 bloque(s) de capa PSD desconocido(s): %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Plantilla de Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

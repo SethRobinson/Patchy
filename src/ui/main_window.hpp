@@ -1234,8 +1234,13 @@ private:
   // is Import (Open Folder, tests that drive the Import PDF dialog, the viewer's Edit...)
   // or Preferences turned the viewer off (imports/pdfOpenInViewer).
   enum class PdfOpen { Viewer, Import };
+  // A Photoshop template (.psdt, GitHub issue 767) opens as an untitled document named after
+  // the template, a new one every time, so Save asks for a name. InPlace ties the document
+  // to the file instead: Revert and the changed-file reload of a document that was saved as
+  // a template, and Edit Contents of a linked template.
+  enum class TemplateOpen { Untitled, InPlace };
   void open_document_path(QString path, OpenExisting existing = OpenExisting::Activate,
-                          PdfOpen pdf = PdfOpen::Viewer);
+                          PdfOpen pdf = PdfOpen::Viewer, TemplateOpen template_open = TemplateOpen::Untitled);
   // Opens the viewer for `path`, or raises the one already showing it. False when the file
   // could not be opened there (the user was told) or this build has no viewer.
   bool open_pdf_viewer(const QString& path);

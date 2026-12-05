@@ -16710,6 +16710,10 @@ Deseja substituí-lo?</translation>
             <numerusform>%n camadas preservam, cada uma, %1 blocos de camadas PSD desconhecidos: %2.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Photoshop Template</source>
+        <translation>Modelo do Photoshop</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
