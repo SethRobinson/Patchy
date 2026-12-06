@@ -54,6 +54,7 @@
 #include <QtGlobal>
 
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -1684,6 +1685,67 @@ void ui_book_scan_searchable_export_writes_text() {
   // The reopened project still asks for a searchable PDF.
   const auto reloaded = patchy::ui::load_book_project(project, nullptr);
   CHECK(reloaded.has_value() && reloaded->output_searchable);
+}
+
+// GitHub issue 775: the review step's Engine and Language are rows of its own form, so their
+// fields start where Page size, Output and the rest start, and they come and go with the
+// "Make the PDF searchable" box.
+void ui_book_scan_ocr_rows_share_the_review_form() {
+  const patchy::test::ui::SettingsGroupRestorer ocr_settings(QStringLiteral("ocr"));
+  const QString inputs = fresh_artifact_folder(QStringLiteral("ui_book_scan_ocr_rows_inputs"));
+  const QString project = fresh_artifact_folder(QStringLiteral("ui_book_scan_ocr_rows_project")) + QStringLiteral("/book");
+  const EnvGuard scanner("PATCHY_FAKE_BOOK_SCANNER", write_book_inputs(inputs, 1).join(QDir::listSeparator()).toUtf8());
+  const EnvGuard bed("PATCHY_FAKE_BOOK_SCANNER_BED", "3x2");
+  // Listed under a name the picker knows, so the rows read as they do for a user.
+  patchy::ocr::FakeEngineConfig config;
+  config.id = "ppocr";
+  config.display_name = "PP-OCR";
+  config.languages = {{"en", "English"}, {"ja", "Japanese"}};
+  const patchy::test::ui::ScopedOcrEngines engines({patchy::ocr::make_fake_engine(std::move(config))});
+  patchy::ui::BookScanDialog dialog(nullptr);
+  dialog.show();
+  scan_book(dialog, project, 1);
+  auto* check = dialog.findChild<QCheckBox*>(QStringLiteral("bookScanSearchableCheck"));
+  auto* engine = dialog.findChild<QComboBox*>(QStringLiteral("bookScanOcrEngineCombo"));
+  auto* language = dialog.findChild<QComboBox*>(QStringLiteral("bookScanOcrLanguageCombo"));
+  auto* note = dialog.findChild<QLabel*>(QStringLiteral("bookScanOcrUnavailableNote"));
+  auto* size = dialog.findChild<QComboBox*>(QStringLiteral("bookScanSizeCombo"));
+  auto* quality = dialog.findChild<QComboBox*>(QStringLiteral("bookScanQualityCombo"));
+  CHECK(check != nullptr && engine != nullptr && language != nullptr && note != nullptr && size != nullptr &&
+        quality != nullptr);
+  if (check == nullptr || engine == nullptr || language == nullptr || note == nullptr || size == nullptr ||
+      quality == nullptr) {
+    return;
+  }
+  QApplication::processEvents();
+  CHECK(!engine->isVisibleTo(&dialog) && !language->isVisibleTo(&dialog) && !note->isVisibleTo(&dialog));
+  check->setChecked(true);
+  // A list that follows its contents resizes itself a moment after they change (Qt's 20 ms
+  // timer); the form then lays it out again. Past that, so the picture and the widths below
+  // are the settled ones.
+  QTest::qWait(80);
+  QApplication::processEvents();
+  patchy::test::ui::save_widget_artifact("ui_book_scan_ocr_rows_review", dialog);
+  CHECK(engine->isVisibleTo(&dialog) && language->isVisibleTo(&dialog));
+  CHECK(!note->isVisibleTo(&dialog));  // the engine can run: nothing to say
+  const auto left = [&dialog](const QWidget* widget) { return widget->mapTo(&dialog, QPoint(0, 0)).x(); };
+  if (left(engine) != left(size) || left(language) != left(size) || engine->width() != quality->width() ||
+      language->width() != quality->width()) {
+    std::fprintf(stderr,
+                 "  field x: Page size %d, Image quality %d, Engine %d, Language %d; width: Image quality %d, "
+                 "Engine %d, Language %d\n",
+                 left(size), left(quality), left(engine), left(language), quality->width(), engine->width(),
+                 language->width());
+  }
+  CHECK(left(size) == left(quality));
+  CHECK(left(engine) == left(size));
+  CHECK(left(language) == left(size));
+  // And they fill the field column like the lists above them.
+  CHECK(engine->width() == quality->width());
+  CHECK(language->width() == quality->width());
+  check->setChecked(false);
+  QApplication::processEvents();
+  CHECK(!engine->isVisibleTo(&dialog) && !language->isVisibleTo(&dialog) && !note->isVisibleTo(&dialog));
 }
 
 void ui_book_scan_searchable_cancel_failure_and_script() {
@@ -4317,6 +4379,7 @@ std::vector<patchy::test::TestCase> book_scan_ui_tests() {
       {"ui_book_scan_review_drag_reorders_pages", ui_book_scan_review_drag_reorders_pages},
       {"ui_unicode_book_scan_project_folder", ui_unicode_book_scan_project_folder},
       {"ui_book_scan_searchable_export_writes_text", ui_book_scan_searchable_export_writes_text},
+      {"ui_book_scan_ocr_rows_share_the_review_form", ui_book_scan_ocr_rows_share_the_review_form},
       {"ui_book_scan_searchable_cancel_failure_and_script", ui_book_scan_searchable_cancel_failure_and_script},
       {"ui_book_scan_divider_decides_the_page_cut", ui_book_scan_divider_decides_the_page_cut},
       {"ui_book_scan_binding_margin_leaves_the_strip_out", ui_book_scan_binding_margin_leaves_the_strip_out},

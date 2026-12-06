@@ -1435,7 +1435,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     tools_layout->addWidget(model_group);
   }
 #endif
-  // Text Recognition (docs/ocr.md, "Dialogs"): the engine and language every recognition
+  // Text Recognition (docs/ocr-dialogs.md, "Dialogs"): the engine and language every recognition
   // starts on. The same picker the Recognize Text dialog shows, so the two always agree.
   OcrEnginePicker* ocr_picker = nullptr;
 #if !defined(Q_OS_WASM)

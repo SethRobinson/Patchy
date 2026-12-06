@@ -130,10 +130,12 @@ std::optional<RecognizeTextChoice> request_recognize_text(QWidget* parent,
   dialog.setWindowTitle(for_import ? QObject::tr("Text Recognition Options") : QObject::tr("Recognize Text"));
   auto* layout = new QVBoxLayout(&dialog);
 
-  auto* picker = new OcrEnginePicker(QStringLiteral("recognizeText"), &dialog);
-  layout->addWidget(picker);
-
+  // One form for every row: Engine and Language are its first two, so their fields start
+  // where the rows under them start, and the picker's note is the row after them.
   auto* form = new QFormLayout();
+  auto* picker = new OcrEnginePicker(QStringLiteral("recognizeText"), &dialog, form);
+  // The note and Download go away once the models are there: the dialog gives the room back.
+  picker->set_window_follows_layout(true);
   QComboBox* source = nullptr;
   if (!for_import) {
     source = new QComboBox(&dialog);

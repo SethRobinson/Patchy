@@ -38,6 +38,7 @@
 #include <QPushButton>
 #include <QStatusBar>
 #include <QTemporaryDir>
+#include <QTest>
 #include <QTimer>
 #include <QUrl>
 
@@ -45,6 +46,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -478,6 +480,199 @@ void ui_preferences_text_recognition_offers_one_download() {
   }
 }
 
+// GitHub issue 775. A dialog that shows the engine picker is only as large as its rows. While
+// the models are missing the picker adds a wrapped note and a Download button under Language;
+// once they arrive both go, and the dialog must give that room back instead of keeping a
+// blank band under Language. Engine and Language are also rows of the dialog's own form, so
+// their fields start where the fields under them start.
+struct PickerDialogCase {
+  QString dialog_name;
+  QString picker_prefix;
+  // The field of the dialog's own row right under Language; empty when it has no rows.
+  QString next_field;
+  std::string shot;
+  std::function<void()> open;
+};
+
+struct PickerDialogLook {
+  bool measured{false};
+  QSize size;
+  int engine_x{-1};
+  int language_x{-1};
+  int next_x{-1};
+  int engine_width{-1};
+  int next_width{-1};
+  // Blank pixels between two rows: Engine to Language, and Language to the dialog's own row.
+  int gap_in_picker{-1};
+  int gap_under_language{-1};
+};
+
+PickerDialogLook look_at_picker_dialog(QDialog& dialog, const PickerDialogCase& entry) {
+  // Past the moment a list that follows its contents resizes itself (Qt's 20 ms timer) and
+  // the layout pass that answers it.
+  QTest::qWait(60);
+  QApplication::processEvents();
+  PickerDialogLook look;
+  auto* engine = dialog.findChild<QComboBox*>(entry.picker_prefix + QStringLiteral("EngineCombo"));
+  auto* language = dialog.findChild<QComboBox*>(entry.picker_prefix + QStringLiteral("LanguageCombo"));
+  CHECK(engine != nullptr && language != nullptr);
+  if (engine == nullptr || language == nullptr) {
+    return look;
+  }
+  CHECK(engine->isVisibleTo(&dialog) && language->isVisibleTo(&dialog));
+  const QRect engine_box(engine->mapTo(&dialog, QPoint(0, 0)), engine->size());
+  const QRect language_box(language->mapTo(&dialog, QPoint(0, 0)), language->size());
+  look.size = dialog.size();
+  look.engine_x = engine_box.x();
+  look.language_x = language_box.x();
+  look.engine_width = engine_box.width();
+  CHECK(language_box.width() == engine_box.width());
+  look.gap_in_picker = language_box.top() - (engine_box.top() + engine_box.height());
+  if (!entry.next_field.isEmpty()) {
+    auto* next = dialog.findChild<QWidget*>(entry.next_field);
+    CHECK(next != nullptr);
+    if (next == nullptr) {
+      return look;
+    }
+    CHECK(next->isVisibleTo(&dialog));
+    const QRect next_box(next->mapTo(&dialog, QPoint(0, 0)), next->size());
+    look.next_x = next_box.x();
+    look.next_width = next_box.width();
+    look.gap_under_language = next_box.top() - (language_box.top() + language_box.height());
+  }
+  look.measured = true;
+  return look;
+}
+
+// `note_shown`: the note and Download sit between Language and the dialog's own row, so the
+// spacing there is theirs to fill.
+void check_picker_rows_line_up(const PickerDialogLook& look, const PickerDialogCase& entry, bool note_shown) {
+  CHECK(look.measured);
+  CHECK(look.engine_x == look.language_x);
+  if (!entry.next_field.isEmpty()) {
+    const bool even = note_shown || look.gap_under_language == look.gap_in_picker;
+    if (look.engine_x != look.next_x || !even) {
+      std::fprintf(stderr, "  %s: Engine field x %d, own row field x %d; gap Engine-Language %d, Language-own row %d\n",
+                   entry.shot.c_str(), look.engine_x, look.next_x, look.gap_in_picker, look.gap_under_language);
+    }
+    // One label column for every row, fields of one width, and the same spacing between all
+    // of them.
+    CHECK(look.engine_x == look.next_x);
+    CHECK(look.engine_width == look.next_width);
+    CHECK(even);
+  }
+}
+
+void ui_ocr_dialogs_fit_their_rows_after_the_download() {
+  const SettingsGroupRestorer settings{QStringLiteral("ocr")};
+  struct HookReset {
+    ~HookReset() { patchy::ui::set_ocr_model_downloader({}); }
+  } hook_reset;
+  // The download: no network, the models are simply there afterwards.
+  patchy::ui::set_ocr_model_downloader([](QWidget*) {
+    patchy::ocr::set_engines_for_testing(
+        [engine = model_engine_stand_in(true)] { return std::vector<std::shared_ptr<patchy::ocr::Engine>>{engine}; });
+    return true;
+  });
+
+  patchy::ui::RecognizeTextDialogContext import_options;
+  import_options.purpose = patchy::ui::RecognizeTextPurpose::PdfImport;
+  patchy::ui::OcrChoiceRequest viewer;
+  viewer.name = QStringLiteral("pdfViewerRecognize");
+  viewer.title = QStringLiteral("Recognize Text");
+  viewer.note = QStringLiteral("Reads the text on the pages that have none of their own (scanned pages), so Find "
+                               "and text selection work on them. Nothing is saved to the PDF.");
+  viewer.picker_prefix = QStringLiteral("pdfViewerOcr");
+  viewer.accept_text = QStringLiteral("Recognize");
+  const std::vector<PickerDialogCase> cases = {
+      {QStringLiteral("pdfImportOcrOptionsDialog"), QStringLiteral("recognizeText"),
+       QStringLiteral("recognizeTextResultCombo"), "ui_ocr_picker_dialog_import_options",
+       [import_options] { (void)patchy::ui::request_recognize_text(nullptr, import_options); }},
+      {QStringLiteral("recognizeTextDialog"), QStringLiteral("recognizeText"),
+       QStringLiteral("recognizeTextSourceCombo"), "ui_ocr_picker_dialog_recognize_text",
+       [] { (void)patchy::ui::request_recognize_text(nullptr, {}); }},
+      {QStringLiteral("pdfViewerRecognizeDialog"), QStringLiteral("pdfViewerOcr"), QString(),
+       "ui_ocr_picker_dialog_pdf_viewer", [viewer] { (void)patchy::ui::request_ocr_choice(nullptr, viewer); }},
+  };
+  for (const auto& entry : cases) {
+    // Opened with the models already there: the size the dialog should end at.
+    PickerDialogLook fresh;
+    {
+      const ScopedOcrEngines engines({model_engine_stand_in(true)});
+      when_dialog_visible(entry.dialog_name, [&](QDialog& dialog) {
+        fresh = look_at_picker_dialog(dialog, entry);
+        patchy::test::ui::capture_widget_artifact(entry.shot + "_models_present", dialog);
+        dialog.reject();
+      });
+      entry.open();
+    }
+
+    // Opened without them, then Download: the note and the button go, and so does their room.
+    PickerDialogLook with_note;
+    PickerDialogLook after;
+    {
+      const ScopedOcrEngines engines({model_engine_stand_in(false)});
+      when_dialog_visible(entry.dialog_name, [&](QDialog& dialog) {
+        auto* note = dialog.findChild<QLabel*>(entry.picker_prefix + QStringLiteral("UnavailableNote"));
+        auto* download = dialog.findChild<QPushButton*>(entry.picker_prefix + QStringLiteral("DownloadButton"));
+        CHECK(note != nullptr && download != nullptr);
+        if (note == nullptr || download == nullptr) {
+          dialog.reject();
+          return;
+        }
+        with_note = look_at_picker_dialog(dialog, entry);
+        CHECK(note->isVisibleTo(&dialog) && download->isVisibleTo(&dialog));
+        patchy::test::ui::capture_widget_artifact(entry.shot + "_before_download", dialog);
+        download->click();
+        after = look_at_picker_dialog(dialog, entry);
+        CHECK(!note->isVisibleTo(&dialog) && !download->isVisibleTo(&dialog));
+        patchy::test::ui::capture_widget_artifact(entry.shot + "_after_download", dialog);
+        dialog.reject();
+      });
+      entry.open();
+    }
+
+    // A dialog the user made larger keeps what they added.
+    const QSize added(48, 36);
+    PickerDialogLook enlarged;
+    {
+      const ScopedOcrEngines engines({model_engine_stand_in(false)});
+      when_dialog_visible(entry.dialog_name, [&](QDialog& dialog) {
+        auto* download = dialog.findChild<QPushButton*>(entry.picker_prefix + QStringLiteral("DownloadButton"));
+        CHECK(download != nullptr);
+        if (download == nullptr) {
+          dialog.reject();
+          return;
+        }
+        QApplication::processEvents();
+        dialog.resize(dialog.size() + added);
+        QApplication::processEvents();
+        download->click();
+        enlarged = look_at_picker_dialog(dialog, entry);
+        dialog.reject();
+      });
+      entry.open();
+    }
+
+    // The checks last, so a failed one still leaves every picture above to look at.
+    CHECK(fresh.measured && with_note.measured && after.measured && enlarged.measured);
+    if (after.size != fresh.size || enlarged.size != fresh.size + added) {
+      std::fprintf(stderr,
+                   "  %s: %dx%d with the note, %dx%d after the download, %dx%d opened with the models; enlarged by "
+                   "%dx%d it ended %dx%d\n",
+                   entry.shot.c_str(), with_note.size.width(), with_note.size.height(), after.size.width(),
+                   after.size.height(), fresh.size.width(), fresh.size.height(), added.width(), added.height(),
+                   enlarged.size.width(), enlarged.size.height());
+    }
+    CHECK(with_note.size.height() > fresh.size.height());
+    CHECK(after.size == fresh.size);
+    CHECK(enlarged.size == fresh.size + added);
+    check_picker_rows_line_up(fresh, entry, false);
+    check_picker_rows_line_up(with_note, entry, true);
+    check_picker_rows_line_up(after, entry, false);
+  }
+}
+
 // PATCHY_DOWNLOADED_MODELS_DIR (docs/visual-qa.md) moves the downloaded models folder for a
 // run: where the models are looked for, downloaded to and deleted from. A package check
 // points it at staged models, so it never reads or writes the user's own folder. The
@@ -809,6 +1004,7 @@ std::vector<patchy::test::TestCase> ocr_download_ui_tests() {
       {"ui_ocr_model_download_list_is_pinned", ui_ocr_model_download_list_is_pinned},
       {"ui_ocr_models_delete_removes_only_their_files", ui_ocr_models_delete_removes_only_their_files},
       {"ui_ocr_picker_offers_the_model_download", ui_ocr_picker_offers_the_model_download},
+      {"ui_ocr_dialogs_fit_their_rows_after_the_download", ui_ocr_dialogs_fit_their_rows_after_the_download},
       {"ui_preferences_text_recognition_models_status_and_delete",
        ui_preferences_text_recognition_models_status_and_delete},
       {"ui_preferences_text_recognition_offers_one_download", ui_preferences_text_recognition_offers_one_download},

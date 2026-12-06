@@ -12,6 +12,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QLayout>
 #include <QPushButton>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -39,7 +40,56 @@ std::shared_ptr<ocr::Engine> engine_with_id(const QString& id) {
   return id.isEmpty() ? nullptr : ocr::find_engine(id.toStdString());
 }
 
+// The size a window has while nobody has resized it (what QWidget::adjustSize() gives it):
+// its hint, which is as tall as its layout needs at the hint's width, within its limits.
+QSize unresized_window_size(QWidget& window) {
+  if (auto* layout = window.layout(); layout != nullptr) {
+    // A widget that showed or hid has told only its own parent's layout so far, and the
+    // rest hears of it when the event loop turns. This asks every level again now, and
+    // brings the window's minimum size up to date.
+    layout->invalidate();
+    layout->activate();
+  }
+  return window.sizeHint().expandedTo(window.minimumSize()).boundedTo(window.maximumSize());
+}
+
 }  // namespace
+
+// Lives across a change to what the picker shows. A window that follows the picker's layout
+// (set_window_follows_layout) is resized by the difference the change makes to its unresized
+// size, so a dialog nobody resized ends at the size it would open with, and one the user made
+// larger keeps what they added.
+class OcrEnginePicker::WindowFollower {
+public:
+  explicit WindowFollower(OcrEnginePicker& picker) : picker_(picker), window_(picker.followed_window()) {
+    if (window_ != nullptr) {
+      before_ = unresized_window_size(*window_);
+    }
+  }
+  ~WindowFollower() {
+    if (window_ == nullptr) {
+      return;
+    }
+    // The picker's own layout request has not run yet either: until it does, its rows keep
+    // the widths they had and the layout that holds the picker keeps the picker's old size.
+    if (auto* own = picker_.layout(); own != nullptr) {
+      own->invalidate();
+      own->activate();
+    }
+    const QSize change = unresized_window_size(*window_) - before_;
+    if (change != QSize(0, 0)) {
+      // Never under the layout's minimum: resize() holds the window to it.
+      window_->resize(window_->size() + change);
+    }
+  }
+  WindowFollower(const WindowFollower&) = delete;
+  WindowFollower& operator=(const WindowFollower&) = delete;
+
+private:
+  OcrEnginePicker& picker_;
+  QWidget* window_{nullptr};
+  QSize before_;
+};
 
 QString ocr_engine_display_name(const ocr::Engine& engine, bool with_download_size) {
   if (engine.id() == "windows") {
@@ -90,6 +140,7 @@ OcrChoice request_ocr_choice(QWidget* parent, const OcrChoiceRequest& request) {
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   ok->setEnabled(picker->usable());
   picker->on_changed([ok, picker] { ok->setEnabled(picker->usable()); });
+  picker->set_window_follows_layout(true);
   dialog.setMinimumWidth(420);
   if (exec_dialog(dialog) != QDialog::Accepted || !picker->usable()) {
     return {};
@@ -102,18 +153,37 @@ void set_ocr_language_settings_opener_for_testing(std::function<void()> opener) 
   language_settings_opener() = std::move(opener);
 }
 
-OcrEnginePicker::OcrEnginePicker(const QString& object_name_prefix, QWidget* parent) : QWidget(parent) {
+OcrEnginePicker::OcrEnginePicker(const QString& object_name_prefix, QWidget* parent, QFormLayout* owner_form)
+    : QWidget(parent), owner_form_(owner_form) {
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
-  auto* form = new QFormLayout();
-  form->setContentsMargins(0, 0, 0, 0);
-  engine_ = new QComboBox(this);
+  // The two rows: the owner's next rows, in its label column, or a form of the picker's own.
+  auto* form = owner_form_;
+  if (form == nullptr) {
+    form = new QFormLayout();
+    form->setContentsMargins(0, 0, 0, 0);
+    layout->addLayout(form);
+  }
+  QWidget* row_parent = owner_form_ != nullptr ? parent : this;
+  engine_ = new QComboBox(row_parent);
   engine_->setObjectName(object_name_prefix + QStringLiteral("EngineCombo"));
   form->addRow(QObject::tr("Engine:"), engine_);
-  language_ = new QComboBox(this);
+  language_ = new QComboBox(row_parent);
   language_->setObjectName(object_name_prefix + QStringLiteral("LanguageCombo"));
   form->addRow(QObject::tr("Language:"), language_);
-  layout->addLayout(form);
+  // Both lists change while the picker is open (an engine row loses its download size, each
+  // engine has its own languages), so their widths follow what they hold now. Qt's default
+  // keeps the width of what they held when first shown, and without a minimum contents
+  // length it keeps the minimum width of the first entries it measured for good, which left
+  // the picker as wide as "PP-OCR (100 MB download)" after the download.
+  for (auto* list : {engine_, language_}) {
+    list->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    list->setMinimumContentsLength(6);
+  }
+  if (owner_form_ != nullptr) {
+    // The note and the buttons: a row across both columns, right under the two lists.
+    owner_form_->addRow(this);
+  }
 
   note_ = new QLabel(this);
   note_->setObjectName(object_name_prefix + QStringLiteral("UnavailableNote"));
@@ -144,8 +214,11 @@ OcrEnginePicker::OcrEnginePicker(const QString& object_name_prefix, QWidget* par
 
   fill_engines();
   QObject::connect(engine_, &QComboBox::currentIndexChanged, this, [this] {
-    fill_languages();
-    update_note();
+    {
+      const WindowFollower follow(*this);
+      fill_languages();
+      update_note();
+    }
     notify();
   });
   QObject::connect(language_, &QComboBox::currentIndexChanged, this, [this] { notify(); });
@@ -158,6 +231,7 @@ OcrEnginePicker::OcrEnginePicker(const QString& object_name_prefix, QWidget* par
 }
 
 void OcrEnginePicker::fill_engines() {
+  const WindowFollower follow(*this);
   const QSignalBlocker blocker(engine_);
   const auto previous = engine_->count() > 0 ? engine_->currentData().toString()
                                              : app_settings().value(QLatin1String(kOcrEngineSettingsKey)).toString();
@@ -254,6 +328,11 @@ void OcrEnginePicker::update_note() {
   note_->setVisible(!text.isEmpty());
   language_settings_->setVisible(offer_settings);
   download_->setVisible(offer_download);
+  has_note_row_ = !text.isEmpty() || offer_settings || offer_download;
+  if (owner_form_ != nullptr) {
+    // A row with nothing in it would still cost the form its row spacing.
+    owner_form_->setRowVisible(this, rows_visible_ && has_note_row_);
+  }
 }
 
 bool OcrEnginePicker::usable() const {
@@ -300,6 +379,7 @@ void OcrEnginePicker::set_owner_offers_download(bool owner_offers) {
   if (owner_offers_download_ != owner_offers) {
     owner_offers_download_ = owner_offers;
     // Only what the rows read changes: the pick and each row's engine id stay.
+    const WindowFollower follow(*this);
     for (int row = 0; row < engine_->count(); ++row) {
       if (const auto engine = engine_with_id(engine_->itemData(row).toString()); engine != nullptr) {
         engine_->setItemText(row, ocr_engine_display_name(*engine, !owner_offers_download_));
@@ -307,6 +387,31 @@ void OcrEnginePicker::set_owner_offers_download(bool owner_offers) {
     }
     update_note();
   }
+}
+
+void OcrEnginePicker::set_rows_visible(bool visible) {
+  const WindowFollower follow(*this);
+  rows_visible_ = visible;
+  if (owner_form_ == nullptr) {
+    setVisible(visible);
+    return;
+  }
+  owner_form_->setRowVisible(engine_, visible);
+  owner_form_->setRowVisible(language_, visible);
+  owner_form_->setRowVisible(this, visible && has_note_row_);
+}
+
+void OcrEnginePicker::set_window_follows_layout(bool follows) {
+  window_follows_layout_ = follows;
+}
+
+QWidget* OcrEnginePicker::followed_window() const {
+  if (!window_follows_layout_) {
+    return nullptr;
+  }
+  // Before the window shows, Qt sizes it from the layout by itself.
+  auto* top = window();
+  return top != this && top->isVisible() && !top->isMaximized() && !top->isFullScreen() ? top : nullptr;
 }
 
 void OcrEnginePicker::notify() {
