@@ -6,6 +6,7 @@
 #include "ui/contour_library.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/localization.hpp"
+#include "ui/measurement_units.hpp"
 #include "ui/preset_grid_widget.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -30,6 +31,7 @@
 #include <QPixmap>
 #include <QPolygonF>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -120,9 +122,33 @@ private:
   StyleContour contour_;
 };
 
+// The editor's Input and Output fields. stepping() tells a step (the arrow keys,
+// the wheel) from typed text, which the editor never rewrites under the caret.
+class ContourPercentSpinBox final : public QSpinBox {
+public:
+  using QSpinBox::QSpinBox;
+
+  void stepBy(int steps) override {
+    const QScopedValueRollback in_step(stepping_, true);
+    QSpinBox::stepBy(steps);
+  }
+  [[nodiscard]] bool stepping() const noexcept { return stepping_; }
+
+private:
+  bool stepping_{false};
+};
+
 }  // namespace
 
 QIcon contour_preset_icon(const StyleContour& contour) { return QIcon(new ContourPresetIconEngine(contour)); }
+
+int contour_level_percent(double level) noexcept {
+  return static_cast<int>(std::lround(std::clamp(level, 0.0, 255.0) * 100.0 / 255.0));
+}
+
+int contour_percent_level(int percent) noexcept {
+  return static_cast<int>(std::lround(std::clamp(percent, 0, 100) * 255.0 / 100.0));
+}
 
 ContourGraphWidget::ContourGraphWidget(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("contourEditorGraph"));
@@ -498,15 +524,19 @@ std::optional<StyleContour> request_contour_edit(QWidget* parent, const StyleCon
   body->addLayout(side);
   auto* form = new QFormLayout();
   side->addLayout(form);
-  auto* input = new QSpinBox(&dialog);
+  // Input and Output read in percent (contour_level_percent); the point itself
+  // stays on levels 0..255.
+  auto* input = new ContourPercentSpinBox(&dialog);
   input->setObjectName(QStringLiteral("contourEditorInputSpin"));
-  input->setRange(0, 255);
+  input->setRange(0, 100);
+  input->setSuffix(percent_suffix());
   input->setToolTip(QObject::tr("The selected point's input level, left to right on the graph"));
   configure_dialog_spinbox(input);
   form->addRow(QObject::tr("Input:"), input);
-  auto* output = new QSpinBox(&dialog);
+  auto* output = new ContourPercentSpinBox(&dialog);
   output->setObjectName(QStringLiteral("contourEditorOutputSpin"));
-  output->setRange(0, 255);
+  output->setRange(0, 100);
+  output->setSuffix(percent_suffix());
   output->setToolTip(QObject::tr("The selected point's output level, bottom to top on the graph"));
   configure_dialog_spinbox(output);
   form->addRow(QObject::tr("Output:"), output);
@@ -566,15 +596,25 @@ std::optional<StyleContour> request_contour_edit(QWidget* parent, const StyleCon
     edited.name = kCustomContourName;
     return edited;
   };
-  const auto sync_fields = [graph, input, output, corner, delete_point] {
+  // The field whose typed text is being applied right now. It keeps that text
+  // (docs/ui-conventions.md, "Number fields"), also when the point could not go
+  // where the text so far says: a point held one level clear of a neighbour at 16%
+  // takes the "5" of "50" as 16%, and writing that back would turn the next key
+  // into "160". The field shows the point again when the entry ends.
+  QSpinBox* typed_field = nullptr;
+  const auto sync_fields = [graph, input, output, corner, delete_point, &typed_field] {
     const QSignalBlocker block_input(input);
     const QSignalBlocker block_output(output);
     const QSignalBlocker block_corner(corner);
     const auto& points = graph->contour().points;
     const auto index = static_cast<std::size_t>(graph->selected_point());
     if (index < points.size()) {
-      input->setValue(static_cast<int>(std::lround(points[index].x)));
-      output->setValue(static_cast<int>(std::lround(points[index].y)));
+      if (input != typed_field) {
+        input->setValue(contour_level_percent(points[index].x));
+      }
+      if (output != typed_field) {
+        output->setValue(contour_level_percent(points[index].y));
+      }
       corner->setChecked(points[index].corner);
     }
     delete_point->setEnabled(graph->can_delete_selected_point());
@@ -586,10 +626,36 @@ std::optional<StyleContour> request_contour_edit(QWidget* parent, const StyleCon
       changed(current_value());
     }
   };
+  // A field moves its own coordinate to the level nearest the percent entered. The
+  // other coordinate comes from the point, never from the other field's percent,
+  // which would pull it to that percent's level.
+  // A percent the point already reads moves nothing: several levels share one
+  // percent, and Enter in a field reports its value again though nobody changed it.
+  // After a move the fields show where the point went: a step the neighbours
+  // refuse (the graph hears no change then) must not leave its number in the field.
+  const auto set_from_field = [graph, sync_fields, &typed_field](ContourPercentSpinBox* spin, bool output_axis,
+                                                                 int percent) {
+    const QScopedValueRollback<QSpinBox*> typing(typed_field,
+                                                 spin->hasFocus() && !spin->stepping() ? spin : nullptr);
+    const auto& points = graph->contour().points;
+    const auto index = static_cast<std::size_t>(graph->selected_point());
+    if (index < points.size()) {
+      const auto point = points[index];
+      if (contour_level_percent(output_axis ? point.y : point.x) != percent) {
+        const auto level = contour_percent_level(percent);
+        graph->set_selected_levels(output_axis ? static_cast<int>(std::lround(point.x)) : level,
+                                   output_axis ? level : static_cast<int>(std::lround(point.y)));
+      }
+    }
+    sync_fields();
+  };
   QObject::connect(input, &QSpinBox::valueChanged, &dialog,
-                   [graph, output](int value) { graph->set_selected_levels(value, output->value()); });
+                   [set_from_field, input](int percent) { set_from_field(input, false, percent); });
   QObject::connect(output, &QSpinBox::valueChanged, &dialog,
-                   [graph, input](int value) { graph->set_selected_levels(input->value(), value); });
+                   [set_from_field, output](int percent) { set_from_field(output, true, percent); });
+  // Enter, Tab or a click elsewhere ends an entry: the field reads the point again.
+  QObject::connect(input, &QSpinBox::editingFinished, &dialog, sync_fields);
+  QObject::connect(output, &QSpinBox::editingFinished, &dialog, sync_fields);
   QObject::connect(corner, &QCheckBox::toggled, &dialog, [graph](bool on) { graph->set_selected_corner(on); });
   QObject::connect(delete_point, &QPushButton::clicked, &dialog, [graph] { graph->delete_selected_point(); });
   QObject::connect(reset, &QPushButton::clicked, &dialog, [graph, &starting, sync_fields] {
