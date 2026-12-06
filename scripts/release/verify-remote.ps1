@@ -26,6 +26,15 @@ beside the log. Never name a log verify-<target>.log here: that
 is where release-worker.bat redirects this script's own output, so the checks redirect would
 fail on the lock and the closing tail would echo the file back into itself without end.
 
+-Target linux with a 'linux-appimage-tests' host in hosts.local.json: when that second Linux
+host is reachable, idle and unlocked, the AppImage toolchain suites (the last and longest part
+of verify-linux.sh) run there from the start, beside steps 1 and 2 (appimage-suites.ps1), and
+verify-linux.sh leaves them out. Log: verify-linux-appimage-suites.log with its .exit marker;
+its skips are judged against expected-skips\<host>-appimage-<suite>.txt. A second host that is
+off, busy or locked changes nothing: the suites then run in step 2 as before. One that gives
+no verdict (switched off mid-run, its image or build stopped before the suites) has them
+rerun on the build host; its own output is kept as verify-linux-appimage-suites-second-host.log.
+
 -Target windows-arm64 checks the ARM64 package the windows builder cross-compiled here:
   1. both full suites from a native windows-arm64-opt-dev build on the ARM64 host (the cross
      build cannot run here, and an LTCG link may not fit the host's memory; skip with
@@ -51,6 +60,8 @@ $root =(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 if (-not (Test-Path 'CMakeLists.txt')) { throw "not the repository root: $root" }
 . (Join-Path $root 'scripts\remote\remote-hosts.ps1')
+. (Join-Path $root 'scripts\remote\remote-lock.ps1')
+. (Join-Path $PSScriptRoot 'appimage-suites.ps1')
 # The windows offload host is picked by remote-build.ps1 (first idle) and read from its log.
 $remoteHost = if ($Target -eq 'windows') { $null } else { (Get-PatchyRemoteHost $Target).ssh }
 $logs = Join-Path $root 'build\release-logs'
@@ -70,6 +81,29 @@ function Write-Marker([string]$log, [int]$code) {
 }
 function Count([string]$log, [string]$text) {
   return @(Select-String -LiteralPath $log -SimpleMatch $text -ErrorAction SilentlyContinue).Count
+}
+
+# linux: the AppImage toolchain suites on the second Linux host, started now so they run beside
+# the steps below. $null when there is no such host or it cannot take them (the reason is
+# printed): verify-linux.sh then runs them last, as it does without a second host.
+$appImageRun = $null
+$appImageLog = Join-Path $logs 'verify-linux-appimage-suites.log'
+if ($Target -eq 'linux' -and -not $SuitesOnly) {
+  foreach ($stale in @($appImageLog, [IO.Path]::ChangeExtension($appImageLog, '.exit'), (Join-Path $logs 'verify-linux-appimage-suites-second-host.log'))) {
+    if (Test-Path -LiteralPath $stale) { Remove-Item -LiteralPath $stale -Force }
+  }
+  $appImageRun = Start-PatchyAppImageSuites -BuildHost $remoteHost -Root $root -Log $appImageLog
+}
+# Ends the second host's run on every way out: waits for it, releases that host and reports.
+# Returns the exit code for the whole verification.
+function Complete-AppImageRun([int]$code) {
+  if (-not $script:appImageRun) { return $code }
+  $appImageCode = 1
+  Complete-PatchyAppImageSuites -Run $script:appImageRun -BuildHost $remoteHost -Root $root -MayRerun ($code -eq 0) -Code ([ref]$appImageCode) |
+    ForEach-Object { Write-Host $_ }
+  Write-Marker $appImageLog $appImageCode
+  if ($code -eq 0) { return $appImageCode }
+  return $code
 }
 
 if (-not $SkipSuites) {
@@ -94,11 +128,10 @@ if (-not $SkipSuites) {
     if ($code -eq 0) { $code = 1 }
   }
   Write-Marker $suitesLog $code
-  if ($code -ne 0 -or $SuitesOnly) { exit $code }
+  if ($code -ne 0 -or $SuitesOnly) { exit (Complete-AppImageRun $code) }
 }
 
 if ($Target -eq 'windows-arm64') {
-  . (Join-Path $root 'scripts\remote\remote-lock.ps1')
   $remote = Get-PatchyRemoteHost windows-arm64
   $workTree = $remote.workTree.Replace('\', '/').TrimEnd('/')
   $packageDir = $workTree + '/build/package/arm64-release-check'
@@ -164,7 +197,8 @@ $scriptCopy = Join-Path $logs "verify-$Target.sh.tmp"
 [IO.File]::WriteAllText($scriptCopy, $script, (New-Object System.Text.UTF8Encoding($false)))
 $log = Join-Path $logs "verify-$Target-checks.log"
 Write-Output "== $Target release checks (verify-$Target.sh $version on $remoteHost) =="
-$code = Invoke-CmdLine ('ssh -o ConnectTimeout=30 ' + $remoteHost + ' "bash -s -- ' + $version + '" < "' +
+$scriptArguments = $version + $(if ($appImageRun) { ' --appimage-suites-elsewhere' } else { '' })
+$code = Invoke-CmdLine ('ssh -o ConnectTimeout=30 ' + $remoteHost + ' "bash -s -- ' + $scriptArguments + '" < "' +
                        $scriptCopy + '" > "' + $log + '" 2>&1')
 $fails = Count $log '[FAIL]'
 $finished = (Count $log 'RELEASE CHECKS PASSED') -gt 0
@@ -172,4 +206,4 @@ if ($code -eq 0 -and ($fails -gt 0 -or -not $finished)) { $code = 1 }
 Write-Marker $log $code
 Write-Output ("checks: exit={0} pass={1} fail={2}" -f $code, (Count $log '[PASS]'), $fails)
 Get-Content -LiteralPath $log -Tail 4
-exit $code
+exit (Complete-AppImageRun $code)

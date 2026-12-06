@@ -22,9 +22,17 @@ Windows hosts that build the web release (remote-build.ps1 -Target wasm, release
 each also with a 'share': the UNC path of its work tree, which the site is copied back from.
 linux-arm64 is the host (usually the mac) whose Lima VM builds the aarch64 Flatpak for
 release-linux.ps1: 'lima' names the VM and 'limactl' is that host's limactl path.
+linux-appimage-tests is optional: a second Linux host that runs the AppImage toolchain suites
+for the release verification beside the linux host (scripts\release\appimage-suites.ps1):
+
+  $second = Get-PatchyOptionalRemoteHost linux-appimage-tests   # $null when there is none
 #>
 function Get-PatchyHostsEntry {
-  param([Parameter(Mandatory = $true)][ValidateSet('mac', 'linux', 'linux-arm64', 'windows', 'windows-arm64', 'wasm', 'upload')][string]$Target)
+  param(
+    [Parameter(Mandatory = $true)][ValidateSet('mac', 'linux', 'linux-arm64', 'linux-appimage-tests', 'windows', 'windows-arm64', 'wasm', 'upload')][string]$Target,
+    # A missing entry (or no hosts.local.json at all) returns $null instead of throwing.
+    [switch]$Optional
+  )
 
   $candidates = @(Join-Path $PSScriptRoot 'hosts.local.json')
   $commonDir = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir 2>$null
@@ -36,6 +44,7 @@ function Get-PatchyHostsEntry {
     # @() keeps a single object and a list alike; ConvertFrom-Json unrolls one-element arrays.
     $entries = @((Get-Content $path -Raw | ConvertFrom-Json).$Target)
     if ($entries.Count -eq 0 -or -not $entries[0]) {
+      if ($Optional) { return $null }
       throw "$path has no '$Target' entry with an 'ssh' value (see scripts\remote\hosts.example.json)"
     }
     foreach ($entry in $entries) {
@@ -54,6 +63,7 @@ function Get-PatchyHostsEntry {
     }
     return , $entries
   }
+  if ($Optional) { return $null }
   throw ("No hosts.local.json (looked in $($candidates -join ', ')). Copy " +
     'scripts\remote\hosts.example.json to hosts.local.json and fill in the machines this checkout can ssh into.')
 }
@@ -61,6 +71,13 @@ function Get-PatchyHostsEntry {
 function Get-PatchyRemoteHost {
   param([Parameter(Mandatory = $true)][ValidateSet('mac', 'linux', 'linux-arm64', 'windows', 'windows-arm64', 'wasm', 'upload')][string]$Target)
   return (Get-PatchyHostsEntry $Target)[0]
+}
+
+function Get-PatchyOptionalRemoteHost {
+  param([Parameter(Mandatory = $true)][ValidateSet('linux-appimage-tests')][string]$Target)
+  $entries = Get-PatchyHostsEntry $Target -Optional
+  if ($entries) { return $entries[0] }
+  return $null
 }
 
 function Get-PatchyWindowsHosts {

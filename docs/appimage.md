@@ -263,7 +263,12 @@ Code: `ui/appimage_menu_entry.{hpp,cpp}` (files), `main_window_appimage_menu_ent
   Extracted runs share one directory and would hide a socket-identity bug, so that test
   refuses `APPIMAGE_EXTRACT_AND_RUN`.
 - A real release runs all of the above plus `make-appimage.sh --tests`:
-  `release-all-automated.bat verify-linux` (`scripts/release/verify-linux.sh`) does it.
+  `release-all-automated.bat verify-linux` (`scripts/release/verify-linux.sh`) does it. The
+  suites build from source in the container and use no package, so a second Linux host can
+  run them meanwhile ([release-process.md](release-process.md#build-and-upload-order)). That
+  host needs podman, the work tree with `.deps` (`scripts/setup-ai-deps.sh`), the same
+  `local-test-fixtures` and the same fonts in `/usr/share/fonts` as the build host: a missing
+  fixture or font turns a test into a skip.
 - App-side unit tests: the `appimage_menu_entry` group (above), `appimage_environment_names_the_appimage_file`,
   `ui_update_available_dialog_offers_appimage_download` (Linux only),
   `ui_ai_setup_blurb_reports_missing_and_flatpak_forms`, and the `appimage_url` cases in

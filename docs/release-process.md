@@ -174,6 +174,22 @@ Skips for a re-verification after a narrow change: `verify-windows.ps1 -SkipCore
 `-SkipUi`, `verify-remote.ps1 -SkipSuites`. `verify-windows-arm64` checks the ARM64
 package on the ARM64 host (next section).
 
+**A second Linux host shortens `verify-linux`.** The AppImage toolchain suites need no
+package, only the source and their container, and they are the longest part of
+`verify-linux.sh`. With an optional `linux-appimage-tests` entry in `hosts.local.json`
+([building.md](building.md#remote-build-machinery)), `verify-remote.ps1 -Target linux` starts
+them on that host first, beside the full suites and the checks on the linux build host
+(`scripts\release\appimage-suites.ps1`), and passes `--appimage-suites-elsewhere` to
+`verify-linux.sh`. Their log is `build\release-logs\verify-linux-appimage-suites.log` with its
+own `.exit` marker, and the target passes only when it passes too. The second host is used
+only when it answers over ssh, runs no build or suite and its build lock is free; otherwise
+`verify-linux.log` says why and the suites run last on the build host, as without the entry.
+A second host that gives no verdict (switched off during the run, its image build or compile
+stopped before the suites) has them rerun on the build host, with its own output kept as
+`verify-linux-appimage-suites-second-host.log`; a failed or crashed test is never rerun
+elsewhere. `scripts\release\appimage-suites.test.ps1` is the self-test (a few seconds, no host
+needed; run it under Windows PowerShell 5.1 and pwsh 7 after a change).
+
 ### Windows ARM64 packages
 
 The `windows` builder (`build-release.bat` with no argument) packages x64 and then Windows

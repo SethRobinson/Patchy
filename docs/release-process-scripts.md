@@ -42,7 +42,7 @@ Rules for every wait, this script's or one of your own. 1.34 lost two hours to a
 - Every wait has a check-in limit of 30 minutes or less and ends on the first finished target, never on "all done". It looks for failures before it launches anything.
 - Beside a wait you wrote yourself, keep a second independent timer running, so one broken script is never the only wake-up.
 - A stall is a question about the host. Look at its processes over ssh before anything else. A suite log that stopped while the host shows no build or test process is a dead run (a host that went to sleep, a dropped connection): stop only that run's own local `ssh` by PID and rerun the target. Build hosts must not sleep on idle.
-- The checks step of `verify-linux` prints nothing for about 40 minutes while the AppImage suites run in their container; the watch counts the other targets' logs meanwhile, and the host's process list shows it alive.
+- The checks step of `verify-linux` prints nothing for about 40 minutes while the AppImage suites run in their container; the watch counts the other targets' logs meanwhile, and the host's process list shows it alive. On a second Linux host ([release-process.md](release-process.md#build-and-upload-order)) they write `verify-linux-appimage-suites.log` instead, which the watch counts as a `verify-linux` log, and `verify-linux` ends only when both hosts have.
 
 ## A running app or connector must not block the Windows relink
 

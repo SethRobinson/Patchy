@@ -9,13 +9,21 @@
 #   - the AppImage: clean-distro containers (test-appimage.sh), the MCP suite through a
 #     patchy-mcp symlink (AppRun's symlink dispatch), attachment across two FUSE launches,
 #     and both full suites on the AppImage toolchain (make-appimage.sh --tests, which writes
-#     no AppImage).
+#     no AppImage). --appimage-suites-elsewhere leaves that last step out: verify-remote.ps1
+#     passes it when a second Linux host runs those suites beside this script
+#     (scripts/release/appimage-suites.ps1).
 # The Flatpak bundle is installed for this user (`flatpak install --user`), replacing the
 # Patchy Flatpak installed there. scripts/release/verify-remote.ps1 -Target linux pipes this
 # script over ssh; by hand on the host:
-#   bash scripts/release/verify-linux.sh <version>
+#   bash scripts/release/verify-linux.sh <version> [--appimage-suites-elsewhere]
 set -euo pipefail
-VERSION="${1:?usage: verify-linux.sh <version>}"
+VERSION="${1:?usage: verify-linux.sh <version> [--appimage-suites-elsewhere]}"
+APPIMAGE_SUITES_HERE=1
+case "${2:-}" in
+  "") ;;
+  --appimage-suites-elsewhere) APPIMAGE_SUITES_HERE=0 ;;
+  *) echo "unknown argument: $2" >&2; exit 2 ;;
+esac
 cd "$HOME/patchy/src"
 export QT_QPA_PLATFORM=offscreen
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
@@ -116,7 +124,11 @@ chmod +x build/appimage-mcp/patchy
 nice -n 10 "$PYTHON" tests/mcp_client_tests.py build/appimage-mcp/patchy-mcp
 echo '== APPIMAGE ATTACH ACROSS LAUNCHES =='
 nice -n 10 "$PYTHON" tests/appimage_mcp_tests.py "$APPIMAGE_FILE"
-echo '== APPIMAGE TOOLCHAIN FULL SUITES =='
-nice -n 10 bash packaging/linux/make-appimage.sh --tests
+if [ "$APPIMAGE_SUITES_HERE" = 1 ]; then
+  echo '== APPIMAGE TOOLCHAIN FULL SUITES =='
+  nice -n 10 bash packaging/linux/make-appimage.sh --tests
+else
+  echo '== APPIMAGE TOOLCHAIN FULL SUITES: not run here, a second host runs them =='
+fi
 echo '== ALL LINUX RELEASE CHECKS PASSED =='
 # end of script (a comment absorbs a carriage return a Windows pipe may append)
