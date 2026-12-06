@@ -3558,6 +3558,47 @@ void ui_preferences_presets_page_opens_each_manager() {
   });
 }
 
+// GitHub #773: Preferences' OK is as wide as its Cancel, in English and in German, where
+// Abbrechen makes Cancel much wider than OK. No call in the dialog does it: every button box
+// is evened by the shared dialog path (equalize_dialog_button_widths, src/ui/dialog_utils.hpp).
+void ui_preferences_ok_matches_cancel_width() {
+  SettingsValueRestorer restore_page(QStringLiteral("preferences/lastPage"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.remove(QStringLiteral("preferences/lastPage"));
+    settings.sync();
+  }
+  LanguageRestorer language_restorer;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  for (const auto* language : {"en", "de"}) {
+    CHECK(patchy::ui::LocalizationManager::instance().set_language(QString::fromLatin1(language), false));
+    QApplication::processEvents();
+    bool checked = false;
+    run_preferences_dialog(window, /*accept=*/false, [&](QDialog& dialog) {
+      QApplication::processEvents();
+      auto* buttons = dialog.findChild<QDialogButtonBox*>(QStringLiteral("preferencesButtonBox"));
+      CHECK(buttons != nullptr);
+      if (buttons == nullptr) {
+        return;
+      }
+      auto* ok = buttons->button(QDialogButtonBox::Ok);
+      auto* cancel = buttons->button(QDialogButtonBox::Cancel);
+      CHECK(ok != nullptr && cancel != nullptr);
+      if (ok == nullptr || cancel == nullptr) {
+        return;
+      }
+      // Saved before the checks, so a failing run still leaves the picture of the uneven row.
+      save_widget_artifact(std::string("issue_773_preferences_buttons_") + language, dialog);
+      CHECK(ok->width() == cancel->width());
+      CHECK(ok->width() >= std::max(ok->sizeHint().width(), cancel->sizeHint().width()));
+      CHECK(dialog_button_row_problems(dialog).isEmpty());
+      checked = true;
+    });
+    CHECK(checked);
+  }
+}
+
 void ui_preferences_page_list_switches_pages_and_remembers_the_last() {
   SettingsValueRestorer restore_page(QStringLiteral("preferences/lastPage"));
   {
@@ -5453,6 +5494,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part2() {
       {"ui_preferences_open_shows_busy_cursor_and_fills_start_page_after_showing",
        ui_preferences_open_shows_busy_cursor_and_fills_start_page_after_showing},
       {"ui_preferences_presets_page_opens_each_manager", ui_preferences_presets_page_opens_each_manager},
+      {"ui_preferences_ok_matches_cancel_width", ui_preferences_ok_matches_cancel_width},
       {"ui_preferences_page_list_switches_pages_and_remembers_the_last",
        ui_preferences_page_list_switches_pages_and_remembers_the_last},
       {"ui_preferences_interval_combos_fit_their_longest_entry", ui_preferences_interval_combos_fit_their_longest_entry},

@@ -1978,6 +1978,9 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
   QObject::connect(bit_depth, &QComboBox::currentIndexChanged, &dialog, [update_summary](int) { update_summary(); });
 
   append_themed_style(dialog, new_document_dialog_style());
+  // Create and Cancel are a hand-built row: one width, like every button box's (GitHub #773).
+  // Measured here, with the dialog's styles in place and before it takes its size.
+  equalize_button_widths({create, cancel});
   // As small as the layout allows (GitHub issue 342: it filled short screens).
   dialog.resize(dialog.sizeHint());
   // Always over the main window: a remembered spot (a far corner, another monitor) only made

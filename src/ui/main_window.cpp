@@ -5507,6 +5507,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   install_menu_separator_click_guard();
   // Panel and options-bar sliders drag through the same move coalescing as the dialogs' (GitHub #601).
   ensure_slider_drag_coalescing();
+  // Every dialog's OK is as wide as its Cancel, also in a dialog shown without exec_dialog (GitHub #773).
+  ensure_dialog_button_rows_stay_even();
   document_tabs_->installEventFilter(this);
   suppress_native_tab_bar_base(*document_tabs_);
   if (auto* tab_bar = document_tabs_->findChild<QTabBar*>(); tab_bar != nullptr) {

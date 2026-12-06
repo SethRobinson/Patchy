@@ -336,9 +336,89 @@ QString capture_theme_mismatch(QWidget& root) {
   return {};
 }
 
+QStringList dialog_button_row_problems(QWidget& root) {
+  QStringList problems;
+  const auto describe = [](const QAbstractButton* button) {
+    auto text = button->text();
+    text.remove(QLatin1Char('&'));
+    return QStringLiteral("%1 %2 px").arg(text.isEmpty() ? button->objectName() : text).arg(button->width());
+  };
+  const auto where = [](const QWidget* widget) {
+    const auto* window = widget->window();
+    return window->objectName().isEmpty() ? QString::fromLatin1(window->metaObject()->className())
+                                          : window->objectName();
+  };
+  const auto answers = [](QDialogButtonBox::ButtonRole role) {
+    return role == QDialogButtonBox::AcceptRole || role == QDialogButtonBox::RejectRole ||
+           role == QDialogButtonBox::YesRole || role == QDialogButtonBox::NoRole ||
+           role == QDialogButtonBox::ApplyRole || role == QDialogButtonBox::DestructiveRole;
+  };
+  for (auto* box : root.findChildren<QDialogButtonBox*>()) {
+    if (!box->isVisible()) {
+      continue;
+    }
+    QStringList row;
+    int narrowest_answer = -1;
+    int widest_answer = -1;
+    int narrowest_other = -1;
+    bool squeezed = false;
+    for (auto* button : box->buttons()) {
+      // A button its dialog gave a fixed width is that dialog's own layout, not a row to even.
+      if (!button->isVisible() || button->maximumWidth() < QWIDGETSIZE_MAX) {
+        continue;
+      }
+      row << describe(button);
+      squeezed = squeezed || button->width() < button->sizeHint().width();
+      if (answers(box->buttonRole(button))) {
+        narrowest_answer = narrowest_answer < 0 ? button->width() : std::min(narrowest_answer, button->width());
+        widest_answer = std::max(widest_answer, button->width());
+      } else {
+        narrowest_other = narrowest_other < 0 ? button->width() : std::min(narrowest_other, button->width());
+      }
+    }
+    const bool uneven = narrowest_answer >= 0 && narrowest_answer != widest_answer;
+    const bool short_extra = narrowest_answer >= 0 && narrowest_other >= 0 && narrowest_other < widest_answer;
+    if (uneven || short_extra || squeezed) {
+      problems << QStringLiteral("%1: %2 (%3)")
+                      .arg(where(box), uneven ? QStringLiteral("answer buttons differ in width")
+                                              : short_extra ? QStringLiteral("a button is narrower than the answer buttons")
+                                                            : QStringLiteral("a button is narrower than its size hint"),
+                           row.join(QStringLiteral(", ")));
+    }
+  }
+  // A hand-built row: Cancel next to the default button, neither in a button box.
+  QPushButton* cancel = nullptr;
+  QPushButton* accept = nullptr;
+  for (auto* button : root.findChildren<QPushButton*>()) {
+    if (!button->isVisible() || qobject_cast<QDialogButtonBox*>(button->parentWidget()) != nullptr ||
+        button->maximumWidth() < QWIDGETSIZE_MAX) {
+      continue;
+    }
+    auto text = button->text();
+    text.remove(QLatin1Char('&'));
+    if (text == QStringLiteral("Cancel")) {
+      cancel = button;
+    } else if (button->isDefault()) {
+      accept = button;
+    }
+  }
+  if (cancel != nullptr && accept != nullptr && cancel->window() == accept->window() &&
+      cancel->parentWidget() == accept->parentWidget() &&
+      std::abs(cancel->geometry().center().y() - accept->geometry().center().y()) <= 2 &&
+      cancel->width() != accept->width()) {
+    problems << QStringLiteral("%1: hand-built answer buttons differ in width (%2, %3)")
+                    .arg(where(cancel), describe(accept), describe(cancel));
+  }
+  return problems;
+}
+
 QImage capture_widget_artifact(const std::string& name, QWidget& widget) {
   ensure_artifact_dir();
   ThemedCaptureScope themed(widget);
+  // Recorded, not thrown, and the picture is still saved: it shows the uneven row.
+  for (const auto& problem : dialog_button_row_problems(widget)) {
+    patchy::test::report_failure("capture '" + name + "' has an uneven button row: " + problem.toStdString());
+  }
   const auto mismatch = capture_theme_mismatch(widget);
   if (!mismatch.isEmpty()) {
     // Never throw here: captures run inside Qt's event dispatch, where an

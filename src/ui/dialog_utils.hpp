@@ -169,7 +169,8 @@ void configure_dialog_spinbox(QSpinBox* spin, int width = 92);
 void set_spin_value_unless_typing(QDoubleSpinBox* spin, double value);
 void set_spin_value_unless_typing(QSpinBox* spin, int value);
 void configure_dialog_spinbox(QDoubleSpinBox* spin, int width = 92);
-// Gives a dialog's OK and Cancel one width, the wider of the two (#591, #614).
+// Gives a dialog's OK and Cancel one width, the wider of the two (#591, #614): the older name
+// of equalize_dialog_button_widths, for a dialog that sizes itself before it is shown.
 void match_ok_cancel_widths(QDialogButtonBox& buttons);
 // Large-button spin box styling (24px - / + buttons with readable glyphs; decrement left,
 // increment far right). Append to a dialog's stylesheet AFTER all child widgets exist, and keep
@@ -177,9 +178,26 @@ void match_ok_cancel_widths(QDialogButtonBox& buttons);
 // prefix, and applies sub-control rules unreliably to children created after the stylesheet.
 [[nodiscard]] ThemedQss dialog_spinbox_button_style();
 void configure_compact_symbol_button(QPushButton* button);
-// Gives every button in the box the widest button's size hint, so OK is as wide as Cancel in
-// every language and theme (#544, #575, #606). Safe to call again after a retranslation or restyle.
+// Button rows have one width (#544, #575, #606, #773): the buttons that answer the dialog (OK,
+// Cancel, Yes, No, Apply, Discard, Close, and custom labels in those roles such as Export or
+// Print) all take the widest of their size hints, in every language and theme. A button in
+// another role (Reset, Help, an action such as "Save PDF...") is at least that wide and keeps
+// its own width when its label needs more, so one long action label never widens OK and
+// Cancel. A hidden button, and one its dialog gave a fixed width, is left alone; a minimum
+// width a dialog set itself is kept. Safe to call again at any time.
+//
+// No dialog needs to call this: an app-wide filter (ensure_dialog_button_rows_stay_even, set up
+// by exec_dialog, run_non_modal_dialog and the MainWindow constructor) runs it for every
+// QDialogButtonBox when the box is polished or shown and after any change to a button's text,
+// font or style, and exec_dialog and run_non_modal_dialog run equalize_dialog_button_rows
+// before they place the dialog. Call it by hand only in a dialog that fixes its own size from
+// its size hint before it is shown, so the hint already counts the wider buttons.
 void equalize_dialog_button_widths(QDialogButtonBox* buttons);
+void equalize_dialog_button_rows(QWidget& dialog);
+void ensure_dialog_button_rows_stay_even();
+// For an answer row built by hand from push buttons instead of a QDialogButtonBox (New
+// Document, Export for Web): gives each the widest size hint among them. Null entries are skipped.
+void equalize_button_widths(std::initializer_list<QAbstractButton*> buttons);
 // A chevron drop-down of preset values against a spin box (Preferences > Interface scale,
 // File > Export for Web's Quality fields). Picking a preset sets the field; the preset the
 // field holds is ticked when the list opens, a value off the list ticks none. Put the button

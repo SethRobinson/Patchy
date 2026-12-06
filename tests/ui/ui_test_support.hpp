@@ -412,6 +412,16 @@ void ensure_capture_themed(QWidget& widget);
 // exempt. Every capture helper runs it before saving and records the failure through
 // patchy::test::report_failure instead of writing a misleading picture.
 QString capture_theme_mismatch(QWidget& root);
+// The button-row guard (GitHub #773): one line per uneven answer row under `root`, empty when
+// all are even. In a visible QDialogButtonBox the buttons that answer the dialog (OK, Cancel,
+// Yes, No, Apply, Discard, Close and custom labels in those roles) must share one width, no
+// button may be narrower than its size hint (a row squeezed by a dialog that fixed its size
+// too early), and a button in another role may not be narrower than the answers. A row built
+// by hand is checked too: a push button reading Cancel beside the dialog's default button.
+// capture_widget_artifact runs it on every capture, so the dialog sweep and every test that
+// captures a dialog enforce it; src/ui/dialog_utils.hpp (equalize_dialog_button_widths) is
+// what keeps the rows even.
+QStringList dialog_button_row_problems(QWidget& root);
 QImage capture_widget_artifact(const std::string& name, QWidget& widget);
 void save_widget_artifact(const std::string& name, QWidget& widget);
 // Shows the tooltip Qt shows for `anchor` and renders the tip panel alone onto a

@@ -3422,6 +3422,9 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   });
   request_encodes();
 
+  // Reset, Save and Cancel are a hand-built row: one width, like every button box's (GitHub
+  // #773). Measured here, with the dialog's styles in place.
+  equalize_button_widths({reset_button, save_button, cancel_button});
   const auto code = exec_dialog(dialog);
   playback_timer->stop();
   engine.close();

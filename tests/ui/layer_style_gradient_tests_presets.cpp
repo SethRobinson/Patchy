@@ -2312,7 +2312,9 @@ void ui_custom_shape_library_names_carry_no_direction_isolates() {
 // offscreen in Dark and Light through capture_widget_artifact, whose theme guard
 // (capture_theme_mismatch) rejects an unthemed or wrong-scheme widget instead of
 // saving the picture. A new dialog joins this list; a theme regression fails here,
-// not on a shot someone has to look at.
+// not on a shot someone has to look at. The same capture runs the button-row guard
+// (dialog_button_row_problems, GitHub #773): a dialog whose OK is narrower than its
+// Cancel, in a button box or a hand-built row, fails here too.
 void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
   ColorSchemeRestorer restore_active;
   QTemporaryDir directory;
