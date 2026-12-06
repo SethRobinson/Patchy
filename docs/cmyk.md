@@ -293,12 +293,15 @@ session-only, never written to a file, not an undo step. New Document's Color Mo
   untagged fallback.
 - **The open notice** (GitHub issue 771). An interactive open then shows
   `cmykProofOpenNoticeDialog` (`show_cmyk_proof_open_notice`), the one place for every CMYK
-  line: the profile the inks converted through (`CmykOpenProfile`); that the file's own
-  profile differs from the working one, which the proof view and CMYK JPEG, TIFF and PDF
-  saves use, while a PSD save keeps the file's own; which saves write CMYK (PSD only when
+  line, in four parts: CMYK Proof is an emulation (Patchy edits in RGB, so colors and ink
+  numbers can differ slightly from a true CMYK editor); what opening does; what each save
+  writes (a PSD of a CMYK PSD keeps the file's profile and unchanged layers their inks, JPEG,
+  TIFF and PDF use the working profile; PSD is named only when
   `cmyk_proof_psd_save_color_mode` says CMYK at open, else with its `rgb_reason`: an
-  adjustment layer, for one, needs RGB); and that CMYK Proof is an emulation (Patchy edits in
-  RGB, so colors and ink numbers can differ slightly from a true CMYK editor). Its "Don't
+  adjustment layer, for one, needs RGB); and a labeled block with the file name, the file's
+  CMYK profile (`CmykOpenProfile`; "None (converted through ...)" without one) and the
+  working CMYK profile, both shown whether or not they differ. Names stay out of the
+  sentences, and saving is described once. Its "Don't
   show this again" and Preferences > Application > CMYK (`preferencesCmykOpenNoticeCheck`)
   share `imports/cmykProofOpenNotice`. Import Notes follow `cmyk_open_notes_kept`: none of
   those lines when the notice shows; only the differing-profile note with the notice off,

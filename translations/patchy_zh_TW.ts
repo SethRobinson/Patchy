@@ -16661,15 +16661,6 @@ Do you want to replace it?</source>
         <translation>色彩描述檔</translation>
     </message>
     <message>
-        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
-        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
-        <translation>%1 使用色彩描述檔 %2。Patchy 會將 RGB 色彩以 sRGB 顯示和編輯。</translation>
-    </message>
-    <message>
-        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
-        <translation>「轉換為 sRGB」會讓顏色在這裡正確顯示，之後儲存時會寫入 sRGB。「保留描述檔」會讓檔案的顏色值和描述檔保持原樣，因此顏色在 Patchy 中可能顯得暗淡或有偏差。</translation>
-    </message>
-    <message>
         <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
         <translation>不再詢問(可在 偏好設定 &gt; 應用程式 中變更)</translation>
     </message>
@@ -16780,6 +16771,16 @@ Do you want to replace it?</source>
     <message>
         <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
         <translation>含透明度的影像會以完整色彩開啟，並帶有一個保存透明度的可編輯圖層遮色片。儲存為 PNG 時，遮色片會重新寫為透明度。</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
+        <translation>「%1」使用色彩描述檔「%2」。Patchy 會將 RGB 色彩以 sRGB 顯示和編輯。</translation>
+    </message>
+    <message>
+        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>按一下「%1」可讓顏色在這裡正確顯示，之後儲存時會寫入 sRGB。按一下「%2」可讓檔案的顏色值和描述檔保持原樣，但顏色在 Patchy 中可能顯得暗淡或有偏差。</translation>
     </message>
 </context>
 <context>
@@ -33521,10 +33522,6 @@ Patchy 可以下載更新、取代這個 AppImage 並重新啟動。在此之前
         <translation>CMYK 校樣</translation>
     </message>
     <message>
-        <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
-        <translation>CMYK 校樣是一種模擬。Patchy 在 RGB 中編輯：開啟時將檔案的油墨轉換為 RGB，透過 CMYK 色彩描述檔顯示印刷效果，儲存時再轉換回 CMYK。因此顏色和油墨數值可能與 Photoshop 等真正的 CMYK 編輯器略有不同。CMYK PSD 中未變更的圖層會保留原始油墨。</translation>
-    </message>
-    <message>
         <source>This document is in CMYK Proof mode, but a TIFF with layers is saved in RGB. Save it in RGB?</source>
         <translation>這份文件處於 CMYK 校樣模式，但含圖層的 TIFF 會以 RGB 儲存。要以 RGB 儲存嗎？</translation>
     </message>
@@ -38325,40 +38322,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
-        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>%1 是 CMYK 檔案，因此已以影像 &gt; 模式 &gt; CMYK 校樣開啟。</translation>
-    </message>
-    <message>
-        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
-        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
-        <translation>其油墨已透過檔案本身的 CMYK 描述檔 %1 轉換為 RGB。</translation>
-    </message>
-    <message>
-        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
-        <translation>該檔案沒有 CMYK 描述檔，因此其油墨已透過 %1 轉換為 RGB。</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
-        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
-        <translation>該描述檔與工作 CMYK 描述檔 %1 不同。校樣檢視以及 JPEG、TIFF 和 PDF 的 CMYK 儲存使用工作描述檔；儲存為 PSD 時會保留檔案本身的描述檔。</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
-        <translation>該描述檔與校樣檢視和 CMYK 儲存所用的工作 CMYK 描述檔 %1 不同。</translation>
-    </message>
-    <message>
-        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>儲存為 PSD、JPEG、TIFF 或 PDF 時會再次寫入 CMYK。其他格式會以 RGB 儲存。</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>儲存為 JPEG、TIFF 或 PDF 時會再次寫入 CMYK。其他格式會以 RGB 儲存。</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
-        <translation>儲存為 JPEG、TIFF 或 PDF 時會再次寫入 CMYK。其他格式會以 RGB 儲存，此檔案的 PSD 也是如此。%1</translation>
-    </message>
-    <message>
         <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>不再顯示(可在 偏好設定 &gt; 應用程式 &gt; CMYK 中重新開啟)</translation>
     </message>
@@ -38385,6 +38348,46 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
         <translation>此提示會說明檔案轉換所用的描述檔、哪些儲存會寫入 CMYK，並說明 CMYK 校樣是一種模擬。停用時，只有描述檔與工作描述檔不同的檔案才會在其匯入備註中註明這一點。</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB, so it opens a CMYK file in an emulation of a CMYK mode: Image &gt; Mode &gt; CMYK Proof. Colors and ink numbers can differ slightly from a true CMYK editor such as Photoshop.</source>
+        <translation>Patchy 在 RGB 中編輯，因此會以一種模擬的 CMYK 模式開啟 CMYK 檔案：影像 &gt; 模式 &gt; CMYK 校樣。顏色和油墨數值可能與 Photoshop 等真正的 CMYK 編輯器略有不同。</translation>
+    </message>
+    <message>
+        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <translation>開啟時，檔案的油墨會透過檔案本身的 CMYK 描述檔轉換為 RGB；檔案沒有描述檔時，則透過假設的描述檔轉換。之後畫布會透過工作 CMYK 描述檔顯示顏色。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>儲存為 JPEG、TIFF 或 PDF 時會透過工作 CMYK 描述檔轉換為 CMYK。其他格式會以 RGB 儲存。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>儲存為 JPEG、TIFF 或 PDF 時會透過工作 CMYK 描述檔轉換為 CMYK。其他格式會以 RGB 儲存，此檔案的 PSD 也是如此。%1</translation>
+    </message>
+    <message>
+        <source>Saved as PSD, a CMYK PSD keeps its own CMYK profile, and the layers you have not changed keep their original inks. Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>CMYK PSD 儲存為 PSD 時會保留檔案本身的 CMYK 描述檔，未變更的圖層會保留原始油墨。儲存為 JPEG、TIFF 或 PDF 時會透過工作 CMYK 描述檔轉換為 CMYK。其他格式會以 RGB 儲存。</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>儲存為 PSD、JPEG、TIFF 或 PDF 時會透過工作 CMYK 描述檔轉換為 CMYK。其他格式會以 RGB 儲存。</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>檔案:</translation>
+    </message>
+    <message>
+        <source>File&apos;s CMYK profile:</source>
+        <translation>檔案的 CMYK 描述檔:</translation>
+    </message>
+    <message>
+        <source>None (converted through &apos;%1&apos;)</source>
+        <translation>無（透過「%1」轉換）</translation>
+    </message>
+    <message>
+        <source>Working CMYK profile:</source>
+        <translation>工作 CMYK 描述檔:</translation>
     </message>
 </context>
 <context>

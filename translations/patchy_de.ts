@@ -16719,15 +16719,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Farbprofil</translation>
     </message>
     <message>
-        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
-        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
-        <translation>%1 verwendet das Farbprofil %2. Patchy zeigt und bearbeitet RGB-Farben als sRGB.</translation>
-    </message>
-    <message>
-        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
-        <translation>„In sRGB umwandeln“ zeigt die Farben hier richtig an, und beim Speichern wird dann sRGB geschrieben. „Profil beibehalten“ lässt die Farbwerte und das Profil der Datei unverändert, daher können die Farben in Patchy matt oder verschoben aussehen.</translation>
-    </message>
-    <message>
         <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
         <translation>Nicht mehr fragen (änderbar unter Voreinstellungen &gt; Anwendung)</translation>
     </message>
@@ -16840,6 +16831,16 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
         <translation>Ein Bild mit Transparenz wird mit seinen vollständigen Farben und einer bearbeitbaren Ebenenmaske geöffnet, die die Transparenz enthält. Beim Speichern als PNG wird die Maske wieder als Transparenz geschrieben.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
+        <translation>„%1“ verwendet das Farbprofil „%2“. Patchy zeigt und bearbeitet RGB-Farben als sRGB.</translation>
+    </message>
+    <message>
+        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>Klicken Sie auf „%1“, damit die Farben hier richtig angezeigt werden; beim Speichern wird dann sRGB geschrieben. Klicken Sie auf „%2“, um die Farbwerte und das Profil der Datei unverändert zu lassen; die Farben können dann in Patchy matt oder verschoben aussehen.</translation>
     </message>
 </context>
 <context>
@@ -33641,10 +33642,6 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
         <translation>CMYK-Proof</translation>
     </message>
     <message>
-        <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
-        <translation>CMYK-Proof ist eine Emulation. Patchy bearbeitet in RGB: Beim Öffnen wandelt es die Druckfarben der Datei in RGB um, zeigt den Druck über das CMYK-Farbprofil an und wandelt beim Speichern zurück in CMYK. Farben und Farbanteile können daher leicht von einem echten CMYK-Editor wie Photoshop abweichen. Ebenen einer CMYK-PSD, die Sie nicht ändern, behalten ihre ursprünglichen Druckfarben.</translation>
-    </message>
-    <message>
         <source>This document is in CMYK Proof mode, but a TIFF with layers is saved in RGB. Save it in RGB?</source>
         <translation>Dieses Dokument ist im Modus CMYK-Proof, aber eine TIFF-Datei mit Ebenen wird in RGB gespeichert. In RGB speichern?</translation>
     </message>
@@ -38466,40 +38463,6 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         </translation>
     </message>
     <message>
-        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>%1 ist eine CMYK-Datei und wurde daher im Modus Bild &gt; Modus &gt; CMYK-Proof geöffnet.</translation>
-    </message>
-    <message>
-        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
-        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
-        <translation>Die Druckfarben wurden über das eigene CMYK-Profil der Datei, %1, in RGB umgewandelt.</translation>
-    </message>
-    <message>
-        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
-        <translation>Die Datei hat kein CMYK-Profil, daher wurden ihre Druckfarben über %1 in RGB umgewandelt.</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
-        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
-        <translation>Dieses Profil weicht vom CMYK-Arbeitsprofil %1 ab. Die Proof-Ansicht sowie CMYK-Speichern als JPEG, TIFF und PDF verwenden das Arbeitsprofil; Speichern als PSD behält das eigene Profil der Datei.</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
-        <translation>Dieses Profil weicht vom CMYK-Arbeitsprofil %1 ab, das die Proof-Ansicht und CMYK-Speichern verwenden.</translation>
-    </message>
-    <message>
-        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>Speichern als PSD, JPEG, TIFF oder PDF schreibt wieder CMYK. Andere Formate werden in RGB gespeichert.</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>Speichern als JPEG, TIFF oder PDF schreibt wieder CMYK. Andere Formate werden in RGB gespeichert.</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
-        <translation>Speichern als JPEG, TIFF oder PDF schreibt wieder CMYK. Andere Formate werden in RGB gespeichert, ebenso eine PSD dieser Datei. %1</translation>
-    </message>
-    <message>
         <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>Nicht mehr anzeigen (unter Voreinstellungen &gt; Anwendung &gt; CMYK wieder einschaltbar)</translation>
     </message>
@@ -38526,6 +38489,46 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
         <translation>Der Hinweis nennt das Profil, über das die Datei umgewandelt wurde, gibt an, welche Speichervorgänge CMYK schreiben, und erklärt, dass CMYK-Proof eine Emulation ist. Wenn deaktiviert, meldet nur eine Datei, deren Profil vom Arbeitsprofil abweicht, dies in ihren Importhinweisen.</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB, so it opens a CMYK file in an emulation of a CMYK mode: Image &gt; Mode &gt; CMYK Proof. Colors and ink numbers can differ slightly from a true CMYK editor such as Photoshop.</source>
+        <translation>Patchy bearbeitet in RGB und öffnet eine CMYK-Datei daher in einer Emulation eines CMYK-Modus: Bild &gt; Modus &gt; CMYK-Proof. Farben und Farbanteile können leicht von einem echten CMYK-Editor wie Photoshop abweichen.</translation>
+    </message>
+    <message>
+        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <translation>Beim Öffnen werden die Druckfarben der Datei über das eigene CMYK-Profil der Datei in RGB umgewandelt, oder über ein angenommenes Profil, wenn die Datei keines hat. Die Arbeitsfläche zeigt die Farben dann über das CMYK-Arbeitsprofil an.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>Speichern als JPEG, TIFF oder PDF wandelt über das CMYK-Arbeitsprofil in CMYK um. Andere Formate werden in RGB gespeichert.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>Speichern als JPEG, TIFF oder PDF wandelt über das CMYK-Arbeitsprofil in CMYK um. Andere Formate werden in RGB gespeichert, ebenso eine PSD dieser Datei. %1</translation>
+    </message>
+    <message>
+        <source>Saved as PSD, a CMYK PSD keeps its own CMYK profile, and the layers you have not changed keep their original inks. Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>Beim Speichern als PSD behält eine CMYK-PSD ihr eigenes CMYK-Profil, und die Ebenen, die Sie nicht geändert haben, behalten ihre ursprünglichen Druckfarben. Speichern als JPEG, TIFF oder PDF wandelt über das CMYK-Arbeitsprofil in CMYK um. Andere Formate werden in RGB gespeichert.</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>Speichern als PSD, JPEG, TIFF oder PDF wandelt über das CMYK-Arbeitsprofil in CMYK um. Andere Formate werden in RGB gespeichert.</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>Datei:</translation>
+    </message>
+    <message>
+        <source>File&apos;s CMYK profile:</source>
+        <translation>CMYK-Profil der Datei:</translation>
+    </message>
+    <message>
+        <source>None (converted through &apos;%1&apos;)</source>
+        <translation>Keins (über „%1“ umgewandelt)</translation>
+    </message>
+    <message>
+        <source>Working CMYK profile:</source>
+        <translation>CMYK-Arbeitsprofil:</translation>
     </message>
 </context>
 <context>
