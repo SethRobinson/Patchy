@@ -229,6 +229,42 @@ void pdf_png_predictor_undoes_row_filters() {
   CHECK(sub_result.data[5] == 35);  // 30 + 5
 }
 
+// Issue 778: Illustrator 9 writes /Colors 3 /BitsPerComponent 4 for the predictor of
+// its 8-bit images. Twelve bits per pixel step back TWO bytes (the bits rounded up to
+// whole bytes), and the rows are the parameters' rows: six bytes for four columns,
+// whatever the image's own row is, with a last row that may stop early.
+void pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row() {
+  std::vector<std::uint8_t> data{
+      1, 10, 20, 1, 2, 3, 4,  // Sub: each byte adds the one two back
+      2, 1,  1,  1, 1, 1, 1,  // Up
+      1, 5,  6,  7,           // Sub again, three bytes and the data ends
+  };
+  const auto result = patchy::pdf::undo_predictor(std::move(data), 15, 3, 4, 4);
+  CHECK(result.ok());
+  const std::vector<std::uint8_t> expected{10, 20, 11, 22, 14, 26,  //
+                                           11, 21, 12, 23, 15, 27,  //
+                                           5,  6,  12};
+  CHECK(result.data == expected);
+
+  // Paeth and Average look two bytes back as well.
+  std::vector<std::uint8_t> filtered{
+      0, 10, 10, 10, 10, 10, 10,  // None
+      4, 5,  7,  1,  1,  1,  1,   // Paeth: left wins from the third byte on
+      3, 1,  1,  1,  1,  1,  1,   // Average of left and up
+  };
+  const auto mixed = patchy::pdf::undo_predictor(std::move(filtered), 15, 3, 4, 4);
+  CHECK(mixed.ok());
+  const std::vector<std::uint8_t> mixed_expected{10, 10, 10, 10, 10, 10,  //
+                                                 15, 17, 16, 18, 17, 19,  //
+                                                 8,  9,  13, 14, 16, 17};
+  CHECK(mixed.data == mixed_expected);
+
+  // A whole pixel of one bit still steps one byte.
+  std::vector<std::uint8_t> one_bit{1, 3, 4, 5};
+  const auto bits = patchy::pdf::undo_predictor(std::move(one_bit), 15, 1, 1, 24);
+  CHECK(bits.data == (std::vector<std::uint8_t>{3, 7, 12}));
+}
+
 void pdf_file_reads_pages_and_inherited_attributes() {
   auto file = patchy::pdf::File::open(two_page_pdf(), nullptr);
   CHECK(file.has_value());
@@ -922,7 +958,7 @@ void pdf_interpreter_applies_kerning_and_spacing_to_text() {
       "BT /F1 10 Tf 1 0 0 1 0 90 Tm [(A) -1000 (B)] TJ ET\n"
       "BT /F1 10 Tf 2 Tc 1 0 0 1 0 50 Tm (AB) Tj ET\n"
       "BT /F1 10 Tf 200 Tz 1 0 0 1 0 20 Tm (AB) Tj ET\n"
-      "BT /F1 10 Tf 0 Tc 100 Tz 1 0 0 1 0 5 Tm [(A) -50 (B) 120 (A)] TJ (B) Tj ET\n",
+      "BT /F1 10 Tf 0 Tc 100 Tz 1 0 0 1 0 5 Tm [(A) -50 (B) 120 (A)] TJ 1 0 0 rg (B) Tj ET\n",
       "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
       "/FirstChar 65/LastChar 66/Widths[500 500]>>",
       "/Resources<</Font<</F1 5 0 R>>>>");
@@ -940,8 +976,8 @@ void pdf_interpreter_applies_kerning_and_spacing_to_text() {
   // 'A' advances 0.5 em = 5 units, plus the 1000/1000 em = 10 unit kern.
   CHECK(std::abs(gap - 15.0) < 1e-6);
   // Ordinary kerning keeps the word together: one run "ABA" whose intended width
-  // folds the shifts in (5 + 0.5 + 5 - 1.2 + 5), and the following Tj starts where the
-  // array left the pen.
+  // folds the shifts in (5 + 0.5 + 5 - 1.2 + 5), and the following Tj (its own run,
+  // being another colour) starts where the array left the pen.
   CHECK(sink.texts[4].utf8 == "ABA");
   CHECK(std::abs(sink.texts[4].intended_width - 14.3) < 1e-6);
   CHECK(sink.texts[5].utf8 == "B");
@@ -956,6 +992,128 @@ void pdf_interpreter_applies_kerning_and_spacing_to_text() {
   // width here is 2 x (5 + 2) x 2, not 2 x 5 x 2.
   CHECK(std::abs(sink.texts[3].intended_width - 28.0) < 1e-6);
   CHECK(std::abs(sink.texts[3].transform.a - 20.0) < 1e-6);
+}
+
+// The font of the join tests: A, B and the space are 600, 500 and 250 wide.
+const char* const kJoinFont =
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
+    "/FirstChar 32/LastChar 66/Widths[250 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 600 500]>>";
+const char* const kJoinResources = "/Resources<</Font<</F1 5 0 R>>>>";
+
+// Issue 778: Illustrator 9 (and Qt's PDF engine) write every letter as its own Tj with a
+// Td between. Operators that draw in one style and each start where the last left the
+// pen are one run, so a line is one text layer.
+void pdf_interpreter_joins_letter_by_letter_text_into_one_run() {
+  // Illustrator's form: a unit font scaled by Tm, Td moves in ems. The move after the
+  // first A is 0.588 where its advance is 0.6: pair kerning, folded into the width.
+  const auto sink = interpret(
+      "BT /F1 1 Tf 10 0 0 10 20 80 Tm (A)Tj 0.588 0 Td (B)Tj 0.5 0 Td ( )Tj 0.25 0 Td (A)Tj 0.6 0 Td (B)Tj ET\n"
+      // The next line, in its own text object: a new run.
+      "BT 10 0 0 10 20 68 Tm (B)Tj 0.5 0 Td (A)Tj ET\n",
+      kJoinFont, kJoinResources);
+  CHECK(sink.texts.size() == 2);
+  if (sink.texts.size() != 2) {
+    return;
+  }
+  const auto& line = sink.texts[0];
+  CHECK(line.utf8 == "AB AB");
+  // Placed by the first letter: Tm's origin, the unit font scaled to 10.
+  CHECK(std::abs(line.transform.e - 20.0) < 1e-9);
+  CHECK(std::abs(line.transform.f - 20.0) < 1e-9);
+  CHECK(std::abs(line.transform.a - 10.0) < 1e-9);
+  CHECK(std::abs(line.font_size - 1.0) < 1e-9);
+  // From the first letter's origin to the end of the last: the four moves and B's advance.
+  CHECK(line.width_is_known);
+  CHECK(std::abs(line.intended_width - (0.588 + 0.5 + 0.25 + 0.6 + 0.5)) < 1e-9);
+  CHECK(sink.texts[1].utf8 == "BA");
+  CHECK(std::abs(sink.texts[1].transform.f - 32.0) < 1e-9);
+  CHECK(std::abs(sink.texts[1].intended_width - 1.1) < 1e-9);
+
+  // The same through a rotated text matrix, absolute Tm per letter, and a TJ array that
+  // carries on from a Tj: where the pen is decides, not which operator moved it.
+  const auto turned = interpret(
+      "BT /F1 10 Tf 0 1 -1 0 50 10 Tm (A)Tj 0 1 -1 0 50 16 Tm [(B) -100 (A)]TJ (B)Tj ET\n", kJoinFont,
+      kJoinResources);
+  CHECK(turned.texts.size() == 1);
+  if (!turned.texts.empty()) {
+    CHECK(turned.texts[0].utf8 == "ABAB");
+    CHECK(std::abs(turned.texts[0].intended_width - (6.0 + 5.0 + 1.0 + 6.0 + 5.0)) < 1e-9);
+  }
+
+  // The document reader builds one layer for the line, named by its words, and hands
+  // the Qt pass the run's whole width (document pixels at 2 px per point).
+  const std::string content =
+      "BT /F1 1 Tf 10 0 0 10 20 80 Tm (A)Tj 0.588 0 Td (B)Tj 0.5 0 Td ( )Tj 0.25 0 Td (A)Tj 0.6 0 Td (B)Tj ET\n";
+  patchy::pdf::VectorReadOptions options;
+  options.pixels_per_point = 2.0;
+  const auto result = patchy::pdf::read_page_as_vectors(
+      build_pdf({
+          "<</Type/Catalog/Pages 2 0 R>>",
+          "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+          std::string("<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R") + kJoinResources + ">>",
+          "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+          kJoinFont,
+      }),
+      options);
+  CHECK(result.text_layers == 1);
+  CHECK(result.document.layers().size() == 1);
+  if (result.document.layers().size() == 1) {
+    const auto& layer = result.document.layers()[0];
+    CHECK(layer.name() == "AB AB");
+    CHECK(layer.metadata().at(patchy::kLayerMetadataText) == "AB AB");
+    CHECK(std::abs(std::stod(layer.metadata().at(patchy::kLayerMetadataPdfTextIntendedWidth)) - 2.438 * 10.0 * 2.0) <
+          1e-6);
+  }
+}
+
+// What still ends a run: a real gap along the line (a word gap written as a move, a tab,
+// a column), another baseline, a step backwards, and any change of style.
+void pdf_interpreter_splits_text_runs_at_gaps_and_style_changes() {
+  const auto texts_of = [](const std::string& content) {
+    std::vector<std::string> texts;
+    for (const auto& run : interpret(content, kJoinFont, kJoinResources).texts) {
+      texts.push_back(run.utf8);
+    }
+    return texts;
+  };
+  using Texts = std::vector<std::string>;
+  // A is 6 units wide at size 10. One unit of kerning either way joins...
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 7 0 Td (B)Tj ET\n") == Texts{"AB"});
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 5 0 Td (B)Tj ET\n") == Texts{"AB"});
+  // ...a quarter of an em (a space's worth, with no space written) does not, nor does a column.
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 8.5 0 Td (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 60 0 Td (B)Tj ET\n") == (Texts{"A", "B"}));
+  // Drawn again from the line start (a faked bold), or below, or as a superscript.
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 0.3 0 Td (A)Tj ET\n") == (Texts{"A", "A"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 -12 Td (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td 4 Ts (B)Tj ET\n") == (Texts{"A", "B"}));
+  // Colour, size, spacing, stretch, render mode, blend mode and clip each start a run.
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td 1 0 0 rg (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td /F1 12 Tf (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td 1 Tc (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td 150 Tz (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td 1 Tr (B)Tj ET\n") == (Texts{"A", "B"}));
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj ET q 0 0 100 100 re W n BT 26 80 Td (B)Tj ET Q\n") ==
+        (Texts{"A", "B"}));
+  // The same two letters with nothing between them, for contrast, across text objects.
+  CHECK(texts_of("BT /F1 10 Tf 20 80 Td (A)Tj ET BT 26 80 Td (B)Tj ET\n") == Texts{"AB"});
+
+  // Something painted between two letters keeps its place in the stacking order: the
+  // run ends before it.
+  const auto stacked = interpret("BT /F1 10 Tf 20 80 Td (A)Tj ET 0 0 5 5 re f BT 26 80 Td (B)Tj ET\n", kJoinFont,
+                                 kJoinResources);
+  CHECK(stacked.texts.size() == 2);
+  CHECK(stacked.paths.size() == 1);
+
+  // A font that declares no widths gives no pen position to compare, so its operators
+  // stay separate runs; one TJ array is still one run.
+  const auto unmeasured = interpret(
+      "BT /F1 10 Tf 20 80 Td (A)Tj 6 0 Td (B)Tj 20 0 Td [(A) -50 (B)]TJ ET\n",
+      "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>", kJoinResources);
+  CHECK(unmeasured.texts.size() == 3);
+  if (unmeasured.texts.size() == 3) {
+    CHECK(unmeasured.texts[2].utf8 == "AB");
+  }
 }
 
 void pdf_interpreter_recurses_into_form_xobjects() {
@@ -1266,6 +1424,72 @@ void pdf_vector_import_applies_nonzero_holes() {
   }
 }
 
+// Issue 778: Illustrator outlines type with some counters written BEFORE the outline
+// around them, and leaves subpaths unclosed where the last segment returns to the start.
+// Such a glyph used to import as a page-sized layer (a shape that starts with a Subtract
+// group covers the canvas), hiding everything under it.
+void pdf_vector_import_fills_outlines_written_counter_first() {
+  const auto read = [](const std::string& content) {
+    return read_vectors(build_pdf({
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R>>",
+        "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+    }));
+  };
+  const auto alpha_at = [](const patchy::Layer& layer, std::int32_t x, std::int32_t y) -> int {
+    const auto bounds = layer.bounds();
+    if (x < bounds.x || y < bounds.y || x >= bounds.x + bounds.width || y >= bounds.y + bounds.height) {
+      return 0;
+    }
+    return layer.pixels().pixel(x - bounds.x, y - bounds.y)[3];
+  };
+
+  // An "o" the way Illustrator writes it: the counter (clockwise), ending on its start
+  // point with no h, then the outline, a white letter on a black box.
+  const auto result = read(
+      "0 g 0 0 200 200 re f\n"
+      "1 g 40 160 m 160 160 l 160 40 l 40 40 l 40 160 l 20 20 m 180 20 l 180 180 l 20 180 l 20 20 l h f\n");
+  CHECK(result.shape_layers == 2);
+  if (result.document.layers().size() != 2) {
+    return;
+  }
+  const auto& letter = std::as_const(result.document).layers()[1];
+  const auto* shape = letter.vector_shape();
+  CHECK(shape != nullptr);
+  if (shape == nullptr) {
+    return;
+  }
+  CHECK(shape->path.subpaths.size() == 2);
+  if (shape->path.subpaths.size() == 2) {
+    // The outline leads and the counter cuts it.
+    CHECK(shape->path.subpaths[0].op == patchy::PathCombineOp::Add);
+    CHECK(std::abs(shape->path.subpaths[0].anchors[0].anchor_x - 20.0) < 1e-9);
+    CHECK(shape->path.subpaths[1].op == patchy::PathCombineOp::Subtract);
+  }
+  // The layer is the letter, not the page...
+  CHECK(letter.bounds().x == 20 && letter.bounds().y == 20);
+  CHECK(letter.bounds().width == 160 && letter.bounds().height == 160);
+  // ...so the box shows around it and through its counter.
+  CHECK(alpha_at(letter, 30, 100) == 255);
+  CHECK(alpha_at(letter, 100, 100) == 0);
+  CHECK(alpha_at(letter, 10, 10) == 0);
+
+  // A registered mark: ring, hole, the R inside the hole and the R's counter, innermost
+  // first. The R is filled again; it is not a second hole.
+  const auto mark = read(
+      "0 g 80 120 m 120 120 l 120 80 l 80 80 l h 60 60 80 80 re 40 160 m 160 160 l 160 40 l 40 40 l h "
+      "20 20 160 160 re f\n");
+  CHECK(mark.shape_layers == 1);
+  if (mark.document.layers().size() == 1) {
+    const auto& layer = std::as_const(mark.document).layers()[0];
+    CHECK(alpha_at(layer, 30, 100) == 255);
+    CHECK(alpha_at(layer, 50, 100) == 0);
+    CHECK(alpha_at(layer, 70, 100) == 255);
+    CHECK(alpha_at(layer, 100, 100) == 0);
+  }
+}
+
 void pdf_vector_import_builds_editable_text_layers() {
   const std::string content = "BT /F1 18 Tf 1 0 0 1 20 60 Tm 0 0 1 rg (Hello PDF) Tj ET\n";
   const auto bytes = build_pdf({
@@ -1390,8 +1614,11 @@ void pdf_text_merge_folds_qt_glyph_runs_into_tj() {
   }
   CHECK(as_text(merged).find("<0004> <0004> <0009>") == std::string::npos);
   CHECK(as_text(merged).find("<0004> <0004> <0020>") != std::string::npos);
+  // Unfolded, the reader's own join (issue 778) already gathers the letters that touch:
+  // "a" with the space glyph and "ca" become runs. The tracked gap after the space is
+  // too wide for it, which is what the pass's exact kerning number is for.
   const auto before = read_vectors(bytes);
-  CHECK(before.text_layers == 6);
+  CHECK(before.text_layers == 4);
 
   // A second pass finds nothing left to fold and leaves the bytes alone.
   auto again = merged;
@@ -2610,6 +2837,8 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_lexer_survives_damaged_input", pdf_lexer_survives_damaged_input},
       {"pdf_filters_decode_every_supported_codec", pdf_filters_decode_every_supported_codec},
       {"pdf_png_predictor_undoes_row_filters", pdf_png_predictor_undoes_row_filters},
+      {"pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row",
+       pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row},
       {"pdf_file_reads_pages_and_inherited_attributes", pdf_file_reads_pages_and_inherited_attributes},
       {"pdf_file_rebuilds_a_damaged_cross_reference_table", pdf_file_rebuilds_a_damaged_cross_reference_table},
       {"pdf_file_recovers_a_wrong_stream_length", pdf_file_recovers_a_wrong_stream_length},
@@ -2627,6 +2856,10 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_interpreter_converts_color_spaces", pdf_interpreter_converts_color_spaces},
       {"pdf_interpreter_extracts_text_runs_with_position", pdf_interpreter_extracts_text_runs_with_position},
       {"pdf_interpreter_applies_kerning_and_spacing_to_text", pdf_interpreter_applies_kerning_and_spacing_to_text},
+      {"pdf_interpreter_joins_letter_by_letter_text_into_one_run",
+       pdf_interpreter_joins_letter_by_letter_text_into_one_run},
+      {"pdf_interpreter_splits_text_runs_at_gaps_and_style_changes",
+       pdf_interpreter_splits_text_runs_at_gaps_and_style_changes},
       {"pdf_interpreter_recurses_into_form_xobjects", pdf_interpreter_recurses_into_form_xobjects},
       {"pdf_interpreter_reads_images_and_ext_gstate", pdf_interpreter_reads_images_and_ext_gstate},
       {"pdf_interpreter_survives_damaged_content", pdf_interpreter_survives_damaged_content},
@@ -2634,6 +2867,8 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_vector_import_grayscale_and_white_background", pdf_vector_import_grayscale_and_white_background},
       {"pdf_vector_import_builds_shape_layers", pdf_vector_import_builds_shape_layers},
       {"pdf_vector_import_applies_nonzero_holes", pdf_vector_import_applies_nonzero_holes},
+      {"pdf_vector_import_fills_outlines_written_counter_first",
+       pdf_vector_import_fills_outlines_written_counter_first},
       {"pdf_vector_import_builds_editable_text_layers", pdf_vector_import_builds_editable_text_layers},
       {"pdf_text_merge_folds_qt_glyph_runs_into_tj", pdf_text_merge_folds_qt_glyph_runs_into_tj},
       {"pdf_vector_import_places_images_as_smart_objects", pdf_vector_import_places_images_as_smart_objects},

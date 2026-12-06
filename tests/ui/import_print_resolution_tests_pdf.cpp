@@ -2290,6 +2290,195 @@ void ui_pdf_local_brochure_editable_import_composites_if_available() {
 }
 #endif
 
+#if defined(PATCHY_HAVE_QT_PDF)
+// Issue 778's file, an Illustrator 9 PDF from 2000, through the real Import PDF dialog:
+// its images carry predictor settings for 4-bit samples around 8-bit data, every letter
+// is its own Tj, and two captions are outlined glyphs whose subpaths are left open. The
+// composites are saved as visual-QA artifacts, the flattened import beside the editable one.
+void ui_pdf_local_stamp_editable_import_matches_flattened_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  const auto fixture = QString::fromStdString(fixture_path.string());
+  ensure_artifact_dir();
+
+  // 144 ppi: the 792 x 612 pt page is 1584 x 1224 px, two pixels per point.
+  constexpr double kScale = 2.0;
+  // The flattened reference needs the whole page; the box is put back as it was found.
+  auto trim_before = std::make_shared<std::optional<bool>>();
+  const auto import_as = [&fixture, trim_before](patchy::ui::MainWindow& window, const QString& mode_name) {
+    auto clicked = std::make_shared<bool>(false);
+    auto step = std::make_shared<std::function<bool()>>();
+    *step = [clicked, mode_name, trim_before] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("pdfImportDialog"));
+      if (dialog == nullptr) {
+        return false;
+      }
+      auto* resolution = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+      auto* mode = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+      auto* import_button = dialog->findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      auto* target = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+      if (resolution == nullptr || mode == nullptr || import_button == nullptr || target == nullptr) {
+        return false;
+      }
+      target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+      mode->setCurrentIndex(std::max(0, mode->findData(mode_name)));
+      resolution->setCurrentText(QStringLiteral("144"));
+      if (auto* paper = dialog->findChild<QCheckBox*>(QStringLiteral("pdfImportWhiteBackgroundCheck"))) {
+        paper->setChecked(true);
+      }
+      if (auto* trim = dialog->findChild<QCheckBox*>(QStringLiteral("pdfImportTrimCheck"))) {
+        if (!trim_before->has_value()) {
+          *trim_before = trim->isChecked();
+          trim->setChecked(false);
+        } else {
+          trim->setChecked(**trim_before);
+        }
+      }
+      import_button->click();
+      *clicked = true;
+      return true;
+    };
+    drive_modal_dialog(step);
+    patchy::ui::MainWindowTestAccess::open_document_path(window, fixture);
+    CHECK(*clicked);
+  };
+
+  QImage flattened;
+  {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    import_as(window, QStringLiteral("flatten"));
+    flattened = patchy::ui::qimage_from_document(patchy::ui::MainWindowTestAccess::document(window), false)
+                    .convertToFormat(QImage::Format_ARGB32);
+    CHECK(flattened.save(QStringLiteral("test-artifacts/ui_pdf_stamp_flattened.png")));
+  }
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  import_as(window, QStringLiteral("editable"));
+  auto& opened = patchy::ui::MainWindowTestAccess::document(window);
+  CHECK(opened.width() == 1584 && opened.height() == 1224);
+  const auto composite = patchy::ui::qimage_from_document(opened, false).convertToFormat(QImage::Format_ARGB32);
+  CHECK(!composite.isNull());
+  CHECK(composite.save(QStringLiteral("test-artifacts/ui_pdf_stamp_editable.png")));
+  CHECK(flattened.size() == composite.size());
+
+  // The layer list, for whoever reads the artifact folder after a failure.
+  {
+    QFile listing(QStringLiteral("test-artifacts/ui_pdf_stamp_editable_layers.txt"));
+    CHECK(listing.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    for (const auto& layer : std::as_const(opened).layers()) {
+      const auto bounds = layer.bounds();
+      const char* kind = patchy::layer_is_text(layer)            ? "text"
+                         : patchy::layer_is_smart_object(layer)  ? "image"
+                         : patchy::layer_is_vector_shape(layer)  ? "shape"
+                                                                 : "pixel";
+      listing.write(QStringLiteral("%1\t%2\tblend %3\topacity %4\t%5,%6 %7x%8\n")
+                        .arg(QString::fromLatin1(kind), QString::fromStdString(layer.name()))
+                        .arg(static_cast<int>(layer.blend_mode()))
+                        .arg(static_cast<double>(layer.opacity()), 0, 'f', 2)
+                        .arg(bounds.x)
+                        .arg(bounds.y)
+                        .arg(bounds.width)
+                        .arg(bounds.height)
+                        .toUtf8());
+    }
+  }
+
+  // Text: a line Illustrator wrote letter by letter is one layer, so the page has a few
+  // dozen text layers instead of several hundred.
+  int text_layers = 0;
+  bool saw_trademark_line = false;
+  bool saw_single_letter_run = false;
+  for (const auto& layer : std::as_const(opened).layers()) {
+    if (!patchy::layer_is_text(layer)) {
+      continue;
+    }
+    ++text_layers;
+    CHECK(!layer.metadata().contains(patchy::kLayerMetadataPdfPendingText));
+    const auto& text = layer.metadata().at(patchy::kLayerMetadataText);
+    if (text.find("Adobe, and Illustrator are either registered trademarks or trademarks of Adobe Systems Incorporated") == 0) {
+      saw_trademark_line = true;
+    }
+    if (text == "d") {
+      saw_single_letter_run = true;
+    }
+    // A joined line keeps the width the file gave it, whatever font stands in for Myriad:
+    // its ink ends just short of where the last letter's advance does (page pixels, from
+    // the file's own moves and widths).
+    const auto ends_near = [&layer](double intended_end) {
+      const double right = static_cast<double>(layer.bounds().x) + static_cast<double>(layer.bounds().width);
+      return right >= intended_end - 6.0 && right <= intended_end + 2.0;
+    };
+    if (text == "Stamp Collectors") {
+      CHECK(layer.bounds().x >= 1144 && layer.bounds().x <= 1150);
+      CHECK(ends_near(1346.1));
+    } else if (text == "Wissenschaft") {
+      CHECK(ends_near(597.4));
+    } else if (text == "e-mail") {
+      CHECK(ends_near(1266.3));
+    }
+  }
+  CHECK(saw_trademark_line);
+  CHECK(!saw_single_letter_run);
+  CHECK(text_layers > 10 && text_layers < 80);
+
+  // Images: the embedded sources hold the picture the file means (samples decoded with
+  // the predictor's byte step rounded up), not colour noise.
+  int images = 0;
+  for (const auto& layer : std::as_const(opened).layers()) {
+    if (!patchy::layer_is_smart_object(layer)) {
+      continue;
+    }
+    ++images;
+    CHECK(!layer.pixels().empty());
+    const auto* source = opened.metadata().smart_objects.find(patchy::smart_object_source_uuid(layer));
+    CHECK(source != nullptr && source->file_bytes != nullptr);
+    if (source == nullptr || source->file_bytes == nullptr) {
+      continue;
+    }
+    const auto picture = QImage::fromData(QByteArray::fromRawData(
+                                              reinterpret_cast<const char*>(source->file_bytes->data()),
+                                              static_cast<qsizetype>(source->file_bytes->size())))
+                             .convertToFormat(QImage::Format_ARGB32);
+    if (picture.width() == 352 && picture.height() == 405) {
+      CHECK(picture.pixel(176, 202) == qRgba(137, 120, 136, 255));
+      CHECK(picture.pixel(100, 150) == qRgba(88, 86, 87, 255));
+      CHECK(picture.pixel(351, 404) == qRgba(151, 134, 150, 255));
+    } else {
+      CHECK(picture.width() == 224 && picture.height() == 191);
+      CHECK(picture.pixel(112, 95) == qRgba(182, 109, 92, 255));
+      CHECK(picture.pixel(100, 150) == qRgba(184, 102, 90, 255));
+      // The soft mask: clear at the corner, opaque to the last row (its predictor rows
+      // do not line up with the image's, and the data ends in a partial one).
+      CHECK(qAlpha(picture.pixel(10, 20)) == 0);
+      CHECK(picture.pixel(223, 190) == qRgba(191, 166, 165, 255));
+    }
+  }
+  CHECK(images == 3);
+
+  // The two outlined captions of the Credits layer, in page points (origin -90, 702):
+  // black "artwork created with" above a black box, white "Adobe Illustrator" inside it.
+  const auto count_pixels = [&composite, kScale](double left, double bottom, double right, double top, bool dark) {
+    int count = 0;
+    const int x0 = static_cast<int>(std::floor((left + 90.0) * kScale));
+    const int x1 = static_cast<int>(std::ceil((right + 90.0) * kScale));
+    const int y0 = static_cast<int>(std::floor((702.0 - top) * kScale));
+    const int y1 = static_cast<int>(std::ceil((702.0 - bottom) * kScale));
+    for (int y = std::max(0, y0); y < std::min(composite.height(), y1); ++y) {
+      for (int x = std::max(0, x0); x < std::min(composite.width(), x1); ++x) {
+        const int gray = qGray(composite.pixel(x, y));
+        count += (dark ? gray < 96 : gray > 180) ? 1 : 0;
+      }
+    }
+    return count;
+  };
+  CHECK(count_pixels(109.0, 140.0, 200.0, 147.0, true) > 150);    // black letters on the paper
+  CHECK(count_pixels(112.0, 116.0, 262.0, 134.0, false) > 400);   // white letters in the box
+  CHECK(count_pixels(112.0, 116.0, 262.0, 134.0, true) > 2000);   // the box itself
+}
+#endif
+
 void ui_print_dialog_exposes_printer_and_visible_checkboxes() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -2688,6 +2877,9 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part2() {
 #endif
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_local_brochure_editable_import_composites_if_available", ui_pdf_local_brochure_editable_import_composites_if_available},
+#endif
+#if defined(PATCHY_HAVE_QT_PDF)
+      {"ui_pdf_local_stamp_editable_import_matches_flattened_if_available", ui_pdf_local_stamp_editable_import_matches_flattened_if_available},
 #endif
       {"ui_print_dialog_exposes_printer_and_visible_checkboxes", ui_print_dialog_exposes_printer_and_visible_checkboxes},
       {"ui_print_dialog_number_fields_take_typing", ui_print_dialog_number_fields_take_typing},

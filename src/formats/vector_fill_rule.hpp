@@ -11,8 +11,10 @@
 // and applies the combine ops BETWEEN groups (see core/vector_raster.hpp). There is
 // no nonzero mode, so a format that specifies nonzero (SVG's default fill-rule,
 // PDF's `f` and `B`) has to be rewritten into that model: give each subpath its own
-// group, and turn a subpath contained in an opposite-winding subpath into a Subtract
-// group, i.e. a hole.
+// group, and turn a subpath whose inside has winding number zero, within a filled
+// region, into a Subtract group, i.e. a hole. A subpath inside a hole is an Add group
+// again. Groups combine in order, so subpaths are reordered where a file wrote one
+// before a subpath that contains it; otherwise the file's order stands.
 //
 // The one approximated case is a SINGLE self-intersecting subpath, which keeps
 // even-odd semantics because there is nothing to decompose it against.
@@ -27,7 +29,7 @@ namespace patchy::formats {
 [[nodiscard]] double polyline_signed_area(const std::vector<std::array<double, 2>>& points);
 [[nodiscard]] bool polyline_contains(const std::vector<std::array<double, 2>>& points, double x, double y);
 
-// Rewrites `path` in place for nonzero winding.
+// Rewrites `path` in place for nonzero winding. May reorder the subpaths (above).
 void decompose_nonzero(VectorPath& path);
 // The even-odd counterpart: one group, everything unioned, which is exactly what
 // core's within-group rule already does.
