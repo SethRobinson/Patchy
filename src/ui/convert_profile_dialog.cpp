@@ -183,18 +183,23 @@ std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, con
   dialog.setObjectName(QStringLiteral("rgbProfileOpenDialog"));
   dialog.setWindowTitle(QObject::tr("Color Profile"));
   auto* layout = new QVBoxLayout(&dialog);
-  //: %1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).
-  auto* summary = new QLabel(
-      QObject::tr("%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.").arg(file_name, profile_name),
-      &dialog);
+  //: %1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.
+  auto* summary = new QLabel(QObject::tr("'%1' uses the color profile '%2'. Patchy shows and edits RGB colors as sRGB.")
+                                 .arg(file_name, profile_name),
+                             &dialog);
   summary->setObjectName(QStringLiteral("rgbProfileOpenSummary"));
   summary->setWordWrap(true);
   layout->addWidget(summary);
+  // The explanation names the two buttons by their own labels, so the texts cannot drift apart.
+  const auto convert_label = QObject::tr("Convert to sRGB");
+  const auto keep_label = QObject::tr("Keep Profile");
+  //: %1 and %2 are the names of the dialog's two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.
   auto* details = new QLabel(
-      QObject::tr("Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves "
-                  "the file's color values and profile as they are, so the colors can look dull or shifted in "
-                  "Patchy."),
+      QObject::tr("Click '%1' to make the colors look right here; saves then write sRGB. Click '%2' to leave the "
+                  "file's color values and profile as they are; the colors can then look dull or shifted in Patchy.")
+          .arg(convert_label, keep_label),
       &dialog);
+  details->setObjectName(QStringLiteral("rgbProfileOpenDetails"));
   details->setWordWrap(true);
   layout->addWidget(details);
 
@@ -216,9 +221,9 @@ std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, con
   layout->addWidget(dont_ask);
 
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
-  auto* convert = buttons->addButton(QObject::tr("Convert to sRGB"), QDialogButtonBox::AcceptRole);
+  auto* convert = buttons->addButton(convert_label, QDialogButtonBox::AcceptRole);
   convert->setObjectName(QStringLiteral("rgbProfileOpenConvertButton"));
-  auto* keep = buttons->addButton(QObject::tr("Keep Profile"), QDialogButtonBox::ActionRole);
+  auto* keep = buttons->addButton(keep_label, QDialogButtonBox::ActionRole);
   keep->setObjectName(QStringLiteral("rgbProfileOpenKeepButton"));
   convert->setDefault(true);
   layout->addWidget(buttons);

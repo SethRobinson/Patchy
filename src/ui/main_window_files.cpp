@@ -114,6 +114,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontMetrics>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIODevice>
 #include <QImage>
@@ -1215,7 +1216,6 @@ QImage srgb_image_from_cmyk(const QImage& cmyk, QString& profile_name, bool& pro
 struct CmykOpenProfile {
   QString used;           // the profile the inks converted through; empty when it has no name
   bool embedded{false};   // `used` is the file's own profile, not an assumed one
-  QString working;        // the working CMYK profile's name, when the file's own differs from it
   bool psd{false};        // a PSD, PSB or layered TIFF: a PSD save keeps the file's own profile
   QString used_note;      // the "converted through the profile" line in the import notes, if any
   QString differs_note;   // the "differs from the working CMYK profile" line, if any
@@ -1624,7 +1624,6 @@ CmykOpenProfile photoshop_cmyk_open_profile(const Document& opened, const QStrin
   if (const auto working = working_cmyk_space(); result.embedded && working->has_profile()) {
     if (const auto working_name = QString::fromStdString(working->profile_description());
         working_name != result.used) {
-      result.working = working_name;
       result.differs_note = cmyk_profile_differs_note(result.used, working_name, /*psd=*/true);
     }
   }
@@ -2190,7 +2189,6 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
         const auto working = working_cmyk_space();
         if (const auto working_name = QString::fromStdString(working->profile_description());
             working->has_profile() && working_name != profile_name) {
-          cmyk_profile.working = working_name;
           cmyk_profile.differs_note = cmyk_profile_differs_note(profile_name, working_name, /*psd=*/false);
           import_notices.push_back(cmyk_profile.differs_note);
         }
@@ -3031,7 +3029,6 @@ struct CmykProofOpenNotice {
   int file_count{1};
   QString profile;               // the profile its inks converted through; empty leaves the line out
   bool profile_embedded{false};  // that profile is the file's own
-  QString working_profile;       // the working CMYK profile, when the file's own differs from it
   bool psd_source{false};        // a PSD save keeps the file's own profile
   bool psd_saves_cmyk{true};     // a PSD save of it writes CMYK as it stands
   QString psd_rgb_reason;        // translated; why it does not, when known
@@ -3045,7 +3042,6 @@ CmykProofOpenNotice cmyk_proof_open_notice_for(const QString& file_name, const C
   notice.file_name = file_name;
   notice.profile = profile.used;
   notice.profile_embedded = profile.embedded;
-  notice.working_profile = profile.working;
   notice.psd_source = profile.psd;
   notice.psd_saves_cmyk = psd_save.mode == 4 /* PSD CMYK */;
   if (!notice.psd_saves_cmyk && psd_save.rgb_reason != nullptr) {
@@ -3198,6 +3194,7 @@ int MainWindow::open_folder_path(const QString& directory) {
         keep_cmyk_open_notes(loaded->import_notices, loaded->cmyk_profile,
                              cmyk_open_notes_kept(cmyk_open_notice_is_automated(), /*notice_follows=*/false));
         ++cmyk_notice.file_count;
+        cmyk_notice.psd_source = cmyk_notice.psd_source || loaded->cmyk_profile.psd;
         cmyk_notice.psd_saves_cmyk =
             cmyk_notice.psd_saves_cmyk &&
             cmyk_proof_psd_save_color_mode(std::as_const((**sessions_.rbegin()).document)).mode == 4 /* PSD CMYK */;
@@ -7068,46 +7065,56 @@ bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
     label->setWordWrap(true);
     layout->addWidget(label);
   };
-  add_line(notice.file_name.isEmpty()
-               ? tr("%n CMYK file(s) from this folder opened in Image > Mode > CMYK Proof.", nullptr, notice.file_count)
-               //: %1 is a file name.
-               : tr("%1 is a CMYK file, so it opened in Image > Mode > CMYK Proof.").arg(notice.file_name),
-           QStringLiteral("cmykProofOpenNoticeSummary"));
-  if (!notice.profile.isEmpty()) {
-    //: %1 is the name of a CMYK color profile, such as ISO Coated v2.
-    add_line((notice.profile_embedded
-                  ? tr("Its inks were converted to RGB through the file's own CMYK profile, %1.")
-                  : tr("The file has no CMYK profile, so its inks were converted to RGB through %1."))
-                 .arg(notice.profile),
-             QStringLiteral("cmykProofOpenNoticeProfile"));
-    if (!notice.working_profile.isEmpty()) {
-      //: Follows a sentence naming the file's own CMYK profile. %1 is the name of the working CMYK profile.
-      add_line((notice.psd_source
-                    ? tr("That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF "
-                         "and PDF saves use the working profile; a PSD save keeps the file's own.")
-                    : tr("That profile differs from the working CMYK profile, %1, which the proof view and CMYK "
-                         "saves use."))
-                   .arg(notice.working_profile),
-               QStringLiteral("cmykProofOpenNoticeProfileDiffers"));
+  // Four parts, in this order (GitHub issue 771): the emulation, what opening does, what each
+  // save writes, then the names (file, its profile, the working profile) in a labeled block.
+  add_line(tr("Patchy edits in RGB, so it opens a CMYK file in an emulation of a CMYK mode: Image > Mode > CMYK "
+              "Proof. Colors and ink numbers can differ slightly from a true CMYK editor such as Photoshop."),
+           QStringLiteral("cmykProofOpenNoticeEmulation"));
+  add_line(tr("Opening converts the file's inks to RGB through the file's own CMYK profile, or through an assumed "
+              "profile when the file has none. The canvas then shows the colors through the working CMYK profile."),
+           QStringLiteral("cmykProofOpenNoticeOpening"));
+  // A PSD made from a CMYK PSD keeps that file's profile; every other CMYK save uses the working one.
+  add_line(!notice.psd_saves_cmyk
+               ? (notice.psd_rgb_reason.isEmpty()
+                      ? tr("Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other "
+                           "formats are saved in RGB.")
+                      //: %1 is a full sentence saying why, such as "Patchy can save layer styles only in an RGB PSD."
+                      : tr("Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other "
+                           "formats are saved in RGB, and so is a PSD of this file. %1")
+                            .arg(notice.psd_rgb_reason))
+           : notice.psd_source
+               ? tr("Saved as PSD, a CMYK PSD keeps its own CMYK profile, and the layers you have not changed keep "
+                    "their original inks. Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK "
+                    "profile. Other formats are saved in RGB.")
+               : tr("Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other "
+                    "formats are saved in RGB."),
+           QStringLiteral("cmykProofOpenNoticeSaves"));
+  if (notice.file_name.isEmpty()) {
+    add_line(tr("%n CMYK file(s) from this folder opened in Image > Mode > CMYK Proof.", nullptr, notice.file_count),
+             QStringLiteral("cmykProofOpenNoticeSummary"));
+  }
+  auto* names = new QFormLayout();
+  const auto add_name = [&dialog, names](const QString& label, const QString& value, const QString& object_name) {
+    auto* field = new QLabel(value, &dialog);
+    field->setObjectName(object_name);
+    field->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    names->addRow(label, field);
+  };
+  if (!notice.file_name.isEmpty()) {
+    add_name(tr("File:"), notice.file_name, QStringLiteral("cmykProofOpenNoticeFileName"));
+    if (!notice.profile.isEmpty()) {
+      add_name(tr("File's CMYK profile:"),
+               notice.profile_embedded
+                   ? notice.profile
+                   //: The file has no CMYK profile of its own. %1 is the name of the profile assumed for it.
+                   : tr("None (converted through '%1')").arg(notice.profile),
+               QStringLiteral("cmykProofOpenNoticeFileProfile"));
     }
   }
-  add_line(notice.psd_saves_cmyk
-               ? tr("Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.")
-           : notice.psd_rgb_reason.isEmpty()
-               ? tr("Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.")
-               //: %1 is a full sentence saying why, such as "Patchy can save layer styles only in an RGB PSD."
-               : tr("Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a "
-                    "PSD of this file. %1")
-                     .arg(notice.psd_rgb_reason),
-           QStringLiteral("cmykProofOpenNoticeSaves"));
-  auto* details = new QLabel(
-      tr("CMYK Proof is an emulation. Patchy edits in RGB: it converts the file's inks to RGB when it opens it, "
-         "shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink "
-         "numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD "
-         "that you do not change keep their original inks."),
-      &dialog);
-  details->setWordWrap(true);
-  layout->addWidget(details);
+  // Always shown, same name or not, so the two profiles can be compared at a glance.
+  add_name(tr("Working CMYK profile:"), QString::fromStdString(working_cmyk_space()->profile_description()),
+           QStringLiteral("cmykProofOpenNoticeWorkingProfile"));
+  layout->addLayout(names);
   auto* dont_show =
       new QCheckBox(tr("Don't show this again (turn it back on in Preferences > Application > CMYK)"), &dialog);
   dont_show->setObjectName(QStringLiteral("cmykProofOpenNoticeDontShowCheck"));

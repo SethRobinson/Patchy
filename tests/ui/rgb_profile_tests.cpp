@@ -255,6 +255,9 @@ void ui_rgb_profile_open_captures() {
 struct RgbQuestion {
   bool seen{false};
   QString summary;
+  QString details;
+  QString convert_button;
+  QString keep_button;
   int intent{-1};
   bool black_point{false};
   QString dont_ask_text;
@@ -276,6 +279,15 @@ RgbQuestion open_answering_rgb_question(patchy::ui::MainWindow& window, const QS
     question.seen = true;
     if (const auto* summary = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenSummary"))) {
       question.summary = summary->text();
+    }
+    if (const auto* details = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenDetails"))) {
+      question.details = details->text();
+    }
+    if (const auto* convert = dialog->findChild<QPushButton*>(QStringLiteral("rgbProfileOpenConvertButton"))) {
+      question.convert_button = convert->text();
+    }
+    if (const auto* keep = dialog->findChild<QPushButton*>(QStringLiteral("rgbProfileOpenKeepButton"))) {
+      question.keep_button = keep->text();
     }
     if (const auto* intent = dialog->findChild<QComboBox*>(QStringLiteral("rgbProfileOpenIntentCombo"))) {
       question.intent = intent->currentData().toInt();
@@ -343,8 +355,13 @@ void ui_open_asks_about_rgb_profiles() {
   // Keep Profile: the file's values and tag, as the Keep choice opens it.
   auto question = open_answering_rgb_question(window, path, keep_button, false, QStringLiteral("ask-dialog"));
   CHECK(question.seen);
-  CHECK(question.summary.contains(QStringLiteral("p3-ask.png")));
-  CHECK(question.summary.contains(QStringLiteral("Display P3 (test)")));
+  // The file and its profile are named in quotes, and the explanation names each button by
+  // the button's own text.
+  CHECK(question.summary.contains(QStringLiteral("'p3-ask.png' uses the color profile 'Display P3 (test)'.")));
+  CHECK(question.convert_button == QStringLiteral("Convert to sRGB"));
+  CHECK(question.keep_button == QStringLiteral("Keep Profile"));
+  CHECK(question.details.contains(QStringLiteral("Click '%1' to make the colors look right").arg(question.convert_button)));
+  CHECK(question.details.contains(QStringLiteral("Click '%1' to leave the file's color values").arg(question.keep_button)));
   CHECK(question.intent == static_cast<int>(patchy::RenderingIntent::RelativeColorimetric));
   CHECK(question.black_point);
   CHECK(question.dont_ask_text.contains(QStringLiteral("Preferences > Application")));

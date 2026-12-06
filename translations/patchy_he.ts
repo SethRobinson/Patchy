@@ -16719,15 +16719,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>פרופיל צבע</translation>
     </message>
     <message>
-        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
-        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
-        <translation>הקובץ %1 משתמש בפרופיל הצבע %2. Patchy מציג ועורך צבעי RGB כ-sRGB.</translation>
-    </message>
-    <message>
-        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
-        <translation>&quot;המרה ל-sRGB&quot; גורמת לצבעים להיראות נכון כאן, והשמירות יכתבו sRGB. &quot;השארת הפרופיל&quot; משאירה את ערכי הצבע ואת הפרופיל של הקובץ כפי שהם, ולכן הצבעים עשויים להיראות דהויים או מוסטים ב-Patchy.</translation>
-    </message>
-    <message>
         <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
         <translation>לא לשאול שוב (ניתן לשנות זאת דרך העדפות &gt; יישום)</translation>
     </message>
@@ -16832,6 +16823,16 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>לא ניתן היה לקרוא את שכבות ה-Photoshop בקובץ PDF זה, ולכן העמוד שלו יובא כתמונה: %1</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
+        <translation>הקובץ &quot;%1&quot; משתמש בפרופיל הצבע &quot;%2&quot;. Patchy מציג ועורך צבעי RGB כ-sRGB.</translation>
+    </message>
+    <message>
+        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>יש ללחוץ על &quot;%1&quot; כדי שהצבעים ייראו נכון כאן; השמירות יכתבו אז sRGB. יש ללחוץ על &quot;%2&quot; כדי להשאיר את ערכי הצבע ואת הפרופיל של הקובץ כפי שהם; הצבעים עשויים אז להיראות דהויים או מוסטים ב-Patchy.</translation>
     </message>
 </context>
 <context>
@@ -31477,10 +31478,6 @@ Baked into images: %1.</source>
         <translation>הגהת CMYK</translation>
     </message>
     <message>
-        <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
-        <translation>הגהת CMYK היא אמולציה. Patchy עורך ב-RGB: הוא ממיר את צבעי הדיו של הקובץ ל-RGB בעת הפתיחה, מציג את ההדפסה דרך פרופיל הצבע של CMYK, וממיר בחזרה ל-CMYK בעת השמירה. לכן הצבעים וערכי הדיו עשויים להיות שונים במעט מאלה של עורך CMYK אמיתי כגון Photoshop. שכבות של PSD ב-CMYK שלא שונו שומרות על צבעי הדיו המקוריים שלהן.</translation>
-    </message>
-    <message>
         <source>Export Multi-Page PDF</source>
         <translation>ייצוא PDF מרובה עמודים</translation>
     </message>
@@ -38458,40 +38455,6 @@ Y: %2
         </translation>
     </message>
     <message>
-        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>%1 הוא קובץ CMYK, ולכן נפתח במצב תמונה &gt; מצב &gt; הגהת CMYK.</translation>
-    </message>
-    <message>
-        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
-        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
-        <translation>צבעי הדיו שלו הומרו ל-RGB דרך פרופיל ה-CMYK של הקובץ עצמו, %1.</translation>
-    </message>
-    <message>
-        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
-        <translation>לקובץ אין פרופיל CMYK, ולכן צבעי הדיו שלו הומרו ל-RGB דרך %1.</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
-        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
-        <translation>פרופיל זה שונה מפרופיל העבודה של CMYK, %1. תצוגת ההגהה ושמירות CMYK בפורמטים JPEG, TIFF ו-PDF משתמשות בפרופיל העבודה; שמירה כ-PSD שומרת על הפרופיל של הקובץ עצמו.</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
-        <translation>פרופיל זה שונה מפרופיל העבודה של CMYK, %1, שבו משתמשות תצוגת ההגהה ושמירות CMYK.</translation>
-    </message>
-    <message>
-        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>שמירה כ-PSD, JPEG, TIFF או PDF תכתוב שוב CMYK. פורמטים אחרים נשמרים ב-RGB.</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>שמירה כ-JPEG, TIFF או PDF תכתוב שוב CMYK. פורמטים אחרים נשמרים ב-RGB.</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
-        <translation>שמירה כ-JPEG, TIFF או PDF תכתוב שוב CMYK. פורמטים אחרים נשמרים ב-RGB, וכך גם PSD של קובץ זה. %1</translation>
-    </message>
-    <message>
         <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>לא להציג שוב (ניתן להפעיל שוב דרך העדפות &gt; יישום &gt; CMYK)</translation>
     </message>
@@ -38518,6 +38481,46 @@ Y: %2
     <message>
         <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
         <translation>ההודעה מציינת את הפרופיל שדרכו הומר הקובץ, מפרטת אילו שמירות כותבות CMYK, ומסבירה שהגהת CMYK היא אמולציה. כשהאפשרות מושבתת, רק קובץ שהפרופיל שלו שונה מפרופיל העבודה מציין זאת, בהערות הייבוא שלו.</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB, so it opens a CMYK file in an emulation of a CMYK mode: Image &gt; Mode &gt; CMYK Proof. Colors and ink numbers can differ slightly from a true CMYK editor such as Photoshop.</source>
+        <translation>Patchy עורך ב-RGB, ולכן הוא פותח קובץ CMYK באמולציה של מצב CMYK: תמונה &gt; מצב &gt; הגהת CMYK. הצבעים וערכי הדיו עשויים להיות שונים במעט מאלה של עורך CMYK אמיתי כגון Photoshop.</translation>
+    </message>
+    <message>
+        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <translation>בעת הפתיחה, צבעי הדיו של הקובץ מומרים ל-RGB דרך פרופיל ה-CMYK של הקובץ עצמו, או דרך פרופיל משוער כשלקובץ אין פרופיל. לאחר מכן הקנבס מציג את הצבעים דרך פרופיל העבודה של CMYK.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>שמירה כ-JPEG, TIFF או PDF ממירה ל-CMYK דרך פרופיל העבודה של CMYK. פורמטים אחרים נשמרים ב-RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>שמירה כ-JPEG, TIFF או PDF ממירה ל-CMYK דרך פרופיל העבודה של CMYK. פורמטים אחרים נשמרים ב-RGB, וכך גם PSD של קובץ זה. %1</translation>
+    </message>
+    <message>
+        <source>Saved as PSD, a CMYK PSD keeps its own CMYK profile, and the layers you have not changed keep their original inks. Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>PSD ב-CMYK שנשמר כ-PSD שומר על פרופיל ה-CMYK שלו, ושכבות שלא שונו שומרות על צבעי הדיו המקוריים שלהן. שמירה כ-JPEG, TIFF או PDF ממירה ל-CMYK דרך פרופיל העבודה של CMYK. פורמטים אחרים נשמרים ב-RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>שמירה כ-PSD, JPEG, TIFF או PDF ממירה ל-CMYK דרך פרופיל העבודה של CMYK. פורמטים אחרים נשמרים ב-RGB.</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>קובץ:</translation>
+    </message>
+    <message>
+        <source>File&apos;s CMYK profile:</source>
+        <translation>פרופיל ה-CMYK של הקובץ:</translation>
+    </message>
+    <message>
+        <source>None (converted through &apos;%1&apos;)</source>
+        <translation>ללא (הומר דרך &quot;%1&quot;)</translation>
+    </message>
+    <message>
+        <source>Working CMYK profile:</source>
+        <translation>פרופיל העבודה של CMYK:</translation>
     </message>
 </context>
 <context>

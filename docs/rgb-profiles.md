@@ -45,7 +45,8 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
 - Ask (GitHub issue 779): the worker load leaves the document alone
   (`defer_rgb_profile`, `OpenDocumentResult::rgb_profile_pending`) and
   `load_document_interactive` then shows `rgbProfileOpenDialog` (`ask_rgb_profile_on_open`
-  in `convert_profile_dialog.cpp`): the file's profile, Convert to sRGB or Keep Profile, a
+  in `convert_profile_dialog.cpp`): the file and its profile, each in quotes, an explanation
+  that names the two buttons by their own labels, Convert to sRGB or Keep Profile, a
   rendering intent and black point compensation for that one conversion (the defaults above
   every time, never stored), and "Don't ask again", which stores the answer as the choice.
   Cancel cancels the open. Convert runs off the UI thread behind the open's progress dialog.

@@ -16661,15 +16661,6 @@ Do you want to replace it?</source>
         <translation>カラープロファイル</translation>
     </message>
     <message>
-        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
-        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
-        <translation>%1 はカラープロファイル %2 を使用しています。Patchy は RGB カラーを sRGB として表示、編集します。</translation>
-    </message>
-    <message>
-        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
-        <translation>「sRGB に変換」を選ぶと、ここで色が正しく表示され、保存時には sRGB で書き込まれます。「プロファイルを保持」を選ぶと、ファイルのカラー値とプロファイルはそのまま残るため、Patchy では色がくすんだり、ずれて見えたりすることがあります。</translation>
-    </message>
-    <message>
         <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
         <translation>今後は確認しない (環境設定 &gt; アプリケーションで変更できます)</translation>
     </message>
@@ -16772,6 +16763,16 @@ Do you want to replace it?</source>
     <message>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>この PDF の Photoshop レイヤーを読み込めなかったため、ページを画像として読み込みました: %1</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
+        <translation>「%1」はカラープロファイル「%2」を使用しています。Patchy は RGB カラーを sRGB として表示、編集します。</translation>
+    </message>
+    <message>
+        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>「%1」をクリックすると、ここで色が正しく表示され、以後の保存では sRGB で書き込まれます。「%2」をクリックすると、ファイルのカラー値とプロファイルはそのまま残りますが、Patchy では色がくすんだり、ずれて見えたりすることがあります。</translation>
     </message>
 </context>
 <context>
@@ -33513,10 +33514,6 @@ Patchy はアップデートをダウンロードし、この AppImage を置き
         <translation>CMYK 校正</translation>
     </message>
     <message>
-        <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
-        <translation>CMYK 校正はエミュレーションです。Patchy は RGB で編集します。開くときにファイルのインキを RGB に変換し、CMYK カラープロファイルを通して印刷結果を表示し、保存するときに CMYK に戻します。そのため、色やインキの値は Photoshop などの本来の CMYK エディターとわずかに異なることがあります。CMYK の PSD のうち変更しないレイヤーは元のインキを保ちます。</translation>
-    </message>
-    <message>
         <source>This document is in CMYK Proof mode, but a TIFF with layers is saved in RGB. Save it in RGB?</source>
         <translation>このドキュメントは CMYK 校正モードですが、レイヤー付き TIFF は RGB で保存されます。RGB で保存しますか？</translation>
     </message>
@@ -38317,40 +38314,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
-        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>%1 は CMYK ファイルのため、画像 &gt; モード &gt; CMYK 校正で開きました。</translation>
-    </message>
-    <message>
-        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
-        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
-        <translation>インキは、ファイル自体の CMYK プロファイル %1 を通して RGB に変換されました。</translation>
-    </message>
-    <message>
-        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
-        <translation>ファイルに CMYK プロファイルがないため、インキは %1 を通して RGB に変換されました。</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
-        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
-        <translation>このプロファイルは作業用 CMYK プロファイル %1 と異なります。校正表示と JPEG、TIFF、PDF の CMYK 保存には作業用プロファイルが使われ、PSD の保存ではファイル自体のプロファイルが保持されます。</translation>
-    </message>
-    <message>
-        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
-        <translation>このプロファイルは、校正表示と CMYK の保存に使われる作業用 CMYK プロファイル %1 と異なります。</translation>
-    </message>
-    <message>
-        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>PSD、JPEG、TIFF、PDF で保存すると再び CMYK で書き込まれます。その他の形式は RGB で保存されます。</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
-        <translation>JPEG、TIFF、PDF で保存すると再び CMYK で書き込まれます。その他の形式は RGB で保存されます。</translation>
-    </message>
-    <message>
-        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
-        <translation>JPEG、TIFF、PDF で保存すると再び CMYK で書き込まれます。その他の形式は RGB で保存され、このファイルの PSD も同様です。%1</translation>
-    </message>
-    <message>
         <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>今後表示しない (環境設定 &gt; アプリケーション &gt; CMYK で再度オンにできます)</translation>
     </message>
@@ -38377,6 +38340,46 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
         <translation>この通知は、ファイルの変換に使われたプロファイル、CMYK で書き込まれる保存形式、CMYK 校正がエミュレーションであることを示します。オフの場合、プロファイルが作業用プロファイルと異なるファイルに限り、その旨がインポートノートに表示されます。</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB, so it opens a CMYK file in an emulation of a CMYK mode: Image &gt; Mode &gt; CMYK Proof. Colors and ink numbers can differ slightly from a true CMYK editor such as Photoshop.</source>
+        <translation>Patchy は RGB で編集するため、CMYK ファイルは CMYK モードのエミュレーション (画像 &gt; モード &gt; CMYK 校正) で開きます。色やインキの値は Photoshop などの本来の CMYK エディターとわずかに異なることがあります。</translation>
+    </message>
+    <message>
+        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <translation>開くときに、ファイルのインキはファイル自体の CMYK プロファイルを通して RGB に変換されます。ファイルにプロファイルがない場合は、想定したプロファイルが使われます。その後、カンバスには作業用 CMYK プロファイルを通した色が表示されます。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>JPEG、TIFF、PDF で保存すると、作業用 CMYK プロファイルを通して CMYK に変換されます。その他の形式は RGB で保存されます。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>JPEG、TIFF、PDF で保存すると、作業用 CMYK プロファイルを通して CMYK に変換されます。その他の形式は RGB で保存され、このファイルの PSD も同様です。%1</translation>
+    </message>
+    <message>
+        <source>Saved as PSD, a CMYK PSD keeps its own CMYK profile, and the layers you have not changed keep their original inks. Saving as JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>CMYK の PSD を PSD で保存すると、ファイル自体の CMYK プロファイルが保持され、変更していないレイヤーは元のインキを保ちます。JPEG、TIFF、PDF で保存すると、作業用 CMYK プロファイルを通して CMYK に変換されます。その他の形式は RGB で保存されます。</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other formats are saved in RGB.</source>
+        <translation>PSD、JPEG、TIFF、PDF で保存すると、作業用 CMYK プロファイルを通して CMYK に変換されます。その他の形式は RGB で保存されます。</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>ファイル:</translation>
+    </message>
+    <message>
+        <source>File&apos;s CMYK profile:</source>
+        <translation>ファイルの CMYK プロファイル:</translation>
+    </message>
+    <message>
+        <source>None (converted through &apos;%1&apos;)</source>
+        <translation>なし (「%1」を通して変換)</translation>
+    </message>
+    <message>
+        <source>Working CMYK profile:</source>
+        <translation>作業用 CMYK プロファイル:</translation>
     </message>
 </context>
 <context>
