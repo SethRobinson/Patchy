@@ -2,6 +2,7 @@
 #include "psd/psd_tiff_internal.hpp"
 
 #include "psd/psd_binary.hpp"
+#include "psd/psd_document_data.hpp"
 #include "psd/psd_io_internal.hpp"
 #include "psd/psd_little_endian.hpp"
 #include "support/atomic_file_write.hpp"
@@ -26,17 +27,17 @@ constexpr std::string_view kLargeDocumentDataHeader{"Adobe Photoshop Document Da
 
 using namespace tiff_detail;
 
-struct LayerBlock {
-  std::string key;
-  std::span<const std::uint8_t> payload;
-  bool wide{false};
-};
-
-struct LayerData {
-  bool little_endian{false};
-  bool large_document{false};
-  std::vector<LayerBlock> blocks;
-};
+// The TIFF's wording for what psd_document_data reports.
+constexpr DocumentDataMessages kTiffMessages{
+    PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data mixes byte orders"),
+    PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data is cut short"),
+    PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data holds no layers"),
+    PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data is too large"),
+    PATCHY_TRANSLATE_NOOP(
+        "QObject",
+        "This TIFF stores its layers in IBM PC byte order, and some of that layer data is in a form Patchy "
+        "cannot convert yet. Patchy left it out, so some layers may look different than in Photoshop."),
+    nullptr};
 
 std::span<const std::uint8_t> source_data_span(const TiffBytes& tiff, const Directory& directory) {
   const auto* entry = directory.find(kTagImageSourceData);
@@ -54,51 +55,13 @@ bool has_document_data_header(std::span<const std::uint8_t> data) noexcept {
   return head == kDocumentDataHeader || head == kLargeDocumentDataHeader;
 }
 
-// The tagged blocks after the header. Each block's signature says its byte order: '8BIM'
-// (or '8B64') is big-endian, "MIB8" (or "46B8") little-endian; Photoshop writes the TIFF's
-// own order, but the signature is what describes the bytes that follow.
-LayerData parse_layer_data(std::span<const std::uint8_t> data) {
-  LayerData result;
-  result.large_document =
+// The tagged blocks after the header (psd_document_data.hpp). Photoshop writes them in the
+// TIFF's own byte order, but each block's signature is what describes the bytes that follow.
+DocumentData parse_layer_data(std::span<const std::uint8_t> data) {
+  const bool large_document =
       std::string_view(reinterpret_cast<const char*>(data.data()), kLargeDocumentDataHeader.size()) ==
       kLargeDocumentDataHeader;
-  std::size_t position = kDocumentDataHeader.size();
-  std::optional<bool> order;
-  while (data.size() - position >= 12U) {
-    const auto signature = std::string_view(reinterpret_cast<const char*>(data.data() + position), 4U);
-    bool little = false;
-    bool wide_signature = false;
-    if (signature == "8BIM" || signature == "8B64") {
-      wide_signature = signature == "8B64";
-    } else if (signature == "MIB8" || signature == "46B8") {
-      little = true;
-      wide_signature = signature == "46B8";
-    } else {
-      break;  // trailing bytes that are not a block: the blocks before still count
-    }
-    if (order.has_value() && *order != little) {
-      throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data mixes byte orders"));
-    }
-    order = little;
-    const TiffBytes block(data, little);
-    std::string key = little ? little_endian_ostype(std::span<const std::uint8_t, 4>(data.data() + position + 4U, 4U))
-                             : std::string(reinterpret_cast<const char*>(data.data() + position + 4U), 4U);
-    position += 8U;
-    const bool wide = wide_signature || (result.large_document && tagged_block_length_is_u64(key));
-    if (wide && data.size() - position < 8U) {
-      break;
-    }
-    const auto length = block.value(position, wide ? 8U : 4U);
-    position += wide ? 8U : 4U;
-    if (length > data.size() - position) {
-      throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data is cut short"));
-    }
-    result.blocks.push_back(LayerBlock{std::move(key), data.subspan(position, static_cast<std::size_t>(length)), wide});
-    position += static_cast<std::size_t>(length);
-    position += std::min<std::size_t>((4U - (length % 4U)) % 4U, data.size() - position);
-  }
-  result.little_endian = order.value_or(false);
-  return result;
+  return parse_document_data(data.subspan(kDocumentDataHeader.size()), large_document, kTiffMessages);
 }
 
 struct ColorLayout {
@@ -116,17 +79,6 @@ ColorLayout color_layout(std::uint32_t photometric) {
     case 9: return {kColorModeLab, 3};
     default:
       throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Patchy reads TIFF layers only in RGB, CMYK, grayscale and Lab files"));
-  }
-}
-
-void append_resource(BigEndianWriter& writer, std::uint16_t id, std::span<const std::uint8_t> payload) {
-  writer.write_bytes(std::array<std::uint8_t, 4>{'8', 'B', 'I', 'M'});
-  writer.write_u16(id);
-  writer.write_u16(0);  // empty name, padded to even
-  writer.write_u32(static_cast<std::uint32_t>(payload.size()));
-  writer.write_bytes(payload);
-  if ((payload.size() % 2U) != 0U) {
-    writer.write_u8(0);
   }
 }
 
@@ -153,21 +105,13 @@ std::int16_t layer_count_of(std::span<const std::uint8_t> big_endian_layer_info)
   return static_cast<std::int16_t>((big_endian_layer_info[0] << 8U) | big_endian_layer_info[1]);
 }
 
-bool is_layer_block_key(std::string_view key) noexcept {
-  return key == "Layr" || key == "Lr16" || key == "Lr32";
-}
-
-// True when the data after the header holds a layer block with a layer count other than 0
-// (zero reads the same in either byte order). Some flat TIFFs carry the header alone
-// (GitHub issue 772): nothing is lost by opening those as the plain flat files they are.
-// Data that does not walk counts as layers, so the read names what is wrong with it.
+// True when the data after the header holds a layer block with a layer count other than 0.
+// Some flat TIFFs carry the header alone (GitHub issue 772): nothing is lost by opening those
+// as the plain flat files they are. Data that does not walk counts as layers, so the read
+// names what is wrong with it.
 bool layer_data_holds_layers(std::span<const std::uint8_t> data) noexcept {
   try {
-    const auto layer_data = parse_layer_data(data);
-    return std::any_of(layer_data.blocks.begin(), layer_data.blocks.end(), [](const LayerBlock& block) {
-      return is_layer_block_key(block.key) && block.payload.size() >= 2U &&
-             (block.payload[0] != 0U || block.payload[1] != 0U);
-    });
+    return document_data_holds_layers(parse_layer_data(data));
   } catch (const std::exception&) {
     return true;
   }
@@ -249,51 +193,7 @@ std::vector<std::uint8_t> photoshop_document_from_tiff(std::span<const std::uint
   }
   const auto layout = color_layout(*photometric);
 
-  auto layer_data = parse_layer_data(source_data);
-  const LittleEndianSource source{layer_data.large_document};
-  const std::string layer_key = bits == 16U ? "Lr16" : bits == 32U ? "Lr32" : "Layr";
-  std::vector<std::string> dropped;
-  std::optional<std::vector<std::uint8_t>> layer_info;
-  std::vector<std::uint8_t> global_mask;
-  struct OutBlock {
-    std::string key;
-    std::vector<std::uint8_t> payload;
-    bool wide{false};
-  };
-  std::vector<OutBlock> globals;
-  for (const auto& block : layer_data.blocks) {
-    if (is_layer_block_key(block.key)) {
-      // The depth's own key wins; another layer key stands in only when it is the sole one
-      // (a writer that labeled a 16-bit file's layers 'Layr').
-      if (layer_info.has_value() && block.key != layer_key) {
-        continue;
-      }
-      layer_info = layer_data.little_endian ? layer_info_to_big_endian(block.payload, source, dropped)
-                                            : std::vector<std::uint8_t>(block.payload.begin(), block.payload.end());
-      continue;
-    }
-    std::optional<std::vector<std::uint8_t>> payload =
-        layer_data.little_endian ? document_block_to_big_endian(block.key, block.payload, source)
-                                 : std::vector<std::uint8_t>(block.payload.begin(), block.payload.end());
-    if (!payload.has_value()) {
-      dropped.push_back(block.key);
-      continue;
-    }
-    if (block.key == "LMsk") {
-      global_mask = std::move(*payload);
-    } else {
-      globals.push_back(OutBlock{block.key, std::move(*payload), block.wide});
-    }
-  }
-  if (!layer_info.has_value() || layer_count_of(*layer_info) == 0) {
-    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data holds no layers"));
-  }
-  if (!dropped.empty() && notices != nullptr) {
-    notices->push_back(PATCHY_TRANSLATE_NOOP(
-        "QObject",
-        "This TIFF stores its layers in IBM PC byte order, and some of that layer data is in a form Patchy "
-        "cannot convert yet. Patchy left it out, so some layers may look different than in Photoshop."));
-  }
+  const auto layer_data = parse_layer_data(source_data);
 
   // Image resources: tag 34377 is big-endian in either byte order. The TIFF's profile and
   // resolution tags stand in for resources the block lacks.
@@ -303,87 +203,29 @@ std::vector<std::uint8_t> photoshop_document_from_tiff(std::span<const std::uint
     const auto span = tiff.span(entry->offset, entry->size);
     resources.assign(span.begin(), span.end());
   }
-  {
-    BigEndianWriter extra;
-    if (const auto* icc = directory->find(kTagIccProfile);
-        icc != nullptr && icc->size > 0U && !find_image_resource_payload(resources, kImageResourceIccProfile)) {
-      append_resource(extra, kImageResourceIccProfile, tiff.span(icc->offset, icc->size));
+  if (const auto* icc = directory->find(kTagIccProfile);
+      icc != nullptr && icc->size > 0U && !find_image_resource_payload(resources, kImageResourceIccProfile)) {
+    append_image_resource(resources, kImageResourceIccProfile, tiff.span(icc->offset, icc->size));
+  }
+  if (!find_image_resource_payload(resources, kImageResourceResolutionInfo)) {
+    auto horizontal = rational_value(tiff, directory->find(kTagXResolution));
+    auto vertical = rational_value(tiff, directory->find(kTagYResolution));
+    if (horizontal.has_value()) {
+      const double scale = unsigned_value(tiff, directory->find(kTagResolutionUnit)).value_or(2U) == 3U ? 2.54 : 1.0;
+      append_image_resource(resources, kImageResourceResolutionInfo,
+                            resolution_resource(*horizontal * scale, vertical.value_or(*horizontal) * scale));
     }
-    if (!find_image_resource_payload(resources, kImageResourceResolutionInfo)) {
-      auto horizontal = rational_value(tiff, directory->find(kTagXResolution));
-      auto vertical = rational_value(tiff, directory->find(kTagYResolution));
-      if (horizontal.has_value()) {
-        const double scale = unsigned_value(tiff, directory->find(kTagResolutionUnit)).value_or(2U) == 3U ? 2.54 : 1.0;
-        append_resource(extra, kImageResourceResolutionInfo,
-                        resolution_resource(*horizontal * scale, vertical.value_or(*horizontal) * scale));
-      }
-    }
-    resources.insert(resources.end(), extra.bytes().begin(), extra.bytes().end());
   }
 
   // The PSD stream: header, empty color mode data, resources, the layer and mask
   // section, and a two-byte image data section the layered read never decodes.
-  const bool large = layer_data.large_document;
-  const bool merged_transparency = layer_count_of(*layer_info) < 0;
-  BigEndianWriter section;
-  const auto write_length = [&section, large](std::uint64_t length, bool wide) {
-    if (wide && large) {
-      section.write_u64(length);
-    } else {
-      section.write_u32(static_cast<std::uint32_t>(length));
-    }
-  };
-  if (layer_key == "Layr") {
-    const auto padded = layer_info->size() + (layer_info->size() % 2U);
-    write_length(padded, true);
-    section.write_bytes(*layer_info);
-    if (padded != layer_info->size()) {
-      section.write_u8(0);
-    }
-  } else {
-    write_length(0, true);
-    globals.insert(globals.begin(), OutBlock{layer_key, std::move(*layer_info), true});
-  }
-  section.write_u32(static_cast<std::uint32_t>(global_mask.size()));
-  section.write_bytes(global_mask);
-  for (const auto& block : globals) {
-    const bool wide = large && (block.wide || tagged_block_length_is_u64(block.key));
-    section.write_bytes(std::array<std::uint8_t, 4>{'8', 'B', 'I', 'M'});
-    section.write_bytes(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(block.key.data()), 4U));
-    if (wide) {
-      section.write_u64(block.payload.size());
-    } else {
-      section.write_u32(static_cast<std::uint32_t>(block.payload.size()));
-    }
-    section.write_bytes(block.payload);
-    for (auto pad = (4U - (block.payload.size() % 4U)) % 4U; pad > 0U; --pad) {
-      section.write_u8(0);
-    }
-  }
-
-  BigEndianWriter writer;
-  Header header;
-  header.large_document = large;
-  header.channels = static_cast<std::uint16_t>(layout.channels + (merged_transparency ? 1U : 0U));
-  header.width = *width;
-  header.height = *height;
-  header.depth = static_cast<std::uint16_t>(bits);
-  header.color_mode = layout.mode;
-  write_header(writer, header);
-  writer.write_u32(0);  // color mode data
-  writer.write_u32(static_cast<std::uint32_t>(resources.size()));
-  writer.write_bytes(resources);
-  if (!large && section.bytes().size() > 0xFFFFFFFFULL) {
-    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The TIFF's Photoshop layer data is too large"));
-  }
-  if (large) {
-    writer.write_u64(section.bytes().size());
-  } else {
-    writer.write_u32(static_cast<std::uint32_t>(section.bytes().size()));
-  }
-  writer.write_bytes(section.bytes());
-  writer.write_u16(0);
-  return std::move(writer.bytes());
+  DocumentDataShape shape;
+  shape.width = *width;
+  shape.height = *height;
+  shape.depth = static_cast<std::uint16_t>(bits);
+  shape.color_mode = layout.mode;
+  shape.color_channels = layout.channels;
+  return photoshop_document_from_document_data(layer_data, shape, std::move(resources), kTiffMessages, notices);
 }
 
 Document read_layered_tiff(std::span<const std::uint8_t> bytes, ReadOptions options) {

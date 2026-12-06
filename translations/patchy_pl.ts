@@ -16845,6 +16845,54 @@ Czy chcesz go zastąpić?</translation>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>Import zatrzymany po %1 z %2 obrazów.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>Dane warstw Photoshopa w pliku PDF mieszają kolejności bajtów</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>Dane warstw Photoshopa w pliku PDF są ucięte</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>Dane warstw Photoshopa w pliku PDF nie zawierają żadnych warstw</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>Dane warstw Photoshopa w pliku PDF są za duże</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>Zapisane kanały tego pliku PDF mają postać, której Patchy nie potrafi odczytać, więc zostały pominięte. Warstwy są kompletne.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>Dane Photoshopa w pliku PDF nie podają rozmiaru dokumentu</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy odczytuje warstwy Photoshopa z pliku PDF tylko w 8 lub 16 bitach</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy odczytuje warstwy Photoshopa z pliku PDF tylko w dokumentach RGB, CMYK, w skali szarości i Lab</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>To nie jest plik PDF, z którego Patchy odczytuje warstwy Photoshopa</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>Plik PDF nie zawiera danych warstw Photoshopa</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>Ten plik PDF został zmieniony po zapisaniu go przez Photoshopa. Patchy otworzył warstwy z ostatniego zapisu Photoshopa, które mogą różnić się od tego, co plik PDF pokazuje teraz.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>Nie udało się odczytać warstw Photoshopa w tym pliku PDF, więc jego stronę zaimportowano jako obraz: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

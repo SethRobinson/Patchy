@@ -17025,6 +17025,54 @@ Each item&apos;s own View setting still applies.</source>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>توقف الاستيراد؛ الصور المستوردة: %1 من %2.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>بيانات طبقات Photoshop في ملف PDF تخلط بين ترتيبين للبايتات</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>بيانات طبقات Photoshop في ملف PDF مبتورة</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>بيانات طبقات Photoshop في ملف PDF لا تحتوي على أي طبقة</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>بيانات طبقات Photoshop في ملف PDF كبيرة جدا</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>القنوات المحفوظة في ملف PDF هذا مخزنة بشكل لا يستطيع Patchy قراءته، فتم استبعادها. الطبقات كاملة.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>بيانات Photoshop في ملف PDF لا تذكر حجم المستند</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>يقرأ Patchy طبقات Photoshop في ملف PDF بعمق 8 بت أو 16 بت فقط</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>يقرأ Patchy طبقات Photoshop في ملف PDF في مستندات RGB و CMYK وتدرج الرمادي و Lab فقط</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>ليس ملف PDF يقرأ Patchy طبقات Photoshop منه</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>ملف PDF لا يحتوي على بيانات طبقات Photoshop</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>تم تغيير ملف PDF هذا بعد أن حفظه Photoshop. فتح Patchy الطبقات من آخر حفظ قام به Photoshop، وقد تختلف عما يعرضه ملف PDF الآن.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>تعذرت قراءة طبقات Photoshop في ملف PDF هذا، فتم استيراد صفحته كصورة: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

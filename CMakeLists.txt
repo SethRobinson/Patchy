@@ -481,6 +481,8 @@ add_library(patchy_psd
   src/psd/psd_adjustments.cpp
   src/psd/psd_artboard.cpp
   src/psd/psd_binary.cpp
+  src/psd/psd_document_data.cpp
+  src/psd/psd_document_data.hpp
   src/psd/engine_data.cpp
   src/psd/engine_data.hpp
   src/psd/psd_channel_data.cpp
@@ -763,6 +765,7 @@ add_library(patchy_formats
   src/formats/pdf_file.cpp
   src/formats/pdf_hidden_text_font.cpp
   src/formats/pdf_image_writer.cpp
+  src/formats/pdf_photoshop_layers.cpp
   src/formats/pdf_png_writer.cpp
   src/formats/pdf_filters.cpp
   src/formats/pdf_fonts.cpp
@@ -2764,6 +2767,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/gmic_tests.cpp
     tests/core/tiff_layers_tests.cpp
     tests/core/tiff_flat_tests.cpp
+    tests/core/pdf_photoshop_layers_tests.cpp
   )
   target_link_libraries(patchy_core_tests PRIVATE patchy_gmic)
   # jxl_tests.cpp builds unusual source files (PQ, gray, premultiplied) straight through libjxl.
@@ -3007,6 +3011,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/ui_text_size_tests.cpp
       tests/ui/save_metadata_tests.cpp
       tests/ui/layered_tiff_tests.cpp
+      tests/ui/photoshop_pdf_tests.cpp
       tests/ui/perspective_planes_ui_tests.cpp
       tests/ui/appimage_menu_entry_tests.cpp
       tests/ui/open_with_registration_tests.cpp

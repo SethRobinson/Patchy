@@ -16845,6 +16845,54 @@ Do you want to replace it?</source>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>Импорт остановлен после %1 из %2 изображений.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>В данных слоёв Photoshop в файле PDF смешаны порядки байтов</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>Данные слоёв Photoshop в файле PDF обрываются</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>Данные слоёв Photoshop в файле PDF не содержат слоёв</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>Данные слоёв Photoshop в файле PDF слишком велики</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>Сохранённые каналы этого PDF записаны в виде, который Patchy не умеет читать, поэтому они пропущены. Слои открыты полностью.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>В данных Photoshop в файле PDF не указан размер документа</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy читает слои Photoshop из PDF только с глубиной 8 или 16 бит</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy читает слои Photoshop из PDF только в документах RGB, CMYK, в оттенках серого и Lab</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>Это не файл PDF, из которого Patchy читает слои Photoshop</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>В файле PDF нет данных слоёв Photoshop</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>Этот PDF был изменён после того, как его сохранил Photoshop. Patchy открыл слои из последнего сохранения Photoshop, и они могут отличаться от того, что PDF показывает сейчас.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>Не удалось прочитать слои Photoshop в этом PDF, поэтому его страница импортирована как изображение: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

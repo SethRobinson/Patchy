@@ -5,6 +5,7 @@ The file dialogs list PDF through `file_format_entries()`. Export is available i
 Related documents:
 
 - [pdf-import.md](pdf-import.md): reading pages as editable layers (Patchy's own parser) or flattened images (PDFium), the page probe and scan routing, the Import PDF dialog and its options, how pages become documents, layers or artboards, and opening the embedded images as documents.
+- [pdf-photoshop-layers.md](pdf-photoshop-layers.md): a PDF Photoshop saved with its editing data opens as the layered document: where the data is, the saved channels, the reader and the open path.
 - [pdf-editable-export.md](pdf-editable-export.md): the "Keep layers as editable objects" writer (each layer as a PDF object through Qt's engine), the glyph-run merge post-pass, what flattens, and its tests.
 - [pdf-viewer.md](pdf-viewer.md): the PDF viewer a PDF opens in (layouts, zoom, rendering), whose Edit... reaches the import.
 - [pdf-book-print.md](pdf-book-print.md): the viewer's Print as Book: imposition styles, output, assembly steps.
