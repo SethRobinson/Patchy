@@ -9,6 +9,7 @@
 #include "ui/ocr_recognition.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/transparency_checkerboard.hpp"
 #include "ui/ui_profile.hpp"
 
 #include "core/gray_conversion.hpp"
@@ -211,6 +212,28 @@ QImage grayed(const QImage& page) {
     }
   }
   return gray;
+}
+
+// An Images-list thumbnail of a picture with transparency: the picture over the transparency
+// checkerboard (its own two squares, the same in both themes), so a soft-masked image reads
+// as transparent instead of blending into the list's background. Opaque in, same out.
+QImage over_transparency_checkerboard(const QImage& image) {
+  if (image.isNull() || !image.hasAlphaChannel()) {
+    return image;
+  }
+  constexpr int kSquare = 8;
+  QImage backed(image.size(), QImage::Format_RGB32);
+  for (int y = 0; y < backed.height(); ++y) {
+    auto* row = reinterpret_cast<QRgb*>(backed.scanLine(y));
+    for (int x = 0; x < backed.width(); ++x) {
+      const bool dark = (x / kSquare + y / kSquare) % 2 == 0;
+      row[x] = (dark ? checkerboard_dark_square() : checkerboard_light_square()).rgb();
+    }
+  }
+  QPainter painter(&backed);
+  painter.drawImage(0, 0, image);
+  painter.end();
+  return backed;
 }
 
 // A page's original image can stand in for gray pixels only when it is gray itself.
@@ -943,6 +966,23 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     sync_ocr();
   });
 
+  // The one option of the Images view (GitHub issue 777): a picture's transparency as an
+  // editable layer mask over its full colours, which a PDF image keeps under its soft mask,
+  // instead of plain layer transparency. It starts where it was left, and before that where
+  // Preferences has the same choice for image files (imports/flatAlphaAsLayerMask, off).
+  auto* images_mask_check = new QCheckBox(QObject::tr("Open image transparency as a layer mask"), &dialog);
+  images_mask_check->setObjectName(QStringLiteral("pdfImportImagesMaskCheck"));
+  images_mask_check->setToolTip(
+      QObject::tr("An image with transparency opens with its full colors and an editable layer mask that holds "
+                  "the transparency. Saving it as PNG writes the mask back as transparency."));
+  images_mask_check->setChecked(
+      settings
+          .value(settings_key("ImagesAlphaAsMask"),
+                 settings.value(QStringLiteral("imports/flatAlphaAsLayerMask"), false).toBool())
+          .toBool());
+  images_mask_check->hide();
+  side->addWidget(images_mask_check);
+
   auto* size_label = new QLabel(&dialog);
   size_label->setObjectName(QStringLiteral("pdfImportSizeLabel"));
   size_label->setWordWrap(true);
@@ -1177,8 +1217,8 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     try {
       const QImage image = qimage_from_pdf_image(reader->read_image(static_cast<std::size_t>(images_list->row(next))));
       if (const QSize size = image_thumbnail_size(image.width(), image.height()); size.isValid()) {
-        next->setIcon(image_row_icon(
-            QPixmap::fromImage(image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))));
+        next->setIcon(image_row_icon(QPixmap::fromImage(over_transparency_checkerboard(
+            image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)))));
       }
     } catch (const std::exception&) {
       // The row keeps its blank icon; opening the image reports why it cannot be read.
@@ -1226,12 +1266,14 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     }
     lists->setCurrentWidget(images ? images_list : pages_list);
     page_options->setVisible(!images);
+    images_mask_check->setVisible(images);
     select_all->setText(images ? QObject::tr("Select All Images") : QObject::tr("Select All Pages"));
     sync_size_label();
   };
   QObject::connect(images_radio, &QRadioButton::toggled, &dialog, sync_import_kind);
-  // With the page options showing, so hiding them for Images leaves the column as wide.
-  side_panel->setMinimumWidth(side_panel->sizeHint().width());
+  // With the page options showing, so hiding them for Images leaves the column as wide; and
+  // never narrower than the Images view's own checkbox, in whatever language.
+  side_panel->setMinimumWidth(std::max(side_panel->sizeHint().width(), images_mask_check->sizeHint().width()));
 
   keep_dialog_tall_enough_for_wrapped_text(dialog);
   remember_dialog_position(dialog);
@@ -1247,6 +1289,8 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     // dialog painting; Cancel keeps the images already read.
     const auto picked = selected_images();
     const int picked_count = static_cast<int>(picked.size());
+    const bool alpha_as_layer_mask = images_mask_check->isChecked();
+    settings.setValue(settings_key("ImagesAlphaAsMask"), alpha_as_layer_mask);
     QProgressDialog progress(QObject::tr("Opening image %1 of %2...").arg(1).arg(picked_count),
                              QObject::tr("Cancel"), 0, picked_count, parent);
     progress.setObjectName(QStringLiteral("pdfImportProgressDialog"));
@@ -1271,8 +1315,9 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
       const int index = picked[static_cast<std::size_t>(position)];
       const std::string profile_detail = "image=" + std::to_string(index + 1);
       const UiProfileScope profile_scope("pdf_import.image", profile_detail);
-      auto future = launch_async([image_reader = reader.get(), index, path] {
-        return imported_pdf_image(image_reader->read_image(static_cast<std::size_t>(index)), path, index + 1);
+      auto future = launch_async([image_reader = reader.get(), index, path, alpha_as_layer_mask] {
+        return imported_pdf_image(image_reader->read_image(static_cast<std::size_t>(index)), path, index + 1,
+                                  alpha_as_layer_mask);
       });
       while (future.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
         QApplication::processEvents(QEventLoop::AllEvents, 15);

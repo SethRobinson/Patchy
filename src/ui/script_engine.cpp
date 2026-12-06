@@ -1109,9 +1109,9 @@ std::int64_t ScriptEngineHost::open_document_file(const QString& path) {
 }
 
 std::vector<std::int64_t> ScriptEngineHost::open_pdf_images(const QString& path, const std::vector<int>& indices,
-                                                            QString* error) {
+                                                            bool alpha_as_layer_mask, QString* error) {
   pump_progress_indicator();
-  auto images = load_pdf_images(path, indices, QString(), error);
+  auto images = load_pdf_images(path, indices, QString(), error, alpha_as_layer_mask);
   if (!images.has_value() || images->empty()) {
     return {};
   }

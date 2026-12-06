@@ -4506,8 +4506,11 @@ QJSValue ScriptAppObject::pdfImages(const QString& path) {
   return array;
 }
 
-QJSValue ScriptAppObject::openPdfImages(const QString& path, const QJSValue& numbers) {
+QJSValue ScriptAppObject::openPdfImages(const QString& path, const QJSValue& numbers, const QJSValue& options) {
   const ScriptApiCall api_call(host_);
+  // The Images view's checkbox, off unless asked for: never the user's stored choice.
+  const bool alpha_as_layer_mask =
+      options.isObject() && options.property(QStringLiteral("transparencyAsLayerMask")).toBool();
   // `numbers` are the 1-based numbers pdfImages reports (the n of "<file>-<n>").
   std::vector<int> indices;
   if (numbers.isArray()) {
@@ -4528,7 +4531,7 @@ QJSValue ScriptAppObject::openPdfImages(const QString& path, const QJSValue& num
     return QJSValue();
   }
   QString error;
-  const auto ids = host_.open_pdf_images(path, indices, &error);
+  const auto ids = host_.open_pdf_images(path, indices, alpha_as_layer_mask, &error);
   if (ids.empty() && !error.isEmpty()) {
     host_.throw_js_error(ScriptEngineHost::tr("Could not open %1").arg(QDir::toNativeSeparators(path)) +
                          QStringLiteral(": ") + error);

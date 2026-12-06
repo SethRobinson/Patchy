@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-07 (addition): `app.openPdfImages(path, numbers?, options?)` takes `options.transparencyAsLayerMask`
+(boolean, default false): an image with transparency opens as an opaque layer with its full colors plus a
+layer mask holding the transparency, as Import PDF's "Open image transparency as a layer mask" does
+([pdf-import.md](pdf-import.md#images)). `numbers` may be `null` for every image. A permanent identifier.
+Pinned by `ui_script_pdf_images_list_and_open`.
+
 2026-12-06 (addition): `app.pdfImages(path)` lists the images embedded in a PDF (`number`, `page`, `width`,
 `height`, `type` `"jpeg"` or `"png"`, `hasMask`) and `app.openPdfImages(path, numbers?)` opens them as untitled
 documents named `<file>-<n>` (GitHub issue 777, [pdf-import.md](pdf-import.md#images)). The property names and

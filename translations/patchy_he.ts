@@ -16833,6 +16833,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>לא ניתן היה לקרוא את שכבות ה-Photoshop בקובץ PDF זה, ולכן העמוד שלו יובא כתמונה: %1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>פתיחת שקיפות התמונה כמסכת שכבה</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>תמונה עם שקיפות נפתחת עם מלוא הצבעים שלה ועם מסכת שכבה ניתנת לעריכה שמחזיקה את השקיפות. שמירה כ-PNG כותבת את המסכה בחזרה כשקיפות.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -16833,6 +16833,14 @@ Do you want to replace it?</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>No se pudieron leer las capas de Photoshop de este PDF, así que su página se importó como imagen: %1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>Abrir la transparencia de la imagen como máscara de capa</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>Una imagen con transparencia se abre con todos sus colores y una máscara de capa editable que contiene la transparencia. Al guardarla como PNG, la máscara se escribe de nuevo como transparencia.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -16833,6 +16833,14 @@ Sostituirlo?</translation>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>Non è stato possibile leggere i livelli Photoshop di questo PDF, quindi la sua pagina è stata importata come immagine: %1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>Apri la trasparenza dell&apos;immagine come maschera di livello</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>Un&apos;immagine con trasparenza si apre con tutti i suoi colori e una maschera di livello modificabile che contiene la trasparenza. Salvandola come PNG, la maschera viene riscritta come trasparenza.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

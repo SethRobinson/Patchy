@@ -17073,6 +17073,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>تعذرت قراءة طبقات Photoshop في ملف PDF هذا، فتم استيراد صفحته كصورة: %1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>فتح شفافية الصورة كقناع طبقة</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>تفتح الصورة ذات الشفافية بألوانها الكاملة مع قناع طبقة قابل للتحرير يحمل الشفافية. عند حفظها بتنسيق PNG يكتب القناع من جديد كشفافية.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

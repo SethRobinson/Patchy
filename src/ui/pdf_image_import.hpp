@@ -42,9 +42,15 @@ struct PdfImportedImage {
 // A JPEG is decoded here. Null when the bytes do not decode.
 [[nodiscard]] QImage qimage_from_pdf_image(const pdf::EmbeddedImage& image);
 
-// The document for one read image; nullopt when its pixels do not decode.
+// The document for one read image; nullopt when its pixels do not decode. With
+// `alpha_as_layer_mask`, an image that has transparency opens as an opaque layer holding its
+// full colours (a PDF image keeps them under its soft mask) plus a layer mask holding the
+// transparency, exactly as a transparent image file does under Preferences' "Open image
+// transparency as a layer mask" (promote_flat_alpha_to_layer_mask); an opaque image is the
+// same either way and never gets a mask.
 [[nodiscard]] std::optional<PdfImportedImage> imported_pdf_image(const pdf::EmbeddedImage& image,
-                                                                 const QString& pdf_path, int number);
+                                                                 const QString& pdf_path, int number,
+                                                                 bool alpha_as_layer_mask = false);
 
 // What a script sees of one image in the list.
 struct PdfImageSummary {
@@ -62,9 +68,11 @@ struct PdfImageSummary {
 
 // Reads the listed images (0-based indices into the list; empty means every image) into
 // documents, in the order given. Returns nullopt with a message in *error when the file
-// cannot be read, an index is out of range or an image does not decode.
+// cannot be read, an index is out of range or an image does not decode. `alpha_as_layer_mask`
+// as for imported_pdf_image.
 [[nodiscard]] std::optional<std::vector<PdfImportedImage>> load_pdf_images(const QString& path,
                                                                            const std::vector<int>& indices,
-                                                                           const QString& password, QString* error);
+                                                                           const QString& password, QString* error,
+                                                                           bool alpha_as_layer_mask = false);
 
 }  // namespace patchy::ui

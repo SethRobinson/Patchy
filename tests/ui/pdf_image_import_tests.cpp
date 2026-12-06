@@ -8,10 +8,12 @@
 #include "local_psd_fixtures.hpp"
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
+#include "ui/app_settings.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/pdf_image_import.hpp"
 #include "ui/pdf_import.hpp"
+#include "ui/transparency_checkerboard.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
 
@@ -19,6 +21,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QByteArray>
+#include <QCheckBox>
 #include <QColor>
 #include <QDialog>
 #include <QDir>
@@ -155,6 +158,22 @@ void ui_pdf_images_load_without_the_dialog() {
   const auto all = patchy::ui::load_pdf_images(path, {}, QString(), &error);
   CHECK(all.has_value() && all->size() == 3U);
   CHECK(all.has_value() && all->size() == 3U && (*all)[1].save_extension == QStringLiteral("jpg"));
+  // Transparency stays in the layer's alpha unless a layer mask is asked for.
+  CHECK(all.has_value() && all->size() == 3U && !(*all)[0].document.layers()[0].mask().has_value());
+  CHECK(all.has_value() && all->size() == 3U && (*all)[0].document.layers()[0].pixels().format().channels == 4);
+
+  // As a layer mask: the image with a soft mask becomes opaque colour plus the mask, the
+  // opaque JPEG is as before and gets no mask, and the suggested type does not change.
+  const auto masked = patchy::ui::load_pdf_images(path, {0, 1}, QString(), &error, /*alpha_as_layer_mask=*/true);
+  CHECK(masked.has_value() && masked->size() == 2U);
+  if (masked.has_value() && masked->size() == 2U) {
+    const auto& layer = (*masked)[0].document.layers()[0];
+    CHECK(layer.mask().has_value());
+    CHECK(layer.pixels().format().channels == 3);
+    CHECK((*masked)[0].save_extension == QStringLiteral("png"));
+    CHECK(!(*masked)[1].document.layers()[0].mask().has_value());
+    CHECK((*masked)[1].save_extension == QStringLiteral("jpg"));
+  }
 
   error.clear();
   CHECK(!patchy::ui::load_pdf_images(path, {3}, QString(), &error).has_value());
@@ -200,11 +219,22 @@ void ui_script_pdf_images_list_and_open() {
     threw = false;
     try { app.pdfImages(path + '.missing'); } catch (e) { threw = true; }
     if (!threw) throw new Error('missing file listed');
+    // Transparency is layer alpha unless transparencyAsLayerMask asks for a layer mask; an
+    // image without transparency never gets one.
+    if (picked[1].layers[0].getLayerMask() !== null) throw new Error('mask without the option');
+    var masked = app.openPdfImages(path, [1, 2], { transparencyAsLayerMask: true });
+    if (masked.length !== 2) throw new Error('masked opened ' + masked.length);
+    var mask = masked[0].layers[0].getLayerMask();
+    if (mask === null || mask.width !== 4 || mask.height !== 2) throw new Error('mask: ' + JSON.stringify(mask));
+    if (masked[1].layers[0].getLayerMask() !== null) throw new Error('opaque image got a mask');
+    if (app.openPdfImages(path, null, { transparencyAsLayerMask: false })[0].layers[0].getLayerMask() !== null) {
+      throw new Error('mask with the option off');
+    }
     console.log('pdf-images-ok');
   )JS")
                                            .arg(absolute)));
   CHECK(patchy::test::ui::scripting_support::backlog_contains(window, QStringLiteral("pdf-images-ok")));
-  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 5);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 10);
 }
 
 #if defined(PATCHY_HAVE_QT_PDF)
@@ -238,6 +268,7 @@ struct ImagesDialog {
   QListWidget* images{nullptr};
   QWidget* page_options{nullptr};
   QPushButton* select_all{nullptr};
+  QCheckBox* mask_check{nullptr};
   QLabel* size_label{nullptr};
   QPushButton* import_button{nullptr};
   QTimer* thumbnails{nullptr};
@@ -245,9 +276,29 @@ struct ImagesDialog {
   [[nodiscard]] bool found() const {
     return dialog != nullptr && pages_radio != nullptr && images_radio != nullptr && lists != nullptr &&
            pages != nullptr && images != nullptr && page_options != nullptr && select_all != nullptr &&
-           size_label != nullptr && import_button != nullptr && thumbnails != nullptr;
+           mask_check != nullptr && size_label != nullptr && import_button != nullptr && thumbnails != nullptr;
   }
 };
+
+// The Images view's "Open image transparency as a layer mask" starts from its own stored
+// tick, else from the Preferences choice for image files. Both are put back when a test
+// ends, and both start off (the shipped defaults) so no earlier test decides the result.
+struct ImagesMaskSettingsGuard {
+  ImagesMaskSettingsGuard() {
+    auto settings = patchy::ui::app_settings();
+    settings.remove(QStringLiteral("imports/pdfImagesAlphaAsMask"));
+    settings.setValue(QStringLiteral("imports/flatAlphaAsLayerMask"), false);
+    settings.sync();
+  }
+  patchy::test::ui::SettingsValueRestorer own{QStringLiteral("imports/pdfImagesAlphaAsMask")};
+  patchy::test::ui::SettingsValueRestorer files{QStringLiteral("imports/flatAlphaAsLayerMask")};
+};
+
+// True when `color` is one of the transparency checkerboard's two squares.
+bool is_checkerboard_square(QRgb color) {
+  return qAlpha(color) == 255 && (color == patchy::ui::checkerboard_dark_square().rgb() ||
+                                  color == patchy::ui::checkerboard_light_square().rgb());
+}
 
 // Runs the body of a dialog step. A failed CHECK inside it is recorded and closes the dialog
 // (a throw must not cross Qt's event dispatch, and an open dialog would hold the test until
@@ -276,6 +327,7 @@ ImagesDialog find_images_dialog() {
   found.images = found.dialog->findChild<QListWidget*>(QStringLiteral("pdfImportImagesList"));
   found.page_options = found.dialog->findChild<QWidget*>(QStringLiteral("pdfImportPageOptions"));
   found.select_all = found.dialog->findChild<QPushButton*>(QStringLiteral("pdfImportSelectAllButton"));
+  found.mask_check = found.dialog->findChild<QCheckBox*>(QStringLiteral("pdfImportImagesMaskCheck"));
   found.size_label = found.dialog->findChild<QLabel*>(QStringLiteral("pdfImportSizeLabel"));
   found.import_button = found.dialog->findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
   found.thumbnails = found.dialog->findChild<QTimer*>(QStringLiteral("pdfImportImageThumbnailTimer"));
@@ -287,6 +339,7 @@ void ui_pdf_import_images_open_as_untitled_documents() {
   // "ui_pdf.images-1" whole instead of taking ".images-1" for an extension.
   const auto path = QStringLiteral("test-artifacts/ui_pdf.images.pdf");
   write_file(path, three_image_pdf());
+  const ImagesMaskSettingsGuard mask_settings;
   patchy::ui::MainWindow window;
   show_window(window);
   const auto sessions_before = MainWindowTestAccess::session_count(window);
@@ -305,6 +358,7 @@ void ui_pdf_import_images_open_as_untitled_documents() {
     CHECK(ui.lists->currentWidget() == ui.pages);
     CHECK(ui.images->count() == 0);
     CHECK(ui.page_options->isVisible());
+    CHECK(!ui.mask_check->isVisible());
     const auto pages_button_text = ui.select_all->text();
     const int options_width = ui.page_options->width();
 
@@ -312,6 +366,9 @@ void ui_pdf_import_images_open_as_untitled_documents() {
     QApplication::processEvents();
     CHECK(ui.lists->currentWidget() == ui.images);
     CHECK(!ui.page_options->isVisible());
+    // The Images view's one option, off until the user ticks it.
+    CHECK(ui.mask_check->isVisible());
+    CHECK(!ui.mask_check->isChecked());
     CHECK(ui.select_all->text() != pages_button_text);
     // The image painted twice is listed once; the soft masks are no entries of their own.
     CHECK(ui.images->count() == 3);
@@ -340,6 +397,27 @@ void ui_pdf_import_images_open_as_untitled_documents() {
       CHECK(painted);
       // A selected row shows the picture's own colours, not a highlight wash over them.
       CHECK(ui.images->item(row)->icon().pixmap(96, 96, QIcon::Selected).toImage() == thumbnail);
+    }
+    {
+      // A picture with transparency sits on the transparency checkerboard: the 4 x 2 image's
+      // lower left quarter is fully masked out, so the squares show there, and where the
+      // mask is opaque the picture's own colour does. The thumbnail itself is opaque.
+      const QImage masked =
+          ui.images->item(0)->icon().pixmap(96, 96).toImage().convertToFormat(QImage::Format_ARGB32);
+      CHECK(masked.width() == 96 && masked.height() == 48);
+      if (masked.width() == 96 && masked.height() == 48) {
+        CHECK(is_checkerboard_square(masked.pixel(4, 44)));
+        CHECK(is_checkerboard_square(masked.pixel(12, 44)));
+        CHECK(masked.pixel(4, 44) != masked.pixel(12, 44));  // two neighbouring squares
+        CHECK(masked.pixel(48, 6) == qRgb(200, 50, 20));
+        CHECK(!is_checkerboard_square(masked.pixel(48, 6)));
+      }
+      // An opaque picture is drawn as before: its own pixels, no squares.
+      const QImage opaque =
+          ui.images->item(1)->icon().pixmap(96, 96).toImage().convertToFormat(QImage::Format_ARGB32);
+      const QRgb center = opaque.pixel(opaque.width() / 2, opaque.height() / 2);
+      CHECK(qAlpha(center) == 255 && !is_checkerboard_square(center));
+      CHECK(std::abs(qBlue(center) - 220) <= 6);
     }
 
     // No selection, no import; Select All Images brings the three back.
@@ -444,6 +522,7 @@ void ui_pdf_import_images_open_as_untitled_documents() {
 void ui_pdf_import_images_open_only_the_picked_ones() {
   const auto path = QStringLiteral("test-artifacts/ui_pdf_images_picked.pdf");
   write_file(path, three_image_pdf());
+  const ImagesMaskSettingsGuard mask_settings;
   patchy::ui::MainWindow window;
   show_window(window);
   const auto sessions_before = MainWindowTestAccess::session_count(window);
@@ -479,6 +558,123 @@ void ui_pdf_import_images_open_only_the_picked_ones() {
   CHECK(MainWindowTestAccess::session_title(window, sessions_before) == QStringLiteral("ui_pdf_images_picked-2"));
   CHECK(MainWindowTestAccess::session_title(window, sessions_before + 1) == QStringLiteral("ui_pdf_images_picked-3"));
   CHECK(MainWindowTestAccess::document(window).width() == 8);
+}
+
+// "Open image transparency as a layer mask": an image with transparency opens as an opaque
+// layer with its full colours and a layer mask that is the soft mask; an opaque image is
+// unchanged; the tick is remembered for the next import.
+void ui_pdf_import_images_open_transparency_as_layer_mask() {
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_images_mask.pdf");
+  write_file(path, three_image_pdf());
+  const ImagesMaskSettingsGuard mask_settings;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+
+  auto clicked = std::make_shared<bool>(false);
+  auto step = std::make_shared<std::function<bool()>>();
+  *step = [clicked] {
+    const auto ui = find_images_dialog();
+    if (!ui.found()) {
+      return false;
+    }
+    return run_dialog_step(*ui.dialog, [&ui, &clicked] {
+      ui.images_radio->click();
+      QApplication::processEvents();
+      CHECK(ui.images->count() == 3);
+      CHECK(ui.mask_check->isVisible() && !ui.mask_check->isChecked());
+      CHECK(!ui.mask_check->toolTip().isEmpty());
+      ui.mask_check->click();
+      CHECK(ui.mask_check->isChecked());
+      // The option changes what opens, not what the list shows or counts.
+      CHECK(ui.size_label->text().startsWith(QStringLiteral("3 document")));
+      save_widget_artifact("ui_pdf_import_images_mask_option", *ui.dialog);
+      ui.import_button->click();
+      *clicked = true;
+    });
+  };
+  drive_modal_dialog(step);
+  MainWindowTestAccess::open_document_path(window, path);
+  CHECK(*clicked);
+
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 3);
+  if (MainWindowTestAccess::session_count(window) != sessions_before + 3) {
+    return;
+  }
+  const auto& first = std::as_const(MainWindowTestAccess::session_document(window, sessions_before));
+  const auto& second = std::as_const(MainWindowTestAccess::session_document(window, sessions_before + 1));
+  const auto& third = std::as_const(MainWindowTestAccess::session_document(window, sessions_before + 2));
+  CHECK(first.layers().size() == 1U && second.layers().size() == 1U && third.layers().size() == 1U);
+  if (first.layers().size() != 1U || second.layers().size() != 1U || third.layers().size() != 1U) {
+    return;
+  }
+
+  // The Flate image: every pixel keeps the colour the PDF stores, the fully masked ones
+  // included, in a layer without alpha; the mask is the soft mask, value for value.
+  const auto& layer = first.layers()[0];
+  CHECK(layer.pixels().format().channels == 3);
+  CHECK(layer.mask().has_value());
+  if (layer.mask().has_value() && layer.pixels().format().channels == 3) {
+    const auto& mask = *layer.mask();
+    CHECK(mask.bounds.width == 4 && mask.bounds.height == 2);
+    CHECK(mask.pixels.width() == 4 && mask.pixels.height() == 2 && mask.pixels.format().channels == 1);
+    CHECK(!mask.disabled);
+    const int expected[2][4] = {{255, 255, 255, 255}, {0, 0, 128, 128}};
+    for (int y = 0; y < 2; ++y) {
+      for (int x = 0; x < 4; ++x) {
+        CHECK(mask.pixels.pixel(x, y)[0] == expected[y][x]);
+        const auto* color = layer.pixels().pixel(x, y);
+        CHECK(color[0] == 200 && color[1] == 50 && color[2] == 20);
+      }
+    }
+  }
+  // What the document shows is what the alpha result shows.
+  const QImage first_image = patchy::ui::qimage_from_document(first, true).convertToFormat(QImage::Format_ARGB32);
+  CHECK(first_image.pixel(0, 0) == qRgba(200, 50, 20, 255));
+  CHECK(qAlpha(first_image.pixel(0, 1)) == 0);
+  CHECK(qAlpha(first_image.pixel(2, 1)) == 128);
+
+  // The opaque JPEG has no transparency: no mask, nothing changed.
+  CHECK(!second.layers()[0].mask().has_value());
+  CHECK(second.layers()[0].pixels().format().channels == 3);
+  // The JPEG behind a soft mask: its decoded colours, opaque, plus the mask.
+  CHECK(third.layers()[0].mask().has_value());
+  CHECK(third.layers()[0].pixels().format().channels == 3);
+  if (third.layers()[0].mask().has_value()) {
+    CHECK(third.layers()[0].mask()->pixels.pixel(3, 3)[0] == 64);
+  }
+  const QImage third_image = patchy::ui::qimage_from_document(third, true).convertToFormat(QImage::Format_ARGB32);
+  CHECK(qAlpha(third_image.pixel(3, 3)) == 64);
+
+  // Still marked modified, and Save As still suggests the image's type.
+  MainWindowTestAccess::activate_session(window, sessions_before);
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::active_session_is_modified(window));
+  CHECK(suggested_save_as_name(window) == QStringLiteral("ui_pdf_images_mask-1.png"));
+
+  // The tick is stored with the import and comes back in the next dialog.
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("imports/pdfImagesAlphaAsMask")).toBool());
+  auto seen_again = std::make_shared<bool>(false);
+  auto second_step = std::make_shared<std::function<bool()>>();
+  *second_step = [seen_again] {
+    const auto ui = find_images_dialog();
+    if (!ui.found()) {
+      return false;
+    }
+    return run_dialog_step(*ui.dialog, [&ui, &seen_again] {
+      // Hidden while Pages is chosen, ticked as it was left once Images is.
+      CHECK(!ui.mask_check->isVisible());
+      ui.images_radio->click();
+      QApplication::processEvents();
+      CHECK(ui.mask_check->isVisible() && ui.mask_check->isChecked());
+      *seen_again = true;
+      ui.dialog->reject();
+    });
+  };
+  drive_modal_dialog(second_step);
+  MainWindowTestAccess::open_document_path(window, path);
+  CHECK(*seen_again);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 3);
 }
 
 // A PDF without images says so and imports nothing as images; its pages still import.
@@ -537,6 +733,7 @@ void ui_pdf_local_stamp_images_open_as_documents_if_available() {
   QFile::remove(path);
   CHECK(QFile::copy(QString::fromStdString(fixture_path.string()), path));
 
+  const ImagesMaskSettingsGuard mask_settings;
   patchy::ui::MainWindow window;
   show_window(window);
   const auto sessions_before = MainWindowTestAccess::session_count(window);
@@ -553,6 +750,16 @@ void ui_pdf_local_stamp_images_open_as_documents_if_available() {
       CHECK(ui.images->count() == 3);
       CHECK(ui.images->selectedItems().size() == 3);
       CHECK(process_events_until([&ui] { return !ui.thumbnails->isActive(); }, 30000));
+      // The two portraits have soft masks: the checkerboard shows in their corners. The
+      // texture is opaque and shows none.
+      for (int row = 0; row < 2; ++row) {
+        const QImage portrait =
+            ui.images->item(row)->icon().pixmap(96, 96).toImage().convertToFormat(QImage::Format_ARGB32);
+        CHECK(!portrait.isNull() && is_checkerboard_square(portrait.pixel(1, 1)));
+      }
+      const QImage texture =
+          ui.images->item(2)->icon().pixmap(96, 96).toImage().convertToFormat(QImage::Format_ARGB32);
+      CHECK(!texture.isNull() && !is_checkerboard_square(texture.pixel(1, 1)));
       save_widget_artifact("ui_pdf_stamp_images_dialog", *ui.dialog);
       ui.import_button->click();
       *clicked = true;
@@ -590,6 +797,63 @@ void ui_pdf_local_stamp_images_open_as_documents_if_available() {
   MainWindowTestAccess::activate_session(window, sessions_before);
   QApplication::processEvents();
   save_widget_artifact("ui_pdf_stamp_images_tabs", window);
+
+  // The first portrait again with "Open image transparency as a layer mask": one opaque
+  // layer with the whole photograph, the corners included, and the soft mask as its mask.
+  auto mask_clicked = std::make_shared<bool>(false);
+  auto mask_step = std::make_shared<std::function<bool()>>();
+  *mask_step = [mask_clicked] {
+    const auto ui = find_images_dialog();
+    if (!ui.found()) {
+      return false;
+    }
+    return run_dialog_step(*ui.dialog, [&ui, &mask_clicked] {
+      ui.images_radio->click();
+      QApplication::processEvents();
+      CHECK(ui.images->count() == 3);
+      ui.images->clearSelection();
+      ui.images->item(0)->setSelected(true);
+      ui.mask_check->setChecked(true);
+      CHECK(process_events_until([&ui] { return !ui.thumbnails->isActive(); }, 30000));
+      save_widget_artifact("ui_pdf_stamp_images_dialog_mask_option", *ui.dialog);
+      ui.import_button->click();
+      *mask_clicked = true;
+    });
+  };
+  drive_modal_dialog(mask_step);
+  MainWindowTestAccess::open_document_path(window, path);
+  CHECK(*mask_clicked);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 4);
+  if (MainWindowTestAccess::session_count(window) != sessions_before + 4) {
+    return;
+  }
+  const auto& masked = std::as_const(MainWindowTestAccess::session_document(window, sessions_before + 3));
+  CHECK(masked.layers().size() == 1U);
+  if (masked.layers().size() == 1U) {
+    const auto& layer = masked.layers()[0];
+    CHECK(layer.mask().has_value());
+    CHECK(layer.pixels().format().channels == 3);
+    // The same picture as the alpha result.
+    const QImage with_alpha =
+        patchy::ui::qimage_from_document(
+            std::as_const(MainWindowTestAccess::session_document(window, sessions_before)), true)
+            .convertToFormat(QImage::Format_ARGB32);
+    const QImage with_mask = patchy::ui::qimage_from_document(masked, true).convertToFormat(QImage::Format_ARGB32);
+    CHECK(with_mask.size() == with_alpha.size());
+    bool same = with_mask.size() == with_alpha.size();
+    for (int y = 0; same && y < with_mask.height(); ++y) {
+      for (int x = 0; same && x < with_mask.width(); ++x) {
+        const QRgb a = with_alpha.pixel(x, y);
+        const QRgb m = with_mask.pixel(x, y);
+        same = qAlpha(a) == qAlpha(m) && (qAlpha(a) == 0 || (std::abs(qRed(a) - qRed(m)) <= 1 &&
+                                                              std::abs(qGreen(a) - qGreen(m)) <= 1 &&
+                                                              std::abs(qBlue(a) - qBlue(m)) <= 1));
+      }
+    }
+    CHECK(same);
+  }
+  QApplication::processEvents();
+  save_widget_artifact("ui_pdf_stamp_images_mask_tab", window);
 }
 
 #endif  // PATCHY_HAVE_QT_PDF
@@ -604,6 +868,8 @@ std::vector<patchy::test::TestCase> pdf_image_import_ui_tests() {
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_import_images_open_as_untitled_documents", ui_pdf_import_images_open_as_untitled_documents},
       {"ui_pdf_import_images_open_only_the_picked_ones", ui_pdf_import_images_open_only_the_picked_ones},
+      {"ui_pdf_import_images_open_transparency_as_layer_mask",
+       ui_pdf_import_images_open_transparency_as_layer_mask},
       {"ui_pdf_import_images_mode_says_when_there_are_none", ui_pdf_import_images_mode_says_when_there_are_none},
       {"ui_pdf_local_stamp_images_open_as_documents_if_available",
        ui_pdf_local_stamp_images_open_as_documents_if_available},

@@ -115,7 +115,7 @@ QImage qimage_from_pdf_image(const pdf::EmbeddedImage& image) {
 }
 
 std::optional<PdfImportedImage> imported_pdf_image(const pdf::EmbeddedImage& image, const QString& pdf_path,
-                                                   int number) {
+                                                   int number, bool alpha_as_layer_mask) {
   const QImage pixels = qimage_from_pdf_image(image);
   if (pixels.isNull()) {
     return std::nullopt;
@@ -132,6 +132,12 @@ std::optional<PdfImportedImage> imported_pdf_image(const pdf::EmbeddedImage& ima
     imported.document.print_settings().vertical_ppi = kUntaggedImportPpi;
   } else {
     apply_imported_image_density(imported.document, image.jpeg, pixels);
+  }
+  if (alpha_as_layer_mask && image.has_alpha) {
+    // The colours the PDF stores under the mask stay in the layer (the RGBA copy above keeps
+    // them at alpha 0 too); the mask carries the document-alpha marker, so a PNG save writes
+    // it back as transparency.
+    (void)promote_flat_alpha_to_layer_mask(imported.document);
   }
   return imported;
 }
@@ -150,7 +156,8 @@ std::optional<std::vector<PdfImageSummary>> list_pdf_images(const QString& path,
 }
 
 std::optional<std::vector<PdfImportedImage>> load_pdf_images(const QString& path, const std::vector<int>& indices,
-                                                             const QString& password, QString* error) {
+                                                             const QString& password, QString* error,
+                                                             bool alpha_as_layer_mask) {
   const auto reader = open_reader(path, password, error);
   if (reader == nullptr) {
     return std::nullopt;
@@ -176,7 +183,8 @@ std::optional<std::vector<PdfImportedImage>> load_pdf_images(const QString& path
       return std::nullopt;
     }
     try {
-      auto imported = imported_pdf_image(reader->read_image(static_cast<std::size_t>(index)), path, index + 1);
+      auto imported = imported_pdf_image(reader->read_image(static_cast<std::size_t>(index)), path, index + 1,
+                                         alpha_as_layer_mask);
       if (!imported.has_value()) {
         fail(translated("A PDF image used a colour format Patchy could not decode and was skipped."));
         return std::nullopt;

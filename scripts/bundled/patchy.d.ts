@@ -1669,9 +1669,15 @@ interface PatchyApp {
    * pixel size with one layer and the alpha of its soft mask, marked modified. `numbers`
    * picks images by their pdfImages number; without it every image opens. Returns the new
    * documents in order (empty when the PDF has no images); throws on a number the list does
-   * not have or a file that cannot be read.
+   * not have or a file that cannot be read. With `transparencyAsLayerMask` an image that has
+   * transparency opens as an opaque layer with its full colors plus a layer mask holding the
+   * transparency (layer.getLayerMask()); images without transparency are the same either way.
    */
-  openPdfImages(path: string, numbers?: number[]): PatchyDocument[];
+  openPdfImages(
+    path: string,
+    numbers?: number[] | null,
+    options?: { transparencyAsLayerMask?: boolean },
+  ): PatchyDocument[];
   /**
    * Creates a document with a white Background layer. `name` is the tab title and the
    * default Save As name (characters a file name cannot hold are dropped); `colorMode`

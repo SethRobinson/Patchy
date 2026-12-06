@@ -16773,6 +16773,14 @@ Do you want to replace it?</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>이 PDF의 Photoshop 레이어를 읽을 수 없어 페이지를 이미지로 가져왔습니다: %1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>이미지 투명도를 레이어 마스크로 열기</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>투명도가 있는 이미지는 전체 색상과 투명도를 담은 편집 가능한 레이어 마스크로 열립니다. PNG로 저장하면 마스크가 다시 투명도로 기록됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

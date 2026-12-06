@@ -16773,6 +16773,14 @@ Do you want to replace it?</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>無法讀取此 PDF 中的 Photoshop 圖層，因此已將其頁面作為影像讀入：%1</translation>
     </message>
+    <message>
+        <source>Open image transparency as a layer mask</source>
+        <translation>將影像透明度開啟為圖層遮色片</translation>
+    </message>
+    <message>
+        <source>An image with transparency opens with its full colors and an editable layer mask that holds the transparency. Saving it as PNG writes the mask back as transparency.</source>
+        <translation>含透明度的影像會以完整色彩開啟，並帶有一個保存透明度的可編輯圖層遮色片。儲存為 PNG 時，遮色片會重新寫為透明度。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
