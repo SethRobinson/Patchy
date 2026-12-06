@@ -1733,6 +1733,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/network_link_trust.cpp
       src/ui/text_layer_painter.hpp
       src/ui/pdf_import.hpp
+      src/ui/pdf_image_import.hpp
+      src/ui/pdf_image_import.cpp
       src/ui/photo_pattern_presets.hpp
       src/ui/photo_pattern_presets.cpp
       src/ui/preset_library.hpp
@@ -2745,6 +2747,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/layer_style_inner_effects_soft_edge_tests.cpp
     tests/core/pdf_tests.cpp
     tests/core/pdf_hidden_text_tests.cpp
+    tests/core/pdf_images_tests.cpp
     tests/core/artboard_tests.cpp
     tests/core/svg_marker_tests.cpp
     tests/core/svg_tests.cpp
@@ -2931,6 +2934,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/ocr_layers_tests.cpp
       tests/ui/ocr_command_tests.cpp
       tests/ui/pdf_import_ocr_tests.cpp
+      tests/ui/pdf_image_import_tests.cpp
       tests/ui/ocr_model_engine_tests.cpp
       tests/ui/ocr_download_tests.cpp
       tests/ui/pdf_searchable_text_tests.cpp

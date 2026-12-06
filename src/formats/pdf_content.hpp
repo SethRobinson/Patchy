@@ -131,6 +131,9 @@ struct PlacedImage {
   // interpreter does not model (/SMask, /Decode, the colour space as written) or fetch
   // the stream on its own terms.
   Object source;
+  // The resource dictionary in force where the image was painted (the page's or a form's):
+  // a named colour space of the image resolves against it.
+  Object resources;
   // A stencil mask paints the current fill colour through a 1-bit mask.
   bool is_stencil{false};
   Paint stencil_fill;
@@ -182,6 +185,21 @@ void execute_content(const File& file, std::span<const std::uint8_t> content, co
 void execute_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink);
 // The same walk with image decoding off (ContentOptions::decode_images).
 void probe_page_content(const File& file, const Page& page, double pixels_per_point, ContentSink& sink);
+
+// One image XObject decoded on its own, outside any page: what a page painting it with the
+// default graphics state would hand its sink (decoded RGBA with the /SMask or /Mask already
+// in the alpha, or a codec's own bytes), for opening a PDF's images as documents.
+struct DecodedImage {
+  // Empty (no width) when the image could not be decoded; `notices` says why.
+  PlacedImage image;
+  // Only for an image kept in its codec's encoding (a JPEG): the alpha its /SMask or /Mask
+  // gives it, one byte per pixel at the image's width x height. Empty when it has none.
+  std::vector<std::uint8_t> alpha;
+  std::vector<std::string> notices;
+};
+// `resources` is the dictionary the image's colour space names resolve against
+// (PlacedImage::resources from a probe).
+[[nodiscard]] DecodedImage decode_image_xobject(const File& file, const Object& image, const Object& resources);
 
 // The transform from PDF user space to document pixels for a page, including the
 // y flip, the crop-box origin, and /Rotate.

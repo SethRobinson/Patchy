@@ -2829,9 +2829,12 @@ void pdf_pixel_hash_tells_changed_bytes_apart() {
 // Invisible text in the image writer (pdf_hidden_text_tests.cpp), gathered here so the
 // suite's group list needs no new entry.
 std::vector<patchy::test::TestCase> pdf_hidden_text_tests();
+// A PDF's embedded images read on their own (pdf_images_tests.cpp), gathered the same way.
+std::vector<patchy::test::TestCase> pdf_images_tests();
 
 std::vector<patchy::test::TestCase> pdf_tests() {
   auto hidden_text = pdf_hidden_text_tests();
+  auto images = pdf_images_tests();
   std::vector<patchy::test::TestCase> tests{
       {"pdf_lexer_reads_every_object_type", pdf_lexer_reads_every_object_type},
       {"pdf_lexer_survives_damaged_input", pdf_lexer_survives_damaged_input},
@@ -2898,5 +2901,6 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_pixel_hash_tells_changed_bytes_apart", pdf_pixel_hash_tells_changed_bytes_apart},
   };
   tests.insert(tests.end(), std::make_move_iterator(hidden_text.begin()), std::make_move_iterator(hidden_text.end()));
+  tests.insert(tests.end(), std::make_move_iterator(images.begin()), std::make_move_iterator(images.end()));
   return tests;
 }

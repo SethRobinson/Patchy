@@ -176,6 +176,7 @@ class InferenceCancel;
 namespace patchy::ui {
 
 struct PdfImportedDocument;
+struct PdfImportedImage;  // pdf_image_import.hpp
 enum class PdfImportColorMode;
 enum class PdfPagesMerge;
 struct ScriptScan;
@@ -1493,6 +1494,12 @@ private:
   void open_extra_imported_page_sessions(const QString& file_name, std::vector<PdfImportedDocument> pages,
                                          PdfImportColorMode mode, std::optional<BitDepth> depth,
                                          QStringList& notices);
+  // Import PDF's Images choice (GitHub issue 777): every image as its own untitled document,
+  // the first one active and the rest behind it. Each is marked modified (it exists in no
+  // file of its own, so closing asks) and suggests its type in Save As
+  // (DocumentSession::save_as_extension). `path` is the PDF, for Recent Files.
+  void open_imported_pdf_images(const QString& path, std::vector<PdfImportedImage> images,
+                                const QStringList& notices);
   // The Layers and Artboards targets of a multi-page PDF import (GitHub issues 154 and 19):
   // renders every page's pending text and images (one image pass over all the pages), then
   // folds every page into `first` as a "Page N" folder (Layers, only the first visible; a

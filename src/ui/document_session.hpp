@@ -83,6 +83,10 @@ struct DocumentSession {
   // with that extension suggested, so a mislabeled file never gets bytes its name hides;
   // cleared once a save gives the document a file of its own.
   QString content_extension;
+  // A document without a file that came from an image of a known type (an image taken out
+  // of a PDF, docs/pdf-import.md "Images"): the extension Save As suggests after the title,
+  // "jpg" or "png". The title carries no extension of its own. Cleared by the first save.
+  QString save_as_extension;
   // One page/frame or a set of pages imported as layers. Reopen still knows the
   // source, but ordinary Save must choose a new file for this representation.
   bool import_requires_save_as{false};

@@ -16714,6 +16714,48 @@ Each item&apos;s own View setting still applies.</source>
         <source>Photoshop Template</source>
         <translation>תבנית Photoshop</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>לא ניתן היה לקרוא את תמונה %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>ב-PDF אין תמונה %1.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>ב-PDF הזה אין תמונות ש-Patchy יכול לפתוח.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>יש לבחור תמונה אחת לפחות.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>מסמך אחד, בגודל המקורי של התמונה.</numerusform>
+            <numerusform>%n מסמכים, כל אחד בגודל המקורי של התמונה שלו.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>תמונה אחת בפורמט ש-Patchy אינו יכול לקרוא (JPEG 2000, CCITT או JBIG2) אינה מופיעה ברשימה.</numerusform>
+            <numerusform>%n תמונות בפורמט ש-Patchy אינו יכול לקרוא (JPEG 2000, CCITT או JBIG2) אינן מופיעות ברשימה.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>בחירת כל התמונות</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>פתיחת תמונה %1 מתוך %2...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>הייבוא נעצר אחרי %1 מתוך %2 תמונות.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41857,6 +41899,10 @@ Y: %2
     <message>
         <source>Put shape layers in a group and apply the vector mask to that group.</source>
         <translation>יש להכניס את שכבות הצורה לקבוצה ולהחיל את המסכה הווקטורית על הקבוצה הזו.</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>המספרים של openPdfImages חייבים להיות מספרים שלמים החל מ-1.</translation>
     </message>
 </context>
 <context>

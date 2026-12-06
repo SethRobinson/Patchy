@@ -207,6 +207,9 @@ public:
   // Empty on success, else why CMYK Proof was refused.
   [[nodiscard]] QString set_session_cmyk_proof(std::int64_t session_id, bool enabled);
   std::int64_t open_document_file(const QString& path);  // 0 on failure
+  // app.openPdfImages: the PDF's images at `indices` (0-based into its image list, empty =
+  // all) as untitled documents; their session ids in order. Empty with *error set on failure.
+  std::vector<std::int64_t> open_pdf_images(const QString& path, const std::vector<int>& indices, QString* error);
   // An empty `title` is "Untitled".
   std::int64_t create_document(int width, int height, const QString& title = {});
   std::int64_t create_temporary_copy(std::int64_t session_id);

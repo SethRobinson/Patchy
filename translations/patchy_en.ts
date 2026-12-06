@@ -16696,6 +16696,48 @@ Do you want to replace it?</source>
         <source>Photoshop Template</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41770,6 +41812,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -374,6 +374,7 @@ std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
   target->disk_stamp = written;
   target->title = QFileInfo(path).fileName();
   target->content_extension.clear();
+  target->save_as_extension.clear();
   target->import_requires_save_as = false;
   if (!quiet) host_.remember_directory(path);
   target = host_.find_session(session_id);

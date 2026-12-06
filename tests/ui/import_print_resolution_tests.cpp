@@ -6,6 +6,9 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part1();
 std::vector<patchy::test::TestCase> import_print_resolution_tests_part2();
 std::vector<patchy::test::TestCase> import_print_resolution_tests_part3();
 std::vector<patchy::test::TestCase> import_print_resolution_tests_part4();
+// Import PDF's Images choice (pdf_image_import_tests.cpp), gathered here so the suite's
+// group list needs no new entry.
+std::vector<patchy::test::TestCase> pdf_image_import_ui_tests();
 
 // Keep the original registration order: later tests consume settings and artifacts.
 std::vector<patchy::test::TestCase> import_print_resolution_tests() {
@@ -24,6 +27,10 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests() {
   }
   {
     auto part = import_print_resolution_tests_part4();
+    tests.insert(tests.end(), std::make_move_iterator(part.begin()), std::make_move_iterator(part.end()));
+  }
+  {
+    auto part = pdf_image_import_ui_tests();
     tests.insert(tests.end(), std::make_move_iterator(part.begin()), std::make_move_iterator(part.end()));
   }
   return tests;

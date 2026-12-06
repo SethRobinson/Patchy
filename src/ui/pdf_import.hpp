@@ -3,6 +3,7 @@
 #include "core/document.hpp"
 
 #include "core/artboard.hpp"
+#include "ui/pdf_image_import.hpp"
 #include "ui/recognize_text_dialog.hpp"
 
 #include <QSize>
@@ -107,6 +108,10 @@ struct PdfImportResult {
   // (recognize_imported_pdf_pages).
   // Never set by the non-interactive load: nothing recognizes without the user asking.
   std::optional<RecognizeTextChoice> ocr;
+  // The dialog's Images choice (docs/pdf-import.md, "Images"): every picked image as its
+  // own untitled document, in list order. When this is not empty nothing else above is
+  // set but `notices` and `import_ms`: no page was imported.
+  std::vector<PdfImportedImage> images;
 };
 
 // The artboard grid "Artboards in one document" lays `pages` pages out on (columns x rows):
@@ -166,6 +171,9 @@ struct PdfImportDialogStart {
   QString password;
   // The Type tool's font, for the Font row of the text recognition options.
   QString type_tool_family;
+  // Reopen replaces one tab with a page of the file, so it offers pages only: the
+  // Pages / Images choice is left out.
+  bool pages_only{false};
 };
 
 // The Import PDF dialog: page thumbnails with multi-select, target resolution, annotation

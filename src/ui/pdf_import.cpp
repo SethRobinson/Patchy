@@ -44,12 +44,14 @@
 #include <QPixmap>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRect>
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSize>
 #include <QSizeF>
 #include <QSizePolicy>
+#include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QStringList>
 #include <QThread>
@@ -609,11 +611,63 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   const auto stored_color_mode = settings.value(settings_key("ColorMode"), QStringLiteral("rgb")).toString();
   const int stored_bit_depth = settings.value(settings_key("BitDepth"), 8).toInt();
 
+  // One reader for the whole import: the Images list, the editable pages, the scan probe,
+  // and the original image data of flattened pages all come from it, so the file is parsed
+  // once instead of once per page. It opens when first needed (the Images choice, or the
+  // import itself). A file Patchy's own parser cannot open still imports its pages through
+  // PDFium, just without any of those.
+  std::unique_ptr<pdf::PageReader> reader;
+  QString reader_failure;
+  bool reader_opened = false;
+  const auto open_reader_once = [&] {
+    if (reader_opened) {
+      return;
+    }
+    reader_opened = true;
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly)) {
+      const auto read_started = std::chrono::steady_clock::now();
+      std::vector<std::uint8_t> bytes(static_cast<std::size_t>(std::max<qint64>(0, file.size())));
+      const qint64 read = file.read(reinterpret_cast<char*>(bytes.data()), static_cast<qint64>(bytes.size()));
+      bytes.resize(static_cast<std::size_t>(std::max<qint64>(0, read)));
+      log_ui_profile("pdf_import.read_file",
+                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - read_started).count());
+      try {
+        const UiProfileScope profile_scope("pdf_import.open_reader");
+        reader = std::make_unique<pdf::PageReader>(std::move(bytes), accepted_password.toStdString());
+      } catch (const std::exception& exception) {
+        reader_failure = QString::fromUtf8(exception.what());
+        if (reader_failure == QStringLiteral("This PDF is password protected.")) {
+          reader_failure = QObject::tr("This PDF is password protected.");
+        }
+      }
+    } else {
+      reader_failure = file.errorString();
+    }
+  };
+
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("pdfImportDialog"));
   dialog.setWindowTitle(QObject::tr("Import PDF - %1").arg(file_name));
   dialog.resize(620, 460);
   auto* layout = new QVBoxLayout(&dialog);
+
+  // What to take from the file (GitHub issue 777): its pages, the default and everything
+  // below, or the images embedded in it, each opened as a document of its own.
+  auto* pages_radio = new QRadioButton(QObject::tr("Pages"), &dialog);
+  pages_radio->setObjectName(QStringLiteral("pdfImportPagesRadio"));
+  pages_radio->setChecked(true);
+  auto* images_radio = new QRadioButton(QObject::tr("Images"), &dialog);
+  images_radio->setObjectName(QStringLiteral("pdfImportImagesRadio"));
+  auto* kind_row = new QHBoxLayout();
+  kind_row->addWidget(pages_radio);
+  kind_row->addWidget(images_radio);
+  kind_row->addStretch(1);
+  layout->addLayout(kind_row);
+  if (start.pages_only) {
+    pages_radio->hide();
+    images_radio->hide();
+  }
 
   auto* body = new QHBoxLayout();
   auto* pages_list = new QListWidget(&dialog);
@@ -702,13 +756,38 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   const int page_rows_width = pages_list->sizeHintForColumn(0);  // polishes the list first
   pages_list->setMinimumWidth(page_rows_width + 2 * pages_list->frameWidth() +
                               pages_list->verticalScrollBar()->sizeHint().width());
-  body->addWidget(pages_list, 1);
+  // The Images list takes the page list's place; it is filled the first time Images is
+  // chosen, because listing the images walks every page of the file.
+  auto* images_list = new QListWidget(&dialog);
+  images_list->setObjectName(QStringLiteral("pdfImportImagesList"));
+  images_list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  images_list->setIconSize(QSize(kThumbnailHeight, kThumbnailHeight));
+  auto* lists = new QStackedWidget(&dialog);
+  lists->setObjectName(QStringLiteral("pdfImportLists"));
+  lists->addWidget(pages_list);
+  lists->addWidget(images_list);
+  body->addWidget(lists, 1);
 
-  auto* side = new QVBoxLayout();
+  // The options column keeps its width when the page options are hidden for Images.
+  auto* side_panel = new QWidget(&dialog);
+  side_panel->setObjectName(QStringLiteral("pdfImportSidePanel"));
+  auto* side = new QVBoxLayout(side_panel);
+  side->setContentsMargins(0, 0, 0, 0);
   auto* select_all = new QPushButton(QObject::tr("Select All Pages"), &dialog);
   select_all->setObjectName(QStringLiteral("pdfImportSelectAllButton"));
-  QObject::connect(select_all, &QPushButton::clicked, pages_list, &QListWidget::selectAll);
+  QObject::connect(select_all, &QPushButton::clicked, &dialog, [lists] {
+    if (auto* list = qobject_cast<QListWidget*>(lists->currentWidget()); list != nullptr) {
+      list->selectAll();
+    }
+  });
   side->addWidget(select_all);
+
+  // Everything that shapes imported PAGES; hidden while Images is chosen, where an image
+  // opens exactly as the file stores it.
+  auto* page_options = new QWidget(&dialog);
+  page_options->setObjectName(QStringLiteral("pdfImportPageOptions"));
+  auto* page_options_layout = new QVBoxLayout(page_options);
+  page_options_layout->setContentsMargins(0, 0, 0, 0);
 
   auto* form = new QFormLayout();
   form->setHorizontalSpacing(10);
@@ -778,34 +857,34 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   }
   bit_depth->setCurrentIndex(std::max(0, bit_depth->findData(stored_bit_depth)));
   form->addRow(new QLabel(QObject::tr("Bit depth:"), &dialog), bit_depth);
-  side->addLayout(form);
+  page_options_layout->addLayout(form);
 
   auto* annotations = new QCheckBox(QObject::tr("Include annotations"), &dialog);
   annotations->setObjectName(QStringLiteral("pdfImportAnnotationsCheck"));
   annotations->setChecked(options.annotations);
-  side->addWidget(annotations);
+  page_options_layout->addWidget(annotations);
 
   auto* anti_alias = new QCheckBox(QObject::tr("Anti-alias"), &dialog);
   anti_alias->setObjectName(QStringLiteral("pdfImportAntiAliasCheck"));
   anti_alias->setChecked(options.anti_alias);
-  side->addWidget(anti_alias);
+  page_options_layout->addWidget(anti_alias);
 
   auto* trim = new QCheckBox(QObject::tr("Trim to content"), &dialog);
   trim->setObjectName(QStringLiteral("pdfImportTrimCheck"));
   trim->setChecked(options.trim_to_bounding_box);
-  side->addWidget(trim);
+  page_options_layout->addWidget(trim);
 
   // GitHub issue 153: PDF paints no paper, so without this a page's background is
   // transparent where a viewer shows white.
   auto* white_background = new QCheckBox(QObject::tr("White page background"), &dialog);
   white_background->setObjectName(QStringLiteral("pdfImportWhiteBackgroundCheck"));
   white_background->setChecked(options.white_background);
-  side->addWidget(white_background);
+  page_options_layout->addWidget(white_background);
 
   auto* reverse_order = new QCheckBox(QObject::tr("Open in reverse order"), &dialog);
   reverse_order->setObjectName(QStringLiteral("pdfImportReverseOrderCheck"));
   reverse_order->setChecked(stored_reverse_order);
-  side->addWidget(reverse_order);
+  page_options_layout->addWidget(reverse_order);
 
   // Text recognition on the pages that bring no text of their own (docs/ocr.md, "Import
   // PDF"). Off by default and never run unasked; the engine, language and what the text
@@ -821,14 +900,15 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   ocr_row->setContentsMargins(0, 0, 0, 0);
   ocr_row->addWidget(ocr_check, 1);
   ocr_row->addWidget(ocr_options);
-  side->addLayout(ocr_row);
+  page_options_layout->addLayout(ocr_row);
   auto* ocr_summary = new QLabel(&dialog);
   ocr_summary->setObjectName(QStringLiteral("pdfImportOcrSummaryLabel"));
   ocr_summary->setWordWrap(true);
   auto ocr_summary_policy = ocr_summary->sizePolicy();
   ocr_summary_policy.setHorizontalPolicy(QSizePolicy::Ignored);  // wraps in the column, as the size note does
   ocr_summary->setSizePolicy(ocr_summary_policy);
-  side->addWidget(ocr_summary);
+  page_options_layout->addWidget(ocr_summary);
+  side->addWidget(page_options);
   // The tick the user left last time comes back whenever an engine can run; while none
   // can, the box is off and says why, and the stored tick is left alone.
   ocr_check->setChecked(settings.value(settings_key("Ocr"), false).toBool());
@@ -875,7 +955,7 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   size_label->setSizePolicy(size_label_policy);
   side->addWidget(size_label);
   side->addStretch(1);
-  body->addLayout(side);
+  body->addWidget(side_panel);
   layout->addLayout(body);
 
   auto* buttons = new QDialogButtonBox(&dialog);
@@ -896,7 +976,42 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     }
     return pages;
   };
+  const auto selected_images = [images_list] {
+    std::vector<int> images;
+    for (int row = 0; row < images_list->count(); ++row) {
+      if (images_list->item(row)->isSelected()) {
+        images.push_back(row);
+      }
+    }
+    return images;
+  };
   const auto sync_size_label = [&] {
+    if (images_radio->isChecked()) {
+      // Images open as they are stored: nothing to estimate, only what will open and what
+      // the list could not show.
+      size_label->setProperty("importWarning", false);
+      set_themed_style(*size_label, QString());
+      const int picked = static_cast<int>(selected_images().size());
+      import_button->setEnabled(picked > 0);
+      QString text;
+      if (reader == nullptr) {
+        text = reader_failure;
+      } else if (images_list->count() == 0) {
+        text = QObject::tr("This PDF has no images Patchy can open.");
+      } else if (picked == 0) {
+        text = QObject::tr("Select at least one image.");
+      } else {
+        text = QObject::tr("%n document(s), each at its image's own size.", nullptr, picked);
+      }
+      if (const int unreadable = reader != nullptr ? reader->images().unreadable : 0; unreadable > 0) {
+        text += QLatin1Char('\n');
+        text += QObject::tr("%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not "
+                            "listed.",
+                            nullptr, unreadable);
+      }
+      size_label->setText(text);
+      return;
+    }
     const auto pages = selected_pages();
     import_button->setEnabled(!pages.empty());
     if (pages.empty()) {
@@ -1012,6 +1127,112 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   QObject::connect(color_mode, &QComboBox::currentIndexChanged, &dialog, sync_size_label);
   sync_size_label();
 
+  // The Images list: one row per image XObject, numbered as its document will be named,
+  // with its pixel size. Like the page list it shows before anything is decoded: each row
+  // starts with a blank icon of the image's shape and a zero timer reads one image per
+  // tick for its thumbnail, rows on screen first, until the dialog closes.
+  const auto image_thumbnail_size = [](int width, int height) {
+    if (width <= 0 || height <= 0) {
+      return QSize();
+    }
+    const double aspect = static_cast<double>(width) / height;
+    return aspect >= 1.0
+               ? QSize(kThumbnailHeight, std::max(1, static_cast<int>(std::lround(kThumbnailHeight / aspect))))
+               : QSize(std::max(1, static_cast<int>(std::lround(kThumbnailHeight * aspect))), kThumbnailHeight);
+  };
+  // A selected row shows the picture as it is: Qt's default icon for the selected state is
+  // the pixmap washed with the highlight colour, which every row starts in and which makes
+  // a photo look blue. The row's own highlight already says it is selected.
+  const auto image_row_icon = [](const QPixmap& pixmap) {
+    QIcon icon(pixmap);
+    icon.addPixmap(pixmap, QIcon::Selected);
+    return icon;
+  };
+  auto* image_thumbnail_timer = new QTimer(&dialog);
+  image_thumbnail_timer->setObjectName(QStringLiteral("pdfImportImageThumbnailTimer"));
+  image_thumbnail_timer->setInterval(0);
+  QObject::connect(image_thumbnail_timer, &QTimer::timeout, &dialog,
+                   [&reader, images_list, image_thumbnail_timer, image_thumbnail_size, image_row_icon] {
+    const QRect viewport = images_list->viewport()->rect();
+    QListWidgetItem* next = nullptr;
+    for (int row = 0; row < images_list->count(); ++row) {
+      auto* item = images_list->item(row);
+      if (!item->data(kThumbnailPendingRole).toBool()) {
+        continue;
+      }
+      if (next == nullptr) {
+        next = item;  // nothing pending on screen: keep going in list order
+      }
+      if (images_list->visualItemRect(item).intersects(viewport)) {
+        next = item;
+        break;
+      }
+    }
+    if (next == nullptr || reader == nullptr) {
+      image_thumbnail_timer->stop();
+      return;
+    }
+    next->setData(kThumbnailPendingRole, false);
+    const UiProfileScope profile_scope("pdf_import.image_thumbnail");
+    try {
+      const QImage image = qimage_from_pdf_image(reader->read_image(static_cast<std::size_t>(images_list->row(next))));
+      if (const QSize size = image_thumbnail_size(image.width(), image.height()); size.isValid()) {
+        next->setIcon(image_row_icon(
+            QPixmap::fromImage(image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))));
+      }
+    } catch (const std::exception&) {
+      // The row keeps its blank icon; opening the image reports why it cannot be read.
+    }
+  });
+  // The import reads through the same reader from a worker: no thumbnail may start once
+  // the dialog is on its way out.
+  QObject::connect(&dialog, &QDialog::finished, image_thumbnail_timer, &QTimer::stop);
+  bool images_listed = false;
+  const auto list_images_once = [&] {
+    if (images_listed) {
+      return;
+    }
+    images_listed = true;
+    open_reader_once();
+    if (reader == nullptr) {
+      return;
+    }
+    const UiProfileScope profile_scope("pdf_import.list_images");
+    int number = 0;
+    for (const auto& info : reader->images().images) {
+      auto* item = new QListWidgetItem(pdf_image_title(path, ++number) + QLatin1Char('\n') +
+                                           QObject::tr("%1 x %2 px").arg(info.width).arg(info.height),
+                                       images_list);
+      if (const QSize size = image_thumbnail_size(info.width, info.height); size.isValid()) {
+        QPixmap blank(size);
+        blank.fill(Qt::transparent);
+        item->setIcon(image_row_icon(blank));
+        item->setData(kThumbnailPendingRole, true);
+      }
+    }
+    if (images_list->count() > 0) {
+      // Every image starts selected, as every page does.
+      images_list->selectAll();
+      images_list->setCurrentRow(0, QItemSelectionModel::NoUpdate);
+      image_thumbnail_timer->start();
+    }
+  };
+  QObject::connect(images_list, &QListWidget::itemSelectionChanged, &dialog, sync_size_label);
+  const auto sync_import_kind = [&] {
+    const bool images = images_radio->isChecked();
+    if (images) {
+      const QSignalBlocker blocker(images_list);  // one label update below, not one per row
+      list_images_once();
+    }
+    lists->setCurrentWidget(images ? images_list : pages_list);
+    page_options->setVisible(!images);
+    select_all->setText(images ? QObject::tr("Select All Images") : QObject::tr("Select All Pages"));
+    sync_size_label();
+  };
+  QObject::connect(images_radio, &QRadioButton::toggled, &dialog, sync_import_kind);
+  // With the page options showing, so hiding them for Images leaves the column as wide.
+  side_panel->setMinimumWidth(side_panel->sizeHint().width());
+
   keep_dialog_tall_enough_for_wrapped_text(dialog);
   remember_dialog_position(dialog);
   if (exec_dialog(dialog) != QDialog::Accepted) {
@@ -1020,6 +1241,75 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
 
   QElapsedTimer import_clock;
   import_clock.start();
+  if (images_radio->isChecked()) {
+    // Each picked image becomes its own document. The read and the decode run on a worker
+    // (the reader is Qt-free and one thread at a time) while this thread keeps the progress
+    // dialog painting; Cancel keeps the images already read.
+    const auto picked = selected_images();
+    const int picked_count = static_cast<int>(picked.size());
+    QProgressDialog progress(QObject::tr("Opening image %1 of %2...").arg(1).arg(picked_count),
+                             QObject::tr("Cancel"), 0, picked_count, parent);
+    progress.setObjectName(QStringLiteral("pdfImportProgressDialog"));
+    set_progress_dialog_title(progress, QObject::tr("Import PDF - %1"), file_name);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    progress.setAutoClose(false);
+    progress.setAutoReset(false);
+    remember_dialog_position(progress);
+    progress.setValue(0);
+    PdfImportResult result;
+    QString first_failure;
+    bool stopped = false;
+    for (int position = 0; position < picked_count; ++position) {
+      progress.setLabelText(QObject::tr("Opening image %1 of %2...").arg(position + 1).arg(picked_count));
+      progress.setValue(position);
+      QApplication::processEvents(QEventLoop::AllEvents);
+      if (progress.wasCanceled()) {
+        stopped = true;
+        break;
+      }
+      const int index = picked[static_cast<std::size_t>(position)];
+      const std::string profile_detail = "image=" + std::to_string(index + 1);
+      const UiProfileScope profile_scope("pdf_import.image", profile_detail);
+      auto future = launch_async([image_reader = reader.get(), index, path] {
+        return imported_pdf_image(image_reader->read_image(static_cast<std::size_t>(index)), path, index + 1);
+      });
+      while (future.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
+        QApplication::processEvents(QEventLoop::AllEvents, 15);
+      }
+      QString failure;
+      try {
+        if (auto imported = future.get(); imported.has_value()) {
+          result.images.push_back(std::move(*imported));
+          continue;
+        }
+        failure = QObject::tr("A PDF image used a colour format Patchy could not decode and was skipped.");
+      } catch (const std::exception& exception) {
+        failure = QCoreApplication::translate("QObject", exception.what());
+      }
+      const auto notice = QObject::tr("Image %1 could not be read (%2).").arg(index + 1).arg(failure);
+      if (first_failure.isEmpty()) {
+        first_failure = notice;
+      }
+      result.notices.push_back(notice.toStdString());
+    }
+    if (result.images.empty()) {
+      if (!first_failure.isEmpty()) {
+        QMessageBox box(QMessageBox::Warning, QObject::tr("Open PDF"), first_failure, QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("pdfOpenFailedMessageBox"));
+        exec_dialog(box);
+      }
+      return std::nullopt;
+    }
+    if (stopped) {
+      result.notices.push_back(QObject::tr("Import stopped after %1 of %2 images.")
+                                   .arg(result.images.size())
+                                   .arg(picked_count)
+                                   .toStdString());
+    }
+    result.import_ms = import_clock.elapsed();
+    return result;
+  }
   options.pages = selected_pages();
   if (reverse_order->isChecked()) {
     std::reverse(options.pages.begin(), options.pages.end());
@@ -1083,34 +1373,8 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     return !progress.wasCanceled();
   };
 
-  // One reader for the whole import: the editable pages, the scan probe, and the original
-  // image data of flattened pages all come from it, so the file is parsed once instead
-  // of once per page. A file Patchy's own parser cannot open still imports through
-  // PDFium, just without any of those.
-  std::unique_ptr<pdf::PageReader> reader;
-  QString reader_failure;
-  {
-    QFile file(path);
-    if (file.open(QIODevice::ReadOnly)) {
-      const auto read_started = std::chrono::steady_clock::now();
-      std::vector<std::uint8_t> bytes(static_cast<std::size_t>(std::max<qint64>(0, file.size())));
-      const qint64 read = file.read(reinterpret_cast<char*>(bytes.data()), static_cast<qint64>(bytes.size()));
-      bytes.resize(static_cast<std::size_t>(std::max<qint64>(0, read)));
-      log_ui_profile("pdf_import.read_file",
-                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - read_started).count());
-      try {
-        const UiProfileScope profile_scope("pdf_import.open_reader");
-        reader = std::make_unique<pdf::PageReader>(std::move(bytes), accepted_password.toStdString());
-      } catch (const std::exception& exception) {
-        reader_failure = QString::fromUtf8(exception.what());
-        if (reader_failure == QStringLiteral("This PDF is password protected.")) {
-          reader_failure = QObject::tr("This PDF is password protected.");
-        }
-      }
-    } else {
-      reader_failure = file.errorString();
-    }
-  }
+  // The file is parsed here unless the Images list already opened it.
+  open_reader_once();
 
   QString editable_failure;
   int scanned_pages = 0;

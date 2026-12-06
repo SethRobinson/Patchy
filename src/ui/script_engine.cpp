@@ -33,6 +33,7 @@
 #include "ui/main_window.hpp"
 #include "ui/mcp_activity.hpp"
 #include "ui/pdf_export.hpp"
+#include "ui/pdf_image_import.hpp"
 #include "ui/panel_column.hpp"
 #include <QScopedValueRollback>
 #include <QDialog>
@@ -1105,6 +1106,27 @@ std::int64_t ScriptEngineHost::open_document_file(const QString& path) {
     }
   }
   return 0;
+}
+
+std::vector<std::int64_t> ScriptEngineHost::open_pdf_images(const QString& path, const std::vector<int>& indices,
+                                                            QString* error) {
+  pump_progress_indicator();
+  auto images = load_pdf_images(path, indices, QString(), error);
+  if (!images.has_value() || images->empty()) {
+    return {};
+  }
+  std::set<std::int64_t> before;
+  for (const auto id : session_ids()) {
+    before.insert(id);
+  }
+  window_.open_imported_pdf_images(path, std::move(*images), {});
+  std::vector<std::int64_t> opened;
+  for (const auto id : session_ids()) {
+    if (before.count(id) == 0) {
+      opened.push_back(id);
+    }
+  }
+  return opened;
 }
 
 std::int64_t ScriptEngineHost::create_document(int width, int height, const QString& title) {

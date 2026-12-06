@@ -16714,6 +16714,48 @@ Do you want to replace it?</source>
         <source>Photoshop Template</source>
         <translation>Plantilla de Photoshop</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>No se pudo leer la imagen %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>El PDF no tiene ninguna imagen %1.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>Este PDF no tiene imágenes que Patchy pueda abrir.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>Seleccione al menos una imagen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>%n documento, con el tamaño propio de su imagen.</numerusform>
+            <numerusform>%n documentos, cada uno con el tamaño propio de su imagen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>%n imagen en un formato que Patchy no puede leer (JPEG 2000, CCITT o JBIG2) no aparece en la lista.</numerusform>
+            <numerusform>%n imágenes en un formato que Patchy no puede leer (JPEG 2000, CCITT o JBIG2) no aparecen en la lista.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>Seleccionar todas las imágenes</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>Abriendo la imagen %1 de %2...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>Importación detenida después de %1 de %2 imágenes.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41857,6 +41899,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf no puede hacer que se pueda buscar en el PDF: %1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>Los números de openPdfImages deben ser enteros a partir de 1.</translation>
     </message>
 </context>
 <context>
