@@ -94,6 +94,8 @@ struct GraphicsState {
   BlendMode blend{BlendMode::Normal};
   VectorPath clip;
   bool has_clip{false};
+  // Changes whenever the clip does, so two moments can be compared without comparing paths.
+  std::uint64_t clip_id{0};
   TextState text;
 };
 
@@ -266,6 +268,9 @@ public:
       }
       execute(token->keyword, operands, resources, form_depth);
       operands.clear();
+    }
+    if (form_depth == 0) {
+      emit_open_run();
     }
   }
 
@@ -475,6 +480,7 @@ private:
   void paint(bool fill, bool stroke, bool even_odd) {
     auto path = builder_.take(even_odd);
     if (!path.subpaths.empty() && (fill || stroke)) {
+      emit_open_run();
       PaintedPath painted;
       painted.path = path;
       painted.has_fill = fill;
@@ -520,6 +526,7 @@ private:
           state_.clip.subpaths.push_back(subpath);
         }
       }
+      state_.clip_id = ++clip_counter_;
     }
     pending_clip_ = PendingClip::None;
   }
@@ -540,73 +547,123 @@ private:
     return fonts_.emplace(resource_name, std::move(font)).first->second;
   }
 
-  // A run being gathered from one Tj, or from the fragments of one TJ array: PDF
-  // kerns by splitting a word into strings with numbers between them, and a word is
-  // still one object to the user, so the fragments accumulate into one run whose
-  // intended width includes the kerning shifts.
+  // The run being gathered. PDF kerns by splitting a word into the strings of a TJ array
+  // with numbers between them, and some producers go further and write every letter as
+  // its own Tj with a Td between (Illustrator 9, Qt's PDF engine). A word or a line is
+  // still one object to the user, so the run stays OPEN after its operator: the next
+  // show-text operator continues it when it draws in the same style and starts where
+  // this one left the pen (continues_open_run). Everything the sink needs is copied when
+  // the run starts, because the graphics state has moved on by the time it is emitted.
   struct PendingRun {
     bool started{false};
-    std::string utf8;
+    TextRun run;
     double advance{0.0};  // text-space units (font size x Th), like TextRun::intended_width
     bool recovered_any{false};
     bool width_is_known{true};
-    Affine render_matrix{};
     const Font* font{nullptr};
+    std::uint64_t clip_id{0};
   };
 
-  void accumulate_text(std::string_view bytes, const Object& resources, PendingRun& pending) {
+  // How far the next operator's start may sit from where the open run left the pen and
+  // still continue it, in ems along the baseline: kerning (Illustrator folds pair kerning
+  // into its Td moves) but not a word gap written as a move, a tab or a column, which are
+  // a fifth of an em and up. Across the baseline only rounding noise is allowed.
+  static constexpr double kRunJoinAlongEm = 0.15;
+  static constexpr double kRunJoinAcrossEm = 0.01;
+
+  [[nodiscard]] Affine current_render_matrix() const {
+    // Clause 9.4.4: the rendering matrix is [size*Th 0 0 size 0 rise] x Tm x CTM.
+    const Affine parameters{state_.text.font_size * state_.text.horizontal_scale,
+                            0.0,
+                            0.0,
+                            state_.text.font_size,
+                            0.0,
+                            state_.text.rise};
+    return multiply(state_.ctm, multiply(text_matrix_, parameters));
+  }
+
+  static bool same_paint(const Paint& a, const Paint& b) {
+    // A tiling pattern is identified by a dictionary this cannot compare cheaply; such
+    // text is rare enough to stay one run per operator.
+    return a.kind == b.kind && a.kind != Paint::Kind::Tiling && a.kind != Paint::Kind::Unknown &&
+           a.color.red == b.color.red && a.color.green == b.color.green && a.color.blue == b.color.blue &&
+           a.alpha == b.alpha && a.shading == b.shading;
+  }
+
+  // True when text shown now, in `font`, carries on the open run: the same font, size,
+  // spacing, paint, blend and clip, the same glyph matrix apart from its origin, and a
+  // start on the run's baseline where its advance ended. `gap` receives the distance
+  // between the two along the baseline, in the run's text-space units (kerning).
+  [[nodiscard]] bool continues_open_run(const Font& font, const Affine& matrix, double& gap) const {
+    const auto& run = open_run_.run;
+    const auto& text = state_.text;
+    if (open_run_.font != &font || !font.has_widths || !open_run_.width_is_known) {
+      return false;  // without widths nobody knows where the pen is
+    }
+    const bool invisible = text.render_mode == 3 || text.render_mode == 7;
+    if (invisible || text.render_mode != run.render_mode || text.font_size != run.font_size ||
+        text.character_spacing != run.character_spacing || text.word_spacing != run.word_spacing ||
+        text.horizontal_scale != run.horizontal_scale || text.rise != run.rise) {
+      return false;
+    }
+    if (!same_paint(state_.fill, run.fill) || !same_paint(state_.stroke, run.stroke) || state_.blend != run.blend ||
+        state_.has_clip != !run.clip.subpaths.empty() || (state_.has_clip && state_.clip_id != open_run_.clip_id)) {
+      return false;
+    }
+    const Affine& start = run.transform;
+    const double scale = std::max({std::abs(start.a), std::abs(start.b), std::abs(start.c), std::abs(start.d)});
+    const double determinant = formats::determinant(start);
+    if (!(scale > 0.0) || !(std::abs(determinant) > scale * scale * 1e-12)) {
+      return false;
+    }
+    const double linear_slack = scale * 1e-6;
+    if (std::abs(matrix.a - start.a) > linear_slack || std::abs(matrix.b - start.b) > linear_slack ||
+        std::abs(matrix.c - start.c) > linear_slack || std::abs(matrix.d - start.d) > linear_slack) {
+      return false;
+    }
+    // The new origin in the run's glyph space: x in ems along the baseline, y across it.
+    const double dx = matrix.e - start.e;
+    const double dy = matrix.f - start.f;
+    const double along = (start.d * dx - start.c * dy) / determinant;
+    const double across = (start.a * dy - start.b * dx) / determinant;
+    const double em = text.font_size * text.horizontal_scale;  // one glyph-space unit in text space
+    if (!(std::abs(em) > 0.0)) {
+      return false;
+    }
+    const double gap_em = along - open_run_.advance / em;
+    if (!(std::abs(gap_em) <= kRunJoinAlongEm) || !(std::abs(across) <= kRunJoinAcrossEm)) {
+      return false;
+    }
+    gap = gap_em * em;
+    return true;
+  }
+
+  // `same_operator` is set for the later strings of one TJ array, which belong to the
+  // run their array started whatever the join test would say. Returns whether the string
+  // put anything into the open run.
+  bool accumulate_text(std::string_view bytes, const Object& resources, bool same_operator = false) {
     if (state_.text.font_resource.empty()) {
-      return;
+      return false;
     }
     const auto& font = font_for(state_.text.font_resource, resources);
     const auto glyphs = font.decode(bytes);
     if (glyphs.empty()) {
-      return;
+      return false;
     }
-    if (!pending.started) {
-      // Clause 9.4.4: the rendering matrix is [size*Th 0 0 size 0 rise] x Tm x CTM.
-      const Affine parameters{state_.text.font_size * state_.text.horizontal_scale,
-                              0.0,
-                              0.0,
-                              state_.text.font_size,
-                              0.0,
-                              state_.text.rise};
-      pending.render_matrix = multiply(state_.ctm, multiply(text_matrix_, parameters));
-      pending.font = &font;
-      pending.width_is_known = font.has_widths;
-      pending.started = true;
-    }
-    double advance = 0.0;
-    for (const auto& glyph : glyphs) {
-      if (glyph.unicode != 0xFFFD) {
-        // A ToUnicode entry can name a control character for the space glyph (Qt's
-        // subset writer picks the lowest code point sharing the glyph); nothing in a
-        // run ever draws a tab or a line break, so they read as spaces.
-        const bool control = glyph.unicode == 0x09 || glyph.unicode == 0x0A || glyph.unicode == 0x0D;
-        append_utf8(pending.utf8, control ? U' ' : glyph.unicode);
-        pending.recovered_any = true;
+    auto& pending = open_run_;
+    if (pending.started && !same_operator) {
+      double gap = 0.0;
+      if (continues_open_run(font, current_render_matrix(), gap)) {
+        // The move between the operators is kerning: it belongs to the run's width, as a
+        // number inside a TJ array does.
+        pending.advance += gap;
+      } else {
+        emit_open_run();
       }
-      advance += glyph.width * state_.text.font_size + state_.text.character_spacing +
-                 (glyph.is_word_space ? state_.text.word_spacing : 0.0);
     }
-    advance *= state_.text.horizontal_scale;
-    pending.advance += advance;
-    pending.width_is_known = pending.width_is_known && font.has_widths;
-    // The text position advances even for invisible text, which is how scanned
-    // pages carry their OCR layer.
-    text_matrix_ = multiply(text_matrix_, Affine{1.0, 0.0, 0.0, 1.0, advance, 0.0});
-  }
-
-  void emit_pending(PendingRun& pending) {
     if (!pending.started) {
-      return;
-    }
-    const auto& font = *pending.font;
-    const bool invisible = state_.text.render_mode == 3 || state_.text.render_mode == 7;
-    if (pending.recovered_any) {
-      TextRun run;
-      run.utf8 = std::move(pending.utf8);
-      run.transform = pending.render_matrix;
+      auto& run = pending.run;
+      run.transform = current_render_matrix();
       run.font_size = state_.text.font_size;
       run.family = font.family;
       run.style = font.style;
@@ -619,30 +676,73 @@ private:
       run.word_spacing = state_.text.word_spacing;
       run.horizontal_scale = state_.text.horizontal_scale;
       run.rise = state_.text.rise;
-      run.intended_width = pending.advance;
-      run.width_is_known = pending.width_is_known;
       run.blend = state_.blend;
       if (state_.has_clip) {
         run.clip = state_.clip;
       }
+      pending.clip_id = state_.clip_id;
+      pending.font = &font;
+      pending.width_is_known = font.has_widths;
+      pending.started = true;
+    }
+    double advance = 0.0;
+    for (const auto& glyph : glyphs) {
+      if (glyph.unicode != 0xFFFD) {
+        // A ToUnicode entry can name a control character for the space glyph (Qt's
+        // subset writer picks the lowest code point sharing the glyph); nothing in a
+        // run ever draws a tab or a line break, so they read as spaces.
+        const bool control = glyph.unicode == 0x09 || glyph.unicode == 0x0A || glyph.unicode == 0x0D;
+        append_utf8(pending.run.utf8, control ? U' ' : glyph.unicode);
+        pending.recovered_any = true;
+      }
+      advance += glyph.width * state_.text.font_size + state_.text.character_spacing +
+                 (glyph.is_word_space ? state_.text.word_spacing : 0.0);
+    }
+    advance *= state_.text.horizontal_scale;
+    pending.advance += advance;
+    pending.width_is_known = pending.width_is_known && font.has_widths;
+    // The text position advances even for invisible text, which is how scanned
+    // pages carry their OCR layer.
+    text_matrix_ = multiply(text_matrix_, Affine{1.0, 0.0, 0.0, 1.0, advance, 0.0});
+    return true;
+  }
+
+  // Hands the open run to the sink. Called before anything else is painted, so page
+  // order (which is layer order) is kept, and wherever the run's font could go away.
+  void emit_open_run() {
+    auto& pending = open_run_;
+    if (!pending.started) {
+      return;
+    }
+    const bool invisible = pending.run.render_mode == 3 || pending.run.render_mode == 7;
+    if (pending.recovered_any) {
+      pending.run.intended_width = pending.advance;
+      pending.run.width_is_known = pending.width_is_known;
       if (invisible) {
         // Not a primitive: it paints nothing, so a page that is a scan plus its text layer
         // still counts as the scan alone.
-        sink_.on_hidden_text(run);
+        sink_.on_hidden_text(pending.run);
       } else {
-        sink_.on_text(run);
+        sink_.on_text(pending.run);
         ++primitives_;
       }
-    } else if (state_.text.render_mode != 3) {
+    } else if (pending.run.render_mode != 3) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "Some PDF text used a font with no Unicode mapping and could not be recovered as text."));
     }
     pending = PendingRun{};
   }
 
+  // The end of a show-text operator. A visible run stays open for the next operator; an
+  // invisible one (a scan's text layer) is one run per operator, as its readers expect.
+  void finish_show_text() {
+    if (open_run_.started && (open_run_.run.render_mode == 3 || open_run_.run.render_mode == 7)) {
+      emit_open_run();
+    }
+  }
+
   void show_text(std::string_view bytes, const Object& resources) {
-    PendingRun pending;
-    accumulate_text(bytes, resources, pending);
-    emit_pending(pending);
+    accumulate_text(bytes, resources);
+    finish_show_text();
   }
 
   static void append_utf8(std::string& out, char32_t code_point) {
@@ -667,17 +767,20 @@ private:
   // them widen or narrow the run's intended width (the editable layer cannot kern per
   // glyph; the width correction keeps the word the right length). A jump of a full em
   // or more is positioning, not kerning (columns, tab stops, faked word gaps), so the
-  // run ends there and the next fragment starts its own.
+  // run ends there and the next fragment starts its own. The array may itself continue
+  // the run the previous operator left open.
   void show_text_array(const Object& array_object, const Object& resources) {
     const auto* array = array_object.array();
     if (array == nullptr) {
       return;
     }
     constexpr double kRunBreakThousandths = 1000.0;
-    PendingRun pending;
+    // Only kerning between strings of THIS array folds into the width; a number before
+    // the first string moves the pen, and the join test sees it as a gap.
+    bool in_array_run = false;
     for (const auto& entry : *array) {
       if (entry.is_string()) {
-        accumulate_text(entry.string(), resources, pending);
+        in_array_run = accumulate_text(entry.string(), resources, in_array_run) || in_array_run;
         continue;
       }
       if (!entry.is_number()) {
@@ -688,13 +791,14 @@ private:
       const double thousandths = entry.number(0.0);
       const double shift = -thousandths / 1000.0 * state_.text.font_size * state_.text.horizontal_scale;
       if (std::abs(thousandths) >= kRunBreakThousandths) {
-        emit_pending(pending);
-      } else if (pending.started) {
-        pending.advance += shift;
+        emit_open_run();
+        in_array_run = false;
+      } else if (in_array_run) {
+        open_run_.advance += shift;
       }
       text_matrix_ = multiply(text_matrix_, Affine{1.0, 0.0, 0.0, 1.0, shift, 0.0});
     }
-    emit_pending(pending);
+    finish_show_text();
   }
 
   // --- XObjects and images -------------------------------------------------
@@ -704,6 +808,9 @@ private:
     if (xobject.stream() == nullptr) {
       return;
     }
+    // A run never continues into or out of an XObject: an image paints over it, and a
+    // form has its own fonts.
+    emit_open_run();
     const auto subtype = file_.get(xobject, "Subtype").name();
     if (subtype == "Form") {
       const auto saved_state = state_;
@@ -726,6 +833,7 @@ private:
       auto saved_fonts = std::move(fonts_);
       fonts_.clear();
       run(data.data, form_resources.is_dictionary() ? form_resources : resources, form_depth + 1);
+      emit_open_run();  // it points into the form's fonts
       fonts_ = std::move(saved_fonts);
       state_ = saved_state;
       text_matrix_ = saved_text;
@@ -928,6 +1036,7 @@ private:
   }
 
   void read_inline_image(Lexer& lexer, const Object& resources) {
+    emit_open_run();
     // BI <key value pairs> ID <bytes> EI. The dictionary uses abbreviated keys.
     Dictionary dict;
     while (true) {
@@ -1405,6 +1514,7 @@ private:
       if (!operands.empty() && operands.back().is_name()) {
         const auto& shading = file_.get(file_.get(resources, "Shading"), operands.back().name());
         if (!shading.is_null()) {
+          emit_open_run();
           // Unlike a shading PATTERN, `sh` paints in the current user space.
           sink_.on_shading(resolve_shading(shading, resources, state_.ctm),
                            state_.has_clip ? state_.clip : VectorPath{});
@@ -1496,6 +1606,8 @@ private:
   PathBuilder builder_;
   Affine text_matrix_;
   Affine text_line_matrix_;
+  PendingRun open_run_;
+  std::uint64_t clip_counter_{0};
   std::unordered_map<std::string, Font> fonts_;
   std::set<std::string> reported_;
   std::size_t primitives_{0};

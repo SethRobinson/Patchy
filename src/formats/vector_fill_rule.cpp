@@ -1,7 +1,9 @@
 #include "formats/vector_fill_rule.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <utility>
 
 namespace patchy::formats {
 namespace {
@@ -85,36 +87,79 @@ void decompose_nonzero(VectorPath& path) {
     }
     return;
   }
+  const std::size_t count = path.subpaths.size();
   std::vector<std::vector<std::array<double, 2>>> polylines;
   std::vector<double> areas;
-  polylines.reserve(path.subpaths.size());
+  polylines.reserve(count);
+  areas.reserve(count);
   for (const auto& subpath : path.subpaths) {
     polylines.push_back(subpath_polyline(subpath));
     areas.push_back(polyline_signed_area(polylines.back()));
   }
-  for (std::size_t i = 0; i < path.subpaths.size(); ++i) {
-    path.subpaths[i].shape_group = static_cast<std::int32_t>(i);
-    path.subpaths[i].op = PathCombineOp::Add;
+  const auto direction = [&areas](std::size_t index) { return areas[index] < 0.0 ? -1 : 1; };
+
+  // For each subpath: the innermost strictly-larger subpath around it, and the winding
+  // number of its inside (its own direction plus every container's). Nonzero fills where
+  // that number is not zero, so a subpath is a hole exactly when its inside is zero and
+  // the region around it is filled; a subpath inside a hole fills again (the R in a
+  // registered mark, an island in a lake).
+  std::vector<int> parents(count, -1);
+  std::vector<int> windings(count, 0);
+  for (std::size_t i = 0; i < count; ++i) {
+    windings[i] = direction(i);
     if (polylines[i].empty()) {
       continue;
     }
-    // Innermost strictly-larger container decides hole-ness.
-    int parent = -1;
     double parent_area = std::numeric_limits<double>::infinity();
     const auto& probe = polylines[i].front();
-    for (std::size_t j = 0; j < path.subpaths.size(); ++j) {
+    for (std::size_t j = 0; j < count; ++j) {
       if (i == j || std::abs(areas[j]) <= std::abs(areas[i])) {
         continue;
       }
-      if (polyline_contains(polylines[j], probe[0], probe[1]) && std::abs(areas[j]) < parent_area) {
-        parent = static_cast<int>(j);
+      if (!polyline_contains(polylines[j], probe[0], probe[1])) {
+        continue;
+      }
+      windings[i] += direction(j);
+      if (std::abs(areas[j]) < parent_area) {
+        parents[i] = static_cast<int>(j);
         parent_area = std::abs(areas[j]);
       }
     }
-    if (parent >= 0 && (areas[i] < 0.0) != (areas[static_cast<std::size_t>(parent)] < 0.0)) {
-      path.subpaths[i].op = PathCombineOp::Subtract;
+  }
+
+  // The groups combine in order, so a hole has to come after the subpath it cuts: a
+  // glyph written counter first would otherwise START with a Subtract, which the
+  // rasterizer reads as "the whole canvas minus this" (issue 778: such letters became
+  // page-sized layers). The file's order is kept wherever it already is outside-in; a
+  // subpath that comes before one of its containers moves to just after them.
+  std::vector<std::size_t> order;
+  order.reserve(count);
+  std::vector<char> placed(count, 0);
+  std::vector<std::size_t> chain;
+  for (std::size_t i = 0; i < count; ++i) {
+    chain.clear();
+    // A parent is strictly larger than its child, so this walk cannot loop.
+    for (int at = static_cast<int>(i); at >= 0 && placed[static_cast<std::size_t>(at)] == 0;
+         at = parents[static_cast<std::size_t>(at)]) {
+      chain.push_back(static_cast<std::size_t>(at));
+    }
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+      placed[*it] = 1;
+      order.push_back(*it);
     }
   }
+
+  std::vector<PathSubpath> ordered;
+  ordered.reserve(count);
+  for (const auto index : order) {
+    auto& subpath = path.subpaths[index];
+    subpath.shape_group = static_cast<std::int32_t>(ordered.size());
+    const int parent = parents[index];
+    const bool hole = parent >= 0 && windings[static_cast<std::size_t>(parent)] != 0 && windings[index] == 0;
+    subpath.op = hole ? PathCombineOp::Subtract : PathCombineOp::Add;
+    ordered.push_back(std::move(subpath));
+  }
+  path.subpaths = std::move(ordered);
 }
 
 }  // namespace patchy::formats

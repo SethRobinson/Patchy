@@ -799,6 +799,74 @@ void svg_import_fill_rules() {
   CHECK(alpha_at(150, 50) == 0);    // hole
 }
 
+// Nonzero winding does not care which subpath a file writes first, or how deep the
+// nesting goes. A hole written before its outline must not become a leading Subtract
+// group (the rasterizer reads that as "the whole canvas minus this"), and a subpath
+// inside a hole fills again.
+void svg_import_nonzero_orders_holes_and_fills_islands() {
+  const auto document = read_svg(
+      "<svg width=\"200\" height=\"100\">"
+      // The counter first, then the outline around it.
+      "<path id=\"CounterFirst\" fill=\"red\" d=\"M130 30V70H170V30Z M110 10H190V90H110Z\"/>"
+      // A registered mark's nesting, innermost first: outline, hole, island, its counter.
+      "<path id=\"Mark\" fill=\"red\" d=\"M40 40V60H60V40Z M30 30H70V70H30Z M20 20V80H80V20Z M10 10H90V90H10Z\"/>"
+      "</svg>");
+  const auto alpha_at = [](const Layer& layer, std::int32_t x, std::int32_t y) -> int {
+    const auto bounds = layer.bounds();
+    if (x < bounds.x || y < bounds.y || x >= bounds.x + bounds.width || y >= bounds.y + bounds.height) {
+      return 0;
+    }
+    return layer.pixels().pixel(x - bounds.x, y - bounds.y)[3];
+  };
+
+  const auto& counter_first = std::as_const(document).layers()[0];
+  const auto& ring = counter_first.vector_shape()->path;
+  CHECK(ring.subpaths.size() == 2);
+  // The outline moved in front of its hole.
+  CHECK(ring.subpaths[0].op == PathCombineOp::Add);
+  CHECK(std::abs(ring.subpaths[0].anchors[0].anchor_x - 110.0) < 1e-9);
+  CHECK(ring.subpaths[1].op == PathCombineOp::Subtract);
+  CHECK(ring.subpaths[0].shape_group != ring.subpaths[1].shape_group);
+  // The layer is the ring, not the page.
+  CHECK(counter_first.bounds().x == 110 && counter_first.bounds().width == 80);
+  CHECK(alpha_at(counter_first, 120, 50) == 255);
+  CHECK(alpha_at(counter_first, 150, 50) == 0);
+  CHECK(alpha_at(counter_first, 50, 50) == 0);
+
+  const auto& mark_layer = std::as_const(document).layers()[1];
+  const auto& mark = mark_layer.vector_shape()->path;
+  CHECK(mark.subpaths.size() == 4);
+  if (mark.subpaths.size() == 4) {
+    CHECK(mark.subpaths[0].op == PathCombineOp::Add);       // 10..90
+    CHECK(mark.subpaths[1].op == PathCombineOp::Subtract);  // 20..80
+    CHECK(mark.subpaths[2].op == PathCombineOp::Add);       // 30..70, inside the hole
+    CHECK(mark.subpaths[3].op == PathCombineOp::Subtract);  // 40..60
+    CHECK(std::abs(mark.subpaths[0].anchors[0].anchor_x - 10.0) < 1e-9);
+    CHECK(std::abs(mark.subpaths[3].anchors[0].anchor_x - 40.0) < 1e-9);
+  }
+  CHECK(alpha_at(mark_layer, 15, 50) == 255);
+  CHECK(alpha_at(mark_layer, 25, 50) == 0);
+  CHECK(alpha_at(mark_layer, 35, 50) == 255);
+  CHECK(alpha_at(mark_layer, 50, 50) == 0);
+  CHECK(alpha_at(mark_layer, 150, 50) == 0);
+
+  // A file already written outside-in keeps its order: two letters, each outline then
+  // its counter.
+  const auto in_order = read_svg(
+      "<svg width=\"200\" height=\"100\">"
+      "<path fill=\"red\" d=\"M10 10H90V90H10Z M30 30V70H70V30Z M110 10H190V90H110Z M130 30V70H170V30Z\"/>"
+      "</svg>");
+  const auto& letters = std::as_const(in_order).layers()[0].vector_shape()->path;
+  CHECK(letters.subpaths.size() == 4);
+  if (letters.subpaths.size() == 4) {
+    CHECK(std::abs(letters.subpaths[0].anchors[0].anchor_x - 10.0) < 1e-9);
+    CHECK(std::abs(letters.subpaths[1].anchors[0].anchor_x - 30.0) < 1e-9);
+    CHECK(std::abs(letters.subpaths[2].anchors[0].anchor_x - 110.0) < 1e-9);
+    CHECK(std::abs(letters.subpaths[3].anchors[0].anchor_x - 130.0) < 1e-9);
+    CHECK(letters.subpaths[1].op == PathCombineOp::Subtract && letters.subpaths[3].op == PathCombineOp::Subtract);
+  }
+}
+
 // --- clip paths and masks ----------------------------------------------------
 
 void svg_import_clip_and_mask() {
@@ -1201,6 +1269,7 @@ std::vector<patchy::test::TestCase> svg_tests() {
       {"svg_import_rotated_and_mirrored_patterns", svg_import_rotated_and_mirrored_patterns},
       {"svg_export_reimport_keeps_pattern_fills", svg_export_reimport_keeps_pattern_fills},
       {"svg_import_fill_rules", svg_import_fill_rules},
+      {"svg_import_nonzero_orders_holes_and_fills_islands", svg_import_nonzero_orders_holes_and_fills_islands},
       {"svg_import_clip_and_mask", svg_import_clip_and_mask},
       {"svg_import_units_and_ppi", svg_import_units_and_ppi},
       {"svg_import_text_layer_metadata", svg_import_text_layer_metadata},

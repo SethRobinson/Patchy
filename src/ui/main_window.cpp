@@ -54,6 +54,7 @@
 #include "ui/tool_cursors.hpp"
 #include <qlatin1stringview.h>
 #include <QAbstractSpinBox>
+#include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
 #include <QBrush>
@@ -142,6 +143,7 @@
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QTextFormat>
+#include <QTextLayout>
 #include <QTextOption>
 #include <QTimer>
 #include <QActionGroup>
@@ -11634,7 +11636,36 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       double width_correction = 1.0;
       const auto& t = *transform;
       if (intended_width > 0.0) {
-        const double measured_local = metrics.horizontalAdvance(inputs->settings.text);
+        // Measured on the layout the render below draws, not on a QFont of the family
+        // name: for a missing family the renderer's substitute is rarely the face QFont
+        // falls back to, and the layout also carries the style runs and tracking. A whole
+        // line in one layer (issue 778) shows every percent of that difference.
+        const auto laid_out_advance = [&]() -> std::optional<double> {
+          const auto plan = build_text_render_plan(inputs->settings, inputs->color, inputs->max_width,
+                                                   inputs->paragraph_runs, inputs->rich_text_runs, std::nullopt, 1.0,
+                                                   QTransform(), 1.0);
+          if (plan.vertical || plan.path || plan.built.document == nullptr ||
+              plan.built.document->blockCount() != 1) {
+            return std::nullopt;
+          }
+          // Asking for the size lays the document out.
+          static_cast<void>(plan.built.document->documentLayout()->documentSize());
+          const auto* layout = plan.built.document->firstBlock().layout();
+          if (layout == nullptr || layout->lineCount() != 1) {
+            return std::nullopt;
+          }
+          const auto line = layout->lineAt(0);
+          if (!line.isValid()) {
+            return std::nullopt;
+          }
+          // Start of the line to the end of its last character, trailing spaces included,
+          // which is what the PDF's advance covers.
+          const double advance =
+              std::abs(line.cursorToX(line.textStart() + line.textLength()) - line.cursorToX(line.textStart()));
+          return advance > 1e-6 ? std::optional<double>(advance) : std::nullopt;
+        }();
+        const double measured_local =
+            laid_out_advance.has_value() ? *laid_out_advance : metrics.horizontalAdvance(inputs->settings.text);
         const double glyph_units_per_local = 1.0 / layout_size;
         const double measured_document = measured_local * glyph_units_per_local * std::hypot(t[0], t[1]);
         if (measured_document > 1e-6) {

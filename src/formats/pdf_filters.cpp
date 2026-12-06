@@ -389,8 +389,11 @@ DecodeResult undo_predictor(std::vector<std::uint8_t> data, int predictor, int c
 
   const std::size_t bits_per_pixel = static_cast<std::size_t>(colors) * static_cast<std::size_t>(bits_per_component);
   const std::size_t row_bytes = (bits_per_pixel * static_cast<std::size_t>(columns) + 7) / 8;
-  // The distance back to the same component in the previous pixel, at least one byte.
-  const std::size_t pixel_bytes = std::max<std::size_t>(1, bits_per_pixel / 8);
+  // The distance back to the same component in the previous pixel: the pixel's bits
+  // rounded UP to whole bytes (RFC 2083 section 6, and what every reader does), at least
+  // one. Rounding down broke the parameters Illustrator 9 writes for 8-bit images,
+  // /Colors 3 /BitsPerComponent 4: twelve bits step back two bytes, not one.
+  const std::size_t pixel_bytes = std::max<std::size_t>(1, (bits_per_pixel + 7) / 8);
 
   if (predictor == 2) {
     // TIFF horizontal differencing. Only the 8-bit case is representable byte-wise;
@@ -417,9 +420,15 @@ DecodeResult undo_predictor(std::vector<std::uint8_t> data, int predictor, int c
     result.data = std::move(data);
     return result;
   }
-  const std::size_t rows = data.size() / stride;
+  // The predictor's rows are the DecodeParms' rows, which need not be the image's: the
+  // data may end partway through one (a 224 x 191 gray mask written with the parameters
+  // above is 127 rows of 336 bytes and one of 112), and those last bytes are samples too.
+  const std::size_t whole_rows = data.size() / stride;
+  const std::size_t tail = data.size() - whole_rows * stride;
+  const std::size_t tail_bytes = tail > 0 ? tail - 1 : 0;  // minus its filter-type byte
+  const std::size_t rows = whole_rows + (tail_bytes > 0 ? 1 : 0);
   std::vector<std::uint8_t> out;
-  out.resize(rows * row_bytes);
+  out.resize(whole_rows * row_bytes + tail_bytes);
   std::vector<std::uint8_t> previous(row_bytes, 0);
 
   for (std::size_t row = 0; row < rows; ++row) {
@@ -427,7 +436,8 @@ DecodeResult undo_predictor(std::vector<std::uint8_t> data, int predictor, int c
     const std::uint8_t filter = source[0];
     ++source;
     std::uint8_t* target = out.data() + row * row_bytes;
-    for (std::size_t index = 0; index < row_bytes; ++index) {
+    const std::size_t row_length = row < whole_rows ? row_bytes : tail_bytes;
+    for (std::size_t index = 0; index < row_length; ++index) {
       const int raw = source[index];
       const int left = index >= pixel_bytes ? target[index - pixel_bytes] : 0;
       const int up = previous[index];
@@ -453,7 +463,7 @@ DecodeResult undo_predictor(std::vector<std::uint8_t> data, int predictor, int c
       }
       target[index] = static_cast<std::uint8_t>(value & 0xFF);
     }
-    std::copy_n(target, row_bytes, previous.begin());
+    std::copy_n(target, row_length, previous.begin());
   }
   result.data = std::move(out);
   return result;

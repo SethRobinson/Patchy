@@ -79,8 +79,13 @@ row, the svg branches in `DocumentSaveCoordinator::write_prepared` (Save) and
   the exact path remains. Full d= grammar (relative forms, implicit repeats,
   run-together arc flags, quadratics elevated, arcs -> <=90-degree cubics).
 - **Fill rules**: evenodd -> one shape group (Patchy's exact within-group
-  rule). nonzero (the SVG default) -> winding decomposition: each subpath its
-  own Add group, opposite-winding contained subpaths become Subtract groups
+  rule). nonzero (the SVG default) -> winding decomposition
+  (`formats/vector_fill_rule`, shared with the PDF reader): each subpath its
+  own Add group; a subpath whose inside has winding number zero within a
+  filled region is a Subtract group, and one inside a hole is an Add group
+  again. Groups combine in order and a leading Subtract group means "the
+  canvas minus this", so a subpath written before one that contains it moves
+  to just after its containers; a file already outside-in keeps its order
   (holes and unions both correct; a self-intersecting single subpath keeps
   even-odd semantics, the one approximation).
 - **Opacity**: layer opacity = element opacity x fill-opacity x solid-fill
