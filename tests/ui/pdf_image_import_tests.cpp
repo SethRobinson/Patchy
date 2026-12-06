@@ -46,18 +46,29 @@
 
 namespace {
 
-#if defined(PATCHY_HAVE_QT_PDF)
-
 using patchy::test::ui::ensure_artifact_dir;
-using patchy::test::ui::find_top_level_dialog;
-using patchy::test::ui::process_events_until;
-using patchy::test::ui::require_action;
-using patchy::test::ui::save_widget_artifact;
 using patchy::test::ui::show_window;
-using patchy::test::ui::when_dialog_visible;
-using patchy::test::ui::import_print_resolution_support::drive_modal_dialog;
-using patchy::test::ui::import_print_resolution_support::pdf_from_objects;
 using patchy::ui::MainWindowTestAccess;
+
+// A whole PDF from its numbered objects (object 1 is the catalog), the cross-reference
+// offsets computed. Its own copy: the shared helper exists only in builds with Qt PDF, and
+// reading a PDF's images needs none.
+QByteArray pdf_from_objects(const std::vector<std::string>& objects) {
+  std::string pdf = "%PDF-1.7\n";
+  std::vector<std::size_t> offsets;
+  for (std::size_t index = 0; index < objects.size(); ++index) {
+    offsets.push_back(pdf.size());
+    pdf += std::to_string(index + 1) + " 0 obj\n" + objects[index] + "\nendobj\n";
+  }
+  const std::size_t xref_offset = pdf.size();
+  pdf += "xref\n0 " + std::to_string(objects.size() + 1) + "\n0000000000 65535 f \n";
+  for (const auto offset : offsets) {
+    pdf += QStringLiteral("%1 00000 n \n").arg(offset, 10, 10, QLatin1Char('0')).toStdString();
+  }
+  pdf += "trailer\n<</Size " + std::to_string(objects.size() + 1) + "/Root 1 0 R>>\nstartxref\n" +
+         std::to_string(xref_offset) + "\n%%EOF\n";
+  return QByteArray::fromStdString(pdf);
+}
 
 std::string stream_object(const std::string& dict_entries, const std::string& data) {
   return "<<" + dict_entries + "/Length " + std::to_string(data.size()) + ">>\nstream\n" + data + "\nendstream";
@@ -118,6 +129,92 @@ void write_file(const QString& path, const QByteArray& bytes) {
   CHECK(file.open(QIODevice::WriteOnly));
   file.write(bytes);
 }
+
+// The non-interactive readers behind the scripting calls.
+void ui_pdf_images_load_without_the_dialog() {
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_images_load.pdf");
+  write_file(path, three_image_pdf());
+  QString error;
+  const auto list = patchy::ui::list_pdf_images(path, QString(), &error);
+  CHECK(list.has_value());
+  if (!list.has_value()) {
+    return;
+  }
+  CHECK(list->size() == 3U);
+  CHECK(list->size() == 3U && (*list)[0].has_mask && !(*list)[0].jpeg && (*list)[1].jpeg && !(*list)[1].has_mask);
+
+  const auto picked = patchy::ui::load_pdf_images(path, {2, 0}, QString(), &error);
+  CHECK(picked.has_value());
+  if (picked.has_value()) {
+    CHECK(picked->size() == 2U);
+    CHECK(picked->size() == 2U && (*picked)[0].title == QStringLiteral("ui_pdf_images_load-3"));
+    CHECK(picked->size() == 2U && (*picked)[0].save_extension == QStringLiteral("png"));
+    CHECK(picked->size() == 2U && (*picked)[1].title == QStringLiteral("ui_pdf_images_load-1"));
+    CHECK(picked->size() == 2U && (*picked)[1].document.width() == 4);
+  }
+  const auto all = patchy::ui::load_pdf_images(path, {}, QString(), &error);
+  CHECK(all.has_value() && all->size() == 3U);
+  CHECK(all.has_value() && all->size() == 3U && (*all)[1].save_extension == QStringLiteral("jpg"));
+
+  error.clear();
+  CHECK(!patchy::ui::load_pdf_images(path, {3}, QString(), &error).has_value());
+  CHECK(!error.isEmpty());
+  error.clear();
+  CHECK(!patchy::ui::list_pdf_images(QStringLiteral("test-artifacts/no-such-file.pdf"), QString(), &error).has_value());
+  CHECK(!error.isEmpty());
+}
+
+// app.pdfImages and app.openPdfImages (docs/scripting-api-changes.md).
+void ui_script_pdf_images_list_and_open() {
+  const auto path = QStringLiteral("test-artifacts/ui_script_pdf_images.pdf");
+  write_file(path, three_image_pdf());
+  const auto absolute = QDir().absoluteFilePath(path).replace(QLatin1Char('\\'), QLatin1Char('/'));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+  CHECK(patchy::test::ui::scripting_support::run_script(window, QStringLiteral(R"JS(
+    var path = '%1';
+    var list = app.pdfImages(path);
+    if (list.length !== 3) throw new Error('listed ' + list.length);
+    var first = list[0];
+    if (first.number !== 1 || first.page !== 1 || first.width !== 4 || first.height !== 2 ||
+        first.type !== 'png' || first.hasMask !== true) throw new Error('first: ' + JSON.stringify(first));
+    if (list[1].type !== 'jpeg' || list[1].hasMask !== false || list[1].number !== 2) {
+      throw new Error('second: ' + JSON.stringify(list[1]));
+    }
+    var picked = app.openPdfImages(path, [3, 1]);
+    if (picked.length !== 2) throw new Error('opened ' + picked.length);
+    if (picked[0].name !== 'ui_script_pdf_images-3' || picked[1].name !== 'ui_script_pdf_images-1') {
+      throw new Error('names: ' + picked[0].name + ', ' + picked[1].name);
+    }
+    if (picked[1].width !== 4 || picked[1].height !== 2 || picked[1].path !== '') throw new Error('document');
+    if (app.openPdfImages(path, []).length !== 0) throw new Error('empty list opened something');
+    var all = app.openPdfImages(path);
+    if (all.length !== 3 || all[1].name !== 'ui_script_pdf_images-2') throw new Error('all');
+    var threw = false;
+    try { app.openPdfImages(path, [4]); } catch (e) { threw = true; }
+    if (!threw) throw new Error('image 4 accepted');
+    threw = false;
+    try { app.openPdfImages(path, [0]); } catch (e) { threw = true; }
+    if (!threw) throw new Error('number 0 accepted');
+    threw = false;
+    try { app.pdfImages(path + '.missing'); } catch (e) { threw = true; }
+    if (!threw) throw new Error('missing file listed');
+    console.log('pdf-images-ok');
+  )JS")
+                                           .arg(absolute)));
+  CHECK(patchy::test::ui::scripting_support::backlog_contains(window, QStringLiteral("pdf-images-ok")));
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 5);
+}
+
+#if defined(PATCHY_HAVE_QT_PDF)
+
+using patchy::test::ui::find_top_level_dialog;
+using patchy::test::ui::process_events_until;
+using patchy::test::ui::require_action;
+using patchy::test::ui::save_widget_artifact;
+using patchy::test::ui::when_dialog_visible;
+using patchy::test::ui::import_print_resolution_support::drive_modal_dialog;
 
 // The file name File > Save As suggests for the active document; the dialog is cancelled.
 QString suggested_save_as_name(patchy::ui::MainWindow& window) {
@@ -428,83 +525,6 @@ void ui_pdf_import_images_mode_says_when_there_are_none() {
         QStringLiteral("ui_pdf_images_none.pdf"));
 }
 
-// The non-interactive readers behind the scripting calls.
-void ui_pdf_images_load_without_the_dialog() {
-  const auto path = QStringLiteral("test-artifacts/ui_pdf_images_load.pdf");
-  write_file(path, three_image_pdf());
-  QString error;
-  const auto list = patchy::ui::list_pdf_images(path, QString(), &error);
-  CHECK(list.has_value());
-  if (!list.has_value()) {
-    return;
-  }
-  CHECK(list->size() == 3U);
-  CHECK(list->size() == 3U && (*list)[0].has_mask && !(*list)[0].jpeg && (*list)[1].jpeg && !(*list)[1].has_mask);
-
-  const auto picked = patchy::ui::load_pdf_images(path, {2, 0}, QString(), &error);
-  CHECK(picked.has_value());
-  if (picked.has_value()) {
-    CHECK(picked->size() == 2U);
-    CHECK(picked->size() == 2U && (*picked)[0].title == QStringLiteral("ui_pdf_images_load-3"));
-    CHECK(picked->size() == 2U && (*picked)[0].save_extension == QStringLiteral("png"));
-    CHECK(picked->size() == 2U && (*picked)[1].title == QStringLiteral("ui_pdf_images_load-1"));
-    CHECK(picked->size() == 2U && (*picked)[1].document.width() == 4);
-  }
-  const auto all = patchy::ui::load_pdf_images(path, {}, QString(), &error);
-  CHECK(all.has_value() && all->size() == 3U);
-  CHECK(all.has_value() && all->size() == 3U && (*all)[1].save_extension == QStringLiteral("jpg"));
-
-  error.clear();
-  CHECK(!patchy::ui::load_pdf_images(path, {3}, QString(), &error).has_value());
-  CHECK(!error.isEmpty());
-  error.clear();
-  CHECK(!patchy::ui::list_pdf_images(QStringLiteral("test-artifacts/no-such-file.pdf"), QString(), &error).has_value());
-  CHECK(!error.isEmpty());
-}
-
-// app.pdfImages and app.openPdfImages (docs/scripting-api-changes.md).
-void ui_script_pdf_images_list_and_open() {
-  const auto path = QStringLiteral("test-artifacts/ui_script_pdf_images.pdf");
-  write_file(path, three_image_pdf());
-  const auto absolute = QDir().absoluteFilePath(path).replace(QLatin1Char('\\'), QLatin1Char('/'));
-  patchy::ui::MainWindow window;
-  show_window(window);
-  const auto sessions_before = MainWindowTestAccess::session_count(window);
-  CHECK(patchy::test::ui::scripting_support::run_script(window, QStringLiteral(R"JS(
-    var path = '%1';
-    var list = app.pdfImages(path);
-    if (list.length !== 3) throw new Error('listed ' + list.length);
-    var first = list[0];
-    if (first.number !== 1 || first.page !== 1 || first.width !== 4 || first.height !== 2 ||
-        first.type !== 'png' || first.hasMask !== true) throw new Error('first: ' + JSON.stringify(first));
-    if (list[1].type !== 'jpeg' || list[1].hasMask !== false || list[1].number !== 2) {
-      throw new Error('second: ' + JSON.stringify(list[1]));
-    }
-    var picked = app.openPdfImages(path, [3, 1]);
-    if (picked.length !== 2) throw new Error('opened ' + picked.length);
-    if (picked[0].name !== 'ui_script_pdf_images-3' || picked[1].name !== 'ui_script_pdf_images-1') {
-      throw new Error('names: ' + picked[0].name + ', ' + picked[1].name);
-    }
-    if (picked[1].width !== 4 || picked[1].height !== 2 || picked[1].path !== '') throw new Error('document');
-    if (app.openPdfImages(path, []).length !== 0) throw new Error('empty list opened something');
-    var all = app.openPdfImages(path);
-    if (all.length !== 3 || all[1].name !== 'ui_script_pdf_images-2') throw new Error('all');
-    var threw = false;
-    try { app.openPdfImages(path, [4]); } catch (e) { threw = true; }
-    if (!threw) throw new Error('image 4 accepted');
-    threw = false;
-    try { app.openPdfImages(path, [0]); } catch (e) { threw = true; }
-    if (!threw) throw new Error('number 0 accepted');
-    threw = false;
-    try { app.pdfImages(path + '.missing'); } catch (e) { threw = true; }
-    if (!threw) throw new Error('missing file listed');
-    console.log('pdf-images-ok');
-  )JS")
-                                           .arg(absolute)));
-  CHECK(patchy::test::ui::scripting_support::backlog_contains(window, QStringLiteral("pdf-images-ok")));
-  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 5);
-}
-
 // The reporter's file (GitHub issues 777 and 778): three Flate images, two behind soft
 // masks, written by Illustrator 9 with a 4-bit predictor setting around 8-bit data.
 void ui_pdf_local_stamp_images_open_as_documents_if_available() {
@@ -578,12 +598,13 @@ void ui_pdf_local_stamp_images_open_as_documents_if_available() {
 
 std::vector<patchy::test::TestCase> pdf_image_import_ui_tests() {
   return {
+      // Reading a PDF's images goes through Patchy's own parser: these run in every build.
+      {"ui_pdf_images_load_without_the_dialog", ui_pdf_images_load_without_the_dialog},
+      {"ui_script_pdf_images_list_and_open", ui_script_pdf_images_list_and_open},
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_import_images_open_as_untitled_documents", ui_pdf_import_images_open_as_untitled_documents},
       {"ui_pdf_import_images_open_only_the_picked_ones", ui_pdf_import_images_open_only_the_picked_ones},
       {"ui_pdf_import_images_mode_says_when_there_are_none", ui_pdf_import_images_mode_says_when_there_are_none},
-      {"ui_pdf_images_load_without_the_dialog", ui_pdf_images_load_without_the_dialog},
-      {"ui_script_pdf_images_list_and_open", ui_script_pdf_images_list_and_open},
       {"ui_pdf_local_stamp_images_open_as_documents_if_available",
        ui_pdf_local_stamp_images_open_as_documents_if_available},
 #endif
