@@ -161,3 +161,11 @@ Qt 6.8's CoreText engine applies `QFont::setStretch` to advances TWICE: the stre
 ## macOS non-modal dialog anchoring
 
 On macOS, `run_non_modal_dialog` anchors the dialog as a native child window of its parent widget's window (`keep_dialog_above_parent_window`, dialog_utils_mac.mm): macOS has no Win32 owned-window z-order, so clicking the edit-locked main window would bury the dialog behind it. The anchor attaches on Show (deferred one event-loop turn) and MUST detach on Hide/Close because AppKit re-orders attached children with their parent even when hidden. Any new non-modal dialog path that bypasses `run_non_modal_dialog` needs the same call.
+
+The link exists only while the dialog and its parent sit on the same display (issue 769). A child window cannot leave its parent's Space, and with "Displays have separate Spaces" on (the macOS default) every display has its own, so a child dropped on another display is taken off screen when the mouse is released (OpenJFX hit the same thing, JDK-8252373). The rules, active only with more than one display and `NSScreen.screensHaveSeparateSpaces`:
+
+- A drag of the dialog (`NSWindowWillMoveNotification`) drops the link at once, so the drop is that of an ordinary window. AppKit does not announce the end of a drag: a 100 ms poll of `[NSEvent pressedMouseButtons]` finds the release.
+- Every decision waits until both windows have been still for 250 ms (no move, no screen change, button up): frames and screens arrive a moment after a drop, and a parent that moves its children reports them one window at a time. Then the link is made when both windows are on the same display (`NSWindow.screen`, the one holding most of the window) and dropped when they are on different ones (with an `orderFront:`, for a move that was not a drag of the dialog).
+- A drag of the parent keeps the link (the dialog rides along) and only holds back a new one until the drop. A dialog that opens on another display (a restored position) is never linked. There it needs no z-order help: the parent cannot cover it.
+
+Not reproduced in-house (the Mac build host has one display); the reporter's video shows a menu bar on each display, which only separate Spaces gives. `QT_LOGGING_RULES="patchy.mac.dialoganchor.debug=true"` prints every link change with its reason.
