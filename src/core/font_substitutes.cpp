@@ -167,12 +167,29 @@ constexpr FontSubstituteCandidate kZapfChancery[] = {
     {"TeX Gyre Chorus", M::metric, kTexGyre},
 };
 // Source Sans comes from Myriad's design lineage but has its own widths: a look-alike, not metric.
+constexpr FontSubstituteCandidate kMyriadPro[] = {
+    {"Source Sans 3", M::lookalike, kSourceSans},
+    {"Source Sans Pro", M::lookalike, kSourceSans},
+    {"PT Sans", M::lookalike, kPtSans},
+};
+constexpr FontSubstituteCandidate kMinionPro[] = {
+    {"Source Serif 4", M::lookalike, kSourceSerif},
+    {"Source Serif Pro", M::lookalike, kSourceSerif},
+    {"Crimson Pro", M::lookalike, kCrimsonPro},
+};
+// The PostScript Type 1 Myriad and Minion (GitHub issue 774: files from about 2002 name
+// "Myriad-Roman" and "Minion-Regular", which reach the table as "Myriad" and "Minion" once the
+// face word is dropped). Myriad Pro and Minion Pro are the OpenType releases of the same designs
+// and come first; no statement says they keep the Type 1 widths, so they are look-alikes too. The
+// ranking never offers a font for itself, so these are entries of their own, not aliases.
 constexpr FontSubstituteCandidate kMyriad[] = {
+    {"Myriad Pro", M::lookalike, kCommercial},
     {"Source Sans 3", M::lookalike, kSourceSans},
     {"Source Sans Pro", M::lookalike, kSourceSans},
     {"PT Sans", M::lookalike, kPtSans},
 };
 constexpr FontSubstituteCandidate kMinion[] = {
+    {"Minion Pro", M::lookalike, kCommercial},
     {"Source Serif 4", M::lookalike, kSourceSerif},
     {"Source Serif Pro", M::lookalike, kSourceSerif},
     {"Crimson Pro", M::lookalike, kCrimsonPro},
@@ -244,8 +261,10 @@ constexpr FontSubstituteEntry kTable[] = {
     {"ITC Avant Garde Gothic", kAvantGardeAliases, FontClass::sans, kAvantGarde},
     {"Century Gothic", kNoAliases, FontClass::sans, kCenturyGothic},
     {"ITC Zapf Chancery", kZapfChanceryAliases, FontClass::script, kZapfChancery},
-    {"Myriad Pro", kNoAliases, FontClass::sans, kMyriad},
-    {"Minion Pro", kNoAliases, FontClass::serif, kMinion},
+    {"Myriad Pro", kNoAliases, FontClass::sans, kMyriadPro},
+    {"Minion Pro", kNoAliases, FontClass::serif, kMinionPro},
+    {"Myriad", kNoAliases, FontClass::sans, kMyriad},
+    {"Minion", kNoAliases, FontClass::serif, kMinion},
     {"Adobe Garamond Pro", kGaramondAliases, FontClass::serif, kGaramond},
     {"Futura", kFuturaAliases, FontClass::sans, kFutura},
     {"Consolas", kNoAliases, FontClass::mono, kConsolas},
