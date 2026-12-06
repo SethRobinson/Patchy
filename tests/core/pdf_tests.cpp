@@ -702,10 +702,28 @@ struct RecordingSink final : patchy::pdf::ContentSink {
   std::vector<patchy::pdf::PlacedImage> images;
   int shadings{0};
   std::vector<std::string> notices;
+  // Announced transparency groups, and everything in arrival order: "path", "text:<words>",
+  // "image", "group+", "group-".
+  std::vector<patchy::pdf::GroupStyle> groups;
+  std::vector<std::string> events;
 
-  void on_path(const patchy::pdf::PaintedPath& path) override { paths.push_back(path); }
-  void on_text(const patchy::pdf::TextRun& run) override { texts.push_back(run); }
-  void on_image(const patchy::pdf::PlacedImage& image) override { images.push_back(image); }
+  void on_path(const patchy::pdf::PaintedPath& path) override {
+    paths.push_back(path);
+    events.emplace_back("path");
+  }
+  void on_text(const patchy::pdf::TextRun& run) override {
+    texts.push_back(run);
+    events.push_back("text:" + run.utf8);
+  }
+  void on_image(const patchy::pdf::PlacedImage& image) override {
+    images.push_back(image);
+    events.emplace_back("image");
+  }
+  void on_group_begin(const patchy::pdf::GroupStyle& style) override {
+    groups.push_back(style);
+    events.emplace_back("group+");
+  }
+  void on_group_end() override { events.emplace_back("group-"); }
   void on_shading(std::shared_ptr<const patchy::pdf::ResolvedShading>, const patchy::VectorPath&) override {
     ++shadings;
   }
@@ -1116,6 +1134,80 @@ void pdf_interpreter_splits_text_runs_at_gaps_and_style_changes() {
   }
 }
 
+// Issue 778's follow-up: a form XObject with a transparency group is one object. The blend
+// mode and alpha set before its Do belong to the group as a whole, and its content starts
+// from Normal and full opacity, whatever the page set. A form without a group is plain
+// content and keeps carrying the page's state.
+void pdf_interpreter_announces_transparency_groups() {
+  using Events = std::vector<std::string>;
+  const std::string states =
+      "/ExtGState<</GM<</BM/Multiply/ca 0.5/CA 0.5>>/GN<</BM/Normal/ca 1/CA 1>>/GS<</BM/Screen>>>>";
+  const auto form = [](const std::string& extra, const std::string& content) {
+    return "<</Type/XObject/Subtype/Form/BBox[0 0 200 100]" + extra + "/Length " + std::to_string(content.size()) +
+           ">>\nstream\n" + content + "\nendstream";
+  };
+  const std::string group = "/Group<</S/Transparency/I false/K false>>";
+
+  // Illustrator's form: the group's mode before Do, Normal as the form's first operator.
+  const auto illustrator = interpret(
+      "q /GM gs /Fm0 Do Q\n0 0 5 5 re f\n", form(group, "/GN gs 1 0 0 rg 0 0 20 20 re f"),
+      "/Resources<</XObject<</Fm0 5 0 R>>" + states + ">>");
+  CHECK(illustrator.events == (Events{"group+", "path", "group-", "path"}));
+  CHECK(illustrator.groups.size() == 1);
+  if (illustrator.groups.size() == 1 && illustrator.paths.size() == 2) {
+    CHECK(illustrator.groups[0].blend == patchy::BlendMode::Multiply);
+    CHECK(std::abs(illustrator.groups[0].alpha - 0.5) < 1e-9);
+    CHECK(illustrator.paths[0].blend == patchy::BlendMode::Normal);
+    CHECK(std::abs(illustrator.paths[0].fill.alpha - 1.0) < 1e-9);
+    // Q put the page's own state back.
+    CHECK(illustrator.paths[1].blend == patchy::BlendMode::Normal);
+  }
+
+  // A form that sets nothing itself still starts from Normal and full opacity, strokes
+  // included, and an object's own mode inside the group stays that object's.
+  const auto plain = interpret(
+      "/GM gs /Fm0 Do\n0 0 5 5 re f\n", form(group, "0 0 20 20 re B /GS gs 30 0 20 20 re f"),
+      "/Resources<</XObject<</Fm0 5 0 R>>" + states + ">>");
+  CHECK(plain.events == (Events{"group+", "path", "path", "group-", "path"}));
+  if (plain.paths.size() == 3) {
+    CHECK(plain.paths[0].blend == patchy::BlendMode::Normal);
+    CHECK(std::abs(plain.paths[0].fill.alpha - 1.0) < 1e-9);
+    CHECK(std::abs(plain.paths[0].stroke.alpha - 1.0) < 1e-9);
+    CHECK(plain.paths[1].blend == patchy::BlendMode::Screen);
+    // After the form the page is back under its own state: this one is drawn Multiply.
+    CHECK(plain.paths[2].blend == patchy::BlendMode::Multiply);
+    CHECK(std::abs(plain.paths[2].fill.alpha - 0.5) < 1e-9);
+  }
+
+  // No /Group: nothing is announced and the page's mode reaches the form's objects.
+  const auto no_group = interpret("/GM gs /Fm0 Do\n", form("", "0 0 20 20 re f"),
+                                  "/Resources<</XObject<</Fm0 5 0 R>>" + states + ">>");
+  CHECK(no_group.events == Events{"path"});
+  if (no_group.paths.size() == 1) {
+    CHECK(no_group.paths[0].blend == patchy::BlendMode::Multiply);
+    CHECK(std::abs(no_group.paths[0].fill.alpha - 0.5) < 1e-9);
+  }
+
+  // A group drawn Normal at full opacity is plain content too.
+  const auto normal = interpret("/GN gs /Fm0 Do\n", form(group, "0 0 20 20 re f"),
+                                "/Resources<</XObject<</Fm0 5 0 R>>" + states + ">>");
+  CHECK(normal.events == Events{"path"});
+
+  // Groups nest, and a line of text never runs across a group's edge: the letter before
+  // the form is emitted before the group opens, the form's letter inside it.
+  const auto nested = interpret(
+      "BT /F1 10 Tf 20 80 Td (A)Tj ET /GM gs /Fm0 Do BT /F1 10 Tf 32 80 Td (A)Tj ET\n",
+      form(group, "BT /F1 10 Tf 26 80 Td (B)Tj ET /GS gs /Fm1 Do") + "\f" + form(group, "0 0 20 20 re f") + "\f" +
+          kJoinFont,
+      "/Resources<</XObject<</Fm0 5 0 R/Fm1 6 0 R>>/Font<</F1 7 0 R>>" + states + ">>");
+  CHECK(nested.events == (Events{"text:A", "group+", "text:B", "group+", "path", "group-", "group-", "text:A"}));
+  if (nested.groups.size() == 2) {
+    CHECK(nested.groups[0].blend == patchy::BlendMode::Multiply);
+    CHECK(nested.groups[1].blend == patchy::BlendMode::Screen);
+    CHECK(std::abs(nested.groups[1].alpha - 1.0) < 1e-9);
+  }
+}
+
 void pdf_interpreter_recurses_into_form_xobjects() {
   const auto sink = interpret(
       "q 1 0 0 1 100 0 cm /Fm0 Do Q\n0 0 5 5 re f\n",
@@ -1488,6 +1580,84 @@ void pdf_vector_import_fills_outlines_written_counter_first() {
     CHECK(alpha_at(layer, 70, 100) == 255);
     CHECK(alpha_at(layer, 100, 100) == 0);
   }
+}
+
+// The same in layers: a group of one object gives that layer the group's mode and its
+// opacity times the layer's own; a group of several becomes a folder with the mode and
+// opacity around layers that keep theirs.
+void pdf_vector_import_puts_group_blend_modes_on_layers_and_folders() {
+  const auto form = [](bool group, const std::string& content) {
+    return std::string("<</Type/XObject/Subtype/Form/BBox[0 0 200 100]") +
+           (group ? "/Group<</S/Transparency>>" : "") + "/Length " + std::to_string(content.size()) +
+           ">>\nstream\n" + content + "\nendstream";
+  };
+  const std::string content =
+      "/GM gs /FmA Do\n"   // Multiply over one shape
+      "/GO gs /FmB Do\n"   // Overlay at 60% over two shapes
+      "/GM gs /FmC Do\n"   // Multiply over one shape that is Screen itself
+      "/GM gs /FmD Do\n"   // no group: two shapes, each Multiply
+      "/GH gs /FmE Do\n"   // 50% over one shape that is 50% itself
+      "/GN gs 0 0 5 5 re f\n";
+  const auto result = read_vectors(build_pdf({
+      "<</Type/Catalog/Pages 2 0 R>>",
+      "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+      "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R/Resources<<"
+      "/XObject<</FmA 5 0 R/FmB 6 0 R/FmC 7 0 R/FmD 8 0 R/FmE 9 0 R>>"
+      "/ExtGState<</GM<</BM/Multiply/ca 1>>/GO<</BM/Overlay/ca 0.6>>/GS<</BM/Screen>>/GH<</BM/Normal/ca 0.5>>"
+      "/GN<</BM/Normal/ca 1/CA 1>>>>>>>>",
+      "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+      form(true, "/GN gs 1 0 0 rg 0 0 20 20 re f"),
+      form(true, "/GN gs 0 1 0 rg 30 0 20 20 re f /GH gs 40 10 20 20 re f"),
+      form(true, "/GS gs 0 0 1 rg 60 0 20 20 re f"),
+      form(false, "90 0 20 20 re f 100 10 20 20 re f"),
+      form(true, "/GH gs 130 0 20 20 re f"),
+  }));
+  const auto& layers = std::as_const(result.document).layers();
+  CHECK(result.shape_layers == 8);
+  CHECK(layers.size() == 7);
+  if (layers.size() != 7) {
+    return;
+  }
+  const auto is_near = [](float value, double expected) { return std::abs(static_cast<double>(value) - expected) < 1e-6; };
+
+  // A: the one shape IS the group.
+  CHECK(patchy::layer_is_vector_shape(layers[0]));
+  CHECK(layers[0].blend_mode() == patchy::BlendMode::Multiply);
+  CHECK(is_near(layers[0].opacity(), 1.0));
+
+  // B: a folder, Overlay at 60%, over two plain layers that keep their own opacity.
+  CHECK(layers[1].kind() == patchy::LayerKind::Group);
+  CHECK(layers[1].blend_mode() == patchy::BlendMode::Overlay);
+  CHECK(is_near(layers[1].opacity(), 0.6));
+  CHECK(layers[1].children().size() == 2);
+  if (layers[1].children().size() == 2) {
+    const auto& children = layers[1].children();
+    // Page order is bottom to top, inside the folder as outside it.
+    CHECK(children[0].vector_shape() != nullptr && children[0].vector_shape()->fill.color.green == 255);
+    CHECK(children[0].blend_mode() == patchy::BlendMode::Normal && is_near(children[0].opacity(), 1.0));
+    CHECK(children[1].blend_mode() == patchy::BlendMode::Normal && is_near(children[1].opacity(), 0.5));
+    CHECK(patchy::layer_is_vector_shape(children[0]) && !children[0].pixels().empty());
+  }
+
+  // C: both modes are kept, the object's on the layer and the group's on a folder.
+  CHECK(layers[2].kind() == patchy::LayerKind::Group);
+  CHECK(layers[2].blend_mode() == patchy::BlendMode::Multiply);
+  CHECK(layers[2].children().size() == 1);
+  if (layers[2].children().size() == 1) {
+    CHECK(layers[2].children()[0].blend_mode() == patchy::BlendMode::Screen);
+  }
+
+  // D: a form without a group is plain content.
+  CHECK(patchy::layer_is_vector_shape(layers[3]) && layers[3].blend_mode() == patchy::BlendMode::Multiply);
+  CHECK(patchy::layer_is_vector_shape(layers[4]) && layers[4].blend_mode() == patchy::BlendMode::Multiply);
+
+  // E: opacities multiply.
+  CHECK(patchy::layer_is_vector_shape(layers[5]));
+  CHECK(layers[5].blend_mode() == patchy::BlendMode::Normal);
+  CHECK(is_near(layers[5].opacity(), 0.25));
+
+  // The page after the groups is untouched.
+  CHECK(layers[6].blend_mode() == patchy::BlendMode::Normal && is_near(layers[6].opacity(), 1.0));
 }
 
 void pdf_vector_import_builds_editable_text_layers() {
@@ -2863,6 +3033,7 @@ std::vector<patchy::test::TestCase> pdf_tests() {
        pdf_interpreter_joins_letter_by_letter_text_into_one_run},
       {"pdf_interpreter_splits_text_runs_at_gaps_and_style_changes",
        pdf_interpreter_splits_text_runs_at_gaps_and_style_changes},
+      {"pdf_interpreter_announces_transparency_groups", pdf_interpreter_announces_transparency_groups},
       {"pdf_interpreter_recurses_into_form_xobjects", pdf_interpreter_recurses_into_form_xobjects},
       {"pdf_interpreter_reads_images_and_ext_gstate", pdf_interpreter_reads_images_and_ext_gstate},
       {"pdf_interpreter_survives_damaged_content", pdf_interpreter_survives_damaged_content},
@@ -2872,6 +3043,8 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_vector_import_applies_nonzero_holes", pdf_vector_import_applies_nonzero_holes},
       {"pdf_vector_import_fills_outlines_written_counter_first",
        pdf_vector_import_fills_outlines_written_counter_first},
+      {"pdf_vector_import_puts_group_blend_modes_on_layers_and_folders",
+       pdf_vector_import_puts_group_blend_modes_on_layers_and_folders},
       {"pdf_vector_import_builds_editable_text_layers", pdf_vector_import_builds_editable_text_layers},
       {"pdf_text_merge_folds_qt_glyph_runs_into_tj", pdf_text_merge_folds_qt_glyph_runs_into_tj},
       {"pdf_vector_import_places_images_as_smart_objects", pdf_vector_import_places_images_as_smart_objects},

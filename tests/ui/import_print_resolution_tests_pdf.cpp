@@ -2476,6 +2476,68 @@ void ui_pdf_local_stamp_editable_import_matches_flattened_if_available() {
   CHECK(count_pixels(109.0, 140.0, 200.0, 147.0, true) > 150);    // black letters on the paper
   CHECK(count_pixels(112.0, 116.0, 262.0, 134.0, false) > 400);   // white letters in the box
   CHECK(count_pixels(112.0, 116.0, 262.0, 134.0, true) > 2000);   // the box itself
+
+  // Blend modes set on a whole Illustrator group, each a form XObject with a transparency
+  // group whose own content starts by setting Normal: Overlay on the first stamp's
+  // "NIPPON" (orange on the stamp's paper, not the dark red it is written in) and
+  // Multiply on the two "3" digits of the last stamp. The boxes are the forms' /BBox.
+  struct RegionColor {
+    double red{0.0};
+    double green{0.0};
+    double blue{0.0};
+    int darkest{255};
+  };
+  const auto region_color = [kScale](const QImage& image, double left, double bottom, double right, double top) {
+    RegionColor result;
+    const int x0 = std::max(0, static_cast<int>(std::floor((left + 90.0) * kScale)));
+    const int x1 = std::min(image.width(), static_cast<int>(std::ceil((right + 90.0) * kScale)));
+    const int y0 = std::max(0, static_cast<int>(std::floor((702.0 - top) * kScale)));
+    const int y1 = std::min(image.height(), static_cast<int>(std::ceil((702.0 - bottom) * kScale)));
+    int count = 0;
+    for (int y = y0; y < y1; ++y) {
+      for (int x = x0; x < x1; ++x) {
+        const QRgb pixel = image.pixel(x, y);
+        result.red += qRed(pixel);
+        result.green += qGreen(pixel);
+        result.blue += qBlue(pixel);
+        result.darkest = std::min(result.darkest, qGray(pixel));
+        ++count;
+      }
+    }
+    if (count > 0) {
+      result.red /= count;
+      result.green /= count;
+      result.blue /= count;
+    }
+    return result;
+  };
+  const auto matches_flattened = [&](double left, double bottom, double right, double top, double slack) {
+    const auto editable = region_color(composite, left, bottom, right, top);
+    const auto reference = region_color(flattened, left, bottom, right, top);
+    return std::abs(editable.red - reference.red) <= slack && std::abs(editable.green - reference.green) <= slack &&
+           std::abs(editable.blue - reference.blue) <= slack;
+  };
+  // The digits are outlines, so the two imports draw the same pixels.
+  CHECK(matches_flattened(581.82324, 442.0, 590.55371, 454.99561, 6.0));
+  CHECK(matches_flattened(591.47168, 442.0, 600.20117, 454.99561, 6.0));
+  // "NIPPON" is live text in a substituted font: the average agrees more loosely, and
+  // nothing in the box is anywhere near as dark as the unblended ink.
+  CHECK(matches_flattened(24.60254, 450.23291, 46.10449, 457.25928, 16.0));
+  CHECK(region_color(composite, 24.60254, 450.23291, 46.10449, 457.25928).darkest > 110);
+  int multiply_shapes = 0;
+  bool nippon_overlay = false;
+  for (const auto& layer : std::as_const(opened).layers()) {
+    if (patchy::layer_is_vector_shape(layer) && layer.blend_mode() == patchy::BlendMode::Multiply) {
+      ++multiply_shapes;
+    }
+    if (patchy::layer_is_text(layer) && layer.blend_mode() == patchy::BlendMode::Overlay &&
+        layer.metadata().at(patchy::kLayerMetadataText) == "NIPPON") {
+      nippon_overlay = true;
+    }
+  }
+  // Four shapes painted Multiply themselves, and the two digits through their groups.
+  CHECK(multiply_shapes == 6);
+  CHECK(nippon_overlay);
 }
 #endif
 

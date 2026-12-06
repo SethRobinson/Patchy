@@ -400,6 +400,51 @@ public:
 
   void on_notice(const std::string& text) override { notice(text); }
 
+  // A transparency group drawn under a blend mode or an alpha: its layers are whatever
+  // arrives before the matching end.
+  void on_group_begin(const GroupStyle& style) override {
+    groups_.push_back(OpenGroup{document_.layers().size(), style});
+  }
+
+  void on_group_end() override {
+    if (groups_.empty()) {
+      return;
+    }
+    const auto group = groups_.back();
+    groups_.pop_back();
+    auto& layers = document_.layers();
+    if (layers.size() <= group.first_layer) {
+      return;  // nothing in it was visible
+    }
+    const float alpha = static_cast<float>(std::clamp(group.style.alpha, 0.0, 1.0));
+    if (layers.size() == group.first_layer + 1) {
+      // One object: the group's mode and alpha are that layer's own, with nothing to
+      // wrap. Opacities multiply. Only an object that already blends some other way
+      // needs the folder below to keep both modes.
+      auto& only = layers.back();
+      if (only.blend_mode() == BlendMode::Normal || group.style.blend == BlendMode::Normal) {
+        if (group.style.blend != BlendMode::Normal) {
+          only.set_blend_mode(group.style.blend);
+        }
+        only.set_opacity(only.opacity() * alpha);
+        return;
+      }
+    }
+    // Several objects: a folder with the group's mode and opacity around layers that keep
+    // their own. A folder that is not Pass Through composites its layers by themselves
+    // first, which is what an isolated group does; a non-isolated group differs only when
+    // a layer inside has a blend mode of its own, and knockout is not modelled.
+    Layer folder(document_.allocate_layer_id(), numbered_name("Group", ++group_count_), LayerKind::Group);
+    folder.set_blend_mode(group.style.blend);
+    folder.set_opacity(alpha);
+    const auto first = layers.begin() + static_cast<std::ptrdiff_t>(group.first_layer);
+    for (auto it = first; it != layers.end(); ++it) {
+      folder.add_child(std::move(*it));
+    }
+    layers.erase(first, layers.end());
+    document_.add_layer(std::move(folder));
+  }
+
   [[nodiscard]] std::vector<std::string> take_notices() { return std::move(notices_); }
   [[nodiscard]] int shape_layers() const noexcept { return shape_count_; }
   [[nodiscard]] int text_layers() const noexcept { return text_count_; }
@@ -476,7 +521,14 @@ private:
   int shape_count_{0};
   int text_count_{0};
   int image_count_{0};
+  int group_count_{0};
   bool unmodelled_{false};
+  // Open transparency groups, innermost last: where each one's layers start.
+  struct OpenGroup {
+    std::size_t first_layer{0};
+    GroupStyle style;
+  };
+  std::vector<OpenGroup> groups_;
 };
 
 // The Grayscale import mode: every primitive is copied with its colours made gray and
@@ -539,6 +591,8 @@ public:
   }
 
   void on_notice(const std::string& text) override { target_.on_notice(text); }
+  void on_group_begin(const GroupStyle& style) override { target_.on_group_begin(style); }
+  void on_group_end() override { target_.on_group_end(); }
 
 private:
   static void gray_color(RgbColor& color) {
@@ -651,6 +705,10 @@ public:
   void on_text(const TextRun&) override { ++probe_.text_runs; }
   void on_shading(std::shared_ptr<const ResolvedShading>, const VectorPath&) override { ++probe_.shadings; }
   void on_notice(const std::string&) override {}
+  // An image inside a group drawn under a blend mode or an alpha is not opaque, whatever
+  // its own state says: the group's style is its style.
+  void on_group_begin(const GroupStyle&) override { ++styled_groups_; }
+  void on_group_end() override { styled_groups_ = std::max(0, styled_groups_ - 1); }
 
   void on_image(const PlacedImage& image) override {
     const bool undecodable =
@@ -698,7 +756,8 @@ private:
   }
 
   [[nodiscard]] bool is_opaque(const PlacedImage& image) const {
-    if (image.is_stencil || image.alpha < 0.999 || image.blend != BlendMode::Normal || !image.source.is_stream()) {
+    if (image.is_stencil || image.alpha < 0.999 || image.blend != BlendMode::Normal || !image.source.is_stream() ||
+        styled_groups_ > 0) {
       return false;
     }
     if (!file_.get(image.source, "SMask").is_null() || !file_.get(image.source, "Mask").is_null()) {
@@ -714,6 +773,7 @@ private:
   PageProbe probe_;
   double undecodable_area_{0.0};
   std::optional<PlacedImage> cover_;
+  int styled_groups_{0};
 };
 
 // The cover image as something an export can write back, or null when any part of it
