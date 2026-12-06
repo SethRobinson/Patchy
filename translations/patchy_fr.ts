@@ -16833,6 +16833,18 @@ Voulez-vous le remplacer ?</translation>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>Les calques Photoshop de ce PDF n&apos;ont pas pu être lus ; sa page a donc été importée comme image : %1</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>Ce fichier Illustrator a été enregistré sans contenu PDF, il ne contient donc rien que Patchy puisse lire. Ouvrez-le dans Illustrator et enregistrez-le de nouveau avec l&apos;option &quot;Créer un fichier compatible PDF&quot; (Create PDF Compatible File) activée.</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>Ce fichier a été enregistré par Illustrator 8 ou une version antérieure, dans un format PostScript que Patchy n&apos;ouvre pas. Enregistrez-le de nouveau depuis Illustrator 9 ou une version ultérieure, ou au format PDF.</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>Document Illustrator</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

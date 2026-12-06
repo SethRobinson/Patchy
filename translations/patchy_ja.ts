@@ -16773,6 +16773,18 @@ Do you want to replace it?</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>この PDF の Photoshop レイヤーを読み込めなかったため、ページを画像として読み込みました: %1</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>この Illustrator ファイルは PDF コンテンツなしで保存されているため、Patchy が読み込める内容がありません。Illustrator で開き、「PDF 互換ファイルを作成」(Create PDF Compatible File) をオンにして保存し直してください。</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>このファイルは Illustrator 8 以前で保存された PostScript 形式で、Patchy では開けません。Illustrator 9 以降で保存し直すか、PDF として保存してください。</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>Illustrator ドキュメント</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

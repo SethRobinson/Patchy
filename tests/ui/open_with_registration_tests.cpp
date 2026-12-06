@@ -35,9 +35,10 @@ void report_missing(const char* list_name, const QStringList& missing) {
   }
 }
 
-// PDF is opened but never claimed: Patchy should not appear beside every PDF reader.
+// PDF is opened but never claimed: Patchy should not appear beside every PDF reader. An
+// Illustrator .ai is a PDF file and goes with it: a double-click belongs to Illustrator.
 bool claimed_nowhere(const QString& extension) {
-  return extension == QStringLiteral("pdf");
+  return extension == QStringLiteral("pdf") || extension == QStringLiteral("ai");
 }
 
 // JPEG XR decodes only through the Windows codec, so only the Windows list claims it.

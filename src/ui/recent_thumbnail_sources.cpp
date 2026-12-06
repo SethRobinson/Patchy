@@ -14,6 +14,7 @@
 #include "psd/psd_tiff.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/pdf_import.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/tiff_jpeg_reader.hpp"
 
@@ -93,7 +94,7 @@ Source source_for(const QString& path) {
   const QFileInfo info(path);
   const auto extension = info.suffix().toLower();
   const auto& registry = builtin_format_registry();
-  if (extension == QStringLiteral("pdf")) {
+  if (opens_as_pdf_extension(extension)) {
     return {Kind::pdf, nullptr};
   }
   if (extension == QStringLiteral("svg") || extension == QStringLiteral("svgz")) {

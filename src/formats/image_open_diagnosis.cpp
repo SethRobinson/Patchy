@@ -58,6 +58,8 @@ using namespace std::string_view_literals;
   if (ext == "jp2" || ext == "j2k" || ext == "jpx" || ext == "jpf") return "jp2";
   if (ext == "xcf" || ext == "xcfgz" || ext == "xcfbz2" || ext == "xcfxz") return "xcf";
   if (ext == "kra" || ext == "krz") return "kra";
+  // Illustrator 9 and later write .ai as a PDF file (docs/pdf-import.md).
+  if (ext == "pdf" || ext == "ai") return "pdf";
   return ext;
 }
 

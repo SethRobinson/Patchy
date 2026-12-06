@@ -99,7 +99,8 @@ bool is_read_only_source_extension(const QString& extension) {
   if (extension.isEmpty()) {
     return false;
   }
-  if (is_pdf_extension(extension)) {
+  // An .ai is read as the PDF it is and is never written at all.
+  if (opens_as_pdf_extension(extension)) {
     return true;
   }
   const auto* handler = builtin_format_registry().find_by_extension(extension.toStdString());

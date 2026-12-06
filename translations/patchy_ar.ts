@@ -17073,6 +17073,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
         <translation>تعذرت قراءة طبقات Photoshop في ملف PDF هذا، فتم استيراد صفحته كصورة: %1</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>تم حفظ ملف Illustrator هذا بدون محتوى PDF، لذا لا يحتوي على شيء يستطيع Patchy قراءته. افتحه في Illustrator واحفظه مرة أخرى مع تفعيل خيار &quot;Create PDF Compatible File&quot; (إنشاء ملف متوافق مع PDF).</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>تم حفظ هذا الملف بواسطة Illustrator 8 أو إصدار أقدم، بتنسيق PostScript الذي لا يفتحه Patchy. احفظه مرة أخرى من Illustrator 9 أو إصدار أحدث، أو بتنسيق PDF.</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>مستند Illustrator</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
