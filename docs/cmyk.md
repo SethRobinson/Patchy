@@ -284,23 +284,30 @@ session-only, never written to a file, not an undo step. New Document's Color Mo
 - **Opening.** Qt hands a CMYK JPEG or TIFF over as `Format_CMYK8888`.
   `srgb_image_from_cmyk` (`main_window_files.cpp`) converts it through the embedded CMYK
   profile, else the working profile, relative colorimetric with black point compensation
-  (Photoshop's way back), instead of Qt's profile-free conversion, and adds an import note,
-  plus a second one when the file's profile is not the working one (saves use the working
-  profile). `OpenDocumentResult::cmyk_source` then puts the session in CMYK Proof
+  (Photoshop's way back), instead of Qt's profile-free conversion.
+  `OpenDocumentResult::cmyk_source` then puts the session in CMYK Proof
   (`open_cmyk_source_in_proof_mode`, on Open, background multi-file Open and Reopen), so a
   plain Save writes CMYK again. Without any profile the file opens through Qt in RGB mode.
   A CMYK PSD or PSB (`psd.color_mode` "CMYK", layered or flat, GitHub issue 220) sets
-  `cmyk_source` too. The PSD reader converts through the embedded profile (else the
-  untagged fallback) and notes it; the open adds a note when that profile differs from the
-  working one, which the proof view and CMYK JPEG, TIFF and PDF saves use, while a PSD save
-  keeps the file's own profile. Its CMYK Proof note names PSD saves only when
-  `cmyk_proof_psd_save_color_mode` says CMYK at open (an adjustment layer, for one, needs
-  RGB); otherwise it gets the JPEG/TIFF wording. A second note says every time that CMYK Proof
-  is an emulation (Patchy edits in RGB and converts through the profile, so colors and ink
-  numbers can differ slightly from a true CMYK editor). An interactive open, single file or
-  Open Folder, also shows that in `cmykProofOpenNoticeDialog` (`show_cmyk_proof_open_notice`)
-  until its "Don't show this again" sets `imports/cmykProofOpenNotice` false; unattended and
-  scripted opens never show it, and the UI suite turns it off by default (tests/ui/main.cpp).
+  `cmyk_source` too; the PSD reader converts through the embedded profile, else the
+  untagged fallback.
+- **The open notice** (GitHub issue 771). An interactive open then shows
+  `cmykProofOpenNoticeDialog` (`show_cmyk_proof_open_notice`), the one place for every CMYK
+  line: the profile the inks converted through (`CmykOpenProfile`); that the file's own
+  profile differs from the working one, which the proof view and CMYK JPEG, TIFF and PDF
+  saves use, while a PSD save keeps the file's own; which saves write CMYK (PSD only when
+  `cmyk_proof_psd_save_color_mode` says CMYK at open, else with its `rgb_reason`: an
+  adjustment layer, for one, needs RGB); and that CMYK Proof is an emulation (Patchy edits in
+  RGB, so colors and ink numbers can differ slightly from a true CMYK editor). Its "Don't
+  show this again" and Preferences > Application > CMYK (`preferencesCmykOpenNoticeCheck`)
+  share `imports/cmykProofOpenNotice`. Import Notes follow `cmyk_open_notes_kept`: none of
+  those lines when the notice shows; only the differing-profile note with the notice off,
+  for an Open Folder's later files (one notice counts them, naming no profile) and on Reopen,
+  since it still affects saves; every line, as notes, for scripted and unattended opens with
+  the notice on, which never show it. The reader's "Patchy edits this file in RGB" note and
+  the Compatibility report's line are left out for CMYK files (the other kept modes keep
+  them); a CMYK PSD opened with no CMYK profile to proof with notes that instead. The UI
+  suite turns the notice off by default (tests/ui/main.cpp).
 - **Painting.** An imported 8-bit CMYK PSD composites on its inks in CMYK Proof and RGB
   mode alike, so its cost per brush dab does not depend on the mode: the dab separates only
   its own rect and the profile's transforms are built once per file
@@ -368,7 +375,8 @@ Core (`tests/core/palette_tests.cpp`): `cmyk_working_space_formula_converts_both
 `cmyk_black_ink_only_keeps_black_and_grays_on_the_black_plate`. CMYK Proof PSD saves
 (`tests/core/psd_cmyk_proof_tests.cpp`): RGB-born and edited CMYK documents at 8 and 16 bits,
 PSD and PSB, text and Smart Objects, every refusal, and the Photoshop acceptance files it
-writes under `test-artifacts/cmyk-proof`.
+writes under `test-artifacts/cmyk-proof`. `psd_cmyk_read_leaves_out_the_rgb_editing_note`
+(`tests/core/psd_core_io_tests.cpp`) pins the reader note the open notice replaced.
 
 UI: `ui_color_picker_cmyk_fields_follow_working_space`,
 `ui_color_picker_warns_when_a_color_cannot_print`,
@@ -379,7 +387,9 @@ UI: `ui_color_picker_cmyk_fields_follow_working_space`,
 `ui_proof_colors_and_gamut_warning_change_only_the_view`,
 `ui_script_export_cmyk_writes_jpeg_tiff_and_pdf`, `ui_cmyk_proof_mode_saves_cmyk`, `ui_cmyk_files_open_in_cmyk_proof`,
 `ui_cmyk_psd_opens_in_cmyk_proof`, `ui_cmyk_proof_saves_layered_psd_in_cmyk`,
-`ui_cmyk_open_explains_cmyk_proof_emulation` and the local-fixture
+`ui_cmyk_open_explains_cmyk_proof_emulation`,
+`ui_cmyk_image_open_notice_names_the_working_profile`, `ui_preferences_cmyk_open_notice_checkbox`,
+`ui_cmyk_open_notice_captures` (the review captures) and the local-fixture
 `ui_issue_220_photoshop_cmyk_psd_opens_in_cmyk_proof_if_available` (`tests/ui/scripting_tests_color_formats.cpp`), and
 `ui_export_dialog_offers_cmyk_for_print_formats` (`tests/ui/flat_image_format_tests.cpp`). UI tests
 that assert ink numbers store the `formula` choice first: Automatic is Adobe's profile on a

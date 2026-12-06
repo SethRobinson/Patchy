@@ -16946,6 +16946,35 @@ Each item&apos;s own View setting still applies.</source>
         <source>Photoshop Template</source>
         <translation>قالب Photoshop</translation>
     </message>
+    <message>
+        <source>Color Profile</source>
+        <translation>ملف تعريف الألوان</translation>
+    </message>
+    <message>
+        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
+        <translation>يستخدم %1 ملف تعريف الألوان %2. يعرض Patchy ألوان RGB ويحررها على أنها sRGB.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
+        <translation>خيار &quot;تحويل إلى sRGB&quot; يجعل الألوان تبدو صحيحة هنا، وتكتب عمليات الحفظ بعد ذلك sRGB. أما &quot;الإبقاء على ملف التعريف&quot; فيترك قيم ألوان الملف وملف تعريفه كما هي، لذا قد تبدو الألوان باهتة أو منزاحة في Patchy.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
+        <translation>عدم السؤال مرة أخرى (يمكن تغيير ذلك من التفضيلات &gt; التطبيق)</translation>
+    </message>
+    <message>
+        <source>Open files in another RGB profile this way from now on.</source>
+        <translation>فتح الملفات ذات ملف تعريف RGB آخر بهذه الطريقة من الآن فصاعدا.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>تحويل إلى sRGB</translation>
+    </message>
+    <message>
+        <source>Keep Profile</source>
+        <translation>الإبقاء على ملف التعريف</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -31746,10 +31775,6 @@ Baked into images: %1.</source>
         <translation>تجربة CMYK</translation>
     </message>
     <message>
-        <source>This CMYK file is open in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>ملف CMYK هذا مفتوح في صورة &gt; الوضع &gt; تجربة CMYK.</translation>
-    </message>
-    <message>
         <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
         <translation>تجربة CMYK محاكاة. يحرر Patchy بألوان RGB: يحوّل أحبار الملف إلى RGB عند فتحه، ويعرض الطباعة عبر ملف تعريف ألوان CMYK، ثم يحوّل إلى CMYK مجددا عند الحفظ. لذا قد تختلف الألوان وأرقام الأحبار قليلا عن محرر CMYK حقيقي مثل Photoshop. طبقات ملف PSD بألوان CMYK التي لا تغيّرها تحتفظ بأحبارها الأصلية.</translation>
     </message>
@@ -36068,14 +36093,6 @@ Y: %2
         <translation>عند التعطيل، يعرض فتح ملف PDF مربع حوار &quot;استيراد PDF&quot; لتحرير صفحاته مباشرة.</translation>
     </message>
     <message>
-        <source>Convert files with other RGB profiles to sRGB when opening</source>
-        <translation>تحويل الملفات ذات ملفات تعريف RGB الأخرى إلى sRGB عند الفتح</translation>
-    </message>
-    <message>
-        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. When disabled, they open with their own values and keep their profile.</source>
-        <translation>يعرض Patchy ألوان RGB ويحررها على أنها sRGB. الملفات بملف تعريف Display P3 أو Adobe RGB أو أي ملف تعريف RGB آخر لا تظهر صحيحة إلا بعد التحويل. عند التعطيل، تُفتح بقيمها الأصلية وتحتفظ بملف تعريفها.</translation>
-    </message>
-    <message>
         <source>Open image transparency as a layer mask</source>
         <translation>فتح شفافية الصورة كقناع طبقة</translation>
     </message>
@@ -38894,6 +38911,79 @@ Y: %2
     <message>
         <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
         <translation>عند التفعيل، يقرأ Patchy الملفات الأخيرة الموجودة في مواقع على الشبكة في الخلفية لإنشاء صورها المصغرة، ويترك الموقع الذي لا يستجيب لبضع دقائق. عند التعطيل، لا يحصل مثل هذا الملف على صورته المصغرة إلا عند فتحه أو حفظه في Patchy.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n CMYK file(s) from this folder opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>
+            <numerusform>تم فتح %n ملف CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+            <numerusform>تم فتح %n ملف CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+            <numerusform>تم فتح %n من ملفات CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+            <numerusform>تم فتح %n ملفات CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+            <numerusform>تم فتح %n ملف CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+            <numerusform>تم فتح %n ملف CMYK من هذا المجلد في صورة &gt; الوضع &gt; تجربة CMYK.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>%1 ملف CMYK، لذا تم فتحه في صورة &gt; الوضع &gt; تجربة CMYK.</translation>
+    </message>
+    <message>
+        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
+        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
+        <translation>تم تحويل أحباره إلى RGB عبر ملف تعريف CMYK الخاص بالملف، وهو %1.</translation>
+    </message>
+    <message>
+        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
+        <translation>لا يحتوي الملف على ملف تعريف CMYK، لذا تم تحويل أحباره إلى RGB عبر %1.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
+        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
+        <translation>يختلف ملف التعريف هذا عن ملف تعريف CMYK للعمل، وهو %1. يستخدم عرض التجربة وعمليات حفظ JPEG و TIFF و PDF بنظام CMYK ملف تعريف العمل، أما حفظ PSD فيبقي على ملف تعريف الملف نفسه.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
+        <translation>يختلف ملف التعريف هذا عن ملف تعريف CMYK للعمل، وهو %1، الذي يستخدمه عرض التجربة وعمليات الحفظ بنظام CMYK.</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>الحفظ بتنسيق PSD أو JPEG أو TIFF أو PDF يكتب CMYK من جديد. تُحفظ التنسيقات الأخرى بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>الحفظ بتنسيق JPEG أو TIFF أو PDF يكتب CMYK من جديد. تُحفظ التنسيقات الأخرى بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>الحفظ بتنسيق JPEG أو TIFF أو PDF يكتب CMYK من جديد. تُحفظ التنسيقات الأخرى بنظام RGB، وكذلك ملف PSD لهذا الملف. %1</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <translation>عدم الإظهار مرة أخرى (يمكن إعادة تفعيله من التفضيلات &gt; التطبيق &gt; CMYK)</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>تحويل إلى sRGB</translation>
+    </message>
+    <message>
+        <source>Keep the file&apos;s profile</source>
+        <translation>الإبقاء على ملف تعريف الملف</translation>
+    </message>
+    <message>
+        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
+        <translation>يعرض Patchy ألوان RGB ويحررها على أنها sRGB. الملفات ذات ملف تعريف Display P3 أو Adobe RGB أو أي ملف تعريف RGB آخر لا تبدو صحيحة إلا بعد التحويل. الإبقاء على ملف تعريف الملف يفتحها بقيمها وملف تعريفها كما هي. خيار &quot;السؤال في كل مرة&quot; يعرض الخيارين لكل ملف.</translation>
+    </message>
+    <message>
+        <source>Opening files in another RGB profile:</source>
+        <translation>فتح الملفات ذات ملف تعريف RGB آخر:</translation>
+    </message>
+    <message>
+        <source>Show the CMYK Proof notice when opening a CMYK file</source>
+        <translation>إظهار إشعار تجربة CMYK عند فتح ملف CMYK</translation>
+    </message>
+    <message>
+        <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
+        <translation>يذكر الإشعار ملف التعريف الذي تم تحويل الملف عبره، ويبيّن عمليات الحفظ التي تكتب CMYK، ويوضح أن تجربة CMYK محاكاة. عند التعطيل، لا يُذكر ذلك إلا للملف الذي يختلف ملف تعريفه عن ملف تعريف العمل، ضمن ملاحظات الاستيراد.</translation>
     </message>
 </context>
 <context>

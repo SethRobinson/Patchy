@@ -108,6 +108,7 @@ struct GifFrame;  // openai_images.hpp: a decoded animation frame and its delay
 
 namespace patchy::ui {
 struct PdfImportDialogStart;  // pdf_import.hpp
+struct CmykProofOpenNotice;   // main_window_files.cpp: what the CMYK Proof open notice says
 
 class SaveProgress;
 class DocumentPathLabel;
@@ -1734,11 +1735,14 @@ private:
   // A CMYK JPEG or TIFF opens in CMYK Proof when the working space has a profile, so a
   // save writes CMYK again. True when the mode came on.
   bool open_cmyk_source_in_proof_mode(DocumentSession& session);
-  // After an interactive open put a CMYK file in CMYK Proof: says once that Patchy edits in
-  // RGB and converts to CMYK, so colors and ink numbers can differ slightly from a true CMYK
-  // editor, until "Don't show this again" (imports/cmykProofOpenNotice). Never for scripted
-  // or unattended opens.
-  void show_cmyk_proof_open_notice();
+  // After an interactive open put a CMYK file in CMYK Proof: the one place that says which
+  // profile converted it, whether that differs from the working profile, which saves write
+  // CMYK, and that Patchy edits in RGB so colors and ink numbers can differ slightly from a
+  // true CMYK editor. Shown until "Don't show this again" (imports/cmykProofOpenNotice, also
+  // in Preferences). Never for scripted or unattended opens. False when it did not show.
+  bool show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice);
+  // Whether an open is scripted or unattended, so the notice above cannot show.
+  [[nodiscard]] bool cmyk_open_notice_is_automated() const;
   void apply_pen_input_settings(CanvasWidget* canvas) const;
   void load_pen_input_settings();
   void save_pen_input_settings() const;

@@ -16714,6 +16714,35 @@ Deseja substituí-lo?</translation>
         <source>Photoshop Template</source>
         <translation>Modelo do Photoshop</translation>
     </message>
+    <message>
+        <source>Color Profile</source>
+        <translation>Perfil de cor</translation>
+    </message>
+    <message>
+        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
+        <translation>%1 usa o perfil de cor %2. O Patchy mostra e edita cores RGB como sRGB.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
+        <translation>Converter para sRGB faz as cores aparecerem corretas aqui, e os salvamentos passam a gravar em sRGB. Manter perfil deixa os valores de cor e o perfil do arquivo como estão, então as cores podem parecer apagadas ou alteradas no Patchy.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
+        <translation>Não perguntar novamente (altere isto em Preferências &gt; Aplicativo)</translation>
+    </message>
+    <message>
+        <source>Open files in another RGB profile this way from now on.</source>
+        <translation>Abrir arquivos com outro perfil RGB desta forma daqui em diante.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>Converter para sRGB</translation>
+    </message>
+    <message>
+        <source>Keep Profile</source>
+        <translation>Manter perfil</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -33514,10 +33543,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
         <translation>Prova CMYK</translation>
     </message>
     <message>
-        <source>This CMYK file is open in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>Este arquivo CMYK está aberto em Imagem &gt; Modo &gt; Prova CMYK.</translation>
-    </message>
-    <message>
         <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
         <translation>Prova CMYK é uma emulação. O Patchy edita em RGB: converte as tintas do arquivo para RGB ao abri-lo, mostra a impressão pelo perfil de cores CMYK e converte de volta para CMYK ao salvar. Por isso as cores e os valores de tinta podem diferir um pouco de um editor CMYK de verdade como o Photoshop. Camadas de um PSD CMYK que você não alterar mantêm as tintas originais.</translation>
     </message>
@@ -34528,14 +34553,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
     <message>
         <source>Converted from %1 to %2</source>
         <translation>Convertido de %1 para %2</translation>
-    </message>
-    <message>
-        <source>Convert files with other RGB profiles to sRGB when opening</source>
-        <translation>Converter para sRGB ao abrir arquivos com outros perfis RGB</translation>
-    </message>
-    <message>
-        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. When disabled, they open with their own values and keep their profile.</source>
-        <translation>O Patchy mostra e edita cores RGB como sRGB. Arquivos em Display P3, Adobe RGB ou outro perfil RGB só aparecem corretamente depois de convertidos. Quando desativado, eles abrem com os próprios valores e mantêm o perfil.</translation>
     </message>
     <message>
         <source>Convert to Color Pro&amp;file...</source>
@@ -38342,6 +38359,75 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     <message>
         <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
         <translation>Quando ativado, o Patchy lê em segundo plano os arquivos recentes em locais de rede para criar suas miniaturas e deixa de lado por alguns minutos um local que não responde. Quando desativado, um arquivo assim só recebe sua miniatura quando você o abre ou salva no Patchy.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n CMYK file(s) from this folder opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>
+            <numerusform>%n arquivo CMYK desta pasta foi aberto em Imagem &gt; Modo &gt; Prova CMYK.</numerusform>
+            <numerusform>%n arquivos CMYK desta pasta foram abertos em Imagem &gt; Modo &gt; Prova CMYK.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>%1 é um arquivo CMYK, então foi aberto em Imagem &gt; Modo &gt; Prova CMYK.</translation>
+    </message>
+    <message>
+        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
+        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
+        <translation>As tintas dele foram convertidas para RGB pelo perfil CMYK do próprio arquivo, %1.</translation>
+    </message>
+    <message>
+        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
+        <translation>O arquivo não tem perfil CMYK, então as tintas dele foram convertidas para RGB por meio de %1.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
+        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
+        <translation>Esse perfil é diferente do perfil CMYK de trabalho, %1. A visualização da prova e os salvamentos em CMYK como JPEG, TIFF e PDF usam o perfil de trabalho; um salvamento como PSD mantém o do arquivo.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
+        <translation>Esse perfil é diferente do perfil CMYK de trabalho, %1, usado pela visualização da prova e pelos salvamentos em CMYK.</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>Salvar como PSD, JPEG, TIFF ou PDF grava em CMYK novamente. Os outros formatos são salvos em RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>Salvar como JPEG, TIFF ou PDF grava em CMYK novamente. Os outros formatos são salvos em RGB.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>Salvar como JPEG, TIFF ou PDF grava em CMYK novamente. Os outros formatos são salvos em RGB, assim como um PSD deste arquivo. %1</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <translation>Não mostrar novamente (reative em Preferências &gt; Aplicativo &gt; CMYK)</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>Converter para sRGB</translation>
+    </message>
+    <message>
+        <source>Keep the file&apos;s profile</source>
+        <translation>Manter o perfil do arquivo</translation>
+    </message>
+    <message>
+        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
+        <translation>O Patchy mostra e edita cores RGB como sRGB. Arquivos em Display P3, Adobe RGB ou outro perfil RGB só aparecem corretos depois da conversão. Manter o perfil abre os arquivos com seus próprios valores e seu perfil. Perguntar sempre oferece as duas opções para cada arquivo.</translation>
+    </message>
+    <message>
+        <source>Opening files in another RGB profile:</source>
+        <translation>Ao abrir arquivos com outro perfil RGB:</translation>
+    </message>
+    <message>
+        <source>Show the CMYK Proof notice when opening a CMYK file</source>
+        <translation>Mostrar o aviso da Prova CMYK ao abrir um arquivo CMYK</translation>
+    </message>
+    <message>
+        <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
+        <translation>O aviso informa o perfil usado para converter o arquivo, diz quais salvamentos gravam em CMYK e explica que a Prova CMYK é uma emulação. Quando desativado, só um arquivo cujo perfil é diferente do perfil de trabalho informa isso, nas notas de importação.</translation>
     </message>
 </context>
 <context>

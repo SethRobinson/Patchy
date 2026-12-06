@@ -16656,6 +16656,35 @@ Do you want to replace it?</source>
         <source>Photoshop Template</source>
         <translation>Photoshop 템플릿</translation>
     </message>
+    <message>
+        <source>Color Profile</source>
+        <translation>색상 프로파일</translation>
+    </message>
+    <message>
+        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
+        <translation>%1은(는) 색상 프로파일 %2을(를) 사용합니다. Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
+        <translation>&apos;sRGB로 변환&apos;을 선택하면 여기에서 색상이 올바르게 보이고, 저장할 때 sRGB로 기록됩니다. &apos;프로파일 유지&apos;를 선택하면 파일의 색상 값과 프로파일이 그대로 유지되므로 Patchy에서 색상이 탁하거나 다르게 보일 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
+        <translation>다시 묻지 않음(환경설정 &gt; 애플리케이션에서 변경)</translation>
+    </message>
+    <message>
+        <source>Open files in another RGB profile this way from now on.</source>
+        <translation>이제부터 다른 RGB 프로파일의 파일을 이 방식으로 엽니다.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>sRGB로 변환</translation>
+    </message>
+    <message>
+        <source>Keep Profile</source>
+        <translation>프로파일 유지</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -33396,10 +33425,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>CMYK 교정</translation>
     </message>
     <message>
-        <source>This CMYK file is open in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>이 CMYK 파일은 이미지 &gt; 모드 &gt; CMYK 교정으로 열려 있습니다.</translation>
-    </message>
-    <message>
         <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
         <translation>CMYK 교정은 에뮬레이션입니다. Patchy는 RGB로 편집합니다. 파일을 열 때 잉크를 RGB로 변환하고, CMYK 색상 프로필을 거쳐 인쇄 결과를 보여 주며, 저장할 때 다시 CMYK로 변환합니다. 따라서 색상과 잉크 값이 Photoshop 같은 실제 CMYK 편집기와 조금 다를 수 있습니다. CMYK PSD에서 변경하지 않은 레이어는 원래 잉크를 유지합니다.</translation>
     </message>
@@ -34409,14 +34434,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
     <message>
         <source>Converted from %1 to %2</source>
         <translation>%1에서 %2(으)로 변환했습니다</translation>
-    </message>
-    <message>
-        <source>Convert files with other RGB profiles to sRGB when opening</source>
-        <translation>다른 RGB 프로파일이 있는 파일을 열 때 sRGB로 변환</translation>
-    </message>
-    <message>
-        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. When disabled, they open with their own values and keep their profile.</source>
-        <translation>Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다. Display P3, Adobe RGB 또는 다른 RGB 프로파일의 파일은 변환해야 올바르게 보입니다. 끄면 파일이 원래 값으로 열리고 프로파일도 유지됩니다.</translation>
     </message>
     <message>
         <source>Convert to Color Pro&amp;file...</source>
@@ -38204,6 +38221,74 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
         <translation>사용하면 Patchy가 네트워크 위치에 있는 최근 파일을 백그라운드에서 읽어 축소판을 만들고, 응답하지 않는 위치는 몇 분 동안 건너뜁니다. 사용하지 않으면 그런 파일의 축소판은 Patchy에서 열거나 저장할 때만 만들어집니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n CMYK file(s) from this folder opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>
+            <numerusform>이 폴더의 CMYK 파일 %n개를 이미지 &gt; 모드 &gt; CMYK 교정으로 열었습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>%1은(는) CMYK 파일이므로 이미지 &gt; 모드 &gt; CMYK 교정으로 열었습니다.</translation>
+    </message>
+    <message>
+        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
+        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
+        <translation>잉크는 파일 자체의 CMYK 프로파일 %1을(를) 거쳐 RGB로 변환되었습니다.</translation>
+    </message>
+    <message>
+        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
+        <translation>파일에 CMYK 프로파일이 없으므로 잉크는 %1을(를) 거쳐 RGB로 변환되었습니다.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
+        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
+        <translation>이 프로파일은 작업 CMYK 프로파일 %1과(와) 다릅니다. 교정 보기와 JPEG, TIFF, PDF CMYK 저장에는 작업 프로파일이 사용되고, PSD 저장에는 파일 자체의 프로파일이 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
+        <translation>이 프로파일은 교정 보기와 CMYK 저장에 사용되는 작업 CMYK 프로파일 %1과(와) 다릅니다.</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>PSD, JPEG, TIFF 또는 PDF로 저장하면 다시 CMYK로 기록됩니다. 다른 형식은 RGB로 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>JPEG, TIFF 또는 PDF로 저장하면 다시 CMYK로 기록됩니다. 다른 형식은 RGB로 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>JPEG, TIFF 또는 PDF로 저장하면 다시 CMYK로 기록됩니다. 다른 형식은 RGB로 저장되며, 이 파일의 PSD도 마찬가지입니다. %1</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <translation>다시 표시하지 않음(환경설정 &gt; 애플리케이션 &gt; CMYK에서 다시 켤 수 있음)</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>sRGB로 변환</translation>
+    </message>
+    <message>
+        <source>Keep the file&apos;s profile</source>
+        <translation>파일의 프로파일 유지</translation>
+    </message>
+    <message>
+        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
+        <translation>Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다. Display P3, Adobe RGB 또는 다른 RGB 프로파일의 파일은 변환해야만 올바르게 보입니다. 유지를 선택하면 원래 값과 프로파일 그대로 엽니다. &apos;매번 물어보세요&apos;는 파일마다 둘 중 하나를 묻습니다.</translation>
+    </message>
+    <message>
+        <source>Opening files in another RGB profile:</source>
+        <translation>다른 RGB 프로파일의 파일을 열 때:</translation>
+    </message>
+    <message>
+        <source>Show the CMYK Proof notice when opening a CMYK file</source>
+        <translation>CMYK 파일을 열 때 CMYK 교정 알림 표시</translation>
+    </message>
+    <message>
+        <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
+        <translation>이 알림은 파일 변환에 사용된 프로파일과 CMYK로 기록되는 저장 형식을 알려 주고, CMYK 교정이 에뮬레이션임을 설명합니다. 비활성화되면 프로파일이 작업 프로파일과 다른 파일만 가져오기 메모에 그 사실이 표시됩니다.</translation>
     </message>
 </context>
 <context>

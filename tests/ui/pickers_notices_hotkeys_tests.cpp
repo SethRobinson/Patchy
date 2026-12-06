@@ -1003,6 +1003,21 @@ void ui_compatibility_report_warns_about_cmyk_ink_adjustments() {
   CHECK(!gray_warning.isEmpty() &&
         gray_warning.front().startsWith(QStringLiteral("Layer 'Ink Levels' came from a grayscale document")));
   CHECK(!gray_warning.isEmpty() && !gray_warning.front().contains(QStringLiteral("CMYK")));
+  // A CMYK file opens in CMYK Proof, whose notice says which saves write CMYK, so the report
+  // has no RGB editing line for it (GitHub issue 771). The other kept modes still get it.
+  const auto kept_mode_warnings = [](const char* mode) {
+    patchy::Document document(60, 40, patchy::PixelFormat::rgb8());
+    document.metadata().psd_native_color_space = std::make_shared<patchy::PsdNativeColorSpace>();
+    document.metadata().values["psd.color_mode"] = mode;
+    document.add_pixel_layer("Background", solid_pixels(60, 40, patchy::PixelFormat::rgb8(), QColor(Qt::white)));
+    return patchy::ui::compatibility_warnings_for_document(document);
+  };
+  CHECK(kept_mode_warnings("CMYK").isEmpty());
+  for (const auto* mode : {"Grayscale", "Duotone", "Lab"}) {
+    const auto kept = kept_mode_warnings(mode);
+    CHECK(kept.size() == 1);
+    CHECK(!kept.isEmpty() && kept.front().startsWith(QStringLiteral("Patchy edits this file in RGB")));
+  }
 }
 void ui_compatibility_report_pins_native_vs_private_adjustment_kinds() {
   const auto adjustment_warnings = [](patchy::AdjustmentKind kind) {

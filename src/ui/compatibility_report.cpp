@@ -234,8 +234,12 @@ QStringList compatibility_warnings_for_document(const Document& document) {
   const bool native_color_candidate = document.metadata().psd_native_color_space != nullptr;
   const auto color_mode = document.metadata().values.find("psd.color_mode");
   if (native_color_candidate) {
-    warnings << QObject::tr("Patchy edits this file in RGB. Unchanged supported layers can be saved in the original "
-                            "color mode. Content edits or unsupported layers require RGB saving, which can change gradients and adjustments.");
+    // A CMYK file opens in CMYK Proof, whose notice says which saves write CMYK and the save
+    // question says why one cannot (docs/cmyk.md), so the report adds no line for it.
+    if (color_mode == document.metadata().values.end() || color_mode->second != "CMYK") {
+      warnings << QObject::tr("Patchy edits this file in RGB. Unchanged supported layers can be saved in the original "
+                              "color mode. Content edits or unsupported layers require RGB saving, which can change gradients and adjustments.");
+    }
   } else if (color_mode != document.metadata().values.end() && color_mode->second != "RGB") {
     if (color_mode->second == "CMYK") {
       warnings << QObject::tr("The source color mode is CMYK; Patchy converted the pixels to RGB/RGBA for editing "

@@ -65,6 +65,12 @@ inline constexpr std::int32_t kThumbnailMaxSide = 160;
 [[nodiscard]] std::vector<std::uint8_t> thumbnail_resource(std::int32_t width, std::int32_t height,
                                                            std::span<const std::uint8_t> jfif);
 
+// How the reader's note for a CMYK file converted through its embedded profile begins (the
+// profile's name follows in quotes). The CMYK Proof open notice says the same thing, so the
+// UI finds the note by this text (docs/cmyk.md, "Opening").
+inline constexpr std::string_view kCmykEmbeddedProfileNoticePrefix =
+    "Converted CMYK colors to RGB using the document's embedded color profile";
+
 // The color mode a layered save writes.
 struct LayeredSaveColorMode {
   // The PSD header mode: 3 RGB, 4 CMYK, or an imported file's own mode.
