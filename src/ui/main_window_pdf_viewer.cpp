@@ -101,6 +101,7 @@ bool MainWindow::import_pdf_pages_from_viewer(QWidget* viewer, const QString& pa
   PdfImportDialogStart start;
   start.pages = pages;
   start.password = password;
+  start.import_pages = true;
   pdf_import_start_ = &start;
   pdf_import_dialog_parent_ = viewer;
   const auto reset = qScopeGuard([this] {

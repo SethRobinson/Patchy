@@ -16785,6 +16785,54 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>Import nach %1 von %2 Bildern abgebrochen.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>Die Photoshop-Ebenendaten der PDF-Datei mischen Bytereihenfolgen</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>Die Photoshop-Ebenendaten der PDF-Datei sind unvollständig</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>Die Photoshop-Ebenendaten der PDF-Datei enthalten keine Ebenen</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>Die Photoshop-Ebenendaten der PDF-Datei sind zu groß</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>Die gespeicherten Kanäle dieser PDF-Datei liegen in einer Form vor, die Patchy nicht lesen kann, und wurden daher weggelassen. Die Ebenen sind vollständig.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>Die Photoshop-Daten der PDF-Datei geben nicht an, wie groß das Dokument ist</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy liest die Photoshop-Ebenen einer PDF-Datei nur mit 8 oder 16 Bit</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy liest die Photoshop-Ebenen einer PDF-Datei nur in RGB-, CMYK-, Graustufen- und Lab-Dokumenten</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>Keine PDF-Datei, aus der Patchy Photoshop-Ebenen liest</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>Die PDF-Datei enthält keine Photoshop-Ebenendaten</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>Diese PDF-Datei wurde geändert, nachdem Photoshop sie gespeichert hat. Patchy hat die Ebenen aus dem letzten Speichern von Photoshop geöffnet; sie können von dem abweichen, was die PDF-Datei jetzt zeigt.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>Die Photoshop-Ebenen in dieser PDF-Datei konnten nicht gelesen werden, daher wurde ihre Seite als Bild importiert: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

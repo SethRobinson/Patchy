@@ -174,6 +174,10 @@ struct PdfImportDialogStart {
   // Reopen replaces one tab with a page of the file, so it offers pages only: the
   // Pages / Images choice is left out.
   bool pages_only{false};
+  // The caller asked for the Import PDF dialog itself (the viewer's Edit...): a PDF that
+  // carries Photoshop's layers imports its page like any other, where a plain open gives
+  // the layered document (docs/pdf-photoshop-layers.md).
+  bool import_pages{false};
 };
 
 // The Import PDF dialog: page thumbnails with multi-select, target resolution, annotation

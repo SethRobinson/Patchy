@@ -16725,6 +16725,54 @@ Do you want to replace it?</source>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>이미지 %2개 중 %1개 이후 가져오기가 중지되었습니다.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>PDF의 Photoshop 레이어 데이터에 바이트 순서가 섞여 있습니다</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>PDF의 Photoshop 레이어 데이터가 중간에 잘려 있습니다</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>PDF의 Photoshop 레이어 데이터에 레이어가 없습니다</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>PDF의 Photoshop 레이어 데이터가 너무 큽니다</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>이 PDF의 저장된 채널은 Patchy가 읽을 수 없는 형식으로 저장되어 있어 제외했습니다. 레이어는 모두 열렸습니다.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>PDF의 Photoshop 데이터에 문서 크기가 없습니다</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy는 8비트 또는 16비트 PDF의 Photoshop 레이어만 읽습니다</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy는 RGB, CMYK, 회색조, Lab 문서에서만 PDF의 Photoshop 레이어를 읽습니다</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>Patchy가 Photoshop 레이어를 읽을 수 있는 PDF 파일이 아닙니다</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>PDF에 Photoshop 레이어 데이터가 없습니다</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>이 PDF는 Photoshop에서 저장한 뒤에 변경되었습니다. Patchy는 Photoshop이 마지막으로 저장한 레이어를 열었으며, PDF가 지금 보여 주는 내용과 다를 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>이 PDF의 Photoshop 레이어를 읽을 수 없어 페이지를 이미지로 가져왔습니다: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

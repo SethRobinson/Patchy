@@ -52,7 +52,9 @@ same either way).
 ## Reading
 
 `psd::read_layered_tiff` (src/psd/psd_tiff.cpp, Qt-free) builds a PSD stream and parses it with
-`psd::DocumentIo::read`, so a layered TIFF gets every layer feature a PSD does:
+`psd::DocumentIo::read`, so a layered TIFF gets every layer feature a PSD does. The blocks become
+that stream in `psd/psd_document_data.cpp`, which a Photoshop PDF's layer data goes through too
+([pdf-photoshop-layers.md](pdf-photoshop-layers.md)):
 
 - Header from IFD0: width, height, BitsPerSample (8, 16, or 32 with SampleFormat 3) and
   Photometric (0/1 gray, 2 RGB, 5 CMYK, 8/9 Lab; anything else is refused). Channels are the

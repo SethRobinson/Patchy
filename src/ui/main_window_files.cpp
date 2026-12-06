@@ -68,6 +68,7 @@
 #include "formats/jxr_document_io.hpp"
 #include "formats/metadata/metadata_containers.hpp"
 #include "formats/metadata/metadata_edit.hpp"
+#include "formats/pdf_photoshop_layers.hpp"
 #include "formats/raw_document_io.hpp"
 #include "formats/dds_document_io.hpp"
 #include "formats/rttex_document_io.hpp"
@@ -1661,6 +1662,68 @@ bool open_layered_tiff(const QString& path, const QFileInfo& info, Document& ope
   return true;
 }
 
+// Whether `path` is a PDF Photoshop saved with its editing data and layers
+// (docs/pdf-photoshop-layers.md): such a file opens as that layered document, not in the PDF
+// viewer or through Import PDF. Read from a memory map; an ordinary PDF costs one scan of its
+// bytes. The last answer is kept, because one open asks two or three times. GUI thread only.
+bool pdf_path_has_photoshop_layers(const QString& path) {
+  struct Answer {
+    QString path;
+    qint64 size{-1};
+    QDateTime modified;
+    bool layers{false};
+  };
+  static Answer last;
+  const QFileInfo info(path);
+  if (!info.isFile() || !is_pdf_extension(info.suffix().toLower())) {
+    return false;
+  }
+  if (last.path == info.absoluteFilePath() && last.size == info.size() && last.modified == info.lastModified()) {
+    return last.layers;
+  }
+  bool layers = false;
+  QFile file(path);
+  if (file.open(QIODevice::ReadOnly) && file.size() > 0) {
+    if (auto* mapped = file.map(0, file.size()); mapped != nullptr) {
+      const auto unmap = qScopeGuard([&file, mapped] { file.unmap(mapped); });
+      layers = pdf::has_photoshop_layers(std::span<const std::uint8_t>(
+          reinterpret_cast<const std::uint8_t*>(mapped), static_cast<std::size_t>(file.size())));
+    }
+  }
+  last = Answer{info.absoluteFilePath(), info.size(), info.lastModified(), layers};
+  return layers;
+}
+
+// A PDF carrying Photoshop's layers opens with them. False when the file has none or they
+// cannot be read: the caller then imports the page as it always has, with a note saying why
+// the layers are missing.
+bool open_layered_pdf(const QString& path, const QFileInfo& info, Document& opened, QStringList& import_notices,
+                      bool& force_import_notices_popup, bool& cmyk_source) {
+  const auto bytes = read_all_file_bytes(path);
+  if (!pdf::has_photoshop_layers(bytes)) {
+    return false;
+  }
+  std::vector<std::string> notices;
+  psd::ReadOptions options;
+  options.notices = &notices;
+  try {
+    auto document = pdf::read_photoshop_layers(bytes, options);
+    // File Info comes from the PDF itself (capture_file_info), not the PSD resources.
+    document.file_info() = DocumentFileInfo{};
+    opened = std::move(document);
+  } catch (const std::exception& error) {
+    import_notices.push_back(
+        QObject::tr("The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1")
+            .arg(translated_file_message(error.what())));
+    return false;
+  }
+  for (const auto& notice : notices) {
+    import_notices.push_back(translated_file_message(notice));
+  }
+  finish_photoshop_layers_import(opened, info, import_notices, force_import_notices_popup, cmyk_source);
+  return true;
+}
+
 // The file's pages, read from a memory map so the interactive open can ask before the
 // worker load reads the whole file; empty for a layered (Photoshop) TIFF, which opens
 // with its layers, and for anything that is not a TIFF.
@@ -2150,6 +2213,11 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
                       page_choice_notices, cmyk_source)) {
     pixels_in_source_space = !cmyk_source;
     tiff_pages_opened = tiff_pages;
+  } else if (is_pdf_extension(extension) &&
+             open_layered_pdf(path, info, opened, import_notices, force_import_notices_popup, cmyk_source)) {
+    // Photoshop's own layers (docs/pdf-photoshop-layers.md): their pixels are the file's
+    // values, as in a PSD.
+    pixels_in_source_space = true;
   } else if (is_pdf_extension(extension)) {
     PdfImportOptions pdf_options;
     pdf_options.resolution_ppi =
@@ -2618,7 +2686,9 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
   // dialog: the pages and the rasterization resolution have to be chosen before anything
   // is rendered. There is no preference to skip it, because there is no sane default page
   // set for a multi-page file.
-  if (interactive && is_pdf_extension(extension) && pdf_import_is_available()) {
+  const bool photoshop_layers = is_pdf_extension(extension) && (pdf_start == nullptr || !pdf_start->import_pages) &&
+                                pdf_path_has_photoshop_layers(path);
+  if (interactive && is_pdf_extension(extension) && pdf_import_is_available() && !photoshop_layers) {
     // A caller that passes no start takes one document per file (Open Folder): pages only.
     PdfImportDialogStart start = pdf_start != nullptr ? *pdf_start : PdfImportDialogStart{};
     start.pages_only = start.pages_only || pdf_start == nullptr;
@@ -4175,7 +4245,9 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
   if (pdf == PdfOpen::Viewer && pdf_import_start_ == nullptr && is_pdf_extension(QFileInfo(path).suffix()) &&
       pdf_import_is_available() && !unattended_automation() &&
       (!script_engine_host_ || !script_engine_host_->run_active() || script_engine_host_->manual_edit_pause()) &&
-      app_settings().value(QStringLiteral("imports/pdfOpenInViewer"), true).toBool()) {
+      app_settings().value(QStringLiteral("imports/pdfOpenInViewer"), true).toBool() &&
+      // A PDF Photoshop saved with its layers opens as that document (docs/pdf-photoshop-layers.md).
+      !pdf_path_has_photoshop_layers(path)) {
     if (open_pdf_viewer(path)) {
       add_recent_file(path);
     }

@@ -1,0 +1,39 @@
+# Photoshop layers in a PDF
+
+Split from [pdf.md](pdf.md). Read before changing how a PDF saved by Photoshop opens. Page import and the Import PDF dialog are in [pdf-import.md](pdf-import.md); the PDF viewer is in [pdf-viewer.md](pdf-viewer.md).
+
+Photoshop's Save As PDF with "Preserve Photoshop Editing Capabilities" keeps the document beside the page. Such a PDF opens as that layered document, the way a [layered TIFF](tiff.md) does (GitHub issue 776). Needs no Qt PDF, so it works in every build.
+
+## Wire format
+
+Pinned on Photoshop 2027 files, byte-compared with PSDs of the same documents (`local-test-fixtures/pdf/photoshop-editable`, with the capture scripts).
+
+- The page dictionary carries `/PieceInfo << /AdobePhotoshop << /LastModified (D:...) /Private N 0 R >> >>` and its own `/LastModified` with the same date.
+- `/ImageResources`: Flate stream of PSD image resource blocks. No 1039 (the profile is the composite's `/ICCBased` stream), no 1060 (XMP is the catalog's `/Metadata`), no channel resources.
+- `/StandardImageFileData` with `/StandardImageFileLength` (its decoded size): Flate stream of big-endian tagged blocks padded to 4 bytes, the layout of a layered TIFF's tag 37724 after its header. First `Layr` (8-bit) or `Lr16`, then `LMsk` and the PSD's document blocks (`Patt`, `Txt2`, `lnk2`, `FMsk`, `cinf`...). A document with only a Background has no layer block.
+- `/CompositeImage`: the flattened picture (`/Width`, `/Height`, `/BitsPerComponent` 8 or 16, `/ColorSpace` `[/ICCBased ...]` with `/N` 1, 3 or 4, or `[/Lab ...]`), with an `/SMask` when the document has no Background. The layer count stays positive there.
+- With the option off there is no `/PieceInfo`. Photoshop refuses PDF for 32-bit documents and above 30000 pixels, so there is no `Lr32` and no PSB form. JPEG compression changes only the visible page image.
+- Photoshop's pictures use TIFF predictor 2; at 16 bits that adds whole big-endian samples (`undo_predictor`). The layered read needs it for a 16-bit document's spot channels.
+- Some of Photoshop's Flate streams lack their closing checksum (a grayscale save's composite and profile). `inflate_bytes` returns every byte with an "ended early" error, so the reader checks lengths, never that error.
+
+## Saved channels
+
+Alpha and spot channels are in an `Alph` block: u32 channels in the document, u32 saved channels, then one record per channel on a 4-byte boundary: u32 length, u32 channel index, u32 fill (0, or all ones for a channel white outside its stored rectangle), then `8BIM` sub-blocks padded to 4 bytes: `name` (u32 length, UTF-16), `kind` (`8BIM` + `prot`, `sele` or `spot`), `opac` (one byte, 0 to 255), `colr` (the display info's 10 color bytes), `id  ` (u32), `data` (top, left, bottom, right, u16 compression 0 raw or 1 PackBits, rows; absent for a flat channel). The fill is its low byte in every sample byte, at 8 and 16 bits. A spot channel's record never has `data`: its pixels are `/SpotChannels << /N n /XObject << /Im1 ... >> >>` in the private dictionary, one single-component image per spot channel at the document's size and depth, equal to the PSD's spot plane. Unpinned: ZIP compression and a spot image stored as JPEG (the saved channels are then left out with a note).
+
+## Reading
+
+`pdf::has_photoshop_layers` and `pdf::read_photoshop_layers` (formats/pdf_photoshop_layers.cpp, Qt-free on `pdf::File`) hand the blocks to `psd::photoshop_document_from_document_data` (psd/psd_document_data.cpp), the code the layered TIFF reader uses, and parse the result with `psd::DocumentIo::read`.
+
+- The probe is true for a one-page, unencrypted PDF whose layer data starts with a layer block of nonzero count. It searches the bytes for `/AdobePhotoshop` before any parse, so an ordinary PDF costs one scan; a page object moved into an object stream by another program is therefore not found. It decodes 64 bytes of the layer data (`InflateLimits::stop_after`).
+- Header from the composite's dictionary (its pixels are never decoded); Indexed, Bitmap and other color spaces are refused. The layer data may pass the Flate cap up to its stated size (`InflateLimits::maximum_bytes`).
+- Resources get 1039 from the composite's profile when its own size field fits the decoded bytes, and 1005 from the page size when absent.
+- `convert_saved_channels` turns `Alph` (with `spot_planes` from `/SpotChannels`) into resources 1006, 1045, 1053 and 1077 and RLE planes after empty color rows in the image data section, where the PSD reader's layered path reads saved channels. 1053 lists every channel's id, as Photoshop writes it. A TIFF leaves the conversion off.
+- A page `/LastModified` that differs from the private data's adds one note ("changed after Photoshop saved it"); the layers open anyway, as in Photoshop, which ignores both the date and a changed page.
+- The document is marked `metadata().values["pdf.layers"] = "photoshop"`.
+
+## App open path
+
+`pdf_path_has_photoshop_layers` (main_window_files.cpp, memory-mapped, last answer cached) decides three places: `open_document_path` skips the viewer, `load_document_interactive_once` skips the Import PDF dialog, and `load_document_from_path` tries `open_layered_pdf` before the page import (so scripts and command-line opens get the layers too). The viewer's Edit... still imports pages (`PdfImportDialogStart::import_pages`). File Info comes from the PDF (`capture_file_info`). Layers that cannot be read: the page is imported at the remembered resolution and the notes say why. Save routes to Save As with `.psd`, as for every PDF ([pdf.md](pdf.md)); Patchy's own PDF saves do not write this data.
+
+Tests: `pdf_photoshop_layers_*` (synthetic files from tests/photoshop_pdf_fixture.hpp, damaged data, a Unicode path, Photoshop's files against their PSDs), `ui_photoshop_pdf_*`.
+

@@ -712,6 +712,10 @@ std::span<const std::uint8_t> File::raw_stream_bytes(const Object& stream_object
 }
 
 File::StreamData File::stream_data(const Object& stream_object) const {
+  return stream_data(stream_object, InflateLimits{});
+}
+
+File::StreamData File::stream_data(const Object& stream_object, const InflateLimits& limits) const {
   StreamData result;
   const auto raw = raw_stream_bytes(stream_object);
   if (raw.empty()) {
@@ -730,8 +734,15 @@ File::StreamData File::stream_data(const Object& stream_object) const {
       decrypted = true;
     }
   }
-  auto decoded = apply_filter_chain(decrypted ? std::span<const std::uint8_t>(plaintext) : raw,
-                                    filter_chain(stream_object));
+  const auto source = decrypted ? std::span<const std::uint8_t>(plaintext) : raw;
+  const auto steps = filter_chain(stream_object);
+  const bool limited = limits.stop_after != InflateLimits{}.stop_after || limits.maximum_bytes != 0;
+  const bool plain_flate = steps.size() == 1U && steps.front().kind == FilterKind::Flate &&
+                           steps.front().parms.find("Predictor") == steps.front().parms.end();
+  auto decoded = limited && plain_flate ? inflate_bytes(source, limits) : apply_filter_chain(source, steps);
+  if (limited && !plain_flate && decoded.data.size() > limits.stop_after) {
+    decoded.data.resize(limits.stop_after);
+  }
   result.data = std::move(decoded.data);
   result.image_codec = decoded.image_codec;
   result.error = std::move(decoded.error);
@@ -822,8 +833,15 @@ void File::collect_pages(std::vector<std::string>* notices) {
   }
 
   if (pages_.empty()) {
-    // No usable page tree: gather anything that calls itself a Page, in object order.
+    // No usable page tree: gather anything that calls itself a Page, in object order. The
+    // numbers are copied first: a lookup that finds a stale offset rebuilds locations_
+    // (object()), which would end a walk over the table itself.
+    std::vector<std::uint32_t> object_numbers;
+    object_numbers.reserve(locations_.size());
     for (const auto& [number, location] : locations_) {
+      object_numbers.push_back(number);
+    }
+    for (const auto number : object_numbers) {
       const auto& candidate = object(Reference{number, 0});
       if (candidate.get("Type").name() != "Page") {
         continue;

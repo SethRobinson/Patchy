@@ -337,6 +337,39 @@ void pdf_file_recovers_a_wrong_stream_length() {
   CHECK(as_text(content.data).find("10 10 re f") != std::string::npos);
 }
 
+// A page tree that is gone sends the reader to every object that calls itself a page, and
+// an object whose cross-reference offset is stale makes that same pass rebuild the table
+// by scanning the file. Both pages must come out of it: the pass used to walk the very
+// table the rebuild replaced.
+void pdf_file_recovers_pages_when_a_stale_offset_rebuilds_the_table() {
+  const auto built = build_pdf({
+      "<</Type/Catalog/Pages 9 0 R>>",
+      "<</Type/Page/MediaBox[0 0 10 10]>>",
+      "<</Type/Page/MediaBox[0 0 20 20]>>",
+  });
+  std::string text(built.begin(), built.end());
+  const std::string_view table = "\nxref\n0 4\n";
+  const auto entries = text.find(table);
+  CHECK(entries != std::string::npos);
+  if (entries == std::string::npos) {
+    return;
+  }
+  // Twenty bytes an entry: object 2's offset becomes object 3's.
+  const auto first_entry = entries + table.size();
+  text.replace(first_entry + 2U * 20U, 10U, text.substr(first_entry + 3U * 20U, 10U));
+  std::vector<std::string> notices;
+  const auto file = patchy::pdf::File::open(bytes_of(text), &notices);
+  CHECK(file.has_value());
+  if (!file.has_value()) {
+    return;
+  }
+  CHECK(file->pages().size() == 2U);
+  if (file->pages().size() == 2U) {
+    CHECK(file->pages()[0].media_box[2] == 10.0);
+    CHECK(file->pages()[1].media_box[2] == 20.0);
+  }
+}
+
 void pdf_file_resolves_object_streams() {
   // Objects 1-3 live inside a compressed object stream, reached through a
   // cross-reference stream. This is how every PDF 1.5+ producer writes files, so it
@@ -3015,6 +3048,8 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_file_reads_pages_and_inherited_attributes", pdf_file_reads_pages_and_inherited_attributes},
       {"pdf_file_rebuilds_a_damaged_cross_reference_table", pdf_file_rebuilds_a_damaged_cross_reference_table},
       {"pdf_file_recovers_a_wrong_stream_length", pdf_file_recovers_a_wrong_stream_length},
+      {"pdf_file_recovers_pages_when_a_stale_offset_rebuilds_the_table",
+       pdf_file_recovers_pages_when_a_stale_offset_rebuilds_the_table},
       {"pdf_file_resolves_object_streams", pdf_file_resolves_object_streams},
       {"pdf_font_names_split_subset_tags_and_styles", pdf_font_names_split_subset_tags_and_styles},
       {"pdf_glyph_names_map_to_unicode", pdf_glyph_names_map_to_unicode},

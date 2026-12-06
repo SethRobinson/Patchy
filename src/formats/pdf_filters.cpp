@@ -101,11 +101,12 @@ std::string_view image_codec_extension(FilterKind kind) noexcept {
   }
 }
 
-DecodeResult inflate_bytes(std::span<const std::uint8_t> data) {
+DecodeResult inflate_bytes(std::span<const std::uint8_t> data, const InflateLimits& limits) {
   DecodeResult result;
   if (data.empty()) {
     return result;
   }
+  const auto maximum_bytes = limits.maximum_bytes != 0 ? limits.maximum_bytes : kMaximumDecodedBytes;
 
   // Streaming rather than tinfl_decompress_mem_to_heap so a truncated or corrupt
   // stream keeps the bytes decoded before the break. Damaged Flate streams are
@@ -130,13 +131,17 @@ DecodeResult inflate_bytes(std::span<const std::uint8_t> data) {
                                 header_flag | (in_position + in_bytes < data.size() ? TINFL_FLAG_HAS_MORE_INPUT : 0));
       in_position += in_bytes;
       if (out_bytes > 0) {
-        if (out.size() + out_bytes > kMaximumDecodedBytes) {
+        if (out.size() + out_bytes > maximum_bytes) {
           result.data = std::move(out);
           result.error = "a Flate stream decoded to more data than Patchy will hold";
           return result;
         }
         out.insert(out.end(), window.data() + window_position, window.data() + window_position + out_bytes);
         window_position = (window_position + out_bytes) & (window.size() - 1);
+        if (out.size() >= limits.stop_after) {
+          result.data = std::move(out);
+          return result;  // the caller asked for the head only
+        }
       }
       if (status == TINFL_STATUS_DONE) {
         result.data = std::move(out);
@@ -396,8 +401,26 @@ DecodeResult undo_predictor(std::vector<std::uint8_t> data, int predictor, int c
   const std::size_t pixel_bytes = std::max<std::size_t>(1, (bits_per_pixel + 7) / 8);
 
   if (predictor == 2) {
-    // TIFF horizontal differencing. Only the 8-bit case is representable byte-wise;
-    // sub-byte depths are rare enough that leaving them alone beats guessing.
+    // TIFF horizontal differencing. 16-bit samples are big-endian and add as whole numbers
+    // (Photoshop writes its 16-bit images this way); sub-byte depths are rare enough that
+    // leaving them alone beats guessing.
+    if (bits_per_component == 16) {
+      const std::size_t sample_count = static_cast<std::size_t>(colors) * static_cast<std::size_t>(columns);
+      for (std::size_t row = 0; row * row_bytes < data.size(); ++row) {
+        const std::size_t base = row * row_bytes;
+        const std::size_t samples = std::min(sample_count, (data.size() - base) / 2U);
+        for (std::size_t index = static_cast<std::size_t>(colors); index < samples; ++index) {
+          const std::size_t at = base + index * 2U;
+          const std::size_t before = at - static_cast<std::size_t>(colors) * 2U;
+          const auto sum = static_cast<std::uint16_t>(((data[at] << 8U) | data[at + 1U]) +
+                                                      ((data[before] << 8U) | data[before + 1U]));
+          data[at] = static_cast<std::uint8_t>(sum >> 8U);
+          data[at + 1U] = static_cast<std::uint8_t>(sum & 0xFFU);
+        }
+      }
+      result.data = std::move(data);
+      return result;
+    }
     if (bits_per_component != 8) {
       result.data = std::move(data);
       result.error = "a TIFF predictor with sub-byte samples was left undecoded";

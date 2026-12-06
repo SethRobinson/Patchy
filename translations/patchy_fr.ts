@@ -16785,6 +16785,54 @@ Voulez-vous le remplacer ?</translation>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>Import arrêté après %1 images sur %2.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>Les données de calques Photoshop du PDF mélangent des ordres d&apos;octets</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>Les données de calques Photoshop du PDF sont tronquées</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>Les données de calques Photoshop du PDF ne contiennent aucun calque</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>Les données de calques Photoshop du PDF sont trop volumineuses</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>Les couches enregistrées de ce PDF sont stockées sous une forme que Patchy ne sait pas lire ; elles ont donc été laissées de côté. Les calques sont complets.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>Les données Photoshop du PDF n&apos;indiquent pas la taille du document</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy ne lit les calques Photoshop d&apos;un PDF qu&apos;en 8 ou 16 bits</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy ne lit les calques Photoshop d&apos;un PDF que dans les documents RVB, CMJN, en niveaux de gris et Lab</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>Ce n&apos;est pas un fichier PDF dont Patchy lit les calques Photoshop</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>Le PDF ne contient aucune donnée de calques Photoshop</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>Ce PDF a été modifié après son enregistrement par Photoshop. Patchy a ouvert les calques du dernier enregistrement de Photoshop, qui peuvent différer de ce que le PDF affiche maintenant.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>Les calques Photoshop de ce PDF n&apos;ont pas pu être lus ; sa page a donc été importée comme image : %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

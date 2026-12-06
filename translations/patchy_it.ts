@@ -16785,6 +16785,54 @@ Sostituirlo?</translation>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>Importazione interrotta dopo %1 immagini su %2.</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>I dati dei livelli Photoshop del PDF mescolano ordini di byte diversi</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>I dati dei livelli Photoshop del PDF sono troncati</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>I dati dei livelli Photoshop del PDF non contengono livelli</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>I dati dei livelli Photoshop del PDF sono troppo grandi</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>I canali salvati di questo PDF sono memorizzati in una forma che Patchy non sa leggere, quindi sono stati esclusi. I livelli sono completi.</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>I dati Photoshop del PDF non indicano le dimensioni del documento</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy legge i livelli Photoshop di un PDF solo a 8 o 16 bit</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy legge i livelli Photoshop di un PDF solo nei documenti RGB, CMYK, in scala di grigi e Lab</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>Non è un file PDF da cui Patchy legge i livelli Photoshop</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>Il PDF non contiene dati dei livelli Photoshop</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>Questo PDF è stato modificato dopo il salvataggio da Photoshop. Patchy ha aperto i livelli dell&apos;ultimo salvataggio di Photoshop, che possono differire da ciò che il PDF mostra ora.</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>Non è stato possibile leggere i livelli Photoshop di questo PDF, quindi la sua pagina è stata importata come immagine: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

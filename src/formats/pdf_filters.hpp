@@ -2,6 +2,7 @@
 
 #include "formats/pdf_syntax.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -66,8 +67,19 @@ struct DecodeResult {
 // Runs a whole /Filter chain in order, stopping at the first image codec.
 [[nodiscard]] DecodeResult apply_filter_chain(std::span<const std::uint8_t> data, const std::vector<FilterStep>& steps);
 
+// How far one Flate decode may go. The defaults are the usual cap and the whole stream.
+struct InflateLimits {
+  // Stop, with no error, once this many bytes are decoded (the result may hold a little
+  // more): a caller that needs only a stream's head, such as the first block of a
+  // Photoshop PDF's layer data.
+  std::size_t stop_after{static_cast<std::size_t>(-1)};
+  // The most decoded bytes to hold; 0 means the default cap (512 MB). A caller raises it
+  // only for a stream whose decoded size the file states, such as that same layer data.
+  std::size_t maximum_bytes{0};
+};
+
 // Individual codecs, exposed for testing.
-[[nodiscard]] DecodeResult inflate_bytes(std::span<const std::uint8_t> data);
+[[nodiscard]] DecodeResult inflate_bytes(std::span<const std::uint8_t> data, const InflateLimits& limits = {});
 [[nodiscard]] DecodeResult decode_lzw(std::span<const std::uint8_t> data, bool early_change);
 [[nodiscard]] DecodeResult decode_ascii85(std::span<const std::uint8_t> data);
 [[nodiscard]] DecodeResult decode_ascii_hex(std::span<const std::uint8_t> data);

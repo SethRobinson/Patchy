@@ -16725,6 +16725,54 @@ Do you want to replace it?</source>
         <source>Import stopped after %1 of %2 images.</source>
         <translation>导入在第 %1 张图像（共 %2 张）后停止。</translation>
     </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <translation>PDF 中的 Photoshop 图层数据混用了字节顺序</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <translation>PDF 中的 Photoshop 图层数据不完整</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <translation>PDF 中的 Photoshop 图层数据不含任何图层</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <translation>PDF 中的 Photoshop 图层数据过大</translation>
+    </message>
+    <message>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <translation>此 PDF 中存储的通道采用了 Patchy 无法读取的形式，因此已略过。图层完整无缺。</translation>
+    </message>
+    <message>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <translation>PDF 中的 Photoshop 数据未说明文档的大小</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <translation>Patchy 只能读取 8 位或 16 位 PDF 中的 Photoshop 图层</translation>
+    </message>
+    <message>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <translation>Patchy 只能读取 RGB、CMYK、灰度和 Lab 文档的 PDF 中的 Photoshop 图层</translation>
+    </message>
+    <message>
+        <source>Not a PDF file Patchy reads Photoshop layers from</source>
+        <translation>不是 Patchy 可读取 Photoshop 图层的 PDF 文件</translation>
+    </message>
+    <message>
+        <source>The PDF has no Photoshop layer data</source>
+        <translation>PDF 中没有 Photoshop 图层数据</translation>
+    </message>
+    <message>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <translation>此 PDF 在 Photoshop 存储之后被修改过。Patchy 打开的是 Photoshop 上次存储的图层，可能与 PDF 现在显示的内容不同。</translation>
+    </message>
+    <message>
+        <source>The Photoshop layers in this PDF could not be read, so its page was imported as a picture: %1</source>
+        <translation>无法读取此 PDF 中的 Photoshop 图层，因此已将其页面作为图像导入：%1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

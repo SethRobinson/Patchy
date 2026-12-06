@@ -74,6 +74,10 @@ public:
     std::string error;
   };
   [[nodiscard]] StreamData stream_data(const Object& stream_object) const;
+  // The same with limits for a stream that is one Flate step with no predictor (a
+  // Photoshop PDF's layer data): only its head, or more than the usual cap. Any other
+  // filter chain decodes as stream_data does and is cut to `stop_after` afterwards.
+  [[nodiscard]] StreamData stream_data(const Object& stream_object, const InflateLimits& limits) const;
   // The stream's stored bytes exactly as they sit in the file: still filtered, and
   // for an encrypted file still ciphertext (stream_data handles both).
   [[nodiscard]] std::span<const std::uint8_t> raw_stream_bytes(const Object& stream_object) const;
