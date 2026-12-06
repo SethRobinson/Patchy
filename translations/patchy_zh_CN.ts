@@ -16685,6 +16685,46 @@ Do you want to replace it?</source>
         <source>Keep Profile</source>
         <translation>保留配置文件</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>无法读取图像 %1（%2）。</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>该 PDF 中没有图像 %1。</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>此 PDF 中没有 Patchy 能够打开的图像。</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>请至少选择一张图像。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>%n 个文档，每个文档采用其图像的原始尺寸。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>有 %n 张图像采用 Patchy 无法读取的格式（JPEG 2000、CCITT 或 JBIG2），未列出。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>选择所有图像</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>正在打开第 %1 张图像,共 %2 张...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>导入在第 %1 张图像（共 %2 张）后停止。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41799,6 +41839,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf 无法让 PDF 可搜索：%1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>openPdfImages 的编号必须是从 1 开始的整数。</translation>
     </message>
 </context>
 <context>

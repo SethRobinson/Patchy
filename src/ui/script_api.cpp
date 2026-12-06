@@ -31,6 +31,7 @@
 #include "formats/webp_animation_io.hpp"
 
 #include "ui/pdf_export.hpp"
+#include "ui/pdf_image_import.hpp"
 
 #include "core/image_trace.hpp"
 #include "core/layer_tree.hpp"
@@ -4479,6 +4480,65 @@ QJSValue ScriptAppObject::open(const QString& path) {
     return QJSValue();
   }
   return make_document_value(host_, id);
+}
+
+QJSValue ScriptAppObject::pdfImages(const QString& path) {
+  const ScriptApiCall api_call(host_);
+  QString error;
+  const auto images = list_pdf_images(path, QString(), &error);
+  if (!images.has_value()) {
+    host_.throw_js_error(ScriptEngineHost::tr("Could not open %1").arg(QDir::toNativeSeparators(path)) +
+                         (error.isEmpty() ? QString() : QStringLiteral(": ") + error));
+    return QJSValue();
+  }
+  auto array = host_.engine()->newArray(static_cast<quint32>(images->size()));
+  for (std::size_t index = 0; index < images->size(); ++index) {
+    const auto& image = (*images)[index];
+    auto object = host_.engine()->newObject();
+    object.setProperty(QStringLiteral("number"), static_cast<int>(index) + 1);
+    object.setProperty(QStringLiteral("page"), image.page + 1);
+    object.setProperty(QStringLiteral("width"), image.width);
+    object.setProperty(QStringLiteral("height"), image.height);
+    object.setProperty(QStringLiteral("type"), image.jpeg ? QStringLiteral("jpeg") : QStringLiteral("png"));
+    object.setProperty(QStringLiteral("hasMask"), image.has_mask);
+    array.setProperty(static_cast<quint32>(index), object);
+  }
+  return array;
+}
+
+QJSValue ScriptAppObject::openPdfImages(const QString& path, const QJSValue& numbers) {
+  const ScriptApiCall api_call(host_);
+  // `numbers` are the 1-based numbers pdfImages reports (the n of "<file>-<n>").
+  std::vector<int> indices;
+  if (numbers.isArray()) {
+    const auto count = numbers.property(QStringLiteral("length")).toInt();
+    for (int index = 0; index < count; ++index) {
+      const auto value = numbers.property(static_cast<quint32>(index));
+      if (!value.isNumber() || value.toNumber() != static_cast<double>(value.toInt()) || value.toInt() < 1) {
+        host_.throw_js_error(ScriptEngineHost::tr("openPdfImages numbers must be whole numbers from 1."));
+        return QJSValue();
+      }
+      indices.push_back(value.toInt() - 1);
+    }
+    if (indices.empty()) {
+      return host_.engine()->newArray(0);
+    }
+  } else if (!numbers.isUndefined() && !numbers.isNull()) {
+    host_.throw_js_error(ScriptEngineHost::tr("openPdfImages numbers must be whole numbers from 1."));
+    return QJSValue();
+  }
+  QString error;
+  const auto ids = host_.open_pdf_images(path, indices, &error);
+  if (ids.empty() && !error.isEmpty()) {
+    host_.throw_js_error(ScriptEngineHost::tr("Could not open %1").arg(QDir::toNativeSeparators(path)) +
+                         QStringLiteral(": ") + error);
+    return QJSValue();
+  }
+  auto array = host_.engine()->newArray(static_cast<quint32>(ids.size()));
+  for (std::size_t index = 0; index < ids.size(); ++index) {
+    array.setProperty(static_cast<quint32>(index), make_document_value(host_, ids[index]));
+  }
+  return array;
 }
 
 QJSValue ScriptAppObject::newDocument(int width, int height, const QJSValue& options) {

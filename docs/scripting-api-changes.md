@@ -17,6 +17,11 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-06 (addition): `app.pdfImages(path)` lists the images embedded in a PDF (`number`, `page`, `width`,
+`height`, `type` `"jpeg"` or `"png"`, `hasMask`) and `app.openPdfImages(path, numbers?)` opens them as untitled
+documents named `<file>-<n>` (GitHub issue 777, [pdf-import.md](pdf-import.md#images)). The property names and
+the `type` values are permanent identifiers. Pinned by `ui_script_pdf_images_list_and_open`.
+
 2026-12-05 (behavior): `app.open` of a Photoshop template (`.psdt`) returns a new untitled document:
 `doc.name` is the template's name without the extension and `doc.path` is empty, so the template is
 never saved over ([file-formats-psd.md](file-formats-psd.md#templates-psdt)). Before, the file opened by

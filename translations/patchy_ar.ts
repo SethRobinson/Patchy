@@ -16975,6 +16975,56 @@ Each item&apos;s own View setting still applies.</source>
         <source>Keep Profile</source>
         <translation>الإبقاء على ملف التعريف</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>تعذرت قراءة الصورة %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>لا يحتوي ملف PDF على الصورة %1.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>لا يحتوي ملف PDF هذا على صور يستطيع Patchy فتحها.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>حدد صورة واحدة على الأقل.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>لا توجد مستندات.</numerusform>
+            <numerusform>مستند واحد بحجم صورته الأصلي.</numerusform>
+            <numerusform>مستندان، كل منهما بحجم صورته الأصلي.</numerusform>
+            <numerusform>%n مستندات، كل منها بحجم صورته الأصلي.</numerusform>
+            <numerusform>%n مستندا، كل منها بحجم صورته الأصلي.</numerusform>
+            <numerusform>%n مستند، كل منها بحجم صورته الأصلي.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>لا توجد صور غير مدرجة.</numerusform>
+            <numerusform>صورة واحدة بتنسيق لا يستطيع Patchy قراءته (JPEG 2000 أو CCITT أو JBIG2) غير مدرجة.</numerusform>
+            <numerusform>صورتان بتنسيق لا يستطيع Patchy قراءته (JPEG 2000 أو CCITT أو JBIG2) غير مدرجتين.</numerusform>
+            <numerusform>%n صور بتنسيق لا يستطيع Patchy قراءته (JPEG 2000 أو CCITT أو JBIG2) غير مدرجة.</numerusform>
+            <numerusform>%n صورة بتنسيق لا يستطيع Patchy قراءته (JPEG 2000 أو CCITT أو JBIG2) غير مدرجة.</numerusform>
+            <numerusform>%n صورة بتنسيق لا يستطيع Patchy قراءته (JPEG 2000 أو CCITT أو JBIG2) غير مدرجة.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>تحديد كل الصور</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>جارٍ فتح الصورة %1 من %2...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>توقف الاستيراد؛ الصور المستوردة: %1 من %2.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -42519,6 +42569,10 @@ Y: %2
     <message>
         <source>Put shape layers in a group and apply the vector mask to that group.</source>
         <translation>ضع طبقات الشكل في مجموعة وطبّق القناع المتجه على تلك المجموعة.</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>يجب أن تكون أرقام openPdfImages أعدادا صحيحة تبدأ من 1.</translation>
     </message>
 </context>
 <context>

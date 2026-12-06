@@ -1630,6 +1630,16 @@ interface PatchyDocument {
   activate(): void;
 }
 
+/** One image embedded in a PDF, as app.pdfImages lists it. */
+interface PatchyPdfImage {
+  number: number;
+  page: number;
+  width: number;
+  height: number;
+  type: "jpeg" | "png";
+  hasMask: boolean;
+}
+
 interface PatchyApp {
   /** Throws when the document is no longer open. */
   getDocument(id: string): PatchyDocument;
@@ -1646,6 +1656,22 @@ interface PatchyApp {
   undoEnabled: boolean;
   /** Opens a file; throws on failure. A Photoshop template (.psdt) opens as an untitled document with an empty path. RAW opens read the photo's .rawprefs sidecar or use defaults, without writing settings. Unattended PDF opens use default import settings. */
   open(path: string): PatchyDocument;
+  /**
+   * The images embedded in a PDF, each once however often its pages paint it, in page order:
+   * `number` (1-based, the n of the document name "<file>-<n>"), `page` (1-based, the first
+   * page that paints it), `width` and `height` in pixels, `type` ("jpeg" for a JPEG stored
+   * as such, else "png") and `hasMask` (it has a soft mask, so it opens with transparency).
+   * Images in JPEG 2000, CCITT or JBIG2 are not listed. Throws when the file cannot be read.
+   */
+  pdfImages(path: string): PatchyPdfImage[];
+  /**
+   * Opens a PDF's embedded images as untitled documents named "<file>-<n>", each at its own
+   * pixel size with one layer and the alpha of its soft mask, marked modified. `numbers`
+   * picks images by their pdfImages number; without it every image opens. Returns the new
+   * documents in order (empty when the PDF has no images); throws on a number the list does
+   * not have or a file that cannot be read.
+   */
+  openPdfImages(path: string, numbers?: number[]): PatchyDocument[];
   /**
    * Creates a document with a white Background layer. `name` is the tab title and the
    * default Save As name (characters a file name cannot hold are dropped); `colorMode`

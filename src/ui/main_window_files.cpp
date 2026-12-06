@@ -1296,6 +1296,9 @@ struct OpenDocumentResult {
   qint64 pdf_import_ms{0};
   // Import PDF's text recognition (PdfImportResult::ocr).
   std::optional<RecognizeTextChoice> pdf_ocr{};
+  // Import PDF's Images choice: the picked images as documents. When this is not empty
+  // `document` is empty and nothing of the page import above applies.
+  std::vector<PdfImportedImage> pdf_images{};
   // Network servers a Krita file layer names that are not allowed yet (lower case): the
   // interactive open offers to allow them and reload (docs/kra.md, "File layers").
   QStringList blocked_link_servers{};
@@ -2616,7 +2619,10 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
   // is rendered. There is no preference to skip it, because there is no sane default page
   // set for a multi-page file.
   if (interactive && is_pdf_extension(extension) && pdf_import_is_available()) {
-    auto outcome = run_pdf_import_dialog(parent, path, pdf_start != nullptr ? *pdf_start : PdfImportDialogStart{});
+    // A caller that passes no start takes one document per file (Open Folder): pages only.
+    PdfImportDialogStart start = pdf_start != nullptr ? *pdf_start : PdfImportDialogStart{};
+    start.pages_only = start.pages_only || pdf_start == nullptr;
+    auto outcome = run_pdf_import_dialog(parent, path, start);
     if (!outcome.has_value()) {
       return std::nullopt;
     }
@@ -2624,6 +2630,12 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     notices.reserve(static_cast<qsizetype>(outcome->notices.size()));
     for (const auto& notice : outcome->notices) {
       notices.push_back(QString::fromStdString(notice));
+    }
+    if (!outcome->images.empty()) {
+      // The Images choice: no page was imported, so none of the page settings below apply.
+      OpenDocumentResult loaded{Document(), info.fileName(), extension, std::move(notices), {}, {}, {}};
+      loaded.pdf_images = std::move(outcome->images);
+      return loaded;
     }
     OpenDocumentResult loaded{std::move(outcome->document),
                               info.fileName(),
@@ -4225,6 +4237,10 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
 #endif
       return;
     }
+    if (!loaded->pdf_images.empty()) {
+      open_imported_pdf_images(path, std::move(loaded->pdf_images), loaded->import_notices);
+      return;
+    }
     render_pending_svg_text_layers(loaded->document);
     render_pending_af_text_layers(loaded->document);
     render_pending_xcf_text_layers(loaded->document);
@@ -5041,6 +5057,67 @@ void MainWindow::open_extra_imported_page_sessions(const QString& file_name,
   }
 }
 
+void MainWindow::open_imported_pdf_images(const QString& path, std::vector<PdfImportedImage> images,
+                                          const QStringList& notices) {
+  if (images.empty()) {
+    return;
+  }
+  const auto file_name = QFileInfo(path).fileName();
+  const int image_count = static_cast<int>(images.size());
+  // As for the pages of a PDF (open_extra_imported_page_sessions): the session setup runs
+  // on this thread, and the progress dialog's event pump lets each tab show up as it is made.
+  std::optional<OpenProgress> own_progress;
+  if (open_progress_ == nullptr) {
+    own_progress.emplace(*this, tr("Opening %1"), file_name, QStringLiteral("pdfImagesProgressDialog"));
+  }
+  auto& progress = *open_progress_;
+  std::int64_t first_session_id = 0;
+  int position = 0;
+  for (auto& image : images) {
+    ++position;
+    progress.set_step(tr("Opening image %1 of %2...").arg(position).arg(image_count), position - 1, image_count);
+    // The image is in no file of its own: never saved (-1 is a revision no document
+    // reaches, as for a duplicated document), so the tab shows it and closing asks.
+    const auto mark_unsaved = [extension = image.save_extension](DocumentSession& made) {
+      made.save_as_extension = extension;
+      made.saved_revision = -1;
+    };
+    const bool first = first_session_id == 0;
+    const auto made_id = next_session_id_;
+    add_document_session(std::move(image.document), image.title, QString(), tr("Open"),
+                         first ? SessionActivation::Activate : SessionActivation::Background, mark_unsaved);
+    if (first) {
+      first_session_id = made_id;
+      session().import_notes = notices;
+      canvas_->fit_to_view_without_enlarging();
+    }
+    progress.pump();
+  }
+  // An event pumped along the way could have moved the active document: land on the first.
+  if (auto* first = session_with_id(first_session_id); first != nullptr && first != active_session()) {
+    activate_document_session(*first);
+  }
+  own_progress.reset();
+  update_undo_redo_actions();
+  if (has_active_document()) {
+    fire_theme_event(ThemeSoundEvent::DocumentOpened,
+                     {{QStringLiteral("width"), std::as_const(document()).width()},
+                      {QStringLiteral("height"), std::as_const(document()).height()}});
+  }
+  add_recent_file(path);
+  if (!unattended_automation()) {
+    remember_open_directory_for_path(path);
+  }
+  if (notices.isEmpty()) {
+    statusBar()->clearMessage();
+  } else {
+    show_import_notes_status(notices);
+    if (!unattended_automation()) {
+      show_import_notices_popup(this, file_name, notices, false);
+    }
+  }
+}
+
 void MainWindow::reopen_document_session(DocumentSession& target_session) {
   if (preview_dialog_edit_locked()) {
     show_preview_dialog_edit_lock_message();
@@ -5074,6 +5151,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
                                   script_engine_host_->manual_edit_pause();
     PdfImportDialogStart pdf_start;
     pdf_start.type_tool_family = default_ocr_layer_style().family;
+    pdf_start.pages_only = true;  // Reopen replaces this tab with a page; images open as new documents
     const auto disk_stamp = file_stamp(path);  // before the read, as in open_document_path
     auto loaded = load_document_interactive(this, path, !unattended_automation(), allow_raw_dialog, &pdf_start);
     if (!loaded.has_value()) {
@@ -6704,6 +6782,12 @@ bool MainWindow::save_document_as() {
     const QFileInfo initial_info(initial_path);
     const auto base_name = initial_info.suffix().isEmpty() ? initial_info.fileName() : initial_info.completeBaseName();
     initial_path = initial_info.dir().filePath(base_name + QLatin1Char('.') + content_extension);
+  }
+  if (const auto save_as_extension = session().save_as_extension;
+      session().path.isEmpty() && !save_as_extension.isEmpty()) {
+    // An image taken out of a PDF (GitHub issue 777) suggests the type it had there. Its
+    // title is the whole name ("report.v2-3" has no extension to replace).
+    initial_path = QFileInfo(initial_path).dir().filePath(fallback_name + QLatin1Char('.') + save_as_extension);
   }
   if (session().import_requires_save_as ||
       save_discards_layers(std::as_const(document()), extension_for_path(initial_path)) ||

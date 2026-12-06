@@ -16685,6 +16685,46 @@ Do you want to replace it?</source>
         <source>Keep Profile</source>
         <translation>프로파일 유지</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>이미지 %1을(를) 읽을 수 없습니다(%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>PDF에 이미지 %1이(가) 없습니다.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>이 PDF에는 Patchy가 열 수 있는 이미지가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>이미지를 하나 이상 선택하세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>문서 %n개, 각각 이미지의 원래 크기입니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>Patchy가 읽을 수 없는 형식(JPEG 2000, CCITT 또는 JBIG2)의 이미지 %n개는 목록에 표시되지 않습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>모든 이미지 선택</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>%2의 %1 이미지 열기...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>이미지 %2개 중 %1개 이후 가져오기가 중지되었습니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41799,6 +41839,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf가 PDF를 검색 가능하게 만들 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>openPdfImages의 번호는 1 이상의 정수여야 합니다.</translation>
     </message>
 </context>
 <context>

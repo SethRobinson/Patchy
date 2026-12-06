@@ -19,10 +19,24 @@
 #include <locale>
 #include <memory>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace patchy::pdf {
+
+// PageReader::images(): the list, and for each entry the stream to read and the resource
+// dictionary its colour space names resolve against.
+struct EmbeddedImageIndex {
+  struct Source {
+    Object image;
+    Object resources;
+  };
+  EmbeddedImageList list;
+  std::vector<Source> sources;
+};
+
 namespace {
 
 using formats::Affine;
@@ -779,6 +793,51 @@ std::shared_ptr<const PdfSourcePage> source_page_from(const File& file, const Pa
   return source;
 }
 
+// Collects each image XObject once, in the order the pages paint them.
+class ImageListSink final : public ContentSink {
+public:
+  ImageListSink(const File& file, EmbeddedImageIndex& index) : file_(file), index_(index) {}
+
+  void set_page(int page) noexcept { page_ = page; }
+
+  void on_path(const PaintedPath&) override {}
+  void on_text(const TextRun&) override {}
+  void on_shading(std::shared_ptr<const ResolvedShading>, const VectorPath&) override {}
+  void on_notice(const std::string&) override {}
+
+  void on_image(const PlacedImage& image) override {
+    const auto* stream = image.source.stream();
+    if (stream == nullptr) {
+      return;  // an inline image
+    }
+    // The same XObject painted again (a logo on every page, a tile repeated) is one image.
+    // The stream's place in the file tells two apart; the object number covers a stream
+    // parsed twice.
+    if (!seen_.insert({stream->owner_number, stream->data_offset}).second) {
+      return;
+    }
+    if (image.codec == FilterKind::Jpx || image.codec == FilterKind::CcittFax || image.codec == FilterKind::Jbig2) {
+      ++index_.list.unreadable;
+      return;
+    }
+    EmbeddedImageInfo info;
+    info.page = page_;
+    info.width = image.width;
+    info.height = image.height;
+    info.jpeg = image.codec == FilterKind::Dct;
+    info.has_mask = !image.is_stencil && (file_.get(image.source, "SMask").stream() != nullptr ||
+                                          !file_.get(image.source, "Mask").is_null());
+    index_.list.images.push_back(info);
+    index_.sources.push_back({image.source, image.resources});
+  }
+
+private:
+  const File& file_;
+  EmbeddedImageIndex& index_;
+  std::set<std::pair<std::uint32_t, std::size_t>> seen_;
+  int page_{0};
+};
+
 }  // namespace
 
 PageReader::PageReader(std::vector<std::uint8_t> bytes, std::string_view password) {
@@ -825,6 +884,64 @@ PageProbe PageReader::probe_page(int page_index) const {
   } catch (const std::exception&) {
     return {};
   }
+}
+
+const EmbeddedImageList& PageReader::images() const {
+  if (image_index_ == nullptr) {
+    auto index = std::make_unique<EmbeddedImageIndex>();
+    ImageListSink sink(*file_, *index);
+    for (std::size_t page = 0; page < file_->pages().size(); ++page) {
+      sink.set_page(static_cast<int>(page));
+      try {
+        // Any scale would do: only which images a page paints matters here.
+        probe_page_content(*file_, file_->pages()[page], 1.0, sink);
+      } catch (const std::exception&) {
+        // A page the interpreter cannot follow lists what it painted before that.
+      }
+    }
+    image_index_ = std::move(index);
+  }
+  return image_index_->list;
+}
+
+EmbeddedImage PageReader::read_image(std::size_t index) const {
+  (void)images();
+  const auto& source = image_index_->sources.at(index);  // std::out_of_range for a bad index
+  auto decoded = decode_image_xobject(*file_, source.image, source.resources);
+  auto& placed = decoded.image;
+  EmbeddedImage result;
+  result.width = placed.width;
+  result.height = placed.height;
+  result.notices = std::move(decoded.notices);
+  const auto any_transparent = [](const std::vector<std::uint8_t>& bytes, std::size_t first, std::size_t step) {
+    for (std::size_t at = first; at < bytes.size(); at += step) {
+      if (bytes[at] != 255) {
+        return true;
+      }
+    }
+    return false;
+  };
+  if (placed.codec == FilterKind::Dct && !placed.encoded.empty()) {
+    result.jpeg = std::move(placed.encoded);
+    result.has_alpha = any_transparent(decoded.alpha, 0, 1);
+    if (result.has_alpha) {
+      result.jpeg_alpha = std::move(decoded.alpha);
+    }
+    return result;
+  }
+  const auto expected = static_cast<std::size_t>(std::max(0, placed.width)) *
+                        static_cast<std::size_t>(std::max(0, placed.height)) * 4U;
+  if (placed.codec != FilterKind::None || expected == 0U || placed.rgba.size() != expected) {
+    // The interpreter's own notice says why; a stream with no data left none.
+    throw std::runtime_error(
+        result.notices.empty()
+            ? std::string(PATCHY_TRANSLATE_NOOP(
+                  "QObject", "A PDF image used a colour format Patchy could not decode and was skipped."))
+            : result.notices.front());
+  }
+  result.rgba = std::move(placed.rgba);
+  result.has_alpha = any_transparent(result.rgba, 3, 4);
+  return result;
 }
 
 VectorReadResult PageReader::read_page(const VectorReadOptions& options) const {

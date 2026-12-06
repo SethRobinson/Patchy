@@ -16801,6 +16801,50 @@ Do you want to replace it?</source>
         <source>Keep Profile</source>
         <translation>Оставить профиль</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>Не удалось прочитать изображение %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>В PDF нет изображения %1.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>В этом PDF нет изображений, которые Patchy может открыть.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>Выберите хотя бы одно изображение.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>%n документ в размере своего изображения.</numerusform>
+            <numerusform>%n документа, каждый в размере своего изображения.</numerusform>
+            <numerusform>%n документов, каждый в размере своего изображения.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>%n изображение в формате, который Patchy не может прочитать (JPEG 2000, CCITT или JBIG2), не показано в списке.</numerusform>
+            <numerusform>%n изображения в формате, который Patchy не может прочитать (JPEG 2000, CCITT или JBIG2), не показаны в списке.</numerusform>
+            <numerusform>%n изображений в формате, который Patchy не может прочитать (JPEG 2000, CCITT или JBIG2), не показаны в списке.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>Выбрать все изображения</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>Открытие изображения %1 из %2...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>Импорт остановлен после %1 из %2 изображений.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -42087,6 +42131,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf не может сделать PDF доступным для поиска: %1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>Номера в openPdfImages должны быть целыми числами начиная с 1.</translation>
     </message>
 </context>
 <context>

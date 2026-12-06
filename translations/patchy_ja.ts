@@ -16685,6 +16685,46 @@ Do you want to replace it?</source>
         <source>Keep Profile</source>
         <translation>プロファイルを保持</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>画像 %1 を読み込めませんでした (%2)。</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>この PDF に画像 %1 はありません。</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>この PDF には Patchy で開ける画像がありません。</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>画像を 1 つ以上選択してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>%n 個のドキュメント (それぞれ画像本来のサイズ)。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>Patchy で読み込めない形式 (JPEG 2000、CCITT、JBIG2) の画像 %n 個は一覧に表示されません。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>すべての画像を選択</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>画像 %1 / %2 を開いています...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>%2 個中 %1 個の画像で読み込みを停止しました。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41799,6 +41839,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf は PDF を検索可能にできません: %1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>openPdfImages の番号は 1 以上の整数で指定してください。</translation>
     </message>
 </context>
 <context>

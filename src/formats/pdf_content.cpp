@@ -277,6 +277,13 @@ public:
   [[nodiscard]] GraphicsState& state() { return state_; }
   void set_state(GraphicsState state) { state_ = std::move(state); }
 
+  // One image XObject outside any content stream (decode_image_xobject): the sink gets it
+  // as a page painting it with this interpreter's state would.
+  void paint_image(const Object& image_object, const Object& resources) { emit_image(image_object, resources); }
+  [[nodiscard]] std::vector<std::uint8_t> image_mask_alpha(const Object& image_object, int width, int height) {
+    return mask_alpha(image_object, width, height);
+  }
+
 private:
   double operand(const std::vector<Object>& operands, std::size_t index_from_end, double fallback = 0.0) const {
     if (index_from_end >= operands.size()) {
@@ -866,6 +873,7 @@ private:
     }
 
     placed.source = image_object;
+    placed.resources = resources;
     const bool stencil = file_.get_any(image_object, "ImageMask", "IM").boolean(false);
     if (!options_.decode_images) {
       // The chain names the codec without touching the bytes.
@@ -909,12 +917,23 @@ private:
 
     const auto bits = static_cast<int>(file_.get_any(image_object, "BitsPerComponent", "BPC").integer(8));
     const auto space = resolve_color_space(file_.get_any(image_object, "ColorSpace", "CS"), resources);
-    placed.rgba = expand_samples(data.data, placed.width, placed.height, bits, space);
+    // /Mask as an array is a colour key: the samples inside its ranges are transparent
+    // (clause 8.9.6.4). A soft mask overrides it (clause 11.6.5.3).
+    std::vector<double> color_key;
+    if (file_.get(image_object, "SMask").stream() == nullptr) {
+      if (const auto& mask = file_.get(image_object, "Mask"); mask.is_array()) {
+        color_key = file_.numbers(mask);
+      }
+    }
+    placed.rgba = expand_samples(data.data, placed.width, placed.height, bits, space, color_key);
     if (placed.rgba.empty()) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF image used a colour format Patchy could not decode and was skipped."));
       return;
     }
-    apply_soft_mask(image_object, placed);
+    const auto alpha = mask_alpha(image_object, placed.width, placed.height);
+    for (std::size_t pixel = 0; pixel < alpha.size() && pixel * 4 + 3 < placed.rgba.size(); ++pixel) {
+      placed.rgba[pixel * 4 + 3] = alpha[pixel];
+    }
     sink_.on_image(placed);
     ++primitives_;
   }
@@ -942,9 +961,12 @@ private:
     return rgba;
   }
 
+  // `color_key` is a /Mask array (a minimum and a maximum raw sample value per component):
+  // a pixel whose every component lies inside its range is transparent. Empty = no key.
   std::vector<std::uint8_t> expand_samples(const std::vector<std::uint8_t>& data, int width, int height, int bits,
-                                           const ColorSpace& space) {
+                                           const ColorSpace& space, const std::vector<double>& color_key = {}) {
     const int components = std::max(1, space.components);
+    const bool keyed = color_key.size() >= static_cast<std::size_t>(components) * 2U;
     if (bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16) {
       return {};
     }
@@ -960,6 +982,7 @@ private:
     for (int y = 0; y < height; ++y) {
       const std::size_t row = static_cast<std::size_t>(y) * row_bytes;
       for (int x = 0; x < width; ++x) {
+        bool inside_key = keyed;
         for (int component = 0; component < components; ++component) {
           const std::size_t sample_index = (static_cast<std::size_t>(x) * components + component);
           double raw = 0.0;
@@ -977,6 +1000,10 @@ private:
               raw = (data[position] >> shift) & ((1U << bits) - 1U);
             }
           }
+          if (keyed) {
+            const auto key = static_cast<std::size_t>(component) * 2U;
+            inside_key = inside_key && raw >= color_key[key] && raw <= color_key[key + 1U];
+          }
           // Indexed samples are palette indices, not fractions.
           values[static_cast<std::size_t>(component)] =
               space.kind == SpaceKind::Indexed ? raw : raw / maximum;
@@ -986,53 +1013,71 @@ private:
         rgba[out + 0] = color.red;
         rgba[out + 1] = color.green;
         rgba[out + 2] = color.blue;
-        rgba[out + 3] = 255;
+        rgba[out + 3] = inside_key ? 0 : 255;
       }
     }
     return rgba;
   }
 
-  // /SMask is a separate grayscale image supplying alpha (clause 11.6.5.3).
-  void apply_soft_mask(const Object& image_object, PlacedImage& placed) {
-    const auto& mask = file_.get(image_object, "SMask");
-    if (mask.stream() == nullptr) {
-      return;
+  // The alpha a separate mask image gives an image, one byte per pixel at the image's own
+  // width x height; empty when it has none or the mask cannot be read. /SMask is a grayscale
+  // image whose level is the alpha (clause 11.6.5.3); without one, a /Mask stream is a 1-bit
+  // stencil that paints where its sample is 0 (clause 8.9.6.3). A /Mask array is a colour
+  // key, which expand_samples applies.
+  std::vector<std::uint8_t> mask_alpha(const Object& image_object, int width, int height) {
+    const auto& soft_mask = file_.get(image_object, "SMask");
+    const bool soft = soft_mask.stream() != nullptr;
+    const auto& mask = soft ? soft_mask : file_.get(image_object, "Mask");
+    if (mask.stream() == nullptr || width <= 0 || height <= 0) {
+      return {};
     }
     const auto mask_width = static_cast<int>(file_.get(mask, "Width").integer(0));
     const auto mask_height = static_cast<int>(file_.get(mask, "Height").integer(0));
     if (mask_width <= 0 || mask_height <= 0) {
-      return;
+      return {};
     }
     // Same guard as the image itself: a damaged /Width must not allocate the world.
     if (static_cast<std::int64_t>(mask_width) * mask_height > 80'000'000) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF image transparency mask was too large to import; the image imported opaque."));
-      return;
+      return {};
     }
     const auto mask_data = file_.stream_data(mask);
     if (mask_data.image_codec != FilterKind::None || mask_data.data.empty()) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF image's transparency mask used a codec Patchy could not decode; the image imported opaque."));
-      return;
+      return {};
     }
-    const auto bits = static_cast<int>(file_.get(mask, "BitsPerComponent").integer(8));
-    ColorSpace gray;
-    gray.kind = SpaceKind::Gray;
-    gray.components = 1;
-    const auto mask_rgba = expand_samples(mask_data.data, mask_width, mask_height, bits, gray);
+    std::vector<std::uint8_t> mask_rgba;
+    if (soft) {
+      const auto bits = static_cast<int>(file_.get(mask, "BitsPerComponent").integer(8));
+      ColorSpace gray;
+      gray.kind = SpaceKind::Gray;
+      gray.components = 1;
+      mask_rgba = expand_samples(mask_data.data, mask_width, mask_height, bits, gray);
+      // The grey level is the alpha.
+      for (std::size_t index = 0; index + 3 < mask_rgba.size(); index += 4) {
+        mask_rgba[index + 3] = mask_rgba[index];
+      }
+    } else {
+      const auto decode = file_.numbers(file_.get(mask, "Decode"));
+      mask_rgba = expand_stencil(mask_data.data, mask_width, mask_height, !decode.empty() && decode[0] == 1.0,
+                                 RgbColor{0, 0, 0});
+    }
     if (mask_rgba.empty()) {
-      return;
+      return {};
     }
     // The mask may be a different resolution; sample it nearest-neighbour.
-    for (int y = 0; y < placed.height; ++y) {
-      const int mask_y = mask_height == placed.height ? y : y * mask_height / std::max(1, placed.height);
-      for (int x = 0; x < placed.width; ++x) {
-        const int mask_x = mask_width == placed.width ? x : x * mask_width / std::max(1, placed.width);
+    std::vector<std::uint8_t> alpha(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), 255);
+    for (int y = 0; y < height; ++y) {
+      const int mask_y = mask_height == height ? y : y * mask_height / height;
+      for (int x = 0; x < width; ++x) {
+        const int mask_x = mask_width == width ? x : x * mask_width / width;
         const auto source = (static_cast<std::size_t>(mask_y) * mask_width + mask_x) * 4;
-        const auto target = (static_cast<std::size_t>(y) * placed.width + x) * 4;
-        if (source + 3 < mask_rgba.size() && target + 3 < placed.rgba.size()) {
-          placed.rgba[target + 3] = mask_rgba[source];  // grey level is the alpha
+        if (source + 3 < mask_rgba.size()) {
+          alpha[static_cast<std::size_t>(y) * width + x] = mask_rgba[source + 3];
         }
       }
     }
+    return alpha;
   }
 
   void read_inline_image(Lexer& lexer, const Object& resources) {
@@ -1646,6 +1691,30 @@ std::array<int, 2> page_pixel_size(const Page& page, double pixels_per_point) {
   const bool swapped = page.rotate == 90 || page.rotate == 270;
   return {std::max(1, static_cast<int>(std::lround(swapped ? height : width))),
           std::max(1, static_cast<int>(std::lround(swapped ? width : height)))};
+}
+
+DecodedImage decode_image_xobject(const File& file, const Object& image, const Object& resources) {
+  struct OneImageSink final : ContentSink {
+    void on_path(const PaintedPath&) override {}
+    void on_text(const TextRun&) override {}
+    void on_image(const PlacedImage& placed) override { result.image = placed; }
+    void on_shading(std::shared_ptr<const ResolvedShading>, const VectorPath&) override {}
+    void on_notice(const std::string& text) override { result.notices.push_back(text); }
+    DecodedImage result;
+  };
+  OneImageSink sink;
+  if (image.stream() == nullptr) {
+    return {};
+  }
+  const ContentOptions options;
+  Interpreter interpreter(file, options, sink);
+  interpreter.paint_image(image, resources);
+  auto& placed = sink.result.image;
+  if (!placed.encoded.empty()) {
+    // Kept in its codec's encoding, so the mask could not go into pixels: hand it over.
+    sink.result.alpha = interpreter.image_mask_alpha(image, placed.width, placed.height);
+  }
+  return std::move(sink.result);
 }
 
 void execute_content(const File& file, std::span<const std::uint8_t> content, const Object& resources,

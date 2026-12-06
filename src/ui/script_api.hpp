@@ -474,6 +474,10 @@ public:
   void set_undo_enabled(bool enabled);
 
   Q_INVOKABLE QJSValue open(const QString& path);
+  // The images embedded in a PDF (docs/pdf-import.md, "Images"): pdfImages lists them,
+  // openPdfImages opens the numbered ones (all without `numbers`) as untitled documents.
+  Q_INVOKABLE QJSValue pdfImages(const QString& path);
+  Q_INVOKABLE QJSValue openPdfImages(const QString& path, const QJSValue& numbers = QJSValue());
   Q_INVOKABLE QJSValue getDocument(const QString& id);
   Q_INVOKABLE QJSValue newDocument(int width, int height, const QJSValue& options = QJSValue());
   Q_INVOKABLE void alert(const QString& text);

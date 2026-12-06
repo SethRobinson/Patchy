@@ -16801,6 +16801,50 @@ Czy chcesz go zastąpić?</translation>
         <source>Keep Profile</source>
         <translation>Zachowaj profil</translation>
     </message>
+    <message>
+        <source>Image %1 could not be read (%2).</source>
+        <translation>Nie można odczytać obrazu %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The PDF has no image %1.</source>
+        <translation>Plik PDF nie zawiera obrazu %1.</translation>
+    </message>
+    <message>
+        <source>This PDF has no images Patchy can open.</source>
+        <translation>Ten plik PDF nie zawiera obrazów, które Patchy mógłby otworzyć.</translation>
+    </message>
+    <message>
+        <source>Select at least one image.</source>
+        <translation>Wybierz co najmniej jeden obraz.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s), each at its image&apos;s own size.</source>
+        <translation>
+            <numerusform>%n dokument w rozmiarze swojego obrazu.</numerusform>
+            <numerusform>%n dokumenty, każdy w rozmiarze swojego obrazu.</numerusform>
+            <numerusform>%n dokumentów, każdy w rozmiarze swojego obrazu.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n image(s) in a format Patchy cannot read (JPEG 2000, CCITT or JBIG2) are not listed.</source>
+        <translation>
+            <numerusform>%n obraz w formacie, którego Patchy nie odczytuje (JPEG 2000, CCITT lub JBIG2), nie jest na liście.</numerusform>
+            <numerusform>%n obrazy w formacie, którego Patchy nie odczytuje (JPEG 2000, CCITT lub JBIG2), nie są na liście.</numerusform>
+            <numerusform>%n obrazów w formacie, którego Patchy nie odczytuje (JPEG 2000, CCITT lub JBIG2), nie ma na liście.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select All Images</source>
+        <translation>Zaznacz wszystkie obrazy</translation>
+    </message>
+    <message>
+        <source>Opening image %1 of %2...</source>
+        <translation>Otwieranie obrazu %1 z %2...</translation>
+    </message>
+    <message>
+        <source>Import stopped after %1 of %2 images.</source>
+        <translation>Import zatrzymany po %1 z %2 obrazów.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -42087,6 +42131,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
         <translation>buildBookPdf nie może utworzyć PDF z możliwością wyszukiwania: %1</translation>
+    </message>
+    <message>
+        <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation>Numery w openPdfImages muszą być liczbami całkowitymi od 1.</translation>
     </message>
 </context>
 <context>
