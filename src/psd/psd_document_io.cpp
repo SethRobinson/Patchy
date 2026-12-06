@@ -1774,9 +1774,8 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       if (options.notices != nullptr) {
         if (cmyk_icc_transform.has_value()) {
           const auto& description = cmyk_icc_transform->profile_description();
-          options.notices->push_back(
-              "Converted CMYK colors to RGB using the document's embedded color profile" +
-              (description.empty() ? std::string(".") : " '" + description + "'."));
+          options.notices->push_back(std::string(kCmykEmbeddedProfileNoticePrefix) +
+                                     (description.empty() ? std::string(".") : " '" + description + "'."));
         } else {
           options.notices->push_back(
               "The document's embedded CMYK color profile could not be used; colors were "
@@ -2233,7 +2232,9 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
     convert_document_depth(document, kept_depth);
   }
   if (retain_source_color) {
-    if (options.notices != nullptr) {
+    // Not for CMYK: the file opens in CMYK Proof, whose own notes say which saves write CMYK
+    // (docs/cmyk.md, "Opening").
+    if (options.notices != nullptr && !is_cmyk_color_mode(header.color_mode)) {
       options.notices->push_back(PATCHY_TRANSLATE_NOOP(
           "QObject", "Patchy edits this file in RGB. Unchanged supported layers can be saved in the original "
           "color mode. Content edits or unsupported layers require RGB saving, which can change gradients and adjustments."));

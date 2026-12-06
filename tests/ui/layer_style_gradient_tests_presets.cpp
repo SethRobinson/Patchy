@@ -16,6 +16,7 @@
 #include "ui/perspective_planes_dialog.hpp"
 #include "ui/camera_raw_filter_dialog.hpp"
 #include "ui/contour_editor_dialog.hpp"
+#include "ui/convert_profile_dialog.hpp"
 #include "ui/contour_library.hpp"
 #include "ui/contour_manager_dialog.hpp"
 #include "ui/custom_shape_library.hpp"
@@ -2398,6 +2399,8 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       catalog.layer_buttons.push_back({QStringLiteral("new_layer"), QStringLiteral("New Layer"), QIcon()});
       (void)patchy::ui::request_tool_palette_customization(nullptr, catalog, {});
     }
+    grab_dialog(QStringLiteral("rgbProfileOpenDialog"), "rgb_profile_open");
+    (void)patchy::ui::ask_rgb_profile_on_open(nullptr, QStringLiteral("photo.jpg"), QStringLiteral("Display P3"));
     grab_dialog(QStringLiteral("patchyFillDialog"), "edit_fill");
     (void)patchy::ui::request_fill_settings(nullptr, QColor(20, 140, 230), Qt::white);
     grab_dialog(QStringLiteral("patchySmoothSelectionDialog"), "smooth_selection");
@@ -2495,7 +2498,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     animation_preview.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 60);
+  CHECK(captured == 62);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

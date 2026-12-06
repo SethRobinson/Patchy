@@ -83,6 +83,7 @@
 #include "ui/brush_tip_manager_dialog.hpp"
 #include "ui/cli_exit.hpp"
 #include "ui/compatibility_report.hpp"
+#include "ui/convert_profile_dialog.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/web_export.hpp"
@@ -1175,12 +1176,14 @@ psd::LayeredSaveColorMode cmyk_proof_psd_save_color_mode(const Document& documen
 // sRGB through its embedded CMYK profile, or the working profile when it has none,
 // relative colorimetric with black point compensation as Photoshop converts back
 // (docs/cmyk.md). Null when neither profile is usable; Qt's plain conversion applies then.
-QImage srgb_image_from_cmyk(const QImage& cmyk, QString& profile_name) {
+// `profile_embedded` says the profile used was the file's own.
+QImage srgb_image_from_cmyk(const QImage& cmyk, QString& profile_name, bool& profile_embedded) {
   std::optional<CmykToRgbTransform> transform;
   if (const auto embedded = cmyk.colorSpace().iccProfile(); !embedded.isEmpty()) {
     transform = CmykToRgbTransform::from_icc_profile(std::span<const std::uint8_t>(
         reinterpret_cast<const std::uint8_t*>(embedded.constData()), static_cast<std::size_t>(embedded.size())));
   }
+  profile_embedded = transform.has_value();
   if (!transform.has_value()) {
     if (const auto space = working_cmyk_space(); space->has_profile()) {
       transform = CmykToRgbTransform::from_icc_profile(space->profile_bytes());
@@ -1203,6 +1206,58 @@ QImage srgb_image_from_cmyk(const QImage& cmyk, QString& profile_name) {
   rgb.setDotsPerMeterX(cmyk.dotsPerMeterX());
   rgb.setDotsPerMeterY(cmyk.dotsPerMeterY());
   return rgb;
+}
+
+// What an open learned about a CMYK source's profile, for the CMYK Proof open notice
+// (docs/cmyk.md, "Opening"), with the Import Notes lines that say the same so the open can
+// leave them to the notice.
+struct CmykOpenProfile {
+  QString used;           // the profile the inks converted through; empty when it has no name
+  bool embedded{false};   // `used` is the file's own profile, not an assumed one
+  QString working;        // the working CMYK profile's name, when the file's own differs from it
+  bool psd{false};        // a PSD, PSB or layered TIFF: a PSD save keeps the file's own profile
+  QString used_note;      // the "converted through the profile" line in the import notes, if any
+  QString differs_note;   // the "differs from the working CMYK profile" line, if any
+};
+
+// The Import Notes line for a CMYK file whose own profile is not the working one. A PSD save
+// keeps the file's profile, so the PSD wording names the saves that use the working one.
+QString cmyk_profile_differs_note(const QString& profile_name, const QString& working_name, bool psd) {
+  return psd ? QObject::tr("The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof "
+                           "and CMYK JPEG, TIFF and PDF saves use")
+                   .arg(profile_name, working_name)
+             : QObject::tr("The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use")
+                   .arg(profile_name, working_name);
+}
+
+// Which of a CMYK open's own lines Import Notes keeps. The CMYK Proof open notice carries
+// them all, so an interactive open that shows it keeps none; with the notice turned off, or
+// on an open that never shows it (a folder's later files, Reopen), only the differing-profile
+// line stays, since it still affects saves. A scripted or unattended open with the notice on
+// keeps every line: nothing else would say them.
+enum class CmykOpenNotes { All, DifferingProfile, None };
+
+CmykOpenNotes cmyk_open_notes_kept(bool automated, bool notice_follows) {
+  // Persisted settings key (never rename).
+  if (!app_settings().value(QStringLiteral("imports/cmykProofOpenNotice"), true).toBool()) {
+    return CmykOpenNotes::DifferingProfile;
+  }
+  if (automated) {
+    return CmykOpenNotes::All;
+  }
+  return notice_follows ? CmykOpenNotes::None : CmykOpenNotes::DifferingProfile;
+}
+
+void keep_cmyk_open_notes(QStringList& notes, const CmykOpenProfile& profile, CmykOpenNotes keep) {
+  if (keep == CmykOpenNotes::All) {
+    return;
+  }
+  if (!profile.used_note.isEmpty()) {
+    notes.removeAll(profile.used_note);
+  }
+  if (keep == CmykOpenNotes::None && !profile.differs_note.isEmpty()) {
+    notes.removeAll(profile.differs_note);
+  }
 }
 
 // How a multi-page TIFF opens (docs/tiff.md, "Multi-page TIFF"). FirstPage is the
@@ -1252,6 +1307,11 @@ struct OpenDocumentResult {
   // when only page 1 did); nullopt for every other file.
   std::optional<TiffPagesChoice> tiff_pages_opened{};
   bool import_requires_save_as{false};
+  // A CMYK source's profile and the notes about it (docs/cmyk.md, "Opening").
+  CmykOpenProfile cmyk_profile{};
+  // The file (or one of its pages) is in another RGB profile and the load left it alone:
+  // the interactive open asks Convert or Keep first (docs/rgb-profiles.md).
+  bool rgb_profile_pending{false};
 };
 
 std::vector<std::uint8_t> read_all_file_bytes(const QString& path) {
@@ -1396,24 +1456,35 @@ void capture_file_info(Document& opened, const QString& path, bool pixels_in_sou
   }
 }
 
+// Whether an open converts this document to sRGB when the choice is Convert: its embedded
+// profile is a usable RGB profile that is not sRGB. CMYK sources (they open in CMYK Proof),
+// non-RGB PSD modes and palette documents are left alone (docs/rgb-profiles.md).
+bool opened_rgb_profile_converts(const Document& opened, bool cmyk_source) {
+  const auto& profile = opened.color_state().embedded_icc_profile;
+  if (cmyk_source || profile.empty() || opened.palette_editing().has_value() ||
+      !rgb_profile_needs_conversion(profile)) {
+    return false;
+  }
+  const auto mode = opened.metadata().values.find("psd.color_mode");
+  return mode == opened.metadata().values.end() || mode->second == "RGB";
+}
+
 // A file whose RGB pixels are in another RGB profile (Display P3, Adobe RGB, ProPhoto)
 // converts to sRGB, the space Patchy edits and shows in, the same way for every format
-// (docs/rgb-profiles.md). Relative colorimetric with black point compensation, Photoshop's
-// conversion defaults. The imports/convertRgbProfilesToSrgb preference (on by default)
-// turns it off, which keeps the pixels and the tag as before.
-void convert_opened_rgb_profile(Document& opened, QStringList& import_notices, bool cmyk_source) {
+// (docs/rgb-profiles.md). The defaults are relative colorimetric with black point
+// compensation, Photoshop's conversion defaults; the open's question passes the user's.
+// The caller decides whether to convert at all (stored_rgb_profile_open_choice): not
+// converting keeps the pixels and the tag. `note_conversion` is false after the question,
+// whose answer Import Notes does not repeat.
+void convert_opened_rgb_profile(Document& opened, QStringList& import_notices, bool cmyk_source,
+                                RenderingIntent intent = RenderingIntent::RelativeColorimetric,
+                                bool black_point_compensation = true, bool note_conversion = true) {
+  if (!opened_rgb_profile_converts(std::as_const(opened), cmyk_source)) {
+    return;
+  }
   const auto profile = std::as_const(opened).color_state().embedded_icc_profile;
-  if (cmyk_source || profile.empty() || std::as_const(opened).palette_editing().has_value() ||
-      !app_settings().value(QStringLiteral("imports/convertRgbProfilesToSrgb"), true).toBool() ||
-      !rgb_profile_needs_conversion(profile)) {
-    return;
-  }
-  if (const auto mode = opened.metadata().values.find("psd.color_mode");
-      mode != opened.metadata().values.end() && mode->second != "RGB") {
-    return;
-  }
   const auto name = QString::fromStdString(document_rgb_profile_name(profile));
-  const auto conversion = convert_document_rgb_profile(opened, {}, RenderingIntent::RelativeColorimetric, true);
+  const auto conversion = convert_document_rgb_profile(opened, {}, intent, black_point_compensation);
   if (!conversion.has_value()) {
     import_notices.push_back(
         QObject::tr("The color profile %1 could not be converted to sRGB, so the file keeps its colors and profile")
@@ -1432,7 +1503,9 @@ void convert_opened_rgb_profile(Document& opened, QStringList& import_notices, b
     const std::string type(chunk.type.begin(), chunk.type.end());
     return type == "sRGB" || type == "gAMA" || type == "cHRM" || type == "cICP";
   });
-  import_notices.push_back(QObject::tr("Converted from the color profile %1 to sRGB").arg(name));
+  if (note_conversion) {
+    import_notices.push_back(QObject::tr("Converted from the color profile %1 to sRGB").arg(name));
+  }
   if (conversion->kept_stored_colors) {
     import_notices.push_back(
         QObject::tr("Colors stored in text, shape, fill and adjustment layers and in layer styles keep their "
@@ -1474,10 +1547,7 @@ void finish_photoshop_layers_import(Document& opened, const QFileInfo& info, QSt
       const auto profile_name = QString::fromStdString(transform->profile_description());
       if (const auto working_name = QString::fromStdString(working->profile_description());
           working_name != profile_name) {
-        import_notices.push_back(
-            QObject::tr("The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof "
-                        "and CMYK JPEG, TIFF and PDF saves use")
-                .arg(profile_name, working_name));
+        import_notices.push_back(cmyk_profile_differs_note(profile_name, working_name, /*psd=*/true));
       }
     }
   }
@@ -1523,6 +1593,38 @@ void finish_photoshop_layers_import(Document& opened, const QFileInfo& info, QSt
   for (int i = 0; i < link_notices.size(); ++i) {
     import_notices.insert(i, link_notices.at(i));
   }
+}
+
+// The profile record of a CMYK PSD, PSB or layered TIFF, read back from the document and the
+// notes finish_photoshop_layers_import left: the reader converted through the file's own
+// profile, or the untagged fallback when it has none.
+CmykOpenProfile photoshop_cmyk_open_profile(const Document& opened, const QStringList& import_notices) {
+  CmykOpenProfile result;
+  result.psd = true;
+  const auto profile = psd::DocumentIo::source_icc_profile(opened);
+  auto transform = CmykToRgbTransform::from_icc_profile(profile);
+  result.embedded = transform.has_value();
+  if (!transform.has_value() && profile.empty()) {
+    transform = CmykToRgbTransform::from_icc_profile(default_cmyk_profile());
+  }
+  if (transform.has_value()) {
+    result.used = QString::fromStdString(transform->profile_description());
+  }
+  const auto prefix = QString::fromUtf8(psd::kCmykEmbeddedProfileNoticePrefix.data(),
+                                        static_cast<qsizetype>(psd::kCmykEmbeddedProfileNoticePrefix.size()));
+  for (const auto& note : import_notices) {
+    if (note.startsWith(prefix)) {
+      result.used_note = note;
+    }
+  }
+  if (const auto working = working_cmyk_space(); result.embedded && working->has_profile()) {
+    if (const auto working_name = QString::fromStdString(working->profile_description());
+        working_name != result.used) {
+      result.working = working_name;
+      result.differs_note = cmyk_profile_differs_note(result.used, working_name, /*psd=*/true);
+    }
+  }
+  return result;
 }
 
 // A TIFF carrying Photoshop layers in tag 37724 opens with them (docs/tiff.md). False when
@@ -1693,7 +1795,8 @@ std::optional<Document> decode_tiff_page(const QString& path, std::span<const st
   if (!image.isNull() && size_matches(image)) {
     if (image.format() == QImage::Format_CMYK8888) {
       QString profile_name;
-      const auto rgb = srgb_image_from_cmyk(image, profile_name);
+      bool profile_embedded = false;
+      const auto rgb = srgb_image_from_cmyk(image, profile_name, profile_embedded);
       if (rgb.isNull()) {
         return std::nullopt;
       }
@@ -1813,8 +1916,11 @@ std::string imported_frame_name(int index, std::uint32_t delay_ms) {
 
 // Opens `path` with the reader for `extension`, which is the file's own extension except
 // when load_document_from_path opens it by its content (GitHub issue 362).
+// `defer_rgb_profile` leaves a file in another RGB profile unconverted and says so in
+// rgb_profile_pending: the interactive open asks first (docs/rgb-profiles.md).
 OpenDocumentResult load_document_from_path_as(const QString& path, const QString& extension,
-                                              TiffPagesChoice tiff_pages = TiffPagesChoice::FirstPage) {
+                                              TiffPagesChoice tiff_pages = TiffPagesChoice::FirstPage,
+                                              bool defer_rgb_profile = false) {
   const auto info = QFileInfo(path);
   // Qt's reader picks its plugin by the file name; one opened by content is told the format.
   const auto set_reader_format = [&](QImageReader& reader) {
@@ -1840,6 +1946,7 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
   // "normal" so saves do not apply it twice.
   bool orientation_applied = false;
   bool cmyk_source = false;
+  CmykOpenProfile cmyk_profile;
   const auto load_via_qt = [&] {
     pixels_in_source_space = true;
     if (extension == QStringLiteral("webp")) {
@@ -2006,16 +2113,20 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
       cmyk_source = true;
       pixels_in_source_space = false;
       QString profile_name;
-      if (const auto rgb = srgb_image_from_cmyk(image, profile_name); !rgb.isNull()) {
+      bool profile_embedded = false;
+      if (const auto rgb = srgb_image_from_cmyk(image, profile_name, profile_embedded); !rgb.isNull()) {
         opened = document_from_qimage(rgb, info.completeBaseName().toStdString());
         apply_imported_image_density(opened, read_all_file_bytes(path), image);
-        import_notices.push_back(QObject::tr("CMYK image: converted to RGB through the profile %1").arg(profile_name));
+        cmyk_profile.used = profile_name;
+        cmyk_profile.embedded = profile_embedded;
+        cmyk_profile.used_note = QObject::tr("CMYK image: converted to RGB through the profile %1").arg(profile_name);
+        import_notices.push_back(cmyk_profile.used_note);
         const auto working = working_cmyk_space();
         if (const auto working_name = QString::fromStdString(working->profile_description());
             working->has_profile() && working_name != profile_name) {
-          import_notices.push_back(
-              QObject::tr("The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use")
-                  .arg(profile_name, working_name));
+          cmyk_profile.working = working_name;
+          cmyk_profile.differs_note = cmyk_profile_differs_note(profile_name, working_name, /*psd=*/false);
+          import_notices.push_back(cmyk_profile.differs_note);
         }
         return;
       }
@@ -2224,7 +2335,16 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
                              app_settings().value(QStringLiteral("imports/flatAlphaAsLayerMask"), false).toBool());
   }
   capture_file_info(opened, path, pixels_in_source_space, orientation_applied);
-  convert_opened_rgb_profile(opened, import_notices, cmyk_source);
+  // Convert, Keep, or leave it for the interactive open's question.
+  const bool convert_rgb_profiles = !defer_rgb_profile && stored_convert_rgb_profiles_on_open();
+  bool rgb_profile_pending = defer_rgb_profile && opened_rgb_profile_converts(std::as_const(opened), cmyk_source);
+  if (convert_rgb_profiles) {
+    convert_opened_rgb_profile(opened, import_notices, cmyk_source);
+  }
+  if (const auto mode = std::as_const(opened).metadata().values.find("psd.color_mode");
+      cmyk_source && mode != std::as_const(opened).metadata().values.end() && mode->second == "CMYK") {
+    cmyk_profile = photoshop_cmyk_open_profile(std::as_const(opened), import_notices);
+  }
   // OpenRaster, Krita and GIMP record the selected layer; it stays selected unless it is a group.
   const auto* file_selected = (extension == QStringLiteral("ora") || is_kra_extension(extension) ||
                                is_xcf_extension(extension)) &&
@@ -2248,7 +2368,11 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
                              app_settings().value(QStringLiteral("imports/flatAlphaAsLayerMask"), false).toBool());
     capture_file_info(page, path, pixels_in_source_space, orientation_applied);
     QStringList page_notices;  // the same notes page 1 already gave
-    convert_opened_rgb_profile(page, page_notices, cmyk_source);
+    if (convert_rgb_profiles) {
+      convert_opened_rgb_profile(page, page_notices, cmyk_source);
+    } else if (defer_rgb_profile && opened_rgb_profile_converts(std::as_const(page), cmyk_source)) {
+      rgb_profile_pending = true;
+    }
     if (const auto default_layer_id = default_non_group_layer_id(page.layers()); default_layer_id.has_value()) {
       page.set_active_layer(*default_layer_id);
     }
@@ -2256,6 +2380,8 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
   OpenDocumentResult result{std::move(opened),         info.fileName(),          extension, std::move(import_notices),
                             force_import_notices_popup, std::move(document_title), std::move(extra_documents)};
   result.cmyk_source = cmyk_source;
+  result.cmyk_profile = std::move(cmyk_profile);
+  result.rgb_profile_pending = rgb_profile_pending;
   result.blocked_link_servers = std::move(blocked_link_servers);
   result.answered_notices = std::move(page_choice_notices);
   result.tiff_pages_opened = tiff_pages_opened;
@@ -2278,18 +2404,19 @@ bool is_plain_raster_extension(const QString& extension) {
 // what the bytes are; a PNG named .jpg (or another plain-image swap) reads as what it is;
 // any other known extension opens by name first and by content only when that fails. The
 // result's content_extension says it happened, so Save asks for a name that fits.
-OpenDocumentResult load_document_from_path(QString path, TiffPagesChoice tiff_pages = TiffPagesChoice::FirstPage) {
+OpenDocumentResult load_document_from_path(QString path, TiffPagesChoice tiff_pages = TiffPagesChoice::FirstPage,
+                                           bool defer_rgb_profile = false) {
   // "name.xcf.gz" and its kin: the last extension alone says nothing (docs/xcf.md).
   const auto extension = xcf::is_compressed_xcf_file_name(QFileInfo(path).fileName().toStdString())
                              ? QStringLiteral("xcf")
                              : QFileInfo(path).suffix().toLower();
   const auto sniffed = formats::sniff_openable_image_format(read_file_head_bytes(path));
   if (!sniffed.has_value() || formats::extensions_share_format(sniffed->extension, extension.toStdString())) {
-    return load_document_from_path_as(path, extension, tiff_pages);
+    return load_document_from_path_as(path, extension, tiff_pages, defer_rgb_profile);
   }
   const auto content_extension = QString::fromStdString(sniffed->extension);
   const auto open_by_content = [&] {
-    auto result = load_document_from_path_as(path, content_extension);
+    auto result = load_document_from_path_as(path, content_extension, TiffPagesChoice::FirstPage, defer_rgb_profile);
     result.content_extension = content_extension;
     const auto format_name = QString::fromStdString(sniffed->name);
     result.import_notices.push_front(
@@ -2314,14 +2441,14 @@ OpenDocumentResult load_document_from_path(QString path, TiffPagesChoice tiff_pa
       // the content reader's error names the real problem.
       const auto content_error = std::current_exception();
       try {
-        return load_document_from_path_as(path, extension, tiff_pages);
+        return load_document_from_path_as(path, extension, tiff_pages, defer_rgb_profile);
       } catch (const std::exception&) {
         std::rethrow_exception(content_error);
       }
     }
   }
   try {
-    return load_document_from_path_as(path, extension, tiff_pages);
+    return load_document_from_path_as(path, extension, tiff_pages, defer_rgb_profile);
   } catch (const std::exception&) {
     return open_by_content();
   }
@@ -2570,6 +2697,11 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     return loaded;
   };
 
+  // A file in another RGB profile is asked about after the load, where a person can answer
+  // (docs/rgb-profiles.md, "Converting on open"); a running script gets the stored Convert or Keep.
+  const bool defer_rgb_profile =
+      interactive && allow_raw_dialog && stored_rgb_profile_open_choice() == RgbProfileOpenChoice::Ask;
+
   QProgressDialog progress(MainWindow::tr("Opening %1...").arg(info.fileName()), QString(), 0, 0, parent);
   progress.setObjectName(QStringLiteral("openProgressDialog"));
   set_progress_dialog_title(progress, MainWindow::tr("Opening %1"), info.fileName());
@@ -2601,9 +2733,9 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
   const auto error = std::make_shared<std::exception_ptr>();
   QEventLoop wait_loop;
   auto* app = QCoreApplication::instance();
-  run_tracked_background_worker([&loaded, error, app, &wait_loop, path, tiff_pages] {
+  run_tracked_background_worker([&loaded, error, app, &wait_loop, path, tiff_pages, defer_rgb_profile] {
     try {
-      loaded = load_document_from_path(path, tiff_pages);
+      loaded = load_document_from_path(path, tiff_pages, defer_rgb_profile);
     } catch (...) {
       *error = std::current_exception();
     }
@@ -2618,7 +2750,8 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
   }
   return keep_answered(std::move(loaded));
 #else
-  auto open_future = launch_async([path, tiff_pages] { return load_document_from_path(path, tiff_pages); });
+  auto open_future = launch_async(
+      [path, tiff_pages, defer_rgb_profile] { return load_document_from_path(path, tiff_pages, defer_rgb_profile); });
   while (open_future.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
     QApplication::processEvents(QEventLoop::AllEvents, 15);
   }
@@ -2630,9 +2763,9 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
 // load_document_interactive_once, then, for an interactive open whose Krita file layers name a
 // network server that is not allowed, one question: Allow Server stores the servers and
 // reloads, so the layers load (docs/kra.md, "File layers"). Not Now keeps the empty layers.
-std::optional<OpenDocumentResult> load_document_interactive(QWidget* parent, const QString& path,
-                                                          bool interactive, bool allow_raw_dialog,
-                                                          const PdfImportDialogStart* pdf_start = nullptr) {
+std::optional<OpenDocumentResult> load_document_allowing_link_servers(QWidget* parent, const QString& path,
+                                                                    bool interactive, bool allow_raw_dialog,
+                                                                    const PdfImportDialogStart* pdf_start) {
   auto loaded = load_document_interactive_once(parent, path, interactive, allow_raw_dialog, pdf_start);
   if (!interactive || !loaded.has_value() || loaded->blocked_link_servers.isEmpty()) {
     return loaded;
@@ -2663,6 +2796,83 @@ std::optional<OpenDocumentResult> load_document_interactive(QWidget* parent, con
     allow_network_link_server(server);
   }
   return load_document_interactive_once(parent, path, interactive, allow_raw_dialog, pdf_start);
+}
+
+// The question for a file the load left in another RGB profile (Preferences: "Ask every
+// time"; docs/rgb-profiles.md, "Converting on open"). The first document that needs it names
+// the profile and every page of the file gets the same answer. Convert runs off the UI thread
+// behind the open's progress dialog; Keep leaves the values and the tag, as the Keep choice
+// does. False when the question was cancelled, which cancels the open.
+bool settle_opened_rgb_profile(QWidget* parent, OpenDocumentResult& loaded) {
+  if (!loaded.rgb_profile_pending) {
+    return true;
+  }
+  loaded.rgb_profile_pending = false;
+  const Document* asked_about =
+      opened_rgb_profile_converts(std::as_const(loaded.document), false) ? &loaded.document : nullptr;
+  for (const auto& extra : std::as_const(loaded.extra_documents)) {
+    if (asked_about == nullptr && opened_rgb_profile_converts(extra.document, false)) {
+      asked_about = &extra.document;
+    }
+  }
+  if (asked_about == nullptr) {
+    return true;
+  }
+  const auto answer = ask_rgb_profile_on_open(
+      parent, loaded.file_name,
+      QString::fromStdString(document_rgb_profile_name(asked_about->color_state().embedded_icc_profile)));
+  if (!answer.has_value()) {
+    return false;
+  }
+  if (!answer->convert) {
+    return true;
+  }
+  const auto convert = [&loaded, intent = answer->intent, black_point = answer->black_point_compensation] {
+    convert_opened_rgb_profile(loaded.document, loaded.import_notices, false, intent, black_point,
+                               /*note_conversion=*/false);
+    for (auto& extra : loaded.extra_documents) {
+      QStringList page_notices;  // the same notes page 1 already gave
+      convert_opened_rgb_profile(extra.document, page_notices, false, intent, black_point,
+                                 /*note_conversion=*/false);
+    }
+  };
+#ifdef Q_OS_WASM
+  // Waiting on a future busy-spins the browser's main thread (load_document_interactive_once).
+  Q_UNUSED(parent);
+  convert();
+#else
+  QProgressDialog progress(MainWindow::tr("Opening %1...").arg(loaded.file_name), QString(), 0, 0, parent);
+  progress.setObjectName(QStringLiteral("openProgressDialog"));
+  set_progress_dialog_title(progress, MainWindow::tr("Opening %1"), loaded.file_name);
+  progress.setWindowModality(Qt::WindowModal);
+  progress.setMinimumDuration(0);
+  progress.setCancelButton(nullptr);
+  progress.setAutoClose(false);
+  progress.setAutoReset(false);
+  remember_dialog_position(progress);
+  progress.show();
+  QApplication::processEvents();
+  auto converting = launch_async(convert);
+  while (converting.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
+    QApplication::processEvents(QEventLoop::AllEvents, 15);
+  }
+  converting.get();
+  progress.close();
+  QApplication::processEvents();
+#endif
+  return true;
+}
+
+// The interactive load with its questions: the network servers of Krita file layers, then
+// Convert or Keep for a file in another RGB profile. Nullopt when a question was cancelled.
+std::optional<OpenDocumentResult> load_document_interactive(QWidget* parent, const QString& path,
+                                                          bool interactive, bool allow_raw_dialog,
+                                                          const PdfImportDialogStart* pdf_start = nullptr) {
+  auto loaded = load_document_allowing_link_servers(parent, path, interactive, allow_raw_dialog, pdf_start);
+  if (loaded.has_value() && !settle_opened_rgb_profile(parent, *loaded)) {
+    return std::nullopt;
+  }
+  return loaded;
 }
 
 // The status-message tail for a layer-keeping writer's notices: the first note verbatim,
@@ -2728,6 +2938,38 @@ std::vector<ExportDocumentsFormatChoice> export_documents_format_choices() {
 QString divide_photo_file_name(const QString& prefix, int index, const QString& extension) {
   return prefix + QStringLiteral("%1").arg(index, 3, 10, QLatin1Char('0')) + QLatin1Char('.') +
          extension;
+}
+
+}  // namespace
+
+// What the CMYK Proof open notice says about the file or files it is for (docs/cmyk.md,
+// "Opening"): show_cmyk_proof_open_notice.
+struct CmykProofOpenNotice {
+  QString file_name;             // the one file; empty for a folder's files
+  int file_count{1};
+  QString profile;               // the profile its inks converted through; empty leaves the line out
+  bool profile_embedded{false};  // that profile is the file's own
+  QString working_profile;       // the working CMYK profile, when the file's own differs from it
+  bool psd_source{false};        // a PSD save keeps the file's own profile
+  bool psd_saves_cmyk{true};     // a PSD save of it writes CMYK as it stands
+  QString psd_rgb_reason;        // translated; why it does not, when known
+};
+
+namespace {
+
+CmykProofOpenNotice cmyk_proof_open_notice_for(const QString& file_name, const CmykOpenProfile& profile,
+                                               const psd::LayeredSaveColorMode& psd_save) {
+  CmykProofOpenNotice notice;
+  notice.file_name = file_name;
+  notice.profile = profile.used;
+  notice.profile_embedded = profile.embedded;
+  notice.working_profile = profile.working;
+  notice.psd_source = profile.psd;
+  notice.psd_saves_cmyk = psd_save.mode == 4 /* PSD CMYK */;
+  if (!notice.psd_saves_cmyk && psd_save.rgb_reason != nullptr) {
+    notice.psd_rgb_reason = translate_data_text(psd_save.rgb_reason);
+  }
+  return notice;
 }
 
 }  // namespace
@@ -2807,7 +3049,9 @@ int MainWindow::open_folder_path(const QString& directory) {
   std::int64_t first_session_id = 0;
   int opened = 0;
   int already_open = 0;
-  bool cmyk_proof_opened = false;
+  // The later files that opened in CMYK Proof: one notice for all of them at the end.
+  CmykProofOpenNotice cmyk_notice;
+  cmyk_notice.file_count = 0;
   bool cancelled = false;
   QStringList failed;
   for (int index = 0; index < total; ++index) {
@@ -2867,11 +3111,17 @@ int MainWindow::open_folder_path(const QString& directory) {
       (**sessions_.rbegin()).content_extension = loaded->content_extension;
       (**sessions_.rbegin()).import_requires_save_as = loaded->import_requires_save_as;
       offer_painted_gimp_text_conversion(**sessions_.rbegin(), loaded->import_notices);
+      if (loaded->cmyk_source && open_cmyk_source_in_proof_mode(**sessions_.rbegin())) {
+        // The folder's one notice names no file, so each file's own note stays with it.
+        keep_cmyk_open_notes(loaded->import_notices, loaded->cmyk_profile,
+                             cmyk_open_notes_kept(cmyk_open_notice_is_automated(), /*notice_follows=*/false));
+        ++cmyk_notice.file_count;
+        cmyk_notice.psd_saves_cmyk =
+            cmyk_notice.psd_saves_cmyk &&
+            cmyk_proof_psd_save_color_mode(std::as_const((**sessions_.rbegin()).document)).mode == 4 /* PSD CMYK */;
+      }
       (**sessions_.rbegin()).import_notes = loaded->import_notices;
       start_open_watermark_check((*sessions_.rbegin())->session_id);
-      if (loaded->cmyk_source && open_cmyk_source_in_proof_mode(**sessions_.rbegin())) {
-        cmyk_proof_opened = true;
-      }
       ++opened;
       // Background files drop their ordinary notes (no status bar of their own), but a
       // data-loss note must not go unseen just because the file was not first. It waits
@@ -2919,8 +3169,8 @@ int MainWindow::open_folder_path(const QString& directory) {
   }
   statusBar()->showMessage(status);
   update_undo_redo_actions();
-  if (cmyk_proof_opened) {
-    show_cmyk_proof_open_notice();
+  if (cmyk_notice.file_count > 0) {
+    (void)show_cmyk_proof_open_notice(cmyk_notice);
   }
   return opened;
 }
@@ -4050,25 +4300,45 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
       (void)offer_painted_gimp_text_conversion(session(), loaded->import_notices);
     }
     session().import_notes = loaded->import_notices;
-    const auto session_note_count = loaded->import_notices.size();
+    auto session_note_count = loaded->import_notices.size();
     const auto opened_session_id = session().session_id;
     start_open_watermark_check(opened_session_id);
-    bool cmyk_proof_opened = false;
+    std::optional<CmykProofOpenNotice> cmyk_notice;
+    // The differing-profile note left to the notice, should the notice not show after all.
+    QString cmyk_note_left_to_notice;
     if (loaded->pdf_color_mode == PdfImportColorMode::Cmyk) {
       // The Import PDF dialog's CMYK Color: say so when there is no CMYK profile to proof with.
       if (const auto refusal = set_session_cmyk_proof(session(), true); !refusal.isEmpty()) {
         loaded->import_notices.push_back(refusal);
       }
-    } else if (loaded->cmyk_source && open_cmyk_source_in_proof_mode(session())) {
-      // A PSD that a save cannot write in CMYK (adjustment layers, say) gets the JPEG/TIFF wording.
-      loaded->import_notices.push_back(
-          cmyk_proof_psd_save_color_mode(std::as_const(document())).mode == 4 /* PSD CMYK */
-              ? tr("Opened in Image > Mode > CMYK Proof, so saving as PSD, JPEG, TIFF or PDF writes CMYK again")
-              : tr("Opened in Image > Mode > CMYK Proof, so saving as JPEG, TIFF or PDF writes CMYK again"));
-      loaded->import_notices.push_back(
-          tr("CMYK Proof is an emulation: Patchy edits in RGB and converts to CMYK through the color profile, so "
-             "colors and ink numbers can differ slightly from a true CMYK editor"));
-      cmyk_proof_opened = true;
+    } else if (loaded->cmyk_source) {
+      if (const auto refusal = set_session_cmyk_proof(session(), true); refusal.isEmpty()) {
+        const auto psd_save = cmyk_proof_psd_save_color_mode(std::as_const(document()));
+        // The CMYK Proof notice says all of it, so Import Notes does not repeat it while the
+        // notice is on; a scripted open, which never sees the notice, keeps every line.
+        const auto kept = cmyk_open_notes_kept(cmyk_open_notice_is_automated(), /*notice_follows=*/true);
+        keep_cmyk_open_notes(loaded->import_notices, loaded->cmyk_profile, kept);
+        keep_cmyk_open_notes(session().import_notes, loaded->cmyk_profile, kept);
+        session_note_count = loaded->import_notices.size();
+        if (kept == CmykOpenNotes::None) {
+          cmyk_note_left_to_notice = loaded->cmyk_profile.differs_note;
+        }
+        if (kept == CmykOpenNotes::All) {
+          // A PSD that a save cannot write in CMYK (adjustment layers, say) gets the JPEG/TIFF wording.
+          loaded->import_notices.push_back(
+              psd_save.mode == 4 /* PSD CMYK */
+                  ? tr("Opened in Image > Mode > CMYK Proof, so saving as PSD, JPEG, TIFF or PDF writes CMYK again")
+                  : tr("Opened in Image > Mode > CMYK Proof, so saving as JPEG, TIFF or PDF writes CMYK again"));
+          loaded->import_notices.push_back(
+              tr("CMYK Proof is an emulation: Patchy edits in RGB and converts to CMYK through the color profile, so "
+                 "colors and ink numbers can differ slightly from a true CMYK editor"));
+        }
+        cmyk_notice = cmyk_proof_open_notice_for(loaded_file_name, loaded->cmyk_profile, psd_save);
+      } else if (loaded->cmyk_profile.psd) {
+        // No CMYK profile to proof with: the file stays in RGB Color, and the note says how to
+        // get CMYK Proof (the reader no longer adds its RGB editing line for CMYK files).
+        loaded->import_notices.push_back(refusal);
+      }
     }
     const bool compatibility_report =
         !unattended_automation() && is_photoshop_document_extension(loaded->extension) &&
@@ -4100,7 +4370,8 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     auto prompts = [this, session_id = opened_session_id, revision = opened != nullptr ? opened->revision : 0,
                     af_question, gimp_text_question, compatibility_report, notes = loaded->import_notices,
                     later_notes, file_name = loaded_file_name, force_popup = loaded->force_import_notices_popup,
-                    answered_on_open = loaded->answered_notices, cmyk_proof_opened]() mutable {
+                    answered_on_open = loaded->answered_notices, cmyk_notice,
+                    cmyk_note_left_to_notice]() mutable {
       // Skipped when the tab closed in between; the active-document dialogs only while it is active.
       const auto target = [this, session_id] { return session_with_id(session_id); };
       if (target() == nullptr) {
@@ -4149,11 +4420,17 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
         }
         show_import_notices_popup(this, file_name, popup_notes, force_popup);
       }
+      // The notice names its file, so every file of a batch gets its own, in front or not. When
+      // an earlier file's notice was told not to show again, the note it would have carried
+      // goes back into this file's import notes.
+      if (cmyk_notice.has_value() && target() != nullptr && !show_cmyk_proof_open_notice(*cmyk_notice) &&
+          !cmyk_note_left_to_notice.isEmpty()) {
+        if (auto* session = target(); session != nullptr && !session->import_notes.contains(cmyk_note_left_to_notice)) {
+          session->import_notes.push_back(cmyk_note_left_to_notice);
+        }
+      }
       if (target() == nullptr || target() != active_session()) {
         return;
-      }
-      if (cmyk_proof_opened) {
-        show_cmyk_proof_open_notice();
       }
       // Linked smart objects whose files are missing (GitHub issue 257; off in Preferences).
       show_missing_linked_files_dialog(true);
@@ -4860,8 +5137,10 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
                                         target_session.collapsed_smart_filters);
     target_session.advance_revision();
     target_session.saved_revision = target_session.revision;
-    if (loaded->cmyk_source) {
-      open_cmyk_source_in_proof_mode(target_session);
+    if (loaded->cmyk_source && open_cmyk_source_in_proof_mode(target_session)) {
+      // Reopen shows no CMYK Proof notice; the differing-profile note still matters for saves.
+      keep_cmyk_open_notes(loaded->import_notices, loaded->cmyk_profile,
+                           cmyk_open_notes_kept(cmyk_open_notice_is_automated(), /*notice_follows=*/false));
     }
     canvas_->set_document(&target_session.document);
     canvas_->fit_to_view_without_enlarging();
@@ -6612,21 +6891,59 @@ bool MainWindow::open_cmyk_source_in_proof_mode(DocumentSession& session) {
   return set_session_cmyk_proof(session, true).isEmpty();
 }
 
-void MainWindow::show_cmyk_proof_open_notice() {
-  // Persisted settings key (never rename).
+bool MainWindow::cmyk_open_notice_is_automated() const {
+  return unattended_automation() || (script_engine_host_ != nullptr && script_engine_host_->run_active());
+}
+
+bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) {
+  // Persisted settings key (never rename); Preferences > Application > CMYK has its check box.
   const auto key = QStringLiteral("imports/cmykProofOpenNotice");
   auto settings = app_settings();
-  if (unattended_automation() || (script_engine_host_ != nullptr && script_engine_host_->run_active()) ||
-      !settings.value(key, true).toBool()) {
-    return;
+  if (cmyk_open_notice_is_automated() || !settings.value(key, true).toBool()) {
+    return false;
   }
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("cmykProofOpenNoticeDialog"));
   dialog.setWindowTitle(tr("CMYK Proof"));
   auto* layout = new QVBoxLayout(&dialog);
-  auto* summary = new QLabel(tr("This CMYK file is open in Image > Mode > CMYK Proof."), &dialog);
-  summary->setWordWrap(true);
-  layout->addWidget(summary);
+  const auto add_line = [&dialog, layout](const QString& text, const QString& object_name) {
+    auto* label = new QLabel(text, &dialog);
+    label->setObjectName(object_name);
+    label->setWordWrap(true);
+    layout->addWidget(label);
+  };
+  add_line(notice.file_name.isEmpty()
+               ? tr("%n CMYK file(s) from this folder opened in Image > Mode > CMYK Proof.", nullptr, notice.file_count)
+               //: %1 is a file name.
+               : tr("%1 is a CMYK file, so it opened in Image > Mode > CMYK Proof.").arg(notice.file_name),
+           QStringLiteral("cmykProofOpenNoticeSummary"));
+  if (!notice.profile.isEmpty()) {
+    //: %1 is the name of a CMYK color profile, such as ISO Coated v2.
+    add_line((notice.profile_embedded
+                  ? tr("Its inks were converted to RGB through the file's own CMYK profile, %1.")
+                  : tr("The file has no CMYK profile, so its inks were converted to RGB through %1."))
+                 .arg(notice.profile),
+             QStringLiteral("cmykProofOpenNoticeProfile"));
+    if (!notice.working_profile.isEmpty()) {
+      //: Follows a sentence naming the file's own CMYK profile. %1 is the name of the working CMYK profile.
+      add_line((notice.psd_source
+                    ? tr("That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF "
+                         "and PDF saves use the working profile; a PSD save keeps the file's own.")
+                    : tr("That profile differs from the working CMYK profile, %1, which the proof view and CMYK "
+                         "saves use."))
+                   .arg(notice.working_profile),
+               QStringLiteral("cmykProofOpenNoticeProfileDiffers"));
+    }
+  }
+  add_line(notice.psd_saves_cmyk
+               ? tr("Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.")
+           : notice.psd_rgb_reason.isEmpty()
+               ? tr("Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.")
+               //: %1 is a full sentence saying why, such as "Patchy can save layer styles only in an RGB PSD."
+               : tr("Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a "
+                    "PSD of this file. %1")
+                     .arg(notice.psd_rgb_reason),
+           QStringLiteral("cmykProofOpenNoticeSaves"));
   auto* details = new QLabel(
       tr("CMYK Proof is an emulation. Patchy edits in RGB: it converts the file's inks to RGB when it opens it, "
          "shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink "
@@ -6635,17 +6952,19 @@ void MainWindow::show_cmyk_proof_open_notice() {
       &dialog);
   details->setWordWrap(true);
   layout->addWidget(details);
-  auto* dont_show = new QCheckBox(tr("Don't show this again"), &dialog);
+  auto* dont_show =
+      new QCheckBox(tr("Don't show this again (turn it back on in Preferences > Application > CMYK)"), &dialog);
   dont_show->setObjectName(QStringLiteral("cmykProofOpenNoticeDontShowCheck"));
   layout->addWidget(dont_show);
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
   connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   layout->addWidget(buttons);
-  dialog.setMinimumWidth(460);
+  dialog.setMinimumWidth(520);
   exec_dialog(dialog);
   if (dont_show->isChecked()) {
     settings.setValue(key, false);
   }
+  return true;
 }
 
 // A layered document going to PDF has two honest forms (one flattened image, or layers

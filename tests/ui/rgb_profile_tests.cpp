@@ -1,6 +1,7 @@
 // RGB profiles in the app (docs/rgb-profiles.md): every reader family converts a Display P3
-// file to sRGB on open with an Import Notes entry, the preference turns that off, Edit >
-// Convert to Color Profile is one undo step, and doc.convertToProfile mirrors it.
+// file to sRGB on open with an Import Notes entry, the preference keeps the file's profile
+// instead or asks for each file, Edit > Convert to Color Profile is one undo step, and
+// doc.convertToProfile mirrors it.
 #include "color/rgb_profiles.hpp"
 #include "core/document.hpp"
 #include "core/document_depth.hpp"
@@ -15,6 +16,7 @@
 #include "ui/ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
+#include "app_shell_test_support.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -26,6 +28,9 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QLabel>
+#include <QPainter>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
@@ -44,8 +49,10 @@ namespace {
 using namespace patchy::test::ui;
 using patchy::ui::MainWindowTestAccess;
 using patchy::test::ui::scripting_support::wait_for_run_end;
+using patchy::test::ui::app_shell_support::run_preferences_dialog;
 
 const QString kConvertSetting = QStringLiteral("imports/convertRgbProfilesToSrgb");
+const QString kAskSetting = QStringLiteral("imports/askRgbProfileOnOpen");
 
 std::vector<std::uint8_t> display_p3() {
   return patchy::create_rgb_matrix_profile(
@@ -244,30 +251,291 @@ void ui_rgb_profile_open_captures() {
   }
 }
 
-// The preference: on by default, and the checkbox writes it.
-void ui_preferences_convert_rgb_profiles_checkbox() {
+// What the open's question for a file in another RGB profile showed, when it came up.
+struct RgbQuestion {
+  bool seen{false};
+  QString summary;
+  int intent{-1};
+  bool black_point{false};
+  QString dont_ask_text;
+};
+
+// Opens `path` interactively and answers the question with the button named `button` (an
+// empty name cancels it). `dont_ask` ticks "Don't ask again" first and `capture` saves the
+// dialog under test-artifacts/rgb-profiles.
+RgbQuestion open_answering_rgb_question(patchy::ui::MainWindow& window, const QString& path, const QString& button,
+                                        bool dont_ask = false, const QString& capture = QString()) {
+  RgbQuestion question;
+  QTimer poll;
+  poll.setInterval(20);
+  QObject::connect(&poll, &QTimer::timeout, guarded([&question, button, dont_ask, capture] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("rgbProfileOpenDialog"));
+    if (dialog == nullptr || !dialog->isVisible() || question.seen) {
+      return;
+    }
+    question.seen = true;
+    if (const auto* summary = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenSummary"))) {
+      question.summary = summary->text();
+    }
+    if (const auto* intent = dialog->findChild<QComboBox*>(QStringLiteral("rgbProfileOpenIntentCombo"))) {
+      question.intent = intent->currentData().toInt();
+    }
+    if (const auto* black_point = dialog->findChild<QCheckBox*>(QStringLiteral("rgbProfileOpenBlackPointCheck"))) {
+      question.black_point = black_point->isChecked();
+    }
+    auto* dont_ask_check = dialog->findChild<QCheckBox*>(QStringLiteral("rgbProfileOpenDontAskCheck"));
+    if (dont_ask_check != nullptr) {
+      question.dont_ask_text = dont_ask_check->text();
+      dont_ask_check->setChecked(dont_ask);
+    }
+    if (!capture.isEmpty()) {
+      (void)artifact_dir();
+      save_widget_artifact("rgb-profiles/" + capture.toStdString(), *dialog);
+    }
+    if (button.isEmpty()) {
+      dialog->reject();
+      return;
+    }
+    if (auto* target = dialog->findChild<QPushButton*>(button)) {
+      target->click();
+    } else {
+      patchy::test::report_failure("the color profile question has no such button");
+      dialog->reject();
+    }
+  }));
+  poll.start();
+  window.statusBar()->clearMessage();
+  MainWindowTestAccess::open_document_path(window, path);
+  for (int turn = 0; turn < 10; ++turn) {
+    QApplication::processEvents();
+  }
+  poll.stop();
+  return question;
+}
+
+// "Ask every time" (GitHub issue 779): an interactive open of a file in another RGB profile
+// names the profile and offers Convert to sRGB or Keep Profile. Keep leaves values and tag,
+// Convert converts without repeating itself in Import Notes, Cancel opens nothing, and
+// "Don't ask again" stores the answer. An sRGB file and a script's open are never asked.
+void ui_open_asks_about_rgb_profiles() {
   SettingsValueRestorer restore(kConvertSetting);
-  patchy::ui::app_settings().remove(kConvertSetting);
+  SettingsValueRestorer restore_ask(kAskSetting);
+  SettingsValueRestorer notes(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().remove(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  using patchy::ui::RgbProfileOpenChoice;
+  const auto path = write_tagged_file(QStringLiteral("p3-ask.png"), false);
+  const auto plain = artifact_dir() + QStringLiteral("/plain.png");  // sRGB, written above
+  const auto keep_button = QStringLiteral("rgbProfileOpenKeepButton");
+  const auto convert_button = QStringLiteral("rgbProfileOpenConvertButton");
+  patchy::ui::set_stored_rgb_profile_open_choice(RgbProfileOpenChoice::Ask);
   patchy::ui::MainWindow window;
   show_window(window);
-  bool saw_dialog = false;
-  QTimer::singleShot(0, guarded([&] {
-    auto* dialog = find_top_level_dialog(QStringLiteral("patchyPreferencesDialog"));
-    CHECK(dialog != nullptr);
-    if (dialog == nullptr) return;
-    auto* check = dialog->findChild<QCheckBox*>(QStringLiteral("preferencesConvertRgbProfilesCheck"));
-    CHECK(check != nullptr);
-    if (check != nullptr) {
-      CHECK(check->isChecked());
-      check->setChecked(false);
+  auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  CHECK(tabs != nullptr);
+  const auto profile = [&window] {
+    return std::as_const(MainWindowTestAccess::document(window)).color_state().embedded_icc_profile;
+  };
+  const auto session_notes = [&window] {
+    return MainWindowTestAccess::active_session_import_notes(window).join(QLatin1Char('\n'));
+  };
+  const auto converted_note = QStringLiteral("Converted from the color profile");
+
+  // Keep Profile: the file's values and tag, as the Keep choice opens it.
+  auto question = open_answering_rgb_question(window, path, keep_button, false, QStringLiteral("ask-dialog"));
+  CHECK(question.seen);
+  CHECK(question.summary.contains(QStringLiteral("p3-ask.png")));
+  CHECK(question.summary.contains(QStringLiteral("Display P3 (test)")));
+  CHECK(question.intent == static_cast<int>(patchy::RenderingIntent::RelativeColorimetric));
+  CHECK(question.black_point);
+  CHECK(question.dont_ask_text.contains(QStringLiteral("Preferences > Application")));
+  CHECK(profile() == display_p3());
+  const auto kept_pixel = first_pixel(window);
+  CHECK(!session_notes().contains(converted_note));
+
+  // Convert to sRGB: converted pixels, no tag, and Import Notes does not repeat the answer.
+  question = open_answering_rgb_question(window, path, convert_button);
+  CHECK(question.seen);
+  CHECK(profile().empty());
+  const auto transform =
+      patchy::RgbProfileTransform::create(display_p3(), {}, patchy::RenderingIntent::RelativeColorimetric, true);
+  CHECK(transform.has_value());
+  if (transform.has_value()) {
+    const auto expected = transform->convert_color(patchy::RgbColor{kept_pixel[0], kept_pixel[1], kept_pixel[2]});
+    const auto converted = first_pixel(window);
+    CHECK(std::abs(converted[0] - expected.red) <= 2);
+    CHECK(std::abs(converted[1] - expected.green) <= 2);
+    CHECK(std::abs(converted[2] - expected.blue) <= 2);
+    CHECK(converted[0] != kept_pixel[0] || converted[1] != kept_pixel[1]);
+  }
+  CHECK(!session_notes().contains(converted_note));
+  CHECK(!window.statusBar()->currentMessage().contains(converted_note));
+
+  // Cancel: nothing opens.
+  const auto open_tabs = tabs != nullptr ? tabs->count() : 0;
+  question = open_answering_rgb_question(window, path, QString());
+  CHECK(question.seen);
+  CHECK(tabs != nullptr && tabs->count() == open_tabs);
+
+  // An sRGB file has nothing to ask.
+  question = open_answering_rgb_question(window, plain, keep_button);
+  CHECK(!question.seen);
+
+  // A script's open is never asked: it converts, and its notes say so.
+  bool scripted_seen = false;
+  QTimer scripted_poll;
+  scripted_poll.setInterval(20);
+  QObject::connect(&scripted_poll, &QTimer::timeout, [&scripted_seen] {
+    if (auto* dialog = find_top_level_dialog(QStringLiteral("rgbProfileOpenDialog"))) {
+      scripted_seen = true;
+      dialog->reject();
     }
-    saw_dialog = true;
-    dialog->accept();
-  }));
-  require_action(window, "filePreferencesAction")->trigger();
-  QApplication::processEvents();
-  CHECK(saw_dialog);
-  CHECK(!patchy::ui::app_settings().value(kConvertSetting, true).toBool());
+  });
+  scripted_poll.start();
+  auto& host = window.script_engine_host();
+  patchy::ui::ScriptEngineHost::RunOptions options;
+  options.name = QStringLiteral("rgb-profile-ask");
+  options.args = QStringList{QStringLiteral("file=") + path};
+  (void)host.run_source(QStringLiteral(R"JS(
+    var d = app.open(patchy.args.file);
+    if (d.colorProfile !== 'sRGB IEC61966-2.1') throw Error('profile ' + d.colorProfile);
+  )JS"),
+                        std::move(options));
+  wait_for_run_end(host);
+  scripted_poll.stop();
+  if (host.last_run_had_error()) {
+    for (const auto& line : host.message_backlog()) std::cerr << line.toStdString() << '\n';
+  }
+  CHECK(!host.last_run_had_error());
+  CHECK(!scripted_seen);
+  CHECK(session_notes().contains(QStringLiteral("Converted from the color profile Display P3 (test) to sRGB")));
+
+  // "Don't ask again" with Keep Profile stores Keep: the next open keeps without asking.
+  question = open_answering_rgb_question(window, path, keep_button, /*dont_ask=*/true);
+  CHECK(question.seen);
+  CHECK(patchy::ui::stored_rgb_profile_open_choice() == RgbProfileOpenChoice::Keep);
+  question = open_answering_rgb_question(window, path, keep_button);
+  CHECK(!question.seen);
+  CHECK(profile() == display_p3());
+
+  // With Convert to sRGB it stores Convert: the next open converts and notes it, as before.
+  patchy::ui::set_stored_rgb_profile_open_choice(RgbProfileOpenChoice::Ask);
+  question = open_answering_rgb_question(window, path, convert_button, /*dont_ask=*/true);
+  CHECK(question.seen);
+  CHECK(patchy::ui::stored_rgb_profile_open_choice() == RgbProfileOpenChoice::Convert);
+  question = open_answering_rgb_question(window, path, convert_button);
+  CHECK(!question.seen);
+  CHECK(profile().empty());
+  CHECK(session_notes().contains(QStringLiteral("Converted from the color profile Display P3 (test) to sRGB")));
+}
+
+// Capture for the review card (GitHub issue 779): the Application page's row for files in
+// another RGB profile, closed and with its list open, written to test-artifacts/rgb-profiles.
+void ui_rgb_profile_open_choice_captures() {
+  SettingsValueRestorer restore(kConvertSetting);
+  SettingsValueRestorer restore_ask(kAskSetting);
+  patchy::ui::app_settings().remove(kConvertSetting);
+  patchy::ui::app_settings().remove(kAskSetting);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  run_preferences_dialog(window, /*accept=*/false, [](QDialog& dialog) {
+    auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesRgbProfileOpenCombo"));
+    CHECK(combo != nullptr);
+    if (combo == nullptr) {
+      return;
+    }
+    QWidget* row = combo;
+    CHECK(select_preferences_page(dialog, QStringLiteral("Application")));
+    dialog.resize(std::max(dialog.width(), 900), dialog.height());
+    for (auto* parent = row->parentWidget(); parent != nullptr; parent = parent->parentWidget()) {
+      if (auto* scroll = qobject_cast<QScrollArea*>(parent)) {
+        scroll->ensureWidgetVisible(row, 50, 150);
+        break;
+      }
+    }
+    QApplication::processEvents();
+    (void)artifact_dir();
+    save_widget_artifact("rgb-profiles/preferences-rgb-profile-open", dialog);
+    combo->showPopup();
+    QApplication::processEvents();
+    if (auto* view = combo->view(); view != nullptr && view->isVisible()) {
+      // The list painted where it opened over the dialog. Qt's popup container around it is
+      // an unthemed native frame, so only the themed list is drawn.
+      auto shot = dialog.grab().toImage();
+      const auto list = view->grab().toImage();
+      QPainter painter(&shot);
+      painter.drawImage(dialog.mapFromGlobal(view->mapToGlobal(QPoint(0, 0))), list);
+      painter.end();
+      save_image_artifact("rgb-profiles/preferences-rgb-profile-open-choices", shot);
+    } else {
+      patchy::test::report_failure("the RGB profile list did not open");
+    }
+    combo->hidePopup();
+    QApplication::processEvents();
+  });
+}
+
+// The preference (GitHub issue 779): Convert to sRGB, Keep the file's profile or Ask every
+// time. The key that was the check box keeps its meaning, so an old settings file shows the
+// same choice; Ask is a second key, and storing it also stores Convert for opens that cannot
+// ask. An untouched row writes nothing.
+void ui_preferences_rgb_profile_open_choice() {
+  SettingsValueRestorer restore(kConvertSetting);
+  SettingsValueRestorer restore_ask(kAskSetting);
+  using patchy::ui::RgbProfileOpenChoice;
+  const auto stored = [] { return patchy::ui::stored_rgb_profile_open_choice(); };
+  const auto has = [](const QString& key) { return patchy::ui::app_settings().contains(key); };
+  const auto flag = [](const QString& key, bool fallback) {
+    return patchy::ui::app_settings().value(key, fallback).toBool();
+  };
+  patchy::ui::app_settings().remove(kConvertSetting);
+  patchy::ui::app_settings().remove(kAskSetting);
+  CHECK(stored() == RgbProfileOpenChoice::Convert);
+  CHECK(patchy::ui::stored_convert_rgb_profiles_on_open());
+  patchy::ui::app_settings().setValue(kConvertSetting, false);
+  CHECK(stored() == RgbProfileOpenChoice::Keep);
+  CHECK(!patchy::ui::stored_convert_rgb_profiles_on_open());
+  patchy::ui::app_settings().setValue(kConvertSetting, true);
+  CHECK(stored() == RgbProfileOpenChoice::Convert);
+  patchy::ui::app_settings().setValue(kAskSetting, true);
+  CHECK(stored() == RgbProfileOpenChoice::Ask);
+  patchy::ui::app_settings().remove(kConvertSetting);
+  patchy::ui::app_settings().remove(kAskSetting);
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // Opens Preferences, checks the row shows `expected`, picks `pick` when given, presses OK.
+  const auto run = [&window](RgbProfileOpenChoice expected, std::optional<RgbProfileOpenChoice> pick) {
+    run_preferences_dialog(window, /*accept=*/true, [expected, pick](QDialog& dialog) {
+      auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("preferencesRgbProfileOpenCombo"));
+      CHECK(combo != nullptr);
+      if (combo == nullptr) {
+        return;
+      }
+      CHECK(combo->count() == 3);
+      CHECK(combo->currentData().toInt() == static_cast<int>(expected));
+      CHECK(!combo->toolTip().isEmpty());
+      if (pick.has_value()) {
+        combo->setCurrentIndex(combo->findData(static_cast<int>(*pick)));
+      }
+    });
+  };
+  // Convert by default; OK with the row untouched stores neither key.
+  run(RgbProfileOpenChoice::Convert, std::nullopt);
+  CHECK(!has(kConvertSetting) && !has(kAskSetting));
+  run(RgbProfileOpenChoice::Convert, RgbProfileOpenChoice::Keep);
+  CHECK(!flag(kConvertSetting, true) && !flag(kAskSetting, true));
+  CHECK(stored() == RgbProfileOpenChoice::Keep);
+  // Ask also stores Convert: what a script's open does while the question is on.
+  run(RgbProfileOpenChoice::Keep, RgbProfileOpenChoice::Ask);
+  CHECK(flag(kAskSetting, false) && flag(kConvertSetting, false));
+  CHECK(stored() == RgbProfileOpenChoice::Ask);
+  run(RgbProfileOpenChoice::Ask, RgbProfileOpenChoice::Convert);
+  CHECK(!flag(kAskSetting, true) && flag(kConvertSetting, false));
+  // A settings file from before the choice, with the check box unticked, shows Keep and stays so.
+  patchy::ui::app_settings().remove(kAskSetting);
+  patchy::ui::app_settings().setValue(kConvertSetting, false);
+  run(RgbProfileOpenChoice::Keep, std::nullopt);
+  CHECK(!flag(kConvertSetting, true) && !has(kAskSetting));
 }
 
 void ui_convert_to_profile_dialog_converts_and_undoes() {
@@ -376,7 +644,9 @@ std::vector<patchy::test::TestCase> rgb_profile_ui_tests() {
   return {
       {"ui_open_converts_rgb_profiles_to_srgb", ui_open_converts_rgb_profiles_to_srgb},
       {"ui_rgb_profile_open_captures", ui_rgb_profile_open_captures},
-      {"ui_preferences_convert_rgb_profiles_checkbox", ui_preferences_convert_rgb_profiles_checkbox},
+      {"ui_open_asks_about_rgb_profiles", ui_open_asks_about_rgb_profiles},
+      {"ui_preferences_rgb_profile_open_choice", ui_preferences_rgb_profile_open_choice},
+      {"ui_rgb_profile_open_choice_captures", ui_rgb_profile_open_choice_captures},
       {"ui_convert_to_profile_dialog_converts_and_undoes", ui_convert_to_profile_dialog_converts_and_undoes},
       {"ui_script_convert_to_profile", ui_script_convert_to_profile},
   };

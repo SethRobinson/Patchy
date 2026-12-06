@@ -261,4 +261,15 @@ void set_stored_cmyk_working_settings(const CmykWorkingSettings& settings);
 // samples the profile (a fraction of a second), so it is kept until the space changes.
 [[nodiscard]] std::shared_ptr<const CmykProofTransform> cmyk_gamut_check();
 
+// What opening a file in another RGB profile does (docs/rgb-profiles.md, "Converting on
+// open"). Two permanent keys hold it: imports/convertRgbProfilesToSrgb (default true) is
+// Convert or Keep, as it always was, and imports/askRgbProfileOnOpen (default false) makes
+// an interactive open ask. Storing Ask also stores Convert, which is what a scripted or
+// unattended open does while the question is on.
+enum class RgbProfileOpenChoice { Convert, Keep, Ask };
+[[nodiscard]] RgbProfileOpenChoice stored_rgb_profile_open_choice();
+void set_stored_rgb_profile_open_choice(RgbProfileOpenChoice choice);
+// Whether an open that cannot ask converts: the Convert or Keep key alone.
+[[nodiscard]] bool stored_convert_rgb_profiles_on_open();
+
 }  // namespace patchy::ui

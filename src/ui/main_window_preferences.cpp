@@ -890,18 +890,6 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   pdf_viewer_check->setChecked(settings.value(QStringLiteral("imports/pdfOpenInViewer"), true).toBool());
   pdf_viewer_check->setVisible(pdf_import_is_available());
   application_form->addRow(pdf_viewer_check);
-  // docs/rgb-profiles.md: Patchy shows every RGB document as sRGB, so other RGB profiles
-  // convert on open unless this is off.
-  auto* convert_rgb_profiles_check =
-      new WrappingCheckBox(tr("Convert files with other RGB profiles to sRGB when opening"), application_group);
-  convert_rgb_profiles_check->setObjectName(QStringLiteral("preferencesConvertRgbProfilesCheck"));
-  convert_rgb_profiles_check->setToolTip(
-      tr("Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile "
-         "look right only after converting. When disabled, they open with their own values and keep their "
-         "profile."));
-  convert_rgb_profiles_check->setChecked(
-      settings.value(QStringLiteral("imports/convertRgbProfilesToSrgb"), true).toBool());
-  application_form->addRow(convert_rgb_profiles_check);
   // GitHub issue 534: a flat image's transparency opens as plain layer transparency; this
   // keeps the older layer mask for those who edit the alpha as a mask.
   auto* flat_alpha_mask_check =
@@ -1017,6 +1005,22 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   const auto tiff_pages_index = tiff_pages_combo->findData(tiff_pages_policy);
   tiff_pages_combo->setCurrentIndex(tiff_pages_index >= 0 ? tiff_pages_index : 0);
   application_form->addRow(tr("Opening multi-page TIFFs:"), tiff_pages_combo);
+  // docs/rgb-profiles.md: Patchy shows every RGB document as sRGB, so a file in another RGB
+  // profile converts on open, keeps its values and tag, or asks (GitHub issue 779; also
+  // settable from the question's "Don't ask again" box). Scripts never see the question.
+  auto* rgb_profile_open_combo = new QComboBox(application_group);
+  rgb_profile_open_combo->setObjectName(QStringLiteral("preferencesRgbProfileOpenCombo"));
+  rgb_profile_open_combo->addItem(tr("Convert to sRGB"), static_cast<int>(RgbProfileOpenChoice::Convert));
+  rgb_profile_open_combo->addItem(tr("Keep the file's profile"), static_cast<int>(RgbProfileOpenChoice::Keep));
+  rgb_profile_open_combo->addItem(tr("Ask every time"), static_cast<int>(RgbProfileOpenChoice::Ask));
+  rgb_profile_open_combo->setToolTip(
+      tr("Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile "
+         "look right only after converting. Keeping opens them with their own values and their profile. Ask "
+         "every time offers both for each file."));
+  const auto rgb_profile_open_opened_with = stored_rgb_profile_open_choice();
+  rgb_profile_open_combo->setCurrentIndex(
+      std::max(rgb_profile_open_combo->findData(static_cast<int>(rgb_profile_open_opened_with)), 0));
+  application_form->addRow(tr("Opening files in another RGB profile:"), rgb_profile_open_combo);
   // How a layered document is written to PDF (also settable from the question that
   // appears while this is "Ask every time").
   auto* pdf_layers_combo = new QComboBox(application_group);
@@ -1236,6 +1240,17 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   cmyk_black_point_check->setObjectName(QStringLiteral("preferencesCmykBlackPointCheck"));
   cmyk_black_point_check->setChecked(entry_cmyk_settings.black_point_compensation);
   cmyk_form->addRow(cmyk_black_point_check);
+  // The notice an interactive open of a CMYK file shows (docs/cmyk.md, "Opening"); its own
+  // "Don't show this again" box clears the same key (GitHub issue 771).
+  auto* cmyk_open_notice_check =
+      new WrappingCheckBox(tr("Show the CMYK Proof notice when opening a CMYK file"), cmyk_group);
+  cmyk_open_notice_check->setObjectName(QStringLiteral("preferencesCmykOpenNoticeCheck"));
+  cmyk_open_notice_check->setToolTip(
+      tr("The notice names the profile the file was converted through, says which saves write CMYK, and "
+         "explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the "
+         "working profile says so, in its import notes."));
+  cmyk_open_notice_check->setChecked(settings.value(QStringLiteral("imports/cmykProofOpenNotice"), true).toBool());
+  cmyk_form->addRow(cmyk_open_notice_check);
   application_layout->addWidget(cmyk_group);
 
   // Development: the profiling stress test (see main_window_stress_test.cpp).
@@ -2596,7 +2611,12 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     settings.setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), psd_import_warnings_check->isChecked());
     settings.setValue(QStringLiteral("imports/showRawDevelopDialog"), raw_develop_check->isChecked());
     settings.setValue(QStringLiteral("imports/pdfOpenInViewer"), pdf_viewer_check->isChecked());
-    settings.setValue(QStringLiteral("imports/convertRgbProfilesToSrgb"), convert_rgb_profiles_check->isChecked());
+    // Written only when the row changed, so OK for another setting keeps both keys as they were.
+    if (const auto chosen = static_cast<RgbProfileOpenChoice>(rgb_profile_open_combo->currentData().toInt());
+        chosen != rgb_profile_open_opened_with) {
+      set_stored_rgb_profile_open_choice(chosen);
+    }
+    settings.setValue(QStringLiteral("imports/cmykProofOpenNotice"), cmyk_open_notice_check->isChecked());
     settings.setValue(QStringLiteral("imports/flatAlphaAsLayerMask"), flat_alpha_mask_check->isChecked());
     settings.setValue(QStringLiteral("newDocument/addEmptyLayer"), new_document_layer_check->isChecked());
     settings.setValue(QStringLiteral("imports/showMissingFontsDialog"), missing_fonts_check->isChecked());

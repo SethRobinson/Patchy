@@ -529,6 +529,31 @@ void set_stored_cmyk_working_settings(const CmykWorkingSettings& stored) {
   settings.setValue(cmyk_black_point_key(), stored.black_point_compensation);
 }
 
+namespace {
+// Persisted settings keys (never rename).
+QString convert_rgb_profiles_key() { return QStringLiteral("imports/convertRgbProfilesToSrgb"); }
+QString ask_rgb_profile_key() { return QStringLiteral("imports/askRgbProfileOnOpen"); }
+}  // namespace
+
+RgbProfileOpenChoice stored_rgb_profile_open_choice() {
+  const auto settings = app_settings();
+  if (settings.value(ask_rgb_profile_key(), false).toBool()) {
+    return RgbProfileOpenChoice::Ask;
+  }
+  return settings.value(convert_rgb_profiles_key(), true).toBool() ? RgbProfileOpenChoice::Convert
+                                                                  : RgbProfileOpenChoice::Keep;
+}
+
+void set_stored_rgb_profile_open_choice(RgbProfileOpenChoice choice) {
+  auto settings = app_settings();
+  settings.setValue(ask_rgb_profile_key(), choice == RgbProfileOpenChoice::Ask);
+  settings.setValue(convert_rgb_profiles_key(), choice != RgbProfileOpenChoice::Keep);
+}
+
+bool stored_convert_rgb_profiles_on_open() {
+  return app_settings().value(convert_rgb_profiles_key(), true).toBool();
+}
+
 const std::vector<std::uint8_t>& bundled_cmyk_profile() {
   static const auto profile = [] {
     ensure_color_profile_resources_registered();

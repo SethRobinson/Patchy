@@ -16656,6 +16656,35 @@ Do you want to replace it?</source>
         <source>Photoshop Template</source>
         <translation>Photoshop 模板</translation>
     </message>
+    <message>
+        <source>Color Profile</source>
+        <translation>颜色配置文件</translation>
+    </message>
+    <message>
+        <source>%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.</source>
+        <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).</extracomment>
+        <translation>%1 使用颜色配置文件 %2。Patchy 将 RGB 颜色按 sRGB 显示和编辑。</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves the file&apos;s color values and profile as they are, so the colors can look dull or shifted in Patchy.</source>
+        <translation>“转换为 sRGB”会让颜色在这里正确显示，之后保存时写入 sRGB。“保留配置文件”会让文件的颜色值和配置文件保持原样，因此颜色在 Patchy 中可能显得暗淡或有偏差。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
+        <translation>不再询问(可在 首选项 &gt; 应用程序 中更改)</translation>
+    </message>
+    <message>
+        <source>Open files in another RGB profile this way from now on.</source>
+        <translation>今后都以这种方式打开使用其他 RGB 配置文件的文件。</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>转换为 sRGB</translation>
+    </message>
+    <message>
+        <source>Keep Profile</source>
+        <translation>保留配置文件</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -33396,10 +33425,6 @@ Patchy 可以下载更新、替换此 AppImage 并重新启动。在此之前会
         <translation>CMYK 校样</translation>
     </message>
     <message>
-        <source>This CMYK file is open in Image &gt; Mode &gt; CMYK Proof.</source>
-        <translation>此 CMYK 文件已在图像 &gt; 模式 &gt; CMYK 校样中打开。</translation>
-    </message>
-    <message>
         <source>CMYK Proof is an emulation. Patchy edits in RGB: it converts the file&apos;s inks to RGB when it opens it, shows the print through the CMYK color profile, and converts back to CMYK when it saves. Colors and ink numbers can therefore differ slightly from a true CMYK editor such as Photoshop. Layers of a CMYK PSD that you do not change keep their original inks.</source>
         <translation>CMYK 校样是一种模拟。Patchy 在 RGB 中编辑：打开时将文件的油墨转换为 RGB，通过 CMYK 颜色配置文件显示印刷效果，保存时再转换回 CMYK。因此颜色和油墨数值可能与 Photoshop 等真正的 CMYK 编辑器略有不同。CMYK PSD 中未更改的图层会保留原始油墨。</translation>
     </message>
@@ -34409,14 +34434,6 @@ Patchy 可以下载更新、替换此 AppImage 并重新启动。在此之前会
     <message>
         <source>Converted from %1 to %2</source>
         <translation>已从 %1 转换为 %2</translation>
-    </message>
-    <message>
-        <source>Convert files with other RGB profiles to sRGB when opening</source>
-        <translation>打开文件时将其他 RGB 配置文件转换为 sRGB</translation>
-    </message>
-    <message>
-        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. When disabled, they open with their own values and keep their profile.</source>
-        <translation>Patchy 以 sRGB 显示和编辑 RGB 颜色。Display P3、Adobe RGB 或其他 RGB 配置文件的文件只有转换后才显示正确。关闭时，文件按原有数值打开并保留其配置文件。</translation>
     </message>
     <message>
         <source>Convert to Color Pro&amp;file...</source>
@@ -38204,6 +38221,74 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>When enabled, Patchy reads recent files on network locations in the background to make their thumbnails, and leaves a location that does not answer alone for a few minutes. When disabled, such a file gets its thumbnail only when you open or save it in Patchy.</source>
         <translation>启用后，Patchy 会在后台读取网络位置上的最近文件以生成缩略图，并在几分钟内不再访问没有响应的位置。禁用后，此类文件只有在 Patchy 中打开或保存时才会获得缩略图。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n CMYK file(s) from this folder opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>
+            <numerusform>此文件夹中的 %n 个 CMYK 文件已以图像 &gt; 模式 &gt; CMYK 校样打开。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is a CMYK file, so it opened in Image &gt; Mode &gt; CMYK Proof.</source>
+        <translation>%1 是 CMYK 文件，因此已以图像 &gt; 模式 &gt; CMYK 校样打开。</translation>
+    </message>
+    <message>
+        <source>Its inks were converted to RGB through the file&apos;s own CMYK profile, %1.</source>
+        <extracomment>%1 is the name of a CMYK color profile, such as ISO Coated v2.</extracomment>
+        <translation>其油墨已通过文件自带的 CMYK 配置文件 %1 转换为 RGB。</translation>
+    </message>
+    <message>
+        <source>The file has no CMYK profile, so its inks were converted to RGB through %1.</source>
+        <translation>该文件没有 CMYK 配置文件，因此其油墨已通过 %1 转换为 RGB。</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1. The proof view and CMYK JPEG, TIFF and PDF saves use the working profile; a PSD save keeps the file&apos;s own.</source>
+        <extracomment>Follows a sentence naming the file&apos;s own CMYK profile. %1 is the name of the working CMYK profile.</extracomment>
+        <translation>该配置文件与工作 CMYK 配置文件 %1 不同。校样视图以及 JPEG、TIFF 和 PDF 的 CMYK 保存使用工作配置文件；保存为 PSD 时保留文件自带的配置文件。</translation>
+    </message>
+    <message>
+        <source>That profile differs from the working CMYK profile, %1, which the proof view and CMYK saves use.</source>
+        <translation>该配置文件与校样视图和 CMYK 保存所用的工作 CMYK 配置文件 %1 不同。</translation>
+    </message>
+    <message>
+        <source>Saving as PSD, JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>保存为 PSD、JPEG、TIFF 或 PDF 时会再次写入 CMYK。其他格式以 RGB 保存。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB.</source>
+        <translation>保存为 JPEG、TIFF 或 PDF 时会再次写入 CMYK。其他格式以 RGB 保存。</translation>
+    </message>
+    <message>
+        <source>Saving as JPEG, TIFF or PDF writes CMYK again. Other formats are saved in RGB, and so is a PSD of this file. %1</source>
+        <translation>保存为 JPEG、TIFF 或 PDF 时会再次写入 CMYK。其他格式以 RGB 保存，此文件的 PSD 也是如此。%1</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <translation>不再显示(可在 首选项 &gt; 应用程序 &gt; CMYK 中重新开启)</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>转换为 sRGB</translation>
+    </message>
+    <message>
+        <source>Keep the file&apos;s profile</source>
+        <translation>保留文件的配置文件</translation>
+    </message>
+    <message>
+        <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
+        <translation>Patchy 将 RGB 颜色按 sRGB 显示和编辑。使用 Display P3、Adobe RGB 或其他 RGB 配置文件的文件只有在转换后才能正确显示。选择保留时，会以文件原有的数值和配置文件打开。“每次询问”会让你为每个文件选择。</translation>
+    </message>
+    <message>
+        <source>Opening files in another RGB profile:</source>
+        <translation>打开使用其他 RGB 配置文件的文件时:</translation>
+    </message>
+    <message>
+        <source>Show the CMYK Proof notice when opening a CMYK file</source>
+        <translation>打开 CMYK 文件时显示 CMYK 校样提示</translation>
+    </message>
+    <message>
+        <source>The notice names the profile the file was converted through, says which saves write CMYK, and explains that CMYK Proof is an emulation. When disabled, only a file whose profile differs from the working profile says so, in its import notes.</source>
+        <translation>此提示会说明文件转换所用的配置文件、哪些保存会写入 CMYK，并说明 CMYK 校样是一种模拟。禁用后，只有配置文件与工作配置文件不同的文件才会在其导入说明中注明这一点。</translation>
     </message>
 </context>
 <context>

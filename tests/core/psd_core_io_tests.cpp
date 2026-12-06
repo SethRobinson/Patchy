@@ -3417,6 +3417,27 @@ void psd_flat_raw_gray8_imports_as_rgb() {
   CHECK(px1[0] == shown && px1[1] == shown && px1[2] == shown);
 }
 
+// A CMYK file opens in CMYK Proof, whose own notes say which saves write CMYK, so the reader
+// leaves its "Patchy edits this file in RGB" note to the other modes whose colors it keeps
+// (GitHub issue 771).
+void psd_cmyk_read_leaves_out_the_rgb_editing_note() {
+  const auto notes_for = [](std::uint16_t color_mode, const std::vector<std::vector<std::uint8_t>>& planes) {
+    std::vector<std::string> notices;
+    patchy::psd::ReadOptions options;
+    options.notices = &notices;
+    const auto read = patchy::psd::DocumentIo::read(flat_psd_with_test_planes(false, color_mode, 2, 1, planes), options);
+    CHECK(read.metadata().psd_native_color_space != nullptr);
+    std::string joined;
+    for (const auto& notice : notices) {
+      joined += notice + '\n';
+    }
+    return joined;
+  };
+  const std::string rgb_editing = "Patchy edits this file in RGB";
+  CHECK(notes_for(1, {{0, 200}}).find(rgb_editing) != std::string::npos);
+  CHECK(notes_for(4, {{255, 255}, {0, 255}, {255, 255}, {255, 127}}).find(rgb_editing) == std::string::npos);
+}
+
 void psd_flat_rle_gray8_imports_as_rgb() {
   const auto read =
       patchy::psd::DocumentIo::read(flat_psd_with_test_planes(false, 1, 2, 1, {{37, 255}}, {}, 1));
@@ -4073,6 +4094,7 @@ std::vector<patchy::test::TestCase> psd_core_io_tests() {
       {"psd_imported_cmyk_icc_profile_is_not_exported_as_rgb_profile",
        psd_imported_cmyk_icc_profile_is_not_exported_as_rgb_profile},
       {"psd_flat_raw_gray8_imports_as_rgb", psd_flat_raw_gray8_imports_as_rgb},
+      {"psd_cmyk_read_leaves_out_the_rgb_editing_note", psd_cmyk_read_leaves_out_the_rgb_editing_note},
       {"psd_flat_rle_gray8_imports_as_rgb", psd_flat_rle_gray8_imports_as_rgb},
       {"psd_flat_gray16_imports_as_rgb", psd_flat_gray16_imports_as_rgb},
       {"psd_layered_gray8_imports_as_rgba", psd_layered_gray8_imports_as_rgba},

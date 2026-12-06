@@ -27,6 +27,15 @@ namespace {
 // Item data of the file-picker row; it never stays selected.
 const QString kChooseProfileFile = QStringLiteral("choose-file");
 
+// The four rendering intents, item data the RenderingIntent, with `selected` current.
+void fill_rendering_intents(QComboBox* intent, RenderingIntent selected) {
+  intent->addItem(QObject::tr("Perceptual"), static_cast<int>(RenderingIntent::Perceptual));
+  intent->addItem(QObject::tr("Relative Colorimetric"), static_cast<int>(RenderingIntent::RelativeColorimetric));
+  intent->addItem(QObject::tr("Saturation"), static_cast<int>(RenderingIntent::Saturation));
+  intent->addItem(QObject::tr("Absolute Colorimetric"), static_cast<int>(RenderingIntent::AbsoluteColorimetric));
+  intent->setCurrentIndex(std::max(intent->findData(static_cast<int>(selected)), 0));
+}
+
 }  // namespace
 
 std::optional<ConvertProfileChoice> request_convert_to_profile(QWidget* parent, const QString& current_profile_name) {
@@ -119,14 +128,10 @@ std::optional<ConvertProfileChoice> request_convert_to_profile(QWidget* parent, 
 
   auto* intent = new QComboBox(&dialog);
   intent->setObjectName(QStringLiteral("convertToProfileIntentCombo"));
-  intent->addItem(QObject::tr("Perceptual"), static_cast<int>(RenderingIntent::Perceptual));
-  intent->addItem(QObject::tr("Relative Colorimetric"), static_cast<int>(RenderingIntent::RelativeColorimetric));
-  intent->addItem(QObject::tr("Saturation"), static_cast<int>(RenderingIntent::Saturation));
-  intent->addItem(QObject::tr("Absolute Colorimetric"), static_cast<int>(RenderingIntent::AbsoluteColorimetric));
-  const auto stored_intent =
+  fill_rendering_intents(
+      intent,
       rendering_intent_from_token(settings.value(QStringLiteral("color/convertProfileIntent")).toString().toStdString())
-          .value_or(RenderingIntent::RelativeColorimetric);
-  intent->setCurrentIndex(std::max(intent->findData(static_cast<int>(stored_intent)), 0));
+          .value_or(RenderingIntent::RelativeColorimetric));
   form->addRow(QObject::tr("Rendering intent:"), intent);
   auto* black_point = new QCheckBox(QObject::tr("Black point compensation"), &dialog);
   black_point->setObjectName(QStringLiteral("convertToProfileBlackPointCheck"));
@@ -170,6 +175,72 @@ std::optional<ConvertProfileChoice> request_convert_to_profile(QWidget* parent, 
                                         static_cast<qsizetype>(rendering_intent_token(choice.intent).size())));
   settings.setValue(QStringLiteral("color/convertProfileBlackPoint"), choice.black_point_compensation);
   return choice;
+}
+
+std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, const QString& file_name,
+                                                            const QString& profile_name) {
+  QDialog dialog(parent);
+  dialog.setObjectName(QStringLiteral("rgbProfileOpenDialog"));
+  dialog.setWindowTitle(QObject::tr("Color Profile"));
+  auto* layout = new QVBoxLayout(&dialog);
+  //: %1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998).
+  auto* summary = new QLabel(
+      QObject::tr("%1 uses the color profile %2. Patchy shows and edits RGB colors as sRGB.").arg(file_name, profile_name),
+      &dialog);
+  summary->setObjectName(QStringLiteral("rgbProfileOpenSummary"));
+  summary->setWordWrap(true);
+  layout->addWidget(summary);
+  auto* details = new QLabel(
+      QObject::tr("Convert to sRGB makes the colors look right here, and saves then write sRGB. Keep Profile leaves "
+                  "the file's color values and profile as they are, so the colors can look dull or shifted in "
+                  "Patchy."),
+      &dialog);
+  details->setWordWrap(true);
+  layout->addWidget(details);
+
+  // Photoshop's conversion defaults each time: the answer is for this file only.
+  auto* form = new QFormLayout();
+  auto* intent = new QComboBox(&dialog);
+  intent->setObjectName(QStringLiteral("rgbProfileOpenIntentCombo"));
+  fill_rendering_intents(intent, RenderingIntent::RelativeColorimetric);
+  form->addRow(QObject::tr("Rendering intent:"), intent);
+  auto* black_point = new QCheckBox(QObject::tr("Black point compensation"), &dialog);
+  black_point->setObjectName(QStringLiteral("rgbProfileOpenBlackPointCheck"));
+  black_point->setChecked(true);
+  form->addRow(black_point);
+  layout->addLayout(form);
+
+  auto* dont_ask = new QCheckBox(QObject::tr("Don't ask again (change this in Preferences > Application)"), &dialog);
+  dont_ask->setObjectName(QStringLiteral("rgbProfileOpenDontAskCheck"));
+  dont_ask->setToolTip(QObject::tr("Open files in another RGB profile this way from now on."));
+  layout->addWidget(dont_ask);
+
+  auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+  auto* convert = buttons->addButton(QObject::tr("Convert to sRGB"), QDialogButtonBox::AcceptRole);
+  convert->setObjectName(QStringLiteral("rgbProfileOpenConvertButton"));
+  auto* keep = buttons->addButton(QObject::tr("Keep Profile"), QDialogButtonBox::ActionRole);
+  keep->setObjectName(QStringLiteral("rgbProfileOpenKeepButton"));
+  convert->setDefault(true);
+  layout->addWidget(buttons);
+  bool keep_chosen = false;
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  QObject::connect(keep, &QPushButton::clicked, &dialog, [&dialog, &keep_chosen] {
+    keep_chosen = true;
+    dialog.accept();
+  });
+  dialog.setMinimumWidth(460);
+  if (exec_dialog(dialog) != QDialog::Accepted) {
+    return std::nullopt;
+  }
+  RgbProfileOpenAnswer answer;
+  answer.convert = !keep_chosen;
+  answer.intent = static_cast<RenderingIntent>(intent->currentData().toInt());
+  answer.black_point_compensation = black_point->isChecked();
+  if (dont_ask->isChecked()) {
+    set_stored_rgb_profile_open_choice(answer.convert ? RgbProfileOpenChoice::Convert : RgbProfileOpenChoice::Keep);
+  }
+  return answer;
 }
 
 }  // namespace patchy::ui
