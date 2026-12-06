@@ -18,7 +18,10 @@
 // parses it with the PSD reader, so layered TIFFs get every layer feature PSDs get. Qt-free.
 namespace patchy::psd {
 
-// True when the first directory carries tag 37724 with Photoshop's document data header.
+// True when the first directory carries tag 37724 with Photoshop's document data header and
+// a layer block ('Layr', 'Lr16', 'Lr32') whose layer count is not 0, or data after the
+// header that cannot be walked (read_layered_tiff then names the damage). False for the
+// header alone, which some flat TIFFs carry: those open as plain flat files.
 [[nodiscard]] bool tiff_has_photoshop_layers(std::span<const std::uint8_t> bytes) noexcept;
 
 // Opens the layers. Throws std::runtime_error naming the problem when the layer data is

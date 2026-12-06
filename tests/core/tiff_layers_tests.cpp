@@ -218,6 +218,63 @@ void tiff_layers_absent_or_unsupported_layouts_are_refused() {
   CHECK(patchy::psd::tiff_page_count(junk) == 0U);
 }
 
+// GitHub issue 772: flat TIFFs whose tag 37724 holds the 36-byte header and nothing after
+// it. No layer block, or a layer count of 0, means there are no layers to read, so the
+// probe sends the file down the plain flat path; a layer block that is cut short still
+// counts as layers, and the read names the damage.
+void tiff_layers_header_without_layers_is_a_flat_tiff() {
+  const std::string_view header_text("Adobe Photoshop Document Data Block\0", 36);
+  const std::span<const std::uint8_t> header(reinterpret_cast<const std::uint8_t*>(header_text.data()),
+                                             header_text.size());
+  const auto throws = [](const std::vector<std::uint8_t>& tiff) {
+    try {
+      (void)patchy::psd::read_layered_tiff(tiff);
+    } catch (const std::runtime_error&) {
+      return true;
+    }
+    return false;
+  };
+  for (const bool little : {true, false}) {
+    const auto header_only = tiff_file(little, 8, 6, 8, false, {header.begin(), header.end()});
+    CHECK(!patchy::psd::tiff_has_photoshop_layers(header_only));
+    CHECK(throws(header_only));  // a direct read still refuses it
+    CHECK(patchy::psd::tiff_page_count(header_only) == 1U);
+
+    // A layer block with a count of 0, under the 8-bit and the 16-bit key.
+    for (const int depth : {8, 16}) {
+      CHECK(!patchy::psd::tiff_has_photoshop_layers(
+          tiff_file(little, 8, 6, depth, false, source_data(little, {}, depth, false))));
+    }
+
+    // Document-level blocks and no layer block.
+    Encoder other{little, {}};
+    other.raw(header);
+    tagged_block(other, "Patt", {});
+    CHECK(!patchy::psd::tiff_has_photoshop_layers(tiff_file(little, 8, 6, 8, false, other.bytes)));
+
+    // Bytes after the header that are no block.
+    Encoder stray{little, {}};
+    stray.raw(header);
+    for (int index = 0; index < 16; ++index) {
+      stray.u8(0);
+    }
+    CHECK(!patchy::psd::tiff_has_photoshop_layers(tiff_file(little, 8, 6, 8, false, stray.bytes)));
+
+    // A layer block whose length runs past the tag: layers that cannot be read.
+    Encoder cut{little, {}};
+    cut.raw(header);
+    cut.ostype("8BIM");
+    cut.ostype("Layr");
+    cut.u32(4096);
+    cut.u16(3);
+    const auto cut_short = tiff_file(little, 8, 6, 8, false, cut.bytes);
+    CHECK(patchy::psd::tiff_has_photoshop_layers(cut_short));
+    CHECK(throws(cut_short));
+
+    CHECK(patchy::psd::tiff_has_photoshop_layers(sample_tiff(little)));
+  }
+}
+
 void tiff_layers_unknown_little_endian_blocks_are_dropped_with_a_notice() {
   // A per-layer block whose layout is unknown and that is no descriptor: dropped, noted,
   // and the layers still open.
@@ -674,6 +731,7 @@ std::vector<patchy::test::TestCase> tiff_layers_tests() {
       {"tiff_layers_deep_files_keep_their_depth", tiff_layers_deep_files_keep_their_depth},
       {"tiff_layers_merged_transparency_opens", tiff_layers_merged_transparency_opens},
       {"tiff_layers_absent_or_unsupported_layouts_are_refused", tiff_layers_absent_or_unsupported_layouts_are_refused},
+      {"tiff_layers_header_without_layers_is_a_flat_tiff", tiff_layers_header_without_layers_is_a_flat_tiff},
       {"tiff_layers_unknown_little_endian_blocks_are_dropped_with_a_notice",
        tiff_layers_unknown_little_endian_blocks_are_dropped_with_a_notice},
       {"tiff_layers_page_count_skips_reduced_resolution_directories",

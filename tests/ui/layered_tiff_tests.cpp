@@ -1,6 +1,6 @@
 // Layered TIFF through the app's open path (docs/tiff.md): Photoshop layers in tag 37724
-// open as layers, damaged layer data falls back to the composite with a note, a
-// multi-page TIFF opens page 1 with a note, and a flat TIFF Qt refuses opens through
+// open as layers, damaged layer data falls back to the composite with a note, a header
+// with no layers opens flat without one, a multi-page TIFF opens page 1 with a note, and a flat TIFF Qt refuses opens through
 // Patchy's own decoder.
 #include "core/document.hpp"
 #include "core/pixel_depth.hpp"
@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -618,6 +619,40 @@ void ui_layered_tiff_with_damaged_layers_opens_the_composite() {
   CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("could not be read")));
 }
 
+// GitHub issue 772: a TIFF whose tag 37724 holds the 36-byte header and no layers opens
+// exactly as the same file without the tag does: flat, with no note about unread layers.
+void ui_layered_tiff_header_without_layers_opens_flat_with_no_note() {
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().remove(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  const std::string_view header_text("Adobe Photoshop Document Data Block\0", 36);
+  const std::vector<std::uint8_t> header(header_text.begin(), header_text.end());
+  for (const bool little : {true, false}) {
+    const auto suffix = little ? QStringLiteral("-ibm.tif") : QStringLiteral("-mac.tif");
+    QStringList plain_notes;
+    for (const bool with_header : {false, true}) {
+      const auto path =
+          write_file((with_header ? QStringLiteral("header-only") : QStringLiteral("no-layer-tag")) + suffix,
+                     fixture::tiff_file(little, 8, 6, 8, false, with_header ? header : std::vector<std::uint8_t>{}));
+      patchy::ui::MainWindow window;
+      show_window(window);
+      MainWindowTestAccess::open_document_path(window, path);
+      QApplication::processEvents();
+      const auto& document = std::as_const(MainWindowTestAccess::document(window));
+      CHECK(document.width() == 8 && document.height() == 6);
+      CHECK(document.layers().size() == 1U);
+      CHECK(!document.metadata().values.contains("tiff.layers"));
+      const auto notes = MainWindowTestAccess::active_session_import_notes(window);
+      CHECK(!notes.join(QLatin1Char('\n')).contains(QStringLiteral("could not be read")));
+      CHECK(!window.statusBar()->currentMessage().contains(QStringLiteral("could not be read")));
+      if (with_header) {
+        CHECK(notes == plain_notes);
+      } else {
+        plain_notes = notes;
+      }
+    }
+  }
+}
+
 void ui_multi_page_tiff_opens_its_first_page_with_a_note() {
   SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
   patchy::ui::app_settings().remove(QStringLiteral("imports/showPsdWarningsAndInfo"));
@@ -837,6 +872,8 @@ std::vector<patchy::test::TestCase> layered_tiff_ui_tests() {
       {"ui_layered_tiff_opens_with_its_layers", ui_layered_tiff_opens_with_its_layers},
       {"ui_layered_tiff_with_damaged_layers_opens_the_composite",
        ui_layered_tiff_with_damaged_layers_opens_the_composite},
+      {"ui_layered_tiff_header_without_layers_opens_flat_with_no_note",
+       ui_layered_tiff_header_without_layers_opens_flat_with_no_note},
       {"ui_multi_page_tiff_opens_its_first_page_with_a_note", ui_multi_page_tiff_opens_its_first_page_with_a_note},
       {"ui_multi_page_tiff_opens_pages_as_layers", ui_multi_page_tiff_opens_pages_as_layers},
       {"ui_multi_page_tiff_page_choice_stays_out_of_import_notes",

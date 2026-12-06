@@ -153,6 +153,26 @@ std::int16_t layer_count_of(std::span<const std::uint8_t> big_endian_layer_info)
   return static_cast<std::int16_t>((big_endian_layer_info[0] << 8U) | big_endian_layer_info[1]);
 }
 
+bool is_layer_block_key(std::string_view key) noexcept {
+  return key == "Layr" || key == "Lr16" || key == "Lr32";
+}
+
+// True when the data after the header holds a layer block with a layer count other than 0
+// (zero reads the same in either byte order). Some flat TIFFs carry the header alone
+// (GitHub issue 772): nothing is lost by opening those as the plain flat files they are.
+// Data that does not walk counts as layers, so the read names what is wrong with it.
+bool layer_data_holds_layers(std::span<const std::uint8_t> data) noexcept {
+  try {
+    const auto layer_data = parse_layer_data(data);
+    return std::any_of(layer_data.blocks.begin(), layer_data.blocks.end(), [](const LayerBlock& block) {
+      return is_layer_block_key(block.key) && block.payload.size() >= 2U &&
+             (block.payload[0] != 0U || block.payload[1] != 0U);
+    });
+  } catch (const std::exception&) {
+    return true;
+  }
+}
+
 }  // namespace
 
 bool tiff_has_photoshop_layers(std::span<const std::uint8_t> bytes) noexcept {
@@ -162,7 +182,11 @@ bool tiff_has_photoshop_layers(std::span<const std::uint8_t> bytes) noexcept {
   }
   const TiffBytes tiff(bytes, *little);
   const auto directory = read_directory(tiff, tiff.u32(4));
-  return directory.has_value() && has_document_data_header(source_data_span(tiff, *directory));
+  if (!directory.has_value()) {
+    return false;
+  }
+  const auto source_data = source_data_span(tiff, *directory);
+  return has_document_data_header(source_data) && layer_data_holds_layers(source_data);
 }
 
 std::vector<std::uint32_t> tiff_page_directory_offsets(std::span<const std::uint8_t> bytes) {
@@ -238,8 +262,7 @@ std::vector<std::uint8_t> photoshop_document_from_tiff(std::span<const std::uint
   };
   std::vector<OutBlock> globals;
   for (const auto& block : layer_data.blocks) {
-    const bool layer_block = block.key == "Layr" || block.key == "Lr16" || block.key == "Lr32";
-    if (layer_block) {
+    if (is_layer_block_key(block.key)) {
       // The depth's own key wins; another layer key stands in only when it is the sole one
       // (a writer that labeled a 16-bit file's layers 'Layr').
       if (layer_info.has_value() && block.key != layer_key) {
