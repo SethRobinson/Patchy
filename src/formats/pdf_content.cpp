@@ -833,6 +833,24 @@ private:
         pending_clip_ = PendingClip::NonZero;
         apply_pending_clip(clip_builder.take(false));
       }
+      // A form with a transparency group is composited as ONE object (clause 11.6.6): the
+      // blend mode and nonstroking alpha in force here apply to its result, and its content
+      // starts from Normal and full opacity. Illustrator sets the mode before `Do` and
+      // Normal as the form's first operator (issue 778: taking that for the mode of every
+      // object lost the group's). A form without a group is plain content: the state
+      // carries through.
+      bool group_announced = false;
+      if (const auto& group = file_.get(xobject, "Group");
+          group.is_dictionary() && file_.get(group, "S").name() == "Transparency") {
+        const GroupStyle style{state_.blend, state_.fill.alpha};
+        state_.blend = BlendMode::Normal;
+        state_.fill.alpha = 1.0;
+        state_.stroke.alpha = 1.0;
+        if (style.blend != BlendMode::Normal || style.alpha < 1.0) {
+          sink_.on_group_begin(style);
+          group_announced = true;
+        }
+      }
       const auto& form_resources = file_.get(xobject, "Resources");
       const auto data = file_.stream_data(xobject);
       // A form has its own font cache scope: the same resource name can mean a
@@ -840,7 +858,10 @@ private:
       auto saved_fonts = std::move(fonts_);
       fonts_.clear();
       run(data.data, form_resources.is_dictionary() ? form_resources : resources, form_depth + 1);
-      emit_open_run();  // it points into the form's fonts
+      emit_open_run();  // it points into the form's fonts, and belongs to its group
+      if (group_announced) {
+        sink_.on_group_end();
+      }
       fonts_ = std::move(saved_fonts);
       state_ = saved_state;
       text_matrix_ = saved_text;

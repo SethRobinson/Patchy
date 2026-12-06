@@ -142,9 +142,24 @@ struct PlacedImage {
   VectorPath clip;
 };
 
+// What a transparency group is composited with as a whole (clause 11.6.6): the blend mode
+// and the nonstroking alpha in force when its form XObject is drawn. Everything emitted
+// between on_group_begin and on_group_end is the group's content, which starts again from
+// Normal and full opacity.
+struct GroupStyle {
+  BlendMode blend{BlendMode::Normal};
+  double alpha{1.0};
+};
+
 class ContentSink {
 public:
   virtual ~ContentSink() = default;
+  // Brackets the content of a form XObject with a transparency group drawn under a blend
+  // mode other than Normal or an alpha below one. A group drawn Normal at full opacity is
+  // not announced: its content simply follows. Pairs nest. A sink that ignores them sees
+  // the group's objects as plain page content.
+  virtual void on_group_begin(const GroupStyle&) {}
+  virtual void on_group_end() {}
   virtual void on_path(const PaintedPath& path) = 0;
   virtual void on_text(const TextRun& run) = 0;
   // A run in an invisible render mode (3 or 7): a scanned page's text layer. Nothing draws
