@@ -148,6 +148,19 @@ inline constexpr std::string_view kPdfDesktopOnlyMarker = "[pdf-desktop-only]";
   return extension.compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0;
 }
 
+// Illustrator's .ai: a PDF file since Illustrator 9 (docs/pdf-import.md, "Illustrator .ai
+// files"). Patchy reads the PDF and never writes the name.
+[[nodiscard]] inline bool is_illustrator_extension(const QString& extension) {
+  return extension.compare(QStringLiteral("ai"), Qt::CaseInsensitive) == 0;
+}
+
+// The names a file that OPENS as a PDF goes by: every open route asks this (the viewer,
+// Import PDF, drops, folders, Reopen, thumbnails), so an .ai gets what a .pdf gets.
+// Writing asks is_pdf_extension: Save, Save As and Export know only .pdf.
+[[nodiscard]] inline bool opens_as_pdf_extension(const QString& extension) {
+  return is_pdf_extension(extension) || is_illustrator_extension(extension);
+}
+
 // %PDF- magic. The spec allows the header to sit up to 1024 bytes into the file, and real
 // files do carry leading junk, so scan that window instead of testing offset 0.
 [[nodiscard]] inline bool bytes_look_like_pdf(std::span<const std::uint8_t> bytes) {

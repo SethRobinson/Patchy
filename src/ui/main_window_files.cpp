@@ -175,6 +175,7 @@
 #include "ui/export_documents_folder_dialog.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/pdf_recognized_text.hpp"
+#include "ui/illustrator_open.hpp"
 #include "ui/pdf_import.hpp"
 #include "ui/print_dialog.hpp"
 #include "ui/smart_object_render.hpp"
@@ -689,6 +690,12 @@ const QList<FileFormatEntry>& file_format_entries() {
                     {QStringLiteral("pdf")},
                     true,
                     true});
+    // Illustrator's .ai is a PDF file since Illustrator 9 and opens through the PDF reader
+    // (docs/pdf-import.md, "Illustrator .ai files"), so the row exists where that reader
+    // does. Read-only: Patchy never writes the name.
+    if (pdf_import_is_available()) {
+      list.push_back({QT_TRANSLATE_NOOP("QObject", "Illustrator Document"), {QStringLiteral("ai")}, {}, false, false});
+    }
     // Camera raws open through the develop pipeline and are never written: empty
     // save_extensions marks the entry read-only, so Save As/Export skip it. The extension
     // list lives with the raw reader so the registry and the dialogs cannot drift apart.
@@ -999,7 +1006,8 @@ bool is_supported_open_path(const QString& path) {
   // A .pdf is recognized even where the import module is missing (wasm, a desktop Qt
   // without the add-on): the open path then explains that this build cannot read PDFs,
   // and on wasm where to get one that can, instead of a generic unsupported-drop status.
-  if (is_pdf_extension(extension)) {
+  // An Illustrator .ai goes with it: it is a PDF file (docs/pdf-import.md).
+  if (opens_as_pdf_extension(extension)) {
     return true;
   }
   // A file whose name says nothing Patchy knows ("src.bin", no extension) still opens
@@ -1099,7 +1107,7 @@ QStringList supported_image_paths_in_folder(const QString& directory) {
   }
   const auto entries = QDir(info.absoluteFilePath()).entryInfoList(QDir::Files | QDir::Readable, QDir::NoSort);
   for (const auto& entry : entries) {
-    if (is_pdf_extension(entry.suffix().toLower())) {
+    if (opens_as_pdf_extension(entry.suffix().toLower())) {
       continue;
     }
     const auto path = QDir::toNativeSeparators(entry.absoluteFilePath());
@@ -1674,7 +1682,7 @@ bool pdf_path_has_photoshop_layers(const QString& path) {
   };
   static Answer last;
   const QFileInfo info(path);
-  if (!info.isFile() || !is_pdf_extension(info.suffix().toLower())) {
+  if (!info.isFile() || !opens_as_pdf_extension(info.suffix().toLower())) {
     return false;
   }
   if (last.path == info.absoluteFilePath() && last.size == info.size() && last.modified == info.lastModified()) {
@@ -2211,12 +2219,17 @@ OpenDocumentResult load_document_from_path_as(const QString& path, const QString
                       page_choice_notices, cmyk_source)) {
     pixels_in_source_space = !cmyk_source;
     tiff_pages_opened = tiff_pages;
-  } else if (is_pdf_extension(extension) &&
+  } else if (opens_as_pdf_extension(extension) &&
              open_layered_pdf(path, info, opened, import_notices, force_import_notices_popup, cmyk_source)) {
     // Photoshop's own layers (docs/pdf-photoshop-layers.md): their pixels are the file's
     // values, as in a PSD.
     pixels_in_source_space = true;
-  } else if (is_pdf_extension(extension)) {
+  } else if (opens_as_pdf_extension(extension)) {
+    // An .ai with no PDF page, or a PostScript one, says so instead of opening the
+    // placeholder page or failing as a damaged PDF.
+    if (const auto reason = unreadable_illustrator_file_reason(path); !reason.isEmpty()) {
+      throw std::runtime_error(reason.toStdString());
+    }
     PdfImportOptions pdf_options;
     pdf_options.resolution_ppi =
         app_settings().value(QStringLiteral("imports/pdfResolution"), pdf_options.resolution_ppi).toInt();
@@ -2498,7 +2511,7 @@ OpenDocumentResult load_document_from_path(QString path, TiffPagesChoice tiff_pa
   };
   const bool known_extension =
       is_photoshop_document_extension(extension) || is_supported_image_extension(extension) ||
-      is_pdf_extension(extension);
+      opens_as_pdf_extension(extension);
   if (!known_extension || (is_plain_raster_extension(extension) && is_plain_raster_extension(content_extension))) {
     try {
       return open_by_content();
@@ -2684,9 +2697,17 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
   // dialog: the pages and the rasterization resolution have to be chosen before anything
   // is rendered. There is no preference to skip it, because there is no sane default page
   // set for a multi-page file.
-  const bool photoshop_layers = is_pdf_extension(extension) && (pdf_start == nullptr || !pdf_start->import_pages) &&
+  const bool photoshop_layers = opens_as_pdf_extension(extension) &&
+                                (pdf_start == nullptr || !pdf_start->import_pages) &&
                                 pdf_path_has_photoshop_layers(path);
-  if (interactive && is_pdf_extension(extension) && pdf_import_is_available() && !photoshop_layers) {
+  if (interactive && opens_as_pdf_extension(extension) && pdf_import_is_available() && !photoshop_layers &&
+      // Some other file under the .ai name opens by its content, below.
+      !illustrator_name_on_other_content(path)) {
+    // An .ai with no PDF page to import, or a PostScript one, says so here instead of
+    // opening a page picker on Illustrator's placeholder page or on nothing.
+    if (const auto reason = unreadable_illustrator_file_reason(path); !reason.isEmpty()) {
+      throw std::runtime_error(reason.toStdString());
+    }
     // A caller that passes no start takes one document per file (Open Folder): pages only.
     PdfImportDialogStart start = pdf_start != nullptr ? *pdf_start : PdfImportDialogStart{};
     start.pages_only = start.pages_only || pdf_start == nullptr;
@@ -3732,7 +3753,7 @@ CanvasFileDropAnswer ask_canvas_file_drop(QWidget* parent, const QStringList& fi
 // develop step): a canvas drop keeps opening them, so the dialog still runs.
 bool dropped_file_opens_through_an_import_dialog(const QString& path) {
   const auto extension = QFileInfo(path).suffix().toLower();
-  return is_pdf_extension(extension) || raw::is_camera_raw_extension(extension.toStdString());
+  return opens_as_pdf_extension(extension) || raw::is_camera_raw_extension(extension.toStdString());
 }
 
 }  // namespace
@@ -4239,8 +4260,11 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
   // A PDF opens in the viewer (docs/pdf-viewer.md): reading needs no import choices, and
   // the viewer's Edit... comes back here with PdfOpen::Import. A running script, an
   // unattended run and the Preferences switch keep the Import PDF dialog.
-  if (pdf == PdfOpen::Viewer && pdf_import_start_ == nullptr && is_pdf_extension(QFileInfo(path).suffix()) &&
+  if (pdf == PdfOpen::Viewer && pdf_import_start_ == nullptr && opens_as_pdf_extension(QFileInfo(path).suffix()) &&
       pdf_import_is_available() && !unattended_automation() &&
+      // An .ai that is not a readable PDF takes the open path below, which says why
+      // (or opens what the file really is).
+      unreadable_illustrator_file_reason(path).isEmpty() && !illustrator_name_on_other_content(path) &&
       (!script_engine_host_ || !script_engine_host_->run_active() || script_engine_host_->manual_edit_pause()) &&
       app_settings().value(QStringLiteral("imports/pdfOpenInViewer"), true).toBool() &&
       // A PDF Photoshop saved with its layers opens as that document (docs/pdf-photoshop-layers.md).

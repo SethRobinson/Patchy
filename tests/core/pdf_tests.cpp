@@ -2,6 +2,8 @@
 #include "core/layer_metadata.hpp"
 #include "core/pdf_source_page.hpp"
 #include "core/smart_object.hpp"
+#include "formats/illustrator_file.hpp"
+#include "formats/image_open_diagnosis.hpp"
 #include "formats/pdf_content.hpp"
 #include "formats/pdf_crypt.hpp"
 #include "formats/pdf_function.hpp"
@@ -263,6 +265,81 @@ void pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row() {
   std::vector<std::uint8_t> one_bit{1, 3, 4, 5};
   const auto bits = patchy::pdf::undo_predictor(std::move(one_bit), 15, 1, 1, 24);
   CHECK(bits.data == (std::vector<std::uint8_t>{3, 7, 12}));
+}
+
+// Illustrator's .ai (issue 778): a PDF whose page is the artwork, a PDF whose page is only
+// the note that it was saved without PDF content, or PostScript from Illustrator 8 or
+// older. The files are made up in those shapes.
+void illustrator_file_kinds_are_told_apart() {
+  using patchy::formats::IllustratorFileKind;
+  using patchy::formats::classify_illustrator_file;
+  using patchy::formats::classify_illustrator_file_head;
+  const auto one_page = [](const std::string& content, const std::string& stream_extra = {},
+                           const std::string& stream_bytes = {}) {
+    const std::string& body = stream_bytes.empty() ? content : stream_bytes;
+    return build_pdf({
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+        "<</Length " + std::to_string(body.size()) + stream_extra + ">>\nstream\n" + body + "\nendstream",
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
+        "/FirstChar 32/LastChar 122/Widths[250]>>",
+    });
+  };
+
+  // Artwork: shapes and ordinary text.
+  CHECK(classify_illustrator_file(one_page("1 0 0 rg 10 20 30 40 re f BT /F1 12 Tf 40 250 Td (Stamp Collectors) Tj ET")) ==
+        IllustratorFileKind::Pdf);
+
+  // The note, its lines separate strings as a paragraph is written...
+  const std::string note =
+      "BT /F1 12 Tf 14 TL 40 250 Td (This is an Adobe\\256 Illustrator\\256 File that was) Tj T* "
+      "(saved without PDF Content.) Tj T* (To Place or open this file in other) Tj ET";
+  CHECK(classify_illustrator_file(one_page(note)) == IllustratorFileKind::PdfWithoutContent);
+  // ...split mid-phrase and kerned, in hex, in another letter case, or compressed.
+  CHECK(classify_illustrator_file(one_page(
+            "BT /F1 12 Tf 40 250 Td [(This file was sa) -20 (ved with) 15 (out PDF)] TJ 0 -14 Td (CONTENT) Tj ET")) ==
+        IllustratorFileKind::PdfWithoutContent);
+  CHECK(classify_illustrator_file(one_page(
+            "BT /F1 12 Tf 40 250 Td <736176656420776974686F75742050444620636F6E74656E74> Tj ET")) ==
+        IllustratorFileKind::PdfWithoutContent);
+  const auto packed = zlib_compress(note);
+  CHECK(classify_illustrator_file(one_page(note, "/Filter/FlateDecode", as_text(packed))) ==
+        IllustratorFileKind::PdfWithoutContent);
+  // Words that only resemble it are artwork.
+  CHECK(classify_illustrator_file(one_page("BT /F1 12 Tf 40 250 Td (saved with PDF content) Tj ET")) ==
+        IllustratorFileKind::Pdf);
+  // So is a page too long to be the note, whatever it says: it is not walked for it.
+  std::string long_page = note;
+  while (long_page.size() < 70000) {
+    long_page += " 0 0 1 rg 10 20 30 40 re f";
+  }
+  CHECK(classify_illustrator_file(one_page(long_page)) == IllustratorFileKind::Pdf);
+  // A PDF this cannot look into is left to the PDF reader.
+  CHECK(classify_illustrator_file(bytes_of("%PDF-1.4\nnothing that parses")) == IllustratorFileKind::Pdf);
+
+  // PostScript: Illustrator 8 and older, with or without a byte-order mark or a printer
+  // job's Ctrl-D in front, and an EPS with a preview header.
+  CHECK(classify_illustrator_file(bytes_of("%!PS-Adobe-3.0\n%%Creator: Adobe Illustrator(R) 8.0\n")) ==
+        IllustratorFileKind::PostScript);
+  CHECK(classify_illustrator_file_head(as_bytes("\xEF\xBB\xBF%!PS-Adobe-2.0 EPSF-1.2\n")) ==
+        IllustratorFileKind::PostScript);
+  CHECK(classify_illustrator_file_head(as_bytes("\x04%!PS-Adobe-3.0\n")) == IllustratorFileKind::PostScript);
+  CHECK(classify_illustrator_file_head(as_bytes("\xC5\xD0\xD3\xC6\x1E")) == IllustratorFileKind::PostScript);
+  // A PostScript file that mentions a PDF header further in is still PostScript.
+  CHECK(classify_illustrator_file_head(as_bytes("%!PS-Adobe-3.0\n%%Title: (%PDF-1.4 notes)\n")) ==
+        IllustratorFileKind::PostScript);
+
+  // Anything else under the name, and nothing at all.
+  CHECK(classify_illustrator_file(bytes_of("\x89PNG\r\n\x1a\n")) == IllustratorFileKind::Other);
+  CHECK(classify_illustrator_file({}) == IllustratorFileKind::Other);
+  // The head of a PDF says PDF; which kind takes the page.
+  CHECK(classify_illustrator_file_head(as_bytes("%PDF-1.5\n")) == IllustratorFileKind::Pdf);
+
+  // The open path's "is the name wrong for the content" test agrees: .ai names a PDF.
+  CHECK(patchy::formats::extensions_share_format("ai", "pdf"));
+  CHECK(patchy::formats::extensions_share_format("AI", "pdf"));
+  CHECK(!patchy::formats::extensions_share_format("ai", "png"));
 }
 
 void pdf_file_reads_pages_and_inherited_attributes() {
@@ -3045,6 +3122,7 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_png_predictor_undoes_row_filters", pdf_png_predictor_undoes_row_filters},
       {"pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row",
        pdf_png_predictor_rounds_sub_byte_pixels_up_and_keeps_a_partial_row},
+      {"illustrator_file_kinds_are_told_apart", illustrator_file_kinds_are_told_apart},
       {"pdf_file_reads_pages_and_inherited_attributes", pdf_file_reads_pages_and_inherited_attributes},
       {"pdf_file_rebuilds_a_damaged_cross_reference_table", pdf_file_rebuilds_a_damaged_cross_reference_table},
       {"pdf_file_recovers_a_wrong_stream_length", pdf_file_recovers_a_wrong_stream_length},

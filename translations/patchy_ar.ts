@@ -17082,6 +17082,18 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
         <translation>انقر على &quot;%1&quot; لتبدو الألوان صحيحة هنا؛ وتكتب عمليات الحفظ بعد ذلك sRGB. انقر على &quot;%2&quot; لترك قيم ألوان الملف وملف تعريفه كما هي؛ وعندئذ قد تبدو الألوان باهتة أو منزاحة في Patchy.</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>تم حفظ ملف Illustrator هذا بدون محتوى PDF، لذا لا يحتوي على شيء يستطيع Patchy قراءته. افتحه في Illustrator واحفظه مرة أخرى مع تفعيل خيار &quot;Create PDF Compatible File&quot; (إنشاء ملف متوافق مع PDF).</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>تم حفظ هذا الملف بواسطة Illustrator 8 أو إصدار أقدم، بتنسيق PostScript الذي لا يفتحه Patchy. احفظه مرة أخرى من Illustrator 9 أو إصدار أحدث، أو بتنسيق PDF.</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>مستند Illustrator</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -16782,6 +16782,18 @@ Do you want to replace it?</source>
         <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
         <translation>按一下「%1」可讓顏色在這裡正確顯示，之後儲存時會寫入 sRGB。按一下「%2」可讓檔案的顏色值和描述檔保持原樣，但顏色在 Patchy 中可能顯得暗淡或有偏差。</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>此 Illustrator 檔案儲存時未包含 PDF 內容，因此其中沒有 Patchy 可以讀取的內容。請在 Illustrator 中開啟它，並在啟用「建立 PDF 相容檔案」(Create PDF Compatible File) 的情況下重新儲存。</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>此檔案由 Illustrator 8 或更早版本儲存，採用 Patchy 無法開啟的 PostScript 格式。請使用 Illustrator 9 或更新版本重新儲存，或將其儲存為 PDF。</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>Illustrator 文件</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

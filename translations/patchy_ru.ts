@@ -16902,6 +16902,18 @@ Do you want to replace it?</source>
         <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
         <translation>Нажмите «%1», чтобы цвета выглядели здесь правильно; тогда при сохранении записывается sRGB. Нажмите «%2», чтобы оставить значения цветов и профиль файла без изменений; тогда цвета в Patchy могут выглядеть тусклыми или смещёнными.</translation>
     </message>
+    <message>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>Этот файл Illustrator сохранен без содержимого PDF, поэтому в нем нет ничего, что Patchy может прочитать. Откройте его в Illustrator и сохраните снова, включив параметр &quot;Создать PDF-совместимый файл&quot; (Create PDF Compatible File).</translation>
+    </message>
+    <message>
+        <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
+        <translation>Этот файл сохранен в Illustrator 8 или более ранней версии, в формате PostScript, который Patchy не открывает. Сохраните его снова в Illustrator 9 или более поздней версии либо в формате PDF.</translation>
+    </message>
+    <message>
+        <source>Illustrator Document</source>
+        <translation>Документ Illustrator</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

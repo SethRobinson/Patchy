@@ -724,6 +724,7 @@ add_library(patchy_formats
   src/formats/heif_document_io.cpp
   src/formats/ico_document_io.cpp
   src/formats/image_density_probe.cpp
+  src/formats/illustrator_file.cpp
   src/formats/image_open_diagnosis.cpp
   src/formats/ilbm_document_io.cpp
   src/formats/jxl_document_io.cpp
@@ -1635,6 +1636,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/document_recovery_coordinator.cpp
       src/ui/document_session_store.cpp
       src/ui/session_history.cpp
+      src/ui/illustrator_open.cpp
+      src/ui/illustrator_open.hpp
       src/ui/document_save_coordinator.cpp
       src/ui/document_save_coordinator.hpp
       src/ui/document_file_rename.cpp
