@@ -223,6 +223,66 @@ void font_substitutes_symbol_fonts_pair_only_fonts_with_the_same_codes() {
   CHECK(patchy::same_class_default_families(FontClass::symbol).empty());
 }
 
+// GitHub issue 774: the PostScript Type 1 Myriad and Minion (files from about 2002 name
+// "Myriad-Roman" and "Minion-Regular") get the Pro fonts first, then the Pro fonts' look-alikes.
+void font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts() {
+  const auto ranked_all = [](std::string_view family) {
+    std::vector<std::pair<std::string, FontSubstituteMatch>> out;
+    const auto found = find_font_substitutes(family);
+    if (found.has_value() && found->entry != nullptr) {
+      for (const auto& suggestion : rank_font_substitutes(*found->entry, [](std::string_view) { return true; })) {
+        out.emplace_back(suggestion.family, suggestion.match);
+      }
+    }
+    return out;
+  };
+  using Pairs = std::vector<std::pair<std::string, FontSubstituteMatch>>;
+  const Pairs myriad{{"Myriad Pro", FontSubstituteMatch::lookalike},
+                     {"Source Sans 3", FontSubstituteMatch::lookalike},
+                     {"Source Sans Pro", FontSubstituteMatch::lookalike},
+                     {"PT Sans", FontSubstituteMatch::lookalike}};
+  const Pairs minion{{"Minion Pro", FontSubstituteMatch::lookalike},
+                     {"Source Serif 4", FontSubstituteMatch::lookalike},
+                     {"Source Serif Pro", FontSubstituteMatch::lookalike},
+                     {"Crimson Pro", FontSubstituteMatch::lookalike}};
+  // The PostScript names, the names the PSD reader shows for them, and the bare families.
+  for (const auto name : {"Myriad-Roman", "Myriad Roman", "Myriad", "myriad", "Myriad-Bold", "Myriad-BoldItalic",
+                          "Myriad Italic"}) {
+    CHECK(found_family(name) == "Myriad");
+    CHECK(ranked_all(name) == myriad);
+    CHECK(patchy::font_class_for_name(name) == FontClass::sans);
+  }
+  for (const auto name : {"Minion-Regular", "Minion Regular", "Minion", "minion", "Minion-Semibold",
+                          "Minion-BoldItalic", "Minion Italic"}) {
+    CHECK(found_family(name) == "Minion");
+    CHECK(ranked_all(name) == minion);
+    CHECK(patchy::font_class_for_name(name) == FontClass::serif);
+  }
+  const auto roman = find_font_substitutes("Myriad-Roman");
+  CHECK(roman.has_value() && roman->style == "Roman");
+  const auto regular = find_font_substitutes("Minion-Regular");
+  CHECK(regular.has_value() && regular->style == "Regular");
+  CHECK(find_font_substitutes("Myriad")->style.empty());
+
+  // The Pro fonts keep their own entries and lists: never a suggestion of themselves.
+  for (const auto name : {"Myriad Pro", "MyriadPro", "MyriadPro-Regular", "Myriad Pro Semibold"}) {
+    CHECK(found_family(name) == "Myriad Pro");
+    CHECK(ranked_all(name) == Pairs(myriad.begin() + 1, myriad.end()));
+  }
+  for (const auto name : {"Minion Pro", "MinionPro", "MinionPro-Regular", "Minion Pro Bold Italic"}) {
+    CHECK(found_family(name) == "Minion Pro");
+    CHECK(ranked_all(name) == Pairs(minion.begin() + 1, minion.end()));
+  }
+
+  // The short names catch no other family: only trailing face words are dropped.
+  for (const auto name : {"Myriad Arabic", "Myriad Hebrew", "Myriad Web", "Myriad Web Pro", "Myriad Std",
+                          "Myriad Set Pro", "MyriadMM", "Myriad Something", "Myriad Pro Display", "Myriadic",
+                          "Minion Web", "Minion Std", "Minion Math", "Minion 3", "MinionMM", "Minions",
+                          "Roman Myriad", "Regular"}) {
+    CHECK(!find_font_substitutes(name).has_value());
+  }
+}
+
 void font_substitutes_same_class_defaults_cover_each_platform() {
   const auto serif = patchy::same_class_default_families(FontClass::serif);
   const auto sans = patchy::same_class_default_families(FontClass::sans);
@@ -301,5 +361,7 @@ std::vector<patchy::test::TestCase> font_substitutes_tests() {
       {"font_substitutes_table_is_well_formed", font_substitutes_table_is_well_formed},
       {"font_substitutes_symbol_fonts_pair_only_fonts_with_the_same_codes",
        font_substitutes_symbol_fonts_pair_only_fonts_with_the_same_codes},
+      {"font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts",
+       font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts},
   };
 }

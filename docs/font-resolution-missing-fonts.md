@@ -83,7 +83,10 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   only the mapped families change (base family and runs), other missing families keep their
   names, and all commits share one "Resolve Missing Fonts" undo step. A commit regenerates the
   layer, so its TySh and the Txt2 object name the replacement on the next save. Locked layers and
-  protected text geometry are skipped and counted in the status message.
+  protected text geometry are skipped and counted in the status message. A resolved point-text
+  layer's Move box grows (issue 774): the raster Photoshop saved is trimmed to the ink, while the
+  one Patchy draws is the line box, taller still under a baseline shift
+  ([tools-transform-modifiers.md](tools-transform-modifiers.md)). That is not a bounds error.
 - **Type > Replace All Missing Fonts** (issue 686; `type.replace_all_missing_fonts`,
   `replace_all_missing_fonts`): the dialog's answer with no dialog. `missing_font_entry` builds
   each row's recommendation for both paths, a remembered replacement first (read, never
@@ -181,6 +184,14 @@ from the substitute's own documentation, never another program's substitution li
   `photoshop_font_names_match` rule). An entry matches by family or alias (PostScript stems such as
   `ArialMT`, `TimesNewRomanPSMT`). A miss is retried with trailing face words dropped
   ("Myriad Pro Semibold", "Arial-BoldMT"); the dropped words come back as the lookup's style.
+- **The PostScript Type 1 Myriad and Minion have entries of their own** (issue 774). Photoshop
+  files from about 2002 name `Myriad-Roman` and `Minion-Regular`, which the reader shows as
+  "Myriad" and "Minion" (the lookup drops the face word either way). Their entries list Myriad Pro
+  and Minion Pro first, then the Pro fonts' own look-alikes, all `lookalike`: nothing states that
+  the OpenType releases keep the Type 1 widths. They are entries, not aliases of the Pro entries,
+  because the ranking never offers a font for itself. Only trailing face words are dropped, so
+  "Myriad Web", "Myriad Arabic", "Minion Std" and "Minion Math" match nothing. Test:
+  `font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts`.
 - **Symbol fonts** (issue 463 follow-up 2) pair only with a font that maps the same codes to the
   same pictures. Wine installs its Wingdings, Webdings and Symbol under the Windows family names
   with PostScript names `WineWingdings`, `WineWebdings`, `WineSymbol`; a document saved with one
