@@ -2474,8 +2474,8 @@ void BookScanDialog::build_review_page() {
                                    "over the page image, so PDF readers can find, select and copy it. The pages "
                                    "look the same, and exporting takes longer."));
   form->addRow(searchable_check_);
-  ocr_picker_ = new OcrEnginePicker(QStringLiteral("bookScanOcr"), page);
-  form->addRow(ocr_picker_);
+  // Engine and Language are two more rows of this form, in its label column.
+  ocr_picker_ = new OcrEnginePicker(QStringLiteral("bookScanOcr"), page, form);
   side->addLayout(form);
   review_summary_ = new QLabel(page);
   review_summary_->setObjectName(QStringLiteral("bookScanReviewSummary"));
@@ -2621,7 +2621,7 @@ void BookScanDialog::build_review_page() {
     }
   });
   connect(searchable_check_, &QCheckBox::toggled, this, [this](bool checked) {
-    ocr_picker_->setVisible(checked);
+    ocr_picker_->set_rows_visible(checked);
     if (checked) {
       ocr_picker_->refresh();
     }
@@ -5590,7 +5590,7 @@ void BookScanDialog::refresh_review_page() {
   quality_combo_->setCurrentIndex(std::max(0, quality_combo_->findData(project_.quality_id)));
   quality_combo_->setEnabled(any_encoded);
   searchable_check_->setChecked(project_.output_searchable);
-  ocr_picker_->setVisible(project_.output_searchable);
+  ocr_picker_->set_rows_visible(project_.output_searchable);
   review_summary_->setText(tr("%n page(s), each %1.", nullptr, static_cast<int>(pages.size())).arg(size_text(size)));
   // The pages this size cuts, by the numbers under their thumbnails.
   QStringList cut_pages;
