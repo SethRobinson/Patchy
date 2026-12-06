@@ -101,6 +101,14 @@ private:
   bool read_only_{false};
 };
 
+// The contour editor's Input and Output fields read in percent, 0 to 100 (GitHub
+// issue 770). That is the fields' display only: a point stays on levels 0..255,
+// as StyleContour, a PSD's ShpC and a .shc file hold it. A typed percent lands on
+// the nearest level, and contour_level_percent(contour_percent_level(p)) is p, so
+// a field never reads another number than the one just entered.
+[[nodiscard]] int contour_level_percent(double level) noexcept;
+[[nodiscard]] int contour_percent_level(int percent) noexcept;
+
 // Asks for a contour's name (New Contour, Rename Contour, Save as New Contour):
 // one dialog, `layerStyleContourNameDialog`, with the field `contourNameEdit`.
 // It has one fixed size, wide enough for its whole title in the window
@@ -109,7 +117,11 @@ private:
 [[nodiscard]] std::optional<QString> request_contour_name(QWidget* parent, const QString& title,
                                                           const QString& initial);
 
-// The contour editor. `changed` hears every edit while the dialog is open (the
+// The contour editor. Its Input and Output fields (`contourEditorInputSpin`,
+// `contourEditorOutputSpin`) show the selected point in percent
+// (contour_level_percent); a change to one of them moves that coordinate and
+// leaves the other on its level.
+// `changed` hears every edit while the dialog is open (the
 // Layer Style dialog previews it on the canvas). Returns the edited contour on
 // OK: `initial` itself when the curve is unchanged, otherwise the new points
 // under the name "Custom". nullopt on Cancel; the caller puts back what it

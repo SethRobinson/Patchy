@@ -16,9 +16,9 @@ namespace patchy {
 // - Points stay in input order, at least one level apart, inside 0..255.
 // - A contour keeps at least kMinContourPoints and at most kMaxContourPoints
 //   points (Photoshop 2027 loads and saves a 16-point contour unchanged).
-// - A point the user places or moves lands on whole levels (the editor's
-//   fields and a .shc file hold whole numbers); points nobody touched keep the
-//   exact values a file gave them.
+// - A point the user places or moves lands on whole levels (a .shc file holds
+//   whole numbers, and the editor's percent fields pick the nearest level);
+//   points nobody touched keep the exact values a file gave them.
 inline constexpr std::size_t kMinContourPoints = 2;
 inline constexpr std::size_t kMaxContourPoints = 16;
 

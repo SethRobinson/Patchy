@@ -236,7 +236,8 @@ void ui_contour_editor_adds_moves_deletes_and_toggles_corners() {
     CHECK(points.size() == 3U);
     CHECK(graph->selected_point() == 1);
     CHECK(points[1] == contour_point(128.0F, 30.0F));
-    CHECK(input->value() == 128 && output->value() == 30 && !corner->isChecked());
+    // Input and Output read in percent of 255 (GitHub issue 770): 128 and 30 are 50% and 12%.
+    CHECK(input->value() == 50 && output->value() == 12 && !corner->isChecked());
     CHECK(delete_point->isEnabled());
     CHECK(changes == 1);
     CHECK(last_change.name == "Custom" && last_change.points.size() == 3U);
@@ -247,26 +248,29 @@ void ui_contour_editor_adds_moves_deletes_and_toggles_corners() {
     send_mouse(*graph, QEvent::MouseMove, graph_position(*graph, 100.0, 200.0), Qt::NoButton, Qt::LeftButton);
     send_mouse(*graph, QEvent::MouseButtonRelease, graph_position(*graph, 100.0, 200.0), Qt::LeftButton, Qt::NoButton);
     CHECK(points.size() == 3U && points[1] == contour_point(100.0F, 200.0F));
-    CHECK(input->value() == 100 && output->value() == 200);
+    CHECK(input->value() == 39 && output->value() == 78);
 
-    // Corner, and the Input and Output fields.
+    // Corner, and the Input and Output fields: a percent lands on the nearest level, and
+    // the other coordinate stays on its own level (39%, the input shown, would be 99).
     corner->click();
     CHECK(points[1].corner);
-    output->setValue(180);
-    CHECK(points[1] == contour_point(100.0F, 180.0F, true));
-    input->setValue(0);  // held one level clear of the first point
-    CHECK(points[1].x == 1.0F && input->value() == 1);
-    input->setValue(100);
-    CHECK(points[1].x == 100.0F);
+    output->setValue(71);
+    CHECK(points[1] == contour_point(100.0F, 181.0F, true));
+    CHECK(input->value() == 39 && output->value() == 71);
+    input->setValue(0);  // held one level clear of the first point, which still reads 0%
+    CHECK(points[1] == contour_point(1.0F, 181.0F, true) && input->value() == 0);
+    input->setValue(40);
+    CHECK(points[1] == contour_point(102.0F, 181.0F, true));
 
-    // Arrow keys nudge the selected point; Shift steps by ten.
+    // Arrow keys nudge the selected point one level; Shift steps by ten.
     graph->setFocus();
     QTest::keyClick(graph, Qt::Key_Right);
     QTest::keyClick(graph, Qt::Key_Up, Qt::ShiftModifier);
-    CHECK(points[1] == contour_point(101.0F, 190.0F, true));
+    CHECK(points[1] == contour_point(103.0F, 191.0F, true));
+    CHECK(input->value() == 40 && output->value() == 75);
     QTest::keyClick(graph, Qt::Key_Left);
     QTest::keyClick(graph, Qt::Key_Down, Qt::ShiftModifier);
-    CHECK(points[1] == contour_point(100.0F, 180.0F, true));
+    CHECK(points[1] == contour_point(102.0F, 181.0F, true));
 
     // A second point, removed again with Delete.
     click_graph(*graph, 200.0, 60.0);
@@ -276,13 +280,13 @@ void ui_contour_editor_adds_moves_deletes_and_toggles_corners() {
 
     // A click on a point selects it without changing the curve.
     const auto before_select = changes;
-    click_graph(*graph, 100.0, 180.0);
+    click_graph(*graph, 102.0, 181.0);
     CHECK(graph->selected_point() == 1 && changes == before_select);
-    CHECK(corner->isChecked() && input->value() == 100);
+    CHECK(corner->isChecked() && input->value() == 40);
 
     // Dragging a point off the graph removes it; back inside before the release it returns.
     const QPoint outside(graph->width() / 2, graph->height() + 80);
-    send_mouse(*graph, QEvent::MouseButtonPress, graph_position(*graph, 100.0, 180.0), Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*graph, QEvent::MouseButtonPress, graph_position(*graph, 102.0, 181.0), Qt::LeftButton, Qt::LeftButton);
     send_mouse(*graph, QEvent::MouseMove, outside, Qt::NoButton, Qt::LeftButton);
     CHECK(points.size() == 2U);
     send_mouse(*graph, QEvent::MouseMove, graph_position(*graph, 90.0, 150.0), Qt::NoButton, Qt::LeftButton);
@@ -358,8 +362,8 @@ void ui_contour_editor_cancel_and_untouched_curve_keep_the_original() {
     CHECK(graph != nullptr);
     graph->set_selected_point(1);
     auto* output = dialog.findChild<QSpinBox*>(QStringLiteral("contourEditorOutputSpin"));
-    CHECK(output != nullptr && output->value() == 200);
-    output->setValue(150);
+    CHECK(output != nullptr && output->value() == 78);  // level 200
+    output->setValue(59);                               // level 150
     dialog.accept();
   });
   const auto nudged = patchy::ui::request_contour_edit(nullptr, imported);
@@ -372,8 +376,167 @@ void ui_contour_editor_cancel_and_untouched_curve_keep_the_original() {
   }
 }
 
-void deliver_graph_move(QWidget& widget, QPoint position) {
-  QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(widget.mapToGlobal(position)), Qt::NoButton,
+// The Input and Output fields read 0 to 100% (GitHub issue 770). That is their display
+// only: the points stay on levels 0..255.
+void ui_contour_editor_input_and_output_read_in_percent() {
+  // Percent and level convert to the nearest whole number, and a percent comes back as
+  // the percent it was, so a field never reads another number than the one entered.
+  CHECK(patchy::ui::contour_level_percent(0.0) == 0 && patchy::ui::contour_level_percent(255.0) == 100);
+  CHECK(patchy::ui::contour_level_percent(16.0) == 6 && patchy::ui::contour_level_percent(162.0) == 64);
+  CHECK(patchy::ui::contour_percent_level(0) == 0 && patchy::ui::contour_percent_level(100) == 255);
+  CHECK(patchy::ui::contour_percent_level(50) == 128 && patchy::ui::contour_percent_level(6) == 15);
+  for (int percent = 0; percent <= 100; ++percent) {
+    CHECK(patchy::ui::contour_level_percent(patchy::ui::contour_percent_level(percent)) == percent);
+  }
+
+  // An imported curve with a fractional point: (0,12) (40,200) (100.5,30) (180,240) (250,128).
+  auto imported = ridge_contour("Imported Ridge");
+  imported.points[2].x = 100.5F;
+  const auto select_all_and_type = [](QSpinBox& spin, const QString& keys) {
+    QStringList texts;
+    auto* edit = spin.findChild<QLineEdit*>();
+    CHECK(edit != nullptr);
+    if (edit == nullptr) {
+      return texts;
+    }
+    spin.setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(spin.hasFocus());
+    spin.selectAll();  // the number, as tabbing into the field selects it
+    for (const auto key : keys) {
+      QTest::keyClicks(edit, QString(key));
+      QApplication::processEvents();
+      texts.push_back(spin.cleanText());
+    }
+    return texts;
+  };
+
+  // Looking at every point, and Enter in a field nobody edited, move nothing.
+  int looked_changes = 0;
+  when_dialog_visible(QStringLiteral("contourEditorDialog"), [&](QDialog& dialog) {
+    auto* graph = editor_graph(dialog);
+    auto* input = dialog.findChild<QSpinBox*>(QStringLiteral("contourEditorInputSpin"));
+    auto* output = dialog.findChild<QSpinBox*>(QStringLiteral("contourEditorOutputSpin"));
+    CHECK(graph != nullptr && input != nullptr && output != nullptr);
+    if (graph == nullptr || input == nullptr || output == nullptr) {
+      dialog.reject();
+      return;
+    }
+    CHECK(input->minimum() == 0 && input->maximum() == 100 && input->suffix() == QStringLiteral("%"));
+    CHECK(output->minimum() == 0 && output->maximum() == 100 && output->suffix() == QStringLiteral("%"));
+    const auto starting = graph->contour();
+    const int shown[5][2] = {{0, 5}, {16, 78}, {39, 12}, {71, 94}, {98, 50}};
+    for (int index = 0; index < 5; ++index) {
+      graph->set_selected_point(index);
+      CHECK(input->value() == shown[index][0] && output->value() == shown[index][1]);
+      CHECK(input->text() == QStringLiteral("%1%").arg(shown[index][0]));
+    }
+    CHECK(graph->contour() == starting);
+    dialog.activateWindow();
+    (void)QTest::qWaitForWindowActive(&dialog, 2000);
+    graph->set_selected_point(1);  // levels 40 and 200; 16% entered would be level 41
+    input->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(input->hasFocus());
+    // Enter reports the field's value again and presses OK.
+    QTest::keyClick(input->findChild<QLineEdit*>(), Qt::Key_Return);
+    QApplication::processEvents();
+    CHECK(graph->contour() == starting);
+    if (dialog.isVisible()) {
+      dialog.accept();
+    }
+  });
+  const auto looked =
+      patchy::ui::request_contour_edit(nullptr, imported, [&](const patchy::StyleContour&) { ++looked_changes; });
+  CHECK(looked_changes == 0);
+  CHECK(looked.has_value() && *looked == imported);  // name, fractional point and all
+
+  // Typed percents and steps.
+  when_dialog_visible(QStringLiteral("contourEditorDialog"), [&](QDialog& dialog) {
+    auto* graph = editor_graph(dialog);
+    auto* input = dialog.findChild<QSpinBox*>(QStringLiteral("contourEditorInputSpin"));
+    auto* output = dialog.findChild<QSpinBox*>(QStringLiteral("contourEditorOutputSpin"));
+    CHECK(graph != nullptr && input != nullptr && output != nullptr);
+    if (graph == nullptr || input == nullptr || output == nullptr) {
+      dialog.reject();
+      return;
+    }
+    dialog.activateWindow();
+    (void)QTest::qWaitForWindowActive(&dialog, 2000);
+    const auto& points = graph->contour().points;
+
+    // The third point sits between inputs 40 (16%) and 180 (71%). Typing 50: the "5" on the
+    // way would be level 13, so the point waits one level clear of its neighbour, and the
+    // field keeps the text typed so far instead of turning into "16%".
+    graph->set_selected_point(2);
+    const auto typed = select_all_and_type(*input, QStringLiteral("50"));
+    std::cout << "[INFO] Input text after each key: " << typed.join(QStringLiteral(" | ")).toStdString() << '\n';
+    CHECK(typed == QStringList({QStringLiteral("5"), QStringLiteral("50")}));
+    CHECK(points[2] == contour_point(128.0F, 30.0F));
+    CHECK(output->value() == 12);
+    // Output takes a typed percent and leaves the input on its level.
+    CHECK(select_all_and_type(*output, QStringLiteral("100")) ==
+          QStringList({QStringLiteral("1"), QStringLiteral("10"), QStringLiteral("100")}));
+    CHECK(points[2] == contour_point(128.0F, 255.0F));
+    CHECK(input->value() == 50);
+    // An entry the neighbours refuse: when it ends the field reads where the point is.
+    CHECK(select_all_and_type(*input, QStringLiteral("5")) == QStringList({QStringLiteral("5")}));
+    CHECK(points[2] == contour_point(41.0F, 255.0F));
+    output->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    CHECK(input->value() == 16 && input->text() == QStringLiteral("16%"));
+    // A refused step shows at once: the field never walks away from its point.
+    input->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    QTest::keyClick(input, Qt::Key_Down);
+    CHECK(points[2].x == 41.0F && input->value() == 16);
+
+    // Every step of the Output field moves one percent, to that percent's level, all the
+    // way down and up again; none rounds back to the percent it left.
+    output->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    CHECK(output->hasFocus());
+    for (int percent = 99; percent >= 0; --percent) {
+      QTest::keyClick(output, Qt::Key_Down);
+      CHECK(output->value() == percent);
+      CHECK(points[2].y == static_cast<float>(patchy::ui::contour_percent_level(percent)));
+    }
+    QTest::keyClick(output, Qt::Key_Down);  // the bottom
+    CHECK(output->value() == 0 && points[2].y == 0.0F);
+    for (int percent = 1; percent <= 100; ++percent) {
+      QTest::keyClick(output, Qt::Key_Up);
+      CHECK(output->value() == percent);
+    }
+    CHECK(points[2] == contour_point(41.0F, 255.0F));
+
+    // The graph's arrow keys still move one level, finer than a percent: 41 and 42 both
+    // read 16%, 43 reads 17%.
+    graph->setFocus();
+    QApplication::processEvents();
+    QTest::keyClick(graph, Qt::Key_Right);
+    CHECK(points[2].x == 42.0F && input->value() == 16);
+    QTest::keyClick(graph, Qt::Key_Right);
+    CHECK(points[2].x == 43.0F && input->value() == 17);
+
+    // The curve the test accepts, set through the fields.
+    input->setValue(50);
+    output->setValue(25);
+    CHECK(points[2] == contour_point(128.0F, 64.0F));
+    dialog.accept();
+  });
+  const auto edited = patchy::ui::request_contour_edit(nullptr, imported);
+  CHECK(edited.has_value());
+  if (edited.has_value()) {
+    CHECK(edited->name == "Custom");
+    CHECK(edited->points.size() == 5U);
+    // The points nobody touched keep their levels.
+    CHECK(edited->points[0] == imported.points[0] && edited->points[1] == imported.points[1]);
+    CHECK(edited->points[2] == contour_point(128.0F, 64.0F));
+    CHECK(edited->points[3] == imported.points[3] && edited->points[4] == imported.points[4]);
+  }
+}
+
+void deliver_graph_move(QWidget& widget, QPoint position) {  QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(widget.mapToGlobal(position)), Qt::NoButton,
                     Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&widget, &event);
 }
@@ -1966,6 +2129,7 @@ std::vector<patchy::test::TestCase> contour_editor_tests() {
        ui_contour_editor_adds_moves_deletes_and_toggles_corners},
       {"ui_contour_editor_cancel_and_untouched_curve_keep_the_original",
        ui_contour_editor_cancel_and_untouched_curve_keep_the_original},
+      {"ui_contour_editor_input_and_output_read_in_percent", ui_contour_editor_input_and_output_read_in_percent},
       {"ui_contour_graph_drag_coalesces_queued_moves", ui_contour_graph_drag_coalesces_queued_moves},
       {"ui_contour_graph_keeps_an_overshooting_curve_inside_its_frame",
        ui_contour_graph_keeps_an_overshooting_curve_inside_its_frame},
