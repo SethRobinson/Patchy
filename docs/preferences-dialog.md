@@ -5,7 +5,9 @@
 
 ## OK and Cancel
 
-The button box `preferencesButtonBox` has OK and Cancel (issue 510). Controls only change the
+The button box `preferencesButtonBox` has OK and Cancel (issue 510), one width in every language
+(issue 773, [the shared rule](ui-conventions-dialogs.md#dialog-lifecycle);
+`ui_preferences_ok_matches_cancel_width`). Controls only change the
 dialog: the `Accepted` branch of `show_preferences` stores and applies every setting, so a new
 setting is written there, never from its control's signal. Cancel, Esc and the chrome X skip
 that branch, and the `restore_theme` scope guard undoes the theme list's live preview

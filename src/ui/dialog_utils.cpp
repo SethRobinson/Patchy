@@ -2338,16 +2338,7 @@ void configure_dialog_spinbox(QDoubleSpinBox* spin, int width) {
   spin->setMinimumHeight(ui_text_length(24));
 }
 
-void match_ok_cancel_widths(QDialogButtonBox& buttons) {
-  auto* ok = buttons.button(QDialogButtonBox::Ok);
-  auto* cancel = buttons.button(QDialogButtonBox::Cancel);
-  if (ok == nullptr || cancel == nullptr) {
-    return;
-  }
-  const auto width = std::max(ok->sizeHint().width(), cancel->sizeHint().width());
-  ok->setMinimumWidth(width);
-  cancel->setMinimumWidth(width);
-}
+void match_ok_cancel_widths(QDialogButtonBox& buttons) { equalize_dialog_button_widths(&buttons); }
 
 namespace {
 
@@ -2962,17 +2953,140 @@ ThemedQss spin_presets_button_style() {
   )"));
 }
 
+namespace {
+
+// What equalize_dialog_button_widths last gave a button, and the minimum width the button had
+// of its own before that (from its dialog or a style rule), which a later pass keeps.
+inline constexpr char kEqualizedButtonWidthProperty[] = "patchy.equalizedButtonWidth";
+inline constexpr char kButtonOwnMinimumWidthProperty[] = "patchy.buttonOwnMinimumWidth";
+
+// The buttons that answer a dialog: OK, Cancel, Yes, No, Apply, Discard, Close and any custom
+// label in one of their roles (Export, Print, Use Gradient).
+[[nodiscard]] bool dialog_button_answers(QDialogButtonBox::ButtonRole role) {
+  switch (role) {
+    case QDialogButtonBox::AcceptRole:
+    case QDialogButtonBox::RejectRole:
+    case QDialogButtonBox::YesRole:
+    case QDialogButtonBox::NoRole:
+    case QDialogButtonBox::ApplyRole:
+    case QDialogButtonBox::DestructiveRole:
+      return true;
+    default:
+      return false;
+  }
+}
+
+[[nodiscard]] int button_own_minimum_width(const QAbstractButton& button) {
+  const auto applied = button.property(kEqualizedButtonWidthProperty);
+  if (applied.isValid() && applied.toInt() == button.minimumWidth()) {
+    return button.property(kButtonOwnMinimumWidthProperty).toInt();
+  }
+  return button.minimumWidth();  // never equalized, or set again since by its dialog or a style rule
+}
+
+// A button its dialog gave one width, or one that is not in the row at all.
+[[nodiscard]] bool button_keeps_its_width(const QAbstractButton& button) {
+  return button.isHidden() || button.maximumWidth() < QWIDGETSIZE_MAX;
+}
+
+// Keeps every button row even without a call from its dialog (GitHub #773): a button box is
+// equalized when it is polished (before its dialog takes its first size), when it shows, and
+// whenever a button's text, font or style changes while it is open (a retranslation, the
+// theme preview in Preferences), which reaches the box as a layout request.
+class DialogButtonRowEqualizer : public QObject {
+ public:
+  static void ensure() {
+    static auto* equalizer = new DialogButtonRowEqualizer(qApp);
+    (void)equalizer;
+  }
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::Polish:
+      case QEvent::Show:
+      case QEvent::LayoutRequest:
+        if (!equalizing_) {
+          if (auto* box = qobject_cast<QDialogButtonBox*>(watched); box != nullptr) {
+            // Measuring polishes the buttons and setting a width asks for a layout pass:
+            // neither may start a second pass on the same box.
+            equalizing_ = true;
+            equalize_dialog_button_widths(box);
+            equalizing_ = false;
+          }
+        }
+        break;
+      default:
+        break;
+    }
+    return false;
+  }
+
+ private:
+  explicit DialogButtonRowEqualizer(QObject* parent) : QObject(parent) { qApp->installEventFilter(this); }
+
+  bool equalizing_{false};
+};
+
+}  // namespace
+
 void equalize_dialog_button_widths(QDialogButtonBox* buttons) {
   if (buttons == nullptr) {
     return;
   }
-  int widest = 0;
-  for (auto* button : buttons->buttons()) {
-    button->setMinimumWidth(0);
-    widest = std::max(widest, button->sizeHint().width());
+  const auto row = buttons->buttons();
+  int answer_width = 0;
+  for (auto* button : row) {
+    if (button_keeps_its_width(*button) || !dialog_button_answers(buttons->buttonRole(button))) {
+      continue;
+    }
+    answer_width = std::max({answer_width, button->sizeHint().width(), button_own_minimum_width(*button)});
   }
-  for (auto* button : buttons->buttons()) {
-    button->setMinimumWidth(widest);
+  if (answer_width <= 0) {
+    return;
+  }
+  for (auto* button : row) {
+    if (button_keeps_its_width(*button)) {
+      continue;
+    }
+    const auto own_minimum = button_own_minimum_width(*button);
+    // A button whose label needs more than the answers' width gets no minimum from here: an
+    // explicit minimum below its size hint would let a tight layout squeeze it under its text
+    // (a QMessageBox sizes itself from minimum sizes).
+    const auto width =
+        button->sizeHint().width() > answer_width ? own_minimum : std::max(answer_width, own_minimum);
+    if (button->minimumWidth() == width && button->property(kEqualizedButtonWidthProperty).toInt() == width) {
+      continue;  // nothing changed: no property event, no new layout request
+    }
+    button->setProperty(kButtonOwnMinimumWidthProperty, own_minimum);
+    button->setProperty(kEqualizedButtonWidthProperty, width);
+    button->setMinimumWidth(width);
+  }
+}
+
+void equalize_dialog_button_rows(QWidget& dialog) {
+  ensure_dialog_button_rows_stay_even();
+  for (auto* box : dialog.findChildren<QDialogButtonBox*>()) {
+    equalize_dialog_button_widths(box);
+  }
+}
+
+void ensure_dialog_button_rows_stay_even() {
+  if (qApp != nullptr) {
+    DialogButtonRowEqualizer::ensure();
+  }
+}
+
+void equalize_button_widths(std::initializer_list<QAbstractButton*> buttons) {
+  int widest = 0;
+  for (const auto* button : buttons) {
+    if (button != nullptr) {
+      widest = std::max(widest, button->sizeHint().width());
+    }
+  }
+  for (auto* button : buttons) {
+    if (button != nullptr) {
+      button->setMinimumWidth(widest);
+    }
   }
 }
 
@@ -3716,6 +3830,7 @@ int exec_dialog(QDialog& dialog) {
   if (unattended_dialog(dialog)) {
     return QDialog::Rejected;
   }
+  equalize_dialog_button_rows(dialog);  // before the dialog is placed: it changes the row's width
   remember_dialog_position(dialog);
   install_scrub_labels_in(&dialog);
   ensure_slider_drag_coalescing();
@@ -4003,6 +4118,7 @@ int run_non_modal_dialog(QDialog& dialog) {
   if (unattended_dialog(dialog)) {
     return QDialog::Rejected;
   }
+  equalize_dialog_button_rows(dialog);
   remember_dialog_position(dialog);
   install_scrub_labels_in(&dialog);
   ensure_slider_drag_coalescing();

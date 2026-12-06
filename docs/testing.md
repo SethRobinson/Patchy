@@ -78,7 +78,8 @@ The test executables and `patchy.exe` carry no `longPathAware` manifest entry, s
 - A bound on background work counts every worker that can be running: the Export for Web engine has two lanes, so a replaced request can leave two stale encodes started, not one (`ui_web_export_engine_drops_stale_requests`). When a design adds a worker or lane, update the bounds that count them.
 - Investigate a full-suite failure even when a rerun passes. When it cannot be reproduced, make the failing check print the state that decides it (`print_shape_drag_state`) so the next occurrence explains itself, and record it in the release notes.
 - The dialog sweep (`ui_offscreen_dialog_sweep_is_themed_in_both_schemes`) captures every dialog once per scheme: a new
-  dialog adds 2 to its `captured` count, not 1.
+  dialog adds 2 to its `captured` count, not 1. Every capture also runs the button-row guard
+  (`dialog_button_row_problems`: OK as wide as Cancel, [the rule](ui-conventions-dialogs.md#dialog-lifecycle)).
 - A hand-built PDF whose text a reader must find needs a `/Widths` entry for every character of its font: with one
   width for the whole range PDFium still reports text, but not the words (the PDF viewer OCR fixture).
 
