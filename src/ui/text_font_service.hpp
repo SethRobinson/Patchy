@@ -59,14 +59,16 @@ struct TextFontSubstitute {
   QString family;       // the installed family, as the font database lists it
   QString face_family;  // `family` plus the face a face-baked request named ("Source Sans 3 Semibold")
                         // when the substitute has that face; `family` otherwise
-  bool metric{false};   // same character widths as the requested font (and face)
+  // How close it is to the requested font and face: metric (same character widths), newer_release
+  // (the same design in a later release) or lookalike. A same-type default is a lookalike.
+  FontSubstituteMatch match{FontSubstituteMatch::lookalike};
   // The requested font's type when this is a same-type default rather than a table pair;
   // unknown for table pairs.
   FontClass same_type{FontClass::unknown};
 };
 // Installed stand-ins for `family` that draw `demanded` (empty: availability only), best first:
-// the table's metric pairs, its look-alikes, then one installed default of the same font type
-// (text_font_class). Empty when none applies.
+// the table's metric pairs, its newer releases, its look-alikes, then one installed default of the
+// same font type (text_font_class). Empty when none applies.
 std::vector<TextFontSubstitute> installed_text_font_substitutes(const QString& family,
                                                                 const QString& demanded = QString());
 // A family's font type: the table's column, then a symbol font's name words, then (Linux) the

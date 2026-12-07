@@ -16868,6 +16868,16 @@ Sostituirlo?</translation>
 
 %2</translation>
     </message>
+    <message>
+        <source>same design, newer release</source>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>stesso design, versione più recente</translation>
+    </message>
+    <message>
+        <source>Suggested: %1 (same design, newer release)</source>
+        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>Suggerito: %1 (stesso design, versione più recente)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

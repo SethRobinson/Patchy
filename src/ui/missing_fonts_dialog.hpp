@@ -23,15 +23,16 @@ namespace patchy::ui {
 // installed default of the same font type (each with a "Suggested:" line under the name), or the
 // face Qt falls back to (no line). no_symbol_match: a symbol font (Wingdings) with no installed
 // font of the same codes; the row starts unticked with a line saying so, since a text font would
-// turn its pictures into letters.
-enum class MissingFontSuggestion { fallback, metric, lookalike, same_type, no_symbol_match };
+// turn its pictures into letters. A table pair is metric ("same character widths"), newer_release
+// ("same design, newer release", issue 774) or lookalike ("similar design"). Not persisted.
+enum class MissingFontSuggestion { fallback, metric, newer_release, lookalike, same_type, no_symbol_match };
 
 // One installed stand-in the built-in rules offer for a missing font (a table pair or the
 // same-type default), listed with its reason in the "Suggested" section of the row's picker
 // (GitHub issue 692).
 struct MissingFontCandidate {
   QString family;
-  MissingFontSuggestion kind{MissingFontSuggestion::lookalike};  // metric, lookalike or same_type
+  MissingFontSuggestion kind{MissingFontSuggestion::lookalike};  // metric, newer_release, lookalike or same_type
   FontClass font_type{FontClass::unknown};                       // the missing font's type, for same_type
 };
 

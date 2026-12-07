@@ -89,16 +89,20 @@ std::vector<DocumentMissingFont> document_missing_fonts(const Document& document
 // Missing Fonts takes the same recommendation without showing the dialog.
 MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
   MissingFontEntry entry{font.family, font.no_glyphs, static_cast<int>(font.layers.size()), {}};
-  // The built-in substitute table first (issue 463): metric matches, then look-alikes, then an
-  // installed default of the same font type, then the face Qt draws the text in now.
+  // The built-in substitute table first (issue 463): metric matches, then newer releases of the
+  // same design (issue 774), then look-alikes, then an installed default of the same font type,
+  // then the face Qt draws the text in now.
   if (const auto substitutes = installed_text_font_substitutes(font.family, font.first_text); !substitutes.empty()) {
     for (const auto& substitute : substitutes) {
-      entry.candidates.push_back(MissingFontCandidate{
-          substitute.family,
-          substitute.same_type != FontClass::unknown ? MissingFontSuggestion::same_type
-          : substitute.metric                         ? MissingFontSuggestion::metric
-                                                      : MissingFontSuggestion::lookalike,
-          substitute.same_type});
+      auto kind = MissingFontSuggestion::lookalike;
+      if (substitute.same_type != FontClass::unknown) {
+        kind = MissingFontSuggestion::same_type;
+      } else if (substitute.match == FontSubstituteMatch::metric) {
+        kind = MissingFontSuggestion::metric;
+      } else if (substitute.match == FontSubstituteMatch::newer_release) {
+        kind = MissingFontSuggestion::newer_release;
+      }
+      entry.candidates.push_back(MissingFontCandidate{substitute.family, kind, substitute.same_type});
     }
     const auto& best = entry.candidates.front();
     entry.suggested = best.family;

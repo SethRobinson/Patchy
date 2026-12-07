@@ -30,6 +30,9 @@ QString candidate_reason(const MissingFontCandidate& candidate) {
     case MissingFontSuggestion::metric:
       //: Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.
       return QObject::tr("same character widths");
+    case MissingFontSuggestion::newer_release:
+      //: Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).
+      return QObject::tr("same design, newer release");
     case MissingFontSuggestion::lookalike:
       //: Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.
       return QObject::tr("similar design");
@@ -168,6 +171,10 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     switch (entry.suggestion) {
       case MissingFontSuggestion::metric:
         suggestion_text = QObject::tr("Suggested: %1 (same character widths)");
+        break;
+      case MissingFontSuggestion::newer_release:
+        //: Missing Fonts dialog, under a missing font's name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).
+        suggestion_text = QObject::tr("Suggested: %1 (same design, newer release)");
         break;
       case MissingFontSuggestion::lookalike:
         suggestion_text = QObject::tr("Suggested: %1 (similar design)");

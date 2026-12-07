@@ -53,7 +53,8 @@ Licensing rules for bundled fonts (binding):
   [font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#substitute-table)) names fonts and links their project
   pages only; it never bundles, downloads or installs one. Font names there identify the font a
   document asks for (referential use); UI text says "suggested" and "same character widths", never
-  that two fonts are the same. Each pair is written from the substitute's own documentation, not
+  that one maker's font is another's. "same design, newer release" (issue 774) is only for a
+  maker's own later release of the requested typeface (Myriad Pro for Myriad). Each pair is written from the substitute's own documentation, not
   copied from fontconfig, LibreOffice, Photoshop or any other program's list.
   The same-type defaults for unlisted fonts are names of widely installed families; on Linux the
   user's own fontconfig rules are read at run time, never copied into Patchy.
