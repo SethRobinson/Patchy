@@ -295,10 +295,11 @@ void css_shape_gradients_become_css_gradients() {
   CHECK(css_of(document, {id}).find(
             "  background-image: linear-gradient(90deg, rgba(0, 0, 255, 0.5) 0%, rgba(0, 255, 0, 0.75) 50%, "
             "#ff0000 100%);\n") != std::string::npos);
-  // A radial ramp reaches the longer side: a 50 px circle around the middle of the box.
+  // A radial ramp is as long as the chord at its angle, as Patchy draws it (gradient_position):
+  // the box's height at 90 degrees, so a 30 px circle around the middle of the 100 x 60 box.
   set_gradient(patchy::LayerStyleGradientType::Radial, 90.0F, false);
   CHECK(css_of(document, {id}).find(
-            "  background-image: radial-gradient(circle 50px at 50px 30px, #ff0000 0%, "
+            "  background-image: radial-gradient(circle 30px at 50px 30px, #ff0000 0%, "
             "rgba(0, 255, 0, 0.75) 50%, rgba(0, 0, 255, 0.5) 100%);\n") != std::string::npos);
   // The kinds CSS has no plain form for give no background at all.
   set_gradient(patchy::LayerStyleGradientType::Angle, 90.0F, false);
