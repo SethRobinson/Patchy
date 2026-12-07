@@ -37,6 +37,7 @@
 #include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
+#include <QAction>
 #include <QApplication>
 #include <QBuffer>
 #include <QByteArray>
@@ -46,6 +47,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -1598,9 +1600,70 @@ QString forced_import_notice_text(const QString& path) {
   return notice_text;
 }
 
-// Unsupported color modes and CMYK ink adjustments force a notice even with
-// optional import notes disabled. Unchanged supported CMYK content can retain
-// its source mode, so the ink notice must explain the conditional RGB fallback.
+// What an interactive open of a CMYK file showed with the notes preference off.
+struct CmykOpenPrompts {
+  QStringList shown;     // the dialogs' object names, in order
+  QString import_notes;  // the forced Import Notes text ("" when no box appeared)
+  QString notice_saves;  // the CMYK Proof notice's line about saving ("" when it did not show)
+  bool cmyk_proof{false};
+};
+
+// Opens `path` with the notes preference off and the CMYK Proof notice on or off, answering
+// each dialog with OK. The working CMYK space is the bundled profile, so the result does not
+// depend on the profiles a machine has (Automatic is Adobe's profile where it is installed).
+CmykOpenPrompts cmyk_open_prompts(const QString& path, bool cmyk_notice) {
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().remove(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  SettingsValueRestorer notice_setting(QStringLiteral("imports/cmykProofOpenNotice"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/cmykProofOpenNotice"), cmyk_notice);
+  const auto previous = patchy::working_cmyk_space();
+  const auto restore = qScopeGuard([&previous] { patchy::set_working_cmyk_space(previous); });
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // After the window exists: its constructor installs the stored choice.
+  patchy::set_working_cmyk_space(patchy::CmykWorkingSpace::from_icc_profile(
+      patchy::ui::bundled_cmyk_profile(), patchy::RenderingIntent::RelativeColorimetric, true));
+
+  CmykOpenPrompts prompts;
+  QTimer poller;
+  QObject::connect(&poller, &QTimer::timeout, [&prompts] {
+    for (const auto* name : {"patchyCompatibilityReportDialog", "importNoticesMessageBox",
+                             "cmykProofOpenNoticeDialog"}) {
+      auto* dialog = find_top_level_dialog(QString::fromLatin1(name));
+      if (dialog == nullptr || !dialog->isVisible()) {
+        continue;
+      }
+      if (auto* box = qobject_cast<QMessageBox*>(dialog);
+          box != nullptr && box->objectName() == QStringLiteral("importNoticesMessageBox")) {
+        prompts.import_notes = box->text();
+        CHECK(box->icon() == QMessageBox::Warning);
+      }
+      if (const auto* saves = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeSaves"))) {
+        prompts.notice_saves = saves->text();
+      }
+      prompts.shown.push_back(QString::fromLatin1(name));
+      dialog->accept();
+      return;
+    }
+  });
+  poller.start(10);
+  patchy::ui::MainWindowTestAccess::open_document_path(window, path);
+  // Let a dialog that follows the last one show before the count is taken.
+  QElapsedTimer settle;
+  settle.start();
+  while (settle.elapsed() < 300) {
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+  }
+  poller.stop();
+  const auto* cmyk_action = window.findChild<QAction*>(QStringLiteral("imageModeCmykProofAction"));
+  prompts.cmyk_proof = cmyk_action != nullptr && cmyk_action->isChecked();
+  return prompts;
+}
+
+// Unsupported color modes and CMYK ink adjustments force the Import Notes box even with
+// optional import notes disabled. A CMYK file opens in CMYK Proof, whose own notice carries
+// every CMYK line (GitHub issue 771), so the forced box holds only what Import Notes has left
+// and never the reader's "Patchy edits this file in RGB" line.
 void ui_color_mode_and_ink_adjustment_imports_force_notices_popup() {
   ensure_artifact_dir();
   const auto path = QFileInfo(QStringLiteral("test-artifacts/ui_indexed_mode.psd")).absoluteFilePath();
@@ -1633,11 +1696,25 @@ void ui_color_mode_and_ink_adjustment_imports_force_notices_popup() {
     std::cout << "  note: optional fixture missing: " << patchy::test::fixture_display_path(cmyk) << '\n';
     return;
   }
-  const auto ink = forced_import_notice_text(patchy::ui::to_qstring(cmyk));
-  CHECK(ink.contains(QStringLiteral("Unchanged supported layers")));
-  CHECK(ink.contains(QStringLiteral("original color mode")));
-  CHECK(ink.contains(QStringLiteral("Content edits or unsupported layers require RGB saving")));
-  CHECK(!ink.contains(QStringLiteral("saves RGB files")));
+  // With the CMYK Proof notice off (the suite default), the file's ink adjustments still force
+  // the box for the one CMYK note Import Notes keeps: the file's profile is not the working one.
+  const auto quiet = cmyk_open_prompts(patchy::ui::to_qstring(cmyk), /*cmyk_notice=*/false);
+  CHECK(quiet.shown == QStringList{QStringLiteral("importNoticesMessageBox")});
+  CHECK(quiet.import_notes.contains(QStringLiteral("differs from the working CMYK profile")));
+  CHECK(!quiet.import_notes.contains(QStringLiteral("Patchy edits this file in RGB")));
+  CHECK(!quiet.import_notes.contains(QStringLiteral("Unchanged supported layers")));
+  CHECK(!quiet.import_notes.contains(QStringLiteral("saves RGB files")));
+  CHECK(quiet.cmyk_proof);
+
+  // With the notice on it is the only dialog and Import Notes has nothing left to force. A PSD
+  // save of this file as it stands writes CMYK, adjustment layers included, so the notice
+  // gives the wording for a CMYK PSD and not the one for a PSD that would be saved in RGB.
+  const auto noticed = cmyk_open_prompts(patchy::ui::to_qstring(cmyk), /*cmyk_notice=*/true);
+  CHECK(noticed.shown == QStringList{QStringLiteral("cmykProofOpenNoticeDialog")});
+  CHECK(noticed.import_notes.isEmpty());
+  CHECK(noticed.notice_saves.contains(QStringLiteral("layers you have not changed keep their original inks")));
+  CHECK(!noticed.notice_saves.contains(QStringLiteral("so is a PSD of this file")));
+  CHECK(noticed.cmyk_proof);
 }
 
 void ui_animated_gif_export_round_trips() {
