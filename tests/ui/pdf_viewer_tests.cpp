@@ -5,6 +5,7 @@
 
 #if defined(PATCHY_HAVE_QT_PDF)
 
+#include "color/color_management.hpp"
 #include "core/book_imposition.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/smart_object.hpp"
@@ -2772,8 +2773,14 @@ void ui_illustrator_local_battery_matches_references_if_available() {
           far_limit = 0.05;  // opacity-mask.ai has one line of text under a mask
         }
         CHECK(edit.far_fraction < far_limit);
+        // Illustrator's references convert untagged CMYK through U.S. Web Coated (SWOP), and so
+        // does Patchy's Automatic working space where Adobe software installed that profile.
+        // Elsewhere Automatic is the bundled ISO Coated v2 (docs/cmyk.md), which moves every
+        // ink a few levels: cmyk-spot.ai measures 6.04 there with the same shapes (0.06% far).
+        const bool other_cmyk_profile =
+            stem.startsWith(QStringLiteral("cmyk")) && patchy::automatic_cmyk_profile_path().empty();
         if (far_limit < 0.05) {
-          CHECK(edit.mean < 6.0);
+          CHECK(edit.mean < (other_cmyk_profile ? 10.0 : 6.0));
         }
       }
     }
