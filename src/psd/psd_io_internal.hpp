@@ -880,6 +880,14 @@ std::vector<std::uint8_t> document_path_resource_payload(const DocumentPath& pat
                                                          std::int32_t canvas_width,
                                                          std::int32_t canvas_height);
 void upsert_document_path_resources(std::vector<ImageResource>& resources, const Document& document);
+// Photoshop CS and ImageReady 8 (2003) store a shape layer's pixels as its fill over the
+// whole layer and keep the path's coverage only in the baked mask plane (channel -2, mask
+// flags bit 3); from CS3 on the stored pixels are already cut to the shape. When the stored
+// alpha exceeds `plane` anywhere, which pixels cut by it never do, multiplies the alpha by
+// the plane and trims the layer to the plane's rectangle. Returns whether it changed the
+// layer. Only 8-bit RGBA pixels and an 8-bit plane are examined
+// (docs/vector-psd-encodings.md, "Shape pixels in Photoshop CS files").
+bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane);
 // Post-read pass (after global pattern blocks decode): rasterizes shape layers
 // whose channels were empty and bakes vector-mask caches that did not import a
 // derived plane.

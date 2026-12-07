@@ -3105,6 +3105,318 @@ void psd_legacy_vmsk_unset_combine_op_fills_by_parity() {
   CHECK(alpha_at(1, 1) == 0);
 }
 
+// A shape layer the way Photoshop CS and ImageReady 8 store it (GitHub #783): a SoCo fill
+// and a vmsk square over canvas 4..12 of 16, with the path's coverage baked into channel -2
+// (mask flags bit 3) over the square's hull grown by a pixel (3..13). The baked column at
+// x = 4 holds 128, which no redraw of the path would give, so a test can tell the plane from
+// the path.
+struct CsShapeFixtureOptions {
+  // CS layout: the fill over the whole layer, opaque. Off: pixels already cut to the plane
+  // over the plane's rectangle, as CS3 and later store them.
+  bool uncut_pixels{true};
+  bool stroke_block{false};
+  bool path_disabled{false};
+  // The plane sits wholly outside the canvas (its rectangle moved to -10..0).
+  bool plane_off_canvas{false};
+};
+
+std::uint8_t cs_shape_fixture_coverage(int document_x, int document_y) {
+  if (document_x < 4 || document_x >= 12 || document_y < 4 || document_y >= 12) {
+    return 0;
+  }
+  return document_x == 4 ? 128 : 255;
+}
+
+std::vector<std::uint8_t> cs_shape_layer_psd(CsShapeFixtureOptions options = {}) {
+  const auto double_value = [](double value) {
+    patchy::psd::DescriptorValue result;
+    result.type = patchy::psd::DescriptorValue::Type::Double;
+    result.double_value = value;
+    return result;
+  };
+  const auto color_value = [&]() {
+    patchy::psd::DescriptorObject rgb;
+    rgb.class_id = "RGBC";
+    rgb.values["Rd  "] = double_value(30.0);
+    rgb.values["Grn "] = double_value(140.0);
+    rgb.values["Bl  "] = double_value(200.0);
+    patchy::psd::DescriptorValue color;
+    color.type = patchy::psd::DescriptorValue::Type::Object;
+    color.object_value = std::make_shared<patchy::psd::DescriptorObject>(rgb);
+    return color;
+  };
+  patchy::psd::BigEndianWriter soco;
+  soco.write_u32(16);
+  patchy::psd::DescriptorObject root;
+  root.class_id = "null";
+  root.values["Clr "] = color_value();
+  patchy::psd::write_descriptor(soco, root);
+
+  patchy::psd::BigEndianWriter vstk;
+  vstk.write_u32(16);
+  patchy::psd::DescriptorObject stroke;
+  stroke.class_id = "strokeStyle";
+  patchy::psd::DescriptorValue version;
+  version.type = patchy::psd::DescriptorValue::Type::Integer;
+  version.integer_value = 2;
+  stroke.values["strokeStyleVersion"] = version;
+  patchy::psd::DescriptorValue enabled;
+  enabled.type = patchy::psd::DescriptorValue::Type::Bool;
+  enabled.bool_value = true;
+  stroke.values["strokeEnabled"] = enabled;
+  stroke.values["fillEnabled"] = enabled;
+  patchy::psd::DescriptorValue width;
+  width.type = patchy::psd::DescriptorValue::Type::UnitFloat;
+  width.unit = "#Pxl";
+  width.double_value = 2.0;
+  stroke.values["strokeStyleLineWidth"] = width;
+  stroke.values["strokeStyleResolution"] = double_value(72.0);
+  patchy::psd::DescriptorObject stroke_content;
+  stroke_content.class_id = "solidColorLayer";
+  stroke_content.values["Clr "] = color_value();
+  patchy::psd::DescriptorValue stroke_content_value;
+  stroke_content_value.type = patchy::psd::DescriptorValue::Type::Object;
+  stroke_content_value.object_value = std::make_shared<patchy::psd::DescriptorObject>(stroke_content);
+  stroke.values["strokeStyleContent"] = stroke_content_value;
+  patchy::psd::write_descriptor(vstk, stroke);
+  while ((vstk.bytes().size() % 4U) != 0U) {
+    vstk.write_u8(0);
+  }
+
+  patchy::psd::BigEndianWriter vmsk;
+  vmsk.write_u32(3);  // version
+  vmsk.write_u32(options.path_disabled ? 4 : 0);  // flags: bit 2 disabled
+  const auto write_zeros = [&vmsk](std::size_t count) {
+    for (std::size_t i = 0; i < count; ++i) {
+      vmsk.write_u8(0);
+    }
+  };
+  vmsk.write_u16(6);  // fill rule record
+  write_zeros(24);
+  vmsk.write_u16(8);  // initial fill record
+  write_zeros(24);
+  const auto fixed_fraction = [](double fraction) {
+    return static_cast<std::uint32_t>(std::lround(fraction * 16777216.0));
+  };
+  const auto write_corner_knot = [&](double x_fraction, double y_fraction) {
+    vmsk.write_u16(2);  // closed corner knot
+    for (int pair = 0; pair < 3; ++pair) {
+      vmsk.write_u32(fixed_fraction(y_fraction));
+      vmsk.write_u32(fixed_fraction(x_fraction));
+    }
+  };
+  vmsk.write_u16(0);  // closed length record
+  vmsk.write_u16(4);  // knot count
+  vmsk.write_u16(1);  // op add
+  vmsk.write_u16(1);  // constant
+  write_zeros(18);
+  write_corner_knot(0.25, 0.25);
+  write_corner_knot(0.75, 0.25);
+  write_corner_knot(0.75, 0.75);
+  write_corner_knot(0.25, 0.75);
+
+  // The baked plane's rectangle (left, top, right, bottom) and the layer's own.
+  const std::array<std::int32_t, 4> plane_rect =
+      options.plane_off_canvas ? std::array<std::int32_t, 4>{-10, -10, 0, 0} : std::array<std::int32_t, 4>{3, 3, 13, 13};
+  const std::array<std::int32_t, 4> layer_rect =
+      options.uncut_pixels ? std::array<std::int32_t, 4>{0, 0, 16, 16} : plane_rect;
+  const auto layer_width = layer_rect[2] - layer_rect[0];
+  const auto layer_height = layer_rect[3] - layer_rect[1];
+  const auto plane_width = plane_rect[2] - plane_rect[0];
+  const auto plane_height = plane_rect[3] - plane_rect[1];
+
+  patchy::psd::BigEndianWriter layer_extra;
+  layer_extra.write_u32(20);  // mask data: rectangle, default color, flags, 2 pad bytes
+  for (const auto value : {plane_rect[1], plane_rect[0], plane_rect[3], plane_rect[2]}) {
+    layer_extra.write_u32(static_cast<std::uint32_t>(value));
+  }
+  layer_extra.write_u8(0);
+  layer_extra.write_u8(8);  // bit 3: rendered from other data
+  layer_extra.write_u16(0);
+  layer_extra.write_u32(0);  // blending ranges
+  patchy::test::write_pascal_padded(layer_extra, "CS Shape", 4);
+  patchy::test::write_test_layer_block(layer_extra, "SoCo", soco.bytes());
+  patchy::test::write_test_layer_block(layer_extra, "vmsk", vmsk.bytes());
+  if (options.stroke_block) {
+    patchy::test::write_test_layer_block(layer_extra, "vstk", vstk.bytes());
+  }
+
+  patchy::psd::BigEndianWriter layer_info;
+  layer_info.write_u16(1);
+  for (const auto value : {layer_rect[1], layer_rect[0], layer_rect[3], layer_rect[2]}) {
+    layer_info.write_u32(static_cast<std::uint32_t>(value));
+  }
+  layer_info.write_u16(5);
+  const auto layer_plane_bytes = static_cast<std::uint32_t>(2 + layer_width * layer_height);
+  for (const auto channel_id : {0xFFFFU, 0U, 1U, 2U}) {
+    layer_info.write_u16(static_cast<std::uint16_t>(channel_id));
+    layer_info.write_u32(layer_plane_bytes);
+  }
+  layer_info.write_u16(0xFFFEU);
+  layer_info.write_u32(static_cast<std::uint32_t>(2 + plane_width * plane_height));
+  patchy::test::write_ascii4(layer_info, "8BIM");
+  patchy::test::write_ascii4(layer_info, "norm");
+  layer_info.write_u8(255);
+  layer_info.write_u8(0);
+  layer_info.write_u8(8);  // flags as Photoshop CS writes them: bit 3 alone
+  layer_info.write_u8(0);
+  layer_info.write_u32(static_cast<std::uint32_t>(layer_extra.bytes().size()));
+  layer_info.write_bytes(layer_extra.bytes());
+  // The coverage the fixture's plane holds at a document pixel.
+  const auto plane_value = [&](int document_x, int document_y) {
+    return options.plane_off_canvas ? std::uint8_t{255} : cs_shape_fixture_coverage(document_x, document_y);
+  };
+  layer_info.write_u16(0);  // alpha, raw
+  for (int y = 0; y < layer_height; ++y) {
+    for (int x = 0; x < layer_width; ++x) {
+      layer_info.write_u8(options.uncut_pixels ? std::uint8_t{255} : plane_value(layer_rect[0] + x, layer_rect[1] + y));
+    }
+  }
+  for (const auto component : std::initializer_list<std::uint8_t>{30, 140, 200}) {
+    layer_info.write_u16(0);
+    for (int i = 0; i < layer_width * layer_height; ++i) {
+      layer_info.write_u8(component);
+    }
+  }
+  layer_info.write_u16(0);  // the baked plane, raw
+  for (int y = 0; y < plane_height; ++y) {
+    for (int x = 0; x < plane_width; ++x) {
+      layer_info.write_u8(plane_value(plane_rect[0] + x, plane_rect[1] + y));
+    }
+  }
+  if ((layer_info.bytes().size() % 2U) != 0) {
+    layer_info.write_u8(0);
+  }
+
+  patchy::psd::BigEndianWriter writer;
+  patchy::psd::write_header(writer, patchy::psd::Header{false, 3, 16, 16, 8, 3});
+  writer.write_u32(0);
+  writer.write_u32(0);
+  patchy::psd::BigEndianWriter layer_mask;
+  layer_mask.write_u32(static_cast<std::uint32_t>(layer_info.bytes().size()));
+  layer_mask.write_bytes(layer_info.bytes());
+  layer_mask.write_u32(0);
+  writer.write_u32(static_cast<std::uint32_t>(layer_mask.bytes().size()));
+  writer.write_bytes(layer_mask.bytes());
+  writer.write_u16(0);
+  for (int i = 0; i < 3 * 16 * 16; ++i) {
+    writer.write_u8(255);
+  }
+  return writer.bytes();
+}
+
+int cs_shape_alpha_at(const Layer& layer, int document_x, int document_y) {
+  const auto bounds = layer.bounds();
+  const auto& pixels = layer.pixels();
+  const int local_x = document_x - bounds.x;
+  const int local_y = document_y - bounds.y;
+  if (local_x < 0 || local_y < 0 || local_x >= pixels.width() || local_y >= pixels.height()) {
+    return 0;
+  }
+  return pixels.pixel(local_x, local_y)[3];
+}
+
+std::string cs_shape_raster_status(const Layer& layer) {
+  const auto found = layer.metadata().find(patchy::kLayerMetadataVectorRasterStatus);
+  return found == layer.metadata().end() ? std::string() : found->second;
+}
+
+void psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane() {
+  const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd());
+  CHECK(document.layers().size() == 1);
+  const auto& shape = std::as_const(document.layers()).front();
+  CHECK(shape.vector_shape() != nullptr);
+  CHECK(shape.vector_shape()->fill.kind == VectorFillKind::Solid);
+  CHECK(shape.vector_shape()->path.subpaths.size() == 1);
+  CHECK(shape.metadata().count(patchy::kLayerMetadataVectorLock) == 0);
+  // Photoshop's own coverage, kept as its render: the layer is the plane's rectangle, and
+  // the plane is not a raster mask on the shape.
+  CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPhotoshop);
+  CHECK(!shape.mask().has_value());
+  CHECK(shape.bounds().x == 3);
+  CHECK(shape.bounds().y == 3);
+  CHECK(shape.bounds().width == 10);
+  CHECK(shape.bounds().height == 10);
+  CHECK(shape.pixels().format() == patchy::PixelFormat::rgba8());
+  for (int y = 0; y < 16; ++y) {
+    for (int x = 0; x < 16; ++x) {
+      CHECK(cs_shape_alpha_at(shape, x, y) == cs_shape_fixture_coverage(x, y));
+    }
+  }
+  const auto* inside = shape.pixels().pixel(8 - shape.bounds().x, 8 - shape.bounds().y);
+  CHECK(inside[0] == 30);
+  CHECK(inside[1] == 140);
+  CHECK(inside[2] == 200);
+
+  // Saved, the shape is the modern record (no stored pixels, no plane) and draws from its path.
+  const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  CHECK(patchy::test::psd_layer_block_payload(patchy::test::psd_first_layer_extra_data(resaved), "vmsk").has_value());
+  CHECK(patchy::test::psd_layer_block_payload(patchy::test::psd_first_layer_extra_data(resaved), "SoCo").has_value());
+  const auto reread = patchy::psd::DocumentIo::read(resaved);
+  CHECK(reread.layers().size() == 1);
+  const auto& reread_shape = std::as_const(reread.layers()).front();
+  CHECK(reread_shape.vector_shape() != nullptr);
+  CHECK(!reread_shape.mask().has_value());
+  CHECK(cs_shape_alpha_at(reread_shape, 8, 8) == 255);
+  CHECK(cs_shape_alpha_at(reread_shape, 4, 8) == 255);
+  CHECK(cs_shape_alpha_at(reread_shape, 1, 1) == 0);
+  CHECK(cs_shape_alpha_at(reread_shape, 13, 8) == 0);
+}
+
+void psd_cs_shape_layer_cut_leaves_other_layouts_alone() {
+  // Pixels already cut to the plane (CS3 and later): nothing is multiplied twice.
+  {
+    CsShapeFixtureOptions options;
+    options.uncut_pixels = false;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPhotoshop);
+    CHECK(shape.bounds().x == 3);
+    CHECK(shape.bounds().width == 10);
+    CHECK(cs_shape_alpha_at(shape, 4, 8) == 128);
+    CHECK(cs_shape_alpha_at(shape, 8, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 3, 8) == 0);
+  }
+  // A stroke block: the stored pixels are the finished shape, stroke included, and reach
+  // past the path's coverage. They stay as stored.
+  {
+    CsShapeFixtureOptions options;
+    options.stroke_block = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(shape.vector_shape()->stroke.enabled);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPhotoshop);
+    CHECK(shape.bounds().width == 16);
+    CHECK(shape.bounds().height == 16);
+    CHECK(cs_shape_alpha_at(shape, 1, 1) == 255);
+  }
+  // A disabled vector mask: the fill shows everywhere, as stored.
+  {
+    CsShapeFixtureOptions options;
+    options.path_disabled = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(shape.vector_shape()->path_disabled);
+    CHECK(shape.bounds().width == 16);
+    CHECK(cs_shape_alpha_at(shape, 1, 1) == 255);
+  }
+  // A plane that misses the layer leaves no pixels to keep: the shape draws from its path.
+  {
+    CsShapeFixtureOptions options;
+    options.plane_off_canvas = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPatchy);
+    CHECK(cs_shape_alpha_at(shape, 8, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 4, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 1, 1) == 0);
+  }
+}
+
 
 // CS6-era stroke-only shape layers (the September 2026 bath-controls PSD):
 // vmsk + vstk with fillEnabled false + a 'vscg' stroke-content block, and NO
@@ -3688,6 +4000,9 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
       {"psd_shape_strokes_fixture_parses_and_renders", psd_shape_strokes_fixture_parses_and_renders},
       {"psd_shape_boolean_fixture_combines_and_renders", psd_shape_boolean_fixture_combines_and_renders},
       {"psd_legacy_vmsk_unset_combine_op_fills_by_parity", psd_legacy_vmsk_unset_combine_op_fills_by_parity},
+      {"psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane",
+       psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane},
+      {"psd_cs_shape_layer_cut_leaves_other_layouts_alone", psd_cs_shape_layer_cut_leaves_other_layouts_alone},
       {"psd_legacy_vscg_stroke_only_shape_parses_unlocked", psd_legacy_vscg_stroke_only_shape_parses_unlocked},
       {"psd_legacy_vscg_stroke_only_shape_paint_fallback_and_lock",
        psd_legacy_vscg_stroke_only_shape_paint_fallback_and_lock},

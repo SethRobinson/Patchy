@@ -1328,6 +1328,72 @@ void upsert_document_path_resources(std::vector<ImageResource>& resources, const
   }
 }
 
+bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane) {
+  const auto& pixels = std::as_const(layer).pixels();
+  if (pixels.empty() || pixels.format() != PixelFormat::rgba8() ||
+      (!plane.pixels.empty() && plane.pixels.format() != PixelFormat::gray8())) {
+    return false;
+  }
+  const auto bounds = layer.bounds();
+  const auto plane_rect = plane.pixels.empty() ? Rect{} : plane.bounds;
+  // Coverage at a layer-local row: the plane inside its rectangle, the default color outside.
+  const auto coverage_row = [&](std::int32_t local_y, std::vector<std::uint8_t>& row) {
+    std::fill(row.begin(), row.end(), plane.default_color);
+    const auto plane_y = bounds.y + local_y - plane_rect.y;
+    if (plane_y < 0 || plane_y >= plane_rect.height) {
+      return;
+    }
+    const auto first = std::max(bounds.x, plane_rect.x);
+    const auto last = std::min(bounds.x + pixels.width(), plane_rect.x + plane_rect.width);
+    if (first >= last) {
+      return;
+    }
+    const auto* source = plane.pixels.pixel(first - plane_rect.x, plane_y);
+    std::copy_n(source, static_cast<std::size_t>(last - first), row.begin() + (first - bounds.x));
+  };
+  std::vector<std::uint8_t> coverage(static_cast<std::size_t>(pixels.width()));
+  bool uncut = false;
+  for (std::int32_t y = 0; y < pixels.height() && !uncut; ++y) {
+    coverage_row(y, coverage);
+    const auto* px = pixels.pixel(0, y);
+    for (std::int32_t x = 0; x < pixels.width(); ++x) {
+      if (px[static_cast<std::size_t>(x) * 4U + 3U] > coverage[static_cast<std::size_t>(x)]) {
+        uncut = true;
+        break;
+      }
+    }
+  }
+  if (!uncut) {
+    return false;
+  }
+  // Outside the plane's rectangle the coverage is the default color: when that is 0 nothing
+  // of the layer shows there, so the layer shrinks to the rectangle as a file with cut pixels
+  // stores it. A shape wholly off the layer leaves no pixels, and the path draws it.
+  const auto kept = plane.default_color == 0 ? intersect_rect(bounds, plane_rect) : bounds;
+  if (kept.empty()) {
+    layer.set_pixels(PixelBuffer());
+    layer.set_bounds(Rect{});
+    return true;
+  }
+  PixelBuffer cut(kept.width, kept.height, PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < kept.height; ++y) {
+    const auto local_y = kept.y - bounds.y + y;
+    coverage_row(local_y, coverage);
+    const auto* source = pixels.pixel(kept.x - bounds.x, local_y);
+    auto* target = cut.pixel(0, y);
+    const auto* row_coverage = coverage.data() + (kept.x - bounds.x);
+    for (std::int32_t x = 0; x < kept.width; ++x, source += 4, target += 4) {
+      target[0] = source[0];
+      target[1] = source[1];
+      target[2] = source[2];
+      target[3] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(source[3]) * row_coverage[x] + 127U) / 255U);
+    }
+  }
+  layer.set_pixels(std::move(cut));
+  layer.set_bounds(kept);
+  return true;
+}
+
 void finalize_vector_layers(Document& document) {
   const Rect canvas = Rect::from_size(document.width(), document.height());
   const auto process = [&](auto&& self, std::vector<Layer>& layers) -> void {
