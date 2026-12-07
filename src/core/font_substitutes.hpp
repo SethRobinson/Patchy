@@ -22,9 +22,12 @@ namespace patchy {
 // stands in for it, never a text font. Not persisted.
 enum class FontClass : std::uint8_t { unknown, serif, sans, mono, script, display, symbol };
 
-// metric: the substitute's own project states the same character widths, so lines break in the
-// same places. lookalike: a similar design whose widths differ, so text can reflow.
-enum class FontSubstituteMatch : std::uint8_t { metric, lookalike };
+// How close a substitute is, best first. metric: the substitute's own project states the same
+// character widths, so lines break in the same places. newer_release: the same design from the
+// same maker in a later release or under a later name (GitHub issue 774: Myriad Pro for the Type 1
+// Myriad); no statement gives its widths, so text can still reflow. lookalike: a similar design
+// whose widths differ, so text can reflow. Not persisted.
+enum class FontSubstituteMatch : std::uint8_t { metric, newer_release, lookalike };
 
 struct FontSubstituteCandidate {
   std::string_view family;
@@ -61,8 +64,8 @@ struct FontSubstituteSuggestion {
 [[nodiscard]] std::optional<FontSubstituteLookup> find_font_substitutes(
     std::string_view family, std::span<const FontSubstituteEntry> table = builtin_font_substitutes());
 
-// The entry's candidates that `usable` accepts, metric matches before look-alikes and table order
-// within each, without repeats and never the requested font itself.
+// The entry's candidates that `usable` accepts: metric matches, then newer releases, then
+// look-alikes, table order within each, without repeats and never the requested font itself.
 [[nodiscard]] std::vector<FontSubstituteSuggestion> rank_font_substitutes(
     const FontSubstituteEntry& entry, const std::function<bool(std::string_view)>& usable);
 

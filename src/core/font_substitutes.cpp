@@ -43,8 +43,8 @@ constexpr std::string_view kCommercial = "";
 // (metric clones of the 35 PostScript core fonts: Helvetica, Times, Courier, Palatino, Bookman,
 // New Century Schoolbook, Avant Garde, Zapf Chancery). Arial, Times New Roman, Courier New,
 // Palatino Linotype and Century Gothic were drawn to the widths of Helvetica, Times, Courier,
-// Palatino and ITC Avant Garde. Every other pair is a look-alike. Written for Patchy; not taken
-// from another program's substitution list.
+// Palatino and ITC Avant Garde. Every other pair is a look-alike, except the two newer releases
+// (Myriad, Minion below). Written for Patchy; not taken from another program's substitution list.
 //
 // Symbol fonts (GitHub issue 463 follow-up): a substitute must map the same codes to the same
 // pictures, so only fonts made as copies of one another are paired. Wine's own Wingdings, Webdings
@@ -179,17 +179,19 @@ constexpr FontSubstituteCandidate kMinionPro[] = {
 };
 // The PostScript Type 1 Myriad and Minion (GitHub issue 774: files from about 2002 name
 // "Myriad-Roman" and "Minion-Regular", which reach the table as "Myriad" and "Minion" once the
-// face word is dropped). Myriad Pro and Minion Pro are the OpenType releases of the same designs
-// and come first; no statement says they keep the Type 1 widths, so they are look-alikes too. The
-// ranking never offers a font for itself, so these are entries of their own, not aliases.
+// face word is dropped). Myriad Pro and Minion Pro are Adobe's OpenType releases of the same
+// designs: newer_release, the only two pairs of that kind (every other pair's substitute is by
+// another maker, or already metric). No statement says they keep the Type 1 widths, so they are
+// not metric. The ranking never offers a font for itself, so these are entries of their own, not
+// aliases.
 constexpr FontSubstituteCandidate kMyriad[] = {
-    {"Myriad Pro", M::lookalike, kCommercial},
+    {"Myriad Pro", M::newer_release, kCommercial},
     {"Source Sans 3", M::lookalike, kSourceSans},
     {"Source Sans Pro", M::lookalike, kSourceSans},
     {"PT Sans", M::lookalike, kPtSans},
 };
 constexpr FontSubstituteCandidate kMinion[] = {
-    {"Minion Pro", M::lookalike, kCommercial},
+    {"Minion Pro", M::newer_release, kCommercial},
     {"Source Serif 4", M::lookalike, kSourceSerif},
     {"Source Serif Pro", M::lookalike, kSourceSerif},
     {"Crimson Pro", M::lookalike, kCrimsonPro},
@@ -571,7 +573,8 @@ std::vector<FontSubstituteSuggestion> rank_font_substitutes(const FontSubstitute
                                                             const std::function<bool(std::string_view)>& usable) {
   std::vector<FontSubstituteSuggestion> ranked;
   std::vector<std::string> seen{font_substitute_key(entry.family)};
-  for (const auto match : {FontSubstituteMatch::metric, FontSubstituteMatch::lookalike}) {
+  for (const auto match :
+       {FontSubstituteMatch::metric, FontSubstituteMatch::newer_release, FontSubstituteMatch::lookalike}) {
     for (const auto& candidate : entry.candidates) {
       if (candidate.match != match) {
         continue;

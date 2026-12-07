@@ -16802,6 +16802,16 @@ Do you want to replace it?</source>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>각 프레임을 그 앞의 프레임들과 함께 그리므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다.</translation>
     </message>
+    <message>
+        <source>same design, newer release</source>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>같은 디자인의 새 버전</translation>
+    </message>
+    <message>
+        <source>Suggested: %1 (same design, newer release)</source>
+        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>추천: %1(같은 디자인의 새 버전)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

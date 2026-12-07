@@ -16862,6 +16862,16 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>Jedes Bild wird zusammen mit den Bildern davor gezeichnet, sodass das letzte Bild alle zeigt. Die Ebenen behalten ihre Reihenfolge im Stapel.</translation>
     </message>
+    <message>
+        <source>same design, newer release</source>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>gleiches Design, neuere Version</translation>
+    </message>
+    <message>
+        <source>Suggested: %1 (same design, newer release)</source>
+        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>Vorschlag: %1 (gleiches Design, neuere Version)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -100,6 +100,34 @@ void font_substitutes_rank_metric_before_lookalike_in_table_order() {
   const auto ranked = rank_font_substitutes(entry, [](std::string_view) { return true; });
   CHECK(ranked.size() == 2);
   CHECK(ranked.size() == 2 && ranked[0].family == "Same" && ranked[1].family == "Look");
+
+  // GitHub issue 774 follow-up: a newer release of the same design ranks below every metric match
+  // and above every look-alike, wherever the table lists it; table order holds within a kind.
+  constexpr patchy::FontSubstituteCandidate three_kinds[] = {
+      {"Look A", FontSubstituteMatch::lookalike, ""},
+      {"Newer A", FontSubstituteMatch::newer_release, ""},
+      {"Look B", FontSubstituteMatch::lookalike, ""},
+      {"Same A", FontSubstituteMatch::metric, ""},
+      {"Newer B", FontSubstituteMatch::newer_release, ""},
+      {"Same B", FontSubstituteMatch::metric, ""},
+  };
+  const patchy::FontSubstituteEntry kinds_entry{"Requested", {}, FontClass::sans, three_kinds};
+  const auto by_kind = rank_font_substitutes(kinds_entry, [](std::string_view) { return true; });
+  std::vector<std::string> order;
+  for (const auto& suggestion : by_kind) {
+    order.push_back(suggestion.family);
+  }
+  CHECK(order == (std::vector<std::string>{"Same A", "Same B", "Newer A", "Newer B", "Look A", "Look B"}));
+  CHECK(by_kind.size() == 6 && by_kind[1].match == FontSubstituteMatch::metric &&
+        by_kind[2].match == FontSubstituteMatch::newer_release && by_kind[4].match == FontSubstituteMatch::lookalike);
+  // With no metric match installed the newer release leads.
+  const auto without_metric = rank_font_substitutes(
+      kinds_entry, [](std::string_view family) { return !family.starts_with("Same"); });
+  CHECK(without_metric.size() == 4 && without_metric.front().family == "Newer A" &&
+        without_metric.front().match == FontSubstituteMatch::newer_release);
+  // The enum lists the kinds best first; the font service sorts by it.
+  CHECK(FontSubstituteMatch::metric < FontSubstituteMatch::newer_release);
+  CHECK(FontSubstituteMatch::newer_release < FontSubstituteMatch::lookalike);
 }
 
 void font_substitutes_table_is_well_formed() {
@@ -140,6 +168,17 @@ void font_substitutes_table_is_well_formed() {
     CHECK(std::ranges::all_of(myriad->entry->candidates,
                               [](const auto& candidate) { return candidate.match == FontSubstituteMatch::lookalike; }));
   }
+  // The newer-release pairs, all of them (GitHub issue 774 follow-up): the same design from the
+  // same maker in a later release. A new one is added here with its reason in the table's comment.
+  std::set<std::pair<std::string, std::string>> newer;
+  for (const auto& entry : table) {
+    for (const auto& candidate : entry.candidates) {
+      if (candidate.match == FontSubstituteMatch::newer_release) {
+        newer.emplace(std::string(entry.family), std::string(candidate.family));
+      }
+    }
+  }
+  CHECK(newer == (std::set<std::pair<std::string, std::string>>{{"Minion", "Minion Pro"}, {"Myriad", "Myriad Pro"}}));
 }
 
 void font_substitutes_classify_font_types_from_name_words() {
@@ -224,7 +263,8 @@ void font_substitutes_symbol_fonts_pair_only_fonts_with_the_same_codes() {
 }
 
 // GitHub issue 774: the PostScript Type 1 Myriad and Minion (files from about 2002 name
-// "Myriad-Roman" and "Minion-Regular") get the Pro fonts first, then the Pro fonts' look-alikes.
+// "Myriad-Roman" and "Minion-Regular") get the Pro fonts first, as newer releases of the same
+// design, then the Pro fonts' look-alikes.
 void font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts() {
   const auto ranked_all = [](std::string_view family) {
     std::vector<std::pair<std::string, FontSubstituteMatch>> out;
@@ -237,11 +277,11 @@ void font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts() {
     return out;
   };
   using Pairs = std::vector<std::pair<std::string, FontSubstituteMatch>>;
-  const Pairs myriad{{"Myriad Pro", FontSubstituteMatch::lookalike},
+  const Pairs myriad{{"Myriad Pro", FontSubstituteMatch::newer_release},
                      {"Source Sans 3", FontSubstituteMatch::lookalike},
                      {"Source Sans Pro", FontSubstituteMatch::lookalike},
                      {"PT Sans", FontSubstituteMatch::lookalike}};
-  const Pairs minion{{"Minion Pro", FontSubstituteMatch::lookalike},
+  const Pairs minion{{"Minion Pro", FontSubstituteMatch::newer_release},
                      {"Source Serif 4", FontSubstituteMatch::lookalike},
                      {"Source Serif Pro", FontSubstituteMatch::lookalike},
                      {"Crimson Pro", FontSubstituteMatch::lookalike}};

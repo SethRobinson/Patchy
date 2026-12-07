@@ -975,7 +975,7 @@ QString text_font_replacement_key(const QString& family) {
   return compact.isEmpty() ? family.trimmed().toCaseFolded() : compact;
 }
 
-// The table's installed pairs for `family` (metric, then look-alike); see
+// The table's installed pairs for `family` (metric, then newer release, then look-alike); see
 // installed_text_font_substitutes.
 static std::vector<TextFontSubstitute> table_text_font_substitutes(const QString& family, const QString& demanded) {
   std::vector<TextFontSubstitute> substitutes;
@@ -1008,14 +1008,15 @@ static std::vector<TextFontSubstitute> table_text_font_substitutes(const QString
     if (!installed.has_value()) {
       continue;
     }
-    TextFontSubstitute substitute{*installed, *installed, suggestion.match == FontSubstituteMatch::metric};
+    TextFontSubstitute substitute{*installed, *installed, suggestion.match};
     if (face_needs_family) {
       const auto with_face = *installed + QLatin1Char(' ') + face;
       if (available_text_family_match(with_face).has_value() ||
           available_text_family_style_match(with_face, false).has_value()) {
         substitute.face_family = with_face;
       } else {
-        substitute.metric = false;  // another face of the substitute: its widths are not promised
+        // Another face of the substitute: neither its widths nor the requested face's design.
+        substitute.match = FontSubstituteMatch::lookalike;
       }
     }
     QStringList missing;
@@ -1024,9 +1025,10 @@ static std::vector<TextFontSubstitute> table_text_font_substitutes(const QString
       substitutes.push_back(substitute);
     }
   }
-  // A face fallback can demote a metric match below a look-alike that kept its face.
+  // A face fallback can demote a metric match or a newer release below a pair that kept its face.
+  // The enum lists the kinds best first.
   std::stable_sort(substitutes.begin(), substitutes.end(),
-                   [](const TextFontSubstitute& a, const TextFontSubstitute& b) { return a.metric && !b.metric; });
+                   [](const TextFontSubstitute& a, const TextFontSubstitute& b) { return a.match < b.match; });
   return substitutes;
 }
 
@@ -1077,7 +1079,7 @@ static std::optional<TextFontSubstitute> same_type_text_font_substitute(const QS
     QStringList missing;
     append_missing_text_family(missing, *installed, demanded);
     if (missing.isEmpty()) {
-      return TextFontSubstitute{*installed, *installed, false, font_class};
+      return TextFontSubstitute{*installed, *installed, FontSubstituteMatch::lookalike, font_class};
     }
   }
   return std::nullopt;

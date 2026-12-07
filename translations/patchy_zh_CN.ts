@@ -16802,6 +16802,16 @@ Do you want to replace it?</source>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>每一帧都与它之前的帧一起绘制，因此最后一帧会显示所有帧。图层保持其堆叠顺序。</translation>
     </message>
+    <message>
+        <source>same design, newer release</source>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>设计相同，较新版本</translation>
+    </message>
+    <message>
+        <source>Suggested: %1 (same design, newer release)</source>
+        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <translation>建议：%1 (设计相同，较新版本)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

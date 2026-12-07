@@ -149,8 +149,8 @@ or another document naming that font starts on it. `src/ui/font_replacement_memo
   (`FontPickerCombo::set_extra_sections`, [font-picker.md](font-picker.md#extra-sections-issue-692)):
   "Chosen before", the remembered families still installed, most often chosen first and the most
   recent first among equals, then "Suggested", every installed candidate of
-  `installed_text_font_substitutes` with its reason ("same character widths", "similar design",
-  "also a serif font" and its sans-serif and monospaced forms) minus the fonts the first section
+  `installed_text_font_substitutes` with its reason ("same character widths", "same design, newer
+  release", "similar design", "also a serif font" and its sans-serif and monospaced forms) minus the fonts the first section
   lists. The full list with search, filters, Recent, Favorites and the preview stays below them
   (Seth chose that over a plain list).
 - **Forgetting** (issue 692 follow-up). Each "Chosen before" row has the Recent x ("Remove from
@@ -173,7 +173,8 @@ or another document naming that font starts on it. `src/ui/font_replacement_memo
 
 `src/core/font_substitutes.{hpp,cpp}` (issue 463, Qt-free) lists well-known fonts with the
 fonts that stand in for them: each candidate is `metric` (the substitute's own project states the
-same character widths: Arial to Liberation Sans or Arimo, Calibri to Carlito, Cambria to Caladea)
+same character widths: Arial to Liberation Sans or Arimo, Calibri to Carlito, Cambria to Caladea),
+`newer_release` (the same design from the same maker in a later release; "Newer releases" below)
 or `lookalike` (similar design, text can reflow: Myriad Pro to Source Sans 3, which is NOT
 metric-compatible), plus a font-type column (serif, sans, mono, script, display, symbol; "Font
 types" below). Names and project links only: no font data, and every pair comes
@@ -187,11 +188,20 @@ from the substitute's own documentation, never another program's substitution li
 - **The PostScript Type 1 Myriad and Minion have entries of their own** (issue 774). Photoshop
   files from about 2002 name `Myriad-Roman` and `Minion-Regular`, which the reader shows as
   "Myriad" and "Minion" (the lookup drops the face word either way). Their entries list Myriad Pro
-  and Minion Pro first, then the Pro fonts' own look-alikes, all `lookalike`: nothing states that
-  the OpenType releases keep the Type 1 widths. They are entries, not aliases of the Pro entries,
+  and Minion Pro first as `newer_release`, then the Pro fonts' own look-alikes. They are entries, not aliases of the Pro entries,
   because the ranking never offers a font for itself. Only trailing face words are dropped, so
   "Myriad Web", "Myriad Arabic", "Minion Std" and "Minion Math" match nothing. Test:
   `font_substitutes_type1_myriad_and_minion_suggest_the_pro_fonts`.
+- **Newer releases** (issue 774 follow-up; `FontSubstituteMatch::newer_release`, shown as "same
+  design, newer release"). For a substitute that is the requested design itself, re-released by
+  the same maker: Adobe's OpenType Myriad Pro for its Type 1 Myriad, Minion Pro for Minion, the
+  only two pairs. It says nothing about widths (no statement says the Pro fonts keep the Type 1
+  widths), so it ranks below `metric`. Never use it across makers, however close the copy: that
+  would say one maker's font is another's ([fonts.md](fonts.md), licensing rules), and Arial for
+  Helvetica or URW's clones stay `metric` or `lookalike`. A pair already `metric` stays `metric`
+  (Palatino to Palatino Linotype). `font_substitutes_table_is_well_formed` pins the list of
+  pairs, so a new one is a deliberate edit with its reason in the table's comment. Neither enum
+  (`FontSubstituteMatch`, `MissingFontSuggestion`) is persisted.
 - **Symbol fonts** (issue 463 follow-up 2) pair only with a font that maps the same codes to the
   same pictures. Wine installs its Wingdings, Webdings and Symbol under the Windows family names
   with PostScript names `WineWingdings`, `WineWebdings`, `WineSymbol`; a document saved with one
@@ -203,17 +213,18 @@ from the substitute's own documentation, never another program's substitution li
   Webdings, Marlett and MT Extra are listed with no candidates, only for their type: Wine's copies
   already answer to "Wingdings". Never OpenSymbol (Unicode code points, not Symbol's codes). An
   entry with no candidates is allowed only for the symbol type.
-- **Ranking** (`rank_font_substitutes`): metric before look-alike, table order within each, never
+- **Ranking** (`rank_font_substitutes`): metric, then newer release, then look-alike (the enum's
+  order, which `table_text_font_substitutes` sorts by), table order within each, never
   the requested font itself. `installed_text_font_substitutes` (text_font_service) keeps the
   installed candidates that draw the text, then appends one installed default of the same font
   type (`same_type` set; "Font types" below). A face the flags cannot express ("Semibold") is asked of
-  the substitute as `family + " " + face`; when the substitute lacks it the match is demoted to
-  look-alike.
+  the substitute as `family + " " + face`; when the substitute lacks it the match (metric or
+  newer release) is demoted to look-alike.
 - **Uses.** `substituted_text_family` asks the table before Qt's fallback, so an edit session on a
   missing font (both the base family and `substitute_missing_document_font_families`) moves onto
   the table's substitute, and the raster-preview prompt's informative text names it ("Helvetica
   will be replaced with Arial."). Resolve Missing Fonts starts each listed font's picker on the
-  first substitute with a "Suggested: X (same character widths)" or "(similar design)" line. The stored name changes only on a commit or a resolved row, so the PSD
+  first substitute with a "Suggested: X (same character widths)", "(same design, newer release)" or "(similar design)" line. The stored name changes only on a commit or a resolved row, so the PSD
   still names the original font for Photoshop.
 - **Rendering.** `render_text_families_for_display_family` appends the first installed substitute
   after a family that is not installed (cached per family, cleared on `fontDatabaseChanged`, locked

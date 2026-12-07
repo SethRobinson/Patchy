@@ -2203,7 +2203,7 @@ void ui_missing_fonts_dialog_offers_the_installed_substitute_first() {
   // The shipped default, so the saved dialog image shows what a user sees.
   SettingsValueRestorer restorer(QStringLiteral("imports/showMissingFontsDialog"));
   patchy::ui::app_settings().setValue(QStringLiteral("imports/showMissingFontsDialog"), true);
-  CHECK(substitute.metric);
+  CHECK(substitute.match == patchy::FontSubstituteMatch::metric);
   const auto helvetica = QStringLiteral("Helvetica");
   auto document = white_document();
   const auto id = document.add_layer(missing_font_text_layer(document, "Headline", helvetica, 20)).id();
@@ -2428,7 +2428,7 @@ patchy::ui::TextFontSubstitute same_type_substitute_or_skip(const QString& famil
   if (substitutes.empty()) {
     patchy::test::skip("no installed font of that type on this host");
   }
-  CHECK(substitutes.front().same_type == type && !substitutes.front().metric);
+  CHECK(substitutes.front().same_type == type && substitutes.front().match == patchy::FontSubstituteMatch::lookalike);
   return substitutes.front();
 }
 
@@ -3019,6 +3019,11 @@ void ui_missing_fonts_picker_suggests_every_candidate_with_its_reason() {
     row.chosen_before_families = std::move(chosen);
     return row;
   };
+  auto newer_release_entry = entry(QStringLiteral("Patchy Reasons Newer"),
+                                   {{first, MissingFontSuggestion::newer_release, FontClass::unknown},
+                                    {second, MissingFontSuggestion::lookalike, FontClass::unknown}},
+                                   {});
+  newer_release_entry.suggestion = MissingFontSuggestion::newer_release;
   const std::vector<MissingFontEntry> fonts{
       entry(QStringLiteral("Patchy Reasons Table"),
             {{first, MissingFontSuggestion::metric, FontClass::unknown},
@@ -3031,6 +3036,8 @@ void ui_missing_fonts_picker_suggests_every_candidate_with_its_reason() {
             {first}),
       entry(QStringLiteral("Patchy Reasons Mono"), {{first, MissingFontSuggestion::same_type, FontClass::mono}}, {}),
       entry(QStringLiteral("Patchy Reasons None"), {}, {}),
+      // GitHub issue 774 follow-up: a later release of the same design, with its own reason.
+      newer_release_entry,
   };
 
   MainWindow window;
@@ -3075,6 +3082,18 @@ void ui_missing_fonts_picker_suggests_every_candidate_with_its_reason() {
           CHECK(mono.front().notes == QStringList{QStringLiteral("also a monospaced font")});
         }
         CHECK(sections_of(4).empty());
+        const auto newer = sections_of(5);
+        CHECK(newer.size() == 1U);
+        if (newer.size() == 1U) {
+          CHECK(newer.front().families == (QStringList{first, second}));
+          CHECK(newer.front().notes ==
+                (QStringList{QStringLiteral("same design, newer release"), QStringLiteral("similar design")}));
+        }
+        // The row's line under the name gives the same reason; a row with no built-in suggestion has none.
+        auto* newer_line = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion5"));
+        CHECK(newer_line != nullptr &&
+              newer_line->text() == QStringLiteral("Suggested: %1 (same design, newer release)").arg(first));
+        CHECK(dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion0")) == nullptr);
         dialog.reject();
       },
       seen);
@@ -3692,7 +3711,8 @@ void ui_missing_fonts_dialog_offers_symbol_fonts_only_a_copy() {
   const bool have_wingdings = !wine_substitutes.empty();
   if (have_wingdings) {
     CHECK(wine_substitutes.size() == 1U);
-    CHECK(wine_substitutes.front().family == QStringLiteral("Wingdings") && wine_substitutes.front().metric);
+    CHECK(wine_substitutes.front().family == QStringLiteral("Wingdings") &&
+          wine_substitutes.front().match == patchy::FontSubstituteMatch::metric);
   }
   SettingsValueRestorer restorer(QStringLiteral("imports/showMissingFontsDialog"));
   patchy::ui::app_settings().setValue(QStringLiteral("imports/showMissingFontsDialog"), true);
