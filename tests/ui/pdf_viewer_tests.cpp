@@ -2686,9 +2686,11 @@ void ui_illustrator_local_battery_matches_references_if_available() {
         // (docs/pdf-import-illustrator.md, "What the Illustrator battery found"): pattern fills come in
         // flat and gradient meshes not at all, a gradient's opacity stops are a soft mask
         // (the one ramp of gradients.ai that fades), and text is drawn in whatever font
-        // the machine has for the name.
+        // the machine has for the name. Text in one of Adobe's own CJK fonts has no Unicode
+        // table in the file, so half the lines of cjk-text.ai do not come in at all.
         double far_limit = 0.02;
-        if (stem.startsWith(QStringLiteral("patterns")) || stem.startsWith(QStringLiteral("mesh"))) {
+        if (stem.startsWith(QStringLiteral("patterns")) || stem.startsWith(QStringLiteral("mesh")) ||
+            stem.startsWith(QStringLiteral("cjk"))) {
           far_limit = 1.0;
         } else if (stem.startsWith(QStringLiteral("gradients"))) {
           far_limit = 0.08;
