@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -233,6 +234,95 @@ std::optional<File> open_unlocked(std::span<const std::uint8_t> bytes) {
 
 }  // namespace
 
+std::optional<std::int64_t> parse_pdf_date(std::string_view text) noexcept {
+  if (text.starts_with("D:")) {
+    text.remove_prefix(2);
+  }
+  const auto next_is_digit = [&text] { return !text.empty() && text.front() >= '0' && text.front() <= '9'; };
+  // The next `count` characters as a number; nullopt unless they are all digits.
+  const auto digits = [&text](std::size_t count) -> std::optional<int> {
+    if (text.size() < count) {
+      return std::nullopt;
+    }
+    int value = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+      if (text[index] < '0' || text[index] > '9') {
+        return std::nullopt;
+      }
+      value = value * 10 + (text[index] - '0');
+    }
+    text.remove_prefix(count);
+    return value;
+  };
+  const auto year = digits(4);
+  if (!year.has_value()) {
+    return std::nullopt;
+  }
+  // Month, day, hour, minute and second are two digits each; one may be missing with all
+  // that follow it, and then takes its lowest value.
+  int month = 1;
+  int day = 1;
+  int hour = 0;
+  int minute = 0;
+  int second = 0;
+  for (int* field : {&month, &day, &hour, &minute, &second}) {
+    if (!next_is_digit()) {
+      break;
+    }
+    const auto value = digits(2);
+    if (!value.has_value()) {
+      return std::nullopt;
+    }
+    *field = *value;
+  }
+  if (*year < 1 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+    return std::nullopt;
+  }
+  // The offset of local time from UTC: Z, or a sign with hours and optional minutes (HH'mm').
+  std::int64_t offset_seconds = 0;
+  if (!text.empty()) {
+    const char sign = text.front();
+    text.remove_prefix(1);
+    if (sign == '+' || sign == '-') {
+      const auto offset_hours = digits(2);
+      if (!offset_hours.has_value() || *offset_hours > 23) {
+        return std::nullopt;
+      }
+      int offset_minutes = 0;
+      if (!text.empty() && text.front() == '\'') {
+        text.remove_prefix(1);
+      }
+      if (next_is_digit()) {
+        const auto value = digits(2);
+        if (!value.has_value() || *value > 59) {
+          return std::nullopt;
+        }
+        offset_minutes = *value;
+      }
+      offset_seconds = (std::int64_t{*offset_hours} * 3600 + std::int64_t{offset_minutes} * 60) * (sign == '+' ? 1 : -1);
+    } else if (sign != 'Z') {
+      return std::nullopt;
+    }
+  }
+  // Days from 1970-01-01 in the proleptic Gregorian calendar (integer arithmetic only).
+  const std::int64_t shifted_year = std::int64_t{*year} - (month <= 2 ? 1 : 0);
+  const std::int64_t era = shifted_year / 400;
+  const std::int64_t year_of_era = shifted_year - era * 400;
+  const std::int64_t day_of_year = (153 * (month > 2 ? month - 3 : month + 9) + 2) / 5 + day - 1;
+  const std::int64_t day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+  const std::int64_t days = era * 146097 + day_of_era - 719468;
+  return days * 86400 + std::int64_t{hour} * 3600 + std::int64_t{minute} * 60 + second - offset_seconds;
+}
+
+bool page_changed_after_photoshop_save(std::string_view page_date, std::string_view data_date) noexcept {
+  const auto page = parse_pdf_date(page_date);
+  const auto data = parse_pdf_date(data_date);
+  if (!page.has_value() || !data.has_value()) {
+    return page_date != data_date;
+  }
+  return *page - *data > kPhotoshopSaveDateSlackSeconds;
+}
+
 bool has_photoshop_layers(std::span<const std::uint8_t> bytes) noexcept {
   try {
     if (!contains_private_data_name(bytes)) {
@@ -315,11 +405,12 @@ std::vector<std::uint8_t> photoshop_document_from_pdf(std::span<const std::uint8
   }
 
   // The page and the private data each carry the date of the save. Another program that
-  // changes the page is meant to move the page's date on, which leaves the two different.
+  // changes the page is meant to move the page's date on, which leaves it clearly later.
   if (notices != nullptr) {
     const auto& page_date = file->get(file->pages().front().dict, "LastModified");
     const auto& data_date = file->get(*data.piece, "LastModified");
-    if (page_date.is_string() && data_date.is_string() && page_date.string() != data_date.string()) {
+    if (page_date.is_string() && data_date.is_string() &&
+        page_changed_after_photoshop_save(page_date.string(), data_date.string())) {
       notices->push_back(PATCHY_TRANSLATE_NOOP(
           "QObject",
           "This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop's last save, "

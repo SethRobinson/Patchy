@@ -9133,14 +9133,6 @@ RGB：%2, %3, %4</translation>
         <translation>源文件为每通道 %1 位；Patchy 已将其转换为 8 位以便编辑，并保存为 8 位文件。如需更高位深的数据，请保留原文件。</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1 已打开，并附有以下说明:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>导入说明</translation>
     </message>
@@ -16801,6 +16793,20 @@ Do you want to replace it?</source>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>每一帧都与它之前的帧一起绘制，因此最后一帧会显示所有帧。图层保持其堆叠顺序。</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>此文件包含文字、形状、填充或调整图层，或者图层样式。其中存储的颜色保留文件中的数值：“%1”只转换像素。</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>“%1”已打开，并附有以下说明:
+
+%2</translation>
     </message>
 </context>
 <context>

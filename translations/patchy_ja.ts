@@ -9133,14 +9133,6 @@ Mixed selection</source>
         <translation>元のファイルはチャンネルあたり %1 ビットです。Patchy は編集用に 8 ビットへ変換し、8 ビットのファイルとして保存します。より深いビット深度のデータが必要な場合は元のファイルを残してください。</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1 を開きましたが、次の注意があります:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>読み込みに関する注意</translation>
     </message>
@@ -16801,6 +16793,20 @@ Do you want to replace it?</source>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>各フレームをそれより前のフレームと一緒に描画するため、最後のフレームにはすべてのフレームが表示されます。レイヤーの重なり順は変わりません。</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>このファイルには、テキスト、シェイプ、塗りつぶし、調整レイヤーまたはレイヤースタイルがあります。これらに保存された色はファイルの値のままです。「%1」で変換されるのはピクセルのみです。</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>「%1」を開きましたが、次の注意があります:
+
+%2</translation>
     </message>
 </context>
 <context>

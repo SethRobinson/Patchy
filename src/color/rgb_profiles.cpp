@@ -476,7 +476,20 @@ void convert_layers(std::vector<Layer>& layers, const RgbProfileTransform& trans
   }
 }
 
+bool any_layer_keeps_stored_colors(const std::vector<Layer>& layers) {
+  for (const auto& layer : layers) {
+    if (layer_keeps_stored_colors(layer) || any_layer_keeps_stored_colors(layer.children())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
+
+bool document_keeps_stored_colors(const Document& document) {
+  return any_layer_keeps_stored_colors(document.layers());
+}
 
 std::optional<RgbProfileConversion> convert_document_rgb_profile(Document& document,
                                                                  std::span<const std::uint8_t> destination_view,

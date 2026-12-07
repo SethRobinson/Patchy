@@ -8,7 +8,7 @@ Photoshop's Save As PDF with "Preserve Photoshop Editing Capabilities" keeps the
 
 Pinned on Photoshop 2027 files, byte-compared with PSDs of the same documents (`local-test-fixtures/pdf/photoshop-editable`, with the capture scripts).
 
-- The page dictionary carries `/PieceInfo << /AdobePhotoshop << /LastModified (D:...) /Private N 0 R >> >>` and its own `/LastModified` with the same date.
+- The page dictionary carries `/PieceInfo << /AdobePhotoshop << /LastModified (D:...) /Private N 0 R >> >>` and its own `/LastModified`: the same date in Photoshop 2027's files, 1 to 3 seconds later in CS6 and 2021 files (GitHub issue 776).
 - `/ImageResources`: Flate stream of PSD image resource blocks. No 1039 (the profile is the composite's `/ICCBased` stream), no 1060 (XMP is the catalog's `/Metadata`), no channel resources.
 - `/StandardImageFileData` with `/StandardImageFileLength` (its decoded size): Flate stream of big-endian tagged blocks padded to 4 bytes, the layout of a layered TIFF's tag 37724 after its header. First `Layr` (8-bit) or `Lr16`, then `LMsk` and the PSD's document blocks (`Patt`, `Txt2`, `lnk2`, `FMsk`, `cinf`...). A document with only a Background has no layer block.
 - `/CompositeImage`: the flattened picture (`/Width`, `/Height`, `/BitsPerComponent` 8 or 16, `/ColorSpace` `[/ICCBased ...]` with `/N` 1, 3 or 4, or `[/Lab ...]`), with an `/SMask` when the document has no Background. The layer count stays positive there.
@@ -28,12 +28,12 @@ Alpha and spot channels are in an `Alph` block: u32 channels in the document, u3
 - Header from the composite's dictionary (its pixels are never decoded); Indexed, Bitmap and other color spaces are refused. The layer data may pass the Flate cap up to its stated size (`InflateLimits::maximum_bytes`).
 - Resources get 1039 from the composite's profile when its own size field fits the decoded bytes, and 1005 from the page size when absent.
 - `convert_saved_channels` turns `Alph` (with `spot_planes` from `/SpotChannels`) into resources 1006, 1045, 1053 and 1077 and RLE planes after empty color rows in the image data section, where the PSD reader's layered path reads saved channels. 1053 lists every channel's id, as Photoshop writes it. A TIFF leaves the conversion off.
-- A page `/LastModified` that differs from the private data's adds one note ("changed after Photoshop saved it"); the layers open anyway, as in Photoshop, which ignores both the date and a changed page.
+- A page `/LastModified` more than 60 seconds after the private data's adds one note ("changed after Photoshop saved it"); the layers open anyway, as in Photoshop, which ignores both the date and a changed page. `page_changed_after_photoshop_save` parses both with `parse_pdf_date` (`D:YYYYMMDDHHmmSS` with an optional `Z` or `+HH'mm'` offset, every part after the year optional, compared in UTC). An equal, earlier or slightly later page date is the same save (`kPhotoshopSaveDateSlackSeconds`); dates that do not parse compare as text, so any difference counts.
 - The document is marked `metadata().values["pdf.layers"] = "photoshop"`.
 
 ## App open path
 
 `pdf_path_has_photoshop_layers` (main_window_files.cpp, memory-mapped, last answer cached) decides three places: `open_document_path` skips the viewer, `load_document_interactive_once` skips the Import PDF dialog, and `load_document_from_path` tries `open_layered_pdf` before the page import (so scripts and command-line opens get the layers too). The viewer's Edit... still imports pages (`PdfImportDialogStart::import_pages`). File Info comes from the PDF (`capture_file_info`). Layers that cannot be read: the page is imported at the remembered resolution and the notes say why. Save routes to Save As with `.psd`, as for every PDF ([pdf.md](pdf.md)); Patchy's own PDF saves do not write this data.
 
-Tests: `pdf_photoshop_layers_*` (synthetic files from tests/photoshop_pdf_fixture.hpp, damaged data, a Unicode path, Photoshop's files against their PSDs), `ui_photoshop_pdf_*`.
+Tests: `pdf_photoshop_layers_*` (synthetic files from tests/photoshop_pdf_fixture.hpp, damaged data, a Unicode path, the date parser and the gap's edges, Photoshop's files against their PSDs, and the reporter's CS6 and 2021 files `issue-776-*.pdf` in the same local fixture folder), `ui_photoshop_pdf_*`.
 

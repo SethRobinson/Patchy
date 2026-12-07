@@ -10,6 +10,7 @@
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/convert_profile_dialog.hpp"
 #include "ui/main_window.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/script_engine.hpp"
@@ -23,6 +24,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -82,8 +84,10 @@ std::array<std::uint8_t, 4> first_pixel(patchy::ui::MainWindow& window) {
 }
 
 // An 8x8 (200, 100, 50) document tagged Display P3 written as `name`; `layered` adds a
-// half-transparent top layer so PSD and TIFF keep their layers.
-QString write_tagged_file(const QString& name, bool layered, std::optional<patchy::BitDepth> depth = std::nullopt) {
+// half-transparent top layer so PSD and TIFF keep their layers, and `styled` gives that layer
+// a drop shadow, whose stored color a profile conversion leaves alone.
+QString write_tagged_file(const QString& name, bool layered, std::optional<patchy::BitDepth> depth = std::nullopt,
+                          bool styled = false) {
   const auto plain = artifact_dir() + QStringLiteral("/plain.png");
   QImage image(8, 8, QImage::Format_RGB888);
   image.fill(QColor(200, 100, 50));
@@ -105,6 +109,9 @@ QString write_tagged_file(const QString& name, bool layered, std::optional<patch
       }
     }
     document.add_pixel_layer("Top", std::move(top));
+    if (styled) {
+      document.layers().back().layer_style().drop_shadows.push_back(patchy::LayerDropShadow{});
+    }
   }
   if (depth.has_value()) {
     patchy::convert_document_depth(document, *depth);
@@ -258,6 +265,8 @@ struct RgbQuestion {
   QString details;
   QString convert_button;
   QString keep_button;
+  // The sentence about stored colors; empty when the dialog has none.
+  QString stored_colors;
   int intent{-1};
   bool black_point{false};
   QString dont_ask_text;
@@ -282,6 +291,9 @@ RgbQuestion open_answering_rgb_question(patchy::ui::MainWindow& window, const QS
     }
     if (const auto* details = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenDetails"))) {
       question.details = details->text();
+    }
+    if (const auto* note = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenStoredColorsNote"))) {
+      question.stored_colors = note->text();
     }
     if (const auto* convert = dialog->findChild<QPushButton*>(QStringLiteral("rgbProfileOpenConvertButton"))) {
       question.convert_button = convert->text();
@@ -365,6 +377,7 @@ void ui_open_asks_about_rgb_profiles() {
   CHECK(question.intent == static_cast<int>(patchy::RenderingIntent::RelativeColorimetric));
   CHECK(question.black_point);
   CHECK(question.dont_ask_text.contains(QStringLiteral("Preferences > Application")));
+  CHECK(question.stored_colors.isEmpty());  // a flat image has no stored colors to mention
   CHECK(profile() == display_p3());
   const auto kept_pixel = first_pixel(window);
   CHECK(!session_notes().contains(converted_note));
@@ -443,6 +456,129 @@ void ui_open_asks_about_rgb_profiles() {
   CHECK(!question.seen);
   CHECK(profile().empty());
   CHECK(session_notes().contains(QStringLiteral("Converted from the color profile Display P3 (test) to sRGB")));
+}
+
+// A file with text, shape, fill or adjustment layers or layer styles (GitHub issue 779): the
+// question says their stored colors stay, so Import Notes does not say it afterwards. With
+// Convert as the setting there is no question and both notes show, as before.
+void ui_rgb_profile_question_says_stored_colors_stay() {
+  SettingsValueRestorer restore(kConvertSetting);
+  SettingsValueRestorer restore_ask(kAskSetting);
+  SettingsValueRestorer notes(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().remove(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  using patchy::ui::RgbProfileOpenChoice;
+  const auto path = write_tagged_file(QStringLiteral("p3-stored-colors.psd"), true, std::nullopt, /*styled=*/true);
+  const auto stored_note = QStringLiteral("keep their values from the file");
+  const auto converted_note = QStringLiteral("Converted from the color profile");
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto session_notes = [&window] {
+    return MainWindowTestAccess::active_session_import_notes(window).join(QLatin1Char('\n'));
+  };
+  const auto profile = [&window] {
+    return std::as_const(MainWindowTestAccess::document(window)).color_state().embedded_icc_profile;
+  };
+
+  patchy::ui::set_stored_rgb_profile_open_choice(RgbProfileOpenChoice::Ask);
+  auto question = open_answering_rgb_question(window, path, QStringLiteral("rgbProfileOpenConvertButton"), false,
+                                              QStringLiteral("ask-dialog-stored-colors"));
+  CHECK(question.seen);
+  CHECK(question.stored_colors.contains(QStringLiteral("text, shape, fill or adjustment layers or layer styles")));
+  CHECK(question.stored_colors.contains(
+      QStringLiteral("'%1' converts only the pixels").arg(question.convert_button)));
+  CHECK(profile().empty());
+  CHECK(!session_notes().contains(stored_note));
+  CHECK(!session_notes().contains(converted_note));
+  CHECK(!window.statusBar()->currentMessage().contains(stored_note));
+
+  // Keep Profile: nothing was converted, so nothing is noted either.
+  question = open_answering_rgb_question(window, path, QStringLiteral("rgbProfileOpenKeepButton"));
+  CHECK(question.seen && !question.stored_colors.isEmpty());
+  CHECK(profile() == display_p3());
+  CHECK(!session_notes().contains(stored_note));
+
+  // Convert as the setting: no question, so Import Notes says both lines.
+  patchy::ui::set_stored_rgb_profile_open_choice(RgbProfileOpenChoice::Convert);
+  question = open_answering_rgb_question(window, path, QStringLiteral("rgbProfileOpenConvertButton"));
+  CHECK(!question.seen);
+  CHECK(profile().empty());
+  CHECK(session_notes().contains(converted_note));
+  CHECK(session_notes().contains(stored_note));
+}
+
+// The question's buttons read Convert to sRGB, Keep Profile, Cancel from left to right, the
+// order its explanation names them in, under every button layout Qt uses (Windows, macOS, KDE,
+// GNOME, Android). GitHub issue 779: KDE showed Keep Profile first. Enter still means Convert.
+void ui_rgb_profile_question_buttons_follow_the_sentence_order() {
+  bool saw_dialog = false;
+  QTimer::singleShot(0, guarded([&saw_dialog] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("rgbProfileOpenDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) return;
+    saw_dialog = true;
+    auto* box = dialog->findChild<QDialogButtonBox*>(QStringLiteral("rgbProfileOpenButtons"));
+    auto* convert = dialog->findChild<QPushButton*>(QStringLiteral("rgbProfileOpenConvertButton"));
+    auto* keep = dialog->findChild<QPushButton*>(QStringLiteral("rgbProfileOpenKeepButton"));
+    auto* cancel = box != nullptr ? box->button(QDialogButtonBox::Cancel) : nullptr;
+    if (box == nullptr || convert == nullptr || keep == nullptr || cancel == nullptr) {
+      patchy::test::report_failure("the color profile question lacks its button row");
+      dialog->reject();
+      return;
+    }
+    const auto details = dialog->findChild<QLabel*>(QStringLiteral("rgbProfileOpenDetails"));
+    if (details != nullptr) {
+      // The sentences name Convert first, then Keep.
+      const auto text = details->text();
+      if (!(text.indexOf(convert->text()) >= 0 && text.indexOf(convert->text()) < text.indexOf(keep->text()))) {
+        patchy::test::report_failure("the explanation does not name Convert to sRGB before Keep Profile");
+      }
+    }
+    // QDialogButtonBox::ButtonLayout: WinLayout 0, MacLayout 1, KdeLayout 2, GnomeLayout 3, AndroidLayout 5.
+    for (const int button_layout : {0, 1, 2, 3, 5}) {
+      box->setStyleSheet(QStringLiteral("QDialogButtonBox { button-layout: %1; }").arg(button_layout));
+      QApplication::processEvents();
+      const int convert_x = convert->mapTo(dialog, QPoint(0, 0)).x();
+      const int keep_x = keep->mapTo(dialog, QPoint(0, 0)).x();
+      const int cancel_x = cancel->mapTo(dialog, QPoint(0, 0)).x();
+      if (!(convert_x < keep_x && keep_x < cancel_x)) {
+        patchy::test::report_failure("button layout " + std::to_string(button_layout) + ": the buttons are at x " +
+                                     std::to_string(convert_x) + " (Convert), " + std::to_string(keep_x) +
+                                     " (Keep), " + std::to_string(cancel_x) + " (Cancel)");
+      }
+      if (!(convert->isDefault() && !keep->isDefault())) {
+        patchy::test::report_failure("button layout " + std::to_string(button_layout) +
+                                     ": Convert to sRGB is not the default button");
+      }
+      if (convert->width() != keep->width() || keep->width() != cancel->width()) {
+        patchy::test::report_failure("button layout " + std::to_string(button_layout) +
+                                     ": the three buttons differ in width");
+      }
+      if (button_layout == 2) {
+        // For the review card: the row as KDE lays it out, where Keep Profile used to come first.
+        (void)artifact_dir();
+        save_widget_artifact("rgb-profiles/ask-dialog-kde-button-order", *dialog);
+      }
+    }
+    box->setStyleSheet(QString());
+    QApplication::processEvents();
+    // Enter presses the default button, which is Convert.
+    send_key(*dialog, Qt::Key_Return);
+  }));
+  const auto answer = patchy::ui::ask_rgb_profile_on_open(nullptr, QStringLiteral("photo.jpg"),
+                                                          QStringLiteral("Display P3"), /*stored_colors_stay=*/true);
+  CHECK(saw_dialog);
+  CHECK(answer.has_value() && answer->convert);
+
+  // Escape cancels.
+  QTimer::singleShot(0, guarded([] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("rgbProfileOpenDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog != nullptr) {
+      send_key(*dialog, Qt::Key_Escape);
+    }
+  }));
+  CHECK(!patchy::ui::ask_rgb_profile_on_open(nullptr, QStringLiteral("photo.jpg"), QStringLiteral("Display P3"))
+             .has_value());
 }
 
 // Capture for the review card (GitHub issue 779): the Application page's row for files in
@@ -662,6 +798,9 @@ std::vector<patchy::test::TestCase> rgb_profile_ui_tests() {
       {"ui_open_converts_rgb_profiles_to_srgb", ui_open_converts_rgb_profiles_to_srgb},
       {"ui_rgb_profile_open_captures", ui_rgb_profile_open_captures},
       {"ui_open_asks_about_rgb_profiles", ui_open_asks_about_rgb_profiles},
+      {"ui_rgb_profile_question_says_stored_colors_stay", ui_rgb_profile_question_says_stored_colors_stay},
+      {"ui_rgb_profile_question_buttons_follow_the_sentence_order",
+       ui_rgb_profile_question_buttons_follow_the_sentence_order},
       {"ui_preferences_rgb_profile_open_choice", ui_preferences_rgb_profile_open_choice},
       {"ui_rgb_profile_open_choice_captures", ui_rgb_profile_open_choice_captures},
       {"ui_convert_to_profile_dialog_converts_and_undoes", ui_convert_to_profile_dialog_converts_and_undoes},

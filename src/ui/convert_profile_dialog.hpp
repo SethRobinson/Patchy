@@ -35,9 +35,13 @@ struct RgbProfileOpenAnswer {
 };
 
 // The question an interactive open asks while Preferences says "Ask every time": names the
-// file's profile and offers Convert to sRGB or Keep Profile. Nullopt when cancelled, which
-// cancels the open. With "Don't ask again" ticked the answer becomes the stored choice.
+// file's profile and offers Convert to sRGB or Keep Profile, in that order on every platform.
+// `stored_colors_stay` adds the sentence that the file's text, shape, fill and adjustment
+// layers and layer styles keep their stored colors (document_keeps_stored_colors), so Import
+// Notes need not say it afterwards. Nullopt when cancelled, which cancels the open. With
+// "Don't ask again" ticked the answer becomes the stored choice.
 [[nodiscard]] std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, const QString& file_name,
-                                                                          const QString& profile_name);
+                                                                          const QString& profile_name,
+                                                                          bool stored_colors_stay = false);
 
 }  // namespace patchy::ui

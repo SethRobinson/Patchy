@@ -31,10 +31,11 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
   An RGB PSD save writes resource 1039 only from the embedded profile, so the converted
   file carries no stale tag (`image_resources_for_document`); this also makes File Info's
   "drop the profile" stick for PSDs.
-- Import Notes: "Converted from the color profile <name> to sRGB" (left out when the user
-  chose Convert in the question below), plus a second note when the document holds text,
-  shape, fill or adjustment layers or layer effects (below). A profile Little CMS cannot
-  use keeps the pixels and tag, with a note saying so.
+- Import Notes: "Converted from the color profile <name> to sRGB", plus a second note when
+  the document holds text, shape, fill or adjustment layers or layer effects (below;
+  `document_keeps_stored_colors`). Both are left out after the question below, which says
+  them itself. A profile Little CMS cannot use keeps the pixels and tag, with a note saying
+  so.
 - Preference: Application tab, "Opening files in another RGB profile"
   (`preferencesRgbProfileOpenCombo`, `RgbProfileOpenChoice` in `app_settings.hpp`): Convert
   to sRGB (default), Keep the file's profile, Ask every time. Two permanent keys hold it:
@@ -46,10 +47,16 @@ Code: `src/color/rgb_profiles.{hpp,cpp}` (Qt-free, vendored Little CMS), the ope
   (`defer_rgb_profile`, `OpenDocumentResult::rgb_profile_pending`) and
   `load_document_interactive` then shows `rgbProfileOpenDialog` (`ask_rgb_profile_on_open`
   in `convert_profile_dialog.cpp`): the file and its profile, each in quotes, an explanation
-  that names the two buttons by their own labels, Convert to sRGB or Keep Profile, a
+  that names the two buttons by their own labels, a sentence that stored colors keep the
+  file's values when the document has such layers or effects (`rgbProfileOpenStoredColorsNote`),
+  Convert to sRGB or Keep Profile, a
   rendering intent and black point compensation for that one conversion (the defaults above
   every time, never stored), and "Don't ask again", which stores the answer as the choice.
   Cancel cancels the open. Convert runs off the UI thread behind the open's progress dialog.
+  The row reads Convert to sRGB, Keep Profile, Cancel on every platform: both answers are
+  `ActionRole` buttons added in that order, because a button box sorts roles in each
+  platform's own order and keeps the adding order only within one role (KDE put an action
+  button before the accept button). Convert is the default button, so Enter converts.
   One question per file: every page of a multi-page TIFF gets the same answer, and a folder
   or multi-file open asks for each file that needs it until "Don't ask again". Only an open a
   person can answer asks (Open, Open Folder, drops, Reopen); a running script, an unattended
@@ -124,7 +131,9 @@ Core `rgb_profile_*` (sRGB variants, P3 and Adobe RGB against the published matr
 PSD saves without the stale tag); UI `ui_open_converts_rgb_profiles_to_srgb` (every writer that embeds a profile, read
 back with Keep and Convert), `ui_open_asks_about_rgb_profiles` (the question: Keep, Convert,
 Cancel, "Don't ask again", scripts never asked), `ui_preferences_rgb_profile_open_choice`
-(the row and the mapping of the old key), `ui_rgb_profile_open_choice_captures`,
+(the row and the mapping of the old key), `ui_rgb_profile_question_says_stored_colors_stay`,
+`ui_rgb_profile_question_buttons_follow_the_sentence_order` (every `button-layout` value),
+`ui_rgb_profile_open_choice_captures`,
 `ui_convert_to_profile_dialog_converts_and_undoes`, `ui_script_convert_to_profile`,
 `ui_web_export_animation_converts_text_frames_to_srgb`. Test
 profiles come from `create_rgb_matrix_profile`; Patchy ships no RGB profile data.

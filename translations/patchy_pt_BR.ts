@@ -6819,14 +6819,6 @@
         <translation>O SVG foi importado como imagem rasterizada achatada: %1</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1 aberto com notas:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>Notas de importação</translation>
     </message>
@@ -16861,6 +16853,20 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>Cada quadro é desenhado junto com os quadros anteriores, de modo que o último mostra todos. As camadas mantêm sua ordem na pilha.</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>Este arquivo tem camadas de texto, forma, preenchimento ou ajuste, ou estilos de camada. As cores guardadas neles mantêm os valores do arquivo: &apos;%1&apos; converte apenas os pixels.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>&apos;%1&apos; aberto com notas:
+
+%2</translation>
     </message>
 </context>
 <context>

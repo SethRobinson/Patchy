@@ -189,6 +189,7 @@ void rgb_profile_converts_documents() {
   CHECK(conversion->source_name == "Display P3 (test)");
   CHECK(conversion->destination_name == kSrgbProfileName);
   CHECK(!conversion->kept_stored_colors);
+  CHECK(!document_keeps_stored_colors(tagged_document(display_p3())));
   CHECK(document.color_state().embedded_icc_profile.empty());
   const auto& layer = std::as_const(document).layers().front();
   const auto expected = expected_srgb(kP3ToSrgb, {200 / 255.0, 100 / 255.0, 50 / 255.0}, 0.0);
@@ -224,6 +225,8 @@ void rgb_profile_converts_documents() {
   // Layer effects keep their colors and say so; an unusable destination leaves everything.
   auto styled = tagged_document(display_p3());
   styled.layers().front().layer_style().drop_shadows.push_back(LayerDropShadow{});
+  // What the open's question asks before it converts (GitHub issue 779) is what the conversion reports.
+  CHECK(document_keeps_stored_colors(std::as_const(styled)));
   const auto styled_conversion = convert_document_rgb_profile(styled, {}, RenderingIntent::RelativeColorimetric, true);
   CHECK(styled_conversion.has_value() && styled_conversion->kept_stored_colors);
   auto untouched = tagged_document(display_p3());
@@ -265,6 +268,7 @@ void rgb_profile_keeps_text_layer_rasters() {
   };
 
   auto document = document_with_text();
+  CHECK(document_keeps_stored_colors(std::as_const(document)));  // text inside a group
   const auto conversion = convert_document_rgb_profile(document, {}, RenderingIntent::RelativeColorimetric, true);
   CHECK(conversion.has_value() && conversion->kept_stored_colors);
   const auto& text = text_of(std::as_const(document));
