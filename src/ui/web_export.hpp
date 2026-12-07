@@ -62,6 +62,9 @@ struct WebExportSettings {
   // saveOptions/gifFrameDelayCs) and each format's play count (0 forever), seeded from the
   // document's metadata (webp.loop_count, jxl.loop_count, apng.loop_count), never persisted.
   int animation_frame_delay_ms{100};
+  // "Keep earlier frames" (ImageSaveOptions::animation_keep_earlier_frames,
+  // saveOptions/animationKeepEarlierFrames): one value for every animated format, like the delay.
+  bool animation_keep_earlier_frames{false};
   int webp_loop_count{0};
   int jxl_loop_count{0};
   int apng_loop_count{0};

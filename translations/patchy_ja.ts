@@ -16794,6 +16794,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Illustrator ドキュメント</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>前のフレームを残す</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>各フレームをそれより前のフレームと一緒に描画するため、最後のフレームにはすべてのフレームが表示されます。レイヤーの重なり順は変わりません。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17666,6 +17674,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>メモを表示</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>選択したレイヤーのみ再生</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>レイヤーパネルで選択したレイヤーだけを、非表示のものも含めて再生し、ほかのレイヤーはそのままにします。「all」という名前のグループを選択すると、その中のフレームを再生します。選択したフレームが 2 つ未満の場合は、すべてのフレームを再生します。プレビューのみ: 書き出しでは引き続き表示中のレイヤーを使います。</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>各フレームは後のフレームの再生中も表示されたままになるため、最後のフレームにはすべてのフレームが表示されます。レイヤーの重なり順は変わりません。アニメーション GIF、WebP、PNG の書き出しにも同じオプションがあり、この設定を共有します。</translation>
     </message>
 </context>
 <context>

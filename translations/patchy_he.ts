@@ -16854,6 +16854,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Illustrator Document</source>
         <translation>מסמך Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>שמירת המסגרות הקודמות</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>כל מסגרת מצוירת יחד עם המסגרות שלפניה, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Stop</source>
         <translation>עצירה</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>ניגון השכבות שנבחרו בלבד</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>מנגן רק את השכבות שנבחרו בחלונית השכבות, גם מוסתרות, ומשאיר את שאר השכבות כפי שהן. בחירה בקבוצה בשם &quot;all&quot; מנגנת את המסגרות שבתוכה. כשנבחרו פחות משתי מסגרות, כל המסגרות מנוגנות. בתצוגה המקדימה בלבד: הייצוא ממשיך להשתמש בשכבות הנראות.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>כל מסגרת נשארת על המסך בזמן שהמסגרות הבאות מנוגנות, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות. לייצוא של GIF, WebP ו-PNG מונפשים יש אותה אפשרות, והם חולקים את ההגדרה הזו.</translation>
     </message>
 </context>
 <context>

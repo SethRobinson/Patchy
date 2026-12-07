@@ -16914,6 +16914,14 @@ Czy chcesz go zastąpić?</translation>
         <source>Illustrator Document</source>
         <translation>Dokument Illustratora</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Zachowaj wcześniejsze klatki</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Każda klatka jest rysowana razem z klatkami przed nią, więc ostatnia pokazuje je wszystkie. Warstwy zachowują swoją kolejność w stosie.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17786,6 +17794,18 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Show note</source>
         <translation>Pokaż uwagę</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Odtwarzaj tylko wybrane warstwy</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Odtwarza tylko warstwy wybrane w panelu Warstwy, także ukryte, a pozostałe warstwy zostawia bez zmian. Wybranie grupy o nazwie &quot;all&quot; odtwarza klatki, które zawiera. Gdy wybrano mniej niż dwie klatki, odtwarzane są wszystkie. Tylko podgląd: eksport nadal używa widocznych warstw.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Każda klatka pozostaje na ekranie podczas odtwarzania kolejnych, więc ostatnia pokazuje je wszystkie. Warstwy zachowują swoją kolejność w stosie. Eksport animowanego GIF, WebP i PNG ma tę samą opcję i korzysta z tego samego ustawienia.</translation>
     </message>
 </context>
 <context>

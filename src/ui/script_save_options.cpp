@@ -329,6 +329,10 @@ bool apply_key(KeyReader& reader, const QString& extension, const QString& key, 
       reader.read_int(key, value, 0, 65535, options.jxl_loop_count);
       return true;
     }
+    if (key == QStringLiteral("keepEarlierFrames")) {
+      reader.read_bool(key, value, options.animation_keep_earlier_frames);
+      return true;
+    }
     return false;
   }
   if (is_dds_extension(extension)) {
@@ -495,6 +499,10 @@ bool apply_key(KeyReader& reader, const QString& extension, const QString& key, 
       reader.read_int(key, value, 0, 65535, options.apng_loop_count);
       return true;
     }
+    if (key == QStringLiteral("keepEarlierFrames")) {
+      reader.read_bool(key, value, options.animation_keep_earlier_frames);
+      return true;
+    }
   }
   if (extension == QStringLiteral("png") && key == QStringLiteral("pngColors")) {
     reader.read_token(key, value, {QStringLiteral("full"), QStringLiteral("palette")},
@@ -513,6 +521,10 @@ bool apply_key(KeyReader& reader, const QString& extension, const QString& key, 
         options.animation_frame_delay_ms = delay_ms;
         options.gif_frame_delay_cs = std::clamp(delay_ms / 10, 0, 0xffff);
       }
+      return true;
+    }
+    if (key == QStringLiteral("keepEarlierFrames")) {
+      reader.read_bool(key, value, options.animation_keep_earlier_frames);
       return true;
     }
     return false;

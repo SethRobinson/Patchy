@@ -16794,6 +16794,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Illustrator 文件</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>保留先前的影格</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>每個影格都會與它之前的影格一起繪製，因此最後一個影格會顯示所有影格。圖層維持其堆疊順序。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17666,6 +17674,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>顯示說明</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>僅播放選取的圖層</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>僅播放在圖層面板中選取的圖層（包括隱藏的圖層），其他圖層維持原樣。選取名為 &quot;all&quot; 的群組時，會播放其中的各影格。選取的影格少於兩個時，會播放所有影格。僅限預視：匯出仍只使用可見的圖層。</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>每個影格在後面的影格播放時仍保留在畫面上，因此最後一個影格會顯示所有影格。圖層維持其堆疊順序。動畫 GIF、WebP 和 PNG 匯出也有相同的選項，並共用此設定。</translation>
     </message>
 </context>
 <context>

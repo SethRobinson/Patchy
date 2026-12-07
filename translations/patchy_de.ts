@@ -16854,6 +16854,14 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Illustrator Document</source>
         <translation>Illustrator-Dokument</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Frühere Bilder beibehalten</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Jedes Bild wird zusammen mit den Bildern davor gezeichnet, sodass das letzte Bild alle zeigt. Die Ebenen behalten ihre Reihenfolge im Stapel.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Show note</source>
         <translation>Hinweis anzeigen</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Nur ausgewählte Ebenen abspielen</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Spielt nur die im Bedienfeld Ebenen ausgewählten Ebenen ab, auch ausgeblendete, und lässt die anderen Ebenen, wie sie sind. Ist eine Gruppe namens &quot;all&quot; ausgewählt, werden die Bilder darin abgespielt. Sind weniger als zwei Bilder ausgewählt, werden alle Bilder abgespielt. Nur Vorschau: Der Export verwendet weiterhin die sichtbaren Ebenen.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Jedes Bild bleibt sichtbar, während die späteren abgespielt werden, sodass das letzte Bild alle zeigt. Die Ebenen behalten ihre Reihenfolge im Stapel. Der Export als animiertes GIF, WebP und PNG hat dieselbe Option und teilt diese Einstellung.</translation>
     </message>
 </context>
 <context>

@@ -4336,6 +4336,10 @@ bool ScriptDocumentObject::exportAnimatedWebp(const QString& path, const QJSValu
         output.webp_lossless = value.toBool();
         continue;
       }
+      if (key == QStringLiteral("keepEarlierFrames") && value.isBool()) {
+        output.animation_keep_earlier_frames = value.toBool();
+        continue;
+      }
       int* target = nullptr;
       int limit = 0;
       if (key == QStringLiteral("quality")) { target = &output.webp_quality; limit = 100; }
@@ -4387,6 +4391,10 @@ bool ScriptDocumentObject::exportAnimatedPng(const QString& path, const QJSValue
       it.next();
       const auto key = it.name();
       const auto value = it.value();
+      if (key == QStringLiteral("keepEarlierFrames") && value.isBool()) {
+        output.animation_keep_earlier_frames = value.toBool();
+        continue;
+      }
       int* target = nullptr;
       int limit = 0;
       if (key == QStringLiteral("loopCount")) { target = &output.apng_loop_count; limit = 65535; }

@@ -16854,6 +16854,14 @@ Voulez-vous le remplacer ?</translation>
         <source>Illustrator Document</source>
         <translation>Document Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Conserver les images précédentes</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Chaque image est dessinée avec les images qui la précèdent, si bien que la dernière les montre toutes. Les calques gardent leur ordre dans la pile.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Show note</source>
         <translation>Afficher la note</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Lire uniquement les calques sélectionnés</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Lit uniquement les calques sélectionnés dans le panneau Calques, même masqués, et laisse les autres calques tels quels. Sélectionner un groupe nommé &quot;all&quot; lit les images qu&apos;il contient. Avec moins de deux images sélectionnées, toutes les images sont lues. Aperçu seulement : l&apos;export utilise toujours les calques visibles.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Chaque image reste à l&apos;écran pendant la lecture des suivantes, si bien que la dernière les montre toutes. Les calques gardent leur ordre dans la pile. L&apos;export GIF, WebP et PNG animés propose la même option et partage ce réglage.</translation>
     </message>
 </context>
 <context>

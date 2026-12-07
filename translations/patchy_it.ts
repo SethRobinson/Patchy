@@ -16854,6 +16854,14 @@ Sostituirlo?</translation>
         <source>Illustrator Document</source>
         <translation>Documento Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Mantieni i fotogrammi precedenti</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Ogni fotogramma viene disegnato insieme a quelli che lo precedono, così l&apos;ultimo li mostra tutti. I livelli mantengono il loro ordine nella pila.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Sostituirlo?</translation>
     <message>
         <source>Show note</source>
         <translation>Mostra nota</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Riproduci solo i livelli selezionati</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Riproduce solo i livelli selezionati nel pannello Livelli, anche quelli nascosti, e lascia gli altri livelli come sono. Selezionando un gruppo chiamato &quot;all&quot; vengono riprodotti i fotogrammi al suo interno. Con meno di due fotogrammi selezionati vengono riprodotti tutti. Solo anteprima: l&apos;esportazione usa ancora i livelli visibili.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Ogni fotogramma resta sullo schermo mentre vengono riprodotti i successivi, così l&apos;ultimo li mostra tutti. I livelli mantengono il loro ordine nella pila. L&apos;esportazione GIF, WebP e PNG animati ha la stessa opzione e condivide questa impostazione.</translation>
     </message>
 </context>
 <context>

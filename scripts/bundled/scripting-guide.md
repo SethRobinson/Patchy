@@ -387,7 +387,7 @@ Field types: `number`, `slider`, `checkbox`, `choice`, `text`, `color`, `folder`
 | `doc.exportAs(path, options?)` | Writes a copy with the same formats and options as `saveAs` and leaves the document alone: path, title and modified state never change. |
 | `doc.encodeForWeb(format, options?)` | Encodes the image as File > Export for Web would, without a file: `format` is `"jpeg"`, `"webp"`, `"png"`, `"gif"`, `"avif"` or `"jxl"`, `options` are that format's `exportAs` keys. Returns `{bytes, width, height}` with `bytes` an ArrayBuffer, for example to compare sizes. |
 | `doc.exportAnimatedWebp(path, options?)` | Exports visible top-level layers top first, with each group rendered as one frame. A layer named "all" is drawn in every frame instead of being one; a group named "all" makes each layer inside it a frame (see Animated WebP below). Leaves the document path and modified state unchanged. |
-| `doc.exportAnimatedPng(path, options?)` | The same frames as an animated PNG (APNG). Options `frameDelayMs` and `loopCount`, as for WebP. |
+| `doc.exportAnimatedPng(path, options?)` | The same frames as an animated PNG (APNG). Options `frameDelayMs`, `loopCount` and `keepEarlierFrames`, as for WebP. |
 | `doc.close()` | Closes without prompting. |
 | `doc.createTemporaryCopy()` | Opens the current layers, pixels and document settings in a disposable tab for editing and exporting. It starts without a path or history. Patchy excludes it from save prompts and recovery. Close it to return to the previous tab. Patchy closes any remaining copies when the script finishes, fails or stops. |
 | `doc.activate()` | Makes this the active tab. |
@@ -409,15 +409,15 @@ doc.exportAs("page.pdf", {imageQuality: "high", editableLayers: true});
 | `.jpg`, `.jpeg` | `quality` (0 to 100), `progressive` and `optimizeCoding` (smaller web files, both off by default), `thumbnail` (the EXIF preview thumbnail, on by default; written when EXIF is kept, and with every `metadata` choice when set to `true` explicitly) |
 | `.webp` | `quality` (0 to 100), `lossless` |
 | `.jxr` | `quality` (1 to 100), `lossless` |
-| `.jxl` | `quality` (1 to 100), `lossless`, `effort` (1 to 9), `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `loopCount` (0 loops forever) |
+| `.jxl` | `quality` (1 to 100), `lossless`, `effort` (1 to 9), `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
 | `.avif` | `quality` (0 to 100), `lossless`, `speed` (0 to 10, lower is smaller and slower) |
 | `.dds` | `compression` (`"auto"`, `"uncompressed"`, `"bc1"`, `"bc3"`, `"bc4"`, `"bc5"`, `"bc7"`), `mipmaps` (`"auto"`, `"on"`, `"off"`). Automatic keeps an opened .dds file's format and otherwise picks BC1 for opaque images and BC3 with transparency. |
 | `.ico`, `.cur` | `sizes` (an array from 16, 24, 32, 48, 64, 128, 256), `resample` (`"auto"`, `"nearest"`, `"smooth"`); `.cur` also `hotspot: {x, y}` |
 | `.bmp` | `encoding` (`"rgba32"`, `"rgb24"`, `"indexed8"`, `"indexed4"`, `"indexed2"`), `paletteMode` (`"exact"`, `"quantize"`, `"paletteFile"`), `palettePath` |
 | `.rttex` | `encoding` (`"rgba8"`, `"rgba4444"`, `"jpeg"`), `quality` (1 to 100), `powerOfTwo` (`"pad"`, `"stretch"`, `"none"`), `forceSquare`, `forceAlpha`, `compress` |
 | `.pdf` | the `app.exportPdf` keys: `imageQuality`, `lossless`, `editableLayers`, `keepOriginalImageData`, `searchableText`, `missingFontsAsImages`, `pages` (`"artboards"`, the default: one page per artboard when there are any; `"groups"`: one page per top-level group, hidden ones included, so a PDF imported as page folders goes back page by page; `"canvas"`: one page), `artboardPages` (the older true/false spelling) |
-| `.gif` | `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `colors` (2 to 256), `dither` (`"none"`, `"diffusion"`), `ditherAmount` (0 to 100) |
-| `.png` | `pngColors` (`"full"`, the default, or `"palette"` for an indexed PNG up to 256 colors), and with `"palette"` also `colors`, `dither`, `ditherAmount`; `animate` (an animated PNG from the visible top-level layers, top first, full color), `frameDelayMs`, `loopCount` (0 loops forever) |
+| `.gif` | `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `keepEarlierFrames` (each frame is drawn with the frames before it), `colors` (2 to 256), `dither` (`"none"`, `"diffusion"`), `ditherAmount` (0 to 100) |
+| `.png` | `pngColors` (`"full"`, the default, or `"palette"` for an indexed PNG up to 256 colors), and with `"palette"` also `colors`, `dither`, `ditherAmount`; `animate` (an animated PNG from the visible top-level layers, top first, full color), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
 | `.tif`, `.tiff` | `layers`: keep the layers the way Photoshop does (the flattened image plus Photoshop's layer data; Photoshop and Patchy open the layers, other apps show the flattened image). `saveAs` defaults to `true` when the document has layers a flat file would lose; `exportAs` defaults to `false`. A TIFF with layers is RGB, so `layers: true` with `colorMode: "cmyk"` throws. |
 
 `.jpg`, `.png`, `.tif`, `.webp`, `.gif`, `.jxl` and `.avif` also take `metadata` (`"all"`, the default; `"copyright"`; `"basic"`, only the program, dates and the file's format, size and resolution; `"none"`): the File Info metadata written with the image. The color profile and resolution are always written.
@@ -465,10 +465,16 @@ blend mode, effects, mask and clipped layers apply to each. Inside such a group 
 `all` is shared too, and a normal group stays one frame. A layer clipped to another is drawn with
 its base, never as its own frame.
 
+`keepEarlierFrames: true` (animated WebP, PNG, GIF and JPEG XL; false by default) draws each
+frame together with the frames before it, so the last frame shows them all. The layers keep
+their order in the stack: frames play top first, so each new frame appears under the earlier
+ones, and a layer named `all` is still drawn once. It matches "Keep earlier frames" in the
+Animation Preview and the export dialogs.
+
 `doc.exportAnimatedPng(path, options?)` writes the same frames as an animated PNG
 (APNG: lossless 8-bit RGBA, frame 1 doubles as the still image for viewers without
-animation support). It takes `frameDelayMs` and `loopCount` with the same ranges and
-defaults; the path must end in `.png` or `.apng`. Every layer stays one frame.
+animation support). It takes `frameDelayMs`, `loopCount` and `keepEarlierFrames` with the same
+ranges and defaults; the path must end in `.png` or `.apng`. Every layer stays one frame.
 
 ```js
 app.activeDocument.exportAnimatedPng("animation.png", { frameDelayMs: 100, loopCount: 0 });

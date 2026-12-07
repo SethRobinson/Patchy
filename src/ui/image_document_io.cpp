@@ -3390,9 +3390,12 @@ void for_each_animation_export_frame(const Document& document, const ImageSaveOp
                                      const std::function<void(PixelBuffer rgba, const Layer& layer)>& frame) {
   const auto& top_level = std::as_const(document).layers();
   const auto frames = animation::animation_frames(top_level, false);
-  // Each frame draws its own layer plus the shared ("all") layers (docs/animation.md).
-  const auto render_frame = [&](const animation::AnimationFrameRef& ref) {
-    return pixels_from_image_rgba(render_layers_isolated(document, animation::animation_frame_stack(top_level, ref)));
+  // Each frame draws its own layer plus the shared ("all") layers (docs/animation.md); with
+  // "Keep earlier frames" also the frames before it, every layer at its own place in the stack.
+  const auto render_frame = [&](std::size_t index) {
+    const std::span<const animation::AnimationFrameRef> all(frames);
+    const auto shown = options.animation_keep_earlier_frames ? all.first(index + 1) : all.subspan(index, 1);
+    return pixels_from_image_rgba(render_layers_isolated(document, animation::animation_frame_stack(top_level, shown)));
   };
   // One transform for every frame. Trim needs every frame up front: it crops to the UNION
   // of their visible-alpha bounds so the frames keep a single canvas size (the encoder
@@ -3406,8 +3409,8 @@ void for_each_animation_export_frame(const Document& document, const ImageSaveOp
   if (options.export_trim_transparent) {
     rendered.reserve(frames.size());
     std::optional<Rect> union_bounds;
-    for (const auto& ref : frames) {
-      rendered.push_back(render_frame(ref));
+    for (std::size_t index = 0; index < frames.size(); ++index) {
+      rendered.push_back(render_frame(index));
       if (const auto bounds = visible_alpha_local_bounds(rendered.back()); bounds.has_value()) {
         union_bounds = union_bounds.has_value() ? union_rects(*union_bounds, *bounds) : *bounds;
       }
@@ -3427,7 +3430,7 @@ void for_each_animation_export_frame(const Document& document, const ImageSaveOp
 
   for (std::size_t index = 0; index < frames.size(); ++index) {
     const Layer& layer = *frames[index].layer;
-    auto rgba = index < rendered.size() ? std::move(rendered[index]) : render_frame(frames[index]);
+    auto rgba = index < rendered.size() ? std::move(rendered[index]) : render_frame(index);
     rgba = transform_export_buffer(rgba, transform);
     if (options.export_fill_transparent) {
       composite_over_background(rgba, options.export_background_color);

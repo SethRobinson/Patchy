@@ -141,6 +141,12 @@ struct ImageSaveOptions {
   bool webp_lossless{false};
   bool webp_animate{false};
   int animation_frame_delay_ms{100};
+  // Every animated writer (GIF, WebP, JPEG XL, APNG): "Keep earlier frames" (GitHub issue
+  // 780, docs/animation.md). Each frame is drawn together with the frames before it, the
+  // layers in their own stack order, so the last frame shows them all. Off keeps the bytes
+  // an animated save always wrote. Persists as saveOptions/animationKeepEarlierFrames, shared
+  // with the Animation Preview's checkbox; scripts pass `keepEarlierFrames`.
+  bool animation_keep_earlier_frames{false};
   int webp_loop_count{0};  // 0 forever; otherwise total plays, up to 65535
   // Dialog-only context for the WebP and JPEG XL animation-or-flatten choice.
   // Non-interactive saves remain still images.

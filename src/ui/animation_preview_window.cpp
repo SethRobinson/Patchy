@@ -187,6 +187,9 @@ QToolButton* add_delay_presets_button(QDoubleSpinBox* field, const QString& obje
 constexpr const char* kIgnoreNameDelaysKey = "animationPreview/ignoreNameDelays";
 constexpr const char* kPlayHiddenLayersKey = "animationPreview/playHiddenLayers";
 constexpr const char* kPlayReverseKey = "animationPreview/playReverse";
+constexpr const char* kPlaySelectedLayersKey = "animationPreview/playSelectedLayers";
+// Shared with the animated export dialogs (ImageSaveOptions::animation_keep_earlier_frames).
+constexpr const char* kKeepEarlierFramesKey = "saveOptions/animationKeepEarlierFrames";
 constexpr const char* kApplyToAllLayersKey = "animationPreview/applyToAllLayers";
 constexpr const char* kNoteClosedKey = "animationPreview/noteClosed";
 
@@ -290,12 +293,14 @@ private:
 AnimationPreviewWindow::AnimationPreviewWindow(
     std::function<Document*()> document_provider, std::function<void(bool)> visuals_changed,
     std::function<void(std::optional<std::uint32_t>, bool)> apply_frame_time,
-    std::function<void()> reverse_selected_layers, QWidget* parent)
+    std::function<void()> reverse_selected_layers, std::function<std::vector<LayerId>()> selected_layer_ids,
+    QWidget* parent)
     : QDialog(parent),
       provider_(std::move(document_provider)),
       visuals_changed_(std::move(visuals_changed)),
       apply_frame_time_(std::move(apply_frame_time)),
-      reverse_selected_layers_(std::move(reverse_selected_layers)) {
+      reverse_selected_layers_(std::move(reverse_selected_layers)),
+      selected_layer_ids_(std::move(selected_layer_ids)) {
   setObjectName(QStringLiteral("animationPreviewWindow"));
   setWindowFlag(Qt::Tool, true);
   auto* root = new QVBoxLayout(this);
@@ -405,6 +410,17 @@ AnimationPreviewWindow::AnimationPreviewWindow(
   play_hidden_check_->setChecked(app_settings().value(QString::fromLatin1(kPlayHiddenLayersKey), false).toBool());
   playback_layout->addWidget(play_hidden_check_, 2, 1);
 
+  // GitHub issue 780: a part of the animation over the rest of the document as it stands.
+  play_selected_check_ = new QCheckBox(tr("Play selected layers only"), playback_group);
+  play_selected_check_->setObjectName(QStringLiteral("animationPlaySelectedLayersCheck"));
+  play_selected_check_->setToolTip(
+      tr("Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other "
+         "layers as they are. Selecting a group named \"all\" plays the frames inside it. With fewer "
+         "than two frames selected, every frame plays. Preview only: export still uses the visible "
+         "layers."));
+  play_selected_check_->setChecked(app_settings().value(QString::fromLatin1(kPlaySelectedLayersKey), false).toBool());
+  playback_layout->addWidget(play_selected_check_, 3, 1);
+
   // GitHub issue 665: the preview's own order, unlike Reverse Selected Layers below, which
   // reorders the layers (and so the export).
   play_reverse_check_ = new QCheckBox(tr("Play in reverse"), playback_group);
@@ -413,7 +429,18 @@ AnimationPreviewWindow::AnimationPreviewWindow(
       tr("Plays the frames from the bottom layer to the top. Preview only: export still writes the top "
          "layer first."));
   play_reverse_check_->setChecked(app_settings().value(QString::fromLatin1(kPlayReverseKey), false).toBool());
-  playback_layout->addWidget(play_reverse_check_, 3, 1);
+  playback_layout->addWidget(play_reverse_check_, 4, 1);
+
+  // GitHub issue 780: frames that stay on screen. Unlike the checkboxes above, the animated
+  // exports have this option too, and the setting is theirs.
+  keep_earlier_check_ = new QCheckBox(animation_keep_earlier_frames_label(), playback_group);
+  keep_earlier_check_->setObjectName(QStringLiteral("animationKeepEarlierFramesCheck"));
+  keep_earlier_check_->setToolTip(
+      tr("Each frame stays on screen while the later ones play, so the last frame shows them all. The "
+         "layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option "
+         "and share this setting."));
+  keep_earlier_check_->setChecked(app_settings().value(QString::fromLatin1(kKeepEarlierFramesKey), false).toBool());
+  playback_layout->addWidget(keep_earlier_check_, 5, 1);
 
   // The frame counter reads beside Play while it runs. Each group's button row sits a little
   // further from the checkbox above it than the option rows sit from each other (GitHub issue
@@ -437,7 +464,7 @@ AnimationPreviewWindow::AnimationPreviewWindow(
   play_button_ = new QPushButton(tr("Play"), playback_group);
   play_button_->setObjectName(QStringLiteral("animationPlayButton"));
   play_row->addWidget(play_button_);
-  playback_layout->addLayout(play_row, 4, 0, 1, 2);
+  playback_layout->addLayout(play_row, 6, 0, 1, 2);
   content->addWidget(playback_group);
 
   auto* names_group = new TitleButtonGroupBox(tr("Layer names"), this);
@@ -582,14 +609,33 @@ AnimationPreviewWindow::AnimationPreviewWindow(
       start_playback();
     }
   });
-  // Reversing mid-play keeps the frame on screen and carries on from it the other way.
+  connect(play_selected_check_, &QCheckBox::toggled, this, [this](bool checked) {
+    app_settings().setValue(QString::fromLatin1(kPlaySelectedLayersKey), checked);
+    if (playing()) {
+      stop_playback(true);
+      start_playback();
+    }
+  });
+  // Reversing mid-play keeps the frame on screen and carries on from it the other way. With
+  // "Keep earlier frames" the frames kept with it change at once: earlier now means the
+  // frames on the other side of it.
   connect(play_reverse_check_, &QCheckBox::toggled, this, [this](bool checked) {
     app_settings().setValue(QString::fromLatin1(kPlayReverseKey), checked);
     if (playing() && checked != frames_reversed_) {
       std::reverse(frames_.begin(), frames_.end());
       frame_index_ = frames_.size() - 1 - frame_index_;
       frames_reversed_ = checked;
+      if (keep_earlier_check_->isChecked()) {
+        apply_frame_visibility();
+      }
       update_frame_status();
+    }
+  });
+  // Mid-play the current frame stays and the earlier ones come or go with the checkbox.
+  connect(keep_earlier_check_, &QCheckBox::toggled, this, [this](bool checked) {
+    app_settings().setValue(QString::fromLatin1(kKeepEarlierFramesKey), checked);
+    if (playing()) {
+      apply_frame_visibility();
     }
   });
   connect(all_layers_check_, &QCheckBox::toggled, this, [](bool checked) {
@@ -672,12 +718,41 @@ void AnimationPreviewWindow::start_playback() {
   save_visibility(save_visibility, layers);
   // The animated exports' frames and order (top first), shared "all" layers left as they are.
   const bool include_hidden = play_hidden_check_->isChecked();
-  for (const auto& frame : animation::animation_frames(layers, include_hidden)) {
-    PreviewFrame entry{frame.layer->id(), {}};
-    for (const auto* container : frame.containers) {
-      entry.containers.push_back(container->id());
+  const auto add_frames = [this](const std::vector<animation::AnimationFrameRef>& frames) {
+    for (const auto& frame : frames) {
+      PreviewFrame entry{frame.layer->id(), {}};
+      for (const auto* container : frame.containers) {
+        entry.containers.push_back(container->id());
+      }
+      frames_.push_back(std::move(entry));
     }
-    frames_.push_back(std::move(entry));
+  };
+  // "Play selected layers only": the frames selected in the Layers panel, hidden ones too (the
+  // selection is the choice). A frame counts when its own layer is selected, a layer inside it
+  // (a group that is one frame), or an "all" group that holds it. Fewer than two leave nothing
+  // to cycle, so every frame plays as without the option.
+  if (play_selected_check_->isChecked() && selected_layer_ids_ != nullptr) {
+    const auto selected_ids = selected_layer_ids_();
+    const auto is_selected = [&selected_ids](const Layer& layer) {
+      return std::find(selected_ids.begin(), selected_ids.end(), layer.id()) != selected_ids.end();
+    };
+    const auto holds_selected = [&is_selected](const auto& self, const Layer& layer) -> bool {
+      if (is_selected(layer)) return true;
+      return std::any_of(layer.children().begin(), layer.children().end(),
+                         [&](const Layer& child) { return self(self, child); });
+    };
+    auto selected_frames = animation::animation_frames(layers, true);
+    std::erase_if(selected_frames, [&](const animation::AnimationFrameRef& frame) {
+      return !holds_selected(holds_selected, *frame.layer) &&
+             std::none_of(frame.containers.begin(), frame.containers.end(),
+                          [&](const Layer* container) { return is_selected(*container); });
+    });
+    if (selected_frames.size() >= 2) {
+      add_frames(selected_frames);
+    }
+  }
+  if (frames_.empty()) {
+    add_frames(animation::animation_frames(layers, include_hidden));
   }
   if (frames_.empty()) {
     saved_visibility_.clear();
@@ -754,26 +829,39 @@ void AnimationPreviewWindow::advance_frame() {
 }
 
 void AnimationPreviewWindow::show_current_frame() {
+  apply_frame_visibility();
+  update_frame_status();
+  timer_.start(current_frame_delay_ms());
+}
+
+void AnimationPreviewWindow::apply_frame_visibility() {
   auto* document = playback_document_;
+  if (document == nullptr || frames_.empty()) return;
   // The current frame and the "all" groups holding it show, the other frames hide, and
-  // everything else (shared layers, clipped layers) keeps its own visibility.
-  const auto& current = frames_[frame_index_];
+  // everything else (shared layers, clipped layers, frames that are not playing) keeps its own
+  // visibility. "Keep earlier frames" shows the frames played before the current one too
+  // (frames_ is in play order), as animation::animation_frame_stack draws them for export.
+  const std::size_t first_shown = keep_earlier_check_->isChecked() ? 0 : frame_index_;
+  const auto shown_frame = [this, first_shown](LayerId id) {
+    for (auto index = first_shown; index <= frame_index_; ++index) {
+      const auto& frame = frames_[index];
+      if (frame.id == id || std::find(frame.containers.begin(), frame.containers.end(), id) != frame.containers.end()) {
+        return true;
+      }
+    }
+    return false;
+  };
   const auto is_frame = [this](LayerId id) {
     return std::any_of(frames_.begin(), frames_.end(), [id](const PreviewFrame& frame) { return frame.id == id; });
   };
   for (const auto& [id, visible] : saved_visibility_) {
     if (auto* layer = document->find_layer(id); layer != nullptr) {
-      const bool shown = id == current.id ||
-                         std::find(current.containers.begin(), current.containers.end(), id) != current.containers.end() ||
-                         (!is_frame(id) && visible);
-      layer->set_visible(shown);
+      layer->set_visible(shown_frame(id) || (!is_frame(id) && visible));
     }
   }
   if (visuals_changed_ != nullptr) {
     visuals_changed_(false);
   }
-  update_frame_status();
-  timer_.start(current_frame_delay_ms());
 }
 
 void AnimationPreviewWindow::update_frame_status() {
@@ -824,6 +912,14 @@ void AnimationPreviewWindow::showEvent(QShowEvent* event) {
   delay_label_->setMinimumWidth(label_width);
   time_label_->setMinimumWidth(label_width);
   QDialog::showEvent(event);
+}
+
+void AnimationPreviewWindow::changeEvent(QEvent* event) {
+  QDialog::changeEvent(event);
+  if (event->type() == QEvent::ActivationChange && isActiveWindow() && keep_earlier_check_ != nullptr) {
+    keep_earlier_check_->setChecked(
+        app_settings().value(QString::fromLatin1(kKeepEarlierFramesKey), keep_earlier_check_->isChecked()).toBool());
+  }
 }
 
 void AnimationPreviewWindow::done(int result) {

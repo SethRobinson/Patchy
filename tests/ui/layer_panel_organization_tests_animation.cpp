@@ -82,12 +82,15 @@ public:
 private:
   static constexpr const char* kKeys[] = {"animationPreview/ignoreNameDelays", "animationPreview/playHiddenLayers",
                                           "animationPreview/applyToAllLayers", "animationPreview/playReverse",
-                                          "animationPreview/noteClosed"};
+                                          "animationPreview/noteClosed", "animationPreview/playSelectedLayers",
+                                          "saveOptions/animationKeepEarlierFrames"};
   SettingsValueRestorer ignore_{QString::fromLatin1(kKeys[0])};
   SettingsValueRestorer hidden_{QString::fromLatin1(kKeys[1])};
   SettingsValueRestorer all_{QString::fromLatin1(kKeys[2])};
   SettingsValueRestorer reverse_{QString::fromLatin1(kKeys[3])};
   SettingsValueRestorer note_{QString::fromLatin1(kKeys[4])};
+  SettingsValueRestorer selected_{QString::fromLatin1(kKeys[5])};
+  SettingsValueRestorer keep_earlier_{QString::fromLatin1(kKeys[6])};
 };
 
 patchy::ui::AnimationPreviewWindow* open_animation_preview(patchy::ui::MainWindow& window) {
@@ -635,6 +638,344 @@ void ui_animation_preview_plays_in_reverse() {
   panel->stop_playback(true);
   panel->close();
   QApplication::processEvents();
+}
+
+// "Play selected layers only" (GitHub issue 780): the frames selected in the Layers panel play,
+// hidden ones too, and every other layer keeps its own visibility. Fewer than two selected
+// frames play every frame, as without the option. The choice persists.
+void ui_animation_preview_plays_selected_layers_only() {
+  AnimationPreviewSettingsReset preview_settings;
+  patchy::ui::MainWindow window;
+  window.add_document_session(animation_test_document(), QStringLiteral("Animation"));
+  show_window(window);
+  auto* panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  auto* selected_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlaySelectedLayersCheck"));
+  auto* hidden_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlayHiddenLayersCheck"));
+  auto* reverse_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlayReverseCheck"));
+  auto* play_button = panel->findChild<QPushButton*>(QStringLiteral("animationPlayButton"));
+  auto* status_label = panel->findChild<QLabel*>(QStringLiteral("animationFrameStatusLabel"));
+  CHECK(selected_check != nullptr && hidden_check != nullptr && reverse_check != nullptr && play_button != nullptr &&
+        status_label != nullptr);
+  if (selected_check == nullptr || hidden_check == nullptr || reverse_check == nullptr || play_button == nullptr ||
+      status_label == nullptr) {
+    return;
+  }
+  CHECK(!selected_check->isChecked());
+  CHECK(!selected_check->toolTip().isEmpty());
+  // Between "Play hidden layers" and "Play in reverse", in their column.
+  CHECK(selected_check->geometry().top() > hidden_check->geometry().bottom());
+  CHECK(reverse_check->geometry().top() > selected_check->geometry().bottom());
+  CHECK(selected_check->geometry().left() == hidden_check->geometry().left());
+
+  // Bottom to top: Base, Hidden (invisible), blink 0.25s, Top.
+  std::vector<patchy::LayerId> ids;
+  for (const auto& layer : std::as_const(patchy::ui::MainWindowTestAccess::document(window)).layers()) {
+    ids.push_back(layer.id());
+  }
+  CHECK(ids.size() == 4U);
+  if (ids.size() != 4U) return;
+  const std::vector<bool> authored{true, false, true, true};
+
+  // blink and Hidden selected: they are the two frames, top first; Base and Top stay as they are.
+  patchy::ui::MainWindowTestAccess::select_layers(window, {ids[1], ids[2]}, ids[2]);
+  selected_check->setChecked(true);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("animationPreview/playSelectedLayers")).toBool());
+  play_button->click();
+  CHECK(panel->playing());
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+  CHECK(status_label->text().contains(QStringLiteral("1/2")));
+  CHECK(panel->current_frame_delay_ms() == 250);
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, true, false, true}));
+  CHECK(status_label->text().contains(QStringLiteral("2/2")));
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+  save_widget_artifact("ui_animation_preview_play_selected_layers", *panel);
+
+  // Off mid-play: playback restarts with every visible frame (Top first).
+  selected_check->setChecked(false);
+  CHECK(panel->playing());
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, false, true}));
+  CHECK(status_label->text().contains(QStringLiteral("1/3")));
+  play_button->click();
+  CHECK(!panel->playing());
+  CHECK(top_level_visibility(window) == authored);
+
+  // One layer selected leaves nothing to cycle: every visible frame plays.
+  patchy::ui::MainWindowTestAccess::select_layers(window, {ids[0]}, ids[0]);
+  selected_check->setChecked(true);
+  play_button->click();
+  CHECK(status_label->text().contains(QStringLiteral("1/3")));
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, false, true}));
+  play_button->click();
+  CHECK(top_level_visibility(window) == authored);
+  CHECK(!patchy::ui::MainWindowTestAccess::active_session_is_modified(window));
+
+  // A reopened panel reads the choice back.
+  panel->close();
+  QApplication::processEvents();
+  panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  selected_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlaySelectedLayersCheck"));
+  CHECK(selected_check != nullptr && selected_check->isChecked());
+  panel->close();
+  QApplication::processEvents();
+}
+
+// A selected group named "all" plays the frames inside it; the frame outside it stays shown.
+void ui_animation_preview_plays_selected_all_group() {
+  AnimationPreviewSettingsReset preview_settings;
+  std::vector<patchy::LayerId> ids;  // all, white, tint, All, c1, c2
+  auto source = all_layers_test_document(&ids);
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("All layers"));
+  show_window(window);
+  auto* panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  auto* selected_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlaySelectedLayersCheck"));
+  auto* status_label = panel->findChild<QLabel*>(QStringLiteral("animationFrameStatusLabel"));
+  CHECK(selected_check != nullptr && status_label != nullptr);
+  if (selected_check == nullptr || status_label == nullptr) return;
+  const auto visibility = [&window, &ids] {
+    std::vector<bool> visible;
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    for (const auto id : ids) {
+      const auto* layer = document.find_layer(id);
+      visible.push_back(layer != nullptr && layer->visible());
+    }
+    return visible;
+  };
+  selected_check->setChecked(true);
+  patchy::ui::MainWindowTestAccess::select_layers(window, {ids[3]}, ids[3]);
+  panel->start_playback();
+  CHECK(panel->playing());
+  CHECK(status_label->text().contains(QStringLiteral("1/2")));
+  // c2, then c1; "white" is not selected and stays visible through both.
+  CHECK(visibility() == (std::vector<bool>{true, true, true, true, false, true}));
+  panel->advance_frame();
+  CHECK(visibility() == (std::vector<bool>{true, true, true, true, true, false}));
+  panel->stop_playback(true);
+  CHECK(visibility() == (std::vector<bool>{true, true, true, true, true, true}));
+  panel->close();
+  QApplication::processEvents();
+}
+
+// "Keep earlier frames" (GitHub issue 780): each played frame stays on screen, so the last one
+// shows them all. Earlier means earlier in playback order, so it follows "Play in reverse".
+// The setting is the animated exports' own (saveOptions/animationKeepEarlierFrames).
+void ui_animation_preview_keeps_earlier_frames() {
+  AnimationPreviewSettingsReset preview_settings;
+  patchy::ui::MainWindow window;
+  window.add_document_session(animation_test_document(), QStringLiteral("Animation"));
+  show_window(window);
+  auto* panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  auto* keep_check = panel->findChild<QCheckBox*>(QStringLiteral("animationKeepEarlierFramesCheck"));
+  auto* reverse_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlayReverseCheck"));
+  auto* play_button = panel->findChild<QPushButton*>(QStringLiteral("animationPlayButton"));
+  auto* status_label = panel->findChild<QLabel*>(QStringLiteral("animationFrameStatusLabel"));
+  CHECK(keep_check != nullptr && reverse_check != nullptr && play_button != nullptr && status_label != nullptr);
+  if (keep_check == nullptr || reverse_check == nullptr || play_button == nullptr || status_label == nullptr) return;
+  CHECK(!keep_check->isChecked());
+  CHECK(keep_check->text() == QStringLiteral("Keep earlier frames"));
+  CHECK(!keep_check->toolTip().isEmpty());
+  CHECK(keep_check->geometry().top() > reverse_check->geometry().bottom());
+  CHECK(keep_check->geometry().left() == reverse_check->geometry().left());
+  CHECK(play_button->geometry().top() > keep_check->geometry().bottom());
+
+  // Visible frames top first: Top, blink, Base (bottom to top the layers are Base, Hidden,
+  // blink, Top). Each step adds its frame to the ones before it.
+  keep_check->setChecked(true);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("saveOptions/animationKeepEarlierFrames")).toBool());
+  CHECK(patchy::ui::load_image_save_option_defaults().animation_keep_earlier_frames);
+  play_button->click();
+  CHECK(panel->playing());
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, false, true}));
+  CHECK(status_label->text().contains(QStringLiteral("1/3")));
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, true, true}));
+  CHECK(panel->current_frame_delay_ms() == 250);
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+  CHECK(status_label->text().contains(QStringLiteral("3/3")));
+  save_widget_artifact("ui_animation_preview_keep_earlier_frames", *panel);
+  panel->advance_frame();  // the loop starts again with the first frame alone
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, false, true}));
+  panel->advance_frame();  // Top and blink
+
+  // Reversed mid-play: blink stays the frame on screen, and the frame played before it is
+  // now Base, the one below it.
+  reverse_check->setChecked(true);
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, false}));
+  CHECK(status_label->text().contains(QStringLiteral("2/3")));
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+  panel->advance_frame();  // wraps to the bottom layer alone
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, false, false}));
+  panel->advance_frame();
+
+  // Off mid-play: only the current frame is left; on again: the earlier one is back.
+  keep_check->setChecked(false);
+  CHECK(panel->playing());
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, false, true, false}));
+  keep_check->setChecked(true);
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, false}));
+
+  // Stop restores the layers as authored and the document is not modified.
+  play_button->click();
+  CHECK(!panel->playing());
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+  CHECK(!patchy::ui::MainWindowTestAccess::active_session_is_modified(window));
+  panel->close();
+  QApplication::processEvents();
+}
+
+// "Keep earlier frames" in the animated export: for_each_animation_export_frame draws each frame
+// with the ones before it (layers in stack order, the shared layer once), the GIF holds those
+// frames, and the GIF and WebP options dialogs offer the option and remember it.
+void ui_animated_export_keeps_earlier_frames() {
+  SettingsValueRestorer keep_setting(QStringLiteral("saveOptions/animationKeepEarlierFrames"));
+  SettingsValueRestorer delay_setting(QStringLiteral("saveOptions/gifFrameDelayCs"));
+  SettingsValueRestorer ms_setting(QStringLiteral("saveOptions/animationFrameDelayMs"));
+  SettingsValueRestorer mode_setting(QStringLiteral("saveOptions/gifSaveMode"));
+  SettingsValueRestorer webp_mode_setting(QStringLiteral("saveOptions/webpSaveMode"));
+  SettingsValueRestorer jxl_mode_setting(QStringLiteral("saveOptions/jxlSaveMode"));
+  for (const auto* key : {"saveOptions/animationKeepEarlierFrames", "saveOptions/webpSaveMode", "saveOptions/jxlSaveMode"}) {
+    patchy::ui::app_settings().remove(QString::fromLatin1(key));
+  }
+  // Bottom to top: a shared dot at x 0, then frames with one dot each at x 1, 3 and 5.
+  patchy::Document document(8, 4, patchy::PixelFormat::rgba8());
+  const auto dot = [&document](const char* name, std::int32_t x, QColor color) {
+    patchy::PixelBuffer pixels(8, 4, patchy::PixelFormat::rgba8());
+    pixels.clear(0);
+    for (std::int32_t y = 0; y < 4; ++y) {
+      auto* px = pixels.pixel(x, y);
+      px[0] = static_cast<std::uint8_t>(color.red());
+      px[1] = static_cast<std::uint8_t>(color.green());
+      px[2] = static_cast<std::uint8_t>(color.blue());
+      px[3] = 255;
+    }
+    document.add_pixel_layer(name, std::move(pixels));
+  };
+  dot("all", 0, QColor(255, 255, 255));
+  dot("one 0.2s", 1, QColor(255, 0, 0));
+  dot("two", 3, QColor(0, 255, 0));
+  dot("three", 5, QColor(0, 0, 255));
+  const auto columns = [](const patchy::PixelBuffer& rgba) {
+    std::string text;
+    for (std::int32_t x = 0; x < rgba.width(); ++x) {
+      text += rgba.pixel(x, 1)[3] != 0 ? 'x' : '.';
+    }
+    return text;
+  };
+  const auto export_columns = [&](const patchy::ui::ImageSaveOptions& options) {
+    std::vector<std::string> frames;
+    patchy::ui::for_each_animation_export_frame(
+        document, options, nullptr,
+        [&](patchy::PixelBuffer rgba, const patchy::Layer&) { frames.push_back(columns(rgba)); });
+    return frames;
+  };
+  patchy::ui::ImageSaveOptions options;
+  CHECK(!options.animation_keep_earlier_frames);
+  CHECK(!patchy::ui::load_image_save_option_defaults().animation_keep_earlier_frames);
+  CHECK(export_columns(options) == (std::vector<std::string>{"x....x..", "x..x....", "xx......"}));
+  options.animation_keep_earlier_frames = true;
+  CHECK(export_columns(options) == (std::vector<std::string>{"x....x..", "x..x.x..", "xx.x.x.."}));
+  // Trim keeps one size for every frame: the union of the kept frames.
+  options.export_trim_transparent = true;
+  CHECK(export_columns(options) == (std::vector<std::string>{"x....x", "x..x.x", "xx.x.x"}));
+  options.export_trim_transparent = false;
+
+  // The GIF: three frames, the last showing every dot, each with its own layer's delay.
+  std::filesystem::create_directories("test-artifacts");
+  options.gif_animate = true;
+  options.gif_frame_delay_cs = 7;
+  const auto path = QStringLiteral("test-artifacts/ui_animated_export_keeps_earlier_frames.gif");
+  patchy::ui::write_flat_image_file(document, path, QStringLiteral("gif"), options);
+  QImageReader reader(path);
+  CHECK(reader.imageCount() == 3);
+  const std::array<int, 3> expected_delays_ms = {70, 70, 200};
+  const std::array<const char*, 3> expected_columns = {"x....x..", "x..x.x..", "xx.x.x.."};
+  for (std::size_t frame = 0; frame < 3; ++frame) {
+    const auto image = reader.read().convertToFormat(QImage::Format_ARGB32);
+    CHECK(!image.isNull());
+    CHECK(reader.nextImageDelay() == expected_delays_ms[frame]);
+    std::string text;
+    for (int x = 0; x < image.width(); ++x) {
+      text += qAlpha(image.pixel(x, 1)) != 0 ? 'x' : '.';
+    }
+    CHECK(text == expected_columns[frame]);
+  }
+  CHECK(QImage(path).pixelColor(5, 1) == QColor(0, 0, 255));
+
+  // The options dialogs: off by default, ticked it comes back in the options and is remembered.
+  patchy::ui::MainWindow window;
+  window.add_document_session(animation_test_document(), QStringLiteral("Animation"));
+  show_window(window);
+  const auto run_dialog = [&](const QString& dialog_name, const QString& check_name, bool expect_checked,
+                              bool set_checked, const std::string& capture,
+                              const std::function<std::optional<patchy::ui::ImageSaveOptions>()>& open) {
+    bool saw_dialog = false;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = find_top_level_dialog(dialog_name);
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) return;
+      auto* check = dialog->findChild<QCheckBox*>(check_name);
+      CHECK(check != nullptr);
+      if (check != nullptr) {
+        CHECK(check->isVisible());
+        CHECK(check->text() == QStringLiteral("Keep earlier frames"));
+        CHECK(!check->toolTip().isEmpty());
+        CHECK(check->isChecked() == expect_checked);
+        check->setChecked(set_checked);
+        CHECK(check->width() >= check->sizeHint().width());
+      }
+      if (!capture.empty()) save_widget_artifact(capture, *dialog);
+      saw_dialog = true;
+      dialog->accept();
+    }));
+    const auto chosen = open();
+    CHECK(saw_dialog);
+    return chosen;
+  };
+  const QSize document_size(16, 12);
+  auto defaults = patchy::ui::load_image_save_option_defaults();
+  auto chosen = run_dialog(QStringLiteral("gifSaveOptionsDialog"), QStringLiteral("gifKeepEarlierFramesCheck"), false,
+                           true, "ui_gif_options_keep_earlier_frames", [&] {
+                             return patchy::ui::prompt_gif_save_options(&window, defaults, false, true, true,
+                                                                        document_size);
+                           });
+  CHECK(chosen.has_value() && chosen->gif_animate && chosen->animation_keep_earlier_frames);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("saveOptions/animationKeepEarlierFrames")).toBool());
+  // WebP's dialog starts from the remembered choice; unticked there, it is off again.
+  defaults = patchy::ui::load_image_save_option_defaults();
+  CHECK(defaults.animation_keep_earlier_frames);
+  defaults.offer_animation = true;
+  defaults.has_visible_frames = true;
+  chosen = run_dialog(QStringLiteral("webpSaveOptionsDialog"), QStringLiteral("webpKeepEarlierFramesCheck"), true,
+                      false, std::string(), [&] {
+                        return patchy::ui::prompt_image_save_options(&window, QStringLiteral("webp"), defaults, false,
+                                                                     document_size);
+                      });
+  CHECK(chosen.has_value() && !chosen->animation_keep_earlier_frames);
+  if (chosen.has_value()) {
+    patchy::ui::save_image_save_option_defaults(*chosen);
+  }
+  CHECK(!patchy::ui::load_image_save_option_defaults().animation_keep_earlier_frames);
+  defaults = patchy::ui::load_image_save_option_defaults();
+  defaults.offer_animation = true;
+  defaults.has_visible_frames = true;
+  chosen = run_dialog(QStringLiteral("jxlSaveOptionsDialog"), QStringLiteral("jxlKeepEarlierFramesCheck"), false, true,
+                      std::string(), [&] {
+                        return patchy::ui::prompt_image_save_options(&window, QStringLiteral("jxl"), defaults, false,
+                                                                     document_size);
+                      });
+  CHECK(chosen.has_value() && chosen->animation_keep_earlier_frames);
 }
 
 // The note at the bottom (GitHub issue 666): its x hides it and the window gets shorter; the
@@ -1300,6 +1641,10 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests_animation_par
       {"ui_animated_export_all_layers_trim_includes_shared_layers",
        ui_animated_export_all_layers_trim_includes_shared_layers},
       {"ui_animation_preview_plays_all_layers", ui_animation_preview_plays_all_layers},
+      {"ui_animation_preview_plays_selected_layers_only", ui_animation_preview_plays_selected_layers_only},
+      {"ui_animation_preview_plays_selected_all_group", ui_animation_preview_plays_selected_all_group},
+      {"ui_animation_preview_keeps_earlier_frames", ui_animation_preview_keeps_earlier_frames},
+      {"ui_animated_export_keeps_earlier_frames", ui_animated_export_keeps_earlier_frames},
       {"ui_animation_texts_explain_all_layers_in_every_language",
        ui_animation_texts_explain_all_layers_in_every_language},
   };

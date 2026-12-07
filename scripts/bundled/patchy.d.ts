@@ -1085,6 +1085,10 @@ interface PatchySaveOptions {
   frameDelayMs?: number;
   /** .jxl and .png animation: total plays, 0 (the default) loops forever, up to 65535. */
   loopCount?: number;
+  /** .gif, .jxl, .png with animate: each frame is drawn together with the frames before it
+   *  (the layers keep their order in the stack), so the last frame shows them all. Left out,
+   *  it follows the "Keep earlier frames" choice of the export dialogs (off unless changed). */
+  keepEarlierFrames?: boolean;
   /** .jpg/.jpeg, .png, .tif/.tiff, .webp, .gif, .jxl, .avif: the File Info metadata to embed. "all"
    *  (the default for saveAs and exportAs) writes everything; "copyright" keeps the author,
    *  copyright and creator contact fields; "basic" writes only the program, the creation and
@@ -1607,19 +1611,25 @@ interface PatchyDocument {
    * and modified state. loopCount is total plays (0 = forever), defaults to the imported or
    * last exported count, otherwise 0. Other defaults: frameDelayMs 100, quality 75, lossless false.
    * quality 100 also selects lossless. Integers: frameDelayMs 0..16777215, loopCount 0..65535,
-   * quality 0..100. Unknown/invalid options, non-.webp paths and export failures throw.
+   * quality 0..100. keepEarlierFrames (default false) draws each frame together with the
+   * frames before it, the layers in their stack order, so the last frame shows them all.
+   * Unknown/invalid options, non-.webp paths and export failures throw.
    * saveAs/exportAs with .webp continue to write a single flattened image. */
   exportAnimatedWebp(path: string, options?: {
     frameDelayMs?: number; loopCount?: number; quality?: number; lossless?: boolean;
+    keepEarlierFrames?: boolean;
   }): boolean;
   /** Exports visible top-level layers, top first, as an animated PNG (APNG, 8-bit RGBA,
    * lossless). Groups become one frame. Trailing seconds tokens ("blink 0.033s") override
    * frameDelayMs. Preserves the document path and modified state. loopCount is total plays
    * (0 = forever), defaults to the imported or last exported count, otherwise 0; frameDelayMs
-   * defaults to 100. Integers: frameDelayMs 0..16777215, loopCount 0..65535. Unknown/invalid
+   * defaults to 100. Integers: frameDelayMs 0..16777215, loopCount 0..65535. keepEarlierFrames
+   * (default false) works as for exportAnimatedWebp. Unknown/invalid
    * options, paths not ending in .png or .apng and export failures throw. saveAs/exportAs with
    * .png continue to write a single flattened image. */
-  exportAnimatedPng(path: string, options?: { frameDelayMs?: number; loopCount?: number }): boolean;
+  exportAnimatedPng(path: string, options?: {
+    frameDelayMs?: number; loopCount?: number; keepEarlierFrames?: boolean;
+  }): boolean;
   /** Opens a disposable working tab with this document's current contents. It starts
    * without a path or history and stays out of save prompts and recovery. Close it when
    * finished, or the script host closes it when the run ends, including after Stop. */
