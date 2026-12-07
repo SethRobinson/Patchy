@@ -6906,7 +6906,11 @@ bool MainWindow::save_document_as() {
     // format the document was opened from. Read-only sources (camera raw) also default
     // to PSD: their own extension can never be written.
     const QFileInfo initial_info(initial_path);
-    auto base_name = is_supported_image_extension(extension_for_path(initial_path))
+    // A .pdf or .ai is replaced even where this build cannot import PDF pages (no Qt PDF, so
+    // the registry lists no open extension for it): a layered Photoshop PDF opens there too
+    // (GitHub issue 776), and "report.pdf" must suggest "report.psd", not "report.pdf.psd".
+    const auto initial_extension = extension_for_path(initial_path);
+    auto base_name = is_supported_image_extension(initial_extension) || opens_as_pdf_extension(initial_extension)
                          ? initial_info.completeBaseName()
                          : initial_info.fileName();
     if (xcf::is_compressed_xcf_file_name(initial_info.fileName().toStdString())) {
