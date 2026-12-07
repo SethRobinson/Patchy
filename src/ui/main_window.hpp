@@ -1746,8 +1746,9 @@ private:
   // profile converted it, whether that differs from the working profile, which saves write
   // CMYK, and that Patchy edits in RGB so colors and ink numbers can differ slightly from a
   // true CMYK editor. Shown until "Don't show this again" (imports/cmykProofOpenNotice, also
-  // in Preferences). Never for scripted or unattended opens. False when it did not show.
-  bool show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice);
+  // in Preferences). Never for scripted or unattended opens. With the notice turned off,
+  // Import Notes says none of it either.
+  void show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice);
   // Whether an open is scripted or unattended, so the notice above cannot show.
   [[nodiscard]] bool cmyk_open_notice_is_automated() const;
   void apply_pen_input_settings(CanvasWidget* canvas) const;

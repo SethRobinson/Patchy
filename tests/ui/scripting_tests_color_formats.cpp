@@ -1311,8 +1311,10 @@ QStringList open_answering_dialogs(patchy::ui::MainWindow& window, const QString
 // Opening a CMYK file into CMYK Proof shows one notice that carries every CMYK line (GitHub
 // issue 771) in four parts: the emulation (Patchy edits in RGB), what opening does, what each
 // save writes, and a block naming the file, its CMYK profile and the working CMYK profile.
-// Import Notes repeats none of it while the notice is on; with the notice off only the
-// differing-profile note stays. A script's open never shows the dialog and keeps every line.
+// Import Notes repeats none of it while the notice is on, and says none of it with the notice
+// off: the box silences every CMYK open line, the differing-profile one included, and turning
+// it back on shows both profiles in the dialog again. A script's open never shows the dialog;
+// with the notice on its notes keep every line.
 void ui_cmyk_open_explains_cmyk_proof_emulation() {
   const auto previous = patchy::working_cmyk_space();
   const auto key = QStringLiteral("imports/cmykProofOpenNotice");
@@ -1378,31 +1380,33 @@ void ui_cmyk_open_explains_cmyk_proof_emulation() {
   shown = open_answering_dialogs(window, other);
   CHECK(shown == QStringList{notice_name});
 
-  // "Don't show this again" turns the notice off. Then the differing-profile note is the one
-  // CMYK line left, since it still affects saves; a file in the working profile says nothing.
+  // "Don't show this again" turns the notice off, and with it every CMYK open line: a file
+  // whose profile differs from the working one opens with no dialog, no Import Notes box (the
+  // popup is on) and nothing in the status bar. It is still in CMYK Proof.
   shown = open_answering_dialogs(window, same, nullptr, QString(), /*dont_show_again=*/true);
   CHECK(shown == QStringList{notice_name});
   CHECK(!patchy::ui::app_settings().value(key, true).toBool());
-  texts.clear();
-  shown = open_answering_dialogs(window, other, &texts);
-  CHECK(shown == QStringList{QStringLiteral("importNoticesMessageBox")});
-  CHECK(texts.value(0).contains(QStringLiteral("differs from the working CMYK profile")));
-  // Import Notes names the file in quotes, as the Color Profile question does (GitHub issue 776).
-  CHECK(texts.value(0).startsWith(QStringLiteral("'other-profile.psd' opened with notes:")));
-  CHECK(!texts.value(0).contains(QStringLiteral("emulation")));
-  CHECK(!texts.value(0).contains(QStringLiteral("Converted CMYK colors")));
-  CHECK(notes().size() == 1);
-  CHECK(notes().value(0).contains(QStringLiteral(
-      "ISO Coated v2 altered test differs from the working CMYK profile ISO Coated v2 (basICColor)")));
-  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("differs from the working CMYK profile")));
+  shown = open_answering_dialogs(window, other);
+  CHECK(shown.isEmpty());
+  CHECK(notes().isEmpty());
+  CHECK(!window.statusBar()->currentMessage().contains(QStringLiteral("CMYK")));
   CHECK(cmyk_action->isChecked());
   shown = open_answering_dialogs(window, same);
   CHECK(shown.isEmpty());
   CHECK(notes().isEmpty());
+
+  // Turned back on, the dialog names both profiles again.
+  patchy::ui::app_settings().setValue(key, true);
+  texts.clear();
+  shown = open_answering_dialogs(window, other, &texts);
+  CHECK(shown == QStringList{notice_name});
+  CHECK(texts.value(0).contains(QStringLiteral("cmykProofOpenNoticeFileProfile=ISO Coated v2 altered test\n")));
+  CHECK(texts.value(0).contains(QStringLiteral("cmykProofOpenNoticeWorkingProfile=ISO Coated v2 (basICColor)\n")));
+  CHECK(notes().isEmpty());
   patchy::ui::app_settings().remove(popup_key);
 
   // A script's open never shows the notice, even with it on, so its notes keep every line.
-  patchy::ui::app_settings().setValue(key, true);
+  // With the notice off a script's open notes none of them either.
   bool scripted_seen = false;
   QTimer scripted_poll;
   scripted_poll.setInterval(20);
@@ -1414,24 +1418,30 @@ void ui_cmyk_open_explains_cmyk_proof_emulation() {
   });
   scripted_poll.start();
   auto& host = window.script_engine_host();
-  patchy::ui::ScriptEngineHost::RunOptions options;
-  options.name = QStringLiteral("cmyk-open-notice");
-  options.args = QStringList{QStringLiteral("path=") + other};
-  CHECK(host.run_source(QStringLiteral("console.log('opened proof=' + app.open(patchy.args.path).cmykProof);"),
-                        options));
-  QElapsedTimer timer;
-  timer.start();
-  while ((host.run_active() || timer.elapsed() < 400) && timer.elapsed() < 60000) {
-    QApplication::processEvents(QEventLoop::AllEvents, 20);
-  }
-  scripted_poll.stop();
-  CHECK(!host.last_run_had_error());
-  CHECK(backlog_contains(window, QStringLiteral("opened proof=true")));
-  CHECK(!scripted_seen);
-  const auto scripted_notes = notes().join(QLatin1Char('\n'));
+  const auto scripted_open_notes = [&window, &host, &other, &notes] {
+    patchy::ui::ScriptEngineHost::RunOptions options;
+    options.name = QStringLiteral("cmyk-open-notice");
+    options.args = QStringList{QStringLiteral("path=") + other};
+    CHECK(host.run_source(QStringLiteral("console.log('opened proof=' + app.open(patchy.args.path).cmykProof);"),
+                          options));
+    QElapsedTimer timer;
+    timer.start();
+    while ((host.run_active() || timer.elapsed() < 400) && timer.elapsed() < 60000) {
+      QApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    CHECK(!host.last_run_had_error());
+    CHECK(backlog_contains(window, QStringLiteral("opened proof=true")));
+    return notes().join(QLatin1Char('\n'));
+  };
+  patchy::ui::app_settings().setValue(key, true);
+  const auto scripted_notes = scripted_open_notes();
   CHECK(scripted_notes.contains(QStringLiteral("Converted CMYK colors to RGB using the document's embedded color "
                                                "profile 'ISO Coated v2 altered test'")));
   CHECK(scripted_notes.contains(QStringLiteral("differs from the working CMYK profile")));
+  patchy::ui::app_settings().setValue(key, false);
+  CHECK(!scripted_open_notes().contains(QStringLiteral("CMYK")));
+  scripted_poll.stop();
+  CHECK(!scripted_seen);
 }
 
 // A CMYK TIFF gets the same notice with the wording for flat images (GitHub issue 771): its
@@ -1504,13 +1514,12 @@ void ui_cmyk_image_open_notice_names_the_working_profile() {
   CHECK(texts.value(0).contains(QStringLiteral("cmykProofOpenNoticeWorkingProfile=ISO Coated v2 altered test\n")));
   CHECK(patchy::ui::MainWindowTestAccess::active_session_import_notes(window).isEmpty());
 
-  // Notice off: the differing-profile note alone.
+  // Notice off: no CMYK open line is left, though the file's profile is not the working one.
   patchy::ui::app_settings().setValue(key, false);
   shown = open_answering_dialogs(window, tiff);
   CHECK(shown.isEmpty());
-  const auto notes = patchy::ui::MainWindowTestAccess::active_session_import_notes(window);
-  CHECK(notes.size() == 1);
-  CHECK(notes.value(0).contains(QStringLiteral("which CMYK saves use")));
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_import_notes(window).isEmpty());
+  CHECK(!window.statusBar()->currentMessage().contains(QStringLiteral("CMYK")));
 }
 
 // The names block (File, File's CMYK profile, Working CMYK profile) stands apart from the
@@ -1702,8 +1711,10 @@ void ui_cmyk_open_notice_captures() {
   auto shown = open_answering_dialogs(window, source, nullptr, QStringLiteral("open-"));
   CHECK(shown.contains(QStringLiteral("cmykProofOpenNoticeDialog")));
   patchy::ui::app_settings().setValue(key, false);
+  // With the notice off nothing comes up at all (GitHub issue 771): no notice, and no Import
+  // Notes box either, although the popup is on and the file's profile is not the working one.
   shown = open_answering_dialogs(window, source, nullptr, QStringLiteral("notice-off-"));
-  CHECK(!shown.contains(QStringLiteral("cmykProofOpenNoticeDialog")));
+  CHECK(shown.isEmpty());
   patchy::ui::app_settings().setValue(key, true);
   // A CMYK TIFF in the same altered profile, for the wording a flat image gets: exported while
   // that profile is the working one, opened under the bundled one.
