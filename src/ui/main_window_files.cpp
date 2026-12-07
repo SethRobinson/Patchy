@@ -1240,16 +1240,18 @@ QString cmyk_profile_differs_note(const QString& profile_name, const QString& wo
 }
 
 // Which of a CMYK open's own lines Import Notes keeps. The CMYK Proof open notice carries
-// them all, so an interactive open that shows it keeps none; with the notice turned off, or
-// on an open that never shows it (a folder's later files, Reopen), only the differing-profile
-// line stays, since it still affects saves. A scripted or unattended open with the notice on
-// keeps every line: nothing else would say them.
+// them all, so an interactive open that shows it keeps none. Turning the notice off silences
+// them all too, the differing-profile line included (GitHub issue 771): the box in Preferences
+// is the one switch for these lines, and the notice names both profiles once it is back on.
+// With the notice on, an open that never shows it (a folder's later files, Reopen) keeps the
+// differing-profile line, and a scripted or unattended open keeps every line: nothing else
+// would say them.
 enum class CmykOpenNotes { All, DifferingProfile, None };
 
 CmykOpenNotes cmyk_open_notes_kept(bool automated, bool notice_follows) {
   // Persisted settings key (never rename).
   if (!app_settings().value(QStringLiteral("imports/cmykProofOpenNotice"), true).toBool()) {
-    return CmykOpenNotes::DifferingProfile;
+    return CmykOpenNotes::None;
   }
   if (automated) {
     return CmykOpenNotes::All;
@@ -3277,7 +3279,7 @@ int MainWindow::open_folder_path(const QString& directory) {
   statusBar()->showMessage(status);
   update_undo_redo_actions();
   if (cmyk_notice.file_count > 0) {
-    (void)show_cmyk_proof_open_notice(cmyk_notice);
+    show_cmyk_proof_open_notice(cmyk_notice);
   }
   return opened;
 }
@@ -4426,8 +4428,6 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     const auto opened_session_id = session().session_id;
     start_open_watermark_check(opened_session_id);
     std::optional<CmykProofOpenNotice> cmyk_notice;
-    // The differing-profile note left to the notice, should the notice not show after all.
-    QString cmyk_note_left_to_notice;
     if (loaded->pdf_color_mode == PdfImportColorMode::Cmyk) {
       // The Import PDF dialog's CMYK Color: say so when there is no CMYK profile to proof with.
       if (const auto refusal = set_session_cmyk_proof(session(), true); !refusal.isEmpty()) {
@@ -4437,14 +4437,12 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
       if (const auto refusal = set_session_cmyk_proof(session(), true); refusal.isEmpty()) {
         const auto psd_save = cmyk_proof_psd_save_color_mode(std::as_const(document()));
         // The CMYK Proof notice says all of it, so Import Notes does not repeat it while the
-        // notice is on; a scripted open, which never sees the notice, keeps every line.
+        // notice is on, and says none of it with the notice off; a scripted open with the
+        // notice on, which never sees it, keeps every line.
         const auto kept = cmyk_open_notes_kept(cmyk_open_notice_is_automated(), /*notice_follows=*/true);
         keep_cmyk_open_notes(loaded->import_notices, loaded->cmyk_profile, kept);
         keep_cmyk_open_notes(session().import_notes, loaded->cmyk_profile, kept);
         session_note_count = loaded->import_notices.size();
-        if (kept == CmykOpenNotes::None) {
-          cmyk_note_left_to_notice = loaded->cmyk_profile.differs_note;
-        }
         if (kept == CmykOpenNotes::All) {
           // A PSD that a save cannot write in CMYK (adjustment layers, say) gets the JPEG/TIFF wording.
           loaded->import_notices.push_back(
@@ -4493,8 +4491,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     auto prompts = [this, session_id = opened_session_id, revision = opened != nullptr ? opened->revision : 0,
                     af_question, gimp_text_question, compatibility_report, notes = loaded->import_notices,
                     later_notes, file_name = loaded_file_name, force_popup = loaded->force_import_notices_popup,
-                    answered_on_open = loaded->answered_notices, cmyk_notice,
-                    cmyk_note_left_to_notice]() mutable {
+                    answered_on_open = loaded->answered_notices, cmyk_notice]() mutable {
       // Skipped when the tab closed in between; the active-document dialogs only while it is active.
       const auto target = [this, session_id] { return session_with_id(session_id); };
       if (target() == nullptr) {
@@ -4544,13 +4541,10 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
         show_import_notices_popup(this, file_name, popup_notes, force_popup);
       }
       // The notice names its file, so every file of a batch gets its own, in front or not. When
-      // an earlier file's notice was told not to show again, the note it would have carried
-      // goes back into this file's import notes.
-      if (cmyk_notice.has_value() && target() != nullptr && !show_cmyk_proof_open_notice(*cmyk_notice) &&
-          !cmyk_note_left_to_notice.isEmpty()) {
-        if (auto* session = target(); session != nullptr && !session->import_notes.contains(cmyk_note_left_to_notice)) {
-          session->import_notes.push_back(cmyk_note_left_to_notice);
-        }
+      // an earlier file's notice was told not to show again, this one stays silent, and so do
+      // the notes it would have carried: off means none of these lines.
+      if (cmyk_notice.has_value() && target() != nullptr) {
+        show_cmyk_proof_open_notice(*cmyk_notice);
       }
       if (target() == nullptr || target() != active_session()) {
         return;
@@ -7101,12 +7095,12 @@ bool MainWindow::cmyk_open_notice_is_automated() const {
   return unattended_automation() || (script_engine_host_ != nullptr && script_engine_host_->run_active());
 }
 
-bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) {
+void MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) {
   // Persisted settings key (never rename); Preferences > Application > CMYK has its check box.
   const auto key = QStringLiteral("imports/cmykProofOpenNotice");
   auto settings = app_settings();
   if (cmyk_open_notice_is_automated() || !settings.value(key, true).toBool()) {
-    return false;
+    return;
   }
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("cmykProofOpenNoticeDialog"));
@@ -7185,7 +7179,6 @@ bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
   if (dont_show->isChecked()) {
     settings.setValue(key, false);
   }
-  return true;
 }
 
 // A layered document going to PDF has two honest forms (one flattened image, or layers
