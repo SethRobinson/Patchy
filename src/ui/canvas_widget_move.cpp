@@ -430,10 +430,12 @@ bool CanvasWidget::add_move_layer_menu_entries(QMenu& menu, QPoint widget_point)
 
   // Walk the whole stack once, including occluded leaves and collapsed folders.
   // Locks prevent moving a layer, but must not prevent explicitly selecting it.
+  // A clipped layer lists only where its clipping base shows it (GitHub issue 782).
   std::vector<std::pair<LayerId, QString>> matches;
   const auto collect = [&](const auto& self, const std::vector<Layer>& layers, const QString& prefix) -> void {
-    for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
-      const auto& layer = *it;
+    MoveClipRunCoverage clip_runs(layers, point, true);
+    for (auto index = layers.size(); index-- > 0U;) {
+      const auto& layer = layers[index];
       if (!layer.visible() || layer.opacity() <= 0.0F) {
         continue;
       }
@@ -442,8 +444,9 @@ bool CanvasWidget::add_move_layer_menu_entries(QMenu& menu, QPoint widget_point)
         if (layer_mask_alpha_at(layer, point.x(), point.y()) >= 8.0F / 255.0F) {
           self(self, layer.children(), name + QStringLiteral(" / "));
         }
-      } else if (layer_is_text(layer) ? layer.bounds().contains(point.x(), point.y())
-                                     : pixel_layer_contains_document_point(layer, point, true)) {
+      } else if ((layer_is_text(layer) ? layer.bounds().contains(point.x(), point.y())
+                                      : pixel_layer_contains_document_point(layer, point, true)) &&
+                 clip_runs.layer_shows(index)) {
         matches.emplace_back(layer.id(), name);
       }
     }
@@ -493,14 +496,10 @@ bool CanvasWidget::add_move_layer_menu_entries(QMenu& menu, QPoint widget_point)
 }
 
 const Layer* CanvasWidget::auto_select_target_layer(const Layer* leaf, bool favor_selected) const {
-  if (leaf == nullptr || document_ == nullptr || auto_select_target_ != MoveAutoSelectTarget::Group) {
+  if (leaf == nullptr || document_ == nullptr) {
     return leaf;
   }
   const auto& layers = std::as_const(*document_).layers();
-  std::vector<LayerId> ancestors;  // innermost first
-  if (!collect_layer_ancestor_groups(layers, leaf->id(), ancestors)) {
-    return leaf;
-  }
   // A layer the user picked in the Layers panel moves on its own (GitHub issue
   // 703, a deliberate difference from Photoshop): the outermost selected layer
   // between the group and the leaf wins, so a selected group still beats its
@@ -513,9 +512,33 @@ const Layer* CanvasWidget::auto_select_target_layer(const Layer* leaf, bool favo
     if (!selected_layer_ids_.empty()) {
       return std::find(selected_layer_ids_.begin(), selected_layer_ids_.end(), id) != selected_layer_ids_.end();
     }
-    const auto active = document_->active_layer_id();
+    const auto active = std::as_const(*document_).active_layer_id();
     return active.has_value() && *active == id;
   };
+  // The same for a clipping set, with Layer or Group (GitHub issue 782): a
+  // clipped layer covers its base wherever it shows, so a press on it grabs the
+  // base when the base is selected and the clipped layer is not. The clipped
+  // layers stay put and show through the base where it lands. A base that
+  // cannot move keeps the pick on the clipped layer.
+  if (favor_selected && leaf->clipped() && leaf->kind() != LayerKind::Group && !is_selected(leaf->id())) {
+    if (const auto location = find_layer_location(layers, leaf->id()); location.has_value()) {
+      const auto* base = effective_clip_base(*location->siblings, location->index);
+      if (base != nullptr && is_selected(base->id())) {
+        std::vector<LayerId> movable;
+        collect_movable_leaf_ids(*base, kLayerLockNone, movable);
+        if (!movable.empty()) {
+          leaf = base;
+        }
+      }
+    }
+  }
+  if (auto_select_target_ != MoveAutoSelectTarget::Group) {
+    return leaf;
+  }
+  std::vector<LayerId> ancestors;  // innermost first
+  if (!collect_layer_ancestor_groups(layers, leaf->id(), ancestors)) {
+    return leaf;
+  }
   // The outermost group, skipping an artboard: an artboard is a canvas, not a
   // group the user built, so its own children are the top level there.
   const Layer* outermost = nullptr;

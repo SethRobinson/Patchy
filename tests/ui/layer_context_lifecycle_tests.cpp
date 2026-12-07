@@ -280,6 +280,67 @@ void ui_move_layer_menu_respects_pixels_masks_and_visibility() {
   }
 }
 
+// GitHub issue 782: a clipped layer is listed only where its clipping base (a layer
+// or a folder) shows it, and not at all while the base is hidden.
+void ui_move_layer_menu_lists_clipped_layer_only_on_its_base() {
+  patchy::Document document(120, 100, patchy::PixelFormat::rgba8());
+  const auto make_layer = [&](const char* name, patchy::Rect bounds) {
+    patchy::Layer layer(document.allocate_layer_id(), name,
+        solid_pixels(bounds.width, bounds.height, patchy::PixelFormat::rgba8(), QColor(Qt::blue)));
+    layer.set_bounds(bounds);
+    return layer;
+  };
+  auto bottom = make_layer("Bottom", {10, 10, 80, 80});
+  const auto bottom_id = bottom.id();
+  document.add_layer(std::move(bottom));
+  auto base = make_layer("Base", {20, 20, 30, 30});
+  const auto base_id = base.id();
+  document.add_layer(std::move(base));
+  auto clipped = make_layer("Clipped", {10, 10, 80, 80});
+  clipped.set_clipped(true);
+  const auto clipped_id = clipped.id();
+  document.add_layer(std::move(clipped));
+  patchy::Layer folder(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  auto child = make_layer("Child", {60, 20, 20, 20});
+  const auto child_id = child.id();
+  folder.add_child(std::move(child));
+  document.add_layer(std::move(folder));
+  auto on_folder = make_layer("On folder", {10, 10, 80, 80});
+  on_folder.set_clipped(true);
+  const auto on_folder_id = on_folder.id();
+  document.add_layer(std::move(on_folder));
+  document.set_active_layer(bottom_id);
+  patchy::ui::CanvasWidget canvas;
+  canvas.resize(560, 420);
+  canvas.set_document(&document);
+  canvas.set_zoom(2.0);
+  canvas.set_tool(patchy::ui::CanvasTool::Move);
+  canvas.set_rulers_visible(false);
+  canvas.set_show_transform_controls(false);
+  canvas.show();
+  QApplication::processEvents();
+  const auto listed = [&](QPoint document_point) {
+    std::vector<patchy::LayerId> ids;
+    if (auto* menu = right_click_move_canvas(canvas, document_point); menu != nullptr) {
+      for (const auto* action : menu->actions()) {
+        if (const auto id = action->data().toULongLong(); id != 0) {
+          ids.push_back(id);
+        }
+      }
+      send_key(*menu, Qt::Key_Escape);
+      QApplication::processEvents();
+    }
+    return ids;
+  };
+  CHECK(listed(QPoint(25, 25)) == (std::vector<patchy::LayerId>{clipped_id, base_id, bottom_id}));
+  CHECK(listed(QPoint(65, 25)) == (std::vector<patchy::LayerId>{on_folder_id, child_id, bottom_id}));
+  CHECK(listed(QPoint(70, 70)) == std::vector<patchy::LayerId>{bottom_id});
+  document.find_layer(base_id)->set_visible(false);
+  canvas.force_refresh();
+  QApplication::processEvents();
+  CHECK(listed(QPoint(25, 25)) == std::vector<patchy::LayerId>{bottom_id});
+}
+
 // A right drag under a painting tool moves nothing: no pan, no paint, no menu.
 void ui_right_drag_does_not_pan_canvas() {
   patchy::Document document(400, 300, patchy::PixelFormat::rgba8());
@@ -6195,6 +6256,8 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
        ui_move_layer_menu_selects_overlapping_layers_and_reveals_rows},
       {"ui_move_layer_menu_respects_pixels_masks_and_visibility",
        ui_move_layer_menu_respects_pixels_masks_and_visibility},
+      {"ui_move_layer_menu_lists_clipped_layer_only_on_its_base",
+       ui_move_layer_menu_lists_clipped_layer_only_on_its_base},
       {"ui_move_layer_menu_preserves_pan_and_cancels_stale_clicks",
        ui_move_layer_menu_preserves_pan_and_cancels_stale_clicks},
       {"ui_right_drag_does_not_pan_canvas", ui_right_drag_does_not_pan_canvas},

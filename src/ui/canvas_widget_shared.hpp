@@ -66,6 +66,31 @@ bool move_layer_contains_document_point(const Layer& layer, QPoint document_poin
 // test above, so a press anywhere inside a layer's outline grabs it.
 bool move_layer_rect_contains_document_point(const Layer& layer, QPoint document_point);
 
+// Clipping for the Move tool's hit tests (GitHub issue 782): a clipped layer shows only
+// where its clipping base has content, as the compositor draws it (a hidden base hides the
+// whole run; a clip flag without a pixel-layer or folder base below renders unclipped). One
+// per sibling list. The base is tested once per run, so asking for every clipped layer of
+// a long run stays linear.
+class MoveClipRunCoverage {
+ public:
+  // `precise`: the base needs a visible pixel at the point (a folder base: any of its
+  // layers); otherwise the point only has to lie inside the base's opaque bounds, the
+  // rect pass of CanvasWidget::topmost_move_layer_at.
+  MoveClipRunCoverage(const std::vector<Layer>& siblings, QPoint document_point, bool precise);
+  // False when siblings[index] is clipped to a base that shows nothing at the point.
+  [[nodiscard]] bool layer_shows(std::size_t index);
+
+ private:
+  const std::vector<Layer>& siblings_;
+  QPoint document_point_;
+  bool precise_{true};
+  // The run asked about last: its clipped members are [run_first_, run_last_].
+  bool run_cached_{false};
+  std::size_t run_first_{0};
+  std::size_t run_last_{0};
+  bool run_shows_{true};
+};
+
 // Document-space bounds for a moving layer's outline preview; shared by the
 // move-gesture setup in the events TU and the outline painters in the move TU.
 std::optional<Rect> move_layer_outline_bounds(const Layer& layer);
