@@ -23,6 +23,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -243,19 +244,72 @@ void pdf_photoshop_layers_profile_and_resolution_come_from_the_pdf() {
   CHECK(std::abs(printed.print_settings().vertical_ppi - 300.0) < 0.5);
 }
 
-// The page and the private data carry the date of the save; a later page date means another
-// program changed the PDF. Photoshop opens the layers regardless, and so does Patchy, with a note.
+// The page and the private data carry the date of the save; a clearly later page date means
+// another program changed the PDF. Photoshop opens the layers regardless, and so does Patchy,
+// with a note. Photoshop's own save stamps the page a few seconds after the data (GitHub issue
+// 776: 1 second in a CS6 file, 3 in a 2021 one), which is the same save and gets no note.
 void pdf_photoshop_layers_note_a_page_changed_after_the_save() {
-  Spec spec;
-  spec.layer_data = layer_blocks(sample_layers(), 8);
-  spec.page_date = "D:20261207120000+09'00'";
-  std::vector<std::string> notices;
-  auto options = eight_bit_options();
-  options.notices = &notices;
-  const auto document = patchy::pdf::read_photoshop_layers(pdf_file(spec), options);
-  check_sample_document(document);
-  CHECK(notices.size() == 1U);
-  CHECK(has_notice(notices, "changed after Photoshop saved it"));
+  const auto notes_for = [](const std::string& page_date, const std::string& data_date) {
+    Spec spec;
+    spec.layer_data = layer_blocks(sample_layers(), 8);
+    spec.page_date = page_date;
+    spec.data_date = data_date;
+    std::vector<std::string> notices;
+    auto options = eight_bit_options();
+    options.notices = &notices;
+    const auto document = patchy::pdf::read_photoshop_layers(pdf_file(spec), options);
+    check_sample_document(document);
+    return notices;
+  };
+  const std::string saved = "D:20261206120000+09'00'";
+  // A day later: changed.
+  const auto changed = notes_for("D:20261207120000+09'00'", saved);
+  CHECK(changed.size() == 1U);
+  CHECK(has_notice(changed, "changed after Photoshop saved it"));
+  // The dates of the reporter's two files, and the same instant written in another time zone.
+  CHECK(notes_for("D:20261207205908+03'00'", "D:20261207205907+03'00'").empty());
+  CHECK(notes_for("D:20261207210826+03'00'", "D:20261207210823+03'00'").empty());
+  CHECK(notes_for("D:20261206030000Z", saved).empty());
+  // The edges of the gap, and a page date before the data's.
+  CHECK(notes_for("D:20261206120100+09'00'", saved).empty());
+  CHECK(has_notice(notes_for("D:20261206120101+09'00'", saved), "changed after Photoshop saved it"));
+  CHECK(notes_for("D:20261206115900+09'00'", saved).empty());
+  // Dates that are not PDF dates compare as text, as before.
+  CHECK(notes_for("yesterday", "yesterday").empty());
+  CHECK(has_notice(notes_for("yesterday", "today"), "changed after Photoshop saved it"));
+  CHECK(has_notice(notes_for("D:20261206120001+09'00'", "sometime"), "changed after Photoshop saved it"));
+}
+
+// PDF dates: "D:YYYYMMDDHHmmSSOHH'mm'" with every part after the year optional.
+void pdf_photoshop_layers_parse_pdf_dates() {
+  using patchy::pdf::parse_pdf_date;
+  CHECK(parse_pdf_date("D:19700101000000Z") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("19700101000000") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:1970") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:197001020000") == std::optional<std::int64_t>{86400});
+  CHECK(parse_pdf_date("D:20000301000000Z") == std::optional<std::int64_t>{951868800});  // after a leap day
+  // Local time is UTC plus the offset.
+  CHECK(parse_pdf_date("D:19700101090000+09'00'") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:19700101090000+09'00") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:19700101090000+09") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:19691231183000-05'30'") == std::optional<std::int64_t>{0});
+  CHECK(parse_pdf_date("D:20261207205908+03'00'") == std::optional<std::int64_t>{1796666348});
+  CHECK(*parse_pdf_date("D:20261207205908+03'00'") - *parse_pdf_date("D:20261207205907+03'00'") == 1);
+  // Not dates.
+  for (const auto* text : {"", "D:", "D:20", "D:2026130100", "D:20261232", "D:202612072500", "D:2026120712",
+                           "D:20261207120000?", "D:20261207120000+2", "D:20261207120000+99'00'", "yesterday"}) {
+    const bool is_date = std::string_view(text) == "D:2026120712";
+    CHECK(parse_pdf_date(text).has_value() == is_date);
+  }
+  using patchy::pdf::page_changed_after_photoshop_save;
+  CHECK(patchy::pdf::kPhotoshopSaveDateSlackSeconds == 60);
+  CHECK(!page_changed_after_photoshop_save("D:20261207120000Z", "D:20261207120000Z"));
+  CHECK(!page_changed_after_photoshop_save("D:20261207120100Z", "D:20261207120000Z"));
+  CHECK(page_changed_after_photoshop_save("D:20261207120101Z", "D:20261207120000Z"));
+  CHECK(!page_changed_after_photoshop_save("D:20261207110000Z", "D:20261207120000Z"));
+  CHECK(page_changed_after_photoshop_save("D:2027", "D:20261207120000Z"));
+  CHECK(!page_changed_after_photoshop_save("same text", "same text"));
+  CHECK(page_changed_after_photoshop_save("some text", "other text"));
 }
 
 // Saved channels ('Alph'): a rectangle of pixels and a fill for everything outside it.
@@ -645,6 +699,24 @@ void pdf_photoshop_layers_photoshop_files_match_their_psds_if_available() {
   CHECK(has_notice(notices, "changed after Photoshop saved it"));
 }
 
+// The reporter's files from GitHub issue 776 (Photoshop CS6 and 2021, unchanged since their
+// save): the layers open with no "changed" note.
+void pdf_photoshop_layers_issue_776_photoshop_saves_get_no_changed_note_if_available() {
+  const auto dir = photoshop_fixture_dir();
+  patchy::test::skip_unless_exists(dir / "issue-776-fish-cs6-editable.pdf");
+  patchy::test::skip_unless_exists(dir / "issue-776-psd-large-ps2021-editable.pdf");
+  for (const auto* name : {"issue-776-fish-cs6-editable.pdf", "issue-776-psd-large-ps2021-editable.pdf"}) {
+    const auto pdf = file_bytes(dir / name);
+    CHECK(patchy::pdf::has_photoshop_layers(pdf));
+    std::vector<std::string> notices;
+    patchy::psd::ReadOptions options;
+    options.notices = &notices;
+    const auto document = patchy::pdf::read_photoshop_layers(pdf, options);
+    CHECK(!document.layers().empty());
+    CHECK(!has_notice(notices, "changed after Photoshop saved it"));
+  }
+}
+
 // Saved channels (alpha and spot, flat and painted, white or black outside their stored
 // rectangle) and a flat document, from Photoshop 2027.
 void pdf_photoshop_layers_photoshop_saved_channels_match_their_psds_if_available() {
@@ -688,6 +760,9 @@ std::vector<patchy::test::TestCase> pdf_photoshop_layers_tests() {
        pdf_photoshop_layers_profile_and_resolution_come_from_the_pdf},
       {"pdf_photoshop_layers_note_a_page_changed_after_the_save",
        pdf_photoshop_layers_note_a_page_changed_after_the_save},
+      {"pdf_photoshop_layers_parse_pdf_dates", pdf_photoshop_layers_parse_pdf_dates},
+      {"pdf_photoshop_layers_issue_776_photoshop_saves_get_no_changed_note_if_available",
+       pdf_photoshop_layers_issue_776_photoshop_saves_get_no_changed_note_if_available},
       {"pdf_photoshop_layers_saved_channels_open", pdf_photoshop_layers_saved_channels_open},
       {"pdf_photoshop_layers_unreadable_saved_channels_are_left_out_with_a_note",
        pdf_photoshop_layers_unreadable_saved_channels_are_left_out_with_a_note},
