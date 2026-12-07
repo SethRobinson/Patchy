@@ -37,6 +37,62 @@ resources); model: src/core/vector_shape.hpp.
   settings and unmodeled paint fields. Missing vstk/path or unparseable
   required paint locks as "unparsed". Tests: `psd_legacy_vscg_*`.
 
+## Shape pixels in Photoshop CS files
+
+How a file stores a shape layer's pixels depends on the Photoshop that wrote it
+(a scan of the local corpus, December 2026, GitHub #783):
+
+- **Photoshop CS and ImageReady 8 (2003)**: the record covers the whole canvas
+  and its color and transparency channels hold the fill everywhere, opaque.
+  The path's coverage exists only as the baked plane in channel -2: a 20-byte
+  mask section, flags 0x08 (bit 3, no parameters), default color 0, rectangle
+  = the path's hull grown about a pixel and not clipped to the canvas (it can
+  lie wholly outside). Layer flags 0x08, without bit 4.
+- **CS3 and later**, when they store pixels: the pixels are already cut. The
+  stored alpha equals the baked plane byte for byte and the record's rectangle
+  is the plane's (CS5, CS6, CC and CC 2017 files). With a `vstk` block (CS6 on)
+  the pixels are the finished shape, stroke included, so their alpha can
+  exceed the plane.
+- Reader rule (`cut_uncut_shape_pixels_to_baked_plane`, src/psd/psd_vector.cpp):
+  a shape layer with no `vstk`, an enabled path and a plain bit-3 plane (no
+  mask parameters, no real-user-mask fields, not disabled) whose stored alpha
+  exceeds the plane anywhere has the CS layout. The layer's pixels become the
+  fill over the plane's rectangle with the plane as their alpha, so it holds
+  what a later Photoshop would have stored and stays Photoshop's render
+  (`kVectorRasterStatusPhotoshop`). The plane is used instead of a redraw of
+  the path because it is the coverage Photoshop composited with: the result
+  matches the file's saved composite to the pixel, anti-aliasing included.
+  Cut pixels never exceed their plane, so every other layout is left exactly
+  as read.
+- The stored pixels end at the canvas while the plane holds the whole shape.
+  A move translates a shape's pixels without redrawing it, so pixels cut only
+  where they were stored showed a straight edge at the old canvas border once
+  the layer moved. A **solid** fill is therefore completed past the stored
+  pixels with the fill's color. A gradient or pattern fill is known only where
+  it was stored: when its plane runs past the stored pixels the layer is left
+  empty and `finalize_vector_layers` draws the shape from its path. The same
+  happens for a plane with default color 255 (coverage everywhere outside its
+  rectangle) and for one over 64 million pixels.
+- Without the cut each shape filled its whole layer and the top one hid the
+  document. An ordinary layer's vector mask in these files has the same plain
+  bit-3 plane; it is dropped and the mask is drawn from the path, as before.
+- Saved again, the shape is the modern record (empty channels, flags 0x18, no
+  mask section), which Photoshop draws from the path.
+- Checked with four ImageReady 8 files of the reporter's (December 2026, kept
+  outside the repository). Against the composite saved in each file the open
+  is exact on 99.8% of the pixels in the two files with few layer effects, and
+  nearer to it than Photoshop 2027's own flatten of the same file on three of
+  the four. Photoshop 2027 opens Patchy's saves of all four without a
+  warning; its flatten of a save equals its flatten of the original on three.
+  On the fourth it draws one shape's Drop Shadow and Bevel edge darker for the
+  modern record than for the 2003 one (it does the same for a save made
+  before this rule existed), which is Photoshop's own difference between the
+  two layouts, not something the save loses.
+- Tests: `psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane`,
+  `psd_cs_shape_layer_cut_leaves_other_layouts_alone`,
+  `psd_cs_shape_layer_past_the_canvas_keeps_its_whole_shape` (generated
+  fixtures).
+
 ## vmsk / vsms (vector mask path)
 
 - Payload: u32 version = 3, u32 flags (bit 0 invert, bit 1 not-linked, bit 2
@@ -117,6 +173,8 @@ lands on it; then `finalize_vector_layers` redraws it from the path, as Photosho
 does (that file's raster sits at 2352, 1548 on a 240x186 canvas). A shape with
 Feather or Density is redrawn too: the stored pixels hold neither
 ([why](vector-tools-appearance.md#feather-and-density-in-files-photoshop-saved)).
+Uncut pixels from Photoshop CS are cut by their baked plane first
+([above](#shape-pixels-in-photoshop-cs-files)).
 Patchy writes:
 
 u32 descriptorVersion 16 + descriptor class `strokeStyle`, 16 items in this
