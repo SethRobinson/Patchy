@@ -3442,6 +3442,9 @@ private:
   // The end of an open batch: when the tab left active is clean and the status bar is
   // empty, names the first file of the batch that has a note.
   void show_open_batch_import_note();
+  // A dialog (the Import Notes box) has just shown this session's notes, so the batch's
+  // status bar line does not name the file again. Its own tab keeps the note.
+  void forget_open_batch_import_note(std::int64_t session_id);
   void update_canvas_info(CanvasInfoState info);
   void choose_primary_color();
   void choose_secondary_color();

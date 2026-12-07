@@ -2544,13 +2544,14 @@ OpenDocumentResult load_document_from_path(QString path, TiffPagesChoice tiff_pa
 // bar by default; this popup is opt-in through the preference that also gates the PSD
 // compatibility report (Seth: do not annoy people with info popups). A data-loss note
 // (`forced`: a 16/32-bit source converted to 8-bit, GitHub issue 52) shows regardless,
-// as a warning. The object name is shared so tests find either form.
-void show_import_notices_popup(QWidget* parent, const QString& file_name, const QStringList& notices,
+// as a warning. The object name is shared so tests find either form. Returns whether the box
+// was shown.
+bool show_import_notices_popup(QWidget* parent, const QString& file_name, const QStringList& notices,
                                bool forced) {
   const bool popup_preference =
       app_settings().value(QStringLiteral("imports/showPsdWarningsAndInfo"), false).toBool();
   if (notices.isEmpty() || (!popup_preference && !forced)) {
-    return;
+    return false;
   }
   QStringList bullets;
   bullets.reserve(notices.size());
@@ -2566,6 +2567,7 @@ void show_import_notices_popup(QWidget* parent, const QString& file_name, const 
   } else {
     show_information_message(parent, QObject::tr("Import Notes"), text, object_name);
   }
+  return true;
 }
 
 // Shows the open-failure box. Browser HEIC errors get a capability-focused message.
@@ -3237,8 +3239,11 @@ int MainWindow::open_folder_path(const QString& directory) {
       // like the first file's prompts (GitHub issue 624).
       if (loaded->force_import_notices_popup && !unattended_automation()) {
         run_or_hold_open_prompts((*sessions_.rbegin())->session_id,
-                                 [this, file_name = loaded->file_name, notes = loaded->import_notices] {
-                                   show_import_notices_popup(this, file_name, notes, true);
+                                 [this, session_id = (*sessions_.rbegin())->session_id,
+                                  file_name = loaded->file_name, notes = loaded->import_notices] {
+                                   if (show_import_notices_popup(this, file_name, notes, true)) {
+                                     forget_open_batch_import_note(session_id);
+                                   }
                                  });
       }
     } catch (const std::exception& error) {
@@ -4538,7 +4543,11 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
         for (const auto& answered : answered_notes) {
           popup_notes.removeAll(answered);
         }
-        show_import_notices_popup(this, file_name, popup_notes, force_popup);
+        if (show_import_notices_popup(this, file_name, popup_notes, force_popup)) {
+          // The box said this file's notes over its own tab, so the status bar line that ends
+          // an open batch does not name the file again on a clean tab (GitHub issue 781).
+          forget_open_batch_import_note(session_id);
+        }
       }
       // The notice names its file, so every file of a batch gets its own, in front or not. When
       // an earlier file's notice was told not to show again, this one stays silent, and so do
@@ -5213,8 +5222,8 @@ void MainWindow::open_imported_pdf_images(const QString& path, std::vector<PdfIm
     statusBar()->clearMessage();
   } else {
     show_import_notes_status(notices);
-    if (!unattended_automation()) {
-      show_import_notices_popup(this, file_name, notices, false);
+    if (!unattended_automation() && show_import_notices_popup(this, file_name, notices, false)) {
+      forget_open_batch_import_note(first_session_id);
     }
   }
 }

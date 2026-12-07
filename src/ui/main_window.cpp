@@ -7190,6 +7190,10 @@ void MainWindow::sync_import_note_status() {
   }
 }
 
+void MainWindow::forget_open_batch_import_note(std::int64_t session_id) {
+  std::erase(open_batch_noted_sessions_, session_id);
+}
+
 void MainWindow::show_open_batch_import_note() {
   const auto noted = std::exchange(open_batch_noted_sessions_, {});
   const auto* current = active_session();
