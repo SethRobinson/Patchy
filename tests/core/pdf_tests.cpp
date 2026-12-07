@@ -17,12 +17,15 @@
 #include "formats/pdf_text_merge.hpp"
 #include "local_psd_fixtures.hpp"
 #include "pdf_encrypted_fixture.hpp"
+#include "psd/psd_document_io.hpp"
+#include "render/compositor.hpp"
 #include "test_harness.hpp"
 #include "unicode_path_names.hpp"
 #include "formats/miniz/miniz.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -863,6 +866,8 @@ struct RecordingSink final : patchy::pdf::ContentSink {
   // Announced transparency groups, and everything in arrival order: "path", "text:<words>",
   // "image", "group+", "group-".
   std::vector<patchy::pdf::GroupStyle> groups;
+  // Soft masks, in the order they were opened ("mask+", "mask-" in the events).
+  std::vector<patchy::pdf::SoftMask> masks;
   std::vector<std::string> events;
 
   void on_path(const patchy::pdf::PaintedPath& path) override {
@@ -882,6 +887,11 @@ struct RecordingSink final : patchy::pdf::ContentSink {
     events.emplace_back("group+");
   }
   void on_group_end() override { events.emplace_back("group-"); }
+  void on_soft_mask_begin(const patchy::pdf::SoftMask& mask) override {
+    masks.push_back(mask);
+    events.emplace_back("mask+");
+  }
+  void on_soft_mask_end() override { events.emplace_back("mask-"); }
   void on_shading(std::shared_ptr<const patchy::pdf::ResolvedShading>, const patchy::VectorPath&) override {
     ++shadings;
   }
@@ -2051,6 +2061,511 @@ void pdf_vector_import_keeps_blend_modes_inside_isolated_groups() {
 // layers or is refused with a reason. Adobe saves its libraries without PDF content, so
 // most of them (146 of the 161 in Illustrator 2027, the same 146 a byte search for the
 // note's words finds) are the real thing the "saved without PDF content" check is for.
+// Text whose font says nothing about its characters (a composite font of an Adobe character
+// collection with no /ToUnicode, which is how Illustrator writes Kozuka Gothic and Adobe
+// Song): the reader asks whoever can say, span by span, and learns from the answers.
+void pdf_interpreter_asks_a_resolver_about_unmapped_text() {
+  const auto font_objects = [](const std::string& encoding, const std::string& extra) {
+    return std::vector<std::string>{
+        "<</Type/Font/Subtype/Type0/BaseFont/ABCDEF+KozGoPr6N-Regular/Encoding/" + encoding +
+            "/DescendantFonts[6 0 R]" + extra + ">>",
+        "<</Type/Font/Subtype/CIDFontType0/BaseFont/ABCDEF+KozGoPr6N-Regular"
+        "/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 7>>/DW 1000/DW2[880 -1000]/W[34[600]]>>",
+    };
+  };
+  struct Asked {
+    std::vector<patchy::pdf::UnmappedTextSpan> spans;
+    std::vector<std::string> answers;  // one per question, in order; empty past the end
+  };
+  const auto run = [&](const std::string& content, const std::vector<std::string>& fonts, Asked* asked) {
+    std::vector<std::string> objects = {
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+        "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+    };
+    objects.insert(objects.end(), fonts.begin(), fonts.end());
+    RecordingSink sink;
+    auto file = patchy::pdf::File::open(build_pdf(objects), nullptr);
+    CHECK(file.has_value());
+    if (!file.has_value() || file->pages().empty()) {
+      return sink;
+    }
+    patchy::pdf::UnmappedTextResolver resolver;
+    if (asked != nullptr) {
+      resolver = [asked](const patchy::pdf::UnmappedTextSpan& span) {
+        asked->spans.push_back(span);
+        return asked->spans.size() <= asked->answers.size() ? asked->answers[asked->spans.size() - 1] : std::string();
+      };
+    }
+    patchy::pdf::execute_page(*file, file->pages().front(), 1.0, sink, resolver);
+    return sink;
+  };
+  const std::string day = "\xE6\x97\xA5";
+  const std::string book = "\xE6\x9C\xAC";
+  const std::string word = "\xE8\xAA\x9E";
+  const auto near = [](double value, double expected) { return std::abs(value - expected) < 1e-6; };
+
+  // Nobody to ask: the text is dropped and said so, as before.
+  {
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A07A0> Tj ET", font_objects("Identity-H", ""), nullptr);
+    CHECK(sink.texts.empty());
+    CHECK(sink.notices.size() == 1);
+  }
+  // One question for the run, between a point in its first glyph and one in the right half
+  // of its last, in the page's own units. The same codes later need no question.
+  {
+    Asked asked;
+    asked.answers = {day + book + word + "\r\n"};
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A07A0> Tj 1 0 0 1 20 20 Tm <07A00CD4> Tj ET",
+                          font_objects("Identity-H", ""), &asked);
+    CHECK(sink.notices.empty());
+    CHECK(asked.spans.size() == 1);
+    if (asked.spans.size() == 1) {
+      CHECK(asked.spans[0].glyphs == 3);
+      CHECK(near(asked.spans[0].first[0], 22.0) && near(asked.spans[0].first[1], 53.0));
+      CHECK(near(asked.spans[0].last[0], 48.0) && near(asked.spans[0].last[1], 53.0));
+    }
+    CHECK(sink.texts.size() == 2);
+    if (sink.texts.size() == 2) {
+      CHECK(sink.texts[0].utf8 == day + book + word);
+      CHECK(sink.texts[1].utf8 == word + day);
+      CHECK(sink.texts[0].family == "KozGoPr6N");
+      CHECK(near(sink.texts[0].intended_width, 30.0));
+    }
+  }
+  // A lone glyph is asked about together with the glyph shown before it: the answer's last
+  // character is the lone one.
+  {
+    Asked asked;
+    asked.answers = {day + book, book + " " + word};
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A> Tj 1 0 0 1 100 20 Tm <07A0> Tj ET",
+                          font_objects("Identity-H", ""), &asked);
+    CHECK(asked.spans.size() == 2);
+    if (asked.spans.size() == 2) {
+      CHECK(asked.spans[1].glyphs == 2);
+      // From the second glyph of the first run to the right half of the lone one.
+      CHECK(near(asked.spans[1].first[0], 32.0) && near(asked.spans[1].first[1], 53.0));
+      CHECK(near(asked.spans[1].last[0], 108.0) && near(asked.spans[1].last[1], 23.0));
+    }
+    CHECK(sink.texts.size() == 2);
+    if (sink.texts.size() == 2) {
+      CHECK(sink.texts[1].utf8 == word);
+    }
+  }
+  // An answer with another count than the glyphs (a ligature, a space the reader inserted)
+  // is the run's text as it stands, and teaches nothing.
+  {
+    Asked asked;
+    asked.answers = {"sec " + day, "x" + book};
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <1FFD0CD4> Tj 1 0 0 1 100 20 Tm <0CD40E8A> Tj ET",
+                          font_objects("Identity-H", ""), &asked);
+    CHECK(asked.spans.size() == 2);
+    CHECK(sink.texts.size() == 2);
+    if (sink.texts.size() == 2) {
+      CHECK(sink.texts[0].utf8 == "sec " + day);
+      CHECK(sink.texts[1].utf8 == "x" + book);
+    }
+  }
+  // No answer: dropped, with the notice. Invisible text (a scan's text layer) is not asked.
+  {
+    Asked asked;
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A> Tj 3 Tr 1 0 0 1 20 20 Tm <07A00CD4> Tj ET",
+                          font_objects("Identity-H", ""), &asked);
+    CHECK(asked.spans.size() == 1);
+    CHECK(sink.texts.empty());
+    CHECK(sink.notices.size() == 1);
+  }
+  // /ToUnicode still decides where it speaks, and a predefined Unicode CMap needs nobody:
+  // each two-byte code is the character.
+  {
+    Asked asked;
+    asked.answers = {"X" + book};
+    const std::string cmap = "1 beginbfchar\n<0CD4> <0058>\nendbfchar\n";
+    auto fonts = font_objects("Identity-H", "/ToUnicode 7 0 R");
+    fonts.push_back("<</Length " + std::to_string(cmap.size()) + ">>\nstream\n" + cmap + "\nendstream");
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A> Tj ET", fonts, &asked);
+    CHECK(sink.texts.size() == 1);
+    if (sink.texts.size() == 1) {
+      CHECK(sink.texts[0].utf8 == "X" + book);
+    }
+    const auto unicode = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <65E5672C0041> Tj ET", font_objects("UniJIS-UCS2-H", ""),
+                             nullptr);
+    CHECK(unicode.texts.size() == 1);
+    if (unicode.texts.size() == 1) {
+      CHECK(unicode.texts[0].utf8 == day + book + "A");
+    }
+  }
+  // Vertical writing asks once for the string, then places each character by itself.
+  {
+    Asked asked;
+    asked.answers = {day + book + word};
+    const auto sink = run("BT /F1 10 Tf 1 0 0 1 50 90 Tm <0CD40E8A07A0> Tj ET", font_objects("Identity-V", ""), &asked);
+    CHECK(asked.spans.size() == 1);
+    if (asked.spans.size() == 1) {
+      CHECK(asked.spans[0].glyphs == 3);
+      // The first glyph hangs from (50, 90): its box is 45..55 across, and the point sits
+      // 0.3 em above its baseline at 81.2. The last one starts two em lower.
+      CHECK(near(asked.spans[0].first[0], 47.0) && near(asked.spans[0].first[1], 84.2));
+      CHECK(near(asked.spans[0].last[0], 53.0) && near(asked.spans[0].last[1], 64.2));
+    }
+    CHECK(sink.texts.size() == 3);
+    if (sink.texts.size() == 3) {
+      CHECK(sink.texts[0].utf8 == day && sink.texts[1].utf8 == book && sink.texts[2].utf8 == word);
+    }
+  }
+}
+
+// Vertical writing (Identity-V): the pen moves down after each glyph and the glyph hangs
+// from it by its position vector, so each character is its own run, placed as written.
+void pdf_interpreter_places_vertical_text_glyph_by_glyph() {
+  const std::string cmap = "5 beginbfchar\n<0001> <0020>\n<0022> <0041>\n<0CD4> <65E5>\n<0E8A> <672C>\n"
+                           "<07A0> <8A9E>\nendbfchar\n";
+  const std::string fonts =
+      "<</Type/Font/Subtype/Type0/BaseFont/ABCDEF+KozGoPr6N-Regular/Encoding/Identity-V/DescendantFonts[6 0 R]"
+      "/ToUnicode 7 0 R>>"
+      "\f<</Type/Font/Subtype/CIDFontType0/BaseFont/ABCDEF+KozGoPr6N-Regular"
+      "/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 7>>/DW 1000/DW2[880 -1000]"
+      "/W[34[600]]/W2[34[-700 300 800]]>>"
+      "\f<</Length " + std::to_string(cmap.size()) + ">>\nstream\n" + cmap + "\nendstream";
+  const std::string resources = "/Resources<</Font<</F1 5 0 R>>>>";
+  // Day, a space, book; then a number inside TJ, which moves the pen along y here.
+  const auto sink = interpret("BT /F1 10 Tf 1 0 0 1 50 90 Tm <0CD400010E8A> Tj [500 <0022> <07A0>] TJ ET", fonts,
+                              resources);
+  CHECK(sink.texts.size() == 4);
+  if (sink.texts.size() != 4) {
+    return;
+  }
+  CHECK(sink.texts[0].utf8 == "\xE6\x97\xA5");
+  CHECK(sink.texts[1].utf8 == "\xE6\x9C\xAC");
+  CHECK(sink.texts[2].utf8 == "A");
+  CHECK(sink.texts[3].utf8 == "\xE8\xAA\x9E");
+  // The page is 100 pt tall at one pixel per point. A full-width glyph hangs half its width
+  // to the left of the pen and 0.88 em below it: pen (50, 90) puts its origin at (45, 81.2),
+  // which is 18.8 from the top.
+  const auto near = [](double value, double expected) { return std::abs(value - expected) < 1e-6; };
+  CHECK(near(sink.texts[0].transform.e, 45.0) && near(sink.texts[0].transform.f, 18.8));
+  // The space moved the pen too: two em down by the next character.
+  CHECK(near(sink.texts[1].transform.e, 45.0) && near(sink.texts[1].transform.f, 38.8));
+  // 500 thousandths more, then "A" with its own /W2 entry: origin 0.3 em left, 0.8 em down.
+  CHECK(near(sink.texts[2].transform.e, 47.0) && near(sink.texts[2].transform.f, 53.0));
+  // "A" advances 0.7 em.
+  CHECK(near(sink.texts[3].transform.e, 45.0) && near(sink.texts[3].transform.f, 60.8));
+  CHECK(near(sink.texts[0].intended_width, 10.0) && near(sink.texts[2].intended_width, 6.0));
+}
+
+// Soft masks (/SMask in an ExtGState): the interpreter brackets what each one covers and
+// hands over the group, its type, its backdrop and where it sits.
+void pdf_interpreter_brackets_soft_masks() {
+  const auto form = [](const std::string& extra, const std::string& content) {
+    return "<</Type/XObject/Subtype/Form/BBox[0 0 100 100]" + extra + "/Length " + std::to_string(content.size()) +
+           ">>\nstream\n" + content + "\nendstream";
+  };
+  const std::string objects =
+      form("/Group<</S/Transparency/CS/DeviceGray>>", "1 g 0 0 50 100 re f") + "\f" +
+      form("/Group<</S/Transparency>>", "0 0 20 20 re f 30 0 20 20 re f");
+  const std::string resources =
+      "/Resources<</XObject<</Fm0 6 0 R>>/ExtGState<<"
+      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R/BC[0.5]>>>>"
+      "/GA<</SMask<</Type/Mask/S/Alpha/G 5 0 R/TR 7 0 R>>>>"
+      "/GN<</SMask/None>>>>>>";
+  const auto sink = interpret("2 0 0 2 10 0 cm /GM gs 0.5 0 0 0.5 0 0 cm\n"
+                              "0 0 20 20 re f 30 0 20 20 re f\n"  // two objects, one mask
+                              "/GN gs 60 0 20 20 re f\n"          // none
+                              "/GM gs /Fm0 Do\n"                  // a whole group
+                              "/GA gs 0 0 5 5 re f\n",            // another mask right after
+                              objects + "\f<</FunctionType 2/Domain[0 1]/N 2>>", resources);
+  // The group under a mask is announced, so a sink can composite it as one picture.
+  const std::vector<std::string> expected = {"mask+", "path",   "path",  "mask-", "path",  "mask+", "group+",
+                                             "path",  "path",   "group-", "mask-", "mask+", "path",  "mask-"};
+  CHECK(sink.events == expected);
+  CHECK(sink.masks.size() == 3);
+  if (sink.masks.size() != 3) {
+    return;
+  }
+  CHECK(sink.masks[0].luminosity && !sink.masks[0].has_transfer);
+  CHECK(std::abs(sink.masks[0].backdrop - 0.5) < 0.01);
+  // Where the mask sits is fixed when the graphics state is set: twice the page scale and
+  // 10 px in, whatever the CTM became afterwards. The page is 100 px tall, y down.
+  CHECK(std::abs(sink.masks[0].transform.a - 2.0) < 1e-9 && std::abs(sink.masks[0].transform.d + 2.0) < 1e-9);
+  CHECK(std::abs(sink.masks[0].transform.e - 10.0) < 1e-9 && std::abs(sink.masks[0].transform.f - 100.0) < 1e-9);
+  // The second use is set under another CTM, so it is another mask.
+  CHECK(std::abs(sink.masks[1].transform.a - 1.0) < 1e-9);
+  CHECK(!sink.masks[2].luminosity && sink.masks[2].has_transfer);
+}
+
+// The editable import draws each soft mask as a layer mask: on the layer it covers, or on a
+// folder around several.
+void pdf_vector_import_turns_soft_masks_into_layer_masks() {
+  const auto form = [](const std::string& extra, const std::string& content) {
+    return "<</Type/XObject/Subtype/Form/BBox[0 0 100 100]" + extra + "/Length " + std::to_string(content.size()) +
+           ">>\nstream\n" + content + "\nendstream";
+  };
+  const auto document_with = [&](const std::string& content, const std::string& gstates,
+                                 const std::vector<std::string>& more, const std::string& xobjects = {}) {
+    std::vector<std::string> objects = {
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R/Resources<</ExtGState<<" + gstates +
+            "/GN<</SMask/None>>>>/XObject<<" + xobjects + ">>>>>>",
+        "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+    };
+    objects.insert(objects.end(), more.begin(), more.end());
+    return read_vectors(build_pdf(objects));
+  };
+  // The mask's value at a document pixel.
+  const auto mask_at = [](const patchy::Layer& layer, int x, int y) -> int {
+    const auto& mask = layer.mask();
+    if (!mask.has_value()) {
+      return -1;
+    }
+    if (!mask->bounds.contains(x, y)) {
+      return mask->default_color;
+    }
+    return mask->pixels.pixel(x - mask->bounds.x, y - mask->bounds.y)[0];
+  };
+  const auto no_mask_notice = [](const patchy::pdf::VectorReadResult& result) {
+    return std::none_of(result.notices.begin(), result.notices.end(),
+                        [](const std::string& text) { return text.find("soft mask") != std::string::npos; });
+  };
+  const std::string luminosity_group = "/Group<</S/Transparency/CS/DeviceGray>>";
+  const std::string two_tone = "1 g 0 0 50 100 re f 0.5 g 50 0 50 100 re f";
+
+  // Luminosity, one object: white shows it, mid gray shows half, outside the group nothing.
+  {
+    const auto result = document_with("0.9 g 0 0 200 100 re f /GM gs 1 0 0 rg 0 0 200 50 re f /GN gs "
+                                      "0 0 1 rg 150 60 50 40 re f",
+                                      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+                                      {form(luminosity_group, two_tone)});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 3);
+    CHECK(no_mask_notice(result));
+    if (layers.size() == 3) {
+      CHECK(patchy::layer_is_vector_shape(layers[1]));
+      CHECK(mask_at(layers[1], 10, 80) == 255);
+      CHECK(std::abs(mask_at(layers[1], 70, 80) - 128) <= 1);
+      CHECK(mask_at(layers[1], 150, 80) == 0);
+      const auto& mask = layers[1].mask();
+      CHECK(mask.has_value() && mask->default_color == 0);
+      if (mask.has_value()) {
+        CHECK((mask->bounds == patchy::Rect{0, 0, 100, 100}));
+      }
+      CHECK(!layers[0].mask().has_value() && !layers[2].mask().has_value());
+
+      // The picture: full red, red at half over the 0.9 gray page, the page alone.
+      const patchy::Compositor compositor;
+      const auto flat = compositor.flatten_rgb8(result.document);
+      const auto pixel = [&](int x, int y, int channel) {
+        return static_cast<int>(flat.pixel(x, y)[channel]);
+      };
+      CHECK(pixel(10, 80, 0) == 255 && pixel(10, 80, 1) == 0);
+      CHECK(std::abs(pixel(70, 80, 1) - 115) <= 3);
+      CHECK(std::abs(pixel(120, 80, 1) - 230) <= 1);
+
+      // A layer mask is plain PSD: it is there again after a save and an open.
+      const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(result.document));
+      const auto& again = std::as_const(reread).layers();
+      CHECK(again.size() == 3);
+      if (again.size() == 3) {
+        CHECK(mask_at(again[1], 10, 80) == 255);
+        CHECK(std::abs(mask_at(again[1], 70, 80) - 128) <= 1);
+        CHECK(mask_at(again[1], 150, 80) == 0);
+      }
+    }
+  }
+  // Alpha: the group's coverage counts, whatever its colour.
+  {
+    const auto result = document_with("/GM gs 1 0 0 rg 0 0 200 100 re f",
+                                      "/GM<</SMask<</Type/Mask/S/Alpha/G 5 0 R>>>>",
+                                      {form("/Group<</S/Transparency>>/Resources<</ExtGState<</H<</ca 0.5>>>>>>",
+                                            "/H gs 0 g 0 0 50 100 re f")});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(std::abs(mask_at(layers[0], 10, 50) - 128) <= 1);
+      CHECK(mask_at(layers[0], 70, 50) == 0);
+    }
+  }
+  // Two objects under one mask: a Pass Through folder carries it.
+  {
+    const auto result = document_with("/GM gs 1 0 0 rg 0 0 40 40 re f 0 1 0 rg 20 20 40 40 re f /GN gs",
+                                      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+                                      {form(luminosity_group, two_tone)});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(layers[0].kind() == patchy::LayerKind::Group);
+      CHECK(layers[0].blend_mode() == patchy::BlendMode::PassThrough);
+      CHECK(layers[0].children().size() == 2);
+      CHECK(mask_at(layers[0], 10, 80) == 255);
+      for (const auto& child : layers[0].children()) {
+        CHECK(!child.mask().has_value());
+      }
+    }
+  }
+  // A whole group under a mask and a blend mode: the group's folder takes both.
+  {
+    const auto result = document_with(
+        "0.9 g 0 0 200 100 re f /GM gs /Fm0 Do",
+        "/GM<</BM/Multiply/SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+        {form(luminosity_group, two_tone),
+         form("/Group<</S/Transparency>>", "1 0 0 rg 0 0 40 40 re f 0 1 0 rg 20 20 40 40 re f")},
+        "/Fm0 6 0 R");
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 2);
+    if (layers.size() == 2) {
+      CHECK(layers[1].kind() == patchy::LayerKind::Group);
+      CHECK(layers[1].blend_mode() == patchy::BlendMode::Multiply);
+      CHECK(layers[1].children().size() == 2);
+      CHECK(mask_at(layers[1], 10, 80) == 255);
+    }
+  }
+  // A plain group under a mask: a Normal folder, so its objects are one picture to the mask
+  // (a Pass Through folder would fade each one separately).
+  {
+    const auto result = document_with(
+        "0.9 g 0 0 200 100 re f /GM gs /Fm0 Do", "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+        {form(luminosity_group, "0.5 g 0 0 100 100 re f"),
+         form("/Group<</S/Transparency>>", "1 0 0 rg 0 0 60 60 re f 0 0 1 rg 20 20 60 60 re f")},
+        "/Fm0 6 0 R");
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 2);
+    if (layers.size() == 2) {
+      CHECK(layers[1].kind() == patchy::LayerKind::Group);
+      CHECK(layers[1].blend_mode() == patchy::BlendMode::Normal);
+      CHECK(layers[1].children().size() == 2);
+      CHECK(std::abs(mask_at(layers[1], 40, 60) - 128) <= 1);
+      // Where blue covers red, half of blue over the page: no red shows through.
+      const patchy::Compositor compositor;
+      const auto flat = compositor.flatten_rgb8(result.document);
+      CHECK(std::abs(static_cast<int>(flat.pixel(40, 60)[0]) - 115) <= 3);
+      CHECK(std::abs(static_cast<int>(flat.pixel(40, 60)[2]) - 242) <= 3);
+    }
+  }
+  // The backdrop colour is the mask outside what the group paints.
+  {
+    const auto result = document_with("/GM gs 1 0 0 rg 0 0 200 100 re f",
+                                      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R/BC[1]>>>>",
+                                      {form(luminosity_group, "0 g 0 0 10 10 re f")});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(mask_at(layers[0], 5, 95) == 0);
+      CHECK(mask_at(layers[0], 50, 50) == 255);
+      CHECK(mask_at(layers[0], 150, 50) == 255);
+    }
+  }
+  // A gradient painted by `sh`: how Illustrator writes an opacity stop and a gradient mask.
+  {
+    const auto result = document_with(
+        "/GM gs 1 0 0 rg 0 0 200 100 re f", "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+        {form(luminosity_group + "/Resources<</Shading<</Sh0<</ShadingType 2/ColorSpace/DeviceGray/Coords[0 0 100 0]"
+                                 "/Function<</FunctionType 2/Domain[0 1]/C0[0]/C1[1]/N 1>>/Extend[true true]>>>>>>",
+              "/Sh0 sh")});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    CHECK(no_mask_notice(result));
+    if (layers.size() == 1) {
+      CHECK(std::abs(mask_at(layers[0], 25, 50) - 64) <= 6);
+      CHECK(std::abs(mask_at(layers[0], 50, 50) - 128) <= 6);
+      CHECK(std::abs(mask_at(layers[0], 75, 50) - 191) <= 6);
+    }
+  }
+  // An image in the mask group (a rasterized effect's mask): sampled under its transform.
+  {
+    const std::string image = "<</Type/XObject/Subtype/Image/Width 2/Height 1/BitsPerComponent 8"
+                              "/ColorSpace/DeviceGray/Length 2>>\nstream\n" +
+                              std::string("\xFF\x00", 2) + "\nendstream";
+    const auto result = document_with(
+        "/GM gs 1 0 0 rg 0 0 200 100 re f", "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+        {form(luminosity_group + "/Resources<</XObject<</Im0 6 0 R>>>>", "100 0 0 100 0 0 cm /Im0 Do"), image});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(mask_at(layers[0], 10, 50) == 255);
+      CHECK(mask_at(layers[0], 90, 50) == 0);
+      CHECK(std::abs(mask_at(layers[0], 50, 50) - 128) <= 4);
+    }
+  }
+  // An image with a soft-mask image of its own is masked by that alone (clause 11.6.5.2):
+  // the graphics state's mask does not apply to it.
+  {
+    const auto image = [](const std::string& extra, char sample) {
+      return "<</Type/XObject/Subtype/Image/Width 1/Height 1/BitsPerComponent 8/ColorSpace/DeviceGray" + extra +
+             "/Length 1>>\nstream\n" + std::string(1, sample) + "\nendstream";
+    };
+    const auto result = document_with("/GM gs 100 0 0 100 0 0 cm /Im0 Do",
+                                      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+                                      {form(luminosity_group, two_tone), image("/SMask 7 0 R", '\x40'),
+                                       image("", '\x7F')},
+                                      "/Im0 6 0 R");
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(!layers[0].mask().has_value());
+    }
+    CHECK(no_mask_notice(result));
+  }
+  // The mask keeps the place it had when the graphics state was set.
+  {
+    const auto result = document_with("0.5 0 0 0.5 0 0 cm /GM gs 2 0 0 2 0 0 cm 1 0 0 rg 0 0 200 100 re f",
+                                      "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+                                      {form(luminosity_group, two_tone)});
+    const auto& layers = std::as_const(result.document).layers();
+    CHECK(layers.size() == 1);
+    if (layers.size() == 1) {
+      CHECK(mask_at(layers[0], 10, 90) == 255);
+      CHECK(std::abs(mask_at(layers[0], 35, 90) - 128) <= 1);
+      CHECK(mask_at(layers[0], 60, 90) == 0);
+    }
+  }
+  // What cannot be drawn faithfully is left alone, with the notice: text in the mask, and a
+  // transfer function.
+  {
+    const auto with_text = document_with(
+        "/GM gs 1 0 0 rg 0 0 200 100 re f", "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R>>>>",
+        {form(luminosity_group + "/Resources<</Font<</F1 6 0 R>>>>", "BT /F1 40 Tf 10 30 Td (Hi) Tj ET"),
+         "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"});
+    CHECK(std::as_const(with_text.document).layers().size() == 1);
+    if (std::as_const(with_text.document).layers().size() == 1) {
+      CHECK(!std::as_const(with_text.document).layers()[0].mask().has_value());
+    }
+    CHECK(!no_mask_notice(with_text));
+    CHECK(with_text.has_unmodelled_content);
+
+    const auto with_transfer = document_with(
+        "/GM gs 1 0 0 rg 0 0 200 100 re f", "/GM<</SMask<</Type/Mask/S/Luminosity/G 5 0 R/TR 6 0 R>>>>",
+        {form(luminosity_group, two_tone), "<</FunctionType 2/Domain[0 1]/N 2>>"});
+    CHECK(!no_mask_notice(with_transfer));
+  }
+}
+
+// A stroke's own alpha counts once: the layer carries the object's opacity and the stroke's
+// is relative to it (a 50% stroke used to come in at 25%).
+void pdf_vector_import_applies_stroke_opacity_once() {
+  const std::string content = "/S5 gs 0 0 1 RG 4 w 10 10 40 40 re S\n"              // stroke only, 50%
+                              "/B5 gs 1 0 0 rg 0 0 1 RG 70 10 40 40 re B\n"          // fill and stroke, both 50%
+                              "/M gs 1 0 0 rg 0 0 1 RG 130 10 40 40 re B\n";         // fill 100%, stroke 40%
+  const auto result = read_vectors(build_pdf({
+      "<</Type/Catalog/Pages 2 0 R>>",
+      "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+      "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R/Resources<</ExtGState<<"
+      "/S5<</CA 0.5/ca 1>>/B5<</CA 0.5/ca 0.5>>/M<</CA 0.4/ca 1>>>>>>>>",
+      "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+  }));
+  const auto& layers = std::as_const(result.document).layers();
+  CHECK(layers.size() == 3);
+  if (layers.size() != 3) {
+    return;
+  }
+  const auto stroke_opacity = [](const patchy::Layer& layer) {
+    return layer.vector_shape() != nullptr ? layer.vector_shape()->stroke.opacity : -1.0;
+  };
+  CHECK(std::abs(layers[0].opacity() - 0.5F) < 1e-6F && std::abs(stroke_opacity(layers[0]) - 1.0) < 1e-9);
+  CHECK(std::abs(layers[1].opacity() - 0.5F) < 1e-6F && std::abs(stroke_opacity(layers[1]) - 1.0) < 1e-9);
+  CHECK(std::abs(layers[2].opacity() - 1.0F) < 1e-6F && std::abs(stroke_opacity(layers[2]) - 0.4) < 1e-9);
+}
+
 void illustrator_local_presets_classify_and_read_if_available() {
   using patchy::formats::IllustratorFileKind;
   const auto dir = patchy::test::local_fixtures_root() / "illustrator" / "presets";
@@ -3500,6 +4015,11 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_interpreter_converts_cmyk_through_profiles", pdf_interpreter_converts_cmyk_through_profiles},
       {"pdf_vector_import_keeps_blend_modes_inside_isolated_groups",
        pdf_vector_import_keeps_blend_modes_inside_isolated_groups},
+      {"pdf_interpreter_asks_a_resolver_about_unmapped_text", pdf_interpreter_asks_a_resolver_about_unmapped_text},
+      {"pdf_interpreter_places_vertical_text_glyph_by_glyph", pdf_interpreter_places_vertical_text_glyph_by_glyph},
+      {"pdf_interpreter_brackets_soft_masks", pdf_interpreter_brackets_soft_masks},
+      {"pdf_vector_import_turns_soft_masks_into_layer_masks", pdf_vector_import_turns_soft_masks_into_layer_masks},
+      {"pdf_vector_import_applies_stroke_opacity_once", pdf_vector_import_applies_stroke_opacity_once},
       {"illustrator_local_presets_classify_and_read_if_available",
        illustrator_local_presets_classify_and_read_if_available},
       {"pdf_vector_import_builds_editable_text_layers", pdf_vector_import_builds_editable_text_layers},

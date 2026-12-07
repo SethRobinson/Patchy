@@ -8,6 +8,8 @@
 #include "formats/pdf_content.hpp"
 #include "core/gray_conversion.hpp"
 #include "formats/pdf_png_writer.hpp"
+#include "formats/pdf_shape_content.hpp"
+#include "formats/pdf_soft_mask.hpp"
 #include "formats/stb/stb_image.h"
 #include "formats/vector_fill_rule.hpp"
 #include "psd/psd_text_runs.hpp"
@@ -96,82 +98,12 @@ std::string text_layer_name(const std::string& utf8) {
   return name.empty() ? std::string("Text") : name;
 }
 
-bool paint_is_visible(const Paint& paint) {
-  return paint.kind != Paint::Kind::None && paint.alpha > 0.004;
-}
-
-VectorFill fill_from_paint(const Paint& paint) {
-  VectorFill fill;
-  fill.kind = VectorFillKind::Solid;
-  fill.color = paint.color;
-  return fill;
-}
-
-// An evaluated shading becomes a real gradient fill: stops from the sampled ramp
-// (collinear samples pruned so a plain two-colour ramp imports as two stops) and
-// geometry through the shared placement kernel against the CANVAS box, because PDF
-// pattern space is page-anchored (align_with_layer stays false).
-VectorFill gradient_fill_from_shading(const ResolvedShading& shading, Rect canvas) {
-  VectorFill fill;
-  fill.kind = VectorFillKind::Gradient;
-  auto& gradient = fill.gradient;
-  gradient.name = "PDF Gradient";
-  gradient.form = GradientDefinitionForm::Solid;
-  // Straight interpolation between stops in the colours as written, which is what a PDF
-  // shading function does: Classic with smoothness 0 (the catmull-rom ease off). Not the
-  // Linear method, which blends in linear light and came out too bright in the middle
-  // (a red to blue ramp passed through bright magenta instead of purple).
-  gradient.smoothness = 0;
-  gradient.interpolation = GradientInterpolationMethod::Classic;
-  gradient.type = shading.radial ? LayerStyleGradientType::Radial : LayerStyleGradientType::Linear;
-  gradient.align_with_layer = false;
-
-  gradient.color_stops.clear();
-  gradient.alpha_stops = {GradientAlphaStop{0.0F, 1.0F, 0.5F}, GradientAlphaStop{1.0F, 1.0F, 0.5F}};
-  for (std::size_t index = 0; index < shading.stops.size(); ++index) {
-    const auto& [location, color] = shading.stops[index];
-    if (index > 0 && index + 1 < shading.stops.size()) {
-      // Drop a sample that sits on the line between its neighbours; the renderer
-      // interpolates linearly, so nothing changes but the stop count.
-      const auto& [previous_location, previous_color] = shading.stops[index - 1];
-      const auto& [next_location, next_color] = shading.stops[index + 1];
-      const double spread = next_location - previous_location;
-      const double fraction = spread > 1e-9 ? (location - previous_location) / spread : 0.5;
-      const auto lerp = [fraction](std::uint8_t from, std::uint8_t to) {
-        return from + fraction * (to - from);
-      };
-      const bool collinear = std::abs(lerp(previous_color.red, next_color.red) - color.red) <= 1.0 &&
-                             std::abs(lerp(previous_color.green, next_color.green) - color.green) <= 1.0 &&
-                             std::abs(lerp(previous_color.blue, next_color.blue) - color.blue) <= 1.0;
-      if (collinear) {
-        continue;
-      }
-    }
-    gradient.color_stops.push_back({static_cast<float>(location), color, 0.5F});
-  }
-  if (gradient.color_stops.size() < 2) {
-    const RgbColor only = gradient.color_stops.empty() ? RgbColor{0, 0, 0} : gradient.color_stops.front().color;
-    gradient.color_stops = {GradientColorStop{0.0F, only, 0.5F}, GradientColorStop{1.0F, only, 0.5F}};
-  }
-
-  const formats::GradientReferenceBox box{static_cast<double>(canvas.x), static_cast<double>(canvas.y),
-                                          static_cast<double>(canvas.width), static_cast<double>(canvas.height)};
-  if (shading.radial) {
-    // The outer circle carries the ramp's end; a distinct inner circle is a focal
-    // form Patchy's radial cannot express and collapses to the plain circle.
-    formats::place_radial_gradient(gradient, box, shading.x1, shading.y1, std::max(shading.r1, shading.r0));
-  } else {
-    formats::place_linear_gradient(gradient, box, shading.x0, shading.y0, shading.x1, shading.y1);
-  }
-  return fill;
-}
-
 // Builds the document and receives everything the interpreter emits, in page order,
 // which is also bottom-to-top layer order.
 class LayerSink final : public ContentSink {
 public:
-  LayerSink(Document& document, Rect canvas, const VectorReadOptions& options)
-      : document_(document), canvas_(canvas), options_(options) {}
+  LayerSink(const File& file, Document& document, Rect canvas, const VectorReadOptions& options)
+      : file_(file), document_(document), canvas_(canvas), options_(options) {}
 
   void on_path(const PaintedPath& painted) override {
     if (painted.path.subpaths.empty()) {
@@ -193,48 +125,14 @@ public:
                  : "A PDF gradient mesh was imported as a flat colour.");
     }
 
-    VectorShapeContent content;
-    content.path = painted.path;
-    // The interpreter marks the winding rule but leaves the decomposition to here,
-    // because core expresses nonzero as combine ops between shape groups.
-    if (painted.fill_even_odd) {
-      formats::apply_even_odd(content.path);
-    } else {
-      formats::decompose_nonzero(content.path);
-    }
-
-    if (fill_visible) {
-      content.fill = painted.fill.kind == Paint::Kind::Shading && painted.fill.shading != nullptr
-                         ? gradient_fill_from_shading(*painted.fill.shading, canvas_)
-                         : fill_from_paint(painted.fill);
-    } else {
-      content.fill.kind = VectorFillKind::None;
-    }
-
-    if (stroke_visible) {
-      content.stroke.enabled = true;
-      content.stroke.width = std::max(painted.stroke_style.width, 0.01);
-      content.stroke.cap = painted.stroke_style.cap;
-      content.stroke.join = painted.stroke_style.join;
-      content.stroke.miter_limit = painted.stroke_style.miter_limit;
-      // PDF strokes are always centred on the path.
-      content.stroke.alignment = VectorStrokeAlignment::Center;
-      content.stroke.content = fill_from_paint(painted.stroke);
-      content.stroke.opacity = painted.stroke.alpha;
-      // Core stores dashes as multiples of the stroke width, matching the PSD
-      // descriptor; PDF writes them in user-space units.
-      for (const auto dash : painted.stroke_style.dashes) {
-        content.stroke.dashes.push_back(dash / std::max(content.stroke.width, 0.01));
-      }
-      content.stroke.dash_offset = painted.stroke_style.dash_offset / std::max(content.stroke.width, 0.01);
-    }
+    auto content = *shape_content_from_painted_path(painted, canvas_);
 
     Layer layer(document_.allocate_layer_id(), numbered_name("Shape", ++shape_count_), LayerKind::Pixel);
     layer.metadata()[kLayerMetadataVectorShape] = "1";
     mark_layer_vector_block_dirty(layer);
     layer.set_blend_mode(painted.blend);
-    // A path's constant alpha becomes layer opacity; the stroke keeps its own.
-    layer.set_opacity(static_cast<float>(fill_visible ? painted.fill.alpha : painted.stroke.alpha));
+    // A path's constant alpha becomes layer opacity; the stroke's is relative to it.
+    layer.set_opacity(static_cast<float>(shape_layer_opacity(painted)));
     layer.set_vector_shape(std::move(content));
     attach_clip(layer, painted.clip);
     update_vector_shape_raster(layer, canvas_, &document_.metadata().patterns);
@@ -367,30 +265,7 @@ public:
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF gradient mesh was not imported."));
       return;
     }
-    // `sh` paints the shading across the clip region (the whole page when nothing
-    // clips), so the layer's own path IS that region and no separate mask is needed.
-    VectorShapeContent content;
-    if (!clip.subpaths.empty()) {
-      content.path = clip;
-    } else {
-      PathSubpath page;
-      for (const auto& corner :
-           {std::pair{0.0, 0.0}, std::pair{static_cast<double>(canvas_.width), 0.0},
-            std::pair{static_cast<double>(canvas_.width), static_cast<double>(canvas_.height)},
-            std::pair{0.0, static_cast<double>(canvas_.height)}}) {
-        PathAnchor anchor;
-        anchor.anchor_x = corner.first;
-        anchor.anchor_y = corner.second;
-        anchor.in_x = corner.first;
-        anchor.in_y = corner.second;
-        anchor.out_x = corner.first;
-        anchor.out_y = corner.second;
-        page.anchors.push_back(anchor);
-      }
-      page.closed = true;
-      content.path.subpaths.push_back(std::move(page));
-    }
-    content.fill = gradient_fill_from_shading(*shading, canvas_);
+    auto content = shape_content_from_shading(*shading, clip, canvas_);
 
     Layer layer(document_.allocate_layer_id(), numbered_name("Shape", ++shape_count_), LayerKind::Pixel);
     layer.metadata()[kLayerMetadataVectorShape] = "1";
@@ -420,7 +295,15 @@ public:
     }
     const float alpha = static_cast<float>(std::clamp(group.style.alpha, 0.0, 1.0));
     const bool plain = group.style.blend == BlendMode::Normal && alpha >= 1.0F;
-    if (plain) {
+    if (plain && group.style.masked) {
+      // A group under a soft mask is one picture to the mask: several objects get a Normal
+      // folder (which composites them by themselves first) for the mask to sit on, where a
+      // Pass Through folder would fade each object separately and let the lower ones show
+      // through the upper. One object needs no folder.
+      if (layers.size() == group.first_layer + 1) {
+        return;
+      }
+    } else if (plain) {
       // Announced only for being isolated: that matters when something inside blends in a
       // mode of its own, which must then stop at the group instead of reaching the page
       // behind it. A folder that is not Pass Through does exactly that. Otherwise the
@@ -462,6 +345,46 @@ public:
       folder.add_child(std::move(*it));
     }
     layers.erase(first, layers.end());
+    document_.add_layer(std::move(folder));
+  }
+
+  // Everything painted under one soft mask: the layers that arrive before the matching end.
+  void on_soft_mask_begin(const SoftMask& mask) override {
+    masks_.push_back(OpenMask{document_.layers().size(), mask});
+  }
+
+  // The mask becomes a layer mask, drawn at the import's resolution: on the one layer it
+  // covers, or on a folder around several (Pass Through, so the folder changes nothing but
+  // the masking). A mask that cannot be drawn faithfully leaves the artwork as it is, with
+  // the notice.
+  void on_soft_mask_end() override {
+    if (masks_.empty()) {
+      return;
+    }
+    const auto open = std::move(masks_.back());
+    masks_.pop_back();
+    auto& layers = document_.layers();
+    if (layers.size() <= open.first_layer) {
+      return;  // nothing under it was visible
+    }
+    auto rendered = render_soft_mask(file_, open.mask, canvas_, notices_);
+    if (!rendered.has_value()) {
+      unmodelled_ = true;
+      notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF soft mask was not applied; the affected artwork imported without it."));
+      return;
+    }
+    if (layers.size() == open.first_layer + 1 && !layers.back().mask().has_value()) {
+      layers.back().set_mask(std::move(rendered->mask));
+      return;
+    }
+    Layer folder(document_.allocate_layer_id(), numbered_name("Group", ++group_count_), LayerKind::Group);
+    folder.set_blend_mode(BlendMode::PassThrough);
+    const auto first = layers.begin() + static_cast<std::ptrdiff_t>(open.first_layer);
+    for (auto it = first; it != layers.end(); ++it) {
+      folder.add_child(std::move(*it));
+    }
+    layers.erase(first, layers.end());
+    folder.set_mask(std::move(rendered->mask));
     document_.add_layer(std::move(folder));
   }
 
@@ -534,6 +457,7 @@ private:
     }
   }
 
+  const File& file_;
   Document& document_;
   Rect canvas_;
   VectorReadOptions options_;
@@ -549,6 +473,12 @@ private:
     GroupStyle style;
   };
   std::vector<OpenGroup> groups_;
+  // Open soft masks, innermost last, the same way.
+  struct OpenMask {
+    std::size_t first_layer{0};
+    SoftMask mask;
+  };
+  std::vector<OpenMask> masks_;
 };
 
 // The Grayscale import mode: every primitive is copied with its colours made gray and
@@ -613,6 +543,9 @@ public:
   void on_notice(const std::string& text) override { target_.on_notice(text); }
   void on_group_begin(const GroupStyle& style) override { target_.on_group_begin(style); }
   void on_group_end() override { target_.on_group_end(); }
+  // A mask is luminosity or alpha either way: the target draws it from the file as written.
+  void on_soft_mask_begin(const SoftMask& mask) override { target_.on_soft_mask_begin(mask); }
+  void on_soft_mask_end() override { target_.on_soft_mask_end(); }
 
 private:
   static void gray_color(RgbColor& color) {
@@ -737,6 +670,9 @@ public:
       open_groups_.pop_back();
     }
   }
+  // Nor is an image under a soft mask.
+  void on_soft_mask_begin(const SoftMask&) override { ++styled_groups_; }
+  void on_soft_mask_end() override { --styled_groups_; }
 
   void on_image(const PlacedImage& image) override {
     const bool undecodable =
@@ -1056,12 +992,12 @@ VectorReadResult PageReader::read_page(const VectorReadOptions& options) const {
   result.document.print_settings().vertical_ppi = scale * 72.0;
 
   const Rect canvas{0, 0, size[0], size[1]};
-  LayerSink sink(result.document, canvas, options);
+  LayerSink sink(*file_, result.document, canvas, options);
   if (options.grayscale) {
     GraySink gray(sink);
-    execute_page(*file_, page, scale, gray);
+    execute_page(*file_, page, scale, gray, options.unmapped_text);
   } else {
-    execute_page(*file_, page, scale, sink);
+    execute_page(*file_, page, scale, sink, options.unmapped_text);
   }
 
   result.notices = open_notices_;

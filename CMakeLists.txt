@@ -768,6 +768,8 @@ add_library(patchy_formats
   src/formats/pdf_image_writer.cpp
   src/formats/pdf_photoshop_layers.cpp
   src/formats/pdf_png_writer.cpp
+  src/formats/pdf_shape_content.cpp
+  src/formats/pdf_soft_mask.cpp
   src/formats/pdf_filters.cpp
   src/formats/pdf_fonts.cpp
   src/formats/pdf_function.cpp

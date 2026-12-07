@@ -2,6 +2,7 @@
 
 #include "core/document.hpp"
 #include "core/pdf_source_page.hpp"
+#include "formats/pdf_unmapped_text.hpp"
 
 #include <array>
 #include <cstdint>
@@ -52,6 +53,9 @@ struct VectorReadOptions {
   // Puts an opaque white "Background" pixel layer under the page's artwork, the paper a
   // PDF viewer shows (PDF itself paints no page background).
   bool white_background{false};
+  // Says what text reads as when its font does not (ContentOptions::unmapped_text). Called
+  // on the thread that reads the page.
+  UnmappedTextResolver unmapped_text;
 };
 
 struct VectorReadResult {

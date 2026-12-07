@@ -433,6 +433,9 @@ std::vector<Glyph> Font::decode(std::string_view bytes) const {
 
     if (const auto it = to_unicode.find(glyph.code); it != to_unicode.end() && it->second != 0) {
       glyph.unicode = it->second;
+    } else if (codes_are_unicode && glyph.code != 0 && (glyph.code < 0xD800 || glyph.code > 0xDFFF) &&
+               glyph.code < 0xFFFE) {
+      glyph.unicode = static_cast<char32_t>(glyph.code);
     } else {
       glyph.unicode = 0xFFFD;
     }
@@ -441,6 +444,19 @@ std::vector<Glyph> Font::decode(std::string_view bytes) const {
       glyph.width = it->second / 1000.0;
     } else {
       glyph.width = default_width / 1000.0;
+    }
+    if (vertical) {
+      if (const auto it = vertical_metrics.find(glyph.code); it != vertical_metrics.end()) {
+        glyph.vertical_advance = it->second[0] / 1000.0;
+        glyph.vertical_origin_x = it->second[1] / 1000.0;
+        glyph.vertical_origin_y = it->second[2] / 1000.0;
+      } else {
+        // The default position vector: half the horizontal width across, /DW2's first
+        // number up.
+        glyph.vertical_advance = default_vertical_advance / 1000.0;
+        glyph.vertical_origin_x = glyph.width / 2.0;
+        glyph.vertical_origin_y = default_vertical_origin_y / 1000.0;
+      }
     }
     glyphs.push_back(glyph);
   }
@@ -485,10 +501,28 @@ Font load_font(const File& file, const Object& font_dict) {
     }
     const auto& encoding = file.get(font_dict, "Encoding");
     const auto encoding_name = encoding.name();
+    font.vertical = encoding_name.ends_with("-V");
+    if (encoding_name == "Identity-H" || encoding_name == "Identity-V") {
+      // The codes are CIDs. In every one of Adobe's CJK character collections CID 1 is the
+      // space, the one fact about them this reader carries (docs/pdf-import-fonts.md): a
+      // space needs no question, and an unanswered one is no lost text.
+      const auto& system_info = file.get(metrics_source, "CIDSystemInfo");
+      const auto registry = file.get(system_info, "Registry").string();
+      const auto ordering = file.get(system_info, "Ordering").string();
+      if (registry == "Adobe" && (ordering == "Japan1" || ordering == "GB1" || ordering == "CNS1" ||
+                                  ordering == "Korea1" || ordering == "KR")) {
+        font.to_unicode[1] = U' ';
+      }
+    }
     if (!encoding_name.empty() && encoding_name != "Identity-H" && encoding_name != "Identity-V") {
       // A predefined CJK CMap. Its code widths vary by range; two bytes is right for
       // the overwhelming majority and keeps positions sane for the rest.
       font.two_byte = true;
+      // The Unicode ones need no table: the code is the character (UTF-16 pairs beyond the
+      // BMP are left unrecovered).
+      font.codes_are_unicode = encoding_name.starts_with("Uni") &&
+                               (encoding_name.find("-UCS2-") != std::string_view::npos ||
+                                encoding_name.find("-UTF16-") != std::string_view::npos);
     }
   }
 
@@ -545,6 +579,44 @@ Font load_font(const File& file, const Object& font_dict) {
         }
         font.has_widths = true;
         index += 3;
+      }
+    }
+    if (font.vertical) {
+      if (const auto defaults = file.numbers(metrics_source.get("DW2")); defaults.size() >= 2) {
+        font.default_vertical_origin_y = defaults[0];
+        font.default_vertical_advance = defaults[1];
+      }
+      // /W2 is [ c [w1y vx vy ...] cFirst cLast w1y vx vy ... ] (clause 9.7.4.3).
+      if (const auto* array = file.get(metrics_source, "W2").array(); array != nullptr) {
+        for (std::size_t index = 0; index + 1 < array->size();) {
+          const auto first = file.resolve((*array)[index]);
+          if (!first.is_number()) {
+            break;
+          }
+          const auto start = static_cast<std::uint32_t>(first.integer(0));
+          const auto& second = file.resolve((*array)[index + 1]);
+          if (const auto* list = second.array(); list != nullptr) {
+            for (std::size_t offset = 0; offset + 2 < list->size(); offset += 3) {
+              font.vertical_metrics[start + static_cast<std::uint32_t>(offset / 3)] = {
+                  file.resolve((*list)[offset]).number(0.0), file.resolve((*list)[offset + 1]).number(0.0),
+                  file.resolve((*list)[offset + 2]).number(0.0)};
+            }
+            index += 2;
+            continue;
+          }
+          if (index + 4 >= array->size()) {
+            break;
+          }
+          const auto last = static_cast<std::uint32_t>(second.integer(0));
+          const std::array<double, 3> metrics{file.resolve((*array)[index + 2]).number(0.0),
+                                              file.resolve((*array)[index + 3]).number(0.0),
+                                              file.resolve((*array)[index + 4]).number(0.0)};
+          const auto count = last >= start ? std::min<std::uint32_t>(last - start, 65535) : 0;
+          for (std::uint32_t offset = 0; offset <= count; ++offset) {
+            font.vertical_metrics[start + offset] = metrics;
+          }
+          index += 5;
+        }
       }
     }
   } else {

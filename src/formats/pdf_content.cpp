@@ -5,6 +5,7 @@
 #include "support/translate_noop.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <set>
@@ -101,6 +102,8 @@ struct GraphicsState {
   bool has_clip{false};
   // Changes whenever the clip does, so two moments can be compared without comparing paths.
   std::uint64_t clip_id{0};
+  // The soft mask in force: 0 for none, else one past its index in the interpreter's list.
+  std::size_t soft_mask{0};
   TextState text;
 };
 
@@ -276,7 +279,22 @@ public:
     }
     if (form_depth == 0) {
       emit_open_run();
+      sync_soft_mask(0);
     }
+  }
+
+  // The content of a soft mask's group (execute_soft_mask_group): the form's stream under
+  // this interpreter's CTM, clipped to its /BBox.
+  void run_mask_group(const Object& form) {
+    if (auto box = file_.numbers(form.get("BBox")); box.size() >= 4) {
+      PathBuilder clip_builder;
+      clip_builder.rectangle(state_.ctm, std::min(box[0], box[2]), std::min(box[1], box[3]),
+                             std::abs(box[2] - box[0]), std::abs(box[3] - box[1]));
+      pending_clip_ = PendingClip::NonZero;
+      apply_pending_clip(clip_builder.take(false));
+    }
+    const auto data = file_.stream_data(form);
+    run(data.data, file_.get(form, "Resources"), 0);
   }
 
   [[nodiscard]] GraphicsState& state() { return state_; }
@@ -563,6 +581,7 @@ private:
       if (state_.has_clip) {
         painted.clip = state_.clip;
       }
+      sync_soft_mask(state_.soft_mask);
       sink_.on_path(painted);
       ++primitives_;
     }
@@ -629,6 +648,20 @@ private:
     bool width_is_known{true};
     const Font* font{nullptr};
     std::uint64_t clip_id{0};
+    std::size_t soft_mask{0};  // GraphicsState::soft_mask when the run began
+    // Every glyph shown, in order, with what its font says it is (U+FFFD: nothing).
+    struct ShownGlyph {
+      std::uint32_t code{0};
+      char32_t unicode{0xFFFD};
+    };
+    std::vector<ShownGlyph> glyphs;
+    bool unmapped{false};  // some glyph above is U+FFFD
+    // Device-space points inside the first and the last glyph (the last one's in its right
+    // half), and inside the glyph shown just before the run began, if any.
+    std::array<double, 2> first_point{};
+    std::array<double, 2> last_point{};
+    bool has_anchor{false};
+    std::array<double, 2> anchor_point{};
   };
 
   // How far the next operator's start may sit from where the open run left the pen and
@@ -717,10 +750,13 @@ private:
     if (glyphs.empty()) {
       return false;
     }
+    if (font.vertical) {
+      return accumulate_vertical_text(font, glyphs);
+    }
     auto& pending = open_run_;
     if (pending.started && !same_operator) {
       double gap = 0.0;
-      if (continues_open_run(font, current_render_matrix(), gap)) {
+      if (pending.soft_mask == state_.soft_mask && continues_open_run(font, current_render_matrix(), gap)) {
         // The move between the operators is kerning: it belongs to the run's width, as a
         // number inside a TJ array does.
         pending.advance += gap;
@@ -729,39 +765,14 @@ private:
       }
     }
     if (!pending.started) {
-      auto& run = pending.run;
-      run.transform = current_render_matrix();
-      run.font_size = state_.text.font_size;
-      run.family = font.family;
-      run.style = font.style;
-      run.bold = font.bold;
-      run.italic = font.italic;
-      run.fill = state_.fill;
-      run.stroke = state_.stroke;
-      run.render_mode = state_.text.render_mode;
-      run.character_spacing = state_.text.character_spacing;
-      run.word_spacing = state_.text.word_spacing;
-      run.horizontal_scale = state_.text.horizontal_scale;
-      run.rise = state_.text.rise;
-      run.blend = state_.blend;
-      if (state_.has_clip) {
-        run.clip = state_.clip;
-      }
-      pending.clip_id = state_.clip_id;
-      pending.font = &font;
-      pending.width_is_known = font.has_widths;
-      pending.started = true;
+      start_run(font, current_render_matrix());
     }
+    // Glyph space (ems along the baseline) to device pixels, for this string.
+    const Affine glyph_space = current_render_matrix();
     double advance = 0.0;
     for (const auto& glyph : glyphs) {
-      if (glyph.unicode != 0xFFFD) {
-        // A ToUnicode entry can name a control character for the space glyph (Qt's
-        // subset writer picks the lowest code point sharing the glyph); nothing in a
-        // run ever draws a tab or a line break, so they read as spaces.
-        const bool control = glyph.unicode == 0x09 || glyph.unicode == 0x0A || glyph.unicode == 0x0D;
-        append_utf8(pending.run.utf8, control ? U' ' : glyph.unicode);
-        pending.recovered_any = true;
-      }
+      const double start_em = state_.text.font_size != 0.0 ? advance / state_.text.font_size : 0.0;
+      note_glyph(glyph, multiply(glyph_space, Affine{1.0, 0.0, 0.0, 1.0, start_em, 0.0}));
       advance += glyph.width * state_.text.font_size + state_.text.character_spacing +
                  (glyph.is_word_space ? state_.text.word_spacing : 0.0);
     }
@@ -774,6 +785,280 @@ private:
     return true;
   }
 
+  // Vertical writing (a font under Identity-V or another -V CMap, clause 9.7.4.3): the pen
+  // moves down the page after each glyph, and a glyph hangs from the pen by its position
+  // vector instead of starting at it. Patchy's text layers are horizontal, so each
+  // character becomes its own run, placed where the file puts it: the line reads and looks
+  // right, as one layer per character (the same compromise as text on a path).
+  struct VerticalGlyph {
+    Glyph glyph;
+    Affine origin;  // the glyph's own origin (glyph space to document pixels)
+  };
+
+  // Appends the string's glyphs with where each lands, moving the pen down past them.
+  void place_vertical_glyphs(const std::vector<Glyph>& glyphs, std::vector<VerticalGlyph>& placed) {
+    for (const auto& glyph : glyphs) {
+      // Back from the pen by the position vector, in glyph space.
+      placed.push_back({glyph, multiply(current_render_matrix(), Affine{1.0, 0.0, 0.0, 1.0, -glyph.vertical_origin_x,
+                                                                         -glyph.vertical_origin_y})});
+      const double advance = glyph.vertical_advance * state_.text.font_size + state_.text.character_spacing +
+                             (glyph.is_word_space ? state_.text.word_spacing : 0.0);
+      text_matrix_ = multiply(text_matrix_, Affine{1.0, 0.0, 0.0, 1.0, 0.0, advance});
+    }
+  }
+
+  // Everything one show operator placed (a string, or all the strings of a TJ array), as
+  // one run per character. Where the font says nothing, one question covers the whole
+  // operator first: its answer is matched to the glyphs by their order, which holds where a
+  // point inside a lone glyph would not (vertical kerning lets neighbours overlap).
+  bool emit_vertical_glyphs(const Font& font, const std::vector<VerticalGlyph>& placed) {
+    emit_open_run();
+    const bool visible = state_.text.render_mode != 3 && state_.text.render_mode != 7;
+    if (visible && options_.unmapped_text && placed.size() >= 2) {
+      auto& learned = learned_codes_[font.base_font];
+      const bool unknown = std::any_of(placed.begin(), placed.end(), [&learned](const VerticalGlyph& item) {
+        return item.glyph.unicode == 0xFFFD && learned.find(item.glyph.code) == learned.end();
+      });
+      if (unknown) {
+        auto answer = resolved_code_points(options_.unmapped_text(UnmappedTextSpan{
+            user_space_point(glyph_points(placed.front().glyph, placed.front().origin).left),
+            user_space_point(glyph_points(placed.back().glyph, placed.back().origin).right), placed.size()}));
+        if (answer.size() != placed.size()) {
+          // A text extractor adds spaces at wide gaps; without them the count may fit.
+          std::erase_if(answer, [](char32_t code) { return code == U' ' || code == 0x3000; });
+        }
+        if (answer.size() == placed.size()) {
+          for (std::size_t index = 0; index < placed.size(); ++index) {
+            if (placed[index].glyph.unicode == 0xFFFD) {
+              learned[placed[index].glyph.code] = answer[index];
+            }
+          }
+        }
+      }
+    }
+    bool any = false;
+    for (const auto& item : placed) {
+      const auto unicode = item.glyph.unicode;
+      if (unicode == U' ' || unicode == 0x3000 || unicode == 0x09 || unicode == 0x0A || unicode == 0x0D) {
+        remember_shown_point(item.glyph, item.origin);
+        continue;
+      }
+      start_run(font, item.origin);
+      note_glyph(item.glyph, item.origin);
+      open_run_.advance = item.glyph.width * state_.text.font_size * state_.text.horizontal_scale;
+      emit_open_run();
+      any = true;
+    }
+    return any;
+  }
+
+  bool accumulate_vertical_text(const Font& font, const std::vector<Glyph>& glyphs) {
+    std::vector<VerticalGlyph> placed;
+    place_vertical_glyphs(glyphs, placed);
+    return emit_vertical_glyphs(font, placed);
+  }
+
+  // A TJ array in a vertical font: its numbers move the pen along y, and all its strings
+  // are one stretch of the line.
+  void show_vertical_text_array(const Font& font, const std::vector<Object>& entries) {
+    std::vector<VerticalGlyph> placed;
+    for (const auto& entry : entries) {
+      if (entry.is_string()) {
+        place_vertical_glyphs(font.decode(entry.string()), placed);
+      } else if (entry.is_number()) {
+        text_matrix_ = multiply(text_matrix_, Affine{1.0, 0.0, 0.0, 1.0, 0.0,
+                                                     -entry.number(0.0) / 1000.0 * state_.text.font_size});
+      }
+    }
+    emit_vertical_glyphs(font, placed);
+  }
+
+  // Two points inside a glyph whose origin `origin` maps to device space: one in its left
+  // half and one in its right half as the PAGE runs (not the baseline), because that is how
+  // the resolver's reader tells whether a span's last glyph is included.
+  struct GlyphPoints {
+    std::array<double, 2> left;
+    std::array<double, 2> right;
+  };
+  [[nodiscard]] static GlyphPoints glyph_points(const Glyph& glyph, const Affine& origin) {
+    const double width = glyph.width > 0.0 ? glyph.width : 0.5;
+    const auto center = formats::map_point(origin, width / 2.0, 0.3);
+    // Half the glyph box's extent along the page's x axis: its width and its height both
+    // count, whichever way the text is turned.
+    const double along = std::abs(origin.a) * width;
+    const double up = std::abs(origin.c) * 0.6;
+    const double reach = std::max(along, up) * 0.3;
+    return GlyphPoints{{center[0] - reach, center[1]}, {center[0] + reach, center[1]}};
+  }
+
+  void remember_shown_point(const Glyph& glyph, const Affine& origin) {
+    shown_point_ = glyph_points(glyph, origin).left;
+    has_shown_point_ = true;
+  }
+
+  // Adds one glyph to the open run: its character when the font gives one, and where it
+  // sits either way.
+  void note_glyph(const Glyph& glyph, const Affine& origin) {
+    auto& pending = open_run_;
+    const auto points = glyph_points(glyph, origin);
+    if (pending.glyphs.empty()) {
+      pending.first_point = points.left;
+    }
+    pending.last_point = points.right;
+    pending.glyphs.push_back({glyph.code, glyph.unicode});
+    if (glyph.unicode != 0xFFFD) {
+      // A ToUnicode entry can name a control character for the space glyph (Qt's
+      // subset writer picks the lowest code point sharing the glyph); nothing in a
+      // run ever draws a tab or a line break, so they read as spaces.
+      append_utf8(pending.run.utf8, readable(glyph.unicode));
+      pending.recovered_any = true;
+    } else {
+      pending.unmapped = true;
+    }
+    shown_point_ = points.left;
+    has_shown_point_ = true;
+  }
+
+  [[nodiscard]] static char32_t readable(char32_t unicode) {
+    return unicode == 0x09 || unicode == 0x0A || unicode == 0x0D ? U' ' : unicode;
+  }
+
+  // Opens a run at `matrix` (glyph space to document pixels) with the text state of now.
+  void start_run(const Font& font, const Affine& matrix) {
+    auto& pending = open_run_;
+    auto& run = pending.run;
+    run.transform = matrix;
+    run.font_size = state_.text.font_size;
+    run.family = font.family;
+    run.style = font.style;
+    run.bold = font.bold;
+    run.italic = font.italic;
+    run.fill = state_.fill;
+    run.stroke = state_.stroke;
+    run.render_mode = state_.text.render_mode;
+    run.character_spacing = state_.text.character_spacing;
+    run.word_spacing = state_.text.word_spacing;
+    run.horizontal_scale = state_.text.horizontal_scale;
+    run.rise = state_.text.rise;
+    run.blend = state_.blend;
+    if (state_.has_clip) {
+      run.clip = state_.clip;
+    }
+    pending.clip_id = state_.clip_id;
+    pending.soft_mask = state_.soft_mask;
+    pending.font = &font;
+    pending.width_is_known = font.has_widths;
+    pending.has_anchor = has_shown_point_;
+    pending.anchor_point = shown_point_;
+    pending.started = true;
+  }
+
+  // The code points of what the resolver answered, without the line ends and markers a
+  // text extractor adds.
+  [[nodiscard]] static std::vector<char32_t> resolved_code_points(const std::string& utf8) {
+    std::vector<char32_t> points;
+    for (std::size_t index = 0; index < utf8.size();) {
+      const auto lead = static_cast<unsigned char>(utf8[index]);
+      const std::size_t length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
+      if (index + length > utf8.size()) {
+        break;
+      }
+      char32_t code = length == 1 ? lead : lead & (0xFFU >> (length + 1));
+      for (std::size_t offset = 1; offset < length; ++offset) {
+        code = (code << 6) | (static_cast<unsigned char>(utf8[index + offset]) & 0x3FU);
+      }
+      index += length;
+      if (code == 0 || code == 0x0D || code == 0x0A || code == 0x02 || code == 0xFFFD || code == 0xFFFE ||
+          code == 0xFEFF) {
+        continue;
+      }
+      points.push_back(code);
+    }
+    return points;
+  }
+
+  // Document pixels back to the page's user space, which is what a resolver is asked in.
+  [[nodiscard]] std::array<double, 2> user_space_point(const std::array<double, 2>& device) const {
+    const Affine& base = options_.base_transform;
+    const double det = formats::determinant(base);
+    if (!(std::abs(det) > 1e-12)) {
+      return device;
+    }
+    const double x = device[0] - base.e;
+    const double y = device[1] - base.f;
+    return {(base.d * x - base.c * y) / det, (base.a * y - base.b * x) / det};
+  }
+
+  // Fills in the glyphs of the open run whose font gave no character: from what earlier
+  // spans of the same font taught, then by asking the resolver for the run (or, for a run
+  // of one glyph, for the stretch from the glyph shown before it, whose last character is
+  // this one). A span the resolver reads with another count than its glyphs (a ligature, a
+  // space it inserts at a wide gap) becomes the run's text as it reads it.
+  void resolve_unmapped_glyphs() {
+    auto& pending = open_run_;
+    if (!pending.unmapped || pending.font == nullptr) {
+      return;
+    }
+    auto& learned = learned_codes_[pending.font->base_font];
+    bool missing = false;
+    for (auto& glyph : pending.glyphs) {
+      if (glyph.unicode == 0xFFFD) {
+        if (const auto found = learned.find(glyph.code); found != learned.end()) {
+          glyph.unicode = found->second;
+        } else {
+          missing = true;
+        }
+      }
+    }
+    const bool visible = pending.run.render_mode != 3 && pending.run.render_mode != 7;
+    if (missing && visible && options_.unmapped_text) {
+      if (pending.glyphs.size() >= 2) {
+        const auto answer = resolved_code_points(options_.unmapped_text(UnmappedTextSpan{
+            user_space_point(pending.first_point), user_space_point(pending.last_point), pending.glyphs.size()}));
+        if (answer.size() == pending.glyphs.size()) {
+          for (std::size_t index = 0; index < answer.size(); ++index) {
+            auto& glyph = pending.glyphs[index];
+            if (glyph.unicode == 0xFFFD) {
+              glyph.unicode = answer[index];
+              learned[glyph.code] = answer[index];
+            }
+          }
+        } else if (!answer.empty() && answer.size() <= pending.glyphs.size() * 8 + 8) {
+          pending.run.utf8.clear();
+          for (const auto code : answer) {
+            append_utf8(pending.run.utf8, readable(code));
+          }
+          pending.recovered_any = true;
+          pending.unmapped = false;
+          return;
+        }
+      } else if (pending.has_anchor) {
+        auto answer = resolved_code_points(options_.unmapped_text(
+            UnmappedTextSpan{user_space_point(pending.anchor_point), user_space_point(pending.last_point), 2}));
+        // Believed only when it is exactly the two glyphs asked about (a space the reader
+        // put between them aside): a point that landed in a neighbour gives another count.
+        if (answer.size() == 3 && (answer[1] == U' ' || answer[1] == 0x3000)) {
+          answer.erase(answer.begin() + 1);
+        }
+        if (answer.size() == 2) {
+          pending.glyphs.front().unicode = answer.back();
+          learned[pending.glyphs.front().code] = answer.back();
+        }
+      }
+    }
+    pending.run.utf8.clear();
+    pending.recovered_any = false;
+    pending.unmapped = false;
+    for (const auto& glyph : pending.glyphs) {
+      if (glyph.unicode == 0xFFFD) {
+        pending.unmapped = true;
+        continue;
+      }
+      append_utf8(pending.run.utf8, readable(glyph.unicode));
+      pending.recovered_any = true;
+    }
+  }
+
   // Hands the open run to the sink. Called before anything else is painted, so page
   // order (which is layer order) is kept, and wherever the run's font could go away.
   void emit_open_run() {
@@ -781,8 +1066,12 @@ private:
     if (!pending.started) {
       return;
     }
+    const bool had_unmapped = pending.unmapped;
+    resolve_unmapped_glyphs();
     const bool invisible = pending.run.render_mode == 3 || pending.run.render_mode == 7;
-    if (pending.recovered_any) {
+    // A glyph that turned out to be a space once someone could say so draws nothing.
+    const bool only_blank = had_unmapped && pending.run.utf8.find_first_not_of(' ') == std::string::npos;
+    if (pending.recovered_any && !only_blank) {
       pending.run.intended_width = pending.advance;
       pending.run.width_is_known = pending.width_is_known;
       if (invisible) {
@@ -790,10 +1079,12 @@ private:
         // still counts as the scan alone.
         sink_.on_hidden_text(pending.run);
       } else {
+        sync_soft_mask(pending.soft_mask);
         sink_.on_text(pending.run);
         ++primitives_;
       }
-    } else if (pending.run.render_mode != 3) {
+    }
+    if (pending.unmapped && pending.run.render_mode != 3) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "Some PDF text used a font with no Unicode mapping and could not be recovered as text."));
     }
     pending = PendingRun{};
@@ -840,6 +1131,13 @@ private:
     const auto* array = array_object.array();
     if (array == nullptr) {
       return;
+    }
+    if (!state_.text.font_resource.empty()) {
+      if (const auto& font = font_for(state_.text.font_resource, resources); font.vertical) {
+        show_vertical_text_array(font, *array);
+        finish_show_text();
+        return;
+      }
     }
     constexpr double kRunBreakThousandths = 1000.0;
     // Only kerning between strings of THIS array folds into the width; a number before
@@ -900,13 +1198,24 @@ private:
       // object lost the group's). A form without a group is plain content: the state
       // carries through.
       bool group_announced = false;
+      bool is_group = false;
+      std::size_t outer_open_mask = 0;
       if (const auto& group = file_.get(xobject, "Group");
           group.is_dictionary() && file_.get(group, "S").name() == "Transparency") {
-        const GroupStyle style{state_.blend, state_.fill.alpha, file_.get(group, "I").boolean(false)};
+        const GroupStyle style{state_.blend, state_.fill.alpha, file_.get(group, "I").boolean(false),
+                               state_.soft_mask != 0};
         state_.blend = BlendMode::Normal;
         state_.fill.alpha = 1.0;
         state_.stroke.alpha = 1.0;
-        if (style.blend != BlendMode::Normal || style.alpha < 1.0 || style.isolated) {
+        // The soft mask in force masks the group as a whole too, and the group's content
+        // starts without one: the sink's bracket opens here and stays open around whatever
+        // the content opens and closes for itself.
+        is_group = true;
+        sync_soft_mask(state_.soft_mask);
+        outer_open_mask = open_soft_mask_;
+        open_soft_mask_ = 0;
+        state_.soft_mask = 0;
+        if (style.blend != BlendMode::Normal || style.alpha < 1.0 || style.isolated || style.masked) {
           sink_.on_group_begin(style);
           group_announced = true;
         }
@@ -919,6 +1228,10 @@ private:
       fonts_.clear();
       run(data.data, form_resources.is_dictionary() ? form_resources : resources, form_depth + 1);
       emit_open_run();  // it points into the form's fonts, and belongs to its group
+      if (is_group) {
+        sync_soft_mask(0);
+        open_soft_mask_ = outer_open_mask;
+      }
       if (group_announced) {
         sink_.on_group_end();
       }
@@ -944,6 +1257,10 @@ private:
     if (state_.has_clip) {
       placed.clip = state_.clip;
     }
+    // An image with a soft-mask image of its own is masked by that alone: it overrides the
+    // soft mask of the graphics state (clause 11.6.5.2). Illustrator writes a rasterized
+    // effect with both, and they are the same mask.
+    sync_soft_mask(file_.get(image_object, "SMask").stream() != nullptr ? 0 : state_.soft_mask);
     if (placed.width <= 0 || placed.height <= 0) {
       return;
     }
@@ -1315,11 +1632,76 @@ private:
       state_.blend = blend_mode_from_name(file_.resolve((*array)[0]).name());
     }
     const auto& soft_mask = file_.get(gstate, "SMask");
-    if (soft_mask.is_dictionary()) {
-      notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF soft mask was not applied; the affected artwork imported without it."));
+    if (soft_mask.is_name()) {
+      state_.soft_mask = 0;  // /None
+    } else if (soft_mask.is_dictionary()) {
+      set_soft_mask(soft_mask);
     }
     if (const auto& font = file_.get(gstate, "Font"); font.is_array()) {
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF graphics state set a font directly; that text may be positioned differently."));
+    }
+  }
+
+  // /SMask in an ExtGState (clause 11.6.5.3). The mask keeps the CTM of this moment: what
+  // is painted under it later may sit in another coordinate system.
+  void set_soft_mask(const Object& dictionary) {
+    const auto& group = file_.get(dictionary, "G");
+    if (group.stream() == nullptr) {
+      state_.soft_mask = 0;
+      return;
+    }
+    SoftMask mask;
+    mask.luminosity = file_.get(dictionary, "S").name() != "Alpha";
+    mask.group = group;
+    mask.transform = state_.ctm;
+    if (auto matrix = file_.numbers(group.get("Matrix")); matrix.size() >= 6) {
+      mask.transform =
+          multiply(mask.transform, Affine{matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]});
+    }
+    if (const auto& transfer = file_.get(dictionary, "TR"); !transfer.is_null() && transfer.name() != "Identity") {
+      mask.has_transfer = true;
+    }
+    if (mask.luminosity) {
+      // The backdrop colour is in the group's colour space; black when absent.
+      const auto backdrop = file_.numbers(dictionary.get("BC"));
+      const auto& space_spec = file_.get(file_.get(group, "Group"), "CS");
+      if (!backdrop.empty() && !space_spec.is_null()) {
+        const auto space = resolve_color_space(space_spec, file_.get(group, "Resources"));
+        if (space.kind != SpaceKind::Unknown && space.kind != SpaceKind::Pattern) {
+          const auto color = color_from_components(space, backdrop);
+          mask.backdrop =
+              std::clamp((0.30 * color.red + 0.59 * color.green + 0.11 * color.blue) / 255.0, 0.0, 1.0);
+        }
+      }
+    }
+    // Illustrator sets the same graphics state before each object it masks: one mask then,
+    // not one per object.
+    if (!soft_masks_.empty()) {
+      const auto& last = soft_masks_.back();
+      if (last.group.stream() == mask.group.stream() && last.luminosity == mask.luminosity &&
+          last.backdrop == mask.backdrop && last.has_transfer == mask.has_transfer &&
+          last.transform.a == mask.transform.a && last.transform.b == mask.transform.b &&
+          last.transform.c == mask.transform.c && last.transform.d == mask.transform.d &&
+          last.transform.e == mask.transform.e && last.transform.f == mask.transform.f) {
+        state_.soft_mask = soft_masks_.size();
+        return;
+      }
+    }
+    soft_masks_.push_back(std::move(mask));
+    state_.soft_mask = soft_masks_.size();
+  }
+
+  // Tells the sink which soft mask the next object is painted under, when that changed.
+  void sync_soft_mask(std::size_t wanted) {
+    if (wanted == open_soft_mask_) {
+      return;
+    }
+    if (open_soft_mask_ != 0) {
+      sink_.on_soft_mask_end();
+    }
+    open_soft_mask_ = wanted;
+    if (wanted != 0) {
+      sink_.on_soft_mask_begin(soft_masks_[wanted - 1]);
     }
   }
 
@@ -1666,6 +2048,7 @@ private:
         const auto& shading = file_.get(file_.get(resources, "Shading"), operands.back().name());
         if (!shading.is_null()) {
           emit_open_run();
+          sync_soft_mask(state_.soft_mask);
           // Unlike a shading PATTERN, `sh` paints in the current user space.
           sink_.on_shading(resolve_shading(shading, resources, state_.ctm),
                            state_.has_clip ? state_.clip : VectorPath{});
@@ -1767,6 +2150,16 @@ private:
   std::unordered_map<std::string, Font> fonts_;
   std::set<std::string> reported_;
   std::size_t primitives_{0};
+  // What resolved spans taught about each unmapped font (by its /BaseFont, subset tag and
+  // all): the next run with the same codes needs no question.
+  std::map<std::string, std::map<std::uint32_t, char32_t>> learned_codes_;
+  // A point inside the glyph shown last on this page, in device space.
+  bool has_shown_point_{false};
+  std::array<double, 2> shown_point_{};
+  // Every soft mask a graphics state set, in order; GraphicsState::soft_mask indexes it.
+  std::vector<SoftMask> soft_masks_;
+  // The one the sink was last told is open (0: none), in the same numbering.
+  std::size_t open_soft_mask_{0};
 
   enum class PendingClip { None, NonZero, EvenOdd };
   PendingClip pending_clip_{PendingClip::None};
@@ -1835,20 +2228,34 @@ void execute_content(const File& file, std::span<const std::uint8_t> content, co
   interpreter.run(content, resources, 0);
 }
 
+void execute_soft_mask_group(const File& file, const SoftMask& mask, ContentSink& sink) {
+  if (mask.group.stream() == nullptr) {
+    return;
+  }
+  ContentOptions options;
+  options.base_transform = mask.transform;
+  Interpreter interpreter(file, options, sink);
+  interpreter.state().ctm = mask.transform;
+  interpreter.run_mask_group(mask.group);
+}
+
 namespace {
-void run_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink, bool decode_images);
+void run_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink, bool decode_images,
+              const UnmappedTextResolver& unmapped_text);
 }  // namespace
 
-void execute_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink) {
-  run_page(file, page, pixels_per_point, sink, true);
+void execute_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink,
+                  const UnmappedTextResolver& unmapped_text) {
+  run_page(file, page, pixels_per_point, sink, true, unmapped_text);
 }
 
 void probe_page_content(const File& file, const Page& page, double pixels_per_point, ContentSink& sink) {
-  run_page(file, page, pixels_per_point, sink, false);
+  run_page(file, page, pixels_per_point, sink, false, {});
 }
 
 namespace {
-void run_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink, bool decode_images) {
+void run_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink, bool decode_images,
+              const UnmappedTextResolver& unmapped_text) {
   // /Contents may be an array whose members only parse when joined: a producer is
   // free to split an operator across two streams (clause 7.7.3.3).
   std::vector<std::uint8_t> content;
@@ -1875,6 +2282,7 @@ void run_page(const File& file, const Page& page, double pixels_per_point, Conte
   ContentOptions options;
   options.base_transform = page_base_transform(page, pixels_per_point);
   options.decode_images = decode_images;
+  options.unmapped_text = unmapped_text;
   execute_content(file, content, page.resources, options, sink);
 }
 }  // namespace

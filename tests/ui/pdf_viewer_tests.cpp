@@ -14,6 +14,7 @@
 #include "import_print_resolution_test_support.hpp"
 #include "local_psd_fixtures.hpp"
 #include "pdf_viewer_test_support.hpp"
+#include "psd/psd_document_io.hpp"
 #include "scripting_test_support.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
@@ -2481,10 +2482,18 @@ BatteryDifference battery_difference(const QImage& reference, const QImage& cand
   return result;
 }
 
+// What the battery reads off an import besides its picture.
+struct BatteryDetails {
+  QStringList texts;  // every text layer's text, bottom to top, all pages
+  int masks{0};       // layers and folders with a layer mask
+};
+
 // Imports every page of `path` through the Import PDF dialog, one document per page, and
-// returns each page's composite over white.
+// returns each page's composite over white. `psd_path`, when given, receives the first page
+// as a layered PSD.
 std::vector<QImage> battery_import(const QString& path, const QString& mode_name, int ppi, QStringList& notes,
-                                   QStringList& layer_counts) {
+                                   QStringList& layer_counts, BatteryDetails* details = nullptr,
+                                   const QString& psd_path = QString()) {
   patchy::ui::MainWindow window;
   show_window(window);
   const auto sessions_before = MainWindowTestAccess::session_count(window);
@@ -2529,6 +2538,13 @@ std::vector<QImage> battery_import(const QString& path, const QString& mode_name
     int others = 0;
     const auto count = [&](const auto& self, const std::vector<patchy::Layer>& layers) -> void {
       for (const auto& layer : layers) {
+        if (details != nullptr) {
+          details->masks += layer.mask().has_value() ? 1 : 0;
+          if (patchy::layer_is_text(layer)) {
+            const auto found = layer.metadata().find(patchy::kLayerMetadataText);
+            details->texts << (found != layer.metadata().end() ? QString::fromStdString(found->second) : QString());
+          }
+        }
         if (layer.kind() == patchy::LayerKind::Group) {
           ++folders;
           self(self, layer.children());
@@ -2546,8 +2562,61 @@ std::vector<QImage> battery_import(const QString& path, const QString& mode_name
     count(count, document.layers());
     layer_counts.push_back(QStringLiteral("%1s/%2t/%3i/%4f/%5o").arg(shapes).arg(texts).arg(images).arg(folders).arg(others));
     pages.push_back(patchy::ui::qimage_from_document(document, false).convertToFormat(QImage::Format_RGB32));
+    if (!psd_path.isEmpty() && index == sessions_before) {
+      patchy::psd::DocumentIo::write_layered_rgb8_file(document, patchy::ui::to_filesystem_path(psd_path));
+    }
   }
   return pages;
+}
+
+// Text in a font with no Unicode table (a composite font of Adobe's Japan1 collection, the
+// way Illustrator writes Kozuka Gothic) comes in as editable text: the reader asks the PDF
+// library what the glyphs read as (docs/pdf-import-fonts.md). A made-up file whose font is
+// not embedded; horizontal text, then vertical text, which is one layer per character.
+void ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table() {
+  SettingsValueRestorer viewer_setting(QStringLiteral("imports/pdfOpenInViewer"));
+  SettingsValueRestorer mode_setting(QStringLiteral("imports/pdfMode"));
+  SettingsValueRestorer target_setting(QStringLiteral("imports/pdfPagesTarget"));
+  SettingsValueRestorer resolution_setting(QStringLiteral("imports/pdfResolution"));
+  SettingsValueRestorer trim_setting(QStringLiteral("imports/pdfTrimToContent"));
+  SettingsValueRestorer paper_setting(QStringLiteral("imports/pdfWhiteBackground"));
+  SettingsValueRestorer recent_setting(QStringLiteral("recentFiles"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/pdfOpenInViewer"), false);
+  const std::string content = "BT /F1 24 Tf 1 0 0 1 30 150 Tm <0CD40E8A07A0> Tj 1 0 0 1 30 100 Tm <00310042> Tj ET "
+                              "BT /F2 24 Tf 1 0 0 1 200 180 Tm <037703C203A9> Tj ET";
+  const std::string descendant = "<</Type/Font/Subtype/CIDFontType0/BaseFont/KozGoPr6N-Regular"
+                                 "/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 7>>/DW 1000"
+                                 "/DW2[880 -1000]/W[49[570]66[517]]/FontDescriptor 8 0 R>>";
+  const QString path = write_file(
+      QDir::current().filePath(QStringLiteral("test-artifacts/ui_pdf_import_unmapped_cjk.pdf")),
+      pdf_from_objects(
+          {"<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+           "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
+           "/Resources<</Font<</F1 5 0 R/F2 6 0 R>>>>>>",
+           "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+           "<</Type/Font/Subtype/Type0/BaseFont/KozGoPr6N-Regular/Encoding/Identity-H/DescendantFonts[7 0 R]>>",
+           "<</Type/Font/Subtype/Type0/BaseFont/KozGoPr6N-Regular/Encoding/Identity-V/DescendantFonts[7 0 R]>>",
+           descendant,
+           "<</Type/FontDescriptor/FontName/KozGoPr6N-Regular/Flags 4/FontBBox[-100 -120 1000 880]/ItalicAngle 0"
+           "/Ascent 880/Descent -120/CapHeight 740/StemV 80>>"}));
+  QStringList notes;
+  QStringList layers;
+  BatteryDetails details;
+  const auto pages = battery_import(path, QStringLiteral("editable"), 144, notes, layers, &details);
+  CHECK(pages.size() == 1);
+  const auto text = [](const char* utf8) { return QString::fromUtf8(utf8); };
+  CHECK(details.texts.contains(text("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")));  // day, book, word
+  CHECK(details.texts.contains(QStringLiteral("Pa")));
+  // Hiragana no, katakana te and ki, each its own layer down the page.
+  CHECK(details.texts.count(text("\xE3\x81\xAE")) == 1);
+  CHECK(details.texts.count(text("\xE3\x83\x86")) == 1);
+  CHECK(details.texts.count(text("\xE3\x82\xAD")) == 1);
+  CHECK(details.texts.size() == 5);
+  CHECK(std::none_of(notes.cbegin(), notes.cend(),
+                     [](const QString& note) { return note.contains(QStringLiteral("no Unicode mapping")); }));
+  if (!pages.empty()) {
+    pages.front().save(QStringLiteral("test-artifacts/ui_pdf_import_unmapped_cjk.png"));
+  }
 }
 
 void ui_illustrator_local_battery_matches_references_if_available() {
@@ -2566,7 +2635,8 @@ void ui_illustrator_local_battery_matches_references_if_available() {
   QDir().mkpath(QStringLiteral("test-artifacts/illustrator-battery"));
   QFile report(QStringLiteral("test-artifacts/illustrator-battery/report.tsv"));
   CHECK(report.open(QIODevice::WriteOnly | QIODevice::Truncate));
-  report.write("file\tkind\tpages\treference pages\timages\tflattened mean/far\teditable mean/far\teditable layers\tnotes\n");
+  report.write("file\tkind\tpages\treference pages\timages\tflattened mean/far\teditable mean/far\teditable layers"
+               "\tmasks\tnotes\ttext layers\n");
 
   const auto reference_names = references.entryList({QStringLiteral("*-ab1.png")}, QDir::Files, QDir::Name);
   int files = 0;
@@ -2604,7 +2674,7 @@ void ui_illustrator_local_battery_matches_references_if_available() {
       CHECK(postscript ? named_postscript : named_without_content);
       row << (postscript ? QStringLiteral("PostScript") : QStringLiteral("no PDF content")) << QStringLiteral("-")
           << QStringLiteral("-") << QStringLiteral("-") << QStringLiteral("-") << QStringLiteral("-")
-          << QStringLiteral("-") << message.section(QLatin1Char('\n'), -1);
+          << QStringLiteral("-") << QStringLiteral("-") << message.section(QLatin1Char('\n'), -1) << QString();
       report.write(row.join(QLatin1Char('\t')).toUtf8() + "\n");
       continue;
     }
@@ -2655,7 +2725,13 @@ void ui_illustrator_local_battery_matches_references_if_available() {
     const auto flattened = battery_import(path, QStringLiteral("flatten"), ppi, flattened_notes, flattened_layers);
     QStringList editable_notes;
     QStringList editable_layers;
-    const auto editable = battery_import(path, QStringLiteral("editable"), ppi, editable_notes, editable_layers);
+    BatteryDetails details;
+    // The imports with layer masks are saved as PSD too, for an open check in Photoshop.
+    const bool masked = stem == QStringLiteral("opacity-mask") || stem == QStringLiteral("fades") ||
+                        stem == QStringLiteral("gradients");
+    const auto editable = battery_import(
+        path, QStringLiteral("editable"), ppi, editable_notes, editable_layers, &details,
+        masked ? QStringLiteral("test-artifacts/illustrator-battery/%1-editable.psd").arg(stem) : QString());
     CHECK(static_cast<int>(flattened.size()) == page_count);
     CHECK(static_cast<int>(editable.size()) == page_count);
 
@@ -2685,17 +2761,15 @@ void ui_illustrator_local_battery_matches_references_if_available() {
         // The editable import is held to the same picture, with the known gaps named
         // (docs/pdf-import-illustrator.md, "What the Illustrator battery found"): pattern fills come in
         // flat and gradient meshes not at all, a gradient's opacity stops are a soft mask
-        // (the one ramp of gradients.ai that fades), and text is drawn in whatever font
-        // the machine has for the name. Text in one of Adobe's own CJK fonts has no Unicode
-        // table in the file, so half the lines of cjk-text.ai do not come in at all.
+        // and text is drawn in whatever font the machine has for the name. The offscreen
+        // suite has no CJK font at all, so the CJK files are judged by their text below, not
+        // by the picture.
         double far_limit = 0.02;
         if (stem.startsWith(QStringLiteral("patterns")) || stem.startsWith(QStringLiteral("mesh")) ||
             stem.startsWith(QStringLiteral("cjk"))) {
           far_limit = 1.0;
-        } else if (stem.startsWith(QStringLiteral("gradients"))) {
-          far_limit = 0.08;
-        } else if (stem.startsWith(QStringLiteral("text"))) {
-          far_limit = 0.05;
+        } else if (stem.startsWith(QStringLiteral("text")) || stem == QStringLiteral("opacity-mask")) {
+          far_limit = 0.05;  // opacity-mask.ai has one line of text under a mask
         }
         CHECK(edit.far_fraction < far_limit);
         if (far_limit < 0.05) {
@@ -2703,12 +2777,48 @@ void ui_illustrator_local_battery_matches_references_if_available() {
         }
       }
     }
+    const QString all_text = details.texts.join(QLatin1Char('\n'));
+    const bool soft_mask_notice =
+        std::any_of(editable_notes.cbegin(), editable_notes.cend(),
+                    [](const QString& note) { return note.contains(QStringLiteral("soft mask")); });
+    const bool unmapped_notice =
+        std::any_of(editable_notes.cbegin(), editable_notes.cend(),
+                    [](const QString& note) { return note.contains(QStringLiteral("no Unicode mapping")); });
+    QString shown_text = details.texts.join(QStringLiteral(" / "));
+    if (shown_text.size() > 400) {
+      shown_text = shown_text.left(400) + QStringLiteral("...");
+    }
     row << QStringLiteral("PDF") << QString::number(page_count) << QString::number(reference_pages.size())
         << QString::number(images.has_value() ? images->size() : 0) << flattened_scores.join(QLatin1Char(' '))
         << editable_scores.join(QLatin1Char(' ')) << editable_layers.join(QLatin1Char(' '))
-        << (QStringList() << flattened_notes << editable_notes).join(QStringLiteral(" | "));
+        << QString::number(details.masks)
+        << (QStringList() << flattened_notes << editable_notes).join(QStringLiteral(" | ")) << shown_text;
     report.write(row.join(QLatin1Char('\t')).toUtf8() + "\n");
     report.flush();
+    // The row is written first: a failing check below ends the test, and the report should
+    // still say what this file gave.
+    if (stem == QStringLiteral("cjk-text")) {
+      // Ten lines, five of them in Adobe's own CJK fonts, which carry no Unicode table: every
+      // line reads the same once the PDF library says what those glyphs are.
+      CHECK(all_text.count(QString::fromUtf8("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")) == 10);
+      CHECK(all_text.count(QStringLiteral("Patchy")) == 10);
+      CHECK(all_text.count(QString::fromUtf8("\xE4\xB8\xAD\xE6\x96\x87")) == 10);
+      CHECK(all_text.count(QString::fromUtf8("\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4")) == 10);
+      CHECK(!unmapped_notice);
+    } else if (stem == QStringLiteral("cjk-vertical")) {
+      // Three vertical lines, one character per text layer, and four horizontal lines.
+      CHECK(details.texts.count(QString::fromUtf8("\xE7\xB8\xA6")) == 3);
+      CHECK(details.texts.count(QString::fromUtf8("\xE5\xAD\x97")) == 3);
+      CHECK(all_text.count(QString::fromUtf8("\xE6\xA8\xAA\xE6\x9B\xB8\xE3\x81\x8D")) == 2);
+      CHECK(all_text.contains(QString::fromUtf8("\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4")));
+      CHECK(!unmapped_notice);
+    } else if (stem == QStringLiteral("opacity-mask")) {
+      CHECK(details.masks == 4);  // a group, a group, a text line and a rectangle
+      CHECK(!soft_mask_notice);
+    } else if (stem == QStringLiteral("fades") || stem == QStringLiteral("gradients")) {
+      CHECK(details.masks >= 1);
+      CHECK(!soft_mask_notice);
+    }
   }
   // The battery as it was made: the save-option matrix and the content documents.
   CHECK(files >= 30);
@@ -2726,6 +2836,8 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
        ui_illustrator_ai_without_pdf_content_or_postscript_says_so},
       {"ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available",
        ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available},
+      {"ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table",
+       ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table},
       {"ui_illustrator_local_battery_matches_references_if_available",
        ui_illustrator_local_battery_matches_references_if_available},
       {"ui_pdf_viewer_opens_dropped_files", ui_pdf_viewer_opens_dropped_files},

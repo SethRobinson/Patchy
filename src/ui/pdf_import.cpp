@@ -93,6 +93,18 @@ constexpr double kHugeMergedCanvasPixels = 250.0e6;
 // Set on a page-list row whose thumbnail has not been rendered yet.
 constexpr int kThumbnailPendingRole = Qt::UserRole + 1;
 
+// What PDFium reads between two points of a page, for text whose font carries no Unicode
+// table (pdf::UnmappedTextSpan). It knows Adobe's CJK character collections, which is how
+// the viewer finds and copies such text; the editable reader does not, so it asks here.
+// QPdfDocument maps a point with the top-left corner as its origin; the span is in the
+// page's own units with y up.
+std::string pdf_text_between(QPdfDocument& pdf, int page, const pdf::UnmappedTextSpan& span) {
+  const double height = pdf.pagePointSize(page).height();
+  const auto selection = pdf.getSelection(page, QPointF(span.first[0], height - span.first[1]),
+                                          QPointF(span.last[0], height - span.last[1]));
+  return selection.text().toStdString();
+}
+
 QString settings_key(const char* leaf) {
   return QStringLiteral("imports/pdf") + QLatin1String(leaf);
 }
@@ -1464,6 +1476,10 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
       vector_options.page = page;
       vector_options.pixels_per_point = options.resolution_ppi / 72.0;
       vector_options.grayscale = options.color_mode == PdfImportColorMode::Grayscale;
+      // Runs on the reader's worker, like the page renders that share this document.
+      vector_options.unmapped_text = [&pdf, page](const pdf::UnmappedTextSpan& span) {
+        return pdf_text_between(pdf, page, span);
+      };
       // A page that is one opaque image covering the sheet needs no paper under it, and
       // staying one raster layer keeps its original image data for export.
       vector_options.white_background = options.white_background && probes[index].source_page == nullptr &&

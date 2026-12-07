@@ -2,6 +2,7 @@
 
 #include "formats/pdf_file.hpp"
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -38,6 +39,12 @@ struct Glyph {
   double width{0.0};
   // True for the single-byte code 32 in a simple font, which /Tw applies to.
   bool is_word_space{false};
+  // Vertical writing only (Font::vertical), in the same units as `width`: how far the pen
+  // moves along y after the glyph (negative: down the page), and the position vector from
+  // the glyph's horizontal origin to the point that sits on the pen (clause 9.7.4.3).
+  double vertical_advance{-1.0};
+  double vertical_origin_x{0.0};
+  double vertical_origin_y{0.88};
 };
 
 struct Font {
@@ -54,6 +61,11 @@ struct Font {
   bool symbolic{false};
   // Codes are two bytes wide (Identity-H and the other CMaps we accept).
   bool two_byte{false};
+  // A composite font under one of the predefined Unicode CMaps (UniJIS-UCS2-H,
+  // UniGB-UTF16-V and so on): each two-byte code is the character itself.
+  bool codes_are_unicode{false};
+  // Vertical writing mode: the CMap's name ends in -V (Identity-V included).
+  bool vertical{false};
   // No /Widths and no /W: advances are unknown, so the importer must not try to
   // correct tracking against them.
   bool has_widths{false};
@@ -68,6 +80,11 @@ struct Font {
 
   // code -> advance (glyph space, 1/1000 em)
   std::map<std::uint32_t, double> widths;
+  // Vertical metrics of a composite font, 1/1000 em: /DW2 [origin y, advance] and the /W2
+  // exceptions as {advance, origin x, origin y}.
+  double default_vertical_origin_y{880.0};
+  double default_vertical_advance{-1000.0};
+  std::map<std::uint32_t, std::array<double, 3>> vertical_metrics;
   // code -> Unicode, from /ToUnicode when present, else from the encoding
   std::map<std::uint32_t, char32_t> to_unicode;
 };
