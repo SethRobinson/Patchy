@@ -7,6 +7,7 @@
 #                                   Flatpak, or BUILD=<dir> flatpak for a build dir run on the SDK's Qt
 #   kwin-rig.sh drive               kwin-input.py with stdin commands (move, rel, rpress, kcdown 56, ...)
 #   kwin-rig.sh pointer | windows   prints KWin's pointer position / the windows (and maximizes Patchy)
+#   kwin-rig.sh list                prints each window's frame, client, minimum and maximum size; changes nothing
 #   kwin-rig.sh shot NAME [cursor]  writes $OUT/NAME.png through ScreenShot2
 #   kwin-rig.sh stop                stops a host binary (recorded pid) and the container; stop a Flatpak
 #                                   Patchy by its instance (flatpak ps, flatpak kill <instance>)
@@ -22,7 +23,7 @@ case "$1" in
   start)
     mkdir -p "$OUT/rt" "$OUT/share/applications"; chmod 700 "$OUT/rt"
     rm -f "$SOCKET" "$SOCKET.lock" "$OUT/bus"
-    cp "$HERE"/kwin-shot.py "$HERE"/kwin-pointer.js "$HERE"/kwin-windows.js "$OUT/"
+    cp "$HERE"/kwin-shot.py "$HERE"/kwin-pointer.js "$HERE"/kwin-windows.js "$HERE"/kwin-list.js "$OUT/"
     # ScreenShot2 answers only a caller whose executable a desktop file lists with this restricted interface.
     cp "$HERE/rigshot.desktop" "$OUT/share/applications/"
     podman rm -f "$NAME" >/dev/null 2>&1
@@ -58,7 +59,9 @@ case "$1" in
   drive)
     python3 "$HERE/kwin-input.py" "$SOCKET"
     ;;
-  pointer|windows)
+  pointer|windows|list)
+    # A rig started before the script existed has no copy of it yet.
+    [ -f "$OUT/kwin-$1.js" ] || cp "$HERE/kwin-$1.js" "$OUT/"
     before=$(grep -c "js: " "$OUT/kwin.log")
     id=$(in_rig qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "/rig/kwin-$1.js" "rig-$1-$RANDOM")
     in_rig qdbus-qt6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run >/dev/null

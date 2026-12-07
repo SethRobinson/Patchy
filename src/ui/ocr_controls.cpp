@@ -14,7 +14,9 @@
 #include <QLabel>
 #include <QLayout>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QSettings>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -53,6 +55,54 @@ QSize unresized_window_size(QWidget& window) {
   return window.sizeHint().expandedTo(window.minimumSize()).boundedTo(window.maximumSize());
 }
 
+// The note of a picker that sits in its owner's field column: never cut off. A layout gives a
+// wrapped label the height its text needs at the label's width only while there is room, and
+// a window's minimum counts such a label as one line, so in a window that does not follow the
+// picker (Scan a Book) a long note in a narrow column showed its first two lines. This one
+// makes the height its text needs at the width it has its minimum, so the rows and the window
+// make room. Not in a window that follows the picker: that one is sized from the layout's own
+// height for its width, and a minimum measured at the width the note had before the window
+// changed would leave it too tall.
+class ColumnNote final : public QLabel {
+public:
+  using QLabel::QLabel;
+
+  void set_claims_height(bool claims) {
+    claims_height_ = claims;
+    if (claims) {
+      fit_height();
+    } else if (minimumHeight() != 0) {
+      setMinimumHeight(0);
+    }
+  }
+
+  void fit_height() {
+    // Only at a width a layout gave it: a label not yet laid out is 100 px wide.
+    if (!claims_height_ || !isVisible() || width() <= 0) {
+      return;
+    }
+    const int needed = text().isEmpty() ? 0 : heightForWidth(width());
+    if (needed >= 0 && minimumHeight() != needed) {
+      setMinimumHeight(needed);
+    }
+  }
+
+protected:
+  void resizeEvent(QResizeEvent* event) override {
+    QLabel::resizeEvent(event);
+    fit_height();
+  }
+  // A label that was hidden gets its layout's width just before it shows, in a resize event
+  // that still finds it hidden: this is the first moment it is visible at that width.
+  void showEvent(QShowEvent* event) override {
+    QLabel::showEvent(event);
+    fit_height();
+  }
+
+private:
+  bool claims_height_{true};
+};
+
 }  // namespace
 
 // Lives across a change to what the picker shows. A window that follows the picker's layout
@@ -64,6 +114,7 @@ public:
   explicit WindowFollower(OcrEnginePicker& picker) : picker_(picker), window_(picker.followed_window()) {
     if (window_ != nullptr) {
       before_ = unresized_window_size(*window_);
+      size_before_ = window_->size();
     }
   }
   ~WindowFollower() {
@@ -76,10 +127,15 @@ public:
       own->invalidate();
       own->activate();
     }
-    const QSize change = unresized_window_size(*window_) - before_;
-    if (change != QSize(0, 0)) {
-      // Never under the layout's minimum: resize() holds the window to it.
-      window_->resize(window_->size() + change);
+    // From the size the window had before the change, not the one it has now: when the note
+    // shows, measuring already made Qt grow the window to its new minimum, and the difference
+    // on top of that was counted twice.
+    const QSize target = size_before_ + (unresized_window_size(*window_) - before_);
+    if (target != size_before_ || window_->size() != size_before_) {
+      // Never under the layout's minimum: resize() holds the window to it. Held, because this
+      // often runs as the download's own window closes, when a Wayland compositor is about to
+      // send the dialog the size it had (GitHub issue 775).
+      resize_window_and_hold(*window_, target, size_before_);
     }
   }
   WindowFollower(const WindowFollower&) = delete;
@@ -89,6 +145,7 @@ private:
   OcrEnginePicker& picker_;
   QWidget* window_{nullptr};
   QSize before_;
+  QSize size_before_;
 };
 
 QString ocr_engine_display_name(const ocr::Engine& engine, bool with_download_size) {
@@ -181,11 +238,20 @@ OcrEnginePicker::OcrEnginePicker(const QString& object_name_prefix, QWidget* par
     list->setMinimumContentsLength(6);
   }
   if (owner_form_ != nullptr) {
-    // The note and the buttons: a row across both columns, right under the two lists.
-    owner_form_->addRow(this);
+    // The note and the buttons: the field of a row without a label, right under the two
+    // lists, so they start where the lists start and not under the labels (GitHub issue 775).
+    owner_form_->setWidget(owner_form_->rowCount(), QFormLayout::FieldRole, this);
   }
 
-  note_ = new QLabel(this);
+  if (owner_form_ != nullptr) {
+    // In the owner's field column the note takes the column's width and wraps inside it. Its
+    // own preferred width (a wrapped label asks for a long line) would widen the column and
+    // the window with it; an owner with room to give says how much (set_note_minimum_width).
+    note_ = new ColumnNote(this);
+    note_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  } else {
+    note_ = new QLabel(this);
+  }
   note_->setObjectName(object_name_prefix + QStringLiteral("UnavailableNote"));
   note_->setWordWrap(true);
   layout->addWidget(note_);
@@ -326,6 +392,10 @@ void OcrEnginePicker::update_note() {
   }
   note_->setText(text);
   note_->setVisible(!text.isEmpty());
+  if (owner_form_ != nullptr) {
+    // Another text at the same width needs another height.
+    static_cast<ColumnNote*>(note_)->fit_height();
+  }
   language_settings_->setVisible(offer_settings);
   download_->setVisible(offer_download);
   has_note_row_ = !text.isEmpty() || offer_settings || offer_download;
@@ -403,6 +473,14 @@ void OcrEnginePicker::set_rows_visible(bool visible) {
 
 void OcrEnginePicker::set_window_follows_layout(bool follows) {
   window_follows_layout_ = follows;
+  if (owner_form_ != nullptr) {
+    static_cast<ColumnNote*>(note_)->set_claims_height(!follows);
+  }
+}
+
+void OcrEnginePicker::set_note_minimum_width(int width) {
+  const WindowFollower follow(*this);
+  note_->setMinimumWidth(width);
 }
 
 QWidget* OcrEnginePicker::followed_window() const {

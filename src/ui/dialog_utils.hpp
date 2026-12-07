@@ -421,6 +421,21 @@ void remember_dialog_position(QDialog& dialog);
 // rows around it instead of growing the dialog (GitHub #612). The minimum height follows
 // the layout's height-for-width: a longer text or a narrower window grows the dialog.
 void keep_dialog_tall_enough_for_wrapped_text(QDialog& dialog);
+// Resizes a window that is already showing, and keeps the new size if the window system
+// puts the old one back right after. On Wayland a compositor's configure carries the size the
+// compositor has for the window, and Qt takes it: a resize made as a modal child closes loses
+// to the activation configure that is already on its way with the old size (GitHub issue 775:
+// the dialog shrank and grew back within a millisecond). For kHeldWindowSizeMs after the
+// call, a resize back to exactly the size the window had is answered by resizing again, at
+// most kHeldWindowSizeAttempts times; any other size, and anything after that time, is the
+// user's. A new call replaces the hold of an earlier one. `stale` names the size to answer
+// when the window no longer has it at the call (a layout pass in between already grew the
+// window to a new minimum); left out, it is the size the window has. Use it for a resize of a visible
+// window that code makes on its own, above all one made as another window closes
+// (docs/wayland.md, "A resize that the compositor undoes").
+inline constexpr int kHeldWindowSizeMs = 1500;
+inline constexpr int kHeldWindowSizeAttempts = 3;
+void resize_window_and_hold(QWidget& window, const QSize& size, const QSize& stale = QSize());
 // The title of a small progress dialog that names a file or folder ("Opening %1",
 // "Saving %1"). The window manager draws a title in its own font beside its icon and
 // buttons and cuts what does not fit (KDE showed "Ope...psd", GitHub #704), so the dialog

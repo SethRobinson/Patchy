@@ -260,6 +260,34 @@ allowance is Wayland-specific.
 `ui_right_dock_floors_fit_the_screen_height` covers it on the offscreen platform's 600 px
 screen. See [right-docks.md](right-docks.md).
 
+## A resize that the compositor undoes (GitHub issue 775)
+
+A compositor's `xdg_toplevel.configure` carries the size the compositor has for the window,
+and Qt resizes the window to it. A configure sent for another reason can therefore undo a
+resize the application made a moment before, while the compositor has not seen the new size
+yet. The case that shipped: the text recognition dialogs shrink when their models arrive,
+which is the moment the download's own window closes and the dialog becomes active again. On
+KWin (Plasma 6, Qt 6.11) the trace reads `set_window_geometry(0, 0, 431, 238)`, then 0.4 ms
+later `xdg_toplevel.configure(431, 345, [activated])`, then Qt's
+`set_window_geometry(0, 0, 431, 345)`: the old size is back and the dialog keeps a blank band.
+Windows and the offscreen platform have no such message, so no offscreen run of the dialog
+shows it.
+
+`resize_window_and_hold` (`ui/dialog_utils`) is the rule for a resize of a visible window
+that code makes on its own, above all one made as another window closes. For
+`kHeldWindowSizeMs` after the call, a resize back to exactly the size the window had is
+answered by resizing again, one event-loop turn later and at most `kHeldWindowSizeAttempts`
+times. Any other size, and the same size later, is the user's; a new call replaces an earlier
+hold. `OcrEnginePicker`'s window follower uses it ([ocr-dialogs.md](ocr-dialogs.md)). Tests:
+`ui_held_window_resize_answers_a_stale_size`, and
+`ui_ocr_dialogs_fit_their_rows_after_the_download` sets the old size back after its simulated
+download.
+
+To see it for real, use the [KDE rig](linux-testing.md#foreign-drags-and-the-kde-rig-github-issue-62)
+with `WAYLAND_DEBUG=client` and an empty `PATCHY_DOWNLOADED_MODELS_DIR`: Type > Recognize Text,
+then Download. `kwin-rig.sh list` prints each window's frame, client, minimum and maximum
+size; `kwin-rig.sh windows` also maximizes every Patchy window, the dialog included.
+
 ## A restored maximized window (GitHub issue 132)
 
 On Wayland `restore_window_geometry` only records `wayland_maximize_on_first_show_`, and
