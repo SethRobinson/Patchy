@@ -1218,14 +1218,12 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
   // COM-calibrated smooth-bevel surface (July 2026, photoshop-bevel-smooth
   // fixtures): the normalized height field is `size` pixels deep, so the
   // per-axis central difference (a 2px span) scales by size/2 x Depth. A
-  // LINEAR Contour sub-option at Range r multiplies the slope by 100/r — the
+  // straight Contour sub-option at Range r multiplies the slope by 100/r — the
   // recovered slope profiles at Range 50 are exactly twice the Range-100 ones,
-  // interior included, refuting any height-domain windowing for the linear
-  // curve (non-linear curves keep the height remap below).
-  auto slope_gain = 1.0F;
-  if (bevel.contour.enabled && style_contour_is_linear(bevel.contour.contour)) {
-    slope_gain = 1.0F / std::clamp(bevel.contour.range, 0.01F, 1.0F);
-  }
+  // interior included. Emboss and Pillow Emboss ignore Range, and a curve that
+  // reshapes the surface carries its Range in the height remap below
+  // (bevel_contour_slope_gain, layer_style_mask_ops.cpp).
+  const auto slope_gain = bevel_contour_slope_gain(bevel);
   const auto pillow = bevel.style == BevelEmbossStyleKind::PillowEmboss;
   // Pillow and plain Emboss share one calibrated model (COM depth sweeps,
   // photoshop-pillow-emboss and photoshop-emboss-styles fixtures, July 2026):
@@ -1329,20 +1327,11 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
         }
         computed.primary =
             bevel_technique_height_mask(computed.secondary, domain.width, domain.height, height_bevel);
-        if (bevel.contour.enabled && !style_contour_is_linear(bevel.contour.contour)) {
-          // The Contour sub-option reshapes the bevel's cross-section: the
-          // normalized edge profile (0 at the contour, 1 on the interior
-          // plateau) remaps through the curve, windowed by Range (smaller
-          // ranges compress the curve into the fraction of the profile nearest
-          // the edge). Linear stays bit-identical to the plain bevel.
-          const auto contour_lut = build_style_contour_lut(bevel.contour.contour);
-          const auto range = std::clamp(bevel.contour.range, 0.01F, 1.0F);
-          for (std::size_t index = 0; index < computed.primary.size(); ++index) {
-            const auto remapped = sample_style_contour_lut(
-                contour_lut, clamp_unit(computed.primary[index] / range), bevel.contour.anti_aliased);
-            computed.primary[index] = remapped;
-          }
-        }
+        // The Contour sub-option reshapes the bevel's cross-section: the whole
+        // height field goes through the curve inside the style's Range window.
+        // A straight curve is the slope gain above and leaves the field alone,
+        // so it stays bit-identical to Linear.
+        apply_bevel_contour_to_height_mask(computed.primary, domain.width, domain.height, bevel);
         if (bevel.texture.enabled && patterns != nullptr) {
           if (const auto* resource = patterns->find(bevel.texture.pattern_id);
               resource != nullptr && !resource->tile.empty()) {

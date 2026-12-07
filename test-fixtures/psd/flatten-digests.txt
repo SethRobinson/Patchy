@@ -10,11 +10,12 @@ a22fb8a07898c0ab photoshop-area-ellipse.psd
 29c729b20ec93c20 photoshop-area-vertical.psd
 cf5c85c534a09351 photoshop-artboard-backgrounds.psd
 dbad3717e5bfcccd photoshop-artboard-clip.psd
+9987b56ad4c23945 photoshop-bevel-contour.psd
 db597474773a16b5 photoshop-bevel-default.psd
 084be0fab36c9c4f photoshop-bevel-gloss.psd
 e7fc2129dee6f178 photoshop-bevel-smooth.psd
 30918e0c15c4a1b1 photoshop-bevel-soften.psd
-1c08336f1f8d49a9 photoshop-bevel-subs.psd
+258856eeba53ff3f photoshop-bevel-subs.psd
 45b8f89a26239aab photoshop-bevel-texture-clouds.psd
 101cec637a51d20a photoshop-bevel-texture-ramp.psd
 abc80a7d26e2245d photoshop-blend-if-4b-roundtrip.psd
@@ -72,7 +73,7 @@ a938149627b4c246 photoshop-path-overflow.psd
 ee6fabf117b76897 photoshop-path-rotated.psd
 a794b4abf66dad67 photoshop-path-wave-range.psd
 62ecf69de1f5fd17 photoshop-pattern-anchor.psd
-395b5e9380e351a2 photoshop-pattern-bevel-roundtrip.psd
+4466e2fa35349f76 photoshop-pattern-bevel-roundtrip.psd
 8079ceeee4effb85 photoshop-pattern-deep.psd
 19c4638d8a43ae05 photoshop-pattern-overlay.psd
 933a0c5bfa3d1ae3 photoshop-pattern-scale.psd

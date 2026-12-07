@@ -204,6 +204,17 @@ std::vector<float> distance_falloff_mask(const std::vector<float>& input, int wi
 std::vector<float> bevel_technique_height_mask(const std::vector<float>& alpha_mask, int width, int height,
                                                const LayerBevelEmboss& bevel);
 
+// The Bevel and Emboss Contour sub-option (docs/layer-effects-render.md,
+// "Bevel and Emboss"; GitHub issue 770). A curve that changes nothing but the
+// slope (Linear, or any straight curve) is a plain gain on the surface normals:
+// bevel_contour_slope_gain. Every other case reshapes the technique height
+// field: bevel_contour_remaps_height says so and
+// apply_bevel_contour_to_height_mask does it in place, with the gain then 1.
+bool bevel_contour_remaps_height(const LayerBevelEmboss& bevel) noexcept;
+float bevel_contour_slope_gain(const LayerBevelEmboss& bevel) noexcept;
+void apply_bevel_contour_to_height_mask(std::vector<float>& height_mask, int width, int height,
+                                        const LayerBevelEmboss& bevel);
+
 // Bevel and Emboss Soften blurs the finished shading with Satin's exact tent
 // (N - |k|) / N^2. This is N for a Soften value: max(2, Soften) capped at 16
 // (Photoshop renders Soften 1 and 2 alike), or 0 for no blur

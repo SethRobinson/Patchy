@@ -1188,8 +1188,101 @@ std::vector<float> bevel_technique_height_mask(const std::vector<float>& alpha_m
   return height_mask;
 }
 
-int bevel_soften_tent_peak(float soften) noexcept {
-  // A view-scaled Soften below half a pixel is no blur. NaN lands here too.
+// Photoshop 2027 COM probes (December 2026, GitHub issue 770; 240 cells: squares
+// with one bevel each, 20 curves, Ranges 100 to 10, every style): the curve
+// remaps the whole height field (0 on the ground, 0.5 at the contour, 1 on the
+// plateau), and Range is a window on that field whose far end sits on the flat
+// side the style shows.
+//  - Inner Bevel: the window ends at the plateau, u = 1 - (1 - h) / Range. Below
+//    the window the curve carries on with its starting slope, so Linear keeps
+//    its slope gain of 100/Range right up to the contour at any Range.
+//  - Outer Bevel: the window starts on the ground, u = h / Range, and the
+//    surface is flat above it (Range under 50 leaves a flat band at the contour).
+//  - Emboss and Pillow Emboss: Range does nothing, u = h.
+// The older model windowed every style from the ground, which flattened an
+// Inner Bevel past Range and took its highlights away.
+bool bevel_contour_remaps_height(const LayerBevelEmboss& bevel) noexcept {
+  if (!bevel.contour.enabled) {
+    return false;
+  }
+  if (!style_contour_is_identity(bevel.contour.contour)) {
+    return true;
+  }
+  // A straight curve only clips: where an Outer Bevel's window ends below the
+  // contour. (Concave corners can lift the ground side above 0.5; Ranges of 50
+  // and up keep the plain gain there, as they always rendered.)
+  return bevel.style == BevelEmbossStyleKind::OuterBevel && bevel.contour.range < 0.5F;
+}
+
+float bevel_contour_slope_gain(const LayerBevelEmboss& bevel) noexcept {
+  if (!bevel.contour.enabled || bevel_contour_remaps_height(bevel)) {
+    return 1.0F;
+  }
+  if (bevel.style == BevelEmbossStyleKind::Emboss || bevel.style == BevelEmbossStyleKind::PillowEmboss) {
+    return 1.0F;
+  }
+  return 1.0F / std::clamp(bevel.contour.range, 0.01F, 1.0F);
+}
+
+void apply_bevel_contour_to_height_mask(std::vector<float>& height_mask, int width, int height,
+                                        const LayerBevelEmboss& bevel) {
+  if (!bevel_contour_remaps_height(bevel) || height_mask.empty()) {
+    return;
+  }
+  // The float curve, not the 256-entry table: the slope is what shades, and a
+  // gain of 100/Range turns byte steps into bands.
+  const auto curve = build_style_contour_curve(bevel.contour.contour);
+  const auto range = std::clamp(bevel.contour.range, 0.01F, 1.0F);
+  switch (bevel.style) {
+    case BevelEmbossStyleKind::InnerBevel: {
+      const auto start_slope = curve.start_slope();
+      for (auto& value : height_mask) {
+        const auto input = 1.0F - (1.0F - value) / range;
+        value = curve.sample(input) + std::min(input, 0.0F) * start_slope;
+      }
+      break;
+    }
+    case BevelEmbossStyleKind::OuterBevel:
+    case BevelEmbossStyleKind::StrokeEmboss:
+      // Stroke Emboss is not calibrated (Photoshop lights the layer's own
+      // surface across the band; Patchy builds a surface from the stroke): it
+      // keeps the ground-anchored window it has always had.
+      for (auto& value : height_mask) {
+        value = curve.sample(value / range);
+      }
+      break;
+    case BevelEmbossStyleKind::Emboss:
+    case BevelEmbossStyleKind::PillowEmboss:
+      for (auto& value : height_mask) {
+        value = curve.sample(value);
+      }
+      break;
+  }
+  if (!bevel.contour.anti_aliased || width <= 1 || height <= 1 ||
+      height_mask.size() != static_cast<std::size_t>(width) * static_cast<std::size_t>(height)) {
+    return;
+  }
+  // Anti-aliased: Photoshop's reshaped surface sits a third of a pixel toward
+  // the next column and row, which also rounds a corner point's crease (fitted
+  // kernel 0.67, 0.33 on both axes; a symmetric blur misses the probes). Written
+  // as a step from the pixel's own value so flat ground stays exactly flat.
+  const auto row_stride = static_cast<std::size_t>(width);
+  for (int y = 0; y < height; ++y) {
+    auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
+    for (int x = 0; x + 1 < width; ++x) {
+      row[x] += (row[x + 1] - row[x]) / 3.0F;
+    }
+  }
+  for (int y = 0; y + 1 < height; ++y) {
+    auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
+    const auto* next = row + row_stride;
+    for (int x = 0; x < width; ++x) {
+      row[x] += (next[x] - row[x]) / 3.0F;
+    }
+  }
+}
+
+int bevel_soften_tent_peak(float soften) noexcept {  // A view-scaled Soften below half a pixel is no blur. NaN lands here too.
   if (!(soften >= 0.5F)) {
     return 0;
   }

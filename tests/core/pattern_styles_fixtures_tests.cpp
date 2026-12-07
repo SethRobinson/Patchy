@@ -422,6 +422,29 @@ void psd_photoshop_bevel_subs_fixture_round_trips() {
   CHECK(texture_bevel.texture.pattern_id == "2317675a-e95e-b147-8612-bb6e28bcf146");
   CHECK(document.metadata().patterns.find(texture_bevel.texture.pattern_id) != nullptr);
 
+  // The left half of Photoshop's flatten is the contourSub square: an Outer
+  // Bevel whose curve climbs to the top by input 80, at Range 73 with
+  // Anti-aliased, so a flat white band lies along the contour and the shading
+  // sits further out (the ground-anchored Range window, GitHub issue 770).
+  // Capture-time mean 2.76; the rest is the outer rim of the shadow band.
+  {
+    const auto reference = patchy::Compositor{}.flatten_rgb8(patchy::bmp::DocumentIo::read_file(
+        patchy::test::committed_psd_fixture_path("photoshop-bevel-subs.bmp")));
+    const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+    CHECK(reference.width() == flat.width());
+    CHECK(reference.height() == flat.height());
+    std::uint64_t total = 0;
+    for (std::int32_t y = 0; y < reference.height(); ++y) {
+      for (std::int32_t x = 0; x < 48; ++x) {
+        for (int channel = 0; channel < 3; ++channel) {
+          total += static_cast<std::uint64_t>(std::abs(static_cast<int>(reference.pixel(x, y)[channel]) -
+                                                       static_cast<int>(flat.pixel(x, y)[channel])));
+        }
+      }
+    }
+    CHECK(static_cast<double>(total) / (48.0 * static_cast<double>(reference.height()) * 3.0) <= 3.5);
+  }
+
   // Simulate an edit (drop the preserved style blocks) and require the
   // regenerated descriptors to re-read with identical modeled values —
   // including EXACT custom contour points, the better-than-Satin guarantee.
@@ -644,6 +667,288 @@ void compositor_bevel_gloss_and_contour_subs_change_lighting() {
   });
   CHECK(std::equal(plain.data().begin(), plain.data().end(), linear_sub.data().begin(),
                    linear_sub.data().end()));
+}
+
+// The Bevel and Emboss Contour sub-option (GitHub issue 770, Photoshop 2027 COM
+// probes): a straight curve is Linear whatever its point count, the Range
+// window sits on the flat side each style shows, and Emboss ignores Range.
+void compositor_bevel_contour_follows_the_style_range_window() {
+  using Style = patchy::BevelEmbossStyleKind;
+  const auto render_with = [](auto configure) {
+    patchy::Document document(40, 40, patchy::PixelFormat::rgb8());
+    document.add_pixel_layer("Base", solid_rgb(40, 40, 255, 255, 255));
+    patchy::Layer styled_layer(document.allocate_layer_id(), "Bevel",
+                               solid_rgba(28, 28, 120, 120, 120, 255));
+    auto& layer = document.add_layer(std::move(styled_layer));
+    layer.set_bounds(patchy::Rect{6, 6, 28, 28});
+    patchy::LayerBevelEmboss bevel;
+    bevel.enabled = true;
+    bevel.highlight_blend_mode = patchy::BlendMode::Normal;
+    bevel.highlight_opacity = 1.0F;
+    bevel.shadow_blend_mode = patchy::BlendMode::Normal;
+    bevel.shadow_opacity = 1.0F;
+    bevel.size = 8.0F;
+    configure(bevel);
+    layer.layer_style().bevels.push_back(bevel);
+    return patchy::Compositor{}.flatten_rgb8(document);
+  };
+  const auto same = [](const patchy::PixelBuffer& a, const patchy::PixelBuffer& b) {
+    return std::equal(a.data().begin(), a.data().end(), b.data().begin(), b.data().end());
+  };
+  const auto point = [](float x, float y, bool corner) { return patchy::StyleContourPoint{x, y, corner}; };
+  const std::vector<patchy::StyleContourPoint> straight_corner = {point(0, 0, false), point(128, 128, true),
+                                                                  point(255, 255, false)};
+  const std::vector<patchy::StyleContourPoint> straight_smooth = {
+      point(0, 0, false), point(51, 51, false), point(102, 102, true), point(204, 204, false),
+      point(255, 255, false)};
+  // The curve of the report: one corner point below the diagonal.
+  const std::vector<patchy::StyleContourPoint> bent = {point(0, 0, false), point(159, 129, true),
+                                                       point(255, 255, false)};
+  CHECK(patchy::style_contour_is_identity(patchy::StyleContour{}));
+  CHECK(patchy::style_contour_is_identity(patchy::StyleContour{"Custom", straight_corner}));
+  CHECK(patchy::style_contour_is_identity(patchy::StyleContour{"Custom", straight_smooth}));
+  CHECK(!patchy::style_contour_is_identity(patchy::StyleContour{"Custom", bent}));
+  // A diagonal that stops short of the corners clamps outside its ends.
+  CHECK(!patchy::style_contour_is_identity(
+      patchy::StyleContour{"Custom", {point(20, 20, false), point(200, 200, false)}}));
+
+  const auto with_contour = [&](Style style, float range, const std::vector<patchy::StyleContourPoint>& points) {
+    return render_with([&](patchy::LayerBevelEmboss& bevel) {
+      bevel.style = style;
+      bevel.contour.enabled = true;
+      bevel.contour.range = range;
+      bevel.contour.contour.points = points;
+    });
+  };
+  const auto plain = [&](Style style) {
+    return render_with([&](patchy::LayerBevelEmboss& bevel) { bevel.style = style; });
+  };
+
+  // A straight curve renders the same bytes as Linear at the same Range.
+  for (const auto style : {Style::InnerBevel, Style::OuterBevel, Style::Emboss, Style::PillowEmboss}) {
+    for (const auto range : {1.0F, 0.55F, 0.25F}) {
+      const auto linear = with_contour(style, range, {});
+      CHECK(same(linear, with_contour(style, range, straight_corner)));
+      CHECK(same(linear, with_contour(style, range, straight_smooth)));
+    }
+  }
+
+  // Inner Bevel: a bent curve at Range 55 keeps the bevel lit and shaded across
+  // its whole width (the old ground-anchored window flattened it past Range,
+  // leaving a plain face), and its Range-55 slopes are steeper than Range 100's.
+  const auto inner_bent = with_contour(Style::InnerBevel, 0.55F, bent);
+  const auto inner_bent_full = with_contour(Style::InnerBevel, 1.0F, bent);
+  int lit_rows = 0;
+  int shaded_rows = 0;
+  for (int offset = 0; offset < 6; ++offset) {
+    if (inner_bent.pixel(20, 6 + offset)[0] > 135) {
+      ++lit_rows;
+    }
+    if (inner_bent.pixel(20, 33 - offset)[0] < 105) {
+      ++shaded_rows;
+    }
+  }
+  CHECK(lit_rows == 6);
+  CHECK(shaded_rows == 6);
+  CHECK(inner_bent.pixel(20, 10)[0] > inner_bent_full.pixel(20, 10)[0]);
+  CHECK(inner_bent.pixel(20, 28)[0] < inner_bent_full.pixel(20, 28)[0]);
+  // The flat face stays the layer's own gray.
+  CHECK(inner_bent.pixel(20, 20)[0] == 120);
+
+  // Emboss and Pillow Emboss ignore Range, for Linear and for a bent curve.
+  for (const auto style : {Style::Emboss, Style::PillowEmboss}) {
+    CHECK(same(plain(style), with_contour(style, 0.25F, {})));
+    CHECK(same(with_contour(style, 1.0F, bent), with_contour(style, 0.3F, bent)));
+    CHECK(!same(plain(style), with_contour(style, 1.0F, bent)));
+  }
+
+  // Outer Bevel: the window starts on the ground, so a Range under 50 leaves a
+  // flat band beside the contour, Linear included; further out the slope is
+  // the steeper 100/Range one.
+  const auto outer_plain = plain(Style::OuterBevel);
+  const auto outer_quarter = with_contour(Style::OuterBevel, 0.25F, {});
+  CHECK(outer_plain.pixel(20, 34)[0] < 250);
+  CHECK(outer_quarter.pixel(20, 34)[0] == 255);
+  CHECK(outer_quarter.pixel(20, 38)[0] < outer_plain.pixel(20, 38)[0]);
+  // At Range 50 and up a straight curve is the plain slope gain.
+  CHECK(with_contour(Style::OuterBevel, 0.5F, {}).pixel(20, 38)[0] < outer_plain.pixel(20, 38)[0]);
+
+  // Anti-aliased moves a reshaped surface by a fraction of a pixel and never
+  // touches a straight one.
+  const auto bent_aa = render_with([&](patchy::LayerBevelEmboss& bevel) {
+    bevel.contour.enabled = true;
+    bevel.contour.range = 0.55F;
+    bevel.contour.contour.points = bent;
+    bevel.contour.anti_aliased = true;
+  });
+  CHECK(!same(inner_bent, bent_aa));
+  CHECK(bent_aa.pixel(20, 20)[0] == 120);
+  const auto linear_aa = render_with([&](patchy::LayerBevelEmboss& bevel) {
+    bevel.contour.enabled = true;
+    bevel.contour.range = 0.55F;
+    bevel.contour.anti_aliased = true;
+  });
+  CHECK(same(linear_aa, with_contour(Style::InnerBevel, 0.55F, {})));
+}
+
+// Photoshop 2027 authored photoshop-bevel-contour.psd/.bmp via COM (December
+// 2026, GitHub issue 770): twelve gray squares on gray, each with one bevel at
+// Size 16, Depth 100, angle 120, altitude 30 and white and black Normal shading
+// at 100%, so a pixel reads the signed shading. The Contour sub-option varies
+// per square: Linear and two straight multi-point curves at Range 55 (Photoshop
+// renders the three alike), the bent corner curve of the report at Range 55
+// with Anti-aliased, Cone at Range 100, Ring at 55, a Half Round at 25, Cone on
+// Chisel Hard, then Outer Bevel (the bent curve at 55, Linear at 25), Emboss
+// and Pillow Emboss at 55. Saved alongside Photoshop's own flatten. It pins the
+// Contour model: the whole height field through the curve, inside a Range
+// window that ends at the plateau for Inner Bevel and starts on the ground for
+// Outer Bevel, with Range ignored by Emboss and Pillow Emboss. The model before
+// issue 770 windowed every style from the ground, which rendered an Inner
+// Bevel flat past Range.
+void psd_photoshop_bevel_contour_fixture_matches_render() {
+  const auto psd_path = patchy::test::committed_psd_fixture_path("photoshop-bevel-contour.psd");
+  const auto bmp_path = psd_path.parent_path() / "photoshop-bevel-contour.bmp";
+  CHECK(std::filesystem::exists(psd_path));
+  CHECK(std::filesystem::exists(bmp_path));
+  const auto document = patchy::psd::DocumentIo::read_file(psd_path);
+  const auto reference =
+      patchy::Compositor{}.flatten_rgb8(patchy::bmp::DocumentIo::read_file(bmp_path));
+  const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+  CHECK(reference.width() == flat.width());
+  CHECK(reference.height() == flat.height());
+
+  using Style = patchy::BevelEmbossStyleKind;
+  struct Probe {
+    const char* layer;
+    Style style;
+    float range;
+    bool straight;
+    int max_delta;
+    double max_mean;
+  };
+  // Squares are 80 px on a 120 px pitch from (40, 40); each region is the
+  // square with 20 px around it. Capture-time metrics (max delta, mean) sit
+  // beside each row. The large single-pixel deltas are on the crease of a
+  // corner point where it crosses a square's corner; the Chisel Hard row
+  // carries that technique's own miter difference and only guards against
+  // regressions.
+  const Probe probes[] = {
+      {"inner-linear-r55", Style::InnerBevel, 0.55F, true, 3, 0.15},            // 1, 0.066
+      {"inner-straight3-r55", Style::InnerBevel, 0.55F, true, 3, 0.15},         // 1, 0.066
+      {"inner-straight5-r55", Style::InnerBevel, 0.55F, true, 3, 0.15},         // 1, 0.066
+      {"inner-bent-r55-aa", Style::InnerBevel, 0.55F, false, 12, 0.20},         // 7, 0.087
+      {"inner-cone-r100", Style::InnerBevel, 1.0F, false, 90, 0.45},            // 75, 0.24
+      {"inner-ring-r55", Style::InnerBevel, 0.55F, false, 14, 0.25},            // 8, 0.13
+      {"inner-halfround-r25", Style::InnerBevel, 0.25F, false, 18, 0.22},       // 11, 0.11
+      {"inner-chisel-cone-r55", Style::InnerBevel, 0.55F, false, 170, 3.6},     // 148, 2.90
+      {"outer-bent-r55", Style::OuterBevel, 0.55F, false, 22, 0.32},            // 14, 0.16
+      {"outer-linear-r25", Style::OuterBevel, 0.25F, true, 100, 0.65},          // 83, 0.38
+      {"emboss-bent-r55", Style::Emboss, 0.55F, false, 45, 1.0},                // 34, 0.63
+      {"pillow-cone-r55", Style::PillowEmboss, 0.55F, false, 80, 1.0},          // 65, 0.59
+  };
+  const auto region_of = [](std::size_t index) {
+    return patchy::Rect{20 + static_cast<std::int32_t>(index % 4U) * 120,
+                        20 + static_cast<std::int32_t>(index / 4U) * 120, 120, 120};
+  };
+  for (std::size_t index = 0; index < std::size(probes); ++index) {
+    const auto& probe = probes[index];
+    const auto* layer = find_layer_named(document.layers(), probe.layer);
+    CHECK(layer != nullptr);
+    CHECK(layer->layer_style().bevels.size() == 1);
+    const auto& bevel = layer->layer_style().bevels.front();
+    CHECK(bevel.enabled);
+    CHECK(bevel.style == probe.style);
+    CHECK(bevel.contour.enabled);
+    CHECK(close_float(bevel.contour.range, probe.range));
+    CHECK(close_float(bevel.size, 16.0F));
+    CHECK(patchy::style_contour_is_identity(bevel.contour.contour) == probe.straight);
+
+    const auto region = region_of(index);
+    int max_delta = 0;
+    std::uint64_t total_delta = 0;
+    for (std::int32_t y = region.y; y < region.y + region.height; ++y) {
+      for (std::int32_t x = region.x; x < region.x + region.width; ++x) {
+        const auto delta =
+            std::abs(static_cast<int>(reference.pixel(x, y)[0]) - static_cast<int>(flat.pixel(x, y)[0]));
+        max_delta = std::max(max_delta, delta);
+        total_delta += static_cast<std::uint64_t>(delta);
+      }
+    }
+    const auto mean = static_cast<double>(total_delta) /
+                      (static_cast<double>(region.width) * static_cast<double>(region.height));
+    CHECK(max_delta <= probe.max_delta);
+    CHECK(mean <= probe.max_mean);
+  }
+
+  // The straight multi-point curves render the very bytes of Linear, as they
+  // do in Photoshop's flatten (within its own 1-level rounding).
+  const auto linear_region = region_of(0);
+  for (const std::size_t index : {std::size_t{1}, std::size_t{2}}) {
+    const auto region = region_of(index);
+    for (std::int32_t y = 0; y < region.height; ++y) {
+      for (std::int32_t x = 0; x < region.width; ++x) {
+        CHECK(flat.pixel(region.x + x, region.y + y)[0] == flat.pixel(linear_region.x + x, linear_region.y + y)[0]);
+        CHECK(std::abs(static_cast<int>(reference.pixel(region.x + x, region.y + y)[0]) -
+                       static_cast<int>(reference.pixel(linear_region.x + x, linear_region.y + y)[0])) <= 1);
+      }
+    }
+  }
+}
+
+// The report behind the Contour calibration (GitHub issue 770): Glass_Effect.psd,
+// saved by Photoshop 21.2. Its letters (layer "3" in the Logo folder) carry an
+// Inner Bevel at Size 59 and Depth 71 with a custom Gloss Contour and the
+// Contour sub-option on: a three-point curve with a corner below the diagonal,
+// Range 55, Anti-aliased. The glass streaks across the letters in the file's
+// saved composite are that bevel's highlights; the ground-anchored Range window
+// rendered the letters with none of them.
+void psd_issue_770_glass_bevel_contour_keeps_highlights_if_available() {
+  const auto path = patchy::test::local_fixtures_root() / "issue-770" / "Glass_Effect.psd";
+  patchy::test::skip_unless_exists(path);
+  patchy::psd::ReadOptions flat_options;
+  flat_options.prefer_flat_composite = true;
+  const auto expected = patchy::Compositor{}.flatten_rgb8(patchy::psd::DocumentIo::read_file(path, flat_options));
+  const auto document = patchy::psd::DocumentIo::read_file(path);
+  const auto* letters = find_layer_named(document.layers(), "3");
+  CHECK(letters != nullptr);
+  CHECK(letters->layer_style().bevels.size() == 1);
+  const auto& bevel = letters->layer_style().bevels.front();
+  CHECK(bevel.enabled);
+  CHECK(bevel.style == patchy::BevelEmbossStyleKind::InnerBevel);
+  CHECK(bevel.contour.enabled);
+  CHECK(bevel.contour.anti_aliased);
+  CHECK(close_float(bevel.contour.range, 0.55F));
+  CHECK(bevel.contour.contour.points.size() == 3U);
+  CHECK(!patchy::style_contour_is_identity(bevel.contour.contour));
+
+  const auto actual = patchy::Compositor{}.flatten_rgb8(document);
+  CHECK(actual.width() == expected.width());
+  CHECK(actual.height() == expected.height());
+  write_rgb8_bmp_artifact("psd_issue_770_glass_photoshop_composite", expected);
+  write_rgb8_bmp_artifact("psd_issue_770_glass_patchy_composite", actual);
+
+  // The streaks are the only near-white pixels of the artwork.
+  const auto count_bright = [](const patchy::PixelBuffer& image) {
+    std::uint64_t bright = 0;
+    for (std::int32_t y = 0; y < image.height(); ++y) {
+      for (std::int32_t x = 0; x < image.width(); ++x) {
+        const auto* px = image.pixel(x, y);
+        if (std::min({px[0], px[1], px[2]}) >= 235) {
+          ++bright;
+        }
+      }
+    }
+    return bright;
+  };
+  const auto expected_bright = count_bright(expected);
+  const auto actual_bright = count_bright(actual);
+  // Capture time: 61253 near-white pixels in Photoshop's composite, 64165 in
+  // Patchy's render (15262 before the fix), whole-document mean difference
+  // 3.49 levels (9.63 before).
+  CHECK(expected_bright > 50000U);
+  CHECK(actual_bright * 10U >= expected_bright * 8U);
+  CHECK(actual_bright * 10U <= expected_bright * 13U);
+  CHECK(rgb_diff_metrics(expected, actual).mean_abs_channel_delta <= 5.0);
 }
 
 void compositor_bevel_texture_responds_to_depth_and_invert() {
@@ -2850,6 +3155,12 @@ std::vector<patchy::test::TestCase> pattern_styles_fixtures_tests() {
        psd_photoshop_gradient_overlay_geometry_fixture_matches_render},
       {"psd_photoshop_bevel_smooth_fixture_matches_render",
        psd_photoshop_bevel_smooth_fixture_matches_render},
+      {"compositor_bevel_contour_follows_the_style_range_window",
+       compositor_bevel_contour_follows_the_style_range_window},
+      {"psd_photoshop_bevel_contour_fixture_matches_render",
+       psd_photoshop_bevel_contour_fixture_matches_render},
+      {"psd_issue_770_glass_bevel_contour_keeps_highlights_if_available",
+       psd_issue_770_glass_bevel_contour_keeps_highlights_if_available},
       {"psd_photoshop_bevel_soften_fixture_matches_render",
        psd_photoshop_bevel_soften_fixture_matches_render},
       {"psd_photoshop_bevel_gloss_fixture_matches_render",
