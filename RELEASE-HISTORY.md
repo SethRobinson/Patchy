@@ -3,6 +3,13 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.47 - December 6, 2026
+
+- **Photoshop templates.** A Photoshop template (.psdt) opens as a new untitled document, so saving never changes the template. Save As has a Photoshop Template type. ([Issue 767](https://github.com/SethRobinson/Patchy/issues/767))
+- **Auto Color.** Image > Adjustments > Auto Color removes a color cast from the image's darkest, lightest and neutral midtone colors. A dark picture stays dark instead of turning brighter and tinted.
+- **Hebrew.** 145 wording corrections from a native speaker's review ([@nocturney](https://github.com/nocturney), [issue 758](https://github.com/SethRobinson/Patchy/issues/758)).
+- **Fixes.** The PSD Compatibility report no longer counts the pattern data that Photoshop 6 files carry on every layer as unknown, and layers with the same number of unknown blocks share one line. ([Issue 768](https://github.com/SethRobinson/Patchy/issues/768))
+
 ## 1.46 - December 4, 2026
 
 - **Hebrew and Arabic.** The interface is available in Hebrew and Arabic. Their text reads right to left while the window keeps its left-to-right layout. ([Issue 758](https://github.com/SethRobinson/Patchy/issues/758))

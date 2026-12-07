@@ -155,6 +155,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.48" date="2026-12-07">
+      <description>
+        <ul>
+          <li>Open Illustrator .ai files saved with PDF content like a PDF.</li>
+          <li>Editable PDF import keeps opacity masks, group blend modes and more of Illustrator's drawing.</li>
+          <li>Photoshop PDFs saved with their editing data open as layered documents.</li>
+          <li>Open the images embedded in a PDF as their own documents.</li>
+          <li>Convert, keep or ask about files in another RGB profile.</li>
+          <li>Animation Preview can play only the selected layers and keep earlier frames.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.47" date="2026-12-06">
       <description>
         <ul>
