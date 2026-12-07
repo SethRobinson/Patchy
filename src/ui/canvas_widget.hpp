@@ -907,6 +907,16 @@ public:
   void cancel_polygon_lasso();
   void set_show_transform_controls(bool enabled) noexcept;
   [[nodiscard]] bool show_transform_controls() const noexcept;
+  // A newly opened document keeps the Move tool's transform box hidden until the user
+  // picks a layer, takes the Move tool, or starts a move or transform (GitHub issue 785):
+  // the box framed the layer that happens to be active and covered the image. The host
+  // hides it for each new document; the canvas shows it again by itself (a Move press, a
+  // changed layer selection, a tool change, a nudge, a transform session) and the host
+  // calls show_ for picks that change nothing here (a click on the already selected row).
+  // The active layer is untouched: drags, Free Transform and painting work as always.
+  void hide_move_transform_box_until_layer_pick();
+  void show_move_transform_box_for_layer_pick();
+  [[nodiscard]] bool move_transform_box_awaits_layer_pick() const noexcept;
   // Live readout beside the pointer during Move and Free Transform drags
   // (Photoshop's "Show Transformation Values"): position of the reference point
   // plus the delta while moving, W x H plus percentages while scaling, the angle
@@ -4532,6 +4542,7 @@ private:
   bool quick_select_sample_all_layers_{false};
   bool quick_select_enhance_edge_{false};
   bool show_transform_controls_{true};
+  bool move_transform_box_awaits_layer_pick_{false};
   ShapePixelStyle shape_pixel_style_;
   int shape_corner_radius_{0};
   int fill_opacity_{100};

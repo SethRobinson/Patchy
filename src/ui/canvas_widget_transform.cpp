@@ -1379,6 +1379,7 @@ bool CanvasWidget::begin_free_transform() {
   }
 
   transforming_layer_ = true;
+  move_transform_box_awaits_layer_pick_ = false;  // a transform is a pick (GitHub issue 785)
   clear_transform_session_steps();
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
@@ -1786,6 +1787,7 @@ bool CanvasWidget::begin_free_transform_multi(TransformTargetCollection collecti
   }
 
   transforming_layer_ = true;
+  move_transform_box_awaits_layer_pick_ = false;  // a transform is a pick (GitHub issue 785)
   clear_transform_session_steps();
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
@@ -2116,7 +2118,8 @@ std::optional<QRectF> CanvasWidget::move_transform_target_rect() const {
 }
 
 std::optional<QRectF> CanvasWidget::move_transform_controls_target_rect() const {
-  if (!show_transform_controls_) {
+  // A newly opened document shows no box until a layer is picked (GitHub issue 785).
+  if (!show_transform_controls_ || move_transform_box_awaits_layer_pick_) {
     return std::nullopt;
   }
   return move_transform_target_rect();
@@ -6617,6 +6620,7 @@ bool CanvasWidget::begin_warp_transform() {
   }
 
   warping_layer_ = true;
+  move_transform_box_awaits_layer_pick_ = false;  // a transform is a pick (GitHub issue 785)
   clear_transform_session_steps();
   dragging_warp_handle_ = false;
   warp_style_dragging_ = false;

@@ -1859,6 +1859,13 @@ void MainWindow::create_docks() {
   layer_list_->setContextMenuPolicy(Qt::CustomContextMenu);
   connect(layer_list_, &QListWidget::itemSelectionChanged, this, [this] { set_active_layer_from_selection(); });
   layer_list->set_escape_callback([this] { deselect_all_layers(); });
+  // A row click is a layer pick even on the row that is already selected: the Move box a
+  // newly opened document kept hidden shows (GitHub issue 785).
+  layer_list->set_row_pick_callback([this] {
+    if (canvas_ != nullptr) {
+      canvas_->show_move_transform_box_for_layer_pick();
+    }
+  });
   layer_list->set_item_double_click_callback([this](QListWidgetItem*) {
     auto& doc = document();
     const auto active = doc.active_layer_id();
