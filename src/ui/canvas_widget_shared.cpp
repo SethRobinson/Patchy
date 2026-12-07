@@ -146,6 +146,78 @@ bool move_layer_rect_contains_document_point(const Layer& layer, QPoint document
   return bounds.has_value() && bounds->contains(document_point.x(), document_point.y());
 }
 
+namespace {
+
+bool clip_base_siblings_cover_document_point(const std::vector<Layer>& siblings, QPoint document_point, bool precise);
+
+// What a clipping base gives its clipped layers to show on: its own visible pixels, or for a
+// folder those of the layers inside it (their own clipping runs included).
+bool clip_base_covers_document_point(const Layer& layer, QPoint document_point, bool precise) {
+  if (!layer.visible() || layer.opacity() <= 0.0F) {
+    return false;
+  }
+  if (layer.kind() == LayerKind::Group) {
+    if (precise && layer_mask_alpha_at(layer, document_point.x(), document_point.y()) < 8.0F / 255.0F) {
+      return false;
+    }
+    return clip_base_siblings_cover_document_point(layer.children(), document_point, precise);
+  }
+  if (precise) {
+    return pixel_layer_contains_document_point(layer, document_point, true);
+  }
+  const auto bounds = opaque_pixel_document_bounds(layer);
+  return bounds.has_value() && bounds->contains(document_point.x(), document_point.y());
+}
+
+bool clip_base_siblings_cover_document_point(const std::vector<Layer>& siblings, QPoint document_point, bool precise) {
+  MoveClipRunCoverage clip_runs(siblings, document_point, precise);
+  for (auto index = siblings.size(); index-- > 0U;) {
+    if (clip_base_covers_document_point(siblings[index], document_point, precise) && clip_runs.layer_shows(index)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool layer_is_clipped_member(const Layer& layer) {
+  // A folder is never clipped (the compositor's rule), whatever its flag says.
+  return layer.clipped() && layer.kind() != LayerKind::Group;
+}
+
+}  // namespace
+
+MoveClipRunCoverage::MoveClipRunCoverage(const std::vector<Layer>& siblings, QPoint document_point, bool precise)
+    : siblings_(siblings), document_point_(document_point), precise_(precise) {}
+
+bool MoveClipRunCoverage::layer_shows(std::size_t index) {
+  if (index >= siblings_.size() || !layer_is_clipped_member(siblings_[index])) {
+    return true;
+  }
+  if (run_cached_ && index >= run_first_ && index <= run_last_) {
+    return run_shows_;
+  }
+  auto first = index;
+  while (first > 0U && layer_is_clipped_member(siblings_[first - 1U])) {
+    --first;
+  }
+  auto last = index;
+  while (last + 1U < siblings_.size() && layer_is_clipped_member(siblings_[last + 1U])) {
+    ++last;
+  }
+  run_cached_ = true;
+  run_first_ = first;
+  run_last_ = last;
+  // Nothing below, or an adjustment layer there: the run renders unclipped.
+  run_shows_ = true;
+  if (first > 0U) {
+    const auto& base = siblings_[first - 1U];
+    if (base.kind() == LayerKind::Pixel || base.kind() == LayerKind::Group) {
+      run_shows_ = clip_base_covers_document_point(base, document_point_, precise_);
+    }
+  }
+  return run_shows_;
+}
+
 std::optional<Rect> move_layer_outline_bounds(const Layer& layer) {
   if (!layer_has_movable_pixels(layer)) {
     return std::nullopt;

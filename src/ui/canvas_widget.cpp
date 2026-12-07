@@ -138,21 +138,24 @@ const Layer* topmost_pixel_layer_at_recursive(const std::vector<Layer>& layers, 
 }
 
 // One walk for both Move-tool hit passes: `contains` is the pixel-precise
-// test (move_layer_contains_document_point) or the outline-rect test
-// (move_layer_rect_contains_document_point); see topmost_move_layer_at.
+// test (move_layer_contains_document_point, `precise`) or the outline-rect test
+// (move_layer_rect_contains_document_point); see topmost_move_layer_at. A
+// clipped layer counts only where its clipping base shows something (GitHub
+// issue 782): a pixel of the base for the precise pass, its rect for the other.
 template <typename Contains>
 const Layer* topmost_move_layer_at_recursive(const std::vector<Layer>& layers, QPoint document_point, bool skip_locked,
-                                             const Contains& contains,
+                                             const Contains& contains, bool precise,
                                              LayerLockFlags ancestor_lock_flags = kLayerLockNone) {
-  for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
-    const auto& layer = *it;
+  MoveClipRunCoverage clip_runs(layers, document_point, precise);
+  for (auto index = layers.size(); index-- > 0U;) {
+    const auto& layer = layers[index];
     if (!layer.visible() || layer.opacity() <= 0.0F) {
       continue;
     }
     const auto effective_lock_flags = ancestor_lock_flags | patchy::layer_lock_flags(layer);
     if (layer.kind() == LayerKind::Group) {
       if (const auto* found = topmost_move_layer_at_recursive(layer.children(), document_point, skip_locked, contains,
-                                                              effective_lock_flags);
+                                                              precise, effective_lock_flags);
           found != nullptr) {
         return found;
       }
@@ -161,7 +164,7 @@ const Layer* topmost_move_layer_at_recursive(const std::vector<Layer>& layers, Q
     if (skip_locked && (effective_lock_flags & kLayerLockPosition) != kLayerLockNone) {
       continue;
     }
-    if (contains(layer, document_point)) {
+    if (contains(layer, document_point) && clip_runs.layer_shows(index)) {
       return &layer;
     }
   }
@@ -2248,7 +2251,8 @@ Layer* CanvasWidget::topmost_move_layer_at(QPoint document_point, bool skip_lock
 
   // Three passes, shared by the press handler, the hover outline, and the
   // lock status message so they always agree on the grabbed layer:
-  // 1. a visible pixel under the point wins (precise, the original test);
+  // 1. a visible pixel under the point wins (precise, the original test; a
+  //    clipped layer's pixel counts only on a pixel of its clipping base);
   // 2. otherwise a selected layer whose Move rect contains the point (the box
   //    the user is looking at beats a larger unselected rect above it);
   // 3. otherwise the topmost layer whose Move rect contains the point, so a
@@ -2256,7 +2260,7 @@ Layer* CanvasWidget::topmost_move_layer_at(QPoint document_point, bool skip_lock
   //    instead of drawing the layer-selection rectangle (Photoshop parity).
   const auto& document = std::as_const(*document_);
   if (const auto* hit = topmost_move_layer_at_recursive(document.layers(), document_point, skip_locked,
-                                                        move_layer_contains_document_point);
+                                                        move_layer_contains_document_point, true);
       hit != nullptr) {
     return const_cast<Layer*>(hit);
   }
@@ -2267,7 +2271,7 @@ Layer* CanvasWidget::topmost_move_layer_at(QPoint document_point, bool skip_lock
     }
   }
   return const_cast<Layer*>(topmost_move_layer_at_recursive(document.layers(), document_point, skip_locked,
-                                                            move_layer_rect_contains_document_point));
+                                                            move_layer_rect_contains_document_point, false));
 }
 
 Layer* CanvasWidget::topmost_visible_move_layer_at(QPoint document_point) const noexcept {
@@ -2275,7 +2279,7 @@ Layer* CanvasWidget::topmost_visible_move_layer_at(QPoint document_point) const 
     return nullptr;
   }
   return const_cast<Layer*>(topmost_move_layer_at_recursive(std::as_const(*document_).layers(), document_point,
-                                                            false, move_layer_contains_document_point));
+                                                            false, move_layer_contains_document_point, true));
 }
 
 Layer* CanvasWidget::topmost_text_layer_at(QPoint document_point) const noexcept {

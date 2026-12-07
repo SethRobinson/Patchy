@@ -2306,6 +2306,136 @@ void ui_move_auto_select_group_moves_selected_child_alone() {
   scene.expect({outer_id});
 }
 
+// GitHub issue 782: a clipped layer shows only on its clipping base, so the Move
+// tool hits it only there (press, hover outline), and a plain press on it grabs
+// the base when the base is the selected layer, as issue 703 does for a selected
+// child of a group. Ctrl+click still picks exactly the clicked layer.
+void ui_move_auto_select_respects_clipping_sets() {
+  MoveSelectionScene scene;
+  const auto striped = [](int width, int height, QColor first, QColor second, int period) {
+    auto pixels = solid_pixels(width, height, patchy::PixelFormat::rgba8(), first);
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+        if (((x + y) / period) % 2 == 1) {
+          auto* pixel = pixels.pixel(x, y);
+          pixel[0] = static_cast<std::uint8_t>(second.red());
+          pixel[1] = static_cast<std::uint8_t>(second.green());
+          pixel[2] = static_cast<std::uint8_t>(second.blue());
+        }
+      }
+    }
+    return pixels;
+  };
+  // "Blurry" under the set, the round "Mask" base, and "Sharp" clipped to it: opaque
+  // over the whole canvas, visible only inside the circle.
+  patchy::Layer blurry_layer(scene.document.allocate_layer_id(), "Blurry",
+                             striped(120, 60, QColor(205, 205, 215), QColor(170, 170, 185), 6));
+  blurry_layer.set_bounds({10, 50, 120, 60});
+  const auto blurry = blurry_layer.id();
+  scene.document.add_layer(std::move(blurry_layer));
+  auto circle = solid_pixels(30, 30, patchy::PixelFormat::rgba8(), QColor(30, 30, 30));
+  for (int y = 0; y < 30; ++y) {
+    for (int x = 0; x < 30; ++x) {
+      const auto dx = x - 14.5;
+      const auto dy = y - 14.5;
+      if (dx * dx + dy * dy > 15.0 * 15.0) {
+        circle.pixel(x, y)[3] = 0;
+      }
+    }
+  }
+  patchy::Layer mask_layer(scene.document.allocate_layer_id(), "Mask", std::move(circle));
+  mask_layer.set_bounds({35, 65, 30, 30});
+  const auto mask = mask_layer.id();
+  scene.document.add_layer(std::move(mask_layer));
+  patchy::Layer sharp_layer(scene.document.allocate_layer_id(), "Sharp",
+                            striped(160, 120, QColor(250, 235, 120), QColor(20, 20, 20), 3));
+  sharp_layer.set_clipped(true);
+  const auto sharp = sharp_layer.id();
+  scene.document.add_layer(std::move(sharp_layer));
+  scene.select({scene.red}, scene.red);
+  scene.canvas.force_refresh();
+  QApplication::processEvents();
+  const auto x_of = [&](patchy::LayerId id) { return std::as_const(scene.document).find_layer(id)->bounds().x; };
+  const auto drag_on = [&](QPoint from, QPoint to) {
+    drag(scene.canvas, scene.point(from), scene.point(to));
+    QApplication::processEvents();
+  };
+  const QPoint outside(20, 100);  // on Blurry, away from the circle
+  QPoint inside(50, 80);          // the circle's center
+
+  // Outside the circle Sharp is not there to pick: the press takes the layer that shows.
+  scene.click(outside, Qt::ControlModifier);
+  scene.expect({blurry});
+  scene.click(QPoint(36, 66), Qt::ControlModifier);  // inside Mask's rect, off its pixels
+  scene.expect({blurry});
+  scene.select({scene.red}, scene.red);
+  send_mouse(scene.canvas, QEvent::MouseMove, scene.point(outside), Qt::NoButton, Qt::NoButton);
+  auto image = scene.canvas.grab().toImage();
+  CHECK(move_outline_top_edge_pixels(image, scene.canvas, QRect(10, 50, 120, 1)) > 6);
+  save_widget_artifact("ui_issue_782_hover_outside_circle", scene.canvas);
+  // Where only the hidden part of Sharp lies, a drag moves nothing.
+  drag_on(QPoint(5, 5), QPoint(9, 9));
+  CHECK(x_of(sharp) == 0);
+
+  // Inside the circle, with nothing of the set selected, the clipped layer is picked.
+  scene.select({scene.red}, scene.red);
+  drag_on(inside, inside + QPoint(5, 0));
+  CHECK(scene.document.active_layer_id() == sharp);
+  CHECK(x_of(sharp) == 5);
+  CHECK(x_of(mask) == 35);
+
+  // With the base selected the same press grabs the base: the circle moves and Sharp stays.
+  scene.select({mask}, mask);
+  send_mouse(scene.canvas, QEvent::MouseMove, scene.point(inside), Qt::NoButton, Qt::NoButton);
+  image = scene.canvas.grab().toImage();
+  CHECK(move_outline_top_edge_pixels(image, scene.canvas, QRect(35, 65, 30, 1)) > 6);
+  drag_on(inside, inside + QPoint(40, 0));
+  inside += QPoint(40, 0);
+  CHECK(x_of(mask) == 75);
+  CHECK(x_of(sharp) == 5);
+  CHECK(scene.document.active_layer_id() == mask);
+  scene.expect({mask});
+  save_widget_artifact("ui_issue_782_selected_base_drag", scene.canvas);
+
+  // Ctrl+click selects exactly the clicked layer, the selected base or not.
+  scene.click(inside, Qt::ControlModifier);
+  scene.expect({sharp});
+
+  // A selected clipped layer keeps moving alone, and with its base when both are selected.
+  drag_on(inside, inside + QPoint(5, 0));
+  CHECK(x_of(sharp) == 10);
+  CHECK(x_of(mask) == 75);
+  scene.select({mask, sharp}, mask);
+  drag_on(inside, inside + QPoint(5, 0));
+  inside += QPoint(5, 0);
+  CHECK(x_of(sharp) == 15);
+  CHECK(x_of(mask) == 80);
+  scene.expect({mask, sharp});
+
+  // Auto-Select Group follows the same rule for a top-level clipping set.
+  scene.canvas.set_auto_select_target(patchy::ui::MoveAutoSelectTarget::Group);
+  scene.select({mask}, mask);
+  drag_on(inside, inside + QPoint(5, 0));
+  inside += QPoint(5, 0);
+  CHECK(x_of(mask) == 85);
+  CHECK(x_of(sharp) == 15);
+  scene.canvas.set_auto_select_target(patchy::ui::MoveAutoSelectTarget::Layer);
+
+  // A selected base that cannot move leaves the pick on the clipped layer.
+  patchy::set_layer_locks_position(*scene.document.find_layer(mask), true);
+  drag_on(inside, inside + QPoint(5, 0));
+  CHECK(x_of(mask) == 85);
+  CHECK(x_of(sharp) == 20);
+  patchy::set_layer_locks_position(*scene.document.find_layer(mask), false);
+
+  // A hidden base hides its clipped layers, so the press goes to what is under them.
+  scene.document.find_layer(mask)->set_visible(false);
+  scene.canvas.force_refresh();
+  QApplication::processEvents();
+  scene.click(inside, Qt::ControlModifier);
+  scene.expect({blurry});
+}
+
 // The Layer/Group choice is a combo on the Move options bar, remembered across
 // runs as tools/moveAutoSelectTarget ("layer" or "group", permanent tokens).
 void ui_move_auto_select_target_persists_across_windows() {
@@ -6098,6 +6228,7 @@ std::vector<patchy::test::TestCase> move_tool_processing_overlay_tests() {
       {"ui_move_auto_select_target_persists_across_windows", ui_move_auto_select_target_persists_across_windows},
       {"ui_move_auto_select_group_picks_outermost_group", ui_move_auto_select_group_picks_outermost_group},
       {"ui_move_auto_select_group_moves_selected_child_alone", ui_move_auto_select_group_moves_selected_child_alone},
+      {"ui_move_auto_select_respects_clipping_sets", ui_move_auto_select_respects_clipping_sets},
       {"ui_move_rectangle_outlines_layers_before_release", ui_move_rectangle_outlines_layers_before_release},
       {"ui_move_ctrl_drag_selects_rectangle_without_moving", ui_move_ctrl_drag_selects_rectangle_without_moving},
       {"ui_move_ctrl_click_selects_layer_inside_collapsed_folder",
