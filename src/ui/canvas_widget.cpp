@@ -628,6 +628,8 @@ void CanvasWidget::set_tool(CanvasTool tool) {
   const auto tool_changed = tool_ != tool;
   const auto old_transform_controls_rect = move_transform_controls_rect();
   if (tool_changed) {
+    // Taking the Move tool is asking for its box (GitHub issue 785).
+    move_transform_box_awaits_layer_pick_ = false;
     // The resize drag belongs to the old tool's brush; it also holds the pointer lock.
     end_brush_adjust_drag(true);
     close_canvas_context_menu();
@@ -1489,6 +1491,32 @@ bool CanvasWidget::show_transform_controls() const noexcept {
   return show_transform_controls_;
 }
 
+void CanvasWidget::hide_move_transform_box_until_layer_pick() {
+  if (move_transform_box_awaits_layer_pick_) {
+    return;
+  }
+  const auto old_transform_controls_rect = move_transform_controls_rect();
+  move_transform_box_awaits_layer_pick_ = true;
+  update_move_transform_controls_dirty(old_transform_controls_rect);
+  clear_move_hover_outline();
+  notify_transform_controls_changed();
+}
+
+void CanvasWidget::show_move_transform_box_for_layer_pick() {
+  if (!move_transform_box_awaits_layer_pick_) {
+    return;
+  }
+  const auto old_transform_controls_rect = move_transform_controls_rect();
+  move_transform_box_awaits_layer_pick_ = false;
+  update_move_transform_controls_dirty(old_transform_controls_rect);
+  clear_move_hover_outline();
+  notify_transform_controls_changed();
+}
+
+bool CanvasWidget::move_transform_box_awaits_layer_pick() const noexcept {
+  return move_transform_box_awaits_layer_pick_;
+}
+
 std::optional<QRect> CanvasWidget::active_layer_document_rect() const noexcept {
   const auto* layer = active_pixel_layer();
   if (layer == nullptr) {
@@ -2071,6 +2099,12 @@ void CanvasWidget::set_selected_layer_ids(std::vector<LayerId> layer_ids) {
   if (move_transform_controls_layer_id_.has_value() &&
       !(layer_ids.size() == 1U && layer_ids.front() == *move_transform_controls_layer_id_)) {
     set_move_transform_controls_layer(std::nullopt);
+  }
+  if (!selected_layer_ids_.empty() && layer_ids != selected_layer_ids_) {
+    // Another selection than the one the document opened with is a layer pick (GitHub
+    // issue 785). The first push after an open goes from empty to the active layer, and
+    // panel rebuilds re-push the same ids: neither counts.
+    move_transform_box_awaits_layer_pick_ = false;
   }
   selected_layer_ids_ = std::move(layer_ids);
   clear_guide_selection();

@@ -5326,6 +5326,9 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     canvas_->fit_to_view_without_enlarging();
     refresh_layer_list();
     refresh_layer_controls();
+    // Read from disk again, so as after an open: no Move box until a layer is picked
+    // (GitHub issue 785; File > Revert gets there through add_document_session).
+    canvas_->hide_move_transform_box_until_layer_pick();
     refresh_channel_panel();
     refresh_palette_panel();
     schedule_palette_compliance_check();

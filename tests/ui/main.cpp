@@ -461,6 +461,7 @@ int main(int argc, char* argv[]) {
            free_transform_distort_tests,
            free_transform_selection_tests,
            move_selected_pixels_tests,
+           move_box_after_open_tests,
            alignment_tests,
            selection_marquee_lasso_tests,
            crop_tool_tests,

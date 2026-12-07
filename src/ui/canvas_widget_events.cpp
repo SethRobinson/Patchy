@@ -1527,6 +1527,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       passive_handle =
           transform_handle_at(event->pos(), *passive_transform_rect, 0.0, TransformHitZones::EdgesAndCorners);
     }
+    if (event->button() == Qt::LeftButton) {
+      // A Move press picks a layer, drags one or deselects: the box a newly opened
+      // document kept hidden shows from here on (GitHub issue 785). This press read the
+      // box before that, so it never grabs a handle that was not on screen.
+      show_move_transform_box_for_layer_pick();
+    }
     // Ctrl on a corner or side distorts or skews it, as Ctrl does in a Free
     // Transform session (GitHub issue 351); anywhere else Ctrl selects layers.
     if (event->modifiers().testFlag(Qt::ControlModifier) && !transform_handle_is_corner(passive_handle) &&

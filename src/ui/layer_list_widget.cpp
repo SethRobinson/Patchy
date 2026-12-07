@@ -657,6 +657,10 @@ void LayerListWidget::set_escape_callback(std::function<void()> callback) {
   escape_callback_ = std::move(callback);
 }
 
+void LayerListWidget::set_row_pick_callback(std::function<void()> callback) {
+  row_pick_callback_ = std::move(callback);
+}
+
 void LayerListWidget::keyPressEvent(QKeyEvent* event) {
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
       escape_callback_) {
@@ -1437,6 +1441,9 @@ void LayerListWidget::toggle_ctrl_selection(QListWidgetItem* item) {
   if (selected) {
     set_current_item_preserving_scroll(item, QItemSelectionModel::NoUpdate);
   }
+  if (row_pick_callback_) {
+    row_pick_callback_();
+  }
 }
 
 void LayerListWidget::select_range_to_item(QListWidgetItem* target_item, bool additive) {
@@ -1450,6 +1457,9 @@ void LayerListWidget::select_range_to_item(QListWidgetItem* target_item, bool ad
   // drag-selection sweep, which starts at a press it never saw and so took in
   // rows outside the range (GitHub issue 594).
   suppress_drag_select_until_release_ = true;
+  if (row_pick_callback_) {
+    row_pick_callback_();
+  }
 
   const auto target_row = row(target_item);
   // The range runs from the layer last plain- or Ctrl-clicked, not the current
@@ -1487,6 +1497,9 @@ void LayerListWidget::begin_single_drag_item(QListWidgetItem* item) {
     return;
   }
 
+  if (row_pick_callback_) {
+    row_pick_callback_();
+  }
   editor_click_selection_ = selected_layer_ids_top_to_bottom();
   editor_click_layer_ = static_cast<LayerId>(item->data(kLayerIdRole).toULongLong());
   if (!item->isSelected()) editor_click_selection_.clear();

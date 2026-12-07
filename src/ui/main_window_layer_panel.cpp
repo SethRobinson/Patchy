@@ -4336,6 +4336,10 @@ void MainWindow::select_all_layers() {
   const auto active = std::as_const(document()).active_layer_id();
   const auto active_id =
       active.has_value() && std::find(ids.begin(), ids.end(), *active) != ids.end() ? *active : ids.front();
+  if (canvas_ != nullptr) {
+    // A pick even when it selects what already was (one layer): GitHub issue 785.
+    canvas_->show_move_transform_box_for_layer_pick();
+  }
   select_layers_in_layer_list(ids, active_id);
   refresh_options_bar();
 }
@@ -4390,6 +4394,9 @@ void MainWindow::step_layer_selection(int direction, bool extend) {
     target = (target + count) % count;
   }
   const auto target_id = rows[static_cast<std::size_t>(target)];
+  if (canvas_ != nullptr) {
+    canvas_->show_move_transform_box_for_layer_pick();  // a pick, as above (GitHub issue 785)
+  }
   if (!extend || from < 0) {
     select_layers_in_layer_list({target_id}, target_id);
   } else {
