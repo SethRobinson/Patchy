@@ -102,7 +102,17 @@ std::vector<std::uint8_t> test_alpha_channel_names_payload(const std::vector<std
   return payload;
 }
 
+// Resource 1053 as Photoshop writes it: one id per extra plane, no count.
 std::vector<std::uint8_t> test_alpha_identifiers_payload(const std::vector<std::uint32_t>& identifiers) {
+  patchy::psd::BigEndianWriter writer;
+  for (const auto identifier : identifiers) {
+    writer.write_u32(identifier);
+  }
+  return writer.bytes();
+}
+
+// Resource 1053 as Patchy wrote it before December 2026: a count, then alpha ids only.
+std::vector<std::uint8_t> test_legacy_alpha_identifiers_payload(const std::vector<std::uint32_t>& identifiers) {
   patchy::psd::BigEndianWriter writer;
   writer.write_u32(static_cast<std::uint32_t>(identifiers.size()));
   for (const auto identifier : identifiers) {
@@ -1530,8 +1540,8 @@ void psd_psb_saved_channels_round_trip_names_pixels_and_metadata() {
       patchy::DocumentChannelDisplayInfo spot_display;
       spot_display.color = patchy::RgbColor{9, 80, 210};
       spot_display.opacity = 0.73F;
-      // Kind, not normalized presentation metadata, controls resource 1053.
-      // The preserved raw record below still describes this channel as a spot.
+      // Kind comes from the preserved raw record below, which still describes this
+      // channel as a spot; resource 1053 gives every plane an id either way.
       spot_display.color_indicates = patchy::DocumentChannelColorIndicates::MaskedAreas;
       spot.set_display_info(spot_display);
       spot.set_raw_photoshop_display_info(spot_record);
@@ -1546,7 +1556,7 @@ void psd_psb_saved_channels_round_trip_names_pixels_and_metadata() {
       CHECK(header.channels == 6);
       CHECK(psd_composite_compression(bytes) == (compressible ? 1U : 0U));
       CHECK(test_image_resource_payload(psd_raw_image_resources(bytes), 1053).value() ==
-            test_alpha_identifiers_payload({101, 1}));
+            test_alpha_identifiers_payload({101, 1, 0x12345678U}));
 
       const auto read = patchy::psd::DocumentIo::read(bytes);
       CHECK(read.channels().size() == 3);
@@ -1556,7 +1566,8 @@ void psd_psb_saved_channels_round_trip_names_pixels_and_metadata() {
       CHECK(read.channels()[0].kind() == patchy::DocumentChannelKind::Alpha);
       CHECK(read.channels()[2].kind() == patchy::DocumentChannelKind::Spot);
       CHECK(read.channels()[0].photoshop_identifier() == std::optional<std::uint32_t>{101});
-      CHECK(!read.channels()[2].photoshop_identifier().has_value());
+      CHECK(read.channels()[1].photoshop_identifier() == std::optional<std::uint32_t>{1});
+      CHECK(read.channels()[2].photoshop_identifier() == std::optional<std::uint32_t>{0x12345678U});
       CHECK(read.channels()[0].display_info().color.red == 12);
       CHECK(read.channels()[0].display_info().color.green == 34);
       CHECK(read.channels()[0].display_info().color.blue == 56);
@@ -1626,9 +1637,10 @@ void psd_photoshop_saved_channels_fixture_imports_and_resaves() {
                 patchy::DocumentChannelColorIndicates::SelectedAreas);
   check_display(spot, patchy::RgbColor{12, 34, 210}, 0.63F,
                 patchy::DocumentChannelColorIndicates::SpotColor);
-  CHECK(alpha_masked.photoshop_identifier() == std::optional<std::uint32_t>{3});
-  CHECK(alpha_selected.photoshop_identifier() == std::optional<std::uint32_t>{4});
-  CHECK(!spot.photoshop_identifier().has_value());
+  // Resource 1053 is 2, 3, 4: one id per extra plane, the spot channel's included.
+  CHECK(alpha_masked.photoshop_identifier() == std::optional<std::uint32_t>{2});
+  CHECK(alpha_selected.photoshop_identifier() == std::optional<std::uint32_t>{3});
+  CHECK(spot.photoshop_identifier() == std::optional<std::uint32_t>{4});
 
   CHECK(alpha_masked.pixels().pixel(0, 0)[0] == 255);
   CHECK(alpha_masked.pixels().pixel(4, 0)[0] == 128);
@@ -1645,6 +1657,8 @@ void psd_photoshop_saved_channels_fixture_imports_and_resaves() {
   const auto patchy_bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
   CHECK(test_image_resource_payload(psd_raw_image_resources(patchy_bytes), 1006).value() ==
         legacy_names);
+  CHECK(test_image_resource_payload(psd_raw_image_resources(patchy_bytes), 1053).value() ==
+        test_alpha_identifiers_payload({2, 3, 4}));
   patchy::psd::DocumentIo::write_layered_rgb8_file(document, patchy_path);
   const auto reread = patchy::psd::DocumentIo::read_file(patchy_path);
   CHECK(reread.channels().size() == document.channels().size());
@@ -1725,6 +1739,9 @@ void psd_merged_transparency_is_structural_before_saved_channels() {
 
   const auto transparent_bytes = patchy::psd::DocumentIo::write_layered_rgb8(transparent);
   CHECK(test_psd_header(transparent_bytes).channels == 5);
+  // Photoshop's layout: merged transparency takes the first id, 0.
+  CHECK(test_image_resource_payload(psd_raw_image_resources(transparent_bytes), 1053).value() ==
+        test_alpha_identifiers_payload({0, 700}));
   CHECK(psd_signed_layer_count(transparent_bytes) == -1);
   const auto transparent_read = patchy::psd::DocumentIo::read(transparent_bytes);
   CHECK(transparent_read.channels().size() == 1);
@@ -1748,6 +1765,159 @@ void psd_merged_transparency_is_structural_before_saved_channels() {
   CHECK(literal_read.channels().size() == 1);
   CHECK(literal_read.channels().front().name() == "Transparency");
   CHECK(literal_read.channels().front().pixels().pixel(0, 0)[0] == 147);
+}
+
+// Photoshop 2027 PSDs: resource 1053 is one id per extra plane in plane order (merged
+// transparency 0, spot channels included), with no count. Patchy reads each channel's id
+// and writes the same list back.
+void psd_photoshop_channel_identifiers_are_one_per_plane() {
+  using Kind = patchy::DocumentChannelKind;
+  struct Expected {
+    const char* file;
+    std::vector<Kind> kinds;
+    std::vector<std::uint32_t> ids;
+    std::vector<std::uint32_t> resource;
+  };
+  const std::vector<Expected> cases{
+      {"photoshop-channel-ids-rgb8-alpha.psd", {Kind::Alpha}, {6}, {6}},
+      {"photoshop-channel-ids-channel-transparent.psd", {Kind::Alpha}, {4}, {0, 4}},
+      {"photoshop-channel-ids-channels-rgb8.psd", {Kind::Alpha, Kind::Alpha, Kind::Spot, Kind::Alpha},
+       {3, 4, 5, 6}, {3, 4, 5, 6}},
+      {"photoshop-channel-ids-spots-rgb8.psd", {Kind::Spot, Kind::Spot, Kind::Alpha, Kind::Alpha},
+       {3, 4, 5, 6}, {3, 4, 5, 6}},
+  };
+  for (const auto& expected : cases) {
+    const auto path = patchy::test::committed_psd_fixture_path(expected.file);
+    const auto file_bytes = patchy::test::read_binary_file(path);
+    CHECK(test_image_resource_payload(psd_raw_image_resources(file_bytes), 1053).value() ==
+          test_alpha_identifiers_payload(expected.resource));
+    const auto document = patchy::psd::DocumentIo::read_file(path);
+    CHECK(document.channels().size() == expected.kinds.size());
+    for (std::size_t index = 0; index < std::min(document.channels().size(), expected.kinds.size()); ++index) {
+      CHECK(document.channels()[index].kind() == expected.kinds[index]);
+      CHECK(document.channels()[index].photoshop_identifier() ==
+            std::optional<std::uint32_t>{expected.ids[index]});
+    }
+
+    const auto saved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    CHECK(test_image_resource_payload(psd_raw_image_resources(saved), 1053).value() ==
+          test_alpha_identifiers_payload(expected.resource));
+    // Kept for the Photoshop open check (docs/photoshop-com.md).
+    std::filesystem::create_directories("test-artifacts");
+    patchy::psd::DocumentIo::write_layered_rgb8_file(
+        document, std::filesystem::path("test-artifacts") / (std::string("patchy-saved-") + expected.file));
+    const auto reread = patchy::psd::DocumentIo::read(saved);
+    CHECK(reread.channels().size() == document.channels().size());
+    for (std::size_t index = 0; index < std::min(reread.channels().size(), document.channels().size()); ++index) {
+      CHECK(reread.channels()[index].photoshop_identifier() == document.channels()[index].photoshop_identifier());
+    }
+  }
+}
+
+// New channels get unused non-zero ids, and a channel whose id an earlier channel already
+// carries (a copy) gets a new one, so the written list never repeats an id.
+void psd_written_channel_identifiers_are_unique() {
+  patchy::Document document(2, 1, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_rgb(2, 1, 10, 20, 30));
+  const auto add = [&document](patchy::DocumentChannelKind kind, std::optional<std::uint32_t> id) {
+    patchy::PixelBuffer pixels(2, 1, patchy::PixelFormat::gray8());
+    pixels.clear(90);
+    patchy::DocumentChannel channel(document.allocate_channel_id(), "Channel", kind, std::move(pixels));
+    if (kind == patchy::DocumentChannelKind::Spot) {
+      patchy::DocumentChannelDisplayInfo display;
+      display.color_indicates = patchy::DocumentChannelColorIndicates::SpotColor;
+      channel.set_display_info(display);
+    }
+    channel.set_photoshop_identifier(id);
+    document.add_channel(std::move(channel));
+  };
+  add(patchy::DocumentChannelKind::Alpha, std::nullopt);
+  add(patchy::DocumentChannelKind::Alpha, std::uint32_t{1});
+  add(patchy::DocumentChannelKind::Spot, std::uint32_t{1});
+  add(patchy::DocumentChannelKind::Alpha, std::uint32_t{0});
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  CHECK(test_image_resource_payload(psd_raw_image_resources(bytes), 1053).value() ==
+        test_alpha_identifiers_payload({2, 1, 3, 4}));
+  std::filesystem::create_directories("test-artifacts");
+  patchy::psd::DocumentIo::write_layered_rgb8_file(document,
+                                                   std::filesystem::path("test-artifacts") / "patchy-new-channel-ids.psd");
+  const auto read = patchy::psd::DocumentIo::read(bytes);
+  CHECK(read.channels().size() == 4);
+  CHECK(read.channels()[2].kind() == patchy::DocumentChannelKind::Spot);
+  CHECK(read.channels()[2].photoshop_identifier() == std::optional<std::uint32_t>{3});
+
+  // No Background: merged transparency's 0 first, then the new alpha's id.
+  patchy::Document transparent(4, 3, patchy::PixelFormat::rgba8());
+  transparent.add_pixel_layer("Paint", solid_rgba(4, 3, 30, 100, 220, 128));
+  patchy::PixelBuffer alpha(4, 3, patchy::PixelFormat::gray8());
+  alpha.clear(200);
+  transparent.add_channel(patchy::DocumentChannel(transparent.allocate_channel_id(), "Alpha 1",
+                                                   patchy::DocumentChannelKind::Alpha, std::move(alpha)));
+  const auto transparent_bytes = patchy::psd::DocumentIo::write_layered_rgb8(transparent);
+  CHECK(psd_signed_layer_count(transparent_bytes) == -1);
+  CHECK(test_image_resource_payload(psd_raw_image_resources(transparent_bytes), 1053).value() ==
+        test_alpha_identifiers_payload({0, 1}));
+  patchy::psd::DocumentIo::write_layered_rgb8_file(
+      transparent, std::filesystem::path("test-artifacts") / "patchy-new-channel-ids-transparent.psd");
+  CHECK(patchy::psd::DocumentIo::read(transparent_bytes).channels().front().photoshop_identifier() ==
+        std::optional<std::uint32_t>{1});
+}
+
+// PSDs from Patchy before December 2026 hold a count and then alpha ids only. A list that
+// cannot be Photoshop's is read that way; a list both layouts fit is read as Photoshop's;
+// one that fits neither gives no ids.
+void psd_legacy_patchy_channel_identifiers_still_read() {
+  const std::vector<std::vector<std::uint8_t>> two_extra{{10, 20}, {30, 40}, {50, 60}, {70, 80}, {90, 100}};
+  const auto read_with = [&two_extra](std::span<const std::uint8_t> identifiers, bool second_is_spot) {
+    patchy::psd::BigEndianWriter resources;
+    write_test_image_resource(resources, 1053, "", identifiers);
+    if (second_is_spot) {
+      write_test_image_resource(
+          resources, 1077, "",
+          test_display_info_float_payload({test_channel_display_record(patchy::RgbColor{255, 0, 0}, 50, 1),
+                                           test_channel_display_record(patchy::RgbColor{0, 0, 255}, 80, 2)}));
+    }
+    return patchy::psd::DocumentIo::read(flat_psd_with_test_planes(false, 3, 2, 1, two_extra, resources.bytes()));
+  };
+  const auto ids = [](const patchy::Document& document) {
+    std::vector<std::optional<std::uint32_t>> result;
+    for (const auto& channel : document.channels()) {
+      result.push_back(channel.photoshop_identifier());
+    }
+    return result;
+  };
+  using Ids = std::vector<std::optional<std::uint32_t>>;
+
+  // Two alphas: the old layout is three words for two planes.
+  CHECK((ids(read_with(test_legacy_alpha_identifiers_payload({11, 12}), false)) == Ids{11U, 12U}));
+  // An alpha and a spot: [1, 1] repeats an id, so it is the old layout (the spot had none).
+  CHECK((ids(read_with(test_legacy_alpha_identifiers_payload({1}), true)) == Ids{1U, std::nullopt}));
+  // An alpha and a spot: [1, 7] fits both layouts and is read as Photoshop's.
+  CHECK((ids(read_with(test_alpha_identifiers_payload({1, 7}), true)) == Ids{1U, 7U}));
+  // Neither layout: three ids for two planes, a partial word, an empty resource.
+  CHECK((ids(read_with(test_alpha_identifiers_payload({5, 6, 7}), false)) == Ids{std::nullopt, std::nullopt}));
+  CHECK((ids(read_with(std::vector<std::uint8_t>{0, 0, 0, 2, 0, 0}, false)) == Ids{std::nullopt, std::nullopt}));
+  CHECK((ids(read_with(std::vector<std::uint8_t>{}, false)) == Ids{std::nullopt, std::nullopt}));
+
+  // Merged transparency: Photoshop gives it 0, so an old [1, 700] reads as the old layout.
+  patchy::Document transparent(4, 3, patchy::PixelFormat::rgba8());
+  transparent.add_pixel_layer("Paint", solid_rgba(4, 3, 30, 100, 220, 128));
+  patchy::PixelBuffer saved_pixels(4, 3, patchy::PixelFormat::gray8());
+  saved_pixels.clear(61);
+  auto saved = patchy::DocumentChannel(transparent.allocate_channel_id(), "Saved", patchy::DocumentChannelKind::Alpha,
+                                       std::move(saved_pixels));
+  saved.set_photoshop_identifier(std::uint32_t{700});
+  transparent.add_channel(std::move(saved));
+  auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(transparent);
+  const auto current = test_alpha_identifiers_payload({0, 700});
+  const auto found = std::search(bytes.begin(), bytes.end(), current.begin(), current.end());
+  CHECK(found != bytes.end());
+  if (found != bytes.end()) {
+    *(found + 3) = 1;  // [1, 700]: the count Patchy used to write.
+    const auto legacy = patchy::psd::DocumentIo::read(bytes);
+    CHECK(legacy.channels().size() == 1);
+    CHECK(legacy.channels().front().photoshop_identifier() == std::optional<std::uint32_t>{700});
+  }
 }
 
 void psd_cmyk_extra_plane_imports_as_saved_channel() {
@@ -1798,8 +1968,9 @@ void psd_saved_channel_resource_mismatches_use_fallback_names() {
   CHECK(partial.channels()[1].name() == "Alpha 2");
   CHECK(partial.channels()[0].kind() == patchy::DocumentChannelKind::Spot);
   CHECK(partial.channels()[1].kind() == patchy::DocumentChannelKind::Alpha);
+  // One id for two planes fits neither Photoshop's list nor the old count layout: no ids.
   CHECK(!partial.channels()[0].photoshop_identifier().has_value());
-  CHECK(partial.channels()[1].photoshop_identifier() == std::optional<std::uint32_t>{99});
+  CHECK(!partial.channels()[1].photoshop_identifier().has_value());
 
   // When the floating-point display resource (1077) is absent, the legacy 1007
   // 14-byte records remain authoritative and are retained byte-for-byte.
@@ -4191,6 +4362,9 @@ std::vector<patchy::test::TestCase> psd_core_io_tests() {
        psd_saved_channel_coexists_with_real_layer_mask},
       {"psd_merged_transparency_is_structural_before_saved_channels",
        psd_merged_transparency_is_structural_before_saved_channels},
+      {"psd_photoshop_channel_identifiers_are_one_per_plane", psd_photoshop_channel_identifiers_are_one_per_plane},
+      {"psd_written_channel_identifiers_are_unique", psd_written_channel_identifiers_are_unique},
+      {"psd_legacy_patchy_channel_identifiers_still_read", psd_legacy_patchy_channel_identifiers_still_read},
       {"psd_cmyk_extra_plane_imports_as_saved_channel",
        psd_cmyk_extra_plane_imports_as_saved_channel},
       {"psd_saved_channel_resource_mismatches_use_fallback_names",

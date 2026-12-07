@@ -24,6 +24,10 @@ f85231cf2f579c75 photoshop-both-masks-params.psd
 46f38eb955511090 photoshop-box-text-overflow.psd
 01f79d9a7acab8f5 photoshop-brightness-contrast-legacy.psd
 b7070b9de475b945 photoshop-brightness-contrast-modern.psd
+83a9217b27a799e1 photoshop-channel-ids-channel-transparent.psd
+85df21ad7833a1f9 photoshop-channel-ids-channels-rgb8.psd
+3cf5ac74052c107f photoshop-channel-ids-rgb8-alpha.psd
+5707cdf697080f79 photoshop-channel-ids-spots-rgb8.psd
 241f758e61704165 photoshop-channel-restrictions.psd
 3ea89ceacb80d1b5 photoshop-clip-base-effects.psd
 745dac33488e4c25 photoshop-clipping-mask.psd

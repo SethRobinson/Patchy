@@ -341,12 +341,11 @@ struct ImageResource {
 };
 
 // Metadata for one extra plane in the composite image data. Photoshop stores a
-// DisplayInfo record and a name for merged transparency as well as saved
-// alpha/spot channels, but merged transparency deliberately has no alpha ID.
+// DisplayInfo record, a name and an identifier (resource 1053) for merged
+// transparency as well as for saved alpha and spot channels; transparency's id is 0.
 struct CompositeChannelInfo {
   std::string_view name;
   bool merged_transparency{false};
-  bool alpha_identifier_eligible{false};
   std::optional<std::uint32_t> photoshop_identifier;
   DocumentChannelDisplayInfo display_info;
   std::span<const std::uint8_t> raw_display_info;
@@ -355,7 +354,7 @@ struct CompositeChannelInfo {
 struct ParsedCompositeChannelResources {
   std::vector<std::string> legacy_names;
   std::vector<std::string> unicode_names;
-  std::vector<std::uint32_t> identifiers;
+  std::vector<std::uint32_t> identifiers;  // resource 1053's words as stored
   std::vector<std::vector<std::uint8_t>> display_records;
 };
 

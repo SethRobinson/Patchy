@@ -199,7 +199,6 @@ void append_document_channels_for_write(
     }
     planes.emplace_back(pixels.data());
     channel_info.push_back(CompositeChannelInfo{channel.name(), false,
-                                                channel.kind() == DocumentChannelKind::Alpha,
                                                 channel.photoshop_identifier(),
                                                 channel.display_info(),
                                                 channel.raw_photoshop_display_info()});
@@ -2805,7 +2804,7 @@ std::vector<std::uint8_t> DocumentIo::write_flat_rgb8(const Document& document, 
     std::vector<CompositeChannelInfo> channel_info;
     if (!composite->channel_name.empty()) {
       unused_planes.emplace_back(composite->alpha8);
-      channel_info.push_back(CompositeChannelInfo{composite->channel_name, false, true, std::nullopt,
+      channel_info.push_back(CompositeChannelInfo{composite->channel_name, false, std::nullopt,
                                                   DocumentChannelDisplayInfo{}, {}});
     }
     append_document_channels_for_write(document, unused_planes, channel_info);
@@ -2842,7 +2841,7 @@ std::vector<std::uint8_t> DocumentIo::write_flat_rgb8(const Document& document, 
   std::vector<CompositeChannelInfo> channel_info;
   if (!composite->channel_name.empty()) {
     extra_channels.emplace_back(composite->alpha);
-    channel_info.push_back(CompositeChannelInfo{composite->channel_name, false, true, std::nullopt,
+    channel_info.push_back(CompositeChannelInfo{composite->channel_name, false, std::nullopt,
                                                 DocumentChannelDisplayInfo{}, {}});
   }
   append_document_channels_for_write(document, extra_channels, channel_info);
@@ -3012,8 +3011,7 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
       display_info.opacity = 1.0F;
     }
     extra_channels.emplace_back(composite.alpha);
-    channel_info.push_back(CompositeChannelInfo{composite.channel_name, merged_transparency_channel,
-                                                !merged_transparency_channel, std::nullopt,
+    channel_info.push_back(CompositeChannelInfo{composite.channel_name, merged_transparency_channel, std::nullopt,
                                                 display_info, {}});
   }
   append_document_channels_for_write(document, extra_channels, channel_info);
