@@ -19,6 +19,7 @@
 // Animation-preview tests, a part file of the layer_panel_organization group (the
 // aggregator in layer_panel_organization_tests.cpp appends this part's vector).
 #include "ui/animation_preview_window.hpp"
+#include "ui/app_style.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/image_save_options.hpp"
@@ -36,6 +37,7 @@
 #include <QDoubleSpinBox>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGroupBox>
 #include <QImageReader>
 #include <QLabel>
 #include <QLineEdit>
@@ -43,6 +45,9 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QStyle>
+#include <QStyleFactory>
+#include <QStyleOptionGroupBox>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -978,6 +983,117 @@ void ui_animated_export_keeps_earlier_frames() {
   CHECK(chosen.has_value() && chosen->animation_keep_earlier_frames);
 }
 
+// GitHub issue 780 follow-up: the Animation Preview opens under the native Windows styles.
+// The suite runs under Fusion (the offscreen platform's style), which keeps a group title
+// above its frame line, so the code that moves the line below the title (GitHub issue 666)
+// never ran in a test. Under the Windows styles the title sits on the line, and there the
+// restyle fed itself: every margin moved the title down and asked for a bigger one until the
+// stack overflowed, in every real Windows run that opened the preview. Opened here the way
+// the app does it, from the Layers panel's film button over a one-layer document: the line
+// ends one clear row under each title with a margin of about the title's height, the info
+// mark sits above it, Play works, and the preview closes and opens again.
+void ui_animation_preview_opens_under_windows_styles() {
+  AnimationPreviewSettingsReset preview_settings;
+  struct SuiteStyleRestorer {
+    ~SuiteStyleRestorer() { QApplication::setStyle(new patchy::ui::AppStyle); }
+  } restore_style;
+  QStringList style_keys;
+  for (const auto& key : {QStringLiteral("windows11"), QStringLiteral("windowsvista"), QStringLiteral("windows")}) {
+    if (QStyleFactory::keys().contains(key, Qt::CaseInsensitive)) {
+      style_keys.append(key);
+    }
+  }
+  // Qt builds the classic Windows style into every platform's widgets library.
+  CHECK(!style_keys.isEmpty());
+  const auto title_rects = [](const QGroupBox& group) {
+    QStyleOptionGroupBox option;
+    option.initFrom(&group);
+    option.text = group.title();
+    option.lineWidth = 1;
+    option.midLineWidth = 0;
+    option.textAlignment = Qt::Alignment(group.alignment());
+    option.subControls = QStyle::SC_GroupBoxFrame | QStyle::SC_GroupBoxLabel;
+    return std::pair<QRect, QRect>{
+        group.style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, &group),
+        group.style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxFrame, &group)};
+  };
+  for (const auto& style_key : style_keys) {
+    QApplication::setStyle(new patchy::ui::AppStyle(QStyleFactory::create(style_key)));
+    for (const bool note_closed : {false, true}) {
+      patchy::ui::app_settings().setValue(QStringLiteral("animationPreview/noteClosed"), note_closed);
+      const auto where = style_key.toStdString() + (note_closed ? " (note closed)" : " (note shown)");
+      patchy::Document document(16, 12, patchy::PixelFormat::rgba8());
+      document.add_layer(patchy::Layer(document.allocate_layer_id(), "Photo",
+                                       solid_pixels(16, 12, patchy::PixelFormat::rgba8(), QColor(40, 90, 220, 255))));
+      patchy::ui::MainWindow window;
+      window.add_document_session(std::move(document), QStringLiteral("Photo"));
+      show_window(window);
+      auto* panel = open_animation_preview(window);
+      CHECK(panel != nullptr);
+      if (panel == nullptr) return;
+      QApplication::processEvents();
+      CHECK(panel->isVisible());
+      CHECK(panel->height() < 900);
+      for (const auto* name : {"animationPlaybackGroup", "animationFrameTimeGroup"}) {
+        auto* group = panel->findChild<QGroupBox*>(QString::fromLatin1(name));
+        CHECK(group != nullptr);
+        if (group == nullptr) continue;
+        const auto [label, frame] = title_rects(*group);
+        if (label.bottom() >= frame.top() || frame.top() > label.height() + 4) {
+          std::fprintf(stderr, "%s %s: title rows %d-%d, frame line row %d\n", where.c_str(), name, label.top(),
+                       label.bottom(), frame.top());
+        }
+        // One clear row between the title and the line, from a margin no larger than the title.
+        CHECK(label.top() >= 0);
+        CHECK(label.bottom() < frame.top());
+        CHECK(frame.top() <= label.height() + 4);
+      }
+      auto* playback = panel->findChild<QGroupBox*>(QStringLiteral("animationPlaybackGroup"));
+      auto* info_button = panel->findChild<QAbstractButton*>(QStringLiteral("animationPreviewNoteInfoButton"));
+      CHECK(playback != nullptr && info_button != nullptr);
+      if (playback != nullptr && info_button != nullptr) {
+        CHECK(info_button->isVisible() == note_closed);
+        if (note_closed) {
+          const auto [label, frame] = title_rects(*playback);
+          CHECK(info_button->geometry().left() > label.right());
+          CHECK(info_button->geometry().top() >= 0);
+          CHECK(info_button->geometry().bottom() < frame.top());
+        }
+      }
+      save_image_artifact("ui_animation_preview_style_" + style_key.toStdString() + (note_closed ? "_mark" : "_note"),
+                          panel->grab().toImage());
+
+      // Play and Stop over the one layer, which is back as authored afterwards.
+      auto* play_button = panel->findChild<QPushButton*>(QStringLiteral("animationPlayButton"));
+      CHECK(play_button != nullptr);
+      if (play_button != nullptr) {
+        play_button->click();
+        CHECK(panel->playing());
+        panel->advance_frame();
+        CHECK(top_level_visibility(window) == (std::vector<bool>{true}));
+        play_button->click();
+        CHECK(!panel->playing());
+        CHECK(top_level_visibility(window) == (std::vector<bool>{true}));
+      }
+
+      // Closed and opened again from the same button.
+      QPointer<patchy::ui::AnimationPreviewWindow> closed_panel(panel);
+      panel->close();
+      QApplication::processEvents();
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+      CHECK(closed_panel.isNull() || !closed_panel->isVisible());
+      panel = open_animation_preview(window);
+      CHECK(panel != nullptr);
+      if (panel == nullptr) return;
+      QApplication::processEvents();
+      CHECK(panel->isVisible());
+      CHECK(panel->height() < 900);
+      panel->close();
+      QApplication::processEvents();
+    }
+  }
+}
+
 // The note at the bottom (GitHub issue 666): its x hides it and the window gets shorter; the
 // choice persists; the info mark beside the Playback title brings it back.
 void ui_animation_preview_note_closes_and_comes_back() {
@@ -1644,6 +1760,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests_animation_par
       {"ui_animation_preview_plays_selected_layers_only", ui_animation_preview_plays_selected_layers_only},
       {"ui_animation_preview_plays_selected_all_group", ui_animation_preview_plays_selected_all_group},
       {"ui_animation_preview_keeps_earlier_frames", ui_animation_preview_keeps_earlier_frames},
+      {"ui_animation_preview_opens_under_windows_styles", ui_animation_preview_opens_under_windows_styles},
       {"ui_animated_export_keeps_earlier_frames", ui_animated_export_keeps_earlier_frames},
       {"ui_animation_texts_explain_all_layers_in_every_language",
        ui_animation_texts_explain_all_layers_in_every_language},
