@@ -56,15 +56,23 @@ How a file stores a shape layer's pixels depends on the Photoshop that wrote it
 - Reader rule (`cut_uncut_shape_pixels_to_baked_plane`, src/psd/psd_vector.cpp):
   a shape layer with no `vstk`, an enabled path and a plain bit-3 plane (no
   mask parameters, no real-user-mask fields, not disabled) whose stored alpha
-  exceeds the plane anywhere has the CS layout. Its alpha is multiplied by the
-  plane and the layer shrinks to the plane's rectangle, so it holds what a
-  later Photoshop would have stored and stays Photoshop's render
+  exceeds the plane anywhere has the CS layout. The layer's pixels become the
+  fill over the plane's rectangle with the plane as their alpha, so it holds
+  what a later Photoshop would have stored and stays Photoshop's render
   (`kVectorRasterStatusPhotoshop`). The plane is used instead of a redraw of
   the path because it is the coverage Photoshop composited with: the result
   matches the file's saved composite to the pixel, anti-aliasing included.
   Cut pixels never exceed their plane, so every other layout is left exactly
-  as read. A plane that misses the layer leaves no pixels, and
-  `finalize_vector_layers` draws the shape from its path.
+  as read.
+- The stored pixels end at the canvas while the plane holds the whole shape.
+  A move translates a shape's pixels without redrawing it, so pixels cut only
+  where they were stored showed a straight edge at the old canvas border once
+  the layer moved. A **solid** fill is therefore completed past the stored
+  pixels with the fill's color. A gradient or pattern fill is known only where
+  it was stored: when its plane runs past the stored pixels the layer is left
+  empty and `finalize_vector_layers` draws the shape from its path. The same
+  happens for a plane with default color 255 (coverage everywhere outside its
+  rectangle) and for one over 64 million pixels.
 - Without the cut each shape filled its whole layer and the top one hid the
   document. An ordinary layer's vector mask in these files has the same plain
   bit-3 plane; it is dropped and the mask is drawn from the path, as before.
@@ -81,7 +89,9 @@ How a file stores a shape layer's pixels depends on the Photoshop that wrote it
   before this rule existed), which is Photoshop's own difference between the
   two layouts, not something the save loses.
 - Tests: `psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane`,
-  `psd_cs_shape_layer_cut_leaves_other_layouts_alone` (generated fixtures).
+  `psd_cs_shape_layer_cut_leaves_other_layouts_alone`,
+  `psd_cs_shape_layer_past_the_canvas_keeps_its_whole_shape` (generated
+  fixtures).
 
 ## vmsk / vsms (vector mask path)
 

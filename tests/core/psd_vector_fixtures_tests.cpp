@@ -3118,10 +3118,14 @@ struct CsShapeFixtureOptions {
   bool path_disabled{false};
   // The plane sits wholly outside the canvas (its rectangle moved to -10..0).
   bool plane_off_canvas{false};
+  // The square and its plane start 8 pixels further left, past the canvas edge (-4..12).
+  bool shape_past_canvas{false};
+  // A GdFl gradient fill instead of the SoCo color.
+  bool gradient_fill{false};
 };
 
-std::uint8_t cs_shape_fixture_coverage(int document_x, int document_y) {
-  if (document_x < 4 || document_x >= 12 || document_y < 4 || document_y >= 12) {
+std::uint8_t cs_shape_fixture_coverage(int document_x, int document_y, bool past_canvas = false) {
+  if (document_x < (past_canvas ? -4 : 4) || document_x >= 12 || document_y < 4 || document_y >= 12) {
     return 0;
   }
   return document_x == 4 ? 128 : 255;
@@ -3151,6 +3155,24 @@ std::vector<std::uint8_t> cs_shape_layer_psd(CsShapeFixtureOptions options = {})
   root.class_id = "null";
   root.values["Clr "] = color_value();
   patchy::psd::write_descriptor(soco, root);
+  std::vector<std::uint8_t> gradient_block;
+  if (options.gradient_fill) {
+    // A canonical GdFl payload, taken from a gradient fill Patchy writes.
+    Document gradient_document(16, 16, patchy::PixelFormat::rgb8());
+    Layer gradient_layer(gradient_document.allocate_layer_id(), "Gradient", patchy::PixelBuffer());
+    patchy::VectorShapeContent gradient_shape;
+    gradient_shape.fill.kind = VectorFillKind::Gradient;
+    gradient_shape.fill.gradient.color_stops = {{0.0F, {255, 0, 0}}, {1.0F, {0, 0, 255}}};
+    gradient_shape.fill.gradient.alpha_stops = {{0.0F, 1.0F}, {1.0F, 1.0F}};
+    gradient_layer.set_vector_shape(gradient_shape);
+    gradient_layer.metadata()[patchy::kLayerMetadataVectorShape] = "1";
+    gradient_document.add_layer(std::move(gradient_layer));
+    const auto gradient_bytes = patchy::psd::DocumentIo::write_layered_rgb8(gradient_document);
+    const auto payload =
+        patchy::test::psd_layer_block_payload(patchy::test::psd_first_layer_extra_data(gradient_bytes), "GdFl");
+    CHECK(payload.has_value());
+    gradient_block = *payload;
+  }
 
   patchy::psd::BigEndianWriter vstk;
   vstk.write_u32(16);
@@ -3210,14 +3232,17 @@ std::vector<std::uint8_t> cs_shape_layer_psd(CsShapeFixtureOptions options = {})
   vmsk.write_u16(1);  // op add
   vmsk.write_u16(1);  // constant
   write_zeros(18);
-  write_corner_knot(0.25, 0.25);
+  const double left_fraction = options.shape_past_canvas ? -0.25 : 0.25;
+  write_corner_knot(left_fraction, 0.25);
   write_corner_knot(0.75, 0.25);
   write_corner_knot(0.75, 0.75);
-  write_corner_knot(0.25, 0.75);
+  write_corner_knot(left_fraction, 0.75);
 
   // The baked plane's rectangle (left, top, right, bottom) and the layer's own.
   const std::array<std::int32_t, 4> plane_rect =
-      options.plane_off_canvas ? std::array<std::int32_t, 4>{-10, -10, 0, 0} : std::array<std::int32_t, 4>{3, 3, 13, 13};
+      options.plane_off_canvas    ? std::array<std::int32_t, 4>{-10, -10, 0, 0}
+      : options.shape_past_canvas ? std::array<std::int32_t, 4>{-5, 3, 13, 13}
+                                  : std::array<std::int32_t, 4>{3, 3, 13, 13};
   const std::array<std::int32_t, 4> layer_rect =
       options.uncut_pixels ? std::array<std::int32_t, 4>{0, 0, 16, 16} : plane_rect;
   const auto layer_width = layer_rect[2] - layer_rect[0];
@@ -3235,7 +3260,11 @@ std::vector<std::uint8_t> cs_shape_layer_psd(CsShapeFixtureOptions options = {})
   layer_extra.write_u16(0);
   layer_extra.write_u32(0);  // blending ranges
   patchy::test::write_pascal_padded(layer_extra, "CS Shape", 4);
-  patchy::test::write_test_layer_block(layer_extra, "SoCo", soco.bytes());
+  if (options.gradient_fill) {
+    patchy::test::write_test_layer_block(layer_extra, "GdFl", gradient_block);
+  } else {
+    patchy::test::write_test_layer_block(layer_extra, "SoCo", soco.bytes());
+  }
   patchy::test::write_test_layer_block(layer_extra, "vmsk", vmsk.bytes());
   if (options.stroke_block) {
     patchy::test::write_test_layer_block(layer_extra, "vstk", vstk.bytes());
@@ -3264,7 +3293,8 @@ std::vector<std::uint8_t> cs_shape_layer_psd(CsShapeFixtureOptions options = {})
   layer_info.write_bytes(layer_extra.bytes());
   // The coverage the fixture's plane holds at a document pixel.
   const auto plane_value = [&](int document_x, int document_y) {
-    return options.plane_off_canvas ? std::uint8_t{255} : cs_shape_fixture_coverage(document_x, document_y);
+    return options.plane_off_canvas ? std::uint8_t{255}
+                                    : cs_shape_fixture_coverage(document_x, document_y, options.shape_past_canvas);
   };
   layer_info.write_u16(0);  // alpha, raw
   for (int y = 0; y < layer_height; ++y) {
@@ -3403,7 +3433,8 @@ void psd_cs_shape_layer_cut_leaves_other_layouts_alone() {
     CHECK(shape.bounds().width == 16);
     CHECK(cs_shape_alpha_at(shape, 1, 1) == 255);
   }
-  // A plane that misses the layer leaves no pixels to keep: the shape draws from its path.
+  // A plane wholly off the canvas while the path lands on it is stale: the shape draws from
+  // its path (the rule for stored pixels that lie off the canvas).
   {
     CsShapeFixtureOptions options;
     options.plane_off_canvas = true;
@@ -3413,6 +3444,65 @@ void psd_cs_shape_layer_cut_leaves_other_layouts_alone() {
     CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPatchy);
     CHECK(cs_shape_alpha_at(shape, 8, 8) == 255);
     CHECK(cs_shape_alpha_at(shape, 4, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 1, 1) == 0);
+  }
+}
+
+// The stored pixels end at the canvas, but the baked plane holds the whole shape. A solid
+// fill is completed over the plane's rectangle, so the part past the canvas is there when the
+// layer is moved; a gradient is only known where it was stored, so the path draws that shape.
+void psd_cs_shape_layer_past_the_canvas_keeps_its_whole_shape() {
+  {
+    CsShapeFixtureOptions options;
+    options.shape_past_canvas = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPhotoshop);
+    CHECK(shape.bounds().x == -5);
+    CHECK(shape.bounds().y == 3);
+    CHECK(shape.bounds().width == 18);
+    CHECK(shape.bounds().height == 10);
+    for (int y = 0; y < 16; ++y) {
+      for (int x = -6; x < 16; ++x) {
+        CHECK(cs_shape_alpha_at(shape, x, y) == cs_shape_fixture_coverage(x, y, true));
+      }
+    }
+    // Stored color on the canvas, the fill's color past it: the same here.
+    for (const int x : {-3, 8}) {
+      const auto* px = shape.pixels().pixel(x - shape.bounds().x, 8 - shape.bounds().y);
+      CHECK(px[0] == 30);
+      CHECK(px[1] == 140);
+      CHECK(px[2] == 200);
+    }
+  }
+  {
+    CsShapeFixtureOptions options;
+    options.shape_past_canvas = true;
+    options.gradient_fill = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(shape.vector_shape()->fill.kind == VectorFillKind::Gradient);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPatchy);
+    CHECK(cs_shape_alpha_at(shape, 8, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 4, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 1, 8) == 255);
+    CHECK(cs_shape_alpha_at(shape, 13, 8) == 0);
+    CHECK(cs_shape_alpha_at(shape, 8, 1) == 0);
+  }
+  // A gradient whose plane lies inside the stored pixels keeps them, cut by the plane.
+  {
+    CsShapeFixtureOptions options;
+    options.gradient_fill = true;
+    const auto document = patchy::psd::DocumentIo::read(cs_shape_layer_psd(options));
+    const auto& shape = std::as_const(document.layers()).front();
+    CHECK(shape.vector_shape() != nullptr);
+    CHECK(cs_shape_raster_status(shape) == patchy::kVectorRasterStatusPhotoshop);
+    CHECK(shape.bounds().x == 3);
+    CHECK(shape.bounds().width == 10);
+    CHECK(cs_shape_alpha_at(shape, 4, 8) == 128);
+    CHECK(cs_shape_alpha_at(shape, 8, 8) == 255);
     CHECK(cs_shape_alpha_at(shape, 1, 1) == 0);
   }
 }
@@ -4003,6 +4093,8 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
       {"psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane",
        psd_cs_shape_layer_pixels_are_cut_by_the_baked_plane},
       {"psd_cs_shape_layer_cut_leaves_other_layouts_alone", psd_cs_shape_layer_cut_leaves_other_layouts_alone},
+      {"psd_cs_shape_layer_past_the_canvas_keeps_its_whole_shape",
+       psd_cs_shape_layer_past_the_canvas_keeps_its_whole_shape},
       {"psd_legacy_vscg_stroke_only_shape_parses_unlocked", psd_legacy_vscg_stroke_only_shape_parses_unlocked},
       {"psd_legacy_vscg_stroke_only_shape_paint_fallback_and_lock",
        psd_legacy_vscg_stroke_only_shape_paint_fallback_and_lock},

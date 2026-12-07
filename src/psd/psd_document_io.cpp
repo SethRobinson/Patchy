@@ -1385,12 +1385,16 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
               !record.mask->user_feather.has_value() && !record.mask->disabled;
           if (plain_coverage_plane && !vector_stroke.has_value() && vector_mask_block.has_value() &&
               !vector_mask_block->disabled) {
+            const auto solid_fill = content.fill.kind == VectorFillKind::Solid
+                                        ? std::optional<RgbColor>(content.fill.color)
+                                        : std::nullopt;
             if (decoded_mask.has_value()) {
-              cut_uncut_shape_pixels_to_baked_plane(layer, *decoded_mask);
+              cut_uncut_shape_pixels_to_baked_plane(layer, *decoded_mask, solid_fill);
             } else if (record.mask->bounds.empty()) {
               // A zero-area plane: its default color is the coverage everywhere.
               cut_uncut_shape_pixels_to_baked_plane(
-                  layer, LayerMask{record.mask->bounds, PixelBuffer(), record.mask->default_color, false});
+                  layer, LayerMask{record.mask->bounds, PixelBuffer(), record.mask->default_color, false},
+                  solid_fill);
             }
           }
           decoded_mask.reset();

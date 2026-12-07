@@ -1328,7 +1328,8 @@ void upsert_document_path_resources(std::vector<ImageResource>& resources, const
   }
 }
 
-bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane) {
+bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane,
+                                           std::optional<RgbColor> solid_fill) {
   const auto& pixels = std::as_const(layer).pixels();
   if (pixels.empty() || pixels.format() != PixelFormat::rgba8() ||
       (!plane.pixels.empty() && plane.pixels.format() != PixelFormat::gray8())) {
@@ -1366,31 +1367,53 @@ bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane)
   if (!uncut) {
     return false;
   }
-  // Outside the plane's rectangle the coverage is the default color: when that is 0 nothing
-  // of the layer shows there, so the layer shrinks to the rectangle as a file with cut pixels
-  // stores it. A shape wholly off the layer leaves no pixels, and the path draws it.
-  const auto kept = plane.default_color == 0 ? intersect_rect(bounds, plane_rect) : bounds;
-  if (kept.empty()) {
+  // With no pixels the shape is drawn from its path (finalize_vector_layers).
+  const auto leave_to_path = [&layer] {
     layer.set_pixels(PixelBuffer());
     layer.set_bounds(Rect{});
     return true;
+  };
+  // The plane's rectangle holds the whole shape, the part past the canvas included, while the
+  // stored pixels end at the layer's edge. A solid fill's color is known everywhere, so its
+  // pixels are built over the whole rectangle and the shape can be moved like one a later
+  // Photoshop saved. Any other fill is only known where it was stored: when the plane runs
+  // past that, the path draws the shape. So does it for a plane that covers everything
+  // outside its rectangle (default color 255), which no rectangle holds, and for a plane too
+  // large to build pixels over.
+  constexpr std::int64_t kMaxCutPixels = 64LL * 1024 * 1024;
+  const bool plane_inside_pixels =
+      plane_rect.x >= bounds.x && plane_rect.y >= bounds.y &&
+      plane_rect.x + plane_rect.width <= bounds.x + pixels.width() &&
+      plane_rect.y + plane_rect.height <= bounds.y + pixels.height();
+  if (plane.default_color != 0 || plane_rect.empty() || (!plane_inside_pixels && !solid_fill.has_value()) ||
+      static_cast<std::int64_t>(plane_rect.width) * plane_rect.height > kMaxCutPixels) {
+    return leave_to_path();
   }
-  PixelBuffer cut(kept.width, kept.height, PixelFormat::rgba8());
-  for (std::int32_t y = 0; y < kept.height; ++y) {
-    const auto local_y = kept.y - bounds.y + y;
-    coverage_row(local_y, coverage);
-    const auto* source = pixels.pixel(kept.x - bounds.x, local_y);
+  const RgbColor outside = solid_fill.value_or(RgbColor{});
+  PixelBuffer cut(plane_rect.width, plane_rect.height, PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < plane_rect.height; ++y) {
+    const auto local_y = plane_rect.y + y - bounds.y;
+    const bool row_stored = local_y >= 0 && local_y < pixels.height();
+    const auto* plane_row = plane.pixels.pixel(0, y);
     auto* target = cut.pixel(0, y);
-    const auto* row_coverage = coverage.data() + (kept.x - bounds.x);
-    for (std::int32_t x = 0; x < kept.width; ++x, source += 4, target += 4) {
-      target[0] = source[0];
-      target[1] = source[1];
-      target[2] = source[2];
-      target[3] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(source[3]) * row_coverage[x] + 127U) / 255U);
+    for (std::int32_t x = 0; x < plane_rect.width; ++x, target += 4) {
+      const auto local_x = plane_rect.x + x - bounds.x;
+      if (row_stored && local_x >= 0 && local_x < pixels.width()) {
+        const auto* source = pixels.pixel(local_x, local_y);
+        target[0] = source[0];
+        target[1] = source[1];
+        target[2] = source[2];
+        target[3] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(source[3]) * plane_row[x] + 127U) / 255U);
+      } else {
+        target[0] = outside.red;
+        target[1] = outside.green;
+        target[2] = outside.blue;
+        target[3] = plane_row[x];
+      }
     }
   }
   layer.set_pixels(std::move(cut));
-  layer.set_bounds(kept);
+  layer.set_bounds(plane_rect);
   return true;
 }
 
