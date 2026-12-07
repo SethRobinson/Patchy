@@ -3,6 +3,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/ocr_controls.hpp"
+#include "ui/ui_text_size.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -136,6 +137,8 @@ std::optional<RecognizeTextChoice> request_recognize_text(QWidget* parent,
   auto* picker = new OcrEnginePicker(QStringLiteral("recognizeText"), &dialog, form);
   // The note and Download go away once the models are there: the dialog gives the room back.
   picker->set_window_follows_layout(true);
+  // The note sits in the field column, which the lists alone would leave narrow.
+  picker->set_note_minimum_width(ui_text_length(300));
   QComboBox* source = nullptr;
   if (!for_import) {
     source = new QComboBox(&dialog);

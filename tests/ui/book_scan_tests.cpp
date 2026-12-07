@@ -1711,10 +1711,11 @@ void ui_book_scan_ocr_rows_share_the_review_form() {
   auto* note = dialog.findChild<QLabel*>(QStringLiteral("bookScanOcrUnavailableNote"));
   auto* size = dialog.findChild<QComboBox*>(QStringLiteral("bookScanSizeCombo"));
   auto* quality = dialog.findChild<QComboBox*>(QStringLiteral("bookScanQualityCombo"));
+  auto* summary = dialog.findChild<QLabel*>(QStringLiteral("bookScanReviewSummary"));
   CHECK(check != nullptr && engine != nullptr && language != nullptr && note != nullptr && size != nullptr &&
-        quality != nullptr);
+        quality != nullptr && summary != nullptr);
   if (check == nullptr || engine == nullptr || language == nullptr || note == nullptr || size == nullptr ||
-      quality == nullptr) {
+      quality == nullptr || summary == nullptr) {
     return;
   }
   QApplication::processEvents();
@@ -1746,6 +1747,45 @@ void ui_book_scan_ocr_rows_share_the_review_form() {
   check->setChecked(false);
   QApplication::processEvents();
   CHECK(!engine->isVisibleTo(&dialog) && !language->isVisibleTo(&dialog) && !note->isVisibleTo(&dialog));
+
+  // The models missing: the note is in the field column too, under the two lists, and wraps
+  // inside it, so the column keeps its width. The window makes room for every line of it.
+  const QSize window_size = dialog.size();
+  const int column_width = quality->width();
+  patchy::ocr::FakeEngineConfig missing;
+  missing.id = "ppocr";
+  missing.display_name = "PP-OCR";
+  missing.languages = {{"en", "English"}, {"ja", "Japanese"}};
+  missing.unavailable = patchy::ocr::Unavailable::NotDownloaded;
+  missing.unavailable_reason = "the text recognition models are not downloaded";
+  patchy::ocr::set_engines_for_testing([engine = patchy::ocr::make_fake_engine(std::move(missing))] {
+    return std::vector<std::shared_ptr<patchy::ocr::Engine>>{engine};
+  });
+  check->setChecked(true);
+  QTest::qWait(80);
+  QApplication::processEvents();
+  patchy::test::ui::save_widget_artifact("ui_book_scan_ocr_rows_review_note", dialog);
+  CHECK(note->isVisibleTo(&dialog) && note->text().contains(QStringLiteral("Apache License 2.0")));
+  const int note_needs = note->heightForWidth(note->width());
+  const int note_bottom = note->mapTo(&dialog, QPoint(0, 0)).y() + note->height();
+  const int summary_top = summary->mapTo(&dialog, QPoint(0, 0)).y();
+  if (left(note) != left(size) || note->width() > quality->width() || dialog.width() != window_size.width() ||
+      note->height() < note_needs || note_bottom > summary_top) {
+    std::fprintf(stderr,
+                 "  note x %d, %dx%d (its text needs %d high), bottom %d, the line under the form at %d; Page size x "
+                 "%d, Image quality %d wide (was %d); window %dx%d (was %dx%d)\n",
+                 left(note), note->width(), note->height(), note_needs, note_bottom, summary_top, left(size),
+                 quality->width(), column_width, dialog.width(), dialog.height(), window_size.width(),
+                 window_size.height());
+  }
+  CHECK(left(note) == left(size));
+  CHECK(note->width() <= quality->width());
+  CHECK(quality->width() == column_width);
+  CHECK(dialog.width() == window_size.width());
+  // Every line shows, above the line under the form: it was cut after two.
+  CHECK(note->height() >= note_needs);
+  CHECK(note_bottom <= summary_top);
+  check->setChecked(false);
 }
 
 void ui_book_scan_searchable_cancel_failure_and_script() {

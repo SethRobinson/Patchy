@@ -13,6 +13,7 @@
 #include "ocr_page_fixture.hpp"
 #include "ocr_test_support.hpp"
 #include "test_harness.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
 #include "ui/object_selection_model_download.hpp"
 #include "ui/ocr_controls.hpp"
@@ -484,7 +485,9 @@ void ui_preferences_text_recognition_offers_one_download() {
 // the models are missing the picker adds a wrapped note and a Download button under Language;
 // once they arrive both go, and the dialog must give that room back instead of keeping a
 // blank band under Language. Engine and Language are also rows of the dialog's own form, so
-// their fields start where the fields under them start.
+// their fields start where the fields under them start, and so do the note and the button
+// (they sat under the labels in 1.48). On Wayland the compositor can bring the old size back
+// right after the dialog shrinks: the dialog then takes its new size again.
 struct PickerDialogCase {
   QString dialog_name;
   QString picker_prefix;
@@ -502,6 +505,13 @@ struct PickerDialogLook {
   int next_x{-1};
   int engine_width{-1};
   int next_width{-1};
+  // The note and the Download button while they show, else -1.
+  int note_x{-1};
+  int note_right{-1};
+  int download_x{-1};
+  // The note's height, and the height its text needs at the note's width.
+  int note_height{-1};
+  int note_needs{-1};
   // Blank pixels between two rows: Engine to Language, and Language to the dialog's own row.
   int gap_in_picker{-1};
   int gap_under_language{-1};
@@ -528,6 +538,17 @@ PickerDialogLook look_at_picker_dialog(QDialog& dialog, const PickerDialogCase& 
   look.engine_width = engine_box.width();
   CHECK(language_box.width() == engine_box.width());
   look.gap_in_picker = language_box.top() - (engine_box.top() + engine_box.height());
+  if (const auto* note = dialog.findChild<QLabel*>(entry.picker_prefix + QStringLiteral("UnavailableNote"));
+      note != nullptr && note->isVisibleTo(&dialog)) {
+    look.note_x = note->mapTo(&dialog, QPoint(0, 0)).x();
+    look.note_right = look.note_x + note->width();
+    look.note_height = note->height();
+    look.note_needs = note->heightForWidth(note->width());
+  }
+  if (const auto* download = dialog.findChild<QPushButton*>(entry.picker_prefix + QStringLiteral("DownloadButton"));
+      download != nullptr && download->isVisibleTo(&dialog)) {
+    look.download_x = download->mapTo(&dialog, QPoint(0, 0)).x();
+  }
   if (!entry.next_field.isEmpty()) {
     auto* next = dialog.findChild<QWidget*>(entry.next_field);
     CHECK(next != nullptr);
@@ -560,6 +581,22 @@ void check_picker_rows_line_up(const PickerDialogLook& look, const PickerDialogC
     CHECK(look.engine_x == look.next_x);
     CHECK(look.engine_width == look.next_width);
     CHECK(even);
+    if (note_shown) {
+      if (look.note_x != look.engine_x || look.download_x != look.engine_x) {
+        std::fprintf(stderr, "  %s: Engine field x %d, note x %d (to %d), Download x %d, dialog %d wide\n",
+                     entry.shot.c_str(), look.engine_x, look.note_x, look.note_right, look.download_x,
+                     look.size.width());
+      }
+      // The note and its button are in the field column, under the two lists, and the note
+      // wraps inside the dialog.
+      CHECK(look.note_x == look.engine_x);
+      CHECK(look.download_x == look.engine_x);
+      CHECK(look.note_right <= look.size.width());
+    }
+  }
+  if (note_shown) {
+    // Every line of the note shows.
+    CHECK(look.note_height >= look.note_needs);
   }
 }
 
@@ -610,6 +647,7 @@ void ui_ocr_dialogs_fit_their_rows_after_the_download() {
     // Opened without them, then Download: the note and the button go, and so does their room.
     PickerDialogLook with_note;
     PickerDialogLook after;
+    QSize after_stale_size;
     {
       const ScopedOcrEngines engines({model_engine_stand_in(false)});
       when_dialog_visible(entry.dialog_name, [&](QDialog& dialog) {
@@ -627,6 +665,11 @@ void ui_ocr_dialogs_fit_their_rows_after_the_download() {
         after = look_at_picker_dialog(dialog, entry);
         CHECK(!note->isVisibleTo(&dialog) && !download->isVisibleTo(&dialog));
         patchy::test::ui::capture_widget_artifact(entry.shot + "_after_download", dialog);
+        // What a Wayland compositor does as the download's own window closes: its activation
+        // configure, already on its way, carries the size the dialog had, and Qt takes it.
+        dialog.resize(with_note.size);
+        QTest::qWait(50);
+        after_stale_size = dialog.size();
         dialog.reject();
       });
       entry.open();
@@ -654,23 +697,119 @@ void ui_ocr_dialogs_fit_their_rows_after_the_download() {
       entry.open();
     }
 
+    // Another engine picked while the dialog is open: the note comes and goes, and the dialog
+    // is each time the size it opens at in that state.
+    PickerDialogLook picked_missing;
+    QSize before_pick;
+    QSize after_pick_back;
+    {
+      FakeEngineConfig built_in;
+      built_in.id = "windows";
+      built_in.languages = {{"en-US", "English"}};
+      const ScopedOcrEngines engines({patchy::ocr::make_fake_engine(built_in), model_engine_stand_in(false)});
+      when_dialog_visible(entry.dialog_name, [&](QDialog& dialog) {
+        auto* engine = dialog.findChild<QComboBox*>(entry.picker_prefix + QStringLiteral("EngineCombo"));
+        auto* note = dialog.findChild<QLabel*>(entry.picker_prefix + QStringLiteral("UnavailableNote"));
+        CHECK(engine != nullptr && note != nullptr);
+        if (engine == nullptr || note == nullptr) {
+          dialog.reject();
+          return;
+        }
+        before_pick = look_at_picker_dialog(dialog, entry).size;
+        CHECK(engine->currentData().toString() == QStringLiteral("windows"));
+        CHECK(!note->isVisibleTo(&dialog));
+        engine->setCurrentIndex(engine->findData(QStringLiteral("ppocr")));
+        picked_missing = look_at_picker_dialog(dialog, entry);
+        CHECK(note->isVisibleTo(&dialog));
+        engine->setCurrentIndex(engine->findData(QStringLiteral("windows")));
+        after_pick_back = look_at_picker_dialog(dialog, entry).size;
+        CHECK(!note->isVisibleTo(&dialog));
+        dialog.reject();
+      });
+      entry.open();
+    }
+
     // The checks last, so a failed one still leaves every picture above to look at.
     CHECK(fresh.measured && with_note.measured && after.measured && enlarged.measured);
-    if (after.size != fresh.size || enlarged.size != fresh.size + added) {
+    if (after.size != fresh.size || enlarged.size != fresh.size + added || after_stale_size != fresh.size) {
       std::fprintf(stderr,
                    "  %s: %dx%d with the note, %dx%d after the download, %dx%d opened with the models; enlarged by "
-                   "%dx%d it ended %dx%d\n",
+                   "%dx%d it ended %dx%d; after the old size came back %dx%d\n",
                    entry.shot.c_str(), with_note.size.width(), with_note.size.height(), after.size.width(),
                    after.size.height(), fresh.size.width(), fresh.size.height(), added.width(), added.height(),
-                   enlarged.size.width(), enlarged.size.height());
+                   enlarged.size.width(), enlarged.size.height(), after_stale_size.width(), after_stale_size.height());
     }
     CHECK(with_note.size.height() > fresh.size.height());
     CHECK(after.size == fresh.size);
     CHECK(enlarged.size == fresh.size + added);
+    CHECK(after_stale_size == fresh.size);
+    if (picked_missing.size != with_note.size || after_pick_back != before_pick) {
+      std::fprintf(stderr, "  %s: %dx%d before the pick, %dx%d with PP-OCR picked (%dx%d opened with the note), %dx%d back\n",
+                   entry.shot.c_str(), before_pick.width(), before_pick.height(), picked_missing.size.width(),
+                   picked_missing.size.height(), with_note.size.width(), with_note.size.height(),
+                   after_pick_back.width(), after_pick_back.height());
+    }
+    CHECK(picked_missing.size == with_note.size);
+    CHECK(after_pick_back == before_pick);
+    check_picker_rows_line_up(picked_missing, entry, true);
     check_picker_rows_line_up(fresh, entry, false);
     check_picker_rows_line_up(with_note, entry, true);
     check_picker_rows_line_up(after, entry, false);
   }
+}
+
+// resize_window_and_hold (GitHub issue 775; docs/wayland.md, "A resize that the compositor
+// undoes"). A Wayland compositor's configure can put a window back to the size it had just
+// before code resized it. For a short time after the resize, that exact size is answered by
+// resizing again; every other size, and the same size later, is left alone.
+void ui_held_window_resize_answers_a_stale_size() {
+  const QSize large(400, 300);
+  const QSize small(400, 200);
+  const QSize other(420, 260);
+  QWidget window;
+  window.resize(large);
+  window.show();
+  QApplication::processEvents();
+  CHECK(window.size() == large);
+
+  patchy::ui::resize_window_and_hold(window, small);
+  CHECK(window.size() == small);
+  // The old size comes back, as often as the hold answers it.
+  for (int round = 0; round < patchy::ui::kHeldWindowSizeAttempts; ++round) {
+    window.resize(large);
+    CHECK(window.size() == large);
+    QTest::qWait(30);
+    CHECK(window.size() == small);
+  }
+  // Asked for once more, it stays: nothing fights a size someone keeps setting.
+  window.resize(large);
+  QTest::qWait(30);
+  CHECK(window.size() == large);
+
+  // Any other size is the user's at once.
+  patchy::ui::resize_window_and_hold(window, small);
+  window.resize(other);
+  QTest::qWait(30);
+  CHECK(window.size() == other);
+
+  // A new call replaces the earlier hold, which would otherwise take this resize back.
+  patchy::ui::resize_window_and_hold(window, small);
+  patchy::ui::resize_window_and_hold(window, other);
+  QTest::qWait(30);
+  CHECK(window.size() == other);
+
+  // Past the hold time the old size is the user's too.
+  patchy::ui::resize_window_and_hold(window, small);
+  QTest::qWait(patchy::ui::kHeldWindowSizeMs + 150);
+  window.resize(other);
+  QTest::qWait(30);
+  CHECK(window.size() == other);
+
+  // A window that is not showing is only resized.
+  window.hide();
+  patchy::ui::resize_window_and_hold(window, small);
+  CHECK(window.size() == small);
+  CHECK(window.findChildren<QObject*>(QStringLiteral("patchyHeldWindowSize")).isEmpty());
 }
 
 // PATCHY_DOWNLOADED_MODELS_DIR (docs/visual-qa.md) moves the downloaded models folder for a
@@ -1005,6 +1144,7 @@ std::vector<patchy::test::TestCase> ocr_download_ui_tests() {
       {"ui_ocr_models_delete_removes_only_their_files", ui_ocr_models_delete_removes_only_their_files},
       {"ui_ocr_picker_offers_the_model_download", ui_ocr_picker_offers_the_model_download},
       {"ui_ocr_dialogs_fit_their_rows_after_the_download", ui_ocr_dialogs_fit_their_rows_after_the_download},
+      {"ui_held_window_resize_answers_a_stale_size", ui_held_window_resize_answers_a_stale_size},
       {"ui_preferences_text_recognition_models_status_and_delete",
        ui_preferences_text_recognition_models_status_and_delete},
       {"ui_preferences_text_recognition_offers_one_download", ui_preferences_text_recognition_offers_one_download},

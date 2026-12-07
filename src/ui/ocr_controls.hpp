@@ -30,10 +30,12 @@ public:
   //
   // An owner with form rows of its own passes that form as `owner_form`: Engine and Language
   // then become its next two rows, so their fields start where the owner's fields start, and
-  // the picker itself (the note and its buttons) is the row after them, shown only while it
-  // has something to say (GitHub issue 775). Such an owner never adds the picker to a layout
-  // and hides it with set_rows_visible, never setVisible. Without a form the picker is one
-  // widget holding its own two rows, for an owner that has no other rows to line up with.
+  // the picker itself (the note and its buttons) is the field of the row after them, under
+  // the two lists, shown only while it has something to say (GitHub issue 775). The note
+  // there is as wide as the field column and wraps inside it. Such an owner never adds the
+  // picker to a layout and hides it with set_rows_visible, never setVisible. Without a form
+  // the picker is one widget holding its own two rows, for an owner that has no other rows
+  // to line up with.
   OcrEnginePicker(const QString& object_name_prefix, QWidget* parent, QFormLayout* owner_form = nullptr);
 
   // True when the chosen engine can run and has the chosen language.
@@ -64,6 +66,10 @@ public:
   // where the note was. Whatever size the user added on top stays. Off by default: a window
   // with a size of its own (Preferences, Scan a Book) keeps it.
   void set_window_follows_layout(bool follows);
+  // For a picker in its owner's form: the least width the note gets, so a dialog with narrow
+  // fields does not wrap it into a tall strip. The field column, and the dialog, are then at
+  // least this wide while the note shows. Not for a window that cannot grow (Scan a Book).
+  void set_note_minimum_width(int width);
 
 private:
   class WindowFollower;

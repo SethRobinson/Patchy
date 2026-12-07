@@ -55,6 +55,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPointer>
+#include <QResizeEvent>
 #include <QToolTip>
 #include <QTimer>
 #include <QPolygonF>
@@ -3647,6 +3648,60 @@ void set_progress_dialog_title(QDialog& dialog, const QString& title_format, con
 
 void keep_dialog_tall_enough_for_wrapped_text(QDialog& dialog) {
   new WrappedTextDialogHeightGuard(dialog);
+}
+
+namespace {
+
+const QString kHeldWindowSizeName = QStringLiteral("patchyHeldWindowSize");
+
+// See resize_window_and_hold in dialog_utils.hpp.
+class HeldWindowSize final : public QObject {
+public:
+  HeldWindowSize(QWidget& window, QSize from, QSize to) : QObject(&window), window_(window), from_(from), to_(to) {
+    setObjectName(kHeldWindowSizeName);
+    window.installEventFilter(this);
+    QTimer::singleShot(kHeldWindowSizeMs, this, [this] { deleteLater(); });
+  }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched == &window_ && event->type() == QEvent::Resize && !answering_ && attempts_ > 0 &&
+        static_cast<QResizeEvent*>(event)->size() == from_) {
+      --attempts_;
+      answering_ = true;
+      // One turn later: Qt is in the middle of taking the configure that brought the old size.
+      QTimer::singleShot(0, this, [this] {
+        answering_ = false;
+        if (window_.isVisible() && window_.size() == from_) {
+          window_.resize(to_);
+        }
+      });
+    }
+    return false;
+  }
+
+private:
+  QWidget& window_;
+  const QSize from_;
+  const QSize to_;
+  int attempts_{kHeldWindowSizeAttempts};
+  bool answering_{false};
+};
+
+}  // namespace
+
+void resize_window_and_hold(QWidget& window, const QSize& size, const QSize& stale) {
+  // One hold a window: an earlier one would take this resize back.
+  for (auto* held : window.findChildren<QObject*>(kHeldWindowSizeName, Qt::FindDirectChildrenOnly)) {
+    delete held;
+  }
+  const QSize from = stale.isValid() ? stale : window.size();
+  window.resize(size);
+  // What the window's own limits made of it.
+  const QSize to = window.size();
+  if (window.isVisible() && to != from) {
+    new HeldWindowSize(window, from, to);
+  }
 }
 
 static bool unattended_dialog(const QWidget& dialog) {
