@@ -38683,6 +38683,20 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Working CMYK profile:</source>
         <translation>Roboczy profil CMYK:</translation>
     </message>
+    <message>
+        <source>%1: %2</source>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
+        <translation>%1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source> (+%n more file(s) with import notes)</source>
+        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <translation>
+            <numerusform> (i %n dodatkowy plik z uwagami dotyczącymi importu)</numerusform>
+            <numerusform> (i %n dodatkowe pliki z uwagami dotyczącymi importu)</numerusform>
+            <numerusform> (i %n dodatkowych plików z uwagami dotyczącymi importu)</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -65,7 +65,9 @@ their original format.
 
 Keep a PSD master when you need
 Patchy's editable text, effects, masks, or Smart Objects. Import notices and save
-warnings describe conversions that affect a particular document.
+warnings describe conversions that affect a particular document. The import note in
+the status bar stays with its document's tab; when several files open together and
+the one left in front has no note, the status bar names a file that has one.
 
 ### Affinity import
 

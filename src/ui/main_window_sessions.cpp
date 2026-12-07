@@ -517,6 +517,9 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     refresh_document_window_title();
     refresh_document_tab_active_state();
     update_start_panel_visibility();
+    if (canvas_changed) {
+      sync_import_note_status();
+    }
     return;
   }
   canvas_ = canvas;
@@ -629,6 +632,11 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   update_document_action_state();
   refresh_document_window_title();
   refresh_document_tab_active_state();
+  if (canvas_changed) {
+    // An import note follows its tab (GitHub issue 781): the incoming document's note
+    // shows, and the outgoing one's does not stay under a document it is not about.
+    sync_import_note_status();
+  }
   if (auto* activated = session_for_canvas(canvas_); activated != nullptr && activated->fit_view_on_first_activation) {
     // A session added in the background has never been shown. Fit now, and once more
     // after the event loop has given the newly shown page its real geometry (the

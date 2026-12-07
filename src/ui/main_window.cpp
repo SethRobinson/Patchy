@@ -7152,10 +7152,74 @@ void MainWindow::show_import_notes_status(const QStringList& notices) {
   if (notices.isEmpty()) {
     return;
   }
-  auto text = notices.front();
-  if (notices.size() > 1) {
-    text += tr(" (+%n more import note(s))", nullptr, static_cast<int>(notices.size()) - 1);
+  if (auto* current = active_session(); current != nullptr) {
+    set_session_import_status_note(*current, notices);
   }
+}
+
+void MainWindow::set_session_import_status_note(DocumentSession& target_session, const QStringList& notices) {
+  QString text;
+  if (!notices.isEmpty()) {
+    text = notices.front();
+    if (notices.size() > 1) {
+      text += tr(" (+%n more import note(s))", nullptr, static_cast<int>(notices.size()) - 1);
+    }
+  }
+  target_session.import_status_note = text;
+  if (!text.isEmpty() && open_batch_depth_ > 0 &&
+      std::find(open_batch_noted_sessions_.begin(), open_batch_noted_sessions_.end(), target_session.session_id) ==
+          open_batch_noted_sessions_.end()) {
+    open_batch_noted_sessions_.push_back(target_session.session_id);
+  }
+  if (&target_session == active_session()) {
+    sync_import_note_status();
+  }
+}
+
+void MainWindow::sync_import_note_status() {
+  if (zoom_status_bar_ == nullptr) {
+    return;
+  }
+  const auto* current = active_session();
+  if (current != nullptr && !current->import_status_note.isEmpty()) {
+    zoom_status_bar_->show_notice_message(current->import_status_note);
+  } else if (zoom_status_bar_->notice_message_active()) {
+    // Another tab's note, or a batch's (show_open_batch_import_note). Only import notes
+    // use the notice presentation, so every other message stays.
+    zoom_status_bar_->clearMessage();
+  }
+}
+
+void MainWindow::show_open_batch_import_note() {
+  const auto noted = std::exchange(open_batch_noted_sessions_, {});
+  const auto* current = active_session();
+  if (zoom_status_bar_ == nullptr || current == nullptr || !current->import_status_note.isEmpty() ||
+      !zoom_status_bar_->currentMessage().isEmpty()) {
+    return;  // the active tab's own note, or a message that says something else, stays
+  }
+  const DocumentSession* first = nullptr;
+  int others = 0;
+  for (const auto session_id : noted) {
+    const auto* candidate = session_with_id(session_id);
+    if (candidate == nullptr || candidate->import_status_note.isEmpty()) {
+      continue;  // closed, or saved, since it opened
+    }
+    if (first == nullptr) {
+      first = candidate;
+    } else {
+      ++others;
+    }
+  }
+  if (first == nullptr) {
+    return;
+  }
+  //: Status bar, after several files opened together: %1 is a file name, %2 that file's import note.
+  auto text = tr("%1: %2").arg(first->title.isEmpty() ? tr("Untitled") : first->title, first->import_status_note);
+  if (others > 0) {
+    //: Follows a file's import note in the status bar: how many more of the files opened with it have notes.
+    text += tr(" (+%n more file(s) with import notes)", nullptr, others);
+  }
+  // Not stored on the clean tab: the next tab switch or close clears it (sync_import_note_status).
   zoom_status_bar_->show_notice_message(text);
 }
 
