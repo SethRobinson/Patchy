@@ -732,9 +732,11 @@ void add_export_metadata_choices(QComboBox& combo) {
 
 QString export_reveal_check_label() { return reveal_check_label(); }
 
+QString animation_keep_earlier_frames_label() { return QObject::tr("Keep earlier frames"); }
+
 AnimationTimingControls create_animation_timing_controls(QWidget* parent, AnimationTimingKind kind,
                                                          const QString& object_prefix, int delay_ms,
-                                                         int loop_count) {
+                                                         int loop_count, bool keep_earlier_frames) {
   AnimationTimingControls controls;
   controls.kind = kind;
   controls.controls = new QWidget(parent);
@@ -783,6 +785,15 @@ AnimationTimingControls create_animation_timing_controls(QWidget* parent, Animat
   }
   controls.explanation->setObjectName(object_prefix + QStringLiteral("AnimationExplanationLabel"));
   controls.explanation->setWordWrap(true);
+  // GitHub issue 780: frames that stay on screen (animation::animation_frame_stack over the
+  // frames so far). The last row, after the timing rows.
+  controls.keep_earlier_check = new QCheckBox(animation_keep_earlier_frames_label(), controls.controls);
+  controls.keep_earlier_check->setObjectName(object_prefix + QStringLiteral("KeepEarlierFramesCheck"));
+  controls.keep_earlier_check->setToolTip(
+      QObject::tr("Each frame is drawn together with the frames before it, so the last frame shows them all. "
+                  "The layers keep their order in the stack."));
+  controls.keep_earlier_check->setChecked(keep_earlier_frames);
+  controls.form->addRow(controls.keep_earlier_check);
   return controls;
 }
 
@@ -1043,6 +1054,9 @@ ImageSaveOptions load_image_save_option_defaults() {
   options.animation_frame_delay_ms = std::clamp(
       settings.value(QStringLiteral("saveOptions/animationFrameDelayMs"), options.gif_frame_delay_cs * 10).toInt(),
       0, static_cast<int>(animation::kMaxFrameDelayMs));
+  options.animation_keep_earlier_frames =
+      settings.value(QStringLiteral("saveOptions/animationKeepEarlierFrames"), options.animation_keep_earlier_frames)
+          .toBool();
   options.jxr_quality =
       std::clamp(settings.value(QStringLiteral("saveOptions/jxrQuality"), options.jxr_quality).toInt(), 1, 100);
   options.jxr_lossless = settings.value(QStringLiteral("saveOptions/jxrLossless"), options.jxr_lossless).toBool();
@@ -1110,6 +1124,7 @@ void save_image_save_option_defaults(const ImageSaveOptions& options) {
   settings.setValue(QStringLiteral("saveOptions/pdfSearchableText"), options.pdf_searchable_text);
   settings.setValue(QStringLiteral("saveOptions/gifFrameDelayCs"), std::clamp(options.gif_frame_delay_cs, 0, 0xffff));
   settings.setValue(QStringLiteral("saveOptions/animationFrameDelayMs"), options.animation_frame_delay_ms);
+  settings.setValue(QStringLiteral("saveOptions/animationKeepEarlierFrames"), options.animation_keep_earlier_frames);
   settings.setValue(QStringLiteral("saveOptions/jxrQuality"), std::clamp(options.jxr_quality, 1, 100));
   settings.setValue(QStringLiteral("saveOptions/jxrLossless"), options.jxr_lossless);
   settings.setValue(QStringLiteral("saveOptions/jxlQuality"), std::clamp(options.jxl_quality, 1, 100));
@@ -1199,11 +1214,14 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     QDoubleSpinBox* frame_delay = nullptr;
     QCheckBox* forever_check = nullptr;
     QSpinBox* plays = nullptr;
+    QCheckBox* keep_earlier = nullptr;
     if (options.offer_animation || options.webp_animate) {
       const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Webp, QStringLiteral("webp"),
-                                                           options.animation_frame_delay_ms, options.webp_loop_count);
+                                                           options.animation_frame_delay_ms, options.webp_loop_count,
+                                                           options.animation_keep_earlier_frames);
       auto* animation_controls = timing.controls;
       frame_delay = timing.frame_delay;
+      keep_earlier = timing.keep_earlier_check;
       forever_check = timing.forever_check;
       plays = timing.plays;
       auto* hint = timing.explanation;
@@ -1251,6 +1269,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       options.animation_frame_delay_ms = static_cast<int>(std::llround(frame_delay->value() * 1000));
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
       options.webp_loop_count = forever_check->isChecked() ? 0 : plays->value();
+      options.animation_keep_earlier_frames = keep_earlier->isChecked();
       if (animation_radio != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/webpSaveMode"),
             options.webp_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
@@ -1289,11 +1308,14 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     QDoubleSpinBox* frame_delay = nullptr;
     QCheckBox* forever_check = nullptr;
     QSpinBox* plays = nullptr;
+    QCheckBox* keep_earlier = nullptr;
     if (options.offer_animation || options.jxl_animate) {
       const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Jxl, QStringLiteral("jxl"),
-                                                           options.animation_frame_delay_ms, options.jxl_loop_count);
+                                                           options.animation_frame_delay_ms, options.jxl_loop_count,
+                                                           options.animation_keep_earlier_frames);
       auto* animation_controls = timing.controls;
       frame_delay = timing.frame_delay;
+      keep_earlier = timing.keep_earlier_check;
       forever_check = timing.forever_check;
       plays = timing.plays;
       auto* hint = timing.explanation;
@@ -1356,6 +1378,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       options.animation_frame_delay_ms = static_cast<int>(std::llround(frame_delay->value() * 1000));
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
       options.jxl_loop_count = forever_check->isChecked() ? 0 : plays->value();
+      options.animation_keep_earlier_frames = keep_earlier->isChecked();
       if (animation_radio != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/jxlSaveMode"),
             options.jxl_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
@@ -2146,7 +2169,8 @@ std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSa
   }
 
   const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Gif, QStringLiteral("gif"),
-                                                       std::clamp(options.gif_frame_delay_cs, 0, 0xffff) * 10, 0);
+                                                       std::clamp(options.gif_frame_delay_cs, 0, 0xffff) * 10, 0,
+                                                       options.animation_keep_earlier_frames);
   auto* delay_row = timing.controls;
   auto* delay_spin = timing.frame_delay;
   content->addWidget(delay_row);
@@ -2175,6 +2199,8 @@ std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSa
   settings.setValue(QStringLiteral("saveOptions/gifFrameDelayCs"), options.gif_frame_delay_cs);
   options.animation_frame_delay_ms = options.gif_frame_delay_cs * 10;
   settings.setValue(QStringLiteral("saveOptions/animationFrameDelayMs"), options.animation_frame_delay_ms);
+  options.animation_keep_earlier_frames = timing.keep_earlier_check->isChecked();
+  settings.setValue(QStringLiteral("saveOptions/animationKeepEarlierFrames"), options.animation_keep_earlier_frames);
   if (offer_flatten_choice && has_visible_frames) {
     // Only the Save As / Export form remembers the mode, and only when the choice was
     // real: the Export Layers as Animated GIF action is always an animation, and a

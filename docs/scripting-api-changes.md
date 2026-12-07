@@ -17,6 +17,13 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-07 (addition): the animated saves take `keepEarlierFrames` (boolean): each frame is drawn together
+with the frames before it, layers in their stack order, so the last frame shows them all (GitHub issue 780,
+[animation.md](animation.md#keep-earlier-frames)). `doc.exportAnimatedWebp` and `doc.exportAnimatedPng`
+default to false; `saveAs`, `exportAs` and `encodeForWeb` take it for `.gif`, `.jxl` and `.png` (it applies with
+`animate`) and, like their other keys, follow the user's saved default when it is left out. A permanent
+identifier. Pinned by `ui_script_animated_exports_keep_earlier_frames`.
+
 2026-12-07 (addition): `app.openPdfImages(path, numbers?, options?)` takes `options.transparencyAsLayerMask`
 (boolean, default false): an image with transparency opens as an opaque layer with its full colors plus a
 layer mask holding the transparency, as Import PDF's "Open image transparency as a layer mask" does

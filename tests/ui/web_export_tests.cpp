@@ -91,7 +91,8 @@ struct WebExportSettingsGuard {
       settings.remove(full);
     }
     // The default frame delay shared with the Layers as Animated exports.
-    for (const auto* key : {"saveOptions/animationFrameDelayMs", "saveOptions/gifFrameDelayCs"}) {
+    for (const auto* key : {"saveOptions/animationFrameDelayMs", "saveOptions/gifFrameDelayCs",
+                            "saveOptions/animationKeepEarlierFrames"}) {
       restorers.push_back(std::make_unique<SettingsValueRestorer>(QLatin1String(key)));
       auto settings = patchy::ui::app_settings();
       settings.remove(QLatin1String(key));
@@ -754,6 +755,91 @@ void ui_web_export_play_count_and_fill_read_back() {
   CHECK(gif_filled.frame_delays_ms == (std::vector<int>{300, 100}));
 }
 
+// "Keep earlier frames" (GitHub issue 780) in Export for Web: part of the job (a change encodes
+// again), written by every animated format, stored as the animated exports' shared setting and
+// kept in a preset of an animated format.
+void ui_web_export_keeps_earlier_frames() {
+  WebExportSettingsGuard guard;
+  // Bottom to top: frames with one column each at x 1, 3 and 5.
+  patchy::Document document(8, 4, patchy::PixelFormat::rgba8());
+  for (const auto& [name, x] :
+       std::initializer_list<std::pair<const char*, std::int32_t>>{{"one", 1}, {"two", 3}, {"three", 5}}) {
+    patchy::PixelBuffer pixels(8, 4, patchy::PixelFormat::rgba8());
+    pixels.clear(0);
+    for (std::int32_t y = 0; y < 4; ++y) {
+      auto* px = pixels.pixel(x, y);
+      px[0] = 255;
+      px[3] = 255;
+    }
+    document.add_pixel_layer(name, std::move(pixels));
+  }
+  const QSize size(document.width(), document.height());
+  const auto columns = [](const QImage& image) {
+    std::string text;
+    for (int x = 0; x < image.width(); ++x) {
+      text += image.pixelColor(x, 1).alpha() != 0 ? 'x' : '.';
+    }
+    return text;
+  };
+  WebExportSettings settings;
+  CHECK(!settings.animation_keep_earlier_frames);
+  CHECK(!patchy::ui::load_web_export_settings().animation_keep_earlier_frames);
+  settings.gif_animate = true;
+  settings.webp_animate = true;
+  settings.webp_lossless = true;
+  settings.jxl_animate = true;
+  settings.jxl_lossless = true;
+  settings.png_animate = true;
+  auto kept = settings;
+  kept.animation_keep_earlier_frames = true;
+  for (const auto format : {WebExportFormat::Gif, WebExportFormat::Webp, WebExportFormat::Jxl, WebExportFormat::Png}) {
+    const auto plain_job = patchy::ui::web_export_job(settings, format, size);
+    const auto kept_job = patchy::ui::web_export_job(kept, format, size);
+    CHECK(plain_job.signature != kept_job.signature);
+    CHECK(!plain_job.options.animation_keep_earlier_frames && kept_job.options.animation_keep_earlier_frames);
+    const auto plain = WebExportPreviewEngine::encode(document, plain_job, nullptr);
+    const auto result = WebExportPreviewEngine::encode(document, kept_job, nullptr);
+    CHECK(plain.error.isEmpty() && result.error.isEmpty());
+    CHECK(plain.frames.size() == 3 && result.frames.size() == 3 && result.original_frames.size() == 3);
+    if (plain.frames.size() == 3 && result.frames.size() == 3 && result.original_frames.size() == 3) {
+      CHECK(columns(plain.frames[2]) == ".x......");
+      CHECK(columns(result.frames[0]) == ".....x..");
+      CHECK(columns(result.frames[1]) == "...x.x..");
+      CHECK(columns(result.frames[2]) == ".x.x.x..");
+      // The Original side plays the same kept frames.
+      CHECK(columns(result.original_frames[2]) == ".x.x.x..");
+    }
+  }
+
+  // Stored as the animated exports' shared setting, which the Save As dialogs read.
+  patchy::ui::save_web_export_settings(kept);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("saveOptions/animationKeepEarlierFrames")).toBool());
+  CHECK(patchy::ui::load_web_export_settings().animation_keep_earlier_frames);
+  CHECK(patchy::ui::load_image_save_option_defaults().animation_keep_earlier_frames);
+
+  // A preset of an animated format carries it; one of a still format leaves it alone.
+  kept.format = WebExportFormat::Gif;
+  kept.width = size.width();
+  kept.height = size.height();
+  auto replaced = kept;
+  replaced.animation_keep_earlier_frames = false;
+  patchy::ui::save_web_export_user_presets({patchy::ui::make_web_export_preset(QStringLiteral("Build-up"), kept, size)});
+  const auto presets = patchy::ui::load_web_export_user_presets();
+  CHECK(presets.size() == 1);
+  if (presets.size() == 1) {
+    CHECK(presets[0].settings.animation_keep_earlier_frames);
+    CHECK(patchy::ui::apply_web_export_preset(presets[0], WebExportSettings{}, size).animation_keep_earlier_frames);
+    CHECK(patchy::ui::web_export_preset_matches(presets[0], kept, size));
+    CHECK(!patchy::ui::web_export_preset_matches(presets[0], replaced, size));
+  }
+  auto still = kept;
+  still.format = WebExportFormat::Jpeg;
+  still.animation_keep_earlier_frames = false;
+  CHECK(patchy::ui::apply_web_export_preset(patchy::ui::make_web_export_preset(QStringLiteral("Still"), still, size),
+                                            kept, size)
+            .animation_keep_earlier_frames);
+}
+
 void ui_web_export_engine_drops_stale_requests() {
   auto document = std::make_shared<const patchy::Document>(textured_document(320, 240));
   WebExportPreviewEngine engine(document);
@@ -919,6 +1005,19 @@ void ui_web_export_animation_plays_in_the_preview() {
           auto* label = form != nullptr ? qobject_cast<QLabel*>(form->labelForField(delay)) : nullptr;
           CHECK(label != nullptr && label->text() == QStringLiteral("Default frame delay:"));
           CHECK(forever_check->isChecked() && !plays->isEnabled());
+          // "Keep earlier frames" is one value across the formats too, off by default.
+          auto* keep = dialog->findChild<QCheckBox*>(QStringLiteral("webExportPngKeepEarlierFramesCheck"));
+          auto* gif_keep = dialog->findChild<QCheckBox*>(QStringLiteral("webExportGifKeepEarlierFramesCheck"));
+          CHECK(keep != nullptr && gif_keep != nullptr);
+          if (keep != nullptr && gif_keep != nullptr) {
+            CHECK(keep->isVisible() && !gif_keep->isVisible());
+            CHECK(!keep->isChecked() && !gif_keep->isChecked());
+            CHECK(keep->width() >= keep->sizeHint().width());
+            keep->setChecked(true);
+            CHECK(gif_keep->isChecked());
+            keep->setChecked(false);
+            CHECK(!gif_keep->isChecked());
+          }
           delay->setValue(0.2);
           CHECK(std::abs(gif_delay->value() - 0.2) < 1e-6);
           forever_check->setChecked(false);
@@ -2471,6 +2570,7 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},
       {"ui_web_export_engine_drops_stale_requests", ui_web_export_engine_drops_stale_requests},
       {"ui_web_export_animation_frames_read_back", ui_web_export_animation_frames_read_back},
+      {"ui_web_export_keeps_earlier_frames", ui_web_export_keeps_earlier_frames},
       {"ui_web_export_animation_converts_text_frames_to_srgb", ui_web_export_animation_converts_text_frames_to_srgb},
       {"ui_web_export_play_count_and_fill_read_back", ui_web_export_play_count_and_fill_read_back},
       {"ui_web_export_animation_stale_frames_are_discarded", ui_web_export_animation_stale_frames_are_discarded},

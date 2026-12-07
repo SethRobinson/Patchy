@@ -16854,6 +16854,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Documento de Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Mantener fotogramas anteriores</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Cada fotograma se dibuja junto con los anteriores, de modo que el último los muestra todos. Las capas conservan su orden en la pila.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>Mostrar nota</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Reproducir solo las capas seleccionadas</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Reproduce solo las capas seleccionadas en el panel Capas, también las ocultas, y deja las demás capas como están. Al seleccionar un grupo llamado &quot;all&quot; se reproducen los fotogramas que contiene. Con menos de dos fotogramas seleccionados se reproducen todos. Solo vista previa: la exportación sigue usando las capas visibles.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Cada fotograma permanece en pantalla mientras se reproducen los siguientes, de modo que el último los muestra todos. Las capas conservan su orden en la pila. La exportación de GIF, WebP y PNG animados tiene la misma opción y comparte este ajuste.</translation>
     </message>
 </context>
 <context>

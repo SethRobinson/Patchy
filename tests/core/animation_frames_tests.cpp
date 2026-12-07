@@ -4,6 +4,7 @@
 #include "formats/animation_frames.hpp"
 #include "test_harness.hpp"
 
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -156,6 +157,71 @@ void animation_frames_follow_visibility() {
   CHECK(animation_frames(std::vector<Layer>{pixel("all"), group("all", {pixel("all")})}, false).empty());
 }
 
+// "Keep earlier frames" (GitHub issue 780): a step of the animation draws its frame together
+// with the frames played before it. Every layer keeps its own place in the stack, a shared
+// layer is drawn once, and one frame alone gives the plain frame stack.
+void animation_frames_keep_earlier_frames_in_stack_order() {
+  using Frames = std::span<const AnimationFrameRef>;
+  // Bottom to top: a shared background, f1, an "all" group (a shared child, c1 with a clipped
+  // layer, a hidden c2) with a layer clipped to the group, a hidden f2, f3, a shared overlay.
+  const std::vector<Layer> layers{
+      pixel("all"), pixel("f1"),
+      group("all", {pixel("all"), pixel("c1"), pixel("c1 clip", true, true), pixel("c2", false)}),
+      pixel("group clip", true, true), pixel("f2", false), pixel("f3"), pixel("All"),
+  };
+  // The export's frames: visible only, top first.
+  const auto frames = animation_frames(layers, false);
+  CHECK(frame_names(frames) == (std::vector<std::string>{"f3", "c1", "f1"}));
+  for (std::size_t index = 0; index < frames.size(); ++index) {
+    CHECK(describe(animation_frame_stack(layers, Frames(frames).subspan(index, 1))) ==
+          describe(animation_frame_stack(layers, frames[index])));
+  }
+  CHECK(describe(animation_frame_stack(layers, Frames(frames).first(1))) == "all,all{all},group clip,f3,All");
+  CHECK(describe(animation_frame_stack(layers, Frames(frames).first(2))) ==
+        "all,all{all,c1,c1 clip},group clip,f3,All");
+  // The last step shows every frame, each layer where it sits in the document.
+  CHECK(describe(animation_frame_stack(layers, Frames(frames).first(3))) ==
+        "all,f1,all{all,c1,c1 clip},group clip,f3,All");
+
+  // Play in reverse: earlier means earlier in playback order, so the bottom frames come first.
+  std::vector<AnimationFrameRef> reversed(frames.rbegin(), frames.rend());
+  CHECK(describe(animation_frame_stack(layers, Frames(reversed).first(1))) == "all,f1,all{all},group clip,All");
+  CHECK(describe(animation_frame_stack(layers, Frames(reversed).first(2))) ==
+        "all,f1,all{all,c1,c1 clip},group clip,All");
+  // The order of the shown frames never changes what is drawn.
+  CHECK(describe(animation_frame_stack(layers, Frames(reversed))) ==
+        describe(animation_frame_stack(layers, Frames(frames))));
+
+  // Play hidden layers: kept hidden frames are shown, in a group that holds them too.
+  const auto every = animation_frames(layers, true);
+  CHECK(frame_names(every) == (std::vector<std::string>{"f3", "f2", "c2", "c1", "f1"}));
+  const auto three = animation_frame_stack(layers, Frames(every).first(3));
+  CHECK(describe(three) == "all,all{all,c2},group clip,f2,f3,All");
+  CHECK(three[1].children()[1].visible());
+  CHECK(three[3].visible());
+  CHECK(describe(animation_frame_stack(layers, Frames(every))) ==
+        "all,f1,all{all,c1,c1 clip,c2},group clip,f2,f3,All");
+}
+
+void animation_frames_keep_earlier_frames_inside_all_groups() {
+  using Frames = std::span<const AnimationFrameRef>;
+  // Frames in nested "all" groups are kept inside one copy of each group, so a group's opacity
+  // and effects apply once to the frames it holds, not once per kept frame.
+  auto outer = group("all", {group("ALL", {pixel("n1"), pixel("n2")}), pixel("c1")});
+  outer.set_opacity(0.5F);
+  const std::vector<Layer> layers{std::move(outer), pixel("top")};
+  const auto frames = animation_frames(layers, false);
+  CHECK(frame_names(frames) == (std::vector<std::string>{"top", "c1", "n2", "n1"}));
+  CHECK(describe(animation_frame_stack(layers, Frames(frames).first(2))) == "all{c1},top");
+  CHECK(describe(animation_frame_stack(layers, Frames(frames).first(3))) == "all{ALL{n2},c1},top");
+  const auto all = animation_frame_stack(layers, Frames(frames));
+  CHECK(describe(all) == "all{ALL{n1,n2},c1},top");
+  CHECK(all.size() == 2U);
+  CHECK(all[0].opacity() == 0.5F);
+  // No frame shown: only what is shared (here nothing).
+  CHECK(animation_frame_stack(layers, Frames()).empty());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> animation_frames_tests() {
@@ -167,5 +233,8 @@ std::vector<patchy::test::TestCase> animation_frames_tests() {
        animation_frames_share_all_children_and_nested_all_groups},
       {"animation_frames_keep_clipped_layers_with_their_base", animation_frames_keep_clipped_layers_with_their_base},
       {"animation_frames_follow_visibility", animation_frames_follow_visibility},
+      {"animation_frames_keep_earlier_frames_in_stack_order", animation_frames_keep_earlier_frames_in_stack_order},
+      {"animation_frames_keep_earlier_frames_inside_all_groups",
+       animation_frames_keep_earlier_frames_inside_all_groups},
   };
 }

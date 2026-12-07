@@ -253,6 +253,9 @@ void write_encoded_image_file(const QString& path, std::span<const std::uint8_t>
 // resize, pixel-art scale, background fill). The writers take each frame's delay from its
 // layer name's time token (animation::parse_layer_name_delay_ms). Export for Web's preview
 // plays the same frames beside the decoded file (docs/web-export.md).
+// With options.animation_keep_earlier_frames each frame is drawn together with the frames
+// before it (animation::animation_frame_stack over the frames so far), still one image per
+// frame layer with that layer's delay.
 // animation_export_layers lists each frame's base layer, top first.
 [[nodiscard]] std::vector<const Layer*> animation_export_layers(const Document& document);
 // True when some animation frame (as for_each_animation_export_frame draws it, before any

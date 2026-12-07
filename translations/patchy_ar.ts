@@ -17094,6 +17094,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Illustrator Document</source>
         <translation>مستند Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>إبقاء الإطارات السابقة</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>يرسم كل إطار مع الإطارات التي تسبقه، فيعرض الإطار الأخير جميع الإطارات. تحتفظ الطبقات بترتيبها في تراص الطبقات.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17966,6 +17974,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Stop</source>
         <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>تشغيل الطبقات المحددة فقط</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>يشغل فقط الطبقات المحددة في لوحة الطبقات، حتى المخفية منها، ويترك الطبقات الأخرى كما هي. تحديد مجموعة مسماة &quot;all&quot; يشغل الإطارات التي بداخلها. عند تحديد أقل من إطارين تشغل كل الإطارات. للمعاينة فقط: التصدير يظل يستخدم الطبقات المرئية.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>يبقى كل إطار على الشاشة أثناء تشغيل الإطارات التالية، فيعرض الإطار الأخير جميع الإطارات. تحتفظ الطبقات بترتيبها في تراص الطبقات. لتصدير GIF و WebP و PNG المتحركة الخيار نفسه، ويشترك معها في هذا الإعداد.</translation>
     </message>
 </context>
 <context>

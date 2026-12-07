@@ -16914,6 +16914,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Документ Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Сохранять предыдущие кадры</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Каждый кадр рисуется вместе с предыдущими кадрами, поэтому последний кадр показывает их все. Слои сохраняют свой порядок в стеке.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17786,6 +17794,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>Показать заметку</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Воспроизводить только выбранные слои</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Воспроизводит только слои, выбранные на панели «Слои», включая скрытые, а остальные слои оставляет как есть. Если выбрана группа с именем &quot;all&quot;, воспроизводятся кадры внутри неё. Если выбрано меньше двух кадров, воспроизводятся все кадры. Только просмотр: экспорт по-прежнему использует видимые слои.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Каждый кадр остаётся на экране, пока воспроизводятся следующие, поэтому последний кадр показывает их все. Слои сохраняют свой порядок в стеке. В экспорте анимированных GIF, WebP и PNG есть такой же параметр, и эта настройка у них общая.</translation>
     </message>
 </context>
 <context>

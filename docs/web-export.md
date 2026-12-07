@@ -94,7 +94,8 @@ The dialog opens at its minimum size the first time, then at the size it last cl
   name's `0.25s` token wins), Forever / Play count for WebP, JPEG XL and APNG (GIF loops forever,
   its explanation says so) and the dialogs' explanation (which names the "all" layer rules, as the
   check's tooltip does; [animation.md](animation.md#frames-and-layers-named-all)). The delay is one value
-  (`animation_frame_delay_ms`): editing it in one format's row updates the others. Play counts
+  (`animation_frame_delay_ms`): editing it in one format's row updates the others, and so is
+  "Keep earlier frames" (`animation_keep_earlier_frames`, [animation.md](animation.md#keep-earlier-frames)). Play counts
   (`webp_loop_count`, `jxl_loop_count`, `apng_loop_count`) start from the document's metadata
   (`webp.loop_count`, `jxl.loop_count`, `apng.loop_count`) and are written back after an animated
   export, as the Layers as Animated exports do; they are never persisted in settings.
@@ -259,12 +260,13 @@ in the preview (Seth, October 27, 2026):
 `jxlQuality`, `jxlEffort`, `jxlLossless`, `jxlAnimate`, `jxlFrameDelayMs`, `fillTransparent`, all
 under `exportForWeb/`. The default frame delay is the animated exports' `saveOptions/animationFrameDelayMs`
 (GIF's `saveOptions/gifFrameDelayCs` written beside it); the three `*FrameDelayMs` keys are still
-written with it and read only when the shared key was never set. Fill has its own key, not
+written with it and read only when the shared key was never set. "Keep earlier frames" is the
+animated exports' `saveOptions/animationKeepEarlierFrames`. Fill has its own key, not
 `saveOptions/exportFillTransparent`, so Export for Web's choice never changes Save As exports.
 Saved when the dialog is accepted, except `compare` and `dialogSize` (the window size, a QSize),
 which are saved however it closes. `presets` is a compact JSON array of user presets, each an
-object keyed like the settings above (`name`, `format`, that format's keys, `frameDelayMs` for the
-animating formats, `fillTransparent`, `jpegBackground`, `metadata`, `resample`, `scale` as a
+object keyed like the settings above (`name`, `format`, that format's keys, `frameDelayMs` and
+`keepEarlierFrames` for the animating formats, `fillTransparent`, `jpegBackground`, `metadata`, `resample`, `scale` as a
 percent, `trim`, `convertToSrgb`); the keys are persisted identifiers. Reset returns every option
 to its first-use default and keeps the compare mode and reveal choice.
 
@@ -273,8 +275,8 @@ to its first-use default and keeps the compare mode and reveal choice.
 `doc.exportAs(path, options)` and `doc.saveAs` take `progressive`, `optimizeCoding` and
 `thumbnail` for `.jpg`/`.jpeg`, and `colors` (2..256), `dither` (`"none"`, `"diffusion"`) and
 `ditherAmount` (0..100) for `.gif` and for `.png` with `pngColors: "palette"` (`"full"` is the
-default; the palette keys without it throw). `.png` also takes `animate`, `frameDelayMs` and
-`loopCount`, the animation keys `.jxl` takes (an APNG; `animate` with `pngColors: "palette"`
+default; the palette keys without it throw). `.png` also takes `animate`, `frameDelayMs`,
+`loopCount` and `keepEarlierFrames`, the animation keys `.jxl` takes (an APNG; `animate` with `pngColors: "palette"`
 throws). Strict, like every save option
 ([scripting-api-changes.md](scripting-api-changes.md)). `metadata` is the shared save option
 ([file-info.md](file-info.md), "Writing").

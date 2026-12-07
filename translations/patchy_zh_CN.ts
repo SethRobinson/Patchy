@@ -16794,6 +16794,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Illustrator 文档</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>保留之前的帧</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>每一帧都与它之前的帧一起绘制，因此最后一帧会显示所有帧。图层保持其堆叠顺序。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17666,6 +17674,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>显示说明</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>仅播放所选图层</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>仅播放在图层面板中选中的图层（包括隐藏的图层），其他图层保持原样。选中名为 &quot;all&quot; 的组时，播放其中的各帧。所选帧少于两帧时，播放所有帧。仅限预览：导出仍只使用可见图层。</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>每一帧在后面的帧播放时仍保留在画面上，因此最后一帧会显示所有帧。图层保持其堆叠顺序。动画 GIF、WebP 和 PNG 导出也有相同的选项，并共用此设置。</translation>
     </message>
 </context>
 <context>

@@ -16854,6 +16854,14 @@ Deseja substituí-lo?</translation>
         <source>Illustrator Document</source>
         <translation>Documento do Illustrator</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>Manter quadros anteriores</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>Cada quadro é desenhado junto com os quadros anteriores, de modo que o último mostra todos. As camadas mantêm sua ordem na pilha.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17726,6 +17734,18 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Show note</source>
         <translation>Mostrar nota</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>Reproduzir só as camadas selecionadas</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>Reproduz só as camadas selecionadas no painel Camadas, inclusive as ocultas, e deixa as outras camadas como estão. Selecionar um grupo chamado &quot;all&quot; reproduz os quadros dentro dele. Com menos de dois quadros selecionados, todos os quadros são reproduzidos. Só na prévia: a exportação continua usando as camadas visíveis.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>Cada quadro permanece na tela enquanto os seguintes são reproduzidos, de modo que o último mostra todos. As camadas mantêm sua ordem na pilha. A exportação de GIF, WebP e PNG animados tem a mesma opção e compartilha esta configuração.</translation>
     </message>
 </context>
 <context>

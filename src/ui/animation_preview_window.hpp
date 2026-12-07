@@ -15,6 +15,7 @@ class QAbstractButton;
 class QCheckBox;
 class QFrame;
 class QDoubleSpinBox;
+class QEvent;
 class QLabel;
 class QPushButton;
 class QShowEvent;
@@ -29,8 +30,12 @@ namespace patchy::ui {
 // export, unless "Ignore delays in layer names" is on; the "Default frame delay" field (a
 // seconds spin box with 0.1 s steps and a presets drop-down) edits the shared
 // saveOptions/animationFrameDelayMs default. "Play in reverse" plays the frames bottom to
-// top (GitHub issue 665). The checkboxes affect the preview only, never what export
-// writes. The note at the bottom closes with its x and comes back from the info mark beside
+// top (GitHub issue 665). "Play selected layers only" (GitHub issue 780) plays the frames
+// selected in the Layers panel and leaves every other layer as it is. Those checkboxes affect
+// the preview only, never what export writes. "Keep earlier frames" (GitHub issue 780) leaves
+// each played frame showing, so the last one shows them all; the animated exports have the
+// same option and share its setting (saveOptions/animationKeepEarlierFrames).
+// The note at the bottom closes with its x and comes back from the info mark beside
 // the Playback title (GitHub issue 666); both choices persist. Playback
 // mutates visibility directly (visibility is deliberately non-undoable and does not dirty
 // the session) and never outlives its document: MainWindow stops playback on tab switches
@@ -49,10 +54,13 @@ public:
   // frame's visibility. all_layers widens it from the selection to every top-level layer.
   // reverse_selected_layers is Layer > Arrange > Reverse (the window stops playback first, as
   // for the name edits): reversing a copied run of frames makes a bounce.
+  // selected_layer_ids gives the Layers panel's selection, read when playback starts
+  // ("Play selected layers only").
   AnimationPreviewWindow(
       std::function<Document*()> document_provider, std::function<void(bool final_refresh)> visuals_changed,
       std::function<void(std::optional<std::uint32_t> delay_ms, bool all_layers)> apply_frame_time,
-      std::function<void()> reverse_selected_layers, QWidget* parent);
+      std::function<void()> reverse_selected_layers, std::function<std::vector<LayerId>()> selected_layer_ids,
+      QWidget* parent);
 
   [[nodiscard]] bool playing() const noexcept { return playback_document_ != nullptr; }
   void toggle_playback();
@@ -82,9 +90,17 @@ public:
 
 protected:
   void showEvent(QShowEvent* event) override;
+  // Coming back to the window re-reads "Keep earlier frames": an export dialog may have
+  // changed the shared setting meanwhile.
+  void changeEvent(QEvent* event) override;
 
 private:
+  // Shows the current frame (apply_frame_visibility), updates the counter and arms the timer.
   void show_current_frame();
+  // Sets every captured layer's visibility for the current frame: the frame and the "all"
+  // groups holding it show (with "Keep earlier frames" also the frames played before it),
+  // the other frames hide, and every layer that is not a playing frame keeps its own state.
+  void apply_frame_visibility();
   [[nodiscard]] std::uint32_t frame_delay_ms(std::size_t index) const;
   void update_playback_controls();
   // "Frame n/N" for the current frame, numbered in the export's top-first order, so a
@@ -103,6 +119,7 @@ private:
   std::function<void(bool final_refresh)> visuals_changed_;
   std::function<void(std::optional<std::uint32_t> delay_ms, bool all_layers)> apply_frame_time_;
   std::function<void()> reverse_selected_layers_;
+  std::function<std::vector<LayerId>()> selected_layer_ids_;
   QTimer timer_;
   QPushButton* play_button_{nullptr};
   QDoubleSpinBox* delay_spin_{nullptr};
@@ -112,6 +129,8 @@ private:
   QCheckBox* ignore_name_delays_check_{nullptr};
   QCheckBox* play_hidden_check_{nullptr};
   QCheckBox* play_reverse_check_{nullptr};
+  QCheckBox* play_selected_check_{nullptr};
+  QCheckBox* keep_earlier_check_{nullptr};
   QFrame* note_{nullptr};
   QAbstractButton* note_info_button_{nullptr};
   QCheckBox* all_layers_check_{nullptr};
@@ -124,7 +143,9 @@ private:
     LayerId id{0};                     // the frame's layer
     std::vector<LayerId> containers;   // the "all" groups holding it, outermost first
   };
-  std::vector<PreviewFrame> frames_;  // the frames at start in play order (bottom first when reversed)
+  // The frames at start in play order (bottom first when reversed): every frame, or with
+  // "Play selected layers only" the selected ones when there are two or more.
+  std::vector<PreviewFrame> frames_;
   bool frames_reversed_{false};       // frames_ runs bottom to top
   // At start: every top-level layer and every layer inside an "all" group (animation_frames.hpp).
   std::vector<std::pair<LayerId, bool>> saved_visibility_;

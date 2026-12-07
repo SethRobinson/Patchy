@@ -16836,6 +16836,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17707,6 +17715,18 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Show note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

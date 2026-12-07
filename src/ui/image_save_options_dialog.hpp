@@ -39,8 +39,11 @@ void populate_pdf_image_quality_combo(QComboBox& combo, const QString& current_i
 // explanation of layer-name delays. GIF keeps its centisecond wire range (2 decimals, up to
 // 655.35 s) and loops forever, so it has no play count; the others take 3 decimals up to
 // animation::kMaxFrameDelayMs. Object names are `<prefix>FrameDelaySpin`, `<prefix>ForeverCheck`,
-// `<prefix>PlayCountSpin` and `<prefix>AnimationExplanationLabel`. `controls` holds the rows
-// in a form; the explanation is a separate label the caller places.
+// `<prefix>PlayCountSpin`, `<prefix>KeepEarlierFramesCheck` and `<prefix>AnimationExplanationLabel`.
+// `controls` holds the rows in a form; the explanation is a separate label the caller places.
+// "Keep earlier frames" (the form's last row, GitHub issue 780) is
+// ImageSaveOptions::animation_keep_earlier_frames; the Animation Preview's checkbox takes its
+// text from animation_keep_earlier_frames_label.
 // The export Metadata choices in order: None, Basic, Copyright and Contact Info, All
 // (metadata_policy_key data, a tooltip each). Export for Web and the Export section share it.
 void add_export_metadata_choices(QComboBox& combo);
@@ -53,11 +56,13 @@ struct AnimationTimingControls {
   QDoubleSpinBox* frame_delay{nullptr};
   QCheckBox* forever_check{nullptr};  // null for GIF
   QSpinBox* plays{nullptr};           // null for GIF
+  QCheckBox* keep_earlier_check{nullptr};
   QLabel* explanation{nullptr};
 };
 [[nodiscard]] AnimationTimingControls create_animation_timing_controls(QWidget* parent, AnimationTimingKind kind,
                                                                        const QString& object_prefix, int delay_ms,
-                                                                       int loop_count);
+                                                                       int loop_count, bool keep_earlier_frames);
+[[nodiscard]] QString animation_keep_earlier_frames_label();
 // The default delay the controls show, in milliseconds (GIF: whole centiseconds times 10).
 [[nodiscard]] int animation_timing_delay_ms(const AnimationTimingControls& controls);
 void set_animation_timing_delay_ms(const AnimationTimingControls& controls, int delay_ms);

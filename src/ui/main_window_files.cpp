@@ -6660,7 +6660,11 @@ void MainWindow::toggle_animation_preview_window() {
         [this](std::optional<std::uint32_t> delay_ms, bool all_layers) {
           set_selected_layers_frame_time(delay_ms, all_layers);
         },
-        [this] { reverse_selected_layers(); }, this);
+        [this] { reverse_selected_layers(); },
+        [this]() -> std::vector<LayerId> {
+          return has_active_document() ? selected_or_active_layer_ids() : std::vector<LayerId>{};
+        },
+        this);
     window->setAttribute(Qt::WA_DeleteOnClose);
     animation_preview_window_ = window;
   }

@@ -2,6 +2,7 @@
 
 #include "core/layer.hpp"
 
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -40,5 +41,15 @@ struct AnimationFrameRef {
 // shared unit. `frame` must come from animation_frames on the same layers.
 [[nodiscard]] std::vector<Layer> animation_frame_stack(const std::vector<Layer>& top_level,
                                                        const AnimationFrameRef& frame);
+
+// "Keep earlier frames" (GitHub issue 780): the stack that draws every frame of `shown`
+// together, which is one step of an animation whose frames stay on screen: `shown` is the
+// current frame plus the frames played before it. The layers keep their own places in the
+// stack (a kept frame under a later one stays under it), a shared layer is drawn once, and
+// an "all" group is drawn once holding every shown frame inside it. One frame gives exactly
+// the stack of the overload above. The frames must come from animation_frames on the same
+// layers, in any order.
+[[nodiscard]] std::vector<Layer> animation_frame_stack(const std::vector<Layer>& top_level,
+                                                       std::span<const AnimationFrameRef> shown);
 
 }  // namespace patchy::animation

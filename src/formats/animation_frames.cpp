@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <span>
 #include <utility>
 
 namespace patchy::animation {
@@ -52,11 +53,21 @@ void collect_frames(const std::vector<Layer>& siblings, bool include_hidden, std
   }
 }
 
-// The layers of `siblings` that draw `frame`, bottom first. `depth` is how many of the
-// frame's containers enclose this list; `on_path` is whether the list lies on the frame's
-// path (otherwise only shared layers are drawn from it).
-[[nodiscard]] std::vector<Layer> frame_layers(const std::vector<Layer>& siblings, const AnimationFrameRef& frame,
-                                              std::size_t depth, bool on_path) {
+// The layers of `siblings` that draw the `shown` frames together, bottom first. A list that
+// holds none of them (it lies off every shown frame's path) gives only its shared layers.
+[[nodiscard]] std::vector<Layer> frame_layers(const std::vector<Layer>& siblings,
+                                              std::span<const AnimationFrameRef> shown) {
+  // Layers are identified by address, so a frame's layer or container matches wherever it
+  // sits in the tree.
+  const auto is_shown_frame = [&](const Layer& layer) {
+    return std::any_of(shown.begin(), shown.end(),
+                       [&](const AnimationFrameRef& frame) { return frame.layer == &layer; });
+  };
+  const auto holds_shown_frame = [&](const Layer& layer) {
+    return std::any_of(shown.begin(), shown.end(), [&](const AnimationFrameRef& frame) {
+      return std::find(frame.containers.begin(), frame.containers.end(), &layer) != frame.containers.end();
+    });
+  };
   std::vector<Layer> stack;
   const auto append_unit = [&](const Unit& unit, Layer base) {
     stack.push_back(std::move(base));
@@ -66,17 +77,17 @@ void collect_frames(const std::vector<Layer>& siblings, bool include_hidden, std
   };
   for (const auto& unit : clip_units(siblings)) {
     const Layer& base = siblings[unit.begin];
-    if (on_path && depth == frame.containers.size() && &base == frame.layer) {
+    if (is_shown_frame(base)) {
       Layer copy = base;
       copy.set_visible(true);
       append_unit(unit, std::move(copy));
-    } else if (on_path && depth < frame.containers.size() && &base == frame.containers[depth]) {
+    } else if (holds_shown_frame(base)) {
       Layer copy = base;
       copy.set_visible(true);
-      copy.children() = frame_layers(base.children(), frame, depth + 1, true);
+      copy.children() = frame_layers(base.children(), shown);
       append_unit(unit, std::move(copy));
     } else if (base.visible() && is_frame_container(base)) {
-      auto children = frame_layers(base.children(), frame, depth + 1, false);
+      auto children = frame_layers(base.children(), shown);
       if (!children.empty()) {
         Layer copy = base;
         copy.children() = std::move(children);
@@ -121,7 +132,12 @@ std::vector<AnimationFrameRef> animation_frames(const std::vector<Layer>& top_le
 }
 
 std::vector<Layer> animation_frame_stack(const std::vector<Layer>& top_level, const AnimationFrameRef& frame) {
-  return frame_layers(top_level, frame, 0, true);
+  return frame_layers(top_level, std::span<const AnimationFrameRef>(&frame, 1));
+}
+
+std::vector<Layer> animation_frame_stack(const std::vector<Layer>& top_level,
+                                         std::span<const AnimationFrameRef> shown) {
+  return frame_layers(top_level, shown);
 }
 
 }  // namespace patchy::animation

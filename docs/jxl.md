@@ -96,7 +96,7 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
 - Options: quality 1 to 100 through `JxlEncoderDistanceFromQuality` (default 90), lossless
   (sets `uses_original_profile`), effort 1 to 9 (default 7). Settings keys
   `saveOptions/jxlQuality`, `jxlLossless`, `jxlEffort`; script `saveAs`/`exportAs` keys
-  `quality`, `lossless`, `effort`, `animate`, `frameDelayMs`, `loopCount`, `metadata`.
+  `quality`, `lossless`, `effort`, `animate`, `frameDelayMs`, `loopCount`, `keepEarlierFrames`, `metadata`.
   The registry writer uses the defaults.
 - File Info: EXIF (a 4-byte zero offset, then the TIFF stream) and XMP go in uncompressed
   `Exif` and `xml ` boxes, which switches the file to the ISOBMFF container. Without

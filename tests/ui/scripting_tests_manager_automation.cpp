@@ -1731,6 +1731,85 @@ void ui_script_webp_animation_export_preserves_document_and_validates_options() 
   CHECK(still.imageCount() == 1);
 }
 
+// GitHub issue 780: `keepEarlierFrames` on the animated saves draws each frame with the frames
+// before it. A boolean, strictly checked, for exportAnimatedPng, exportAnimatedWebp and the
+// `animate` forms of saveAs/exportAs (.gif, .jxl, .png); other formats reject it.
+void ui_script_animated_exports_keep_earlier_frames() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.set_cli_automation_mode(true);
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto base = directory.path() + QStringLiteral("/keep");
+  auto& host = window.script_engine_host();
+  patchy::ui::ScriptEngineHost::RunOptions options;
+  options.name = QStringLiteral("keep-earlier-frames");
+  options.args = QStringList{QStringLiteral("base=") + base};
+  const auto source = QStringLiteral(R"JS(
+    var d = app.newDocument(16, 12);
+    d.activeLayer.name = 'Bottom'; d.activeLayer.fill('#ffffff'); d.activeLayer.fillRect(0, 0, 8, 12, '#ff0000');
+    var top = d.addLayer('Top'); top.fillRect(8, 0, 8, 12, '#00ff00');
+    var p = patchy.args.base;
+    if (!d.exportAnimatedPng(p + '-keep.png', {keepEarlierFrames: true})) throw Error('apng keep');
+    if (!d.exportAnimatedPng(p + '-plain.png', {keepEarlierFrames: false})) throw Error('apng plain');
+    if (!d.exportAnimatedWebp(p + '-keep.webp', {keepEarlierFrames: true, lossless: true})) throw Error('webp keep');
+    if (!d.exportAs(p + '-keep.gif', {animate: true, keepEarlierFrames: true})) throw Error('gif keep');
+    if (!d.exportAs(p + '-plain.gif', {animate: true, keepEarlierFrames: false})) throw Error('gif plain');
+    if (!d.exportAs(p + '-keep.jxl', {animate: true, keepEarlierFrames: true, lossless: true})) throw Error('jxl keep');
+    if (!d.exportAs(p + '-keep-as.png', {animate: true, keepEarlierFrames: true})) throw Error('png keep');
+    function rejects(run) {
+      var threw = false;
+      try { run(); } catch (e) { threw = true; }
+      if (!threw) throw Error('accepted an invalid keepEarlierFrames');
+    }
+    rejects(function() { d.exportAnimatedPng(p + '-bad.png', {keepEarlierFrames: 1}); });
+    rejects(function() { d.exportAnimatedWebp(p + '-bad.webp', {keepEarlierFrames: 'yes'}); });
+    rejects(function() { d.exportAs(p + '-bad.gif', {animate: true, keepEarlierFrames: 1}); });
+    rejects(function() { d.exportAs(p + '-bad.jpg', {keepEarlierFrames: true}); });
+    ['-bad.png', '-bad.webp', '-bad.gif', '-bad.jpg'].forEach(function(suffix) {
+      if (patchy.io.fileExists(p + suffix)) throw Error('a rejected export wrote ' + suffix);
+    });
+    if (patchy.io.fileSize(p + '-keep.webp') <= 0 || patchy.io.fileSize(p + '-keep.jxl') <= 0) throw Error('empty file');
+  )JS");
+  (void)host.run_source(source, std::move(options));
+  wait_for_run_end(host);
+  CHECK(!host.run_active());
+  if (host.last_run_had_error()) for (const auto& line : host.message_backlog()) std::cerr << line.toStdString() << '\n';
+  CHECK(!host.last_run_had_error());
+  // Frame 1 is Top alone (green on the right); frame 2 is Bottom, with Top still over it when kept.
+  const auto read_apng = [&base](const QString& suffix) {
+    QFile file(base + suffix);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const auto data = file.readAll();
+    return patchy::apng::read_animated_png(
+        {reinterpret_cast<const std::uint8_t*>(data.constData()), static_cast<std::size_t>(data.size())});
+  };
+  for (const auto& suffix : {QStringLiteral("-keep.png"), QStringLiteral("-keep-as.png")}) {
+    const auto kept = read_apng(suffix);
+    CHECK(kept.frames.size() == 2);
+    if (kept.frames.size() == 2) {
+      CHECK(kept.frames[0].image.pixelColor(12, 6) == QColor(Qt::green));
+      CHECK(kept.frames[0].image.pixelColor(2, 6).alpha() == 0);
+      CHECK(kept.frames[1].image.pixelColor(12, 6) == QColor(Qt::green));
+      CHECK(kept.frames[1].image.pixelColor(2, 6) == QColor(Qt::red));
+    }
+  }
+  const auto plain = read_apng(QStringLiteral("-plain.png"));
+  CHECK(plain.frames.size() == 2);
+  if (plain.frames.size() == 2) {
+    CHECK(plain.frames[1].image.pixelColor(12, 6) == QColor(Qt::white));
+    CHECK(plain.frames[1].image.pixelColor(2, 6) == QColor(Qt::red));
+  }
+  const auto gif_second_frame = [&base](const QString& suffix) {
+    QImageReader reader(base + suffix);
+    CHECK(reader.imageCount() == 2);
+    (void)reader.read();
+    return reader.read().convertToFormat(QImage::Format_ARGB32);
+  };
+  CHECK(gif_second_frame(QStringLiteral("-keep.gif")).pixelColor(12, 6) == QColor(Qt::green));
+  CHECK(gif_second_frame(QStringLiteral("-plain.gif")).pixelColor(12, 6) == QColor(Qt::white));
+}
+
 // GitHub issue 366: doc.exportAnimatedPng mirrors exportAnimatedWebp.
 void ui_script_apng_animation_export_preserves_document_and_validates_options() {
   patchy::ui::MainWindow window;
@@ -2195,6 +2274,7 @@ std::vector<patchy::test::TestCase> scripting_tests_part3() {
       {"ui_script_active_layer_setter_reveals_row", ui_script_active_layer_setter_reveals_row},
       {"ui_script_webp_animation_export_preserves_document_and_validates_options", ui_script_webp_animation_export_preserves_document_and_validates_options},
       {"ui_script_apng_animation_export_preserves_document_and_validates_options", ui_script_apng_animation_export_preserves_document_and_validates_options},
+      {"ui_script_animated_exports_keep_earlier_frames", ui_script_animated_exports_keep_earlier_frames},
       {"ui_script_io_round_trips_unicode_path", ui_script_io_round_trips_unicode_path},
       {"ui_script_io_write_text_file_replaces_atomically_and_throws", ui_script_io_write_text_file_replaces_atomically_and_throws},
       {"ui_script_editor_save_failure_keeps_file_and_modified_flag", ui_script_editor_save_failure_keeps_file_and_modified_flag},

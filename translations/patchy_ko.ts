@@ -16794,6 +16794,14 @@ Do you want to replace it?</source>
         <source>Illustrator Document</source>
         <translation>Illustrator 문서</translation>
     </message>
+    <message>
+        <source>Keep earlier frames</source>
+        <translation>이전 프레임 유지</translation>
+    </message>
+    <message>
+        <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
+        <translation>각 프레임을 그 앞의 프레임들과 함께 그리므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -17666,6 +17674,18 @@ Do you want to replace it?</source>
     <message>
         <source>Show note</source>
         <translation>안내 표시</translation>
+    </message>
+    <message>
+        <source>Play selected layers only</source>
+        <translation>선택한 레이어만 재생</translation>
+    </message>
+    <message>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>레이어 패널에서 선택한 레이어만 숨긴 레이어까지 포함해 재생하고, 나머지 레이어는 그대로 둡니다. 이름이 &quot;all&quot;인 그룹을 선택하면 그 안의 프레임을 재생합니다. 선택한 프레임이 두 개 미만이면 모든 프레임을 재생합니다. 미리 보기 전용: 내보내기는 계속 보이는 레이어를 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
+        <translation>각 프레임은 뒤의 프레임이 재생되는 동안에도 화면에 남으므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다. 애니메이션 GIF, WebP, PNG 내보내기에도 같은 옵션이 있으며 이 설정을 함께 사용합니다.</translation>
     </message>
 </context>
 <context>
