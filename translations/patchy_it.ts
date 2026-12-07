@@ -38562,6 +38562,19 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Working CMYK profile:</source>
         <translation>Profilo CMYK di lavoro:</translation>
     </message>
+    <message>
+        <source>%1: %2</source>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
+        <translation>%1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source> (+%n more file(s) with import notes)</source>
+        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <translation>
+            <numerusform> (+%n altro file con note di importazione)</numerusform>
+            <numerusform> (+%n altri file con note di importazione)</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

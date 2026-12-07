@@ -38421,6 +38421,18 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Working CMYK profile:</source>
         <translation>작업 CMYK 프로파일:</translation>
     </message>
+    <message>
+        <source>%1: %2</source>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
+        <translation>%1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source> (+%n more file(s) with import notes)</source>
+        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <translation>
+            <numerusform> (가져오기 참고 사항이 있는 파일 %n개 더)</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

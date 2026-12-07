@@ -3430,7 +3430,17 @@ private:
   void show_status_error(const QString& text);
   // A file's import notes after an open or reopen: the first note plus
   // "(+N more import notes)", flashed in the yellow notice colors (GitHub issue 487).
+  // The note belongs to the active session (set_session_import_status_note).
   void show_import_notes_status(const QStringList& notices);
+  // Stores a session's status bar note (GitHub issue 781: the note follows its tab) and
+  // shows it when that session is the active one; empty notices drop the note.
+  void set_session_import_status_note(DocumentSession& target_session, const QStringList& notices);
+  // The status bar shows the active session's import note, and loses a note that belongs
+  // to another one. Other messages are left alone.
+  void sync_import_note_status();
+  // The end of an open batch: when the tab left active is clean and the status bar is
+  // empty, names the first file of the batch that has a note.
+  void show_open_batch_import_note();
   void update_canvas_info(CanvasInfoState info);
   void choose_primary_color();
   void choose_secondary_color();
@@ -5366,6 +5376,8 @@ private:
   // Open batch nesting and the prompts held for its end (GitHub issue 624).
   int open_batch_depth_{0};
   std::vector<std::pair<std::int64_t, std::function<void()>>> held_open_prompts_;
+  // The sessions that got an import note during the open batch, in open order (issue 781).
+  std::vector<std::int64_t> open_batch_noted_sessions_;
   // CLI automation (run_cli_export): suppress interactive prompts on the open/edit/save
   // paths so an unattended run can never block on a dialog.
   bool cli_automation_mode_{false};

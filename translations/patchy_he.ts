@@ -38562,6 +38562,19 @@ Y: %2
         <source>Working CMYK profile:</source>
         <translation>פרופיל העבודה של CMYK:</translation>
     </message>
+    <message>
+        <source>%1: %2</source>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
+        <translation>%1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source> (+%n more file(s) with import notes)</source>
+        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <translation>
+            <numerusform> (ועוד קובץ אחד עם הערות ייבוא)</numerusform>
+            <numerusform> (ועוד %n קבצים עם הערות ייבוא)</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

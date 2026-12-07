@@ -21,6 +21,7 @@
 #include "test_harness.hpp"
 #include <patchy_version.hpp>
 #include <QApplication>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QPalette>
@@ -721,6 +722,192 @@ void ui_open_with_import_notes_shows_notes_as_a_notice() {
   }
 }
 
+// Files for the import note tests below (GitHub issue 781): a small clean PNG, and a copy
+// of the animated GIF fixture, whose open leaves an import note ("... frames as layers").
+[[nodiscard]] QString import_note_test_file(const QString& name, bool noted) {
+  std::filesystem::create_directories("test-artifacts/import-note-tabs");
+  const auto path = QFileInfo(QStringLiteral("test-artifacts/import-note-tabs/") + name).absoluteFilePath();
+  QFile::remove(path);
+  if (noted) {
+    const auto fixture = QString::fromStdWString(
+        patchy::test::committed_format_fixture_path("gif", "pillow-animated.gif").wstring());
+    CHECK(QFile::copy(fixture, path));
+  } else {
+    QImage image(64, 48, QImage::Format_ARGB32);
+    image.fill(QColor(40, 120, 200));
+    CHECK(image.save(path));
+  }
+  return path;
+}
+
+// A window with no document, the import notes popup off, small enough that a capture
+// shows the tabs and the status bar together.
+struct ImportNoteWindow {
+  SettingsValueRestorer popup_restorer{QStringLiteral("imports/showPsdWarningsAndInfo")};
+  patchy::ui::MainWindow window;
+  patchy::ui::ZoomStatusBar* bar{nullptr};
+  QTabWidget* tabs{nullptr};
+
+  ImportNoteWindow() {
+    patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), false);
+    show_window_empty(window);
+    bar = qobject_cast<patchy::ui::ZoomStatusBar*>(window.statusBar());
+    tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+    CHECK(bar != nullptr);
+    CHECK(tabs != nullptr);
+  }
+
+  // Files opened together, as several File > Open picks or a drop: one open batch. Its
+  // prompts, and the status bar's last word, come a few event-loop turns later.
+  void open_together(const QStringList& paths) {
+    window.open_command_line_files(paths);
+    settle();
+  }
+
+  // The tab bar's own switch, as a click on the tab makes it.
+  void select_tab(int index) {
+    tabs->setCurrentIndex(index);
+    settle();
+  }
+
+  void settle() {
+    for (int turn = 0; turn < 20; ++turn) {
+      QApplication::processEvents();
+    }
+    (void)process_events_until([this] { return !bar->notice_flash_running(); });
+  }
+
+  [[nodiscard]] QString message() const { return bar->currentMessage(); }
+};
+
+// Two files opened together, the second with an import note: closing the second takes its
+// note out of the status bar instead of leaving it under the first (GitHub issue 781).
+void ui_import_note_leaves_the_status_bar_with_its_closed_tab() {
+  const auto clean = import_note_test_file(QStringLiteral("clean.png"), false);
+  const auto noted = import_note_test_file(QStringLiteral("animated.gif"), true);
+  ImportNoteWindow fixture;
+  if (fixture.bar == nullptr || fixture.tabs == nullptr) {
+    return;
+  }
+  fixture.open_together({clean, noted});
+  save_widget_artifact("import_note_two_files_open", fixture.window);
+  CHECK(fixture.tabs->count() == 2);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("animated.gif"));
+  CHECK(fixture.message().contains(QStringLiteral("frames as layers")));
+  CHECK(fixture.bar->notice_message_active());
+
+  CHECK(patchy::ui::MainWindowTestAccess::close_document_tab(fixture.window, 1));
+  fixture.settle();
+  save_widget_artifact("import_note_after_closing_its_tab", fixture.window);
+  CHECK(fixture.tabs->count() == 1);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("clean.png"));
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+}
+
+// Three files opened together, the middle one with an import note: the status bar names
+// that file on the clean tab left active, the note itself shows on its own tab, and the
+// batch's message does not stay with the clean tab (GitHub issue 781).
+void ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab() {
+  const auto first = import_note_test_file(QStringLiteral("first.png"), false);
+  const auto noted = import_note_test_file(QStringLiteral("animated.gif"), true);
+  const auto last = import_note_test_file(QStringLiteral("last.png"), false);
+  ImportNoteWindow fixture;
+  if (fixture.bar == nullptr || fixture.tabs == nullptr) {
+    return;
+  }
+  fixture.open_together({first, noted, last});
+  save_widget_artifact("import_note_three_files_open", fixture.window);
+  CHECK(fixture.tabs->count() == 3);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("last.png"));
+  const auto batch_message = fixture.message();
+  CHECK(batch_message.startsWith(QStringLiteral("animated.gif: ")));
+  CHECK(batch_message.contains(QStringLiteral("frames as layers")));
+  CHECK(!batch_message.contains(QStringLiteral("more file")));
+  CHECK(fixture.bar->notice_message_active());
+
+  // The file's own tab shows the note without the file name.
+  fixture.select_tab(1);
+  const auto note = fixture.message();
+  CHECK(note.contains(QStringLiteral("frames as layers")));
+  CHECK(!note.contains(QStringLiteral("animated.gif")));
+  CHECK(batch_message == QStringLiteral("animated.gif: ") + note);
+  CHECK(fixture.bar->notice_message_active());
+
+  // The batch's message was the batch's, not the clean tab's: it does not come back.
+  fixture.select_tab(2);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+  fixture.select_tab(1);
+  CHECK(fixture.message() == note);
+  CHECK(fixture.bar->notice_message_active());
+  fixture.select_tab(0);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+
+  // Two noted files and a clean last one: the first is named, the other counted. The
+  // file opened earlier is not part of this batch.
+  const auto second_noted = import_note_test_file(QStringLiteral("second.gif"), true);
+  const auto third_noted = import_note_test_file(QStringLiteral("third.gif"), true);
+  const auto clean_end = import_note_test_file(QStringLiteral("end.png"), false);
+  fixture.open_together({second_noted, third_noted, clean_end});
+  CHECK(fixture.tabs->count() == 6);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("end.png"));
+  // The English text is the source's own plural form, like "(+2 more import note(s))".
+  CHECK(fixture.message() ==
+        QStringLiteral("second.gif: ") + note + QStringLiteral(" (+1 more file(s) with import notes)"));
+  CHECK(fixture.bar->notice_message_active());
+}
+
+// The note stays with its tab through tab switches and other status messages, and a save
+// drops it (GitHub issue 781; docs/file-formats.md, "Import notices").
+void ui_import_note_follows_its_tab_until_a_save() {
+  const auto noted = import_note_test_file(QStringLiteral("animated.gif"), true);
+  const auto clean = import_note_test_file(QStringLiteral("clean.png"), false);
+  ImportNoteWindow fixture;
+  if (fixture.bar == nullptr || fixture.tabs == nullptr) {
+    return;
+  }
+  // One at a time, as two separate File > Open runs.
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, noted);
+  fixture.settle();
+  const auto note = fixture.message();
+  CHECK(note.contains(QStringLiteral("frames as layers")));
+  CHECK(fixture.bar->notice_message_active());
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, clean);
+  fixture.settle();
+  CHECK(fixture.message().isEmpty());
+
+  fixture.select_tab(0);
+  CHECK(fixture.message() == note);
+  CHECK(fixture.bar->notice_message_active());
+  fixture.select_tab(1);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+
+  // Another message replaces the note on screen, and is not a note: a switch to the clean
+  // tab leaves it alone. Back on its tab, the note shows again.
+  fixture.select_tab(0);
+  fixture.window.statusBar()->showMessage(QStringLiteral("Applied Levels"));
+  fixture.select_tab(1);
+  CHECK(fixture.message() == QStringLiteral("Applied Levels"));
+  fixture.select_tab(0);
+  CHECK(fixture.message() == note);
+  CHECK(fixture.bar->notice_message_active());
+
+  // A save makes the document Patchy's own: the note is gone, from the bar and the tab.
+  const auto saved = QFileInfo(QStringLiteral("test-artifacts/import-note-tabs/saved.psd")).absoluteFilePath();
+  QFile::remove(saved);
+  CHECK(patchy::ui::MainWindowTestAccess::save_document_to_path(fixture.window, saved));
+  fixture.settle();
+  CHECK(fixture.message() != note);
+  CHECK(!fixture.bar->notice_message_active());
+  fixture.select_tab(1);
+  fixture.select_tab(0);
+  CHECK(fixture.message() != note);
+  CHECK(!fixture.bar->notice_message_active());
+}
+
 void ui_blocking_refusal_shows_error_status_and_info_clears_it() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -888,6 +1075,9 @@ std::vector<patchy::test::TestCase> app_shell_tests_part4() {
       {"ui_status_bar_notice_message_flashes_yellow_then_persists_until_replaced", ui_status_bar_notice_message_flashes_yellow_then_persists_until_replaced},
       {"ui_clean_open_shows_no_opened_status", ui_clean_open_shows_no_opened_status},
       {"ui_open_with_import_notes_shows_notes_as_a_notice", ui_open_with_import_notes_shows_notes_as_a_notice},
+      {"ui_import_note_leaves_the_status_bar_with_its_closed_tab", ui_import_note_leaves_the_status_bar_with_its_closed_tab},
+      {"ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab", ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab},
+      {"ui_import_note_follows_its_tab_until_a_save", ui_import_note_follows_its_tab_until_a_save},
       {"ui_blocking_refusal_shows_error_status_and_info_clears_it", ui_blocking_refusal_shows_error_status_and_info_clears_it},
       {"ui_session_commit_cancel_icons_read_in_both_schemes", ui_session_commit_cancel_icons_read_in_both_schemes},
   };

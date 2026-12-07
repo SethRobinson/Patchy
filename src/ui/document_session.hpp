@@ -93,6 +93,10 @@ struct DocumentSession {
   // The notes the reader left when this session's file opened (dropped or approximated
   // features, the import notes the status bar shows); scripts read them as doc.importNotes.
   QStringList import_notes;
+  // The import note the status bar shows while this session is the active one (GitHub issue
+  // 781): the first note plus "(+N more import notes)", empty for a clean open. Set when the
+  // file opens or reopens, dropped by a save. docs/file-formats.md, "Import notices".
+  QString import_status_note;
   // Added in the background (SessionActivation::Background): its canvas has never been
   // shown, so it has no real size to fit to yet. The first activation fits it.
   bool fit_view_on_first_activation{false};

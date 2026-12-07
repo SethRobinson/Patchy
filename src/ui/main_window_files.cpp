@@ -3221,11 +3221,13 @@ int MainWindow::open_folder_path(const QString& directory) {
             cmyk_proof_psd_save_color_mode(std::as_const((**sessions_.rbegin()).document)).mode == 4 /* PSD CMYK */;
       }
       (**sessions_.rbegin()).import_notes = loaded->import_notices;
+      // Each file's note waits on its own tab and shows when the tab is selected (issue 781).
+      set_session_import_status_note(**sessions_.rbegin(), loaded->import_notices);
       start_open_watermark_check((*sessions_.rbegin())->session_id);
       ++opened;
-      // Background files drop their ordinary notes (no status bar of their own), but a
-      // data-loss note must not go unseen just because the file was not first. It waits
-      // for the folder to finish opening, like the first file's prompts (GitHub issue 624).
+      // Background files get no notes popup, but a data-loss note must not go unseen
+      // just because the file was not first. It waits for the folder to finish opening,
+      // like the first file's prompts (GitHub issue 624).
       if (loaded->force_import_notices_popup && !unattended_automation()) {
         run_or_hold_open_prompts((*sessions_.rbegin())->session_id,
                                  [this, file_name = loaded->file_name, notes = loaded->import_notices] {
@@ -4199,7 +4201,13 @@ void MainWindow::end_open_batch() {
   if (open_batch_depth_ > 0) {
     --open_batch_depth_;
   }
-  if (open_batch_depth_ > 0 || held_open_prompts_.empty()) {
+  if (open_batch_depth_ > 0) {
+    return;
+  }
+  if (held_open_prompts_.empty()) {
+    // Every file is open and its prompts have run (they are a batch too, and end here):
+    // a clean tab left in front names the file that has a note (GitHub issue 781).
+    show_open_batch_import_note();
     return;
   }
   auto held = std::exchange(held_open_prompts_, {});
@@ -4467,11 +4475,12 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
       // The new tab already names the file, so a clean open says nothing (GitHub
       // issue 518); clearing drops whatever the previous document left there.
       statusBar()->clearMessage();
-    } else {
+    } else if (auto* noted = session_with_id(opened_session_id); noted != nullptr) {
       // Import notes ride the status bar by default, in the yellow notice flash so
       // they are not missed (GitHub issue 487); the consolidated popup is opt-in
-      // (see show_import_notices_popup) unless the notes describe data loss.
-      show_import_notes_status(loaded->import_notices);
+      // (see show_import_notices_popup) unless the notes describe data loss. The note
+      // stays with this session's tab (GitHub issue 781).
+      set_session_import_status_note(*noted, loaded->import_notices);
     }
     // The notes added after the session's own (CMYK Proof), which follow a GIMP answer's note.
     const QStringList later_notes = loaded->import_notices.mid(session_note_count);
@@ -4507,8 +4516,8 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
       if (auto* session = target(); gimp_text_question && session != nullptr) {
         answered_notes += offer_painted_gimp_text_conversion(*session, session->import_notes);
         notes = session->import_notes + later_notes;
+        set_session_import_status_note(*session, notes);
         if (session == active_session()) {
-          show_import_notes_status(notes);
           update_undo_redo_actions();
         }
       }
@@ -5329,11 +5338,10 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     open_extra_imported_page_sessions(loaded->file_name, std::move(loaded->extra_documents), loaded->pdf_color_mode,
                                       loaded->pdf_bit_depth, loaded->import_notices);
     // Reopen changes no tab, so a clean one still confirms itself; notes show
-    // alone, like an open's.
+    // alone, like an open's. Either way the tab's note is the new read's.
+    set_session_import_status_note(target_session, loaded->import_notices);
     if (loaded->import_notices.isEmpty()) {
       statusBar()->showMessage(tr("Reopened %1").arg(path));
-    } else {
-      show_import_notes_status(loaded->import_notices);
     }
   } catch (const std::exception& error) {
     show_open_failed_message_box(this, translated_file_message(error.what()), QDir::toNativeSeparators(path));
@@ -6717,7 +6725,12 @@ public:
   void persist_defaults(const ImageSaveOptions& options) override { window_.persist_image_save_defaults(options); }
   void add_recent(const QString& path) override { window_.add_recent_file(path); }
   void mark_saved(std::int64_t id) override {
-    if (auto* target = find_session(id)) window_.set_session_saved(*target);
+    if (auto* target = find_session(id)) {
+      // The note was about the file as it opened; the saved document is Patchy's own
+      // (GitHub issue 781; docs/file-formats.md, "Import notices").
+      window_.set_session_import_status_note(*target, {});
+      window_.set_session_saved(*target);
+    }
   }
   void run_write(const QString& path, bool on_worker, bool show_progress,
                  const std::function<void(SaveProgress&)>& write) override {
