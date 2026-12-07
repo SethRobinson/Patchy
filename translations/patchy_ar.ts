@@ -17987,6 +17987,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>يبقى كل إطار على الشاشة أثناء تشغيل الإطارات التالية، فيعرض الإطار الأخير جميع الإطارات. تحتفظ الطبقات بترتيبها في تراص الطبقات. لتصدير GIF و WebP و PNG المتحركة الخيار نفسه، ويشترك معها في هذا الإعداد.</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>لا تأثير له ما دام &quot;تشغيل الطبقات المحددة فقط&quot; محددا: الطبقات المحددة تشغل حتى لو كانت مخفية. يعود تأثيره عند تحديد أقل من إطارين، لأن كل الإطارات تشغل حينها.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

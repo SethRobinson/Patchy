@@ -17807,6 +17807,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>Każda klatka pozostaje na ekranie podczas odtwarzania kolejnych, więc ostatnia pokazuje je wszystkie. Warstwy zachowują swoją kolejność w stosie. Eksport animowanego GIF, WebP i PNG ma tę samą opcję i korzysta z tego samego ustawienia.</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>Nie działa, gdy zaznaczono &quot;Odtwarzaj tylko wybrane warstwy&quot;: wybrane warstwy są odtwarzane także wtedy, gdy są ukryte. Działa ponownie, gdy wybrano mniej niż dwie klatki, bo wtedy odtwarzane są wszystkie.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

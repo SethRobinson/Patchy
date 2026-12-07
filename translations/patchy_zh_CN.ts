@@ -17687,6 +17687,10 @@ Do you want to replace it?</source>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>每一帧在后面的帧播放时仍保留在画面上，因此最后一帧会显示所有帧。图层保持其堆叠顺序。动画 GIF、WebP 和 PNG 导出也有相同的选项，并共用此设置。</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>勾选“仅播放所选图层”时此项无效：所选图层即使隐藏也会播放。所选帧少于两帧时会播放所有帧，此项重新生效。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

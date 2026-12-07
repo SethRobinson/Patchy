@@ -95,6 +95,9 @@ protected:
   void changeEvent(QEvent* event) override;
 
 private:
+  // "Play hidden layers" is greyed out while "Play selected layers only" is ticked (selected
+  // layers play hidden or not); it keeps its tick and saved setting. Sets its tooltip to match.
+  void sync_play_hidden_enabled();
   // Shows the current frame (apply_frame_visibility), updates the counter and arms the timer.
   void show_current_frame();
   // Sets every captured layer's visibility for the current frame: the frame and the "all"

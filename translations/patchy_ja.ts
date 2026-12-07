@@ -17687,6 +17687,10 @@ Do you want to replace it?</source>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>各フレームは後のフレームの再生中も表示されたままになるため、最後のフレームにはすべてのフレームが表示されます。レイヤーの重なり順は変わりません。アニメーション GIF、WebP、PNG の書き出しにも同じオプションがあり、この設定を共有します。</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>「選択したレイヤーのみ再生」がオンの間は効果がありません。選択したレイヤーは非表示でも再生されます。選択したフレームが 2 つ未満の場合はすべてのフレームを再生するため、この設定が再び有効になります。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

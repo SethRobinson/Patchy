@@ -17747,6 +17747,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>כל מסגרת נשארת על המסך בזמן שהמסגרות הבאות מנוגנות, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות. לייצוא של GIF, WebP ו-PNG מונפשים יש אותה אפשרות, והם חולקים את ההגדרה הזו.</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>אין לו השפעה כל עוד &quot;ניגון השכבות שנבחרו בלבד&quot; מסומן: שכבות שנבחרו מנוגנות גם כשהן מוסתרות. הוא חל שוב כשנבחרו פחות משתי מסגרות, כי אז כל המסגרות מנוגנות.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

@@ -451,9 +451,7 @@ AnimationPreviewWindow::AnimationPreviewWindow(
 
   play_hidden_check_ = new QCheckBox(tr("Play hidden layers"), playback_group);
   play_hidden_check_->setObjectName(QStringLiteral("animationPlayHiddenLayersCheck"));
-  play_hidden_check_->setToolTip(
-      tr("Includes hidden top-level layers as frames. Preview only: export still uses the visible "
-         "layers."));
+  // Its tooltip and enabled state: sync_play_hidden_enabled, once both boxes exist.
   play_hidden_check_->setChecked(app_settings().value(QString::fromLatin1(kPlayHiddenLayersKey), false).toBool());
   playback_layout->addWidget(play_hidden_check_, 2, 1);
 
@@ -467,6 +465,7 @@ AnimationPreviewWindow::AnimationPreviewWindow(
          "layers."));
   play_selected_check_->setChecked(app_settings().value(QString::fromLatin1(kPlaySelectedLayersKey), false).toBool());
   playback_layout->addWidget(play_selected_check_, 3, 1);
+  sync_play_hidden_enabled();
 
   // GitHub issue 665: the preview's own order, unlike Reverse Selected Layers below, which
   // reorders the layers (and so the export).
@@ -658,6 +657,7 @@ AnimationPreviewWindow::AnimationPreviewWindow(
   });
   connect(play_selected_check_, &QCheckBox::toggled, this, [this](bool checked) {
     app_settings().setValue(QString::fromLatin1(kPlaySelectedLayersKey), checked);
+    sync_play_hidden_enabled();
     if (playing()) {
       stop_playback(true);
       start_playback();
@@ -732,6 +732,21 @@ void AnimationPreviewWindow::fit_height_to_content() {
   const int needed_height = layout_height_for_width(*root, width);
   setMinimumHeight(needed_height);
   resize(width, needed_height);
+}
+
+void AnimationPreviewWindow::sync_play_hidden_enabled() {
+  // Selected layers play hidden or not, so with "Play selected layers only" ticked the box
+  // would look like a choice it is not (GitHub issue 780 follow-up). It keeps its tick and its
+  // saved setting, which count again as soon as the other box is unticked, and already when
+  // fewer than two frames are selected: every frame plays then, as start_playback has it.
+  const bool selected_only = play_selected_check_->isChecked();
+  play_hidden_check_->setEnabled(!selected_only);
+  play_hidden_check_->setToolTip(
+      selected_only ? tr("Has no effect while Play selected layers only is ticked: selected layers play even "
+                         "when hidden. It applies again when fewer than two frames are selected, because "
+                         "every frame plays then.")
+                    : tr("Includes hidden top-level layers as frames. Preview only: export still uses the "
+                         "visible layers."));
 }
 
 void AnimationPreviewWindow::toggle_playback() {

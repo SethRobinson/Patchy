@@ -17747,6 +17747,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
         <translation>Chaque image reste à l&apos;écran pendant la lecture des suivantes, si bien que la dernière les montre toutes. Les calques gardent leur ordre dans la pile. L&apos;export GIF, WebP et PNG animés propose la même option et partage ce réglage.</translation>
     </message>
+    <message>
+        <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
+        <translation>Sans effet tant que &quot;Lire uniquement les calques sélectionnés&quot; est coché : les calques sélectionnés sont lus même masqués. S&apos;applique de nouveau lorsque moins de deux images sont sélectionnées, car toutes les images sont alors lues.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ArtboardPresetPicker</name>

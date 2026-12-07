@@ -769,6 +769,112 @@ void ui_animation_preview_plays_selected_all_group() {
   QApplication::processEvents();
 }
 
+// GitHub issue 780 follow-up: selected layers play hidden or not, so while "Play selected
+// layers only" is ticked "Play hidden layers" is greyed out and its tooltip says why. It keeps
+// its tick and its saved setting, so unticking the other box brings it back as it was, and a
+// reopened preview starts greyed out when the setting was saved ticked. With fewer than two
+// frames selected every frame plays, and the greyed box's setting counts again, as its tooltip says.
+void ui_animation_preview_selected_layers_only_greys_out_play_hidden_layers() {
+  AnimationPreviewSettingsReset preview_settings;
+  patchy::ui::MainWindow window;
+  window.add_document_session(animation_test_document(), QStringLiteral("Animation"));
+  show_window(window);
+  auto* panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  auto* selected_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlaySelectedLayersCheck"));
+  auto* hidden_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlayHiddenLayersCheck"));
+  auto* status_label = panel->findChild<QLabel*>(QStringLiteral("animationFrameStatusLabel"));
+  CHECK(selected_check != nullptr && hidden_check != nullptr && status_label != nullptr);
+  if (selected_check == nullptr || hidden_check == nullptr || status_label == nullptr) return;
+  const auto hidden_setting = [] {
+    return patchy::ui::app_settings().value(QStringLiteral("animationPreview/playHiddenLayers"), false).toBool();
+  };
+
+  // Both off: an ordinary, enabled box.
+  CHECK(!selected_check->isChecked() && hidden_check->isEnabled() && !hidden_check->isChecked());
+  const auto plain_tip = hidden_check->toolTip();
+  CHECK(!plain_tip.isEmpty());
+
+  // Ticked first, then greyed out by the other box: the tick and the setting stay.
+  hidden_check->setChecked(true);
+  CHECK(hidden_setting());
+  selected_check->setChecked(true);
+  CHECK(!hidden_check->isEnabled());
+  CHECK(hidden_check->isChecked());
+  CHECK(hidden_setting());
+  const auto greyed_tip = hidden_check->toolTip();
+  CHECK(!greyed_tip.isEmpty() && greyed_tip != plain_tip);
+  CHECK(greyed_tip.contains(QStringLiteral("Play selected layers only")));
+  // The other boxes of the group are untouched.
+  for (const auto* name : {"animationIgnoreNameDelaysCheck", "animationPlayReverseCheck",
+                           "animationKeepEarlierFramesCheck", "animationPlaySelectedLayersCheck"}) {
+    auto* other = panel->findChild<QCheckBox*>(QString::fromLatin1(name));
+    CHECK(other != nullptr && other->isEnabled());
+  }
+  save_widget_artifact("ui_animation_preview_play_hidden_greyed_out", *panel);
+
+  // Bottom to top: Base, Hidden (invisible), blink 0.25s, Top. One layer selected is fewer
+  // than two frames, so every frame plays, and the greyed box's tick counts: Hidden is the
+  // third of four, top first.
+  std::vector<patchy::LayerId> ids;
+  for (const auto& layer : std::as_const(patchy::ui::MainWindowTestAccess::document(window)).layers()) {
+    ids.push_back(layer.id());
+  }
+  CHECK(ids.size() == 4U);
+  if (ids.size() != 4U) return;
+  patchy::ui::MainWindowTestAccess::select_layers(window, {ids[0]}, ids[0]);
+  panel->start_playback();
+  CHECK(status_label->text().contains(QStringLiteral("1/4")));
+  panel->advance_frame();
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{false, true, false, false}));
+  panel->stop_playback(true);
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, false, true, true}));
+
+  // Unticked: enabled again, as it was, with its first tooltip.
+  selected_check->setChecked(false);
+  CHECK(hidden_check->isEnabled() && hidden_check->isChecked());
+  CHECK(hidden_check->toolTip() == plain_tip);
+  hidden_check->setChecked(false);
+  CHECK(!hidden_setting());
+
+  // Greyed out unticked: selected layers still play hidden or not (Hidden and blink here).
+  selected_check->setChecked(true);
+  CHECK(!hidden_check->isEnabled() && !hidden_check->isChecked());
+  patchy::ui::MainWindowTestAccess::select_layers(window, {ids[1], ids[2]}, ids[2]);
+  panel->start_playback();
+  CHECK(status_label->text().contains(QStringLiteral("1/2")));
+  panel->advance_frame();
+  CHECK(top_level_visibility(window) == (std::vector<bool>{true, true, false, true}));
+  // Mid-play the box follows the other one too, and playback goes on.
+  selected_check->setChecked(false);
+  CHECK(panel->playing() && hidden_check->isEnabled());
+  selected_check->setChecked(true);
+  CHECK(panel->playing() && !hidden_check->isEnabled());
+  panel->stop_playback(true);
+
+  // A reopened preview reads the saved setting and starts greyed out.
+  panel->close();
+  QApplication::processEvents();
+  QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+  panel = open_animation_preview(window);
+  CHECK(panel != nullptr);
+  if (panel == nullptr) return;
+  selected_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlaySelectedLayersCheck"));
+  hidden_check = panel->findChild<QCheckBox*>(QStringLiteral("animationPlayHiddenLayersCheck"));
+  CHECK(selected_check != nullptr && hidden_check != nullptr);
+  if (selected_check == nullptr || hidden_check == nullptr) return;
+  CHECK(selected_check->isChecked());
+  CHECK(!hidden_check->isEnabled() && !hidden_check->isChecked());
+  CHECK(hidden_check->toolTip() == greyed_tip);
+  selected_check->setChecked(false);
+  CHECK(hidden_check->isEnabled());
+  CHECK(hidden_check->toolTip() == plain_tip);
+  panel->close();
+  QApplication::processEvents();
+}
+
 // "Keep earlier frames" (GitHub issue 780): each played frame stays on screen, so the last one
 // shows them all. Earlier means earlier in playback order, so it follows "Play in reverse".
 // The setting is the animated exports' own (saveOptions/animationKeepEarlierFrames).
@@ -1759,6 +1865,8 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests_animation_par
       {"ui_animation_preview_plays_all_layers", ui_animation_preview_plays_all_layers},
       {"ui_animation_preview_plays_selected_layers_only", ui_animation_preview_plays_selected_layers_only},
       {"ui_animation_preview_plays_selected_all_group", ui_animation_preview_plays_selected_all_group},
+      {"ui_animation_preview_selected_layers_only_greys_out_play_hidden_layers",
+       ui_animation_preview_selected_layers_only_greys_out_play_hidden_layers},
       {"ui_animation_preview_keeps_earlier_frames", ui_animation_preview_keeps_earlier_frames},
       {"ui_animation_preview_opens_under_windows_styles", ui_animation_preview_opens_under_windows_styles},
       {"ui_animated_export_keeps_earlier_frames", ui_animated_export_keeps_earlier_frames},
