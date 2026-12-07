@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <exception>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -113,6 +114,89 @@ std::string content_string_operands(const std::vector<std::uint8_t>& content) {
   return text;
 }
 
+// Every keyword of `content` in order, with the name operand that precedes a `Do`. False
+// when the stream holds more tokens than a note page or its form ever does.
+struct Operator {
+  std::string keyword;
+  std::string name;  // the XObject of a Do
+};
+bool operators_of(std::span<const std::uint8_t> content, std::vector<Operator>& out) {
+  pdf::Lexer lexer(content);
+  std::string last_name;
+  for (int tokens = 0; tokens < 20000; ++tokens) {
+    const auto before = lexer.position();
+    const auto token = lexer.next();
+    if (!token.has_value() || lexer.position() == before) {
+      return true;
+    }
+    if (!token->is_keyword()) {
+      last_name = token->object.is_name() ? std::string(token->object.name()) : std::string();
+      continue;
+    }
+    out.push_back(Operator{token->keyword, token->keyword == "Do" ? last_name : std::string()});
+    last_name.clear();
+  }
+  return false;
+}
+
+bool one_of(std::string_view keyword, std::initializer_list<std::string_view> set) {
+  return std::find(set.begin(), set.end(), keyword) != set.end();
+}
+
+// The page Illustrator writes in place of artwork, recognized by its shape so the language
+// of the note does not matter (Illustrator 31 files, every compatibility level from 9 up):
+// an Illustrator page (/PieceInfo /Illustrator) whose own content only clips and draws ONE
+// form XObject, once or tiled across the page, and that form holds nothing but text. Real
+// artwork never looks like this: its content opens with a layer's marked-content operator
+// (/OC or /Layer ... BDC), which is not among the operators accepted here.
+bool page_is_only_a_tiled_text_form(const pdf::File& file, const pdf::Page& page,
+                                    const std::vector<std::uint8_t>& content) {
+  if (!file.get(file.get(page.dict, "PieceInfo"), "Illustrator").is_dictionary()) {
+    return false;
+  }
+  std::vector<Operator> page_operators;
+  if (!operators_of(content, page_operators)) {
+    return false;
+  }
+  std::string form_name;
+  for (const auto& op : page_operators) {
+    if (op.keyword == "Do") {
+      if (op.name.empty() || (!form_name.empty() && op.name != form_name)) {
+        return false;
+      }
+      form_name = op.name;
+    } else if (!one_of(op.keyword, {"q", "Q", "re", "W", "W*", "n", "cm", "TL", "gs"})) {
+      return false;
+    }
+  }
+  if (form_name.empty()) {
+    return false;
+  }
+  const auto& form = file.get(file.get(page.resources, "XObject"), form_name);
+  if (form.stream() == nullptr || file.get(form, "Subtype").name() != "Form") {
+    return false;
+  }
+  const auto form_data = file.stream_data(form);
+  if (form_data.data.size() > kLongestNoteContentBytes) {
+    return false;
+  }
+  std::vector<Operator> form_operators;
+  if (!operators_of(form_data.data, form_operators)) {
+    return false;
+  }
+  bool shows_text = false;
+  for (const auto& op : form_operators) {
+    if (one_of(op.keyword, {"Tj", "TJ", "'", "\""})) {
+      shows_text = true;
+    } else if (!one_of(op.keyword, {"BT", "ET", "Tf", "Tc", "Tw", "Ts", "Tz", "Tr",  "TL", "Tm", "Td", "TD",
+                                    "T*", "rg", "RG", "g",  "G",  "k",  "K",  "cs",  "CS", "sc", "SC", "scn",
+                                    "SCN", "gs", "q", "Q",  "cm", "ri", "i",  "BMC", "BDC", "EMC"})) {
+      return false;  // a path, an image, a shading, another form: artwork
+    }
+  }
+  return shows_text;
+}
+
 bool starts_with(std::span<const std::uint8_t> bytes, std::string_view prefix) noexcept {
   return bytes.size() >= prefix.size() &&
          std::equal(prefix.begin(), prefix.end(), bytes.begin(),
@@ -154,6 +238,10 @@ IllustratorFileKind classify_illustrator_file(std::vector<std::uint8_t> bytes) {
     const auto content = page_content(*file, page);
     if (content.size() > kLongestNoteContentBytes) {
       return IllustratorFileKind::Pdf;
+    }
+    // The shape first: it needs no font and no language.
+    if (page_is_only_a_tiled_text_form(*file, page, content)) {
+      return IllustratorFileKind::PdfWithoutContent;
     }
     if (normalized(content_string_operands(content)).find(kWithoutContentPhrase) != std::string::npos) {
       return IllustratorFileKind::PdfWithoutContent;

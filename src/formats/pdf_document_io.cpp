@@ -117,10 +117,12 @@ VectorFill gradient_fill_from_shading(const ResolvedShading& shading, Rect canva
   auto& gradient = fill.gradient;
   gradient.name = "PDF Gradient";
   gradient.form = GradientDefinitionForm::Solid;
-  // Linear interpolation between stops: smoothness 0 turns the Classic
-  // catmull-rom ease off in the fill renderer, matching how the ramp was sampled.
+  // Straight interpolation between stops in the colours as written, which is what a PDF
+  // shading function does: Classic with smoothness 0 (the catmull-rom ease off). Not the
+  // Linear method, which blends in linear light and came out too bright in the middle
+  // (a red to blue ramp passed through bright magenta instead of purple).
   gradient.smoothness = 0;
-  gradient.interpolation = GradientInterpolationMethod::Linear;
+  gradient.interpolation = GradientInterpolationMethod::Classic;
   gradient.type = shading.radial ? LayerStyleGradientType::Radial : LayerStyleGradientType::Linear;
   gradient.align_with_layer = false;
 
@@ -417,12 +419,30 @@ public:
       return;  // nothing in it was visible
     }
     const float alpha = static_cast<float>(std::clamp(group.style.alpha, 0.0, 1.0));
-    if (layers.size() == group.first_layer + 1) {
+    const bool plain = group.style.blend == BlendMode::Normal && alpha >= 1.0F;
+    if (plain) {
+      // Announced only for being isolated: that matters when something inside blends in a
+      // mode of its own, which must then stop at the group instead of reaching the page
+      // behind it. A folder that is not Pass Through does exactly that. Otherwise the
+      // group's layers are ordinary layers.
+      const auto blends = [](const auto& self, const Layer& layer) -> bool {
+        if (layer.blend_mode() != BlendMode::Normal && layer.blend_mode() != BlendMode::PassThrough) {
+          return true;
+        }
+        return std::any_of(layer.children().begin(), layer.children().end(),
+                           [&self](const Layer& child) { return self(self, child); });
+      };
+      const auto first_layer = layers.begin() + static_cast<std::ptrdiff_t>(group.first_layer);
+      if (!std::any_of(first_layer, layers.end(), [&blends](const Layer& layer) { return blends(blends, layer); })) {
+        return;
+      }
+    } else if (layers.size() == group.first_layer + 1) {
       // One object: the group's mode and alpha are that layer's own, with nothing to
       // wrap. Opacities multiply. Only an object that already blends some other way
       // needs the folder below to keep both modes.
       auto& only = layers.back();
-      if (only.blend_mode() == BlendMode::Normal || group.style.blend == BlendMode::Normal) {
+      if (only.blend_mode() == BlendMode::Normal ||
+          (group.style.blend == BlendMode::Normal && !group.style.isolated)) {
         if (group.style.blend != BlendMode::Normal) {
           only.set_blend_mode(group.style.blend);
         }
@@ -707,8 +727,16 @@ public:
   void on_notice(const std::string&) override {}
   // An image inside a group drawn under a blend mode or an alpha is not opaque, whatever
   // its own state says: the group's style is its style.
-  void on_group_begin(const GroupStyle&) override { ++styled_groups_; }
-  void on_group_end() override { styled_groups_ = std::max(0, styled_groups_ - 1); }
+  void on_group_begin(const GroupStyle& style) override {
+    open_groups_.push_back(style.blend != BlendMode::Normal || style.alpha < 1.0);
+    styled_groups_ += open_groups_.back() ? 1 : 0;
+  }
+  void on_group_end() override {
+    if (!open_groups_.empty()) {
+      styled_groups_ -= open_groups_.back() ? 1 : 0;
+      open_groups_.pop_back();
+    }
+  }
 
   void on_image(const PlacedImage& image) override {
     const bool undecodable =
@@ -773,6 +801,8 @@ private:
   PageProbe probe_;
   double undecodable_area_{0.0};
   std::optional<PlacedImage> cover_;
+  // Open groups, innermost last: whether each is drawn under a mode or an alpha.
+  std::vector<bool> open_groups_;
   int styled_groups_{0};
 };
 

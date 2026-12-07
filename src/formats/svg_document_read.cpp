@@ -1551,10 +1551,11 @@ struct Importer {
     auto& gradient = fill.gradient;
     gradient.name = attribute("id", "SVG Gradient");
     gradient.form = GradientDefinitionForm::Solid;
-    // Linear interpolation between stops: smoothness 0 turns the Classic
-    // catmull-rom ease off in the fill renderer.
+    // Straight interpolation between stops in sRGB, SVG's default (color-interpolation:
+    // sRGB): Classic with smoothness 0, the catmull-rom ease off. Not the Linear method,
+    // which blends in linear light and is too bright between two saturated stops.
     gradient.smoothness = 0;
-    gradient.interpolation = GradientInterpolationMethod::Linear;
+    gradient.interpolation = GradientInterpolationMethod::Classic;
     gradient.type = original.name == "radialGradient" ? LayerStyleGradientType::Radial : LayerStyleGradientType::Linear;
 
     for (const auto* stop : stops) {

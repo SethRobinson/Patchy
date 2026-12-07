@@ -2,7 +2,7 @@
 
 #include <QString>
 
-// Opening Illustrator .ai files (docs/pdf-import.md, "Illustrator .ai files"). An .ai
+// Opening Illustrator .ai files (docs/pdf-import-illustrator.md, "Illustrator .ai files"). An .ai
 // from Illustrator 9 or later is a PDF and opens through every PDF route
 // (opens_as_pdf_extension, pdf_import.hpp); this is the check that turns the other two
 // kinds away with a message of their own before the PDF viewer or Import PDF sees them.

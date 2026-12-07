@@ -266,10 +266,6 @@ GradientExportGeometry gradient_export_geometry(const LayerStyleGradient& gradie
   geometry.center_x = left + width * (0.5 + gradient.offset_x_percent / 100.0);
   geometry.center_y = top + height * (0.5 + gradient.offset_y_percent / 100.0);
 
-  if (gradient.type == LayerStyleGradientType::Radial) {
-    geometry.radius = std::max(width, height) / 2.0 * std::max(0.01F, gradient.scale);
-    return geometry;
-  }
   const double radians = static_cast<double>(gradient.angle_degrees) * std::numbers::pi / 180.0;
   const double direction_x = std::cos(radians);
   const double direction_y = -std::sin(radians);  // screen y grows downward
@@ -278,6 +274,13 @@ GradientExportGeometry gradient_export_geometry(const LayerStyleGradient& gradie
   double span = std::min(abs_cos > 1e-9 ? width / abs_cos : std::numeric_limits<double>::infinity(),
                          abs_sin > 1e-9 ? height / abs_sin : std::numeric_limits<double>::infinity());
   span = std::max(1.0, span) * std::max(0.01F, gradient.scale);
+  if (gradient.type == LayerStyleGradientType::Radial) {
+    // Half the same span the linear ramp covers: the renderer measures a radial ramp along
+    // the chord at the gradient's angle too (gradient_position), not along the box's longer
+    // side, which only agrees for a square box. formats::place_radial_gradient is the inverse.
+    geometry.radius = span / 2.0;
+    return geometry;
+  }
   if (gradient.type == LayerStyleGradientType::Reflected) {
     span *= 0.5;  // the import doubles it back: Reflected mirrors the ramp
     geometry.reflected = true;

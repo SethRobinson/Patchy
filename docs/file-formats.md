@@ -83,7 +83,7 @@ Read-only importer; registry id `patchy.formats.kra`, sniff on the stored `mimet
 
 ## PDF
 
-Import and export: [pdf.md](pdf.md). PDF has no registry row and is a read-only source; the filter-string and [save-guard](file-formats-saving.md#layered-documents-and-flat-formats-the-photoshop-style-save-guard) rules still apply to it. An Illustrator `.ai` (a PDF file since Illustrator 9) has its own read-only filter row and opens through every PDF route; a PostScript `.ai` and one saved without PDF content get their own messages: [pdf-import.md](pdf-import.md#illustrator-ai-files).
+Import and export: [pdf.md](pdf.md). PDF has no registry row and is a read-only source; the filter-string and [save-guard](file-formats-saving.md#layered-documents-and-flat-formats-the-photoshop-style-save-guard) rules still apply to it. An Illustrator `.ai` (a PDF file since Illustrator 9) has its own read-only filter row and opens through every PDF route; a PostScript `.ai` and one saved without PDF content get their own messages: [pdf-import-illustrator.md](pdf-import-illustrator.md#illustrator-ai-files).
 
 ## 12-bit and lossless JPEG
 

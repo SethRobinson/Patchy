@@ -50,7 +50,18 @@ inline void place_radial_gradient(LayerStyleGradient& gradient, const GradientRe
   const double height = std::max(1.0, box.height);
   gradient.offset_x_percent = static_cast<float>((cx - (box.x + width / 2.0)) / width * 100.0);
   gradient.offset_y_percent = static_cast<float>((cy - (box.y + height / 2.0)) / height * 100.0);
-  gradient.scale = static_cast<float>(std::clamp(r / std::max(1.0, std::max(width, height) / 2.0), 0.01, 10.0));
+  // At 100 percent a radial ramp ends half the gradient's span from its centre, and the
+  // span is the chord through the box at the gradient's ANGLE, as for a linear ramp
+  // (gradient_position, GradientSpanBasis::CenterChord): the box's height at the default
+  // 90 degrees. Measuring against the longer side instead made every radial gradient in a
+  // box wider than tall too small by height over width.
+  constexpr double kEpsilon = 1e-9;
+  const double radians = gradient.angle_degrees * std::numbers::pi / 180.0;
+  const double abs_cos = std::abs(std::cos(radians));
+  const double abs_sin = std::abs(std::sin(radians));
+  const double span = std::min(abs_cos > kEpsilon ? width / abs_cos : std::numeric_limits<double>::infinity(),
+                               abs_sin > kEpsilon ? height / abs_sin : std::numeric_limits<double>::infinity());
+  gradient.scale = static_cast<float>(std::clamp(r / std::max(1.0, span / 2.0), 0.01, 10.0));
 }
 
 }  // namespace patchy::formats

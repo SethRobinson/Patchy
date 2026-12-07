@@ -148,8 +148,8 @@ inline constexpr std::string_view kPdfDesktopOnlyMarker = "[pdf-desktop-only]";
   return extension.compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0;
 }
 
-// Illustrator's .ai: a PDF file since Illustrator 9 (docs/pdf-import.md, "Illustrator .ai
-// files"). Patchy reads the PDF and never writes the name.
+// Illustrator's .ai: a PDF file since Illustrator 9 (docs/pdf-import-illustrator.md,
+// "Illustrator .ai files"). Patchy reads the PDF and never writes the name.
 [[nodiscard]] inline bool is_illustrator_extension(const QString& extension) {
   return extension.compare(QStringLiteral("ai"), Qt::CaseInsensitive) == 0;
 }

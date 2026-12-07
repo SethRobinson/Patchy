@@ -691,7 +691,7 @@ const QList<FileFormatEntry>& file_format_entries() {
                     true,
                     true});
     // Illustrator's .ai is a PDF file since Illustrator 9 and opens through the PDF reader
-    // (docs/pdf-import.md, "Illustrator .ai files"), so the row exists where that reader
+    // (docs/pdf-import-illustrator.md, "Illustrator .ai files"), so the row exists where that reader
     // does. Read-only: Patchy never writes the name.
     if (pdf_import_is_available()) {
       list.push_back({QT_TRANSLATE_NOOP("QObject", "Illustrator Document"), {QStringLiteral("ai")}, {}, false, false});

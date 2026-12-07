@@ -67,7 +67,9 @@ struct StrokeStyle {
   VectorStrokeCap cap{VectorStrokeCap::Butt};
   VectorStrokeJoin join{VectorStrokeJoin::Miter};
   double miter_limit{10.0};
-  // In user-space units, as written; the sink converts to width multiples.
+  // Lengths in the same units as `width`: device pixels on a painted path (the CTM's
+  // scale applied to all three alike), so the sink's width multiples hold at any
+  // resolution.
   std::vector<double> dashes;
   double dash_offset{0.0};
 };
@@ -149,15 +151,18 @@ struct PlacedImage {
 struct GroupStyle {
   BlendMode blend{BlendMode::Normal};
   double alpha{1.0};
+  // /I true: the group's objects blend with each other and nothing behind the group.
+  bool isolated{false};
 };
 
 class ContentSink {
 public:
   virtual ~ContentSink() = default;
   // Brackets the content of a form XObject with a transparency group drawn under a blend
-  // mode other than Normal or an alpha below one. A group drawn Normal at full opacity is
-  // not announced: its content simply follows. Pairs nest. A sink that ignores them sees
-  // the group's objects as plain page content.
+  // mode other than Normal or an alpha below one, or one that is isolated (its objects'
+  // own blend modes then stop at the group). Any other group drawn Normal at full opacity
+  // is not announced: its content simply follows. Pairs nest. A sink that ignores them
+  // sees the group's objects as plain page content.
   virtual void on_group_begin(const GroupStyle&) {}
   virtual void on_group_end() {}
   virtual void on_path(const PaintedPath& path) = 0;

@@ -1,5 +1,6 @@
 #include "formats/pdf_content.hpp"
 
+#include "color/color_management.hpp"
 #include "formats/pdf_function.hpp"
 #include "support/translate_noop.hpp"
 
@@ -32,6 +33,9 @@ struct ColorSpace {
   // Separation/DeviceN: the tint transform into `base` (reused as the alternate
   // space). Null when the function could not be loaded; the grey fallback applies.
   std::shared_ptr<PdfFunction> tint;
+  // ICCBased with four components: the embedded profile. Null for DeviceCMYK and for a
+  // profile that could not be used, which convert through the working CMYK space.
+  std::shared_ptr<const CmykWorkingSpace> cmyk_profile;
 };
 
 RgbColor to_rgb_color(double red, double green, double blue) {
@@ -41,13 +45,14 @@ RgbColor to_rgb_color(double red, double green, double blue) {
   return RgbColor{clamp_byte(red), clamp_byte(green), clamp_byte(blue)};
 }
 
-// CMYK to sRGB by the naive ink mix. Patchy uses the same formula wherever no ICC
-// profile is available (see the PSD CMYK notes in docs/file-formats-psd.md), so PDF and
-// PSD imports agree on colours that carry no profile.
-RgbColor cmyk_to_rgb(double cyan, double magenta, double yellow, double black) {
-  return to_rgb_color((1.0 - std::clamp(cyan, 0.0, 1.0)) * (1.0 - std::clamp(black, 0.0, 1.0)),
-                      (1.0 - std::clamp(magenta, 0.0, 1.0)) * (1.0 - std::clamp(black, 0.0, 1.0)),
-                      (1.0 - std::clamp(yellow, 0.0, 1.0)) * (1.0 - std::clamp(black, 0.0, 1.0)));
+// CMYK to sRGB through a CMYK space: the profile an ICCBased space embeds, else Patchy's
+// working CMYK space (docs/cmyk.md), the profile every other untagged CMYK number in the
+// application goes through. Without a profile that space is the ink formula
+// ((1 - ink) * (1 - black)), which is what this reader always used; with one, process
+// colours come out as Illustrator and other PDF readers show them instead of neon.
+RgbColor cmyk_to_rgb(const CmykWorkingSpace& space, double cyan, double magenta, double yellow, double black) {
+  const auto percent = [](double ink) { return std::clamp(ink, 0.0, 1.0) * 100.0; };
+  return space.rgb_from_cmyk(CmykPercent{percent(cyan), percent(magenta), percent(yellow), percent(black)});
 }
 
 BlendMode blend_mode_from_name(std::string_view name) {
@@ -347,12 +352,16 @@ private:
     const auto family = file_.resolve((*array)[0]).name();
 
     if (family == "ICCBased") {
-      // The profile is not applied: /N tells us the component count, and PDF
-      // requires the alternate to be the matching device space anyway.
+      // Gray and RGB profiles are not applied: /N tells us the component count, and PDF
+      // requires the alternate to be the matching device space anyway. A CMYK profile is
+      // what turns its inks into colours, so that one is used.
       const auto& stream = array->size() > 1 ? file_.resolve((*array)[1]) : null_object();
       const auto components = static_cast<int>(file_.get(stream, "N").integer(3));
       space.components = components;
       space.kind = components == 4 ? SpaceKind::Cmyk : components == 1 ? SpaceKind::Gray : SpaceKind::Rgb;
+      if (components == 4) {
+        space.cmyk_profile = embedded_cmyk_profile(stream);
+      }
       return space;
     }
     if (family == "CalRGB") {
@@ -422,6 +431,50 @@ private:
     return space;
   }
 
+  // The space a CMYK colour space's inks mean.
+  const CmykWorkingSpace& cmyk_space(const ColorSpace& space) const {
+    return space.cmyk_profile != nullptr ? *space.cmyk_profile : *working_cmyk_;
+  }
+
+  // The profile of an ICCBased CMYK space, read once per stream. Null when it is not a
+  // usable CMYK profile; the working space stands in.
+  std::shared_ptr<const CmykWorkingSpace> embedded_cmyk_profile(const Object& stream) {
+    if (stream.stream() == nullptr) {
+      return nullptr;
+    }
+    const auto found = cmyk_profiles_.find(&stream);
+    if (found != cmyk_profiles_.end()) {
+      return found->second;
+    }
+    std::shared_ptr<const CmykWorkingSpace> profile;
+    auto data = file_.stream_data(stream);
+    // A profile is a megabyte or two; anything far beyond that is not one.
+    if (data.error.empty() && data.image_codec == FilterKind::None && !data.data.empty() &&
+        data.data.size() <= 32U * 1024U * 1024U) {
+      profile = CmykWorkingSpace::from_icc_profile(std::move(data.data), RenderingIntent::RelativeColorimetric, true);
+    }
+    cmyk_profiles_.emplace(&stream, profile);
+    return profile;
+  }
+
+  // Whole rows of 8-bit CMYK samples through a profile, which one colour at a time would
+  // take seconds for on a photograph. Null for the formula (nothing to speed up) and for a
+  // profile the converter refuses.
+  const CmykToRgbTransform* cmyk_row_transform(const CmykWorkingSpace& space) {
+    if (!space.has_profile()) {
+      return nullptr;
+    }
+    const auto found = cmyk_row_transforms_.find(&space);
+    if (found != cmyk_row_transforms_.end()) {
+      return found->second.get();
+    }
+    std::shared_ptr<const CmykToRgbTransform> transform;
+    if (auto made = CmykToRgbTransform::from_icc_profile(space.profile_bytes()); made.has_value()) {
+      transform = std::make_shared<const CmykToRgbTransform>(std::move(*made));
+    }
+    return cmyk_row_transforms_.emplace(&space, std::move(transform)).first->second.get();
+  }
+
   RgbColor color_from_components(const ColorSpace& space, const std::vector<double>& values) {
     switch (space.kind) {
       case SpaceKind::Gray: {
@@ -440,7 +493,7 @@ private:
           return to_rgb_color(0.0, 0.0, 0.0);
         }
         const auto base = values.size() - 4;
-        return cmyk_to_rgb(values[base], values[base + 1], values[base + 2], values[base + 3]);
+        return cmyk_to_rgb(cmyk_space(space), values[base], values[base + 1], values[base + 2], values[base + 3]);
       }
       case SpaceKind::Lab: {
         // L* alone is a close enough neutral for the rare Lab fill; a full
@@ -498,7 +551,14 @@ private:
       painted.stroke_style = state_.stroke_style;
       // A stroke width is a length, so a non-uniform CTM cannot be expressed
       // exactly; the area scale is the same approximation the SVG reader makes.
-      painted.stroke_style.width *= formats::average_scale(state_.ctm);
+      // The dash lengths are lengths too: left in user units they came out half as long
+      // as the stroke was wide at 144 ppi (issue 778's Illustrator battery).
+      const double stroke_scale = formats::average_scale(state_.ctm);
+      painted.stroke_style.width *= stroke_scale;
+      for (auto& dash : painted.stroke_style.dashes) {
+        dash *= stroke_scale;
+      }
+      painted.stroke_style.dash_offset *= stroke_scale;
       painted.blend = state_.blend;
       if (state_.has_clip) {
         painted.clip = state_.clip;
@@ -842,11 +902,11 @@ private:
       bool group_announced = false;
       if (const auto& group = file_.get(xobject, "Group");
           group.is_dictionary() && file_.get(group, "S").name() == "Transparency") {
-        const GroupStyle style{state_.blend, state_.fill.alpha};
+        const GroupStyle style{state_.blend, state_.fill.alpha, file_.get(group, "I").boolean(false)};
         state_.blend = BlendMode::Normal;
         state_.fill.alpha = 1.0;
         state_.stroke.alpha = 1.0;
-        if (style.blend != BlendMode::Normal || style.alpha < 1.0) {
+        if (style.blend != BlendMode::Normal || style.alpha < 1.0 || style.isolated) {
           sink_.on_group_begin(style);
           group_announced = true;
         }
@@ -998,6 +1058,31 @@ private:
     const std::size_t row_bytes = (bits_per_row + 7) / 8;
     std::vector<std::uint8_t> rgba(static_cast<std::size_t>(width) * height * 4, 0);
     const double maximum = static_cast<double>((1U << std::min(bits, 16)) - 1U);
+
+    if (space.kind == SpaceKind::Cmyk && components == 4 && bits == 8) {
+      if (const auto* transform = cmyk_row_transform(cmyk_space(space)); transform != nullptr) {
+        // The converter takes Photoshop's convention, 255 = no ink; a PDF sample is ink.
+        const auto pixels = static_cast<std::size_t>(width);
+        std::vector<std::uint8_t> inverted(pixels * 4U, 255);
+        std::vector<std::uint8_t> rgb(pixels * 3U, 0);
+        for (int y = 0; y < height; ++y) {
+          const std::size_t row = static_cast<std::size_t>(y) * row_bytes;
+          for (std::size_t index = 0; index < pixels * 4U; ++index) {
+            const auto position = row + index;
+            inverted[index] = static_cast<std::uint8_t>(255 - (position < data.size() ? data[position] : 0));
+          }
+          transform->convert(inverted.data(), rgb.data(), pixels);
+          auto* out = rgba.data() + static_cast<std::size_t>(y) * pixels * 4U;
+          for (std::size_t x = 0; x < pixels; ++x) {
+            out[x * 4U + 0U] = rgb[x * 3U + 0U];
+            out[x * 4U + 1U] = rgb[x * 3U + 1U];
+            out[x * 4U + 2U] = rgb[x * 3U + 2U];
+            out[x * 4U + 3U] = 255;
+          }
+        }
+        return rgba;
+      }
+    }
 
     std::vector<double> values(static_cast<std::size_t>(components));
     for (int y = 0; y < height; ++y) {
@@ -1395,21 +1480,21 @@ private:
     // Colour
     if (op == "g" || op == "G") {
       auto& space = op == "g" ? state_.fill_space : state_.stroke_space;
-      space = ColorSpace{SpaceKind::Gray, 1, nullptr, {}, 0, {}, nullptr};
+      space = ColorSpace{SpaceKind::Gray, 1, nullptr, {}, 0, {}, nullptr, nullptr};
       set_color(op == "g", to_rgb_color(operand(operands, 0), operand(operands, 0), operand(operands, 0)));
       return;
     }
     if (op == "rg" || op == "RG") {
       auto& space = op == "rg" ? state_.fill_space : state_.stroke_space;
-      space = ColorSpace{SpaceKind::Rgb, 3, nullptr, {}, 0, {}, nullptr};
+      space = ColorSpace{SpaceKind::Rgb, 3, nullptr, {}, 0, {}, nullptr, nullptr};
       set_color(op == "rg", to_rgb_color(operand(operands, 2), operand(operands, 1), operand(operands, 0)));
       return;
     }
     if (op == "k" || op == "K") {
       auto& space = op == "k" ? state_.fill_space : state_.stroke_space;
-      space = ColorSpace{SpaceKind::Cmyk, 4, nullptr, {}, 0, {}, nullptr};
-      set_color(op == "k",
-                cmyk_to_rgb(operand(operands, 3), operand(operands, 2), operand(operands, 1), operand(operands, 0)));
+      space = ColorSpace{SpaceKind::Cmyk, 4, nullptr, {}, 0, {}, nullptr, nullptr};
+      set_color(op == "k", cmyk_to_rgb(*working_cmyk_, operand(operands, 3), operand(operands, 2),
+                                       operand(operands, 1), operand(operands, 0)));
       return;
     }
     if (op == "cs" || op == "CS") {
@@ -1423,7 +1508,7 @@ private:
       // black for the device spaces, which is what the default components give.
       auto& paint = is_fill ? state_.fill : state_.stroke;
       paint.kind = space.kind == SpaceKind::Pattern ? Paint::Kind::None : Paint::Kind::Solid;
-      paint.color = space.kind == SpaceKind::Cmyk ? cmyk_to_rgb(0, 0, 0, 1) : to_rgb_color(0, 0, 0);
+      paint.color = space.kind == SpaceKind::Cmyk ? cmyk_to_rgb(cmyk_space(space), 0, 0, 0, 1) : to_rgb_color(0, 0, 0);
       return;
     }
     if (op == "sc" || op == "SC" || op == "scn" || op == "SCN") {
@@ -1674,6 +1759,11 @@ private:
   Affine text_line_matrix_;
   PendingRun open_run_;
   std::uint64_t clip_counter_{0};
+  // Captured once: the working CMYK space can be replaced while a page is read.
+  std::shared_ptr<const CmykWorkingSpace> working_cmyk_{working_cmyk_space()};
+  // ICCBased CMYK profiles by their stream, and a row converter per space with a profile.
+  std::unordered_map<const Object*, std::shared_ptr<const CmykWorkingSpace>> cmyk_profiles_;
+  std::unordered_map<const CmykWorkingSpace*, std::shared_ptr<const CmykToRgbTransform>> cmyk_row_transforms_;
   std::unordered_map<std::string, Font> fonts_;
   std::set<std::string> reported_;
   std::size_t primitives_{0};

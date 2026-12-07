@@ -8,15 +8,19 @@
 #include "core/book_imposition.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/smart_object.hpp"
+#include "core/layer.hpp"
 #include "core/vector_shape.hpp"
+#include "formats/illustrator_file.hpp"
 #include "import_print_resolution_test_support.hpp"
 #include "local_psd_fixtures.hpp"
 #include "pdf_viewer_test_support.hpp"
 #include "scripting_test_support.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/pdf_book_print_dialog.hpp"
+#include "ui/pdf_image_import.hpp"
 #include "ui/pdf_page_view.hpp"
 #include "ui/pdf_text_search.hpp"
 #include "ui/pdf_viewer_window.hpp"
@@ -63,7 +67,9 @@
 #include <QWheelEvent>
 #include <QWindow>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -2431,6 +2437,283 @@ void ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available() {
   CHECK(!window.statusBar()->currentMessage().contains(QStringLiteral("named .ai")));
 }
 
+// --- The Illustrator battery (GitHub issue 778) --------------------------------------------
+//
+// local-test-fixtures/illustrator holds .ai files saved by Illustrator itself through every
+// save option and kind of content, with Illustrator's own PNG of each artboard in
+// reference/ (its README says how each was made; none is committed). Every file goes through
+// what a user gets: the message for the two kinds Patchy does not read, or Import PDF
+// flattened and editable, compared with the reference.
+
+struct BatteryDifference {
+  double mean{0.0};        // mean absolute difference per channel, 0..255
+  double far_fraction{0.0};  // share of pixels with a channel more than 64 off
+  bool comparable{false};
+};
+
+BatteryDifference battery_difference(const QImage& reference, const QImage& candidate) {
+  BatteryDifference result;
+  if (reference.isNull() || candidate.isNull() || std::abs(reference.width() - candidate.width()) > 2 ||
+      std::abs(reference.height() - candidate.height()) > 2) {
+    return result;
+  }
+  const QImage a = reference.convertToFormat(QImage::Format_RGB32);
+  const QImage b = candidate.convertToFormat(QImage::Format_RGB32);
+  const int width = std::min(a.width(), b.width());
+  const int height = std::min(a.height(), b.height());
+  double total = 0.0;
+  qint64 far = 0;
+  for (int y = 0; y < height; ++y) {
+    const auto* row_a = reinterpret_cast<const QRgb*>(a.constScanLine(y));
+    const auto* row_b = reinterpret_cast<const QRgb*>(b.constScanLine(y));
+    for (int x = 0; x < width; ++x) {
+      const int dr = std::abs(qRed(row_a[x]) - qRed(row_b[x]));
+      const int dg = std::abs(qGreen(row_a[x]) - qGreen(row_b[x]));
+      const int db = std::abs(qBlue(row_a[x]) - qBlue(row_b[x]));
+      total += dr + dg + db;
+      far += std::max({dr, dg, db}) > 64 ? 1 : 0;
+    }
+  }
+  const double pixels = static_cast<double>(width) * height;
+  result.mean = pixels > 0.0 ? total / (pixels * 3.0) : 0.0;
+  result.far_fraction = pixels > 0.0 ? static_cast<double>(far) / pixels : 0.0;
+  result.comparable = true;
+  return result;
+}
+
+// Imports every page of `path` through the Import PDF dialog, one document per page, and
+// returns each page's composite over white.
+std::vector<QImage> battery_import(const QString& path, const QString& mode_name, int ppi, QStringList& notes,
+                                   QStringList& layer_counts) {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+  bool saw_dialog = false;
+  when_dialog_visible(QStringLiteral("pdfImportDialog"), [&saw_dialog, mode_name, ppi](QDialog& dialog) {
+    saw_dialog = true;
+    auto* pages = dialog.findChild<QListWidget*>(QStringLiteral("pdfImportPagesList"));
+    auto* mode = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+    auto* target = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+    auto* resolution = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+    auto* import_button = dialog.findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+    if (pages == nullptr || mode == nullptr || target == nullptr || resolution == nullptr ||
+        import_button == nullptr) {
+      dialog.reject();
+      return;
+    }
+    pages->selectAll();
+    mode->setCurrentIndex(std::max(0, mode->findData(mode_name)));
+    target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+    resolution->setCurrentText(QString::number(ppi));
+    if (auto* paper = dialog.findChild<QCheckBox*>(QStringLiteral("pdfImportWhiteBackgroundCheck"))) {
+      paper->setChecked(true);
+    }
+    if (auto* trim = dialog.findChild<QCheckBox*>(QStringLiteral("pdfImportTrimCheck"))) {
+      trim->setChecked(false);
+    }
+    import_button->click();
+  });
+  MainWindowTestAccess::open_document_path_as_user(window, path);
+  std::vector<QImage> pages;
+  if (!saw_dialog) {
+    return pages;
+  }
+  QApplication::processEvents();
+  notes = MainWindowTestAccess::active_session_import_notes(window);
+  for (auto index = sessions_before; index < MainWindowTestAccess::session_count(window); ++index) {
+    const auto& document = std::as_const(MainWindowTestAccess::session_document(window, index));
+    int shapes = 0;
+    int texts = 0;
+    int images = 0;
+    int folders = 0;
+    int others = 0;
+    const auto count = [&](const auto& self, const std::vector<patchy::Layer>& layers) -> void {
+      for (const auto& layer : layers) {
+        if (layer.kind() == patchy::LayerKind::Group) {
+          ++folders;
+          self(self, layer.children());
+        } else if (patchy::layer_is_text(layer)) {
+          ++texts;
+        } else if (patchy::layer_is_smart_object(layer)) {
+          ++images;
+        } else if (patchy::layer_is_vector_shape(layer)) {
+          ++shapes;
+        } else {
+          ++others;
+        }
+      }
+    };
+    count(count, document.layers());
+    layer_counts.push_back(QStringLiteral("%1s/%2t/%3i/%4f/%5o").arg(shapes).arg(texts).arg(images).arg(folders).arg(others));
+    pages.push_back(patchy::ui::qimage_from_document(document, false).convertToFormat(QImage::Format_RGB32));
+  }
+  return pages;
+}
+
+void ui_illustrator_local_battery_matches_references_if_available() {
+  const auto fixture_dir = patchy::test::local_fixtures_root() / "illustrator";
+  patchy::test::skip_unless_exists(fixture_dir / "basic-current.ai");
+  SettingsValueRestorer viewer_setting(QStringLiteral("imports/pdfOpenInViewer"));
+  SettingsValueRestorer mode_setting(QStringLiteral("imports/pdfMode"));
+  SettingsValueRestorer target_setting(QStringLiteral("imports/pdfPagesTarget"));
+  SettingsValueRestorer resolution_setting(QStringLiteral("imports/pdfResolution"));
+  SettingsValueRestorer trim_setting(QStringLiteral("imports/pdfTrimToContent"));
+  SettingsValueRestorer paper_setting(QStringLiteral("imports/pdfWhiteBackground"));
+  SettingsValueRestorer recent_setting(QStringLiteral("recentFiles"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/pdfOpenInViewer"), false);
+  const QDir fixtures(patchy::ui::to_qstring(fixture_dir));
+  const QDir references(fixtures.filePath(QStringLiteral("reference")));
+  QDir().mkpath(QStringLiteral("test-artifacts/illustrator-battery"));
+  QFile report(QStringLiteral("test-artifacts/illustrator-battery/report.tsv"));
+  CHECK(report.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  report.write("file\tkind\tpages\treference pages\timages\tflattened mean/far\teditable mean/far\teditable layers\tnotes\n");
+
+  const auto reference_names = references.entryList({QStringLiteral("*-ab1.png")}, QDir::Files, QDir::Name);
+  int files = 0;
+  int pdf_files = 0;
+  int unreadable_files = 0;
+  for (const auto& name : fixtures.entryList({QStringLiteral("*.ai")}, QDir::Files, QDir::Name)) {
+    ++files;
+    const QString path = fixtures.filePath(name);
+    const QString stem = QFileInfo(name).completeBaseName();
+    QByteArray bytes;
+    {
+      QFile file(path);
+      CHECK(file.open(QIODevice::ReadOnly));
+      bytes = file.readAll();
+    }
+    const auto kind = patchy::formats::classify_illustrator_file(std::vector<std::uint8_t>(bytes.cbegin(), bytes.cend()));
+    QStringList row{name};
+
+    if (kind == patchy::formats::IllustratorFileKind::PostScript ||
+        kind == patchy::formats::IllustratorFileKind::PdfWithoutContent) {
+      ++unreadable_files;
+      const bool postscript = kind == patchy::formats::IllustratorFileKind::PostScript;
+      patchy::ui::MainWindow window;
+      show_window(window);
+      const auto sessions_before = MainWindowTestAccess::session_count(window);
+      const QString message = open_failed_text(window, path);
+      CHECK(message.contains(postscript ? QStringLiteral("Illustrator 8 or older")
+                                        : QStringLiteral("saved without PDF content")));
+      CHECK(MainWindowTestAccess::session_count(window) == sessions_before);
+      CHECK(find_top_level_dialog(QStringLiteral("pdfImportDialog")) == nullptr);
+      // What the name says the file is: saved without PDF content, or by Illustrator 8 or 3.
+      const bool named_without_content = stem.contains(QStringLiteral("nopdf"));
+      const bool named_postscript = stem.endsWith(QStringLiteral("-v8")) || stem.endsWith(QStringLiteral("-v3")) ||
+                                    stem.endsWith(QStringLiteral("japanese3"));
+      CHECK(postscript ? named_postscript : named_without_content);
+      row << (postscript ? QStringLiteral("PostScript") : QStringLiteral("no PDF content")) << QStringLiteral("-")
+          << QStringLiteral("-") << QStringLiteral("-") << QStringLiteral("-") << QStringLiteral("-")
+          << QStringLiteral("-") << message.section(QLatin1Char('\n'), -1);
+      report.write(row.join(QLatin1Char('\t')).toUtf8() + "\n");
+      continue;
+    }
+    CHECK(kind == patchy::formats::IllustratorFileKind::Pdf);
+    CHECK(!stem.contains(QStringLiteral("nopdf")));
+    ++pdf_files;
+
+    // The reference: the longest reference name this file's name starts with ("basic-cs6"
+    // is the "basic" document), one PNG per artboard.
+    QString reference_stem;
+    for (const auto& reference : reference_names) {
+      const QString candidate = reference.left(reference.size() - 8);  // "-ab1.png"
+      if ((stem == candidate || stem.startsWith(candidate + QLatin1Char('-'))) &&
+          candidate.size() > reference_stem.size()) {
+        reference_stem = candidate;
+      }
+    }
+    std::vector<QImage> reference_pages;
+    for (int page = 1; !reference_stem.isEmpty(); ++page) {
+      const QString file = references.filePath(QStringLiteral("%1-ab%2.png").arg(reference_stem).arg(page));
+      if (!QFileInfo::exists(file)) {
+        break;
+      }
+      reference_pages.emplace_back(file);
+    }
+
+    QPdfDocument pdf;
+    CHECK(pdf.load(path) == QPdfDocument::Error::None);
+    const int page_count = pdf.pageCount();
+    CHECK(page_count >= 1);
+    if (!reference_pages.empty()) {
+      // Every artboard is a page.
+      CHECK(page_count == static_cast<int>(reference_pages.size()));
+    }
+    // The resolution the reference was exported at.
+    int ppi = 144;
+    if (!reference_pages.empty() && page_count >= 1 && pdf.pagePointSize(0).width() > 0.0) {
+      ppi = std::clamp(
+          static_cast<int>(std::lround(72.0 * reference_pages.front().width() / pdf.pagePointSize(0).width())), 12,
+          600);
+    }
+    QString image_error;
+    const auto images = patchy::ui::list_pdf_images(path, QString(), &image_error);
+    CHECK(images.has_value());
+
+    QStringList flattened_notes;
+    QStringList flattened_layers;
+    const auto flattened = battery_import(path, QStringLiteral("flatten"), ppi, flattened_notes, flattened_layers);
+    QStringList editable_notes;
+    QStringList editable_layers;
+    const auto editable = battery_import(path, QStringLiteral("editable"), ppi, editable_notes, editable_layers);
+    CHECK(static_cast<int>(flattened.size()) == page_count);
+    CHECK(static_cast<int>(editable.size()) == page_count);
+
+    QStringList flattened_scores;
+    QStringList editable_scores;
+    for (std::size_t page = 0; page < flattened.size(); ++page) {
+      const QString base =
+          QStringLiteral("test-artifacts/illustrator-battery/%1-p%2").arg(stem).arg(page + 1);
+      flattened[page].save(base + QStringLiteral("-flattened.png"));
+      if (page < editable.size()) {
+        editable[page].save(base + QStringLiteral("-editable.png"));
+      }
+      if (page >= reference_pages.size()) {
+        continue;
+      }
+      const auto flat = battery_difference(reference_pages[page], flattened[page]);
+      // Illustrator's render and the page PDFium draws are the same picture: the same
+      // size, and nowhere far apart beyond the edges' anti-aliasing. (The mean leaves room
+      // for a CMYK file read through another working profile than Illustrator's.)
+      CHECK(flat.comparable);
+      CHECK(flat.mean < 6.0 && flat.far_fraction < 0.02);
+      flattened_scores << QStringLiteral("%1/%2").arg(flat.mean, 0, 'f', 2).arg(flat.far_fraction * 100.0, 0, 'f', 2);
+      if (page < editable.size()) {
+        const auto edit = battery_difference(reference_pages[page], editable[page]);
+        CHECK(edit.comparable);
+        editable_scores << QStringLiteral("%1/%2").arg(edit.mean, 0, 'f', 2).arg(edit.far_fraction * 100.0, 0, 'f', 2);
+        // The editable import is held to the same picture, with the known gaps named
+        // (docs/pdf-import-illustrator.md, "What the Illustrator battery found"): pattern fills come in
+        // flat and gradient meshes not at all, a gradient's opacity stops are a soft mask
+        // (the one ramp of gradients.ai that fades), and text is drawn in whatever font
+        // the machine has for the name.
+        double far_limit = 0.02;
+        if (stem.startsWith(QStringLiteral("patterns")) || stem.startsWith(QStringLiteral("mesh"))) {
+          far_limit = 1.0;
+        } else if (stem.startsWith(QStringLiteral("gradients"))) {
+          far_limit = 0.08;
+        } else if (stem.startsWith(QStringLiteral("text"))) {
+          far_limit = 0.05;
+        }
+        CHECK(edit.far_fraction < far_limit);
+        if (far_limit < 0.05) {
+          CHECK(edit.mean < 6.0);
+        }
+      }
+    }
+    row << QStringLiteral("PDF") << QString::number(page_count) << QString::number(reference_pages.size())
+        << QString::number(images.has_value() ? images->size() : 0) << flattened_scores.join(QLatin1Char(' '))
+        << editable_scores.join(QLatin1Char(' ')) << editable_layers.join(QLatin1Char(' '))
+        << (QStringList() << flattened_notes << editable_notes).join(QStringLiteral(" | "));
+    report.write(row.join(QLatin1Char('\t')).toUtf8() + "\n");
+    report.flush();
+  }
+  // The battery as it was made: the save-option matrix and the content documents.
+  CHECK(files >= 30);
+  CHECK(pdf_files >= 20);
+  CHECK(unreadable_files >= 8);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
@@ -2441,6 +2724,8 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
        ui_illustrator_ai_without_pdf_content_or_postscript_says_so},
       {"ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available",
        ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available},
+      {"ui_illustrator_local_battery_matches_references_if_available",
+       ui_illustrator_local_battery_matches_references_if_available},
       {"ui_pdf_viewer_opens_dropped_files", ui_pdf_viewer_opens_dropped_files},
       {"ui_pdf_viewer_open_updates_home_recent_list", ui_pdf_viewer_open_updates_home_recent_list},
       {"ui_pdf_viewer_spreads_and_page_turns", ui_pdf_viewer_spreads_and_page_turns},
