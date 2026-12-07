@@ -17,10 +17,12 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPointer>
 #include <QStatusBar>
 #include <QTimer>
@@ -216,6 +218,73 @@ void ui_photoshop_pdf_other_pdfs_keep_the_viewer() {
 }
 #endif
 
+// Import Notes names the file in quotes (GitHub issue 776). A page stamped a day after
+// Photoshop's layer data still gets the "changed after Photoshop saved it" note; one stamped
+// two seconds after it, as Photoshop's own saves are, gets none.
+void ui_photoshop_pdf_import_notes_quote_the_file_name() {
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), true);
+  SettingsValueRestorer viewer_setting(QStringLiteral("imports/pdfOpenInViewer"));
+  const auto pdf_with_page_date = [](const std::string& page_date) {
+    fixture::Spec spec;
+    spec.width = 8 * 24;
+    spec.height = 6 * 24;
+    spec.layer_data = fixture::layer_blocks(patchy::test::layered_tiff::sample_layers(24), 8);
+    spec.page_date = page_date;  // the layer data keeps the fixture's date, D:20261206120000+09'00'
+    return fixture::pdf_file(spec);
+  };
+  const auto changed = write_file(QStringLiteral("edited-later.pdf"), pdf_with_page_date("D:20261207120000+09'00'"));
+  const auto same_save =
+      write_file(QStringLiteral("saved-by-photoshop.pdf"), pdf_with_page_date("D:20261206120002+09'00'"));
+  const auto changed_note = QStringLiteral("This PDF was changed after Photoshop saved it");
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // Opens `path` and returns the Import Notes box's text, empty when none came up; `capture`
+  // saves the box as that artifact.
+  const auto open_reading_notes = [&window](const QString& path, const std::string& capture) {
+    QString shown;
+    QTimer poll;
+    poll.setInterval(20);
+    QObject::connect(&poll, &QTimer::timeout, guarded([&shown, capture] {
+      for (const auto* name : {"patchyCompatibilityReportDialog", "importNoticesMessageBox"}) {
+        auto* dialog = find_top_level_dialog(QString::fromLatin1(name));
+        if (dialog == nullptr || !dialog->isVisible()) {
+          continue;
+        }
+        if (auto* box = qobject_cast<QMessageBox*>(dialog)) {
+          shown = box->text();
+          if (!capture.empty()) {
+            save_widget_artifact(capture, *box);
+          }
+        }
+        dialog->accept();
+        return;
+      }
+    }));
+    poll.start();
+    MainWindowTestAccess::open_document_path_as_user(window, path);
+    QElapsedTimer settle;
+    settle.start();
+    while (settle.elapsed() < 300) {
+      QApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    poll.stop();
+    return shown;
+  };
+  const auto session_notes = [&window] {
+    return MainWindowTestAccess::active_session_import_notes(window).join(QLatin1Char('\n'));
+  };
+  const auto changed_notes = open_reading_notes(changed, "ui_photoshop_pdf_import_notes");
+  CHECK(changed_notes.startsWith(QStringLiteral("'edited-later.pdf' opened with notes:")));
+  CHECK(changed_notes.contains(changed_note));
+  CHECK(session_notes().contains(changed_note));
+  const auto same_notes = open_reading_notes(same_save, {});
+  CHECK(!same_notes.contains(changed_note));
+  CHECK(QFileInfo(MainWindowTestAccess::active_session_path(window)).fileName() ==
+        QStringLiteral("saved-by-photoshop.pdf"));
+  CHECK(!session_notes().contains(changed_note));
+}
+
 // Photoshop 2027's own file: its seven layers, with text, an adjustment, a Smart Object and
 // a drop shadow, in the Layers panel.
 void ui_photoshop_pdf_photoshop_file_opens_if_available() {
@@ -265,6 +334,7 @@ std::vector<patchy::test::TestCase> photoshop_pdf_ui_tests() {
       {"ui_photoshop_pdf_with_damaged_layers_imports_the_page", ui_photoshop_pdf_with_damaged_layers_imports_the_page},
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_photoshop_pdf_other_pdfs_keep_the_viewer", ui_photoshop_pdf_other_pdfs_keep_the_viewer},
+      {"ui_photoshop_pdf_import_notes_quote_the_file_name", ui_photoshop_pdf_import_notes_quote_the_file_name},
 #endif
       {"ui_photoshop_pdf_photoshop_file_opens_if_available", ui_photoshop_pdf_photoshop_file_opens_if_available},
   };

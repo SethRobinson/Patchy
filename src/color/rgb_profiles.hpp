@@ -104,6 +104,11 @@ struct RgbProfileConversion {
   bool kept_stored_colors{false};
 };
 
+// Whether the document holds text, shape, fill or adjustment layers or layer effects: their
+// stored colors keep their values through convert_document_rgb_profile, which then reports
+// kept_stored_colors (docs/rgb-profiles.md, "What converts").
+[[nodiscard]] bool document_keeps_stored_colors(const Document& document);
+
 // Whether a document's embedded RGB profile is one an open converts to sRGB: usable, and
 // not sRGB.
 [[nodiscard]] bool rgb_profile_needs_conversion(std::span<const std::uint8_t> embedded_profile);

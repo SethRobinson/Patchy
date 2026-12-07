@@ -1387,6 +1387,8 @@ void ui_cmyk_open_explains_cmyk_proof_emulation() {
   shown = open_answering_dialogs(window, other, &texts);
   CHECK(shown == QStringList{QStringLiteral("importNoticesMessageBox")});
   CHECK(texts.value(0).contains(QStringLiteral("differs from the working CMYK profile")));
+  // Import Notes names the file in quotes, as the Color Profile question does (GitHub issue 776).
+  CHECK(texts.value(0).startsWith(QStringLiteral("'other-profile.psd' opened with notes:")));
   CHECK(!texts.value(0).contains(QStringLiteral("emulation")));
   CHECK(!texts.value(0).contains(QStringLiteral("Converted CMYK colors")));
   CHECK(notes().size() == 1);
@@ -1509,6 +1511,70 @@ void ui_cmyk_image_open_notice_names_the_working_profile() {
   const auto notes = patchy::ui::MainWindowTestAccess::active_session_import_notes(window);
   CHECK(notes.size() == 1);
   CHECK(notes.value(0).contains(QStringLiteral("which CMYK saves use")));
+}
+
+// The names block (File, File's CMYK profile, Working CMYK profile) stands apart from the
+// sentences above it and the check box below it by a blank line (GitHub issue 771).
+void ui_cmyk_open_notice_sets_the_names_block_apart() {
+  const auto previous = patchy::working_cmyk_space();
+  const auto key = QStringLiteral("imports/cmykProofOpenNotice");
+  const auto popup_key = QStringLiteral("imports/showPsdWarningsAndInfo");
+  SettingsValueRestorer popup(popup_key);
+  patchy::ui::app_settings().remove(popup_key);
+  const auto restore = qScopeGuard([&previous, &key] {
+    patchy::set_working_cmyk_space(previous);
+    patchy::ui::app_settings().setValue(key, false);  // the suite default (tests/ui/main.cpp)
+  });
+  patchy::ui::app_settings().setValue(key, true);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  use_bundled_working_cmyk_space();
+  QTemporaryDir directory;
+  CHECK(directory.isValid());
+  const auto source = directory.filePath(QStringLiteral("print.psd"));
+  write_flat_cmyk_psd(source, renamed_bundled_cmyk_profile());
+  bool measured = false;
+  QTimer poll;
+  poll.setInterval(20);
+  QObject::connect(&poll, &QTimer::timeout, guarded([&measured] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("cmykProofOpenNoticeDialog"));
+    if (dialog == nullptr || !dialog->isVisible() || measured) {
+      return;
+    }
+    measured = true;
+    const auto* emulation = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeEmulation"));
+    const auto* opening = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeOpening"));
+    const auto* saves = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeSaves"));
+    const auto* file = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeFileName"));
+    const auto* working = dialog->findChild<QLabel*>(QStringLiteral("cmykProofOpenNoticeWorkingProfile"));
+    const auto* check = dialog->findChild<QCheckBox*>(QStringLiteral("cmykProofOpenNoticeDontShowCheck"));
+    if (emulation == nullptr || opening == nullptr || saves == nullptr || file == nullptr || working == nullptr ||
+        check == nullptr) {
+      patchy::test::report_failure("the CMYK Proof notice lacks one of its parts");
+    } else {
+      // Between two paragraphs the layout leaves its own spacing; the block gets a line more.
+      const int paragraph_gap = opening->geometry().top() - emulation->geometry().bottom();
+      const int line = dialog->fontMetrics().lineSpacing();
+      const int above = file->geometry().top() - saves->geometry().bottom();
+      const int below = check->geometry().top() - working->geometry().bottom();
+      if (above < paragraph_gap + line - 1 || below < paragraph_gap + line - 1) {
+        patchy::test::report_failure("the names block has " + std::to_string(above) + " px above and " +
+                                     std::to_string(below) + " px below; paragraphs are " +
+                                     std::to_string(paragraph_gap) + " px apart and a line is " +
+                                     std::to_string(line) + " px");
+      }
+    }
+    dialog->accept();
+  }));
+  poll.start();
+  patchy::ui::MainWindowTestAccess::open_document_path(window, source);
+  QElapsedTimer settle;
+  settle.start();
+  while (settle.elapsed() < 300) {
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+  }
+  poll.stop();
+  CHECK(measured);
 }
 
 // Open Folder (GitHub issue 771): the first file gets its own notice, which names it, and the
@@ -3190,6 +3256,7 @@ std::vector<patchy::test::TestCase> scripting_tests_part2() {
       {"ui_cmyk_proof_saves_layered_psd_in_cmyk", ui_cmyk_proof_saves_layered_psd_in_cmyk},
       {"ui_cmyk_open_explains_cmyk_proof_emulation", ui_cmyk_open_explains_cmyk_proof_emulation},
       {"ui_cmyk_image_open_notice_names_the_working_profile", ui_cmyk_image_open_notice_names_the_working_profile},
+      {"ui_cmyk_open_notice_sets_the_names_block_apart", ui_cmyk_open_notice_sets_the_names_block_apart},
       {"ui_cmyk_folder_open_counts_the_later_files_in_one_notice",
        ui_cmyk_folder_open_counts_the_later_files_in_one_notice},
       {"ui_preferences_cmyk_open_notice_checkbox", ui_preferences_cmyk_open_notice_checkbox},

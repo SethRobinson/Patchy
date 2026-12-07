@@ -11417,14 +11417,6 @@ Do you want to replace it?</source>
         <translation>זהו קובץ %1 עם הסיומת .%2; הפקודה שמירה מציעה את הסיומת .%3</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>הקובץ %1 נפתח עם הערות:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>הערות ייבוא</translation>
     </message>
@@ -16861,6 +16853,20 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>כל מסגרת מצוירת יחד עם המסגרות שלפניה, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות.</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>קובץ זה מכיל שכבות טקסט, צורה, מילוי או התאמה, או סגנונות שכבה. הצבעים השמורים בהם שומרים על ערכיהם מהקובץ: הלחצן &quot;%1&quot; ממיר רק את הפיקסלים.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>הקובץ &quot;%1&quot; נפתח עם הערות:
+
+%2</translation>
     </message>
 </context>
 <context>

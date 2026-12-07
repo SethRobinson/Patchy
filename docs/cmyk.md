@@ -301,7 +301,7 @@ session-only, never written to a file, not an undo step. New Document's Color Mo
   adjustment layer, for one, needs RGB); and a labeled block with the file name, the file's
   CMYK profile (`CmykOpenProfile`; "None (converted through ...)" without one) and the
   working CMYK profile, both shown whether or not they differ. Names stay out of the
-  sentences, and saving is described once. Its "Don't
+  sentences, saving is described once, and a blank line sets the block apart. Its "Don't
   show this again" and Preferences > Application > CMYK (`preferencesCmykOpenNoticeCheck`)
   share `imports/cmykProofOpenNotice`. Import Notes follow `cmyk_open_notes_kept`: none of
   those lines when the notice shows; only the differing-profile note with the notice off,

@@ -6808,14 +6808,6 @@
         <translation>SVG를 병합된 래스터로 가져왔습니다: %1</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1이(가) 메모와 함께 열렸습니다:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>가져오기 노트</translation>
     </message>
@@ -16801,6 +16793,20 @@ Do you want to replace it?</source>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>각 프레임을 그 앞의 프레임들과 함께 그리므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>이 파일에는 텍스트, 모양, 칠, 조정 레이어 또는 레이어 스타일이 있습니다. 여기에 저장된 색상은 파일의 값을 유지하며, &apos;%1&apos;은(는) 픽셀만 변환합니다.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>&apos;%1&apos;이(가) 메모와 함께 열렸습니다:
+
+%2</translation>
     </message>
 </context>
 <context>

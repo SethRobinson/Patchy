@@ -178,7 +178,7 @@ std::optional<ConvertProfileChoice> request_convert_to_profile(QWidget* parent, 
 }
 
 std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, const QString& file_name,
-                                                            const QString& profile_name) {
+                                                            const QString& profile_name, bool stored_colors_stay) {
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("rgbProfileOpenDialog"));
   dialog.setWindowTitle(QObject::tr("Color Profile"));
@@ -202,6 +202,18 @@ std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, con
   details->setObjectName(QStringLiteral("rgbProfileOpenDetails"));
   details->setWordWrap(true);
   layout->addWidget(details);
+  if (stored_colors_stay) {
+    // Said here, where the choice is made, instead of in Import Notes afterwards (GitHub issue 779).
+    //: %1 is the name of the dialog's Convert to sRGB button. Keep it in quotes.
+    auto* stored_colors = new QLabel(
+        QObject::tr("This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep "
+                    "the file's values: '%1' converts only the pixels.")
+            .arg(convert_label),
+        &dialog);
+    stored_colors->setObjectName(QStringLiteral("rgbProfileOpenStoredColorsNote"));
+    stored_colors->setWordWrap(true);
+    layout->addWidget(stored_colors);
+  }
 
   // Photoshop's conversion defaults each time: the answer is for this file only.
   auto* form = new QFormLayout();
@@ -220,15 +232,24 @@ std::optional<RgbProfileOpenAnswer> ask_rgb_profile_on_open(QWidget* parent, con
   dont_ask->setToolTip(QObject::tr("Open files in another RGB profile this way from now on."));
   layout->addWidget(dont_ask);
 
+  // Both answers share one role, added in the order the explanation names them. A button box
+  // sorts by role in each platform's own order (KDE put an action button before the accept
+  // button, GitHub issue 779), and only buttons of one role keep the order they were added in.
+  // The action role sits left of Cancel in every layout Qt has, so the row reads Convert to
+  // sRGB, Keep Profile, Cancel on Windows, macOS and Linux.
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
-  auto* convert = buttons->addButton(convert_label, QDialogButtonBox::AcceptRole);
+  buttons->setObjectName(QStringLiteral("rgbProfileOpenButtons"));
+  auto* convert = buttons->addButton(convert_label, QDialogButtonBox::ActionRole);
   convert->setObjectName(QStringLiteral("rgbProfileOpenConvertButton"));
   auto* keep = buttons->addButton(keep_label, QDialogButtonBox::ActionRole);
   keep->setObjectName(QStringLiteral("rgbProfileOpenKeepButton"));
+  convert->setAutoDefault(true);
   convert->setDefault(true);
+  // Action buttons keep their own widths in a button box; these three answer the dialog.
+  equalize_button_widths({convert, keep, buttons->button(QDialogButtonBox::Cancel)});
   layout->addWidget(buttons);
   bool keep_chosen = false;
-  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  QObject::connect(convert, &QPushButton::clicked, &dialog, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   QObject::connect(keep, &QPushButton::clicked, &dialog, [&dialog, &keep_chosen] {
     keep_chosen = true;

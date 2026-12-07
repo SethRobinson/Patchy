@@ -6830,14 +6830,6 @@
         <translation>SVG импортирован как сведённое растровое изображение: %1</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1 открыт с примечаниями:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>Примечания об импорте</translation>
     </message>
@@ -16921,6 +16913,20 @@ Do you want to replace it?</source>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>Каждый кадр рисуется вместе с предыдущими кадрами, поэтому последний кадр показывает их все. Слои сохраняют свой порядок в стеке.</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>В этом файле есть текстовые слои, фигуры, слои-заливки, корректирующие слои или стили слоя. Записанные в них цвета сохраняют значения из файла: «%1» преобразует только пиксели.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>«%1» открыт с примечаниями:
+
+%2</translation>
     </message>
 </context>
 <context>

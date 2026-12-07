@@ -9161,14 +9161,6 @@ RGB: %2, %3, %4</translation>
         <translation>La sorgente è a %1 bit per canale; Patchy l&apos;ha convertita a 8 bit per la modifica e salva un file a 8 bit. Conserva l&apos;originale se ti servono i dati a profondità maggiore.</translation>
     </message>
     <message>
-        <source>%1 opened with notes:
-
-%2</source>
-        <translation>%1 aperto con note:
-
-%2</translation>
-    </message>
-    <message>
         <source>Import Notes</source>
         <translation>Note di importazione</translation>
     </message>
@@ -16861,6 +16853,20 @@ Sostituirlo?</translation>
     <message>
         <source>Each frame is drawn together with the frames before it, so the last frame shows them all. The layers keep their order in the stack.</source>
         <translation>Ogni fotogramma viene disegnato insieme a quelli che lo precedono, così l&apos;ultimo li mostra tutti. I livelli mantengono il loro ordine nella pila.</translation>
+    </message>
+    <message>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>Questo file contiene livelli di testo, forma, riempimento o regolazione oppure stili di livello. I colori memorizzati al loro interno mantengono i valori del file: &apos;%1&apos; converte solo i pixel.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; opened with notes:
+
+%2</source>
+        <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
+        <translation>&apos;%1&apos; aperto con note:
+
+%2</translation>
     </message>
 </context>
 <context>

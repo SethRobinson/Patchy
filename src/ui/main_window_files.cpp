@@ -1486,8 +1486,9 @@ bool opened_rgb_profile_converts(const Document& opened, bool cmyk_source) {
 // (docs/rgb-profiles.md). The defaults are relative colorimetric with black point
 // compensation, Photoshop's conversion defaults; the open's question passes the user's.
 // The caller decides whether to convert at all (stored_rgb_profile_open_choice): not
-// converting keeps the pixels and the tag. `note_conversion` is false after the question,
-// whose answer Import Notes does not repeat.
+// converting keeps the pixels and the tag. `note_conversion` is false after the question:
+// Import Notes repeats neither its answer nor its sentence about stored colors, and keeps
+// only a failed conversion.
 void convert_opened_rgb_profile(Document& opened, QStringList& import_notices, bool cmyk_source,
                                 RenderingIntent intent = RenderingIntent::RelativeColorimetric,
                                 bool black_point_compensation = true, bool note_conversion = true) {
@@ -1515,9 +1516,10 @@ void convert_opened_rgb_profile(Document& opened, QStringList& import_notices, b
     const std::string type(chunk.type.begin(), chunk.type.end());
     return type == "sRGB" || type == "gAMA" || type == "cHRM" || type == "cICP";
   });
-  if (note_conversion) {
-    import_notices.push_back(QObject::tr("Converted from the color profile %1 to sRGB").arg(name));
+  if (!note_conversion) {
+    return;  // the question said both lines itself
   }
+  import_notices.push_back(QObject::tr("Converted from the color profile %1 to sRGB").arg(name));
   if (conversion->kept_stored_colors) {
     import_notices.push_back(
         QObject::tr("Colors stored in text, shape, fill and adjustment layers and in layer styles keep their "
@@ -2553,7 +2555,8 @@ void show_import_notices_popup(QWidget* parent, const QString& file_name, const 
   for (const auto& notice : notices) {
     bullets.push_back(QStringLiteral("• ") + notice);
   }
-  const auto text = QObject::tr("%1 opened with notes:\n\n%2").arg(file_name, bullets.join(QLatin1Char('\n')));
+  //: %1 is a file name; keep it in quotes. %2 is the list of notes.
+  const auto text = QObject::tr("'%1' opened with notes:\n\n%2").arg(file_name, bullets.join(QLatin1Char('\n')));
   const auto object_name = QStringLiteral("importNoticesMessageBox");
   if (forced) {
     (void)show_warning_message(parent, QObject::tr("Import Notes"), text, QMessageBox::Ok, QMessageBox::Ok,
@@ -2919,9 +2922,11 @@ bool settle_opened_rgb_profile(QWidget* parent, OpenDocumentResult& loaded) {
   if (asked_about == nullptr) {
     return true;
   }
+  // The document is read already, so the question itself can say that stored colors stay.
   const auto answer = ask_rgb_profile_on_open(
       parent, loaded.file_name,
-      QString::fromStdString(document_rgb_profile_name(asked_about->color_state().embedded_icc_profile)));
+      QString::fromStdString(document_rgb_profile_name(asked_about->color_state().embedded_icc_profile)),
+      document_keeps_stored_colors(*asked_about));
   if (!answer.has_value()) {
     return false;
   }
@@ -7137,6 +7142,10 @@ bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
                : tr("Saving as PSD, JPEG, TIFF or PDF converts to CMYK through the working CMYK profile. Other "
                     "formats are saved in RGB."),
            QStringLiteral("cmykProofOpenNoticeSaves"));
+  // The names stand apart from the sentences by a blank line above and below, no rule (GitHub
+  // issue 771): one line of the dialog's font on top of the layout's own spacing.
+  const int names_gap = dialog.fontMetrics().lineSpacing();
+  layout->addSpacing(names_gap);
   if (notice.file_name.isEmpty()) {
     add_line(tr("%n CMYK file(s) from this folder opened in Image > Mode > CMYK Proof.", nullptr, notice.file_count),
              QStringLiteral("cmykProofOpenNoticeSummary"));
@@ -7163,6 +7172,7 @@ bool MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
   add_name(tr("Working CMYK profile:"), QString::fromStdString(working_cmyk_space()->profile_description()),
            QStringLiteral("cmykProofOpenNoticeWorkingProfile"));
   layout->addLayout(names);
+  layout->addSpacing(names_gap);
   auto* dont_show =
       new QCheckBox(tr("Don't show this again (turn it back on in Preferences > Application > CMYK)"), &dialog);
   dont_show->setObjectName(QStringLiteral("cmykProofOpenNoticeDontShowCheck"));
