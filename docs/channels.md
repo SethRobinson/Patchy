@@ -41,7 +41,7 @@ The wire layout (final image-data plane order, the negative-layer-count merged-t
 
 `test-fixtures/psd/photoshop-saved-channels.psd` is authored by Photoshop 2026. It contains two duplicate-named alpha channels with different inversion modes and one Unicode-named spot channel, each with distinct display metadata and pinned pixel samples. The core test `psd_photoshop_saved_channels_fixture_imports_and_resaves` imports it and writes a Patchy counterpart.
 
-Photoshop 2026 opens that counterpart with the same channel count, order, names, kinds, colors, opacity or solidity, and sample bytes. It can save and reopen the file without changing those values. The fixture also pins Photoshop's resource-1053 behavior: the two alpha identifiers are present and the spot channel has no identifier entry.
+Photoshop 2026 opens that counterpart with the same channel count, order, names, kinds, colors, opacity or solidity, and sample bytes. It can save and reopen the file without changing those values. The fixture's resource 1053 is `2, 3, 4`: one identifier per extra plane, the spot channel's included ([file-formats-psd.md](file-formats-psd.md#saved-psd-channels-and-flat-image-alpha)).
 
 ## Flat-image alpha
 

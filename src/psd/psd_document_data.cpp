@@ -133,10 +133,12 @@ struct SavedChannelSections {
 // resources, and the planes after the composite's color planes. The color planes are written
 // as empty RLE rows: the layered read skips them. Returns nullopt when a channel's pixels
 // are in a form this does not read (ZIP, a rectangle its data does not fill, a spot channel
-// without its plane).
+// without its plane). 1053 is Photoshop's plain list: merged transparency, when the file has
+// it, takes the first id (0), as in the PSD Photoshop saves from the same document.
 std::optional<SavedChannelSections> saved_channel_sections(const std::vector<SavedChannel>& channels,
                                                            const DocumentDataShape& shape,
-                                                           std::uint16_t leading_channels) {
+                                                           std::uint16_t leading_channels,
+                                                           bool merged_transparency) {
   const auto sample_bytes = static_cast<std::size_t>(shape.depth / 8U);
   const auto row_bytes = static_cast<std::size_t>(shape.width) * sample_bytes;
   if (sample_bytes == 0U || row_bytes == 0U || shape.height == 0U) {
@@ -147,6 +149,9 @@ std::optional<SavedChannelSections> saved_channel_sections(const std::vector<Sav
   BigEndianWriter names;
   BigEndianWriter unicode_names;
   BigEndianWriter identifiers;
+  if (merged_transparency) {
+    identifiers.write_u32(0);
+  }
   BigEndianWriter display;
   display.write_u32(1);
   bool every_channel_has_id = true;
@@ -410,7 +415,7 @@ std::vector<std::uint8_t> photoshop_document_from_document_data(const DocumentDa
         find_image_resource_payload(resources, kImageResourceDisplayInfoFloat).has_value() ||
         find_image_resource_payload(resources, kImageResourceAlphaIdentifiers).has_value();
     if (channels.has_value() && !channels->empty() && !large && !resources_name_channels) {
-      saved_sections = saved_channel_sections(*channels, shape, leading_channels);
+      saved_sections = saved_channel_sections(*channels, shape, leading_channels, merged_transparency);
       if (saved_sections.has_value()) {
         saved_channel_count = channels->size();
       }

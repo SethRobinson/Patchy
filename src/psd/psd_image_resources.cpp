@@ -379,21 +379,64 @@ std::vector<std::string> parse_unicode_alpha_channel_names(std::span<const std::
   return names;
 }
 
+// Resource 1053's words as stored; saved_channel_identifiers decides which plane each
+// belongs to. A payload that is not whole words is ignored.
 std::vector<std::uint32_t> parse_alpha_identifiers(std::span<const std::uint8_t> payload) {
-  if (payload.size() < 4U) {
+  if (payload.empty() || payload.size() % 4U != 0U) {
     return {};
   }
   BigEndianReader reader(payload);
-  const auto count = reader.read_u32();
-  if (count > reader.remaining() / 4U) {
-    return {};
-  }
   std::vector<std::uint32_t> identifiers;
-  identifiers.reserve(count);
-  for (std::uint32_t index = 0; index < count; ++index) {
+  identifiers.reserve(payload.size() / 4U);
+  while (reader.remaining() >= 4U) {
     identifiers.push_back(reader.read_u32());
   }
   return identifiers;
+}
+
+// The identifier of each saved channel (the planes after the color planes and merged
+// transparency) from resource 1053's words. Photoshop writes one id per extra plane in
+// plane order, merged transparency (id 0) included, with ids unique and non-zero apart
+// from transparency's. Patchy before December 2026 wrote a count and then ids for alpha
+// channels only. A list that fits Photoshop's layout is read that way (it wins when both
+// fit); one that only fits the old layout is read the old way; anything else gives no ids.
+std::vector<std::optional<std::uint32_t>> saved_channel_identifiers(
+    const std::vector<std::uint32_t>& words, std::size_t transparency_planes,
+    const std::vector<DocumentChannelKind>& kinds) {
+  std::vector<std::optional<std::uint32_t>> result(kinds.size());
+  if (words.empty()) {
+    return result;
+  }
+  const auto planes = transparency_planes + kinds.size();
+  bool photoshop_layout = words.size() == planes;
+  if (photoshop_layout && transparency_planes != 0U && words.front() != 0U) {
+    photoshop_layout = false;
+  }
+  for (std::size_t index = transparency_planes; photoshop_layout && index < words.size(); ++index) {
+    const auto word = words[index];
+    if (word == 0U || std::find(words.begin() + static_cast<std::ptrdiff_t>(transparency_planes),
+                                words.begin() + static_cast<std::ptrdiff_t>(index), word) !=
+                          words.begin() + static_cast<std::ptrdiff_t>(index)) {
+      photoshop_layout = false;
+    }
+  }
+  if (photoshop_layout) {
+    for (std::size_t index = 0; index < kinds.size(); ++index) {
+      result[index] = words[transparency_planes + index];
+    }
+    return result;
+  }
+  const auto alpha_count = static_cast<std::size_t>(
+      std::count(kinds.begin(), kinds.end(), DocumentChannelKind::Alpha));
+  if (words.front() == words.size() - 1U && words.front() == alpha_count) {
+    std::size_t next = 1U;
+    for (std::size_t index = 0; index < kinds.size(); ++index) {
+      if (kinds[index] == DocumentChannelKind::Alpha) {
+        result[index] = words[next++];
+      }
+    }
+  }
+  return result;
 }
 
 std::vector<std::vector<std::uint8_t>> parse_display_info_records(
@@ -560,17 +603,22 @@ std::vector<std::uint8_t> unicode_alpha_channel_names_resource(
   return writer.bytes();
 }
 
+// Resource 1053 as Photoshop writes it: one u32 per extra plane in plane order, with no
+// count. Merged transparency gets 0; alpha and spot channels keep their imported id or
+// get an unused non-zero one (also a channel whose id an earlier plane already took).
 std::vector<std::uint8_t> alpha_identifiers_resource(
     std::span<const CompositeChannelInfo> channels) {
-  const auto has_alpha_identifier = [](const CompositeChannelInfo& channel) {
-    return !channel.merged_transparency && channel.alpha_identifier_eligible;
+  const auto kept_identifier = [](const CompositeChannelInfo& channel) {
+    return !channel.merged_transparency && channel.photoshop_identifier.has_value() &&
+           *channel.photoshop_identifier != 0U;
   };
-  std::vector<std::uint32_t> used;
+  std::vector<std::uint32_t> used{0U};
   for (const auto& channel : channels) {
-    if (has_alpha_identifier(channel) && channel.photoshop_identifier.has_value()) {
+    if (kept_identifier(channel)) {
       used.push_back(*channel.photoshop_identifier);
     }
   }
+  std::vector<std::uint32_t> written;
   std::uint32_t next_identifier = 1U;
   const auto allocate_identifier = [&used, &next_identifier]() {
     while (std::find(used.begin(), used.end(), next_identifier) != used.end()) {
@@ -585,15 +633,16 @@ std::vector<std::uint8_t> alpha_identifiers_resource(
   };
 
   BigEndianWriter writer;
-  const auto saved_count = static_cast<std::size_t>(std::count_if(
-      channels.begin(), channels.end(), has_alpha_identifier));
-  writer.write_u32(checked_u32(saved_count, "alpha identifier count"));
   for (const auto& channel : channels) {
-    if (!has_alpha_identifier(channel)) {
+    if (channel.merged_transparency) {
+      writer.write_u32(0U);
       continue;
     }
-    writer.write_u32(channel.photoshop_identifier.has_value() ? *channel.photoshop_identifier
-                                                               : allocate_identifier());
+    const bool keep = kept_identifier(channel) &&
+                      std::find(written.begin(), written.end(), *channel.photoshop_identifier) == written.end();
+    const auto identifier = keep ? *channel.photoshop_identifier : allocate_identifier();
+    written.push_back(identifier);
+    writer.write_u32(identifier);
   }
   return writer.bytes();
 }
@@ -756,22 +805,37 @@ void add_saved_composite_channels(Document& document,
   }
   const auto first_resource_index = static_cast<std::size_t>(first_saved_channel - color_channels);
   const auto pixel_count = static_cast<std::size_t>(document.width()) * static_cast<std::size_t>(document.height());
-  std::size_t alpha_identifier_index = 0;
+  const auto aligned_index = [first_resource_index, saved_count = channel_planes.size()](
+                                 std::size_t index, std::size_t resource_count) {
+    // Modern Photoshop describes merged transparency in the name/display arrays;
+    // some older writers omit that derived entry. Align either shape without using
+    // the literal channel name to decide whether a plane is merged transparency.
+    return first_resource_index != 0U && resource_count == saved_count ? index
+                                                                       : first_resource_index + index;
+  };
+  const auto display_record_index = [&](std::size_t index) {
+    return aligned_index(index, resources.display_records.size());
+  };
+  const auto kind_of = [](const DocumentChannelDisplayInfo& info) {
+    return info.color_indicates == DocumentChannelColorIndicates::SpotColor ? DocumentChannelKind::Spot
+                                                                            : DocumentChannelKind::Alpha;
+  };
+  std::vector<DocumentChannelKind> kinds;
+  kinds.reserve(channel_planes.size());
+  for (std::size_t index = 0; index < channel_planes.size(); ++index) {
+    const auto display_index = display_record_index(index);
+    kinds.push_back(display_index < resources.display_records.size()
+                        ? kind_of(display_info_from_photoshop_record(resources.display_records[display_index]))
+                        : DocumentChannelKind::Alpha);
+  }
+  const auto identifiers = saved_channel_identifiers(resources.identifiers, first_resource_index, kinds);
   for (std::size_t index = 0; index < channel_planes.size(); ++index) {
     if (channel_planes[index].size() != pixel_count) {
       throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "PSD saved channel dimensions do not match the document"));
     }
-    const auto aligned_index = [first_resource_index, index, saved_count = channel_planes.size()](
-                                   std::size_t resource_count) {
-      // Modern Photoshop describes merged transparency in the name/display arrays;
-      // some older writers omit that derived entry. Align either shape without using
-      // the literal channel name to decide whether a plane is merged transparency.
-      return first_resource_index != 0U && resource_count == saved_count ? index
-                                                                         : first_resource_index + index;
-    };
-    const auto unicode_index = aligned_index(resources.unicode_names.size());
-    const auto legacy_index = aligned_index(resources.legacy_names.size());
-    const auto display_index = aligned_index(resources.display_records.size());
+    const auto unicode_index = aligned_index(index, resources.unicode_names.size());
+    const auto legacy_index = aligned_index(index, resources.legacy_names.size());
+    const auto display_index = display_record_index(index);
     std::string name;
     if (unicode_index < resources.unicode_names.size() && !resources.unicode_names[unicode_index].empty()) {
       name = resources.unicode_names[unicode_index];
@@ -788,20 +852,10 @@ void add_saved_composite_channels(Document& document,
       raw_display_info = resources.display_records[display_index];
       display_info = display_info_from_photoshop_record(raw_display_info);
     }
-    const auto kind = display_info.color_indicates == DocumentChannelColorIndicates::SpotColor
-                          ? DocumentChannelKind::Spot
-                          : DocumentChannelKind::Alpha;
     PixelBuffer pixels(document.width(), document.height(), PixelFormat::gray8());
     std::copy(channel_planes[index].begin(), channel_planes[index].end(), pixels.data().begin());
-    DocumentChannel channel(document.allocate_channel_id(), std::move(name), kind, std::move(pixels));
-    // Resource 1053 contains identifiers for saved alpha channels only.
-    // Photoshop omits spot channels, so consume this array independently of
-    // the name/display arrays that describe every extra plane.
-    if (kind == DocumentChannelKind::Alpha &&
-        alpha_identifier_index < resources.identifiers.size()) {
-      channel.set_photoshop_identifier(resources.identifiers[alpha_identifier_index]);
-      ++alpha_identifier_index;
-    }
+    DocumentChannel channel(document.allocate_channel_id(), std::move(name), kinds[index], std::move(pixels));
+    channel.set_photoshop_identifier(identifiers[index]);
     channel.set_display_info(display_info);
     if (!raw_display_info.empty()) {
       channel.set_raw_photoshop_display_info(std::move(raw_display_info));
