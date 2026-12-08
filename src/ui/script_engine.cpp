@@ -259,6 +259,10 @@ QString ScriptEngineHost::active_run_name() const {
   return run_ != nullptr ? run_->name : QString();
 }
 
+QString ScriptEngineHost::active_run_path() const {
+  return run_ != nullptr ? run_->path : QString();
+}
+
 std::chrono::milliseconds ScriptEngineHost::watchdog_timeout() const {
   bool ok = false;
   const int value = qEnvironmentVariableIntValue("PATCHY_SCRIPT_TIMEOUT_MS", &ok);
@@ -323,6 +327,7 @@ bool ScriptEngineHost::run_source(const QString& source, RunOptions options) {
   run_ = std::make_unique<ScriptRun>();
   // The name is the file name the engine reports in a script's stack trace: data, so bare.
   run_->name = without_direction_isolates(options.name.isEmpty() ? tr("Untitled Script") : options.name);
+  run_->path = options.path;
   run_->unattended = options.unattended;
   // Parse "key=value" tokens once; install_bindings surfaces them as
   // patchy.args and show_options_dialog merges them over field defaults.
@@ -458,6 +463,11 @@ void ScriptEngineHost::stop_active_run() {
   }
   emit_message(MessageKind::Warn, tr("Script stopped."));
   finish_run();
+}
+
+bool ScriptEngineHost::script_callback_ready() const {
+  return run_ != nullptr && !run_->finishing && engine_ != nullptr && !run_->sync_running && !run_->in_callback &&
+         !run_->paused && !document_processing_wait_active();
 }
 
 bool ScriptEngineHost::call_script_callback(QJSValue callback, const QJSValueList& args) {

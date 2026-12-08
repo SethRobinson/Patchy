@@ -415,6 +415,10 @@ void mark_dialog_always_centered(QDialog& dialog);
 // Places the complete window frame inside the available screen area, then
 // rechecks after Show/Resize when Qt has finalized its size and frame margins.
 void remember_dialog_position(QDialog& dialog);
+// The nearest position for a dialog's frame top-left that keeps the whole frame on the
+// screen holding its center (the parent's screen, else the primary, when no screen does).
+// The clamp remember_dialog_position applies; script windows use it for moveTo (#792).
+[[nodiscard]] QPoint keep_dialog_position_on_screen(const QDialog& dialog, QPoint position);
 // Keeps a dialog as tall as its layout wants at its current width, for a dialog whose
 // word-wrapped label changes text while it is open. Qt sizes a window's minimum from a
 // wrapped label's width-independent hint, so text that wraps to more lines squeezes the

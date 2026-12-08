@@ -1922,8 +1922,16 @@ interface PatchyGraphics {
 /** An interactive window a script can open (games, demos). The script run
  *  stays alive while any window is open; closing the last one ends it. */
 interface PatchyCanvasWindow {
+  /** The surface size; it changes with the window when created resizable. */
   readonly width: number;
   readonly height: number;
+  /** True when created with resizable: true. */
+  readonly resizable: boolean;
+  /** The window frame's top-left corner in screen coordinates (title bar included). */
+  readonly x: number;
+  readonly y: number;
+  /** Name of the screen (monitor) the window is on. */
+  readonly screen: string;
   readonly graphics: PatchyGraphics;
   /** ~60fps tick; dt is milliseconds since the previous frame. The surface is
    *  presented automatically after each onFrame call. */
@@ -1931,10 +1939,21 @@ interface PatchyCanvasWindow {
   /** Key names follow Qt: "Up", "Down", "Space", "A", ... */
   onKeyDown: ((key: string) => void) | undefined;
   onKeyUp: ((key: string) => void) | undefined;
-  /** Button values: 1 left, 2 right, 4 middle; move reports held buttons as a bit mask. */
+  /** Button values: 1 left, 2 right, 4 middle; move reports held buttons as a bit mask (0 when none). */
   onMouseDown: ((x: number, y: number, button: number) => void) | undefined;
   onMouseMove: ((x: number, y: number, button: number) => void) | undefined;
   onMouseUp: ((x: number, y: number, button: number) => void) | undefined;
+  /** Mouse wheel over the surface: x/y in surface pixels, deltas in wheel steps (1 =
+   *  one notch, fractions from a trackpad; positive deltaY = rolled away from you).
+   *  Events in one pass arrive summed. Use isKeyDown("Control") / ("Shift") for modifiers. */
+  onWheel: ((x: number, y: number, deltaX: number, deltaY: number) => void) | undefined;
+  /** Resizable windows: the surface's new size, once per pass while the user resizes.
+   *  Old pixels stay at the top left, new area is black until the script draws. */
+  onResize: ((width: number, height: number) => void) | undefined;
+  /** After the window moved (user drag or moveTo): the frame's new top-left corner. */
+  onMove: ((x: number, y: number) => void) | undefined;
+  /** Moves the frame's top-left corner to a screen position, kept on a connected screen. */
+  moveTo(x: number, y: number): void;
   close(): void;
   /** Blits the surface now (normally automatic after onFrame). */
   present(): void;
@@ -1943,7 +1962,22 @@ interface PatchyCanvasWindow {
 }
 
 interface PatchyUi {
-  createCanvas(options?: { width?: number; height?: number; title?: string }): PatchyCanvasWindow;
+  /**
+   * Opens a script window. resizable: the surface follows the window (onResize);
+   * otherwise the window has a fixed size. x/y: the frame's screen position.
+   * rememberPosition: reopen where this script's window with this title was last
+   * closed (wins over x/y; ignored when no connected screen shows it). Positions
+   * are kept on a connected screen; Wayland compositors place windows themselves.
+   */
+  createCanvas(options?: {
+    width?: number;
+    height?: number;
+    title?: string;
+    resizable?: boolean;
+    x?: number;
+    y?: number;
+    rememberPosition?: boolean;
+  }): PatchyCanvasWindow;
   /**
    * Modal form built from a declarative field list; returns an object with one
    * property per field key, or null when cancelled. An optional description

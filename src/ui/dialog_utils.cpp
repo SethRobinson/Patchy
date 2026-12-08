@@ -3505,6 +3505,10 @@ void mark_dialog_always_centered(QDialog& dialog) {
   dialog.setProperty(kDialogAlwaysCenteredProperty, true);
 }
 
+QPoint keep_dialog_position_on_screen(const QDialog& dialog, QPoint position) {
+  return clamped_dialog_position(dialog, position);
+}
+
 void remember_dialog_position(QDialog& dialog) {
   if (dialog.property(kDialogPositionMemoryInstalledProperty).toBool()) {
     return;

@@ -628,7 +628,7 @@ doc.exportArtboards("out", {format: "png"});
 | --- | --- |
 | `patchy.ui.showOptions(spec)` | The standard options dialog described above: defaults, `--script-arg` overrides, and unattended runs handled for you. |
 | `patchy.ui.showDialog(spec)` | The same form dialog without the override logic, for mid-script questions. |
-| `patchy.ui.createCanvas(options)` | Opens an interactive window with a `graphics` surface plus `onFrame`, key, and mouse callbacks. This is how the bundled games work; see `Games/pong.js` for a compact example. The run stays alive until the window closes. |
+| `patchy.ui.createCanvas(options)` | Opens an interactive window with a `graphics` surface plus `onFrame`, key, mouse, wheel, resize and move callbacks. This is how the bundled games work; see `Games/pong.js` for a compact example and "Script windows" below. The run stays alive until the window closes. |
 | `patchy.ui.playTone(freq, ms, volume, wave)` | Plays a short synthesized blip (defaults 880 Hz, 120 ms, 0.5; wave `"sine"` or `"square"`). Fire-and-forget, for game feedback: Pong uses it for paddle hits and scores. |
 | `patchy.ui.playSound(path)` | Plays a `.wav` file (10 MB max). Relative paths resolve like `include()`. Throws if the file is missing or not a WAV. |
 | `patchy.ui.setWindowSize(w, h)` | Resizes the main window. Meant for automation that captures the app at a known size. The window never goes below its minimum size, so a short request can come out taller. |
@@ -660,6 +660,37 @@ patchy.ui.captureWindow("detail.png");
 patchy.ui.zoomToRect({x: 0, y: 0, width: 600, height: 400}, 40);
 var c = patchy.ui.viewCenter;               // {x: 300, y: 200}
 patchy.ui.viewCenter = {x: c.x + 200, y: c.y}; // pan right, same zoom
+```
+
+#### Script windows
+
+`patchy.ui.createCanvas({width, height, title, resizable, x, y, rememberPosition})` opens a window with a drawing surface (`width` and `height` 64 to 4096, default 640 by 480). Every option is optional.
+
+| Option or member | Meaning |
+| --- | --- |
+| `resizable: true` | The user can resize the window and the surface follows it (64 to 4096 pixels a side). `win.width` and `win.height` change with it, and `onResize(width, height)` runs once the size settles in each pass, so the script can lay out and redraw. The surface keeps its old pixels at the top left and new area starts black until the script draws. Without the option the window has a fixed size. |
+| `x`, `y` | Where the window's frame opens, in screen coordinates (the top-left corner of the frame, title bar included). A missing one keeps the default placement for that coordinate. |
+| `rememberPosition: true` | The window reopens where it was last closed. Patchy keeps one position per script file and window title. A remembered position wins over `x` and `y`; one no connected screen shows any more (a monitor unplugged) is ignored. |
+| `win.x`, `win.y`, `win.screen` | The frame's current position and the name of the screen it is on (read-only). |
+| `win.moveTo(x, y)` | Moves the frame's top-left corner to a screen position. |
+| `onMove(x, y)` | Runs after the window moved (by the user or `moveTo`), with the new position; a drag reports a few times a second, not every pixel. |
+| `onWheel(x, y, deltaX, deltaY)` | The mouse wheel over the surface: `x`, `y` in surface pixels, the deltas in wheel steps (1 is one notch; a trackpad gives fractions). A positive `deltaY` is the wheel rolled away from you. Several events in one pass arrive summed. The wheel never scrolls anything else while it is over the window. Check `win.isKeyDown("Control")` or `"Shift"` for zoom or sideways scrolling; `"Control"` is the Command key on macOS. |
+| `onMouseDown`, `onMouseUp`, `onMouseMove` | `(x, y, button)`: the button that changed for down and up (1 left, 2 right, 4 middle), and for a move every button held, added together (0 when none is). |
+
+Every position is kept on a connected screen: a window placed or moved off screen moves back onto the nearest one. On Linux under Wayland the compositor places windows itself, so `x`, `y`, `moveTo` and `rememberPosition` have no effect there.
+
+```js
+var win = patchy.ui.createCanvas({width: 400, height: 300, title: "Viewer", resizable: true, rememberPosition: true});
+var zoom = 1;
+function draw() {
+  var g = win.graphics;
+  g.clear("#202020");
+  g.circle(win.width / 2, win.height / 2, 40 * zoom, "#50c8ff", true);
+}
+win.onResize = function (width, height) { draw(); };
+win.onWheel = function (x, y, dx, dy) { zoom = Math.max(0.1, zoom * Math.pow(1.1, dy)); draw(); win.present(); };
+win.onMove = function (x, y) { console.log("now at " + x + ", " + y + " on " + win.screen); };
+draw();
 ```
 
 Sound is best-effort per platform: Windows and macOS play through the OS directly, Linux needs `paplay`, `pw-play`, or `aplay` on the PATH (most desktops have one). No sound device just means silence, never an error, and setting the environment variable `PATCHY_NO_SOUND=1` mutes scripts entirely.

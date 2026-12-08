@@ -150,6 +150,8 @@ public:
   [[nodiscard]] bool run_active() const noexcept { return run_ != nullptr; }
   [[nodiscard]] bool unattended_run() const;
   [[nodiscard]] QString active_run_name() const;
+  // The running script's file (empty for editor-buffer and connector runs).
+  [[nodiscard]] QString active_run_path() const;
 
   enum class MessageKind { Log, Warn, Error };
   // The last messages (bounded), kept so the editor dialog can show output that
@@ -728,6 +730,9 @@ public:
   // shares one guard path. Returns false when the callback errored (the run is
   // then finishing; callers must not run further script code).
   bool call_script_callback(QJSValue callback, const QJSValueList& args);
+  // True when call_script_callback would run a callback now rather than refuse it
+  // (no script code on the stack, no processing wait, run not paused or finishing).
+  [[nodiscard]] bool script_callback_ready() const;
 
 private:
   // applyFilter's parameter parsing: the normalized invocation of a catalog filter for
@@ -758,6 +763,7 @@ private:
   QJsonValue last_result_;
   struct ScriptRun {
     QString name;
+    QString path;
     QStringList include_dir_stack;
     // Depth of nested include() evaluations (0 = top-level script code).
     int include_depth{0};
