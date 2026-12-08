@@ -13333,26 +13333,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>スクリーンモードボタン</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same character widths)</source>
-        <translation>候補: %1 (文字幅が同じ)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (similar design)</source>
-        <translation>候補: %1 (似たデザイン)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a serif font)</source>
-        <translation>候補: %1 (同じセリフ体)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a sans-serif font)</source>
-        <translation>候補: %1 (同じサンセリフ体)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a monospaced font)</source>
-        <translation>候補: %1 (同じ等幅フォント)</translation>
-    </message>
-    <message>
         <source>the corners are too close together.</source>
         <translation>角が近すぎます。</translation>
     </message>
@@ -15192,10 +15172,6 @@ Do you want to replace it?</source>
         <translation>矢じり:</translation>
     </message>
     <message>
-        <source>Symbol font: no installed font has the same symbols</source>
-        <translation>記号フォント: 同じ記号を持つフォントがインストールされていません</translation>
-    </message>
-    <message>
         <source>Rows</source>
         <comment>Layers panel rows heading</comment>
         <translation>行</translation>
@@ -15871,10 +15847,6 @@ Do you want to replace it?</source>
         <source>Suggested</source>
         <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts Patchy suggests for this missing font.</extracomment>
         <translation>候補</translation>
-    </message>
-    <message>
-        <source>Chosen before: %1</source>
-        <translation>以前の選択: %1</translation>
     </message>
     <message>
         <source>Below 100% the fill also shows over the whole canvas, as in Photoshop.</source>
@@ -16814,9 +16786,30 @@ Do you want to replace it?</source>
         <translation>同じデザインの新しいバージョン</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same design, newer release)</source>
-        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
-        <translation>候補: %1 (同じデザインの新しいバージョン)</translation>
+        <source>Chosen before:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the font the user picked for this missing font earlier follows under the font list.</extracomment>
+        <translation>以前の選択:</translation>
+    </message>
+    <message>
+        <source>Symbol font:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;, for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
+        <translation>記号フォント:</translation>
+    </message>
+    <message>
+        <source>No installed font has the same symbols</source>
+        <extracomment>Missing Fonts dialog, under the font list of a symbol font&apos;s row (after &quot;Symbol font:&quot;).</extracomment>
+        <translation>同じ記号を持つフォントがインストールされていません</translation>
+    </message>
+    <message>
+        <source>Suggested:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the suggested font and why follow under the font list.</extracomment>
+        <translation>候補:</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>suggested font and reason</comment>
+        <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
+        <translation>%1 (%2)</translation>
     </message>
 </context>
 <context>

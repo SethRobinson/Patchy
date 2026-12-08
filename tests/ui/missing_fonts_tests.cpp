@@ -12,6 +12,7 @@
 #include "ui/font_picker.hpp"
 #include "ui/font_face_name_index.hpp"
 #include "ui/font_replacement_memory.hpp"
+#include "ui/localization.hpp"
 #include "ui/fontconfig_font_class.hpp"
 #include "ui/main_window.hpp"
 #include "ui/missing_fonts_dialog.hpp"
@@ -2227,7 +2228,7 @@ void ui_missing_fonts_dialog_offers_the_installed_substitute_first() {
         CHECK(check != nullptr && check->isChecked());
         CHECK(picker != nullptr && picker->currentFont().family() == substitute.family);
         CHECK(suggestion != nullptr &&
-              suggestion->text() == QStringLiteral("Suggested: %1 (same character widths)").arg(substitute.family));
+              suggestion->text() == QStringLiteral("%1 (same character widths)").arg(substitute.family));
         CHECK(dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion%1").arg(other_row)) == nullptr);
         save_widget_artifact("ui_missing_fonts_dialog_suggests_substitute", dialog);
         dialog.reject();
@@ -2375,8 +2376,8 @@ void ui_missing_font_psd_keeps_its_font_name_until_resolved() {
     // (issue 463, Times is serif) says so.
     CHECK(suggestion_text ==
           (substitutes.front().same_type == patchy::FontClass::serif
-               ? QStringLiteral("Suggested: %1 (also a serif font)")
-               : QStringLiteral("Suggested: %1 (same character widths)"))
+               ? QStringLiteral("%1 (also a serif font)")
+               : QStringLiteral("%1 (same character widths)"))
               .arg(substitutes.front().family));
   } else {
     CHECK(suggestion_text.isEmpty());
@@ -2494,9 +2495,9 @@ void ui_missing_fonts_dialog_offers_a_same_type_default_for_unlisted_fonts() {
           CHECK(picker != nullptr && picker->currentFont().family() == expected_family);
           CHECK(line != nullptr && line->text() == expected_line);
         };
-        check_row(kMissingSerif, serif.family, QStringLiteral("Suggested: %1 (also a serif font)").arg(serif.family));
+        check_row(kMissingSerif, serif.family, QStringLiteral("%1 (also a serif font)").arg(serif.family));
         check_row(kMissingMono, mono.family,
-                  QStringLiteral("Suggested: %1 (also a monospaced font)").arg(mono.family));
+                  QStringLiteral("%1 (also a monospaced font)").arg(mono.family));
         const auto other_row = missing_font_row(dialog, kMissing);
         CHECK(other_row >= 0);
         CHECK(dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion%1").arg(other_row)) == nullptr);
@@ -2602,7 +2603,7 @@ void ui_missing_font_type_psds_suggest_a_same_type_font() {
     MainWindowTestAccess::open_document_path(window, path);
     process_events_for(200);
     CHECK(*seen == 1);
-    CHECK(line_text == QStringLiteral("Suggested: %1 (also a %2 font)").arg(substitute.family, item.line));
+    CHECK(line_text == QStringLiteral("%1 (also a %2 font)").arg(substitute.family, item.line));
   }
 }
 
@@ -2784,7 +2785,7 @@ void ui_missing_fonts_dialog_remembers_the_replacement_chosen() {
     CHECK(row.check->isChecked() && row.picker->isEnabled());
     CHECK(row.picker->currentFont().family() == pick);
     CHECK(row.chosen_before != nullptr &&
-          row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(pick));
+          row.chosen_before->text() == QString(pick));
     CHECK(row.suggestion == nullptr);
     save_widget_artifact("ui_missing_fonts_dialog_remembered_pick", dialog);
     const auto sections = picker_extra_sections(*row.picker);
@@ -2819,7 +2820,7 @@ void ui_missing_fonts_dialog_remembers_the_replacement_chosen() {
   run_dialog([&](QDialog& dialog, const MissingFontRow& row) {
     CHECK(row.picker->currentFont().family() == recommended);
     CHECK(row.chosen_before != nullptr &&
-          row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(recommended));
+          row.chosen_before->text() == QString(recommended));
     const auto sections = picker_extra_sections(*row.picker);
     CHECK(!sections.empty());
     if (!sections.empty()) {
@@ -2887,7 +2888,7 @@ void ui_missing_fonts_dialog_skips_a_remembered_font_that_is_not_installed() {
         }
         CHECK(row.picker->currentFont().family() == older);
         CHECK(row.chosen_before != nullptr &&
-              row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(older));
+              row.chosen_before->text() == QString(older));
         const auto sections = picker_extra_sections(*row.picker);
         CHECK(!sections.empty());
         if (!sections.empty()) {
@@ -2961,7 +2962,7 @@ void ui_missing_fonts_picker_orders_chosen_before_by_count() {
           }
           CHECK(row.picker->currentFont().family() == starts_on);
           CHECK(row.chosen_before != nullptr &&
-                row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(starts_on));
+                row.chosen_before->text() == QString(starts_on));
           if (capture) {
             save_widget_artifact("ui_missing_fonts_dialog_chosen_before", dialog);
           }
@@ -3092,7 +3093,7 @@ void ui_missing_fonts_picker_suggests_every_candidate_with_its_reason() {
         // The row's line under the name gives the same reason; a row with no built-in suggestion has none.
         auto* newer_line = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion5"));
         CHECK(newer_line != nullptr &&
-              newer_line->text() == QStringLiteral("Suggested: %1 (same design, newer release)").arg(first));
+              newer_line->text() == QStringLiteral("%1 (same design, newer release)").arg(first));
         CHECK(dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion0")) == nullptr);
         dialog.reject();
       },
@@ -3164,7 +3165,7 @@ void ui_replace_all_missing_fonts_uses_the_remembered_replacement() {
         CHECK(row.check != nullptr && row.check->isChecked());
         CHECK(row.picker != nullptr && row.picker->isEnabled() && row.picker->currentFont().family() == pick);
         CHECK(row.chosen_before != nullptr &&
-              row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(pick));
+              row.chosen_before->text() == QString(pick));
         CHECK(row.no_symbol_match == nullptr);
         dialog.reject();
       },
@@ -3481,7 +3482,7 @@ void ui_missing_fonts_dialog_remembers_a_hand_pick_of_the_suggestion() {
   add_document(QStringLiteral("Hand Pick Again"));
   run_dialog([&](QDialog& dialog, const MissingFontRow& row) {
     CHECK(row.chosen_before != nullptr &&
-          row.chosen_before->text() == QStringLiteral("Chosen before: %1").arg(recommended));
+          row.chosen_before->text() == QString(recommended));
     CHECK(row.picker->currentFont().family() == recommended);
     dialog.reject();
   });
@@ -3626,6 +3627,103 @@ void ui_missing_font_replacement_memory_forgets_one_pick() {
 
 }  // namespace
 
+// GitHub issue 774 follow-up (the reporter's layout): a row's second line on the right sits under
+// its checkbox and picker ("Suggested:" under "Replace with:", the font and reason under the
+// picker), and a long suggestion wraps in the picker's column instead of widening the dialog, in
+// English and in German. Rows are built by hand so the long name is the same on any host.
+void ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto families = latin_text_families();
+  if (families.empty()) {
+    patchy::test::skip("no Latin font family on this host");
+  }
+  const auto short_name = families.at(0);
+  const auto long_name = QStringLiteral("Patchy Suggested Font With A Very Long Family Name Extra Condensed Display");
+  using patchy::FontClass;
+  using patchy::ui::MissingFontEntry;
+  using patchy::ui::MissingFontSuggestion;
+  const auto entry = [](const QString& suggested) {
+    MissingFontEntry row{QStringLiteral("Patchy Missing Font 774"), false, 3, suggested};
+    row.recommended = suggested;
+    row.suggestion = MissingFontSuggestion::newer_release;
+    row.candidates = {{suggested, MissingFontSuggestion::newer_release, FontClass::unknown}};
+    return row;
+  };
+  struct Measured {
+    int dialog_width{0};
+    int scroll_minimum{0};
+    int text_lines{0};
+  };
+  MainWindow window;
+  show_window(window);
+  auto seen = std::make_shared<int>(0);
+  const auto measure = [&](const QString& suggested, const QString& reason, const char* artifact) {
+    Measured measured;
+    const std::vector<MissingFontEntry> fonts{entry(suggested)};
+    handle_missing_fonts_dialog(
+        [&](QDialog& dialog) {
+          auto* check = dialog.findChild<QCheckBox*>(QStringLiteral("missingFontReplaceCheck0"));
+          auto* picker = dialog.findChild<patchy::ui::FontPickerCombo*>(QStringLiteral("missingFontReplacementCombo0"));
+          auto* label = dialog.findChild<QLabel*>(QStringLiteral("missingFontNoteLabel0"));
+          auto* text = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion0"));
+          auto* detail = dialog.findChild<QLabel*>(QStringLiteral("missingFontDetail"));
+          auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("missingFontsScroll"));
+          CHECK(check != nullptr && picker != nullptr && label != nullptr && text != nullptr && detail != nullptr &&
+                scroll != nullptr);
+          if (check == nullptr || picker == nullptr || label == nullptr || text == nullptr || detail == nullptr ||
+              scroll == nullptr) {
+            dialog.reject();
+            return;
+          }
+          CHECK(label->text() == QObject::tr("Suggested:"));
+          CHECK(text->text() == QStringLiteral("%1 (%2)").arg(suggested, reason));
+          // The label under the checkbox, the text under the picker and as wide as it, and the
+          // "Used in" line on the second line of the name column.
+          CHECK(label->geometry().left() == check->geometry().left());
+          CHECK(label->geometry().top() > check->geometry().bottom());
+          CHECK(text->geometry().left() == picker->geometry().left());
+          CHECK(text->width() == picker->width());
+          CHECK(text->geometry().top() > picker->geometry().bottom());
+          CHECK(std::abs(text->geometry().top() - label->geometry().top()) <= 1);
+          CHECK(std::abs(detail->geometry().top() - label->geometry().top()) <= 1);
+          CHECK(detail->geometry().right() < check->geometry().left());
+          measured.dialog_width = dialog.width();
+          measured.scroll_minimum = scroll->minimumWidth();
+          measured.text_lines = std::max(1, text->height() / std::max(1, text->fontMetrics().lineSpacing()));
+          save_widget_artifact(artifact, dialog);
+          dialog.reject();
+        },
+        seen);
+    static_cast<void>(patchy::ui::run_missing_fonts_dialog(&window, fonts, true));
+    process_events_for(100);
+    return measured;
+  };
+
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  for (const auto* language : {"en", "de"}) {
+    CHECK(manager.set_language(QString::fromLatin1(language), false));
+    QApplication::processEvents();
+    const auto reason = QObject::tr("same design, newer release");
+    const auto before = *seen;
+    const auto short_row = measure(short_name, reason, "ui_missing_fonts_dialog_suggestion_under_picker");
+    const auto long_row =
+        measure(long_name, reason,
+                std::string_view(language) == "de" ? "ui_missing_fonts_dialog_long_suggestion_wraps_de"
+                                                   : "ui_missing_fonts_dialog_long_suggestion_wraps");
+    CHECK(*seen == before + 2);
+    // The long suggestion wraps onto more lines and the window stays as wide.
+    CHECK(long_row.text_lines > short_row.text_lines);
+    CHECK(long_row.scroll_minimum == short_row.scroll_minimum);
+    CHECK(long_row.dialog_width == short_row.dialog_width);
+    if (long_row.dialog_width != short_row.dialog_width || long_row.scroll_minimum != short_row.scroll_minimum) {
+      std::fprintf(stderr, "  %s: dialog %d -> %d, list minimum %d -> %d\n", language, short_row.dialog_width,
+                   long_row.dialog_width, short_row.scroll_minimum, long_row.scroll_minimum);
+    }
+  }
+  CHECK(manager.set_language(QStringLiteral("en"), false));
+  QApplication::processEvents();
+}
+
 std::vector<patchy::test::TestCase> missing_fonts_tests() {
   return {
       {"ui_missing_font_psd_keeps_its_font_name_until_resolved", ui_missing_font_psd_keeps_its_font_name_until_resolved},
@@ -3671,6 +3769,8 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
       {"ui_missing_fonts_picker_orders_chosen_before_by_count", ui_missing_fonts_picker_orders_chosen_before_by_count},
       {"ui_missing_fonts_picker_suggests_every_candidate_with_its_reason",
        ui_missing_fonts_picker_suggests_every_candidate_with_its_reason},
+      {"ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker",
+       ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker},
       {"ui_replace_all_missing_fonts_uses_the_remembered_replacement",
        ui_replace_all_missing_fonts_uses_the_remembered_replacement},
       {"ui_missing_fonts_untouched_suggestion_and_cancel_remember_nothing",
@@ -3740,7 +3840,7 @@ void ui_missing_fonts_dialog_offers_symbol_fonts_only_a_copy() {
           CHECK(check != nullptr && !check->isChecked());
           CHECK(picker != nullptr && !picker->isEnabled());
           CHECK(suggestion == nullptr);
-          CHECK(note != nullptr && note->text() == QStringLiteral("Symbol font: no installed font has the same symbols"));
+          CHECK(note != nullptr && note->text() == QStringLiteral("No installed font has the same symbols"));
         };
         const auto wine_row = missing_font_row(dialog, wine);
         const auto dingbats_row = missing_font_row(dialog, dingbats);
@@ -3753,7 +3853,7 @@ void ui_missing_fonts_dialog_offers_symbol_fonts_only_a_copy() {
           CHECK(check != nullptr && check->isChecked());
           CHECK(picker != nullptr && picker->isEnabled() && picker->currentFont().family() == QStringLiteral("Wingdings"));
           CHECK(suggestion != nullptr &&
-                suggestion->text() == QStringLiteral("Suggested: Wingdings (same character widths)"));
+                suggestion->text() == QStringLiteral("Wingdings (same character widths)"));
           CHECK(note == nullptr);
           CHECK(resolve != nullptr && resolve->isEnabled());
           save_widget_artifact("ui_missing_fonts_dialog_symbol_fonts", dialog);

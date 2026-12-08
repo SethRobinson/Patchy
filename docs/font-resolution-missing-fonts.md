@@ -72,8 +72,18 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   family, then the style in brackets, split by `split_font_family_and_style` as the options bar
   does (issue 669: "Museo Sans Rounded (500)"; a plain literal pattern, since every catalog keeps
   ASCII brackets; display only, the whole name stays the row's key and the label's
-  `patchyMissingFontFullName` property). The row list is as wide as its widest row (it never
-  scrolls sideways, so a narrower one cut the pickers off). Every row starts ticked (Seth,
+  `patchyMissingFontFullName` property). Each row has two lines in each column (issue 774
+  follow-up, the reporter's layout): the name over "Used in N text layer(s)." on the left, the
+  "Replace with:" box and picker on the right with the row's note under them, a label under
+  "Replace with:" ("Suggested:", "Chosen before:", "Symbol font:", `missingFontNoteLabel<N>`,
+  indented to the box's text) and its text under the picker (indented to the picker's text).
+  The suggestion text is "%1 (%2)" (disambiguation "suggested font and reason") with the
+  reason the picker's Suggested section gives (`candidate_reason`), so no reason is translated
+  twice. That text label's width is `QSizePolicy::Ignored` and it word-wraps: it is exactly as
+  wide as the picker and a long suggestion takes more lines instead of widening the dialog
+  (`ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker`, English and German). The
+  row list is as wide as its widest row (it never scrolls sideways, so a narrower one cut the
+  pickers off). Every row starts ticked (Seth,
   issue 463 follow-up) with its picker on the font chosen before ("Remembered replacements"
   below), else the suggested stand-in ("Substitute table" below), else the face drawing the text
   now. "Resolve Fonts" is enabled while at least one row is ticked;
@@ -142,8 +152,8 @@ or another document naming that font starts on it. `src/ui/font_replacement_memo
 - **Use** (`missing_font_entry`, so the dialog and Replace All Missing Fonts agree). The row
   starts on the font chosen last that is installed and draws the row's text
   (`append_missing_text_family`); a pick that fails either test is skipped for the next most
-  recent one, then for the built-in recommendation. The row then shows "Chosen before: X"
-  (`missingFontChosenBefore<N>`) in place of its "Suggested:" line or its symbol-font note, and a
+  recent one, then for the built-in recommendation. The row then shows "Chosen before:" with X under
+  the picker (`missingFontChosenBefore<N>`) in place of its "Suggested:" line or its symbol-font note, and a
   symbol font's row starts ticked on it.
 - **Picker sections.** Each row hands its picker two sections
   (`FontPickerCombo::set_extra_sections`, [font-picker.md](font-picker.md#extra-sections-issue-692)):
@@ -224,7 +234,7 @@ from the substitute's own documentation, never another program's substitution li
   missing font (both the base family and `substitute_missing_document_font_families`) moves onto
   the table's substitute, and the raster-preview prompt's informative text names it ("Helvetica
   will be replaced with Arial."). Resolve Missing Fonts starts each listed font's picker on the
-  first substitute with a "Suggested: X (same character widths)", "(same design, newer release)" or "(similar design)" line. The stored name changes only on a commit or a resolved row, so the PSD
+  first substitute with a "Suggested:" line reading "X (same character widths)", "(same design, newer release)" or "(similar design)". The stored name changes only on a commit or a resolved row, so the PSD
   still names the original font for Photoshop.
 - **Rendering.** `render_text_families_for_display_family` appends the first installed substitute
   after a family that is not installed (cached per family, cleared on `fontDatabaseChanged`, locked
@@ -242,7 +252,7 @@ from the substitute's own documentation, never another program's substitution li
 ### Font types
 
 A missing font the table does not list still gets a stand-in of its own type instead of Qt's
-fallback (Tahoma on Windows): Resolve Missing Fonts says "Suggested: X (also a serif font)" (or
+fallback (Tahoma on Windows): Resolve Missing Fonts says "Suggested:" "X (also a serif font)" (or
 sans-serif, monospaced), and the edit and render paths use it like a table pair.
 
 - **The type** (`text_font_class`): the table's column; then a symbol font's name words (before
@@ -256,7 +266,7 @@ sans-serif, monospaced), and the edit and render paths use it like a table pair.
 - **Symbol type**: the table's symbol entries, or the name words "wingdings", "webdings",
   "dingbats" and "marlett" (checked before the text words). Not "symbol": "Segoe UI Symbol" and
   "Noto Sans Symbols" are Unicode text fonts. A symbol font gets no same-type default, so with no
-  installed copy Resolve Missing Fonts shows "Symbol font: no installed font has the same
+  installed copy Resolve Missing Fonts shows "Symbol font:" "No installed font has the same
   symbols" (`missingFontNoSymbolMatch<N>`, `MissingFontSuggestion::no_symbol_match`), the row
   starts unticked with its picker disabled on the UI font, and Resolve Fonts leaves it alone
   unless the user ticks it and picks a font. Editing and rendering keep Qt's own fallback, as for

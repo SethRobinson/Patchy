@@ -7,15 +7,20 @@
 #include "ui/theme_qss.hpp"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStyle>
+#include <QStyleOptionButton>
+#include <QStyleOptionComboBox>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -23,8 +28,8 @@
 namespace patchy::ui {
 namespace {
 
-// Why a built-in candidate is offered, for its row in the picker's "Suggested" section. The same
-// reasons as the "Suggested: %1 (...)" lines.
+// Why a built-in candidate is offered, for its row in the picker's "Suggested" section and the
+// row's own "Suggested:" line.
 QString candidate_reason(const MissingFontCandidate& candidate) {
   switch (candidate.kind) {
     case MissingFontSuggestion::metric:
@@ -55,6 +60,30 @@ QString candidate_reason(const MissingFontCandidate& candidate) {
       break;
   }
   return {};
+}
+
+// Where a checkbox's text starts, from its left edge: the label under "Replace with:" lines up
+// with it. Measured left to right; QLabel's indent follows the layout direction.
+int checkbox_text_offset(const QCheckBox& box) {
+  QStyleOptionButton option;
+  option.initFrom(&box);
+  option.direction = Qt::LeftToRight;
+  option.text = box.text();
+  option.rect = QRect(QPoint(0, 0), box.sizeHint());
+  return std::max(0, box.style()->subElementRect(QStyle::SE_CheckBoxContents, &option, &box).left());
+}
+
+// Where a font picker's text starts, from its left edge: the font text under it lines up with it.
+int combo_text_offset(const QComboBox& combo) {
+  QStyleOptionComboBox option;
+  option.initFrom(&combo);
+  option.direction = Qt::LeftToRight;
+  option.editable = combo.isEditable();
+  option.rect = QRect(QPoint(0, 0), combo.sizeHint());
+  const auto field = combo.style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, &combo);
+  // A line edit draws its text two pixels in from its edge (QLineEdit's horizontal margin).
+  const auto margin = combo.lineEdit() != nullptr ? 2 + combo.lineEdit()->textMargins().left() : 0;
+  return std::max(0, field.left() + margin);
 }
 
 // The two short sections on top of a row's font list (GitHub issue 692): the fonts chosen for this
@@ -110,7 +139,11 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   auto* rows_widget = new QWidget;
   rows_widget->setObjectName(QStringLiteral("missingFontsRows"));
   auto* grid = new QGridLayout(rows_widget);
-  grid->setColumnStretch(0, 1);
+  // The dialog's spare width goes to the picker's column, so the picker widens and the line under
+  // it ("Myriad Pro (same design, newer release)") fits on one line where the window allows; only
+  // a longer one wraps (GitHub issue 774 follow-up).
+  grid->setColumnStretch(2, 1);
+  grid->setVerticalSpacing(2);
   struct Row {
     const MissingFontEntry* entry;
     QCheckBox* replace;
@@ -127,14 +160,16 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   };
   for (const auto& entry : fonts) {
     const auto index = static_cast<int>(rows.size());
-    // Rows sit on even grid rows; a divider line fills the odd row between two of them.
-    const auto grid_row = index * 2;
+    // Each row takes two grid rows (its two lines); a divider line fills the grid row between two
+    // rows, kept apart from them by its own height since the lines of a row sit close together.
+    const auto grid_row = index * 3;
     if (index > 0) {
       auto* divider = new QFrame(rows_widget);
       divider->setObjectName(QStringLiteral("missingFontsRowDivider"));
       divider->setFrameShape(QFrame::HLine);
       divider->setFrameShadow(QFrame::Plain);
-      grid->addWidget(divider, grid_row - 1, 0, 1, 3);
+      grid->addWidget(divider, grid_row - 1, 0, 1, 3, Qt::AlignVCenter);
+      grid->setRowMinimumHeight(grid_row - 1, 9);
     }
     // The name in bold, a style in brackets after its family, split as the options bar splits a
     // missing font (GitHub issue 669): "Museo Sans Rounded (500)". One label, so a right-to-left
@@ -150,10 +185,7 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     name->setProperty(kMissingFontFullNameProperty, entry.family);
     name->setTextFormat(Qt::PlainText);
     name->setFont(offset_font(name->font(), 0, true));
-    auto* name_line = new QHBoxLayout;
-    name_line->setSpacing(6);
-    name_line->addWidget(name);
-    name_line->addStretch(1);
+    grid->addWidget(name, grid_row, 0, Qt::AlignVCenter);
     auto* detail = new QLabel(entry.no_glyphs
                                   ? QObject::tr("Installed, but has no glyphs for this text. Used in %n text layer(s).",
                                                 nullptr, entry.layer_count)
@@ -161,62 +193,41 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
                               rows_widget);
     detail->setObjectName(QStringLiteral("missingFontDetail"));
     // One line: wrapped, the name column shrank until the count broke across lines.
-    auto* name_column = new QVBoxLayout;
-    name_column->setSpacing(1);
-    name_column->addLayout(name_line);
-    name_column->addWidget(detail);
-    // A substitute from the built-in table or a same-type default (issue 463) says how close it
-    // is; the picker starts on it.
-    QString suggestion_text;
-    switch (entry.suggestion) {
-      case MissingFontSuggestion::metric:
-        suggestion_text = QObject::tr("Suggested: %1 (same character widths)");
-        break;
-      case MissingFontSuggestion::newer_release:
-        //: Missing Fonts dialog, under a missing font's name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).
-        suggestion_text = QObject::tr("Suggested: %1 (same design, newer release)");
-        break;
-      case MissingFontSuggestion::lookalike:
-        suggestion_text = QObject::tr("Suggested: %1 (similar design)");
-        break;
-      case MissingFontSuggestion::same_type:
-        if (entry.font_type == FontClass::serif) {
-          suggestion_text = QObject::tr("Suggested: %1 (also a serif font)");
-        } else if (entry.font_type == FontClass::sans) {
-          suggestion_text = QObject::tr("Suggested: %1 (also a sans-serif font)");
-        } else if (entry.font_type == FontClass::mono) {
-          suggestion_text = QObject::tr("Suggested: %1 (also a monospaced font)");
-        }
-        break;
-      case MissingFontSuggestion::no_symbol_match:
-      case MissingFontSuggestion::fallback:
-        break;
-    }
+    grid->addWidget(detail, grid_row + 1, 0, Qt::AlignTop);
+    // The row's second line on the right (GitHub issue 774 follow-up, the reporter's layout): a
+    // label under "Replace with:" and the font it names under the picker, so both columns hold two
+    // lines. The text wraps inside the picker's column instead of widening the dialog.
     // A font chosen for this missing font before (GitHub issue 692) is where the picker starts, and
     // the line says so in place of the suggestion. That holds for a symbol font too: the pick was
     // made by hand, so the row starts ticked on it.
     const bool no_symbol_match =
         entry.suggestion == MissingFontSuggestion::no_symbol_match && !entry.chosen_before;
+    QString note_label;
+    QString note_text;
+    QString note_name;
     if (entry.chosen_before && !entry.suggested.isEmpty()) {
-      auto* chosen = new QLabel(QObject::tr("Chosen before: %1").arg(entry.suggested), rows_widget);
-      chosen->setObjectName(QStringLiteral("missingFontChosenBefore%1").arg(index));
-      chosen->setProperty("patchyMissingFontSuggestion", true);
-      chosen->setTextFormat(Qt::PlainText);
-      name_column->addWidget(chosen);
+      //: Missing Fonts dialog, under "Replace with:"; the font the user picked for this missing font earlier follows under the font list.
+      note_label = QObject::tr("Chosen before:");
+      note_text = entry.suggested;
+      note_name = QStringLiteral("missingFontChosenBefore%1");
     } else if (no_symbol_match) {
-      auto* note = new QLabel(QObject::tr("Symbol font: no installed font has the same symbols"), rows_widget);
-      note->setObjectName(QStringLiteral("missingFontNoSymbolMatch%1").arg(index));
-      note->setProperty("patchyMissingFontSuggestion", true);
-      note->setTextFormat(Qt::PlainText);
-      name_column->addWidget(note);
-    } else if (!suggestion_text.isEmpty() && !entry.suggested.isEmpty()) {
-      auto* suggestion = new QLabel(suggestion_text.arg(entry.suggested), rows_widget);
-      suggestion->setObjectName(QStringLiteral("missingFontSuggestion%1").arg(index));
-      suggestion->setProperty("patchyMissingFontSuggestion", true);
-      suggestion->setTextFormat(Qt::PlainText);
-      name_column->addWidget(suggestion);
+      //: Missing Fonts dialog, under "Replace with:", for a symbol font such as Wingdings; the reason follows under the font list.
+      note_label = QObject::tr("Symbol font:");
+      //: Missing Fonts dialog, under the font list of a symbol font's row (after "Symbol font:").
+      note_text = QObject::tr("No installed font has the same symbols");
+      note_name = QStringLiteral("missingFontNoSymbolMatch%1");
+    } else if (!entry.suggested.isEmpty()) {
+      // A substitute from the built-in table or a same-type default (issue 463) says how close it
+      // is, with the reason the picker's Suggested section gives it; the picker starts on it.
+      const auto reason = candidate_reason(MissingFontCandidate{entry.suggested, entry.suggestion, entry.font_type});
+      if (!reason.isEmpty()) {
+        //: Missing Fonts dialog, under "Replace with:"; the suggested font and why follow under the font list.
+        note_label = QObject::tr("Suggested:");
+        //: Missing Fonts dialog, under the font list after "Suggested:". %1 is the suggested font, %2 why it is suggested ("similar design", "same character widths").
+        note_text = QObject::tr("%1 (%2)", "suggested font and reason").arg(entry.suggested, reason);
+        note_name = QStringLiteral("missingFontSuggestion%1");
+      }
     }
-    grid->addLayout(name_column, grid_row, 0);
 
     // Ticked by default (issue 463 follow-up, Seth): Resolve Fonts replaces every listed font with
     // the picker's choice (the font chosen before, else the suggested stand-in, else the face
@@ -236,6 +247,24 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     }
     picker->setEnabled(replace->isChecked());
     grid->addWidget(picker, grid_row, 2, Qt::AlignVCenter);
+    if (!note_label.isEmpty()) {
+      // The label lines up with the checkbox's text and the font text with the picker's.
+      auto* label = new QLabel(note_label, rows_widget);
+      label->setObjectName(QStringLiteral("missingFontNoteLabel%1").arg(index));
+      label->setProperty("patchyMissingFontSuggestion", true);
+      label->setTextFormat(Qt::PlainText);
+      label->setIndent(checkbox_text_offset(*replace));
+      grid->addWidget(label, grid_row + 1, 1, Qt::AlignTop);
+      auto* text = new QLabel(note_text, rows_widget);
+      text->setObjectName(note_name.arg(index));
+      text->setProperty("patchyMissingFontSuggestion", true);
+      text->setTextFormat(Qt::PlainText);
+      text->setWordWrap(true);
+      text->setIndent(combo_text_offset(*picker));
+      // Its width never counts: the column is as wide as the picker, and a long line wraps.
+      text->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+      grid->addWidget(text, grid_row + 1, 2, Qt::AlignTop);
+    }
     QObject::connect(replace, &QCheckBox::toggled, picker, &QWidget::setEnabled);
     QObject::connect(replace, &QCheckBox::toggled, &dialog, [&sync_resolve_button](bool) { sync_resolve_button(); });
     // Every pick by hand counts, the font the row started on included (issue 692 follow-up), so
@@ -253,7 +282,8 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   scroll->setWidget(rows_widget);
   // Wide enough for the widest row. The list never scrolls sideways, so a narrower one cut the
-  // pickers off at the right when a row's "Suggested:" line was long.
+  // pickers off at the right. A row's second line on the right wraps inside the picker's column, so
+  // it never widens a row (GitHub issue 774 follow-up).
   scroll->setMinimumWidth(rows_widget->minimumSizeHint().width() +
                           (rows.size() > 5U ? scroll->verticalScrollBar()->sizeHint().width() : 0));
   // Up to five rows show without scrolling; a longer list scrolls inside the dialog.
