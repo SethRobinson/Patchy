@@ -1662,8 +1662,8 @@ CmykOpenPrompts cmyk_open_prompts(const QString& path, bool cmyk_notice) {
 
 // Unsupported color modes and CMYK ink adjustments force the Import Notes box even with
 // optional import notes disabled. A CMYK file opens in CMYK Proof, whose own notice carries
-// every CMYK line (GitHub issue 771), so the forced box holds only what Import Notes has left
-// and never the reader's "Patchy edits this file in RGB" line.
+// every CMYK line (GitHub issue 771), so Import Notes never holds the reader's "Patchy edits
+// this file in RGB" line, and with the notice turned off it says none of the CMYK lines.
 void ui_color_mode_and_ink_adjustment_imports_force_notices_popup() {
   ensure_artifact_dir();
   const auto path = QFileInfo(QStringLiteral("test-artifacts/ui_indexed_mode.psd")).absoluteFilePath();
@@ -1696,14 +1696,12 @@ void ui_color_mode_and_ink_adjustment_imports_force_notices_popup() {
     std::cout << "  note: optional fixture missing: " << patchy::test::fixture_display_path(cmyk) << '\n';
     return;
   }
-  // With the CMYK Proof notice off (the suite default), the file's ink adjustments still force
-  // the box for the one CMYK note Import Notes keeps: the file's profile is not the working one.
+  // With the CMYK Proof notice off (the suite default), Import Notes keeps none of the CMYK
+  // lines, the differing-profile one included, so the ink adjustments force no box: the file's
+  // only notes were CMYK lines.
   const auto quiet = cmyk_open_prompts(patchy::ui::to_qstring(cmyk), /*cmyk_notice=*/false);
-  CHECK(quiet.shown == QStringList{QStringLiteral("importNoticesMessageBox")});
-  CHECK(quiet.import_notes.contains(QStringLiteral("differs from the working CMYK profile")));
-  CHECK(!quiet.import_notes.contains(QStringLiteral("Patchy edits this file in RGB")));
-  CHECK(!quiet.import_notes.contains(QStringLiteral("Unchanged supported layers")));
-  CHECK(!quiet.import_notes.contains(QStringLiteral("saves RGB files")));
+  CHECK(quiet.shown.isEmpty());
+  CHECK(quiet.import_notes.isEmpty());
   CHECK(quiet.cmyk_proof);
 
   // With the notice on it is the only dialog and Import Notes has nothing left to force. A PSD
