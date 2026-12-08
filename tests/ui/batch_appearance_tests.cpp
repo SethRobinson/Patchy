@@ -9,6 +9,7 @@
 #include "ui/layer_list_widget.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/main_window.hpp"
+#include "ui/qt_paths.hpp"
 #include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
 #include <QAction>
@@ -56,6 +57,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "local_psd_fixtures.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
 #include "ui/appearance_properties.hpp"
@@ -1218,6 +1220,47 @@ void ui_shape_appearance_polygon_geometry_and_sides() {
   MainWindowTestAccess::undo(window);
   CHECK(shape_content(doc, id).origination.front().polygon_sides == 5);
   CHECK(shape_content(doc, id).origination.front().left == 60);
+}
+
+// GitHub #788: philipzae's GIMP 3.3 shapes open as Patchy's own kinds, so Shape Appearance
+// shows the Line's Arrowheads, the rectangle's Radius and the Polygon section.
+void ui_shape_appearance_gimp_shapes_show_live_sections() {
+  const auto path = patchy::test::local_fixtures_root() / "xcf-issue-788" / "shapes.xcf";
+  patchy::test::skip_unless_exists(path);
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  MainWindowTestAccess::open_document_path(window, to_qstring(path));
+  QApplication::processEvents();
+  const auto& doc = MainWindowTestAccess::document(window);
+  const auto layer_named = [&](const QString& prefix) {
+    for (const auto& layer : doc.layers()) {
+      if (QString::fromStdString(layer.name()).startsWith(prefix)) return layer.id();
+    }
+    return LayerId{};
+  };
+  struct Case {
+    QString prefix;
+    const char* group;
+    const char* artifact;
+  };
+  for (const auto& item : {Case{QStringLiteral("Line: Red 10px"), "shapeArrowheadsGroup", "ui_shape_appearance_gimp_line"},
+                           Case{QStringLiteral("Rectangle:"), "shapeRadiusGroup", "ui_shape_appearance_gimp_rectangle"},
+                           Case{QStringLiteral("Polygon: 5"), "shapePolygonGroup", "ui_shape_appearance_gimp_polygon"}}) {
+    const auto id = layer_named(item.prefix);
+    CHECK(id != LayerId{});
+    select_batch_layers(window, {id});
+    bool shown = false;
+    when_dialog_visible(QStringLiteral("shapeAppearanceDialog"), [&](QDialog& dialog) {
+      auto* group = dialog.findChild<QWidget*>(QLatin1String(item.group));
+      shown = group != nullptr && group->isVisibleTo(&dialog);
+      save_widget_artifact(item.artifact, dialog);
+      dialog.reject();
+    });
+    MainWindowTestAccess::edit_active_shape_appearance(window);
+    CHECK(process_events_until([&] { return !require_canvas(window)->processing_operation_active(); }));
+    if (!shown) std::cout << "  " << item.prefix.toStdString() << ": no " << item.group << '\n';
+    CHECK(shown);
+  }
 }
 
 // GitHub #643: with several polygons selected a Polygon field applies on its own: Star
@@ -2438,6 +2481,7 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_inside_stroke_hint_on_lines", ui_shape_appearance_inside_stroke_hint_on_lines},
     {"ui_shape_appearance_density_note_names_what_spreads", ui_shape_appearance_density_note_names_what_spreads},
     {"ui_shape_appearance_arrowheads_grow_large", ui_shape_appearance_arrowheads_grow_large},
+    {"ui_shape_appearance_gimp_shapes_show_live_sections", ui_shape_appearance_gimp_shapes_show_live_sections},
     {"ui_shape_appearance_preview_shows_only_finished_renders", ui_shape_appearance_preview_shows_only_finished_renders},
   };
 }

@@ -163,7 +163,8 @@ writer leaves it out (no vogk, `live_polygon_regenerates_resolves_and_writes_a_p
 record is only partly known ([vector-psd-encodings.md](vector-psd-encodings.md#vogk-vector-origination--live-shapes)).
 The reader gives a shape layer whose one outline is exactly a generated polygon or star its parameters
 back (`recognize_live_polygon`, #643; an axis-aligned rectangle never counts), so Patchy's polygons stay
-live through save and recovery (`psd_reopened_polygons_are_recognized_as_live`). Scripts see no live
+live through save and recovery (`psd_reopened_polygons_are_recognized_as_live`); the XCF reader
+uses it and `recognize_live_box_shape` on GIMP's vector layers ([xcf.md](xcf.md#vector-layers), #788). Scripts see no live
 entry for it. The Line tool's Weight, arrowheads and their limits, and a line's stroke, are in
 [vector-tools-lines.md](vector-tools-lines.md). The
 custom shape library, the Shapes Manager, the Shape picker, the bundled

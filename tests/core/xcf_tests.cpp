@@ -12,6 +12,7 @@
 #include "core/layer_metadata.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/style_contour.hpp"
+#include "core/vector_live_shapes.hpp"
 #include "core/vector_shape.hpp"
 #include "formats/document_flatten.hpp"
 #include "formats/format_registry.hpp"
@@ -390,9 +391,10 @@ struct VectorSpec {
   return builder::Property{47, b.data, std::nullopt};
 }
 
-// A version 18+ path record: one closed polygon (anchors only) per stroke.
+// A version 18+ path record: one polygon (anchors only) per stroke, closed unless `closed` is false.
 [[nodiscard]] std::vector<std::uint8_t> path_structure(const std::string& name, std::uint32_t tattoo,
-                                                       const std::vector<std::vector<std::pair<double, double>>>& strokes) {
+                                                       const std::vector<std::vector<std::pair<double, double>>>& strokes,
+                                                       bool closed = true) {
   builder::Bytes body;
   body.u32(20);  // PROP_TATTOO
   body.u32(4);
@@ -403,7 +405,7 @@ struct VectorSpec {
   body.u32(static_cast<std::uint32_t>(strokes.size()));
   for (const auto& points : strokes) {
     body.u32(1);  // Bezier
-    body.u32(1);  // closed
+    body.u32(closed ? 1 : 0);
     body.u32(2);  // floats per point
     body.u32(static_cast<std::uint32_t>(points.size()));
     for (const auto& [x, y] : points) {
@@ -510,6 +512,161 @@ void xcf_vector_layers_open_as_shape_layers() {
           return notice.find("Paths panel") != std::string::npos;
         }) == 1);
   CHECK(document.paths().size() == 2);
+}
+
+// GitHub #788: GIMP keeps no shape settings with a vector layer, so a path that is exactly one
+// of Patchy's live shapes opens as that shape: a solid butt-capped line as a filled Line, an
+// axis-aligned rectangle (from any corner unless dashed), a regular polygon. A dashed or
+// round-capped line and a near-miss quadrilateral stay plain paths.
+void xcf_vector_layers_open_as_live_shapes() {
+  builder::Image image;
+  image.version = 24;
+  image.width = 40;
+  image.height = 30;
+  image.path_structures.push_back(path_structure("Segment", 11, {{{4, 5}, {30, 20}}}, false));
+  image.path_structures.push_back(path_structure("Box", 12, {{{30, 2}, {38, 2}, {38, 10}, {30, 10}}}));
+  image.path_structures.push_back(path_structure("Box from a corner", 13, {{{38, 10}, {38, 2}, {30, 2}, {30, 10}}}));
+  image.path_structures.push_back(path_structure("Near box", 14, {{{30, 2}, {38, 2}, {38, 10.5}, {30, 10}}}));
+  image.path_structures.push_back(
+      path_structure("Triangle", 15, {{{28, 15}, {16, 15 + 6.928203230275509}, {16, 15 - 6.928203230275509}}}));
+  const auto vector_layer = [](const std::string& name, const VectorSpec& spec) {
+    auto layer = pixel_layer(name, builder::solid(40, 30, {0, 255, 0, 255}));
+    layer.properties.push_back(vector_layer_property(spec));
+    return layer;
+  };
+  const VectorSpec line{.tattoo = 11, .filled = false, .stroke = {1.0F, 0.0F, 0.0F, 1.0F}, .width = 3.0F, .cap = 0};
+  image.layers.push_back(vector_layer("Solid line", line));
+  auto dashed = line;
+  dashed.dashes = {2.0F, 1.0F};
+  image.layers.push_back(vector_layer("Dashed line", dashed));
+  auto rounded = line;
+  rounded.cap = 1;
+  image.layers.push_back(vector_layer("Round line", rounded));
+  auto translucent = line;
+  translucent.stroke[3] = 0.5F;
+  image.layers.push_back(vector_layer("Translucent line", translucent));
+  image.layers.push_back(vector_layer("Dashed box", VectorSpec{.tattoo = 12, .dashes = {1.0F, 2.0F}}));
+  image.layers.push_back(vector_layer("Box from a corner", VectorSpec{.tattoo = 13}));
+  image.layers.push_back(vector_layer("Dashed box from a corner", VectorSpec{.tattoo = 13, .dashes = {1.0F, 2.0F}}));
+  image.layers.push_back(vector_layer("Near box", VectorSpec{.tattoo = 14}));
+  image.layers.push_back(vector_layer("Triangle", VectorSpec{.tattoo = 15}));
+  std::vector<std::string> notices;
+  const auto document = patchy::xcf::DocumentIo::read(builder::write(image), &notices);
+  CHECK(notices.empty());
+  const auto shape_of = [&](const char* name) -> const patchy::VectorShapeContent* {
+    const auto* layer = find_named(document.layers(), name);
+    CHECK(layer != nullptr && layer->vector_shape() != nullptr);
+    return layer != nullptr ? layer->vector_shape() : nullptr;
+  };
+  const auto kind_of = [&](const char* name) {
+    const auto* shape = shape_of(name);
+    return shape == nullptr || shape->origination.empty() ? patchy::LiveShapeKind::None : shape->origination.front().kind;
+  };
+
+  if (const auto* solid = shape_of("Solid line")) {
+    CHECK(solid->origination.size() == 1);
+    if (!solid->origination.empty()) {
+      const auto& params = solid->origination.front();
+      CHECK(params.kind == patchy::LiveShapeKind::Line && params.line_weight == 3.0);
+      CHECK(params.line_start_x == 4.0 && params.line_start_y == 5.0 && params.line_end_x == 30.0 &&
+            params.line_end_y == 20.0);
+      CHECK(!params.arrow_start && !params.arrow_end);
+      CHECK(patchy::resolve_live_shape_group(solid->path, solid->origination, params.index).has_value());
+    }
+    // The weight-3 outline filled with the stroke's red; no stroke of its own.
+    CHECK(solid->path.subpaths.size() == 1 && solid->path.subpaths.front().closed &&
+          solid->path.subpaths.front().anchors.size() == 4);
+    CHECK(solid->fill.kind == patchy::VectorFillKind::Solid && solid->fill.color == (RgbColor{255, 0, 0}));
+    CHECK(!solid->stroke.enabled);
+  }
+  for (const char* name : {"Dashed line", "Round line", "Translucent line"}) {
+    const auto* shape = shape_of(name);
+    CHECK(shape != nullptr && shape->origination.empty() && shape->stroke.enabled);
+    CHECK(shape != nullptr && !shape->path.subpaths.empty() && !shape->path.subpaths.front().closed);
+  }
+
+  CHECK(kind_of("Dashed box") == patchy::LiveShapeKind::Rectangle);
+  CHECK(kind_of("Box from a corner") == patchy::LiveShapeKind::Rectangle);
+  if (const auto* box = shape_of("Box from a corner")) {
+    // Regenerated in Patchy's own order, from the top-left corner.
+    CHECK(!box->path.subpaths.empty() && box->path.subpaths.front().anchors.front().anchor_x == 30.0 &&
+          box->path.subpaths.front().anchors.front().anchor_y == 2.0);
+    CHECK(!box->origination.empty() && box->origination.front().left == 30.0 && box->origination.front().right == 38.0 &&
+          box->origination.front().top == 2.0 && box->origination.front().bottom == 10.0);
+    CHECK(box->stroke.enabled && box->fill.kind == patchy::VectorFillKind::Solid);
+  }
+  // Restarting a dashed outline would move its dashes: it stays a path.
+  CHECK(kind_of("Dashed box from a corner") == patchy::LiveShapeKind::None);
+  CHECK(kind_of("Near box") == patchy::LiveShapeKind::None);
+  CHECK(kind_of("Triangle") == patchy::LiveShapeKind::Polygon);
+  if (const auto* triangle = shape_of("Triangle"); triangle != nullptr && !triangle->origination.empty()) {
+    CHECK(triangle->origination.front().polygon_sides == 3 && triangle->origination.front().polygon_star_inset == 0);
+  }
+}
+
+// GitHub #788: philipzae's GIMP 3.3 shape tool file. Its solid line, rectangle, ellipse,
+// polygons and stars open as Patchy's live shapes; the dashed line and the spirals stay paths,
+// and the render still matches GIMP's.
+void xcf_gimp_shape_layers_open_as_live_shapes() {
+  const auto dir = patchy::test::local_fixtures_root() / "xcf-issue-788";
+  patchy::test::skip_unless_exists(dir / "shapes.xcf");
+  std::vector<std::string> notices;
+  const auto document = patchy::xcf::DocumentIo::read_file(dir / "shapes.xcf", &notices);
+  CHECK(notices.empty());
+  const auto shape_named = [&](const std::string& prefix) -> const patchy::VectorShapeContent* {
+    for (const auto& layer : document.layers()) {
+      if (layer.name().rfind(prefix, 0) == 0) {
+        return layer.vector_shape();
+      }
+    }
+    return nullptr;
+  };
+  struct Expected {
+    const char* prefix;
+    patchy::LiveShapeKind kind;
+    std::int32_t sides;
+    bool star;
+  };
+  using Kind = patchy::LiveShapeKind;
+  const std::vector<Expected> expected{
+      {"Line: Red 10px", Kind::Line, 0, false},       {"Line: #0b2442", Kind::None, 0, false},
+      {"Rectangle:", Kind::Rectangle, 0, false},      {"Ellipse:", Kind::Ellipse, 0, false},
+      {"Polygon: 3", Kind::Polygon, 3, false},        {"Polygon: 5", Kind::Polygon, 5, false},
+      {"Star: 5", Kind::Polygon, 5, true},            {"Star: 7", Kind::Polygon, 7, true},
+      {"Spiral: 3", Kind::None, 0, false},            {"Spiral: 5", Kind::None, 0, false},
+  };
+  for (const auto& want : expected) {
+    const auto* shape = shape_named(want.prefix);
+    CHECK(shape != nullptr);
+    if (shape == nullptr) {
+      continue;
+    }
+    const auto kind = shape->origination.empty() ? Kind::None : shape->origination.front().kind;
+    if (kind != want.kind) {
+      std::cout << "  " << want.prefix << ": kind " << static_cast<int>(kind) << "\n";
+    }
+    CHECK(kind == want.kind);
+    if (want.kind == Kind::Polygon && !shape->origination.empty()) {
+      CHECK(shape->origination.front().polygon_sides == want.sides);
+      CHECK((shape->origination.front().polygon_star_inset > 0) == want.star);
+    }
+    if (want.kind != Kind::None && !shape->origination.empty()) {
+      CHECK(patchy::resolve_live_shape_group(shape->path, shape->origination, shape->origination.front().index)
+                .has_value());
+    }
+  }
+  if (const auto* line = shape_named("Line: Red 10px"); line != nullptr && !line->origination.empty()) {
+    CHECK(line->origination.front().line_weight == 10.0 && !line->stroke.enabled);
+    CHECK(line->fill.kind == patchy::VectorFillKind::Solid && line->fill.color == (RgbColor{255, 0, 0}));
+  }
+  const auto composite = composite_rgba8(document);
+  write_png_artifact("xcf-renders", "issue-788-shapes", composite);
+  const auto difference = compare_with_png(composite, dir / "shapes.png");
+  CHECK(difference.has_value());
+  if (difference.has_value()) {
+    std::cout << "  shapes: mean " << std::setprecision(3) << difference->mean << ", worst " << difference->worst << "\n";
+    CHECK(difference->mean <= 0.6);  // measured 0.366
+  }
 }
 
 // The committed GIMP 3.2 file (scripts/dev/xcf/make_vector_layer_fixture.py) and philipzae's
@@ -3303,6 +3460,8 @@ std::vector<patchy::test::TestCase> xcf_tests() {
       {"xcf_issue_547_bottom_layer_has_no_locks_if_available", xcf_issue_547_bottom_layer_has_no_locks_if_available},
       {"xcf_vector_layers_open_as_shape_layers", xcf_vector_layers_open_as_shape_layers},
       {"xcf_vector_layers_match_gimp_renders", xcf_vector_layers_match_gimp_renders},
+      {"xcf_vector_layers_open_as_live_shapes", xcf_vector_layers_open_as_live_shapes},
+      {"xcf_gimp_shape_layers_open_as_live_shapes", xcf_gimp_shape_layers_open_as_live_shapes},
       {"xcf_gimp_dash_presets_map_to_shape_appearance_presets", xcf_gimp_dash_presets_map_to_shape_appearance_presets},
   };
 }

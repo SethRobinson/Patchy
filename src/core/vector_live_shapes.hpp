@@ -46,6 +46,14 @@ inline constexpr double kLiveLineArrowMaxSize = 30000.0;
 // Star inset and box, since the writer leaves polygon origination out (GitHub #643).
 [[nodiscard]] std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path);
 
+// The live sharp Rectangle or Ellipse whose generate_live_shape_subpaths output `path` is
+// (one closed subpath of 4 knots, within a fraction of a pixel), or nullopt. With
+// `any_start`, the same outline started at another knot or run the other way also counts:
+// the caller then puts the generated path in its place (replace_live_shape_group), which
+// fills the same and strokes the same unless the stroke is dashed. The XCF reader uses it
+// for GIMP's vector layers, which keep no shape settings (GitHub #788).
+[[nodiscard]] std::optional<LiveShapeParams> recognize_live_box_shape(const VectorPath& path, bool any_start);
+
 // Fills box_corners (A..D clockwise from top-left) from the bbox.
 void populate_live_shape_box_corners(LiveShapeParams& params) noexcept;
 

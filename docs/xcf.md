@@ -124,6 +124,17 @@ path even-odd; the solid fill color; a centered stroke with GIMP's width, cap, j
 (below 1 read as 1, which bevels as GIMP does) and dashes, its color's alpha as the stroke
 opacity. Patchy draws the shape and drops GIMP's raster; the path also stays in the Paths panel.
 
+GIMP keeps no shape settings (sides, radius, arrowheads; GIMP 3.3's shape tool writes the same
+record), so `recognize_vector_layer_live_shape` gives a one-outline path that is exactly a Patchy live
+shape that kind, drawing the same pixels (#788, `xcf_vector_layers_open_as_live_shapes`,
+`xcf_gimp_shape_layers_open_as_live_shapes`): a regular polygon or star (`recognize_live_polygon`), a
+sharp axis-aligned rectangle or an axis-aligned ellipse (`recognize_live_box_shape`; started at another
+knot or run backward, it is regenerated in Patchy's order unless the stroke is dashed, since dashes
+start at the first knot), and a straight open two-point path stroked solid, opaque and butt-capped with
+no fill, which becomes a filled Line of the stroke's width and color with no stroke. A dashed, round or
+square capped line stays a stroked path: a Patchy line is a filled outline whose stroke runs around
+it, not along its center. Spirals, curves and near misses stay paths.
+
 GIMP's pixels stay, with the notice that the path is in the Paths panel, for a pattern fill or
 stroke, a fill color with alpha, a color in a format `gegl_color_to_srgb` does not read, the
 modified flag (pixels painted on after GIMP drew the layer), any layer effect, a text parasite,

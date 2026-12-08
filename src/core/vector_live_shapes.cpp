@@ -876,4 +876,66 @@ std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path) {
   return std::nullopt;
 }
 
+std::optional<LiveShapeParams> recognize_live_box_shape(const VectorPath& path, bool any_start) {
+  if (path.subpaths.size() != 1) {
+    return std::nullopt;
+  }
+  const auto& subpath = path.subpaths.front();
+  const auto& anchors = subpath.anchors;
+  if (!subpath.closed || anchors.size() != 4) {
+    return std::nullopt;
+  }
+  LiveShapeParams params;
+  params.left = params.right = anchors.front().anchor_x;
+  params.top = params.bottom = anchors.front().anchor_y;
+  for (const auto& anchor : anchors) {
+    params.left = std::min(params.left, anchor.anchor_x);
+    params.right = std::max(params.right, anchor.anchor_x);
+    params.top = std::min(params.top, anchor.anchor_y);
+    params.bottom = std::max(params.bottom, anchor.anchor_y);
+  }
+  if (!(params.right - params.left >= 0.5) || !(params.bottom - params.top >= 0.5)) {
+    return std::nullopt;
+  }
+  params.index = subpath.shape_group;
+  populate_live_shape_box_corners(params);
+  const double tolerance = 0.02 + 1e-5 * std::max(params.right - params.left, params.bottom - params.top);
+  const auto close_to = [tolerance](double ax, double ay, double bx, double by) {
+    return std::abs(ax - bx) <= tolerance && std::abs(ay - by) <= tolerance;
+  };
+  // Knot i of `have` against knot (i + shift) of `want`, run backward (in and out handles
+  // trading places) when `reversed`.
+  const auto matches = [&](const std::vector<PathAnchor>& want, std::size_t shift, bool reversed) {
+    for (std::size_t i = 0; i < 4; ++i) {
+      const auto& have = anchors[i];
+      const auto& made = want[(reversed ? shift + 4 - i : shift + i) % 4];
+      const double in_x = reversed ? made.out_x : made.in_x;
+      const double in_y = reversed ? made.out_y : made.in_y;
+      const double out_x = reversed ? made.in_x : made.out_x;
+      const double out_y = reversed ? made.in_y : made.out_y;
+      if (!close_to(have.anchor_x, have.anchor_y, made.anchor_x, made.anchor_y) ||
+          !close_to(have.in_x, have.in_y, in_x, in_y) || !close_to(have.out_x, have.out_y, out_x, out_y)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  for (const auto kind : {LiveShapeKind::Rectangle, LiveShapeKind::Ellipse}) {
+    params.kind = kind;
+    const auto generated = generate_live_shape_subpaths(params);
+    if (generated.size() != 1 || generated.front().anchors.size() != 4) {
+      continue;
+    }
+    const auto& want = generated.front().anchors;
+    for (std::size_t shift = 0; shift < (any_start ? 4U : 1U); ++shift) {
+      for (const bool reversed : {false, true}) {
+        if ((!reversed || any_start) && matches(want, shift, reversed)) {
+          return params;
+        }
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 }  // namespace patchy
