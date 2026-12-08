@@ -42,6 +42,21 @@ Clear Recent Files in the menu clears at once; the Home Screen's Clear button
 Cancel as the default (`confirm_clear_recent_files`). Both run `clear_recent_files`, which
 empties the whole list whatever the filter shows and deletes its pictures.
 
+**Open files** (GitHub issue 787). A row whose file is open in this window now (a document's
+file or a PDF viewer's, `MainWindow::open_file_paths`) carries an "open" chip after its name,
+in the mask-edit chip's colors (`accent_bright`, `text_on_accent_bright`,
+`accent_bright_border`); the name elides first so the chip always shows, and a grid cell has
+it in the picture's top left corner. The row stays enabled: choosing it switches to that
+document (or brings the viewer forward), with the "already open" message and the Reload or
+Keep question of [document-tabs.md](document-tabs.md). `RecentFileList::set_open_paths`
+compares `recent_open_path_key` text (cleaned absolute path, no case on Windows and macOS),
+never the disk, so a menu open stats nothing. The marks are pushed when Open Recent File is
+about to show (its rows are not rebuilt then), when the menu or the Home Screen is rebuilt or
+shown, and on the Home Screen's 2 s refresh tick (a PDF viewer closed behind it). The Home
+Screen shows only with no document open, so there only a PDF viewer marks a row. The plain
+paged menu under a native menu bar has no marks. Tests (`tests/ui/recent_open_marker_tests.cpp`):
+`ui_open_recent_marks_open_files`, `ui_home_screen_recent_marks_open_pdf_viewer`.
+
 **Keyboard.** `RecentFileList::enable_keyboard_rows` (the Home Screen's list only) makes the
 list a Tab stop while it holds a real row; the no-match placeholder is none. It never takes
 focus from a click. The arrow keys move the selected row or cell, Enter opens it (the panel's

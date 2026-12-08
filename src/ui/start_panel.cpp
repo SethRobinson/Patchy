@@ -1116,6 +1116,8 @@ void StartPanel::set_recent_files(const QStringList& paths) {
   rebuild_recent_rows();
 }
 
+void StartPanel::set_open_files(const QStringList& paths) { recent_list_->set_open_paths(paths); }
+
 void StartPanel::show_newest_recent_file() {
   recent_filter_edit_->clear();  // rebuilds the rows when a filter was typed
   // The rows are refilled inside one layout pass, so a list as long as before would

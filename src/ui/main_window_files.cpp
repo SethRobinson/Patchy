@@ -198,6 +198,9 @@
 #include "ui/user_fonts.hpp"
 #include "ui/warp_text_dialog.hpp"
 #include "ui/start_panel.hpp"
+#if defined(PATCHY_HAVE_QT_PDF)
+#include "ui/pdf_viewer_window.hpp"
+#endif
 #include "ui/update_checker.hpp"
 #include "ui/update_installer.hpp"
 
@@ -8721,6 +8724,7 @@ void MainWindow::rebuild_recent_files_menu() {
   // shows. An unchanged list is a no-op there.
   if (start_panel_ != nullptr) {
     start_panel_->set_recent_files(recent_files_);
+    start_panel_->set_open_files(open_file_paths());
   }
   if (recent_files_menu_ == nullptr) {
     return;
@@ -8887,8 +8891,41 @@ bool MainWindow::build_recent_list_menu(RecentListMenu& ui, QMenu* menu) {
     show_recent_path_context_menu(list, state->menu, item->data(kRecentPathRole).toString(), state->folders,
                                   list->viewport()->mapToGlobal(position));
   });
+  if (!ui.folders) {
+    list->set_open_paths(open_file_paths());
+  }
   apply_recent_list_filter(ui, QString());
   return true;
+}
+
+QStringList MainWindow::open_file_paths() {
+  QStringList paths;
+  for (const auto& candidate : sessions_) {
+    if (candidate != nullptr && !candidate->path.isEmpty()) {
+      paths << candidate->path;
+    }
+  }
+#if defined(PATCHY_HAVE_QT_PDF)
+  for (const auto& entry : pdf_viewers_) {
+    if (const auto* viewer = qobject_cast<const PdfViewerWindow*>(entry.data()); viewer != nullptr) {
+      paths << viewer->path();
+    }
+  }
+#endif
+  return paths;
+}
+
+// The menu's rows are rebuilt only when the history changes, so the marks are pushed again
+// whenever the menu or the Home Screen is about to show (and on the Home Screen's refresh
+// tick, which catches a PDF viewer closed behind it). Text compares only: nothing is stat'ed.
+void MainWindow::refresh_recent_open_marks() {
+  const auto paths = open_file_paths();
+  if (auto* list = dynamic_cast<RecentFileList*>(recent_files_list_menu_.list); list != nullptr) {
+    list->set_open_paths(paths);
+  }
+  if (start_panel_ != nullptr) {
+    start_panel_->set_open_files(paths);
+  }
 }
 
 // `keep_row` >= 0 refills after a removal: the scroll position stays, and the highlight

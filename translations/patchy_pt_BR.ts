@@ -40172,6 +40172,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     </message>
 </context>
 <context>
+    <name>patchy::ui::RecentFileDelegate</name>
+    <message>
+        <source>open</source>
+        <extracomment>A small tag after a file&apos;s name in File &gt; Open Recent File and the Home Screen&apos;s Recent Files: that file is open in Patchy now (choosing it switches to its document).</extracomment>
+        <translation>aberto</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::RecentThumbnailCache</name>
     <message>
         <source>No thumbnail: the file is on a network location. One is made when you open the file in Patchy.</source>
