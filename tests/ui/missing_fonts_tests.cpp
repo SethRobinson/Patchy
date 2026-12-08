@@ -33,6 +33,7 @@
 #include <QFontComboBox>
 #include <QFontDatabase>
 #include <QFontInfo>
+#include <QFontMetricsF>
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
@@ -43,7 +44,10 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QStatusBar>
+#include <QStyle>
+#include <QStyleOptionFrame>
 #include <QStringList>
 #include <QTest>
 #include <QTextEdit>
@@ -3682,7 +3686,7 @@ void ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker() {
           CHECK(label->geometry().left() == check->geometry().left());
           CHECK(label->geometry().top() > check->geometry().bottom());
           CHECK(text->geometry().left() == picker->geometry().left());
-          CHECK(text->width() == picker->width());
+          CHECK(text->width() >= picker->width());
           CHECK(text->geometry().top() > picker->geometry().bottom());
           CHECK(std::abs(text->geometry().top() - label->geometry().top()) <= 1);
           CHECK(std::abs(detail->geometry().top() - label->geometry().top()) <= 1);
@@ -3722,6 +3726,106 @@ void ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker() {
   }
   CHECK(manager.set_language(QStringLiteral("en"), false));
   QApplication::processEvents();
+}
+
+// GitHub issue 774 follow-up 3 (the reporter's numbers, Seth's rule): kMissingFontColumnGap
+// between the name column and the "Replace with:" column; a picker of fixed width that holds a
+// family name of kMissingFontPickerNameLength capital W and never grows with the window; a longer
+// name keeps its whole text in the field's tooltip; the line under the picker uses the spare width.
+void ui_missing_fonts_dialog_column_gap_and_picker_width() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto families = latin_text_families();
+  if (families.empty()) {
+    patchy::test::skip("no Latin font family on this host");
+  }
+  const auto suggested = families.at(0);
+  using patchy::FontClass;
+  using patchy::ui::MissingFontEntry;
+  using patchy::ui::MissingFontSuggestion;
+  MissingFontEntry row{QStringLiteral("Patchy Missing Font 774"), false, 12, suggested};
+  row.recommended = suggested;
+  row.suggestion = MissingFontSuggestion::newer_release;
+  row.candidates = {{suggested, MissingFontSuggestion::newer_release, FontClass::unknown}};
+  const std::vector<MissingFontEntry> fonts{row};
+  const auto fits = QString(patchy::ui::kMissingFontPickerNameLength, QLatin1Char('W'));
+  const auto too_long = QString(patchy::ui::kMissingFontPickerNameLength + 9, QLatin1Char('W'));
+
+  MainWindow window;
+  show_window(window);
+  auto seen = std::make_shared<int>(0);
+  handle_missing_fonts_dialog(
+      [&](QDialog& dialog) {
+        auto* check = dialog.findChild<QCheckBox*>(QStringLiteral("missingFontReplaceCheck0"));
+        auto* picker = dialog.findChild<patchy::ui::FontPickerCombo*>(QStringLiteral("missingFontReplacementCombo0"));
+        auto* detail = dialog.findChild<QLabel*>(QStringLiteral("missingFontDetail"));
+        auto* name = dialog.findChild<QLabel*>(QStringLiteral("missingFontName0"));
+        auto* text = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion0"));
+        CHECK(check != nullptr && picker != nullptr && detail != nullptr && name != nullptr && text != nullptr);
+        if (check == nullptr || picker == nullptr || detail == nullptr || name == nullptr || text == nullptr ||
+            picker->lineEdit() == nullptr) {
+          dialog.reject();
+          return;
+        }
+        // The gap: the name column's cells end exactly kMissingFontColumnGap before the box.
+        const auto name_column_right = std::max(detail->geometry().right(), name->geometry().right());
+        if (check->geometry().left() - name_column_right - 1 != patchy::ui::kMissingFontColumnGap) {
+          std::fprintf(stderr, "  name %d..%d, detail %d..%d, box from %d, picker %d..%d\n", name->geometry().left(),
+                       name->geometry().right(), detail->geometry().left(), detail->geometry().right(),
+                       check->geometry().left(), picker->geometry().left(), picker->geometry().right());
+        }
+        CHECK(check->geometry().left() - name_column_right - 1 == patchy::ui::kMissingFontColumnGap);
+        // A fixed width, at least the reporter's 230 px.
+        const auto width = picker->width();
+        CHECK(picker->minimumWidth() == width && picker->maximumWidth() == width);
+        CHECK(width >= patchy::ui::kMissingFontPickerMinimumWidth);
+        // The longest name in capital W fits the closed picker's text room, without a tooltip.
+        auto* edit = picker->lineEdit();
+        QStyleOptionFrame frame;
+        frame.initFrom(edit);
+        frame.rect = edit->rect();
+        frame.lineWidth = 0;
+        const auto room = edit->style()->subElementRect(QStyle::SE_LineEditContents, &frame, edit).width() - 4 -
+                          edit->textMargins().left() - edit->textMargins().right();
+        const QFontMetricsF metrics(edit->font());
+        CHECK(metrics.horizontalAdvance(fits) <= room);
+        if (metrics.horizontalAdvance(fits) > room) {
+          std::fprintf(stderr, "  %d W: %.1f px in a %d px field\n", patchy::ui::kMissingFontPickerNameLength,
+                       metrics.horizontalAdvance(fits), room);
+        }
+        {
+          const QSignalBlocker blocker(picker);
+          edit->setText(fits);
+        }
+        CHECK(edit->toolTip().isEmpty());
+        save_widget_artifact("ui_missing_fonts_dialog_longest_w_name_fits", dialog);
+        // A longer one shows from its start, with its whole name in the tooltip.
+        {
+          const QSignalBlocker blocker(picker);
+          edit->setText(too_long);
+        }
+        CHECK(edit->toolTip() == too_long);
+        {
+          const QSignalBlocker blocker(picker);
+          edit->setText(suggested);
+        }
+        CHECK(edit->toolTip().isEmpty());
+        // A wider window: the picker keeps its width and stays beside the box; the line under it
+        // gets the spare width.
+        const auto text_width = text->width();
+        const auto picker_left = picker->geometry().left();
+        dialog.resize(dialog.width() + 200, dialog.height());
+        process_events_for(50);
+        CHECK(picker->width() == width);
+        CHECK(picker->geometry().left() == picker_left);
+        CHECK(text->width() >= text_width + 150);
+        CHECK(check->geometry().left() - std::max(detail->geometry().right(), name->geometry().right()) - 1 ==
+              patchy::ui::kMissingFontColumnGap);
+        dialog.reject();
+      },
+      seen);
+  static_cast<void>(patchy::ui::run_missing_fonts_dialog(&window, fonts, true));
+  process_events_for(100);
+  CHECK(*seen == 1);
 }
 
 std::vector<patchy::test::TestCase> missing_fonts_tests() {
@@ -3771,6 +3875,7 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
        ui_missing_fonts_picker_suggests_every_candidate_with_its_reason},
       {"ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker",
        ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker},
+      {"ui_missing_fonts_dialog_column_gap_and_picker_width", ui_missing_fonts_dialog_column_gap_and_picker_width},
       {"ui_replace_all_missing_fonts_uses_the_remembered_replacement",
        ui_replace_all_missing_fonts_uses_the_remembered_replacement},
       {"ui_missing_fonts_untouched_suggestion_and_cancel_remember_nothing",

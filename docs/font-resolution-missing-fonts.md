@@ -79,9 +79,22 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   indented to the box's text) and its text under the picker (indented to the picker's text).
   The suggestion text is "%1 (%2)" (disambiguation "suggested font and reason") with the
   reason the picker's Suggested section gives (`candidate_reason`), so no reason is translated
-  twice. That text label's width is `QSizePolicy::Ignored` and it word-wraps: it is exactly as
-  wide as the picker and a long suggestion takes more lines instead of widening the dialog
-  (`ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker`, English and German). The
+  twice. That text label's width is `QSizePolicy::Ignored` and it word-wraps: it takes the
+  picker's column (the picker's width and the spare width right of it) and a long suggestion
+  takes more lines instead of widening the dialog
+  (`ui_missing_fonts_dialog_puts_the_suggestion_under_the_picker`, English and German).
+  **Widths** (issue 774 follow-up 3, the reporter's numbers and Seth's rule): the grid's columns
+  are the name, a gap, the box and the picker; the gap column's spacer makes exactly
+  `kMissingFontColumnGap` (50 logical px) between the name column and the box, with the
+  style's own spacing made explicit for the other columns. The picker has a fixed width
+  (`missing_font_picker_width`): the larger of `kMissingFontPickerMinimumWidth` (230) and the
+  width that shows `kMissingFontPickerNameLength` (31) capital W in its own font, measured
+  with the style (edit field and line-edit contents) so it holds for any DPI, theme and
+  language. 31 is the GDI family-name limit (LF_FACESIZE); DirectWrite, fontconfig, CoreText
+  and fonts added to Patchy have no cap, so a longer name shows from its start with the whole
+  name in the field's tooltip (an editable field cannot show an ellipsis without changing the
+  text being edited). The dialog's spare width goes to the picker's column, right of the
+  picker (`ui_missing_fonts_dialog_column_gap_and_picker_width`). The
   row list is as wide as its widest row (it never scrolls sideways, so a narrower one cut the
   pickers off). Every row starts ticked (Seth,
   issue 463 follow-up) with its picker on the font chosen before ("Remembered replacements"

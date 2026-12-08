@@ -10,6 +10,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFontMetricsF>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -18,15 +19,27 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSpacerItem>
 #include <QStyle>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
+#include <QStyleOptionFrame>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace patchy::ui {
 namespace {
+
+// The row grid's columns (GitHub issue 774 follow-up 3): the name, a fixed gap, the
+// "Replace with:" box, the style's spacing, the picker.
+constexpr int kNameColumn = 0;
+constexpr int kGapColumn = 1;
+constexpr int kBoxColumn = 2;
+constexpr int kBoxSpacingColumn = 3;
+constexpr int kPickerColumn = 4;
+constexpr int kColumnCount = 5;
 
 // Why a built-in candidate is offered, for its row in the picker's "Suggested" section and the
 // row's own "Suggested:" line.
@@ -86,6 +99,45 @@ int combo_text_offset(const QComboBox& combo) {
   return std::max(0, field.left() + margin);
 }
 
+// The text room of a picker `width` wide: its line edit's contents (the edit field less any padding
+// the style gives it) less the line edit's own margins (two pixels each side, plus any text
+// margins) and one pixel for the cursor.
+int combo_text_room(const QComboBox& combo, int width) {
+  QStyleOptionComboBox option;
+  option.initFrom(&combo);
+  option.direction = Qt::LeftToRight;
+  option.editable = combo.isEditable();
+  option.rect = QRect(0, 0, width, combo.sizeHint().height());
+  const auto field = combo.style()->subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, &combo);
+  const auto* edit = combo.lineEdit();
+  if (edit == nullptr) {
+    return field.width();
+  }
+  // The line edit sits on the edit field; its own style may pad its contents (a theme's QSS).
+  QStyleOptionFrame frame;
+  frame.initFrom(edit);
+  frame.direction = Qt::LeftToRight;
+  frame.rect = QRect(QPoint(0, 0), field.size());
+  frame.lineWidth = edit->hasFrame() ? edit->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, &frame, edit) : 0;
+  const auto contents = edit->style()->subElementRect(QStyle::SE_LineEditContents, &frame, edit);
+  return contents.width() - edit->textMargins().left() - edit->textMargins().right() - 4 - 1;
+}
+
+// The width the closed picker needs to show a family name of kMissingFontPickerNameLength capital
+// W in its own font, never under kMissingFontPickerMinimumWidth (GitHub issue 774 follow-up 3;
+// Seth: the picker must hold the longest family name made of capital Ws). Measured with the style
+// and the font in use, so it holds for any DPI, theme and language.
+int missing_font_picker_width(const QComboBox& combo) {
+  const auto* edit = combo.lineEdit();
+  const QFontMetricsF metrics(edit != nullptr ? edit->font() : combo.font());
+  const auto needed =
+      static_cast<int>(std::ceil(metrics.horizontalAdvance(QString(kMissingFontPickerNameLength, QLatin1Char('W')))));
+  // The frame, padding and drop arrow around the text room, from the style at a trial width.
+  constexpr int kTrial = 400;
+  const auto overhead = kTrial - combo_text_room(combo, kTrial);
+  return std::max(kMissingFontPickerMinimumWidth, needed + overhead);
+}
+
 // The two short sections on top of a row's font list (GitHub issue 692): the fonts chosen for this
 // missing font before, most often chosen first, then every built-in candidate with its reason,
 // leaving out the ones already listed. The picker drops a section with nothing to show.
@@ -139,11 +191,23 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   auto* rows_widget = new QWidget;
   rows_widget->setObjectName(QStringLiteral("missingFontsRows"));
   auto* grid = new QGridLayout(rows_widget);
-  // The dialog's spare width goes to the picker's column, so the picker widens and the line under
-  // it ("Myriad Pro (same design, newer release)") fits on one line where the window allows; only
-  // a longer one wraps (GitHub issue 774 follow-up).
-  grid->setColumnStretch(2, 1);
+  // The picker has a fixed width (missing_font_picker_width); the dialog's spare width goes to its
+  // column, right of the picker, where the line under it ("Minion Pro (same design, newer
+  // release)") can use it. Only a longer line wraps (GitHub issue 774 follow-ups 2 and 3).
+  grid->setColumnStretch(kPickerColumn, 1);
   grid->setVerticalSpacing(2);
+  // The columns sit edge to edge and two spacer columns hold them apart: exactly
+  // kMissingFontColumnGap between the name column and the box's (follow-up 3), and the style's
+  // own spacing between the box and the picker, as before.
+  auto box_spacing = grid->horizontalSpacing();
+  if (box_spacing < 0) {
+    box_spacing = rows_widget->style()->layoutSpacing(QSizePolicy::CheckBox, QSizePolicy::ComboBox, Qt::Horizontal,
+                                                      nullptr, rows_widget);
+  }
+  grid->setHorizontalSpacing(0);
+  grid->addItem(new QSpacerItem(kMissingFontColumnGap, 0, QSizePolicy::Fixed, QSizePolicy::Minimum), 0, kGapColumn);
+  grid->addItem(new QSpacerItem(std::max(0, box_spacing), 0, QSizePolicy::Fixed, QSizePolicy::Minimum), 0,
+                kBoxSpacingColumn);
   struct Row {
     const MissingFontEntry* entry;
     QCheckBox* replace;
@@ -168,7 +232,7 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
       divider->setObjectName(QStringLiteral("missingFontsRowDivider"));
       divider->setFrameShape(QFrame::HLine);
       divider->setFrameShadow(QFrame::Plain);
-      grid->addWidget(divider, grid_row - 1, 0, 1, 3, Qt::AlignVCenter);
+      grid->addWidget(divider, grid_row - 1, kNameColumn, 1, kColumnCount, Qt::AlignVCenter);
       grid->setRowMinimumHeight(grid_row - 1, 9);
     }
     // The name in bold, a style in brackets after its family, split as the options bar splits a
@@ -185,7 +249,7 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     name->setProperty(kMissingFontFullNameProperty, entry.family);
     name->setTextFormat(Qt::PlainText);
     name->setFont(offset_font(name->font(), 0, true));
-    grid->addWidget(name, grid_row, 0, Qt::AlignVCenter);
+    grid->addWidget(name, grid_row, kNameColumn, Qt::AlignVCenter);
     auto* detail = new QLabel(entry.no_glyphs
                                   ? QObject::tr("Installed, but has no glyphs for this text. Used in %n text layer(s).",
                                                 nullptr, entry.layer_count)
@@ -193,7 +257,7 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
                               rows_widget);
     detail->setObjectName(QStringLiteral("missingFontDetail"));
     // One line: wrapped, the name column shrank until the count broke across lines.
-    grid->addWidget(detail, grid_row + 1, 0, Qt::AlignTop);
+    grid->addWidget(detail, grid_row + 1, kNameColumn, Qt::AlignTop);
     // The row's second line on the right (GitHub issue 774 follow-up, the reporter's layout): a
     // label under "Replace with:" and the font it names under the picker, so both columns hold two
     // lines. The text wraps inside the picker's column instead of widening the dialog.
@@ -237,16 +301,32 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     auto* replace = new QCheckBox(QObject::tr("Replace with:"), rows_widget);
     replace->setObjectName(QStringLiteral("missingFontReplaceCheck%1").arg(index));
     replace->setChecked(!no_symbol_match);
-    grid->addWidget(replace, grid_row, 1, Qt::AlignVCenter);
+    grid->addWidget(replace, grid_row, kBoxColumn, Qt::AlignVCenter);
     auto* picker = new FontPickerCombo(rows_widget);
     picker->setObjectName(QStringLiteral("missingFontReplacementCombo%1").arg(index));
-    picker->setMinimumWidth(220);
+    // A fixed width that holds the longest family name (follow-up 3); a longer one shows from its
+    // start, with the whole name in the field's tooltip. The open list is not limited by it.
+    picker->ensurePolished();
+    if (picker->lineEdit() != nullptr) {
+      picker->lineEdit()->ensurePolished();
+    }
+    const auto picker_width = missing_font_picker_width(*picker);
+    picker->setFixedWidth(picker_width);
     picker->set_extra_sections(picker_sections(entry));
     if (!entry.suggested.isEmpty()) {
       picker->setCurrentFont(QFont(entry.suggested));
     }
     picker->setEnabled(replace->isChecked());
-    grid->addWidget(picker, grid_row, 2, Qt::AlignVCenter);
+    grid->addWidget(picker, grid_row, kPickerColumn, Qt::AlignLeft | Qt::AlignVCenter);
+    if (auto* edit = picker->lineEdit(); edit != nullptr) {
+      const auto room = combo_text_room(*picker, picker_width);
+      const auto name_tooltip = [edit, room] {
+        const auto text = edit->text();
+        edit->setToolTip(QFontMetricsF(edit->font()).horizontalAdvance(text) > room ? text : QString());
+      };
+      QObject::connect(edit, &QLineEdit::textChanged, edit, name_tooltip);
+      name_tooltip();
+    }
     if (!note_label.isEmpty()) {
       // The label lines up with the checkbox's text and the font text with the picker's.
       auto* label = new QLabel(note_label, rows_widget);
@@ -254,16 +334,17 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
       label->setProperty("patchyMissingFontSuggestion", true);
       label->setTextFormat(Qt::PlainText);
       label->setIndent(checkbox_text_offset(*replace));
-      grid->addWidget(label, grid_row + 1, 1, Qt::AlignTop);
+      grid->addWidget(label, grid_row + 1, kBoxColumn, Qt::AlignTop);
       auto* text = new QLabel(note_text, rows_widget);
       text->setObjectName(note_name.arg(index));
       text->setProperty("patchyMissingFontSuggestion", true);
       text->setTextFormat(Qt::PlainText);
       text->setWordWrap(true);
       text->setIndent(combo_text_offset(*picker));
-      // Its width never counts: the column is as wide as the picker, and a long line wraps.
+      // Its width never counts: it takes the picker's column, at least the picker's width and any
+      // spare width right of it, and a longer line wraps.
       text->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-      grid->addWidget(text, grid_row + 1, 2, Qt::AlignTop);
+      grid->addWidget(text, grid_row + 1, kPickerColumn, Qt::AlignTop);
     }
     QObject::connect(replace, &QCheckBox::toggled, picker, &QWidget::setEnabled);
     QObject::connect(replace, &QCheckBox::toggled, &dialog, [&sync_resolve_button](bool) { sync_resolve_button(); });

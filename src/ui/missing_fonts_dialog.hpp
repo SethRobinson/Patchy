@@ -68,6 +68,18 @@ struct MissingFontsDialogResult {
 // in brackets ("Museo Sans Rounded (500)"); this property holds the whole name.
 inline constexpr const char* kMissingFontFullNameProperty = "patchyMissingFontFullName";
 
+// The row layout (GitHub issue 774 follow-up 3, the reporter's numbers). kMissingFontColumnGap: the
+// space between the name column and the "Replace with:" column, in logical pixels.
+inline constexpr int kMissingFontColumnGap = 50;
+// The replacement picker has a fixed width: the larger of kMissingFontPickerMinimumWidth and the
+// width that shows a family name of kMissingFontPickerNameLength capital W in the picker's font
+// (Seth: it must hold the longest font name made of capital Ws). 31 is the longest family name
+// Windows GDI keeps (LF_FACESIZE 32 with its terminator), the limit font makers design family
+// names to. It is not a hard limit everywhere: the font lists Patchy reads (DirectWrite, fontconfig,
+// CoreText, fonts added to Patchy) have no fixed cap, so a longer name shows from its start with
+// the whole name in the field's tooltip. The open list is not limited.
+inline constexpr int kMissingFontPickerMinimumWidth = 230;
+inline constexpr int kMissingFontPickerNameLength = 31;
 // nullopt when cancelled. `show_on_open` seeds the "Don't show" box; a cancel still reports it
 // through `show_on_open_out`, since that box is about the dialog itself, not the fonts.
 [[nodiscard]] std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(
