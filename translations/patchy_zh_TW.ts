@@ -13333,26 +13333,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>螢幕模式按鈕</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same character widths)</source>
-        <translation>建議：%1 (字元寬度相同)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (similar design)</source>
-        <translation>建議：%1 (設計相似)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a serif font)</source>
-        <translation>建議：%1 (同為襯線字型)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a sans-serif font)</source>
-        <translation>建議：%1 (同為無襯線字型)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a monospaced font)</source>
-        <translation>建議：%1 (同為等寬字型)</translation>
-    </message>
-    <message>
         <source>the corners are too close together.</source>
         <translation>角點靠得太近。</translation>
     </message>
@@ -15192,10 +15172,6 @@ Do you want to replace it?</source>
         <translation>箭頭:</translation>
     </message>
     <message>
-        <source>Symbol font: no installed font has the same symbols</source>
-        <translation>符號字型：沒有已安裝的字型包含相同的符號</translation>
-    </message>
-    <message>
         <source>Rows</source>
         <comment>Layers panel rows heading</comment>
         <translation>列</translation>
@@ -15871,10 +15847,6 @@ Do you want to replace it?</source>
         <source>Suggested</source>
         <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts Patchy suggests for this missing font.</extracomment>
         <translation>建議</translation>
-    </message>
-    <message>
-        <source>Chosen before: %1</source>
-        <translation>先前選擇：%1</translation>
     </message>
     <message>
         <source>Below 100% the fill also shows over the whole canvas, as in Photoshop.</source>
@@ -16814,9 +16786,30 @@ Do you want to replace it?</source>
         <translation>設計相同，較新版本</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same design, newer release)</source>
-        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
-        <translation>建議：%1 (設計相同，較新版本)</translation>
+        <source>Chosen before:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the font the user picked for this missing font earlier follows under the font list.</extracomment>
+        <translation>先前選擇：</translation>
+    </message>
+    <message>
+        <source>Symbol font:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;, for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
+        <translation>符號字型：</translation>
+    </message>
+    <message>
+        <source>No installed font has the same symbols</source>
+        <extracomment>Missing Fonts dialog, under the font list of a symbol font&apos;s row (after &quot;Symbol font:&quot;).</extracomment>
+        <translation>沒有已安裝的字型包含相同的符號</translation>
+    </message>
+    <message>
+        <source>Suggested:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the suggested font and why follow under the font list.</extracomment>
+        <translation>建議：</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>suggested font and reason</comment>
+        <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
+        <translation>%1 (%2)</translation>
     </message>
 </context>
 <context>

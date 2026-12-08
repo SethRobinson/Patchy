@@ -13409,26 +13409,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Przycisk trybu ekranu</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same character widths)</source>
-        <translation>Sugerowana: %1 (te same szerokości znaków)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (similar design)</source>
-        <translation>Sugerowana: %1 (podobny krój)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a serif font)</source>
-        <translation>Sugerowana: %1 (również krój szeryfowy)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a sans-serif font)</source>
-        <translation>Sugerowana: %1 (również krój bezszeryfowy)</translation>
-    </message>
-    <message>
-        <source>Suggested: %1 (also a monospaced font)</source>
-        <translation>Sugerowana: %1 (również krój o stałej szerokości)</translation>
-    </message>
-    <message>
         <source>the corners are too close together.</source>
         <translation>narożniki są zbyt blisko siebie.</translation>
     </message>
@@ -15286,10 +15266,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Groty:</translation>
     </message>
     <message>
-        <source>Symbol font: no installed font has the same symbols</source>
-        <translation>Czcionka symboli: żadna zainstalowana czcionka nie ma tych samych symboli</translation>
-    </message>
-    <message>
         <source>Rows</source>
         <comment>Layers panel rows heading</comment>
         <translation>Wiersze</translation>
@@ -15983,10 +15959,6 @@ Czy chcesz go zastąpić?</translation>
         <source>Suggested</source>
         <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts Patchy suggests for this missing font.</extracomment>
         <translation>Sugerowane</translation>
-    </message>
-    <message>
-        <source>Chosen before: %1</source>
-        <translation>Wybrana wcześniej: %1</translation>
     </message>
     <message>
         <source>Below 100% the fill also shows over the whole canvas, as in Photoshop.</source>
@@ -16934,9 +16906,30 @@ Czy chcesz go zastąpić?</translation>
         <translation>ten sam krój, nowsze wydanie</translation>
     </message>
     <message>
-        <source>Suggested: %1 (same design, newer release)</source>
-        <extracomment>Missing Fonts dialog, under a missing font&apos;s name. %1 is an installed font that is a later release of the missing one, by the same maker (Myriad Pro for Myriad).</extracomment>
-        <translation>Sugerowana: %1 (ten sam krój, nowsze wydanie)</translation>
+        <source>Chosen before:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the font the user picked for this missing font earlier follows under the font list.</extracomment>
+        <translation>Wybrana wcześniej:</translation>
+    </message>
+    <message>
+        <source>Symbol font:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;, for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
+        <translation>Czcionka symboli:</translation>
+    </message>
+    <message>
+        <source>No installed font has the same symbols</source>
+        <extracomment>Missing Fonts dialog, under the font list of a symbol font&apos;s row (after &quot;Symbol font:&quot;).</extracomment>
+        <translation>Żadna zainstalowana czcionka nie ma tych samych symboli</translation>
+    </message>
+    <message>
+        <source>Suggested:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the suggested font and why follow under the font list.</extracomment>
+        <translation>Sugerowana:</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>suggested font and reason</comment>
+        <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
+        <translation>%1 (%2)</translation>
     </message>
 </context>
 <context>
