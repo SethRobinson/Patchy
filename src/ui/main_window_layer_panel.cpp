@@ -4264,7 +4264,12 @@ void MainWindow::reveal_layer_in_layer_list(LayerId id, bool clicked_in_panel) {
     return;
   }
   layer_list_->setCurrentItem(item, QItemSelectionModel::ClearAndSelect);
-  scroll_layer_row_into_view(*layer_list_, item, clicked_in_panel);
+  // The selection handler can pump events (its processing overlay), and a queued
+  // list rebuild run there deletes every row item: look the row up again.
+  item = layer_row_item(*layer_list_, id);
+  if (item != nullptr) {
+    scroll_layer_row_into_view(*layer_list_, item, clicked_in_panel);
+  }
   restyle_layer_rows(layer_list_);
   // The rebuild may have silently selected this row already, in which case
   // setCurrentItem emits no selection change to refresh the status count.
