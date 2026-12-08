@@ -17,6 +17,7 @@
 #include <QDropEvent>
 #include <QEvent>
 #include <QFocusEvent>
+#include <QHelpEvent>
 #include <QItemSelection>
 #include <QKeyEvent>
 #include <QLabel>
@@ -34,6 +35,7 @@
 #include <QTimer>
 #include <QTimerEvent>
 #include <QToolButton>
+#include <QToolTip>
 #include <QWidget>
 #include <QWheelEvent>
 
@@ -348,8 +350,44 @@ void LayerListWidget::set_visibility_only(bool visibility_only) {
   drag_anchor_layer_id_.reset();
 }
 
-bool LayerListWidget::handle_visibility_eye_press(QWidget* eye_button, const QMouseEvent* event) {
-  const auto viewport_pos = viewport()->mapFromGlobal(eye_button->mapToGlobal(event->pos()));
+QToolButton* LayerListWidget::layer_eye_column_hit(QWidget* watched, QPoint viewport_pos, QRect* column) const {
+  if (watched == nullptr || !(watched == viewport() || viewport()->isAncestorOf(watched))) {
+    return nullptr;
+  }
+  auto* item = itemAt(viewport_pos);
+  auto* row_widget = item != nullptr ? itemWidget(item) : nullptr;
+  if (row_widget == nullptr || (watched != viewport() && watched != row_widget && !row_widget->isAncestorOf(watched))) {
+    return nullptr;
+  }
+  // The badges, mask links and nested-row buttons own their presses; the eye column only
+  // holds the eye and the main line's empty space around it.
+  if (watched->objectName() != QLatin1String("layerVisibilityCheck") &&
+      layer_row_button_owns_clicks(watched->objectName())) {
+    return nullptr;
+  }
+  auto* main_row = row_widget->findChild<QWidget*>(QStringLiteral("layerMainRow"), Qt::FindDirectChildrenOnly);
+  auto* eye = main_row != nullptr ? main_row->findChild<QToolButton*>(QStringLiteral("layerVisibilityCheck")) : nullptr;
+  if (eye == nullptr || eye->isHidden()) {
+    return nullptr;
+  }
+  // Half the row layout's 4 px spacing past the eye: the next control (folder indent,
+  // disclosure arrow, clip badge or thumbnail) starts after that.
+  constexpr int kEyeColumnTrailingSlack = 2;
+  const auto main_top_left = viewport()->mapFromGlobal(main_row->mapToGlobal(QPoint(0, 0)));
+  const auto eye_left = viewport()->mapFromGlobal(eye->mapToGlobal(QPoint(0, 0))).x();
+  const QRect eye_column(main_top_left.x(), main_top_left.y(),
+                         eye_left + eye->width() + kEyeColumnTrailingSlack - main_top_left.x(), main_row->height());
+  if (watched != eye && !eye_column.contains(viewport_pos)) {
+    return nullptr;
+  }
+  if (column != nullptr) {
+    *column = eye_column;
+  }
+  return eye;
+}
+
+bool LayerListWidget::handle_visibility_eye_press(QToolButton* eye_button, QPoint viewport_pos,
+                                                  Qt::KeyboardModifiers modifiers) {
   auto* item = itemAt(viewport_pos);
   if (item == nullptr) {
     return false;
@@ -358,7 +396,7 @@ bool LayerListWidget::handle_visibility_eye_press(QWidget* eye_button, const QMo
   if (id == 0) {
     return false;
   }
-  if ((event->modifiers() & Qt::AltModifier) != 0) {
+  if ((modifiers & Qt::AltModifier) != 0) {
     if (!visibility_isolate_callback_) {
       return false;
     }
@@ -370,8 +408,7 @@ bool LayerListWidget::handle_visibility_eye_press(QWidget* eye_button, const QMo
     });
     return true;
   }
-  auto* button = qobject_cast<QToolButton*>(eye_button);
-  if (button == nullptr || !visibility_sweep_callback_) {
+  if (eye_button == nullptr || !visibility_sweep_callback_) {
     return false;
   }
   // The whole sweep applies the state the first toggle produces, so the toggle
@@ -379,7 +416,7 @@ bool LayerListWidget::handle_visibility_eye_press(QWidget* eye_button, const QMo
   constexpr int kSweepColumnSlack = 8;
   const auto button_top_left = viewport()->mapFromGlobal(eye_button->mapToGlobal(QPoint(0, 0)));
   visibility_sweep_active_ = true;
-  visibility_sweep_target_visible_ = !button->isChecked();
+  visibility_sweep_target_visible_ = !eye_button->isChecked();
   visibility_sweep_min_x_ = button_top_left.x() - kSweepColumnSlack;
   visibility_sweep_max_x_ = button_top_left.x() + eye_button->width() + kSweepColumnSlack;
   visibility_sweep_last_viewport_pos_ = viewport_pos;
@@ -969,9 +1006,11 @@ bool LayerListWidget::eventFilter(QObject* watched, QEvent* event) {
           end_visibility_sweep();
           // Plain click and drag-sweep, or Alt-click isolation; nothing else.
           if (mouse_event->button() == Qt::LeftButton &&
-              target->objectName() == QLatin1String("layerVisibilityCheck") &&
               (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0) {
-            (void)handle_visibility_eye_press(target, mouse_event);
+            const auto viewport_pos = viewport()->mapFromGlobal(target->mapToGlobal(mouse_event->pos()));
+            if (auto* eye = layer_eye_column_hit(target, viewport_pos); eye != nullptr) {
+              (void)handle_visibility_eye_press(eye, viewport_pos, mouse_event->modifiers());
+            }
           }
           event->accept();
           return true;
@@ -1046,6 +1085,20 @@ bool LayerListWidget::eventFilter(QObject* watched, QEvent* event) {
       return true;
     }
   }
+  if (event->type() == QEvent::ToolTip) {
+    // The eye's tooltip covers its whole column, like its press (local-076).
+    auto* widget = qobject_cast<QWidget*>(watched);
+    if (widget != nullptr && widget->objectName() != QLatin1String("layerVisibilityCheck")) {
+      auto* help_event = static_cast<QHelpEvent*>(event);
+      const auto viewport_pos = viewport()->mapFromGlobal(help_event->globalPos());
+      QRect column;
+      if (auto* eye = layer_eye_column_hit(widget, viewport_pos, &column); eye != nullptr) {
+        const QRect widget_column(widget->mapFromGlobal(viewport()->mapToGlobal(column.topLeft())), column.size());
+        QToolTip::showText(help_event->globalPos(), eye->toolTip(), widget, widget_column);
+        return true;
+      }
+    }
+  }
   if (event->type() == QEvent::MouseButtonPress) {
     auto* mouse_event = static_cast<QMouseEvent*>(event);
     auto* widget = qobject_cast<QWidget*>(watched);
@@ -1057,11 +1110,14 @@ bool LayerListWidget::eventFilter(QObject* watched, QEvent* event) {
       return true;
     }
     if (widget != nullptr && mouse_event->button() == Qt::LeftButton &&
-        widget->objectName() == QLatin1String("layerVisibilityCheck") &&
-        (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0 &&
-        handle_visibility_eye_press(widget, mouse_event)) {
-      event->accept();
-      return true;
+        (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0) {
+      // The whole eye column toggles, not just the button (local-076).
+      const auto viewport_pos = viewport()->mapFromGlobal(widget->mapToGlobal(mouse_event->pos()));
+      if (auto* eye = layer_eye_column_hit(widget, viewport_pos);
+          eye != nullptr && handle_visibility_eye_press(eye, viewport_pos, mouse_event->modifiers())) {
+        event->accept();
+        return true;
+      }
     }
     if (widget != nullptr && mouse_event->button() == Qt::LeftButton &&
         widget->objectName() == QLatin1String("layerEffectVisibilityButton") &&
@@ -1132,11 +1188,13 @@ bool LayerListWidget::eventFilter(QObject* watched, QEvent* event) {
     if (widget != nullptr && mouse_event->button() == Qt::LeftButton) {
       // Rapid eye clicks arrive as press/dblclick pairs; treat the dblclick as
       // another press so every click toggles.
-      if (widget->objectName() == QLatin1String("layerVisibilityCheck") &&
-          (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0 &&
-          handle_visibility_eye_press(widget, mouse_event)) {
-        event->accept();
-        return true;
+      if ((mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0) {
+        const auto viewport_pos = viewport()->mapFromGlobal(widget->mapToGlobal(mouse_event->pos()));
+        if (auto* eye = layer_eye_column_hit(widget, viewport_pos);
+            eye != nullptr && handle_visibility_eye_press(eye, viewport_pos, mouse_event->modifiers())) {
+          event->accept();
+          return true;
+        }
       }
       if (widget->objectName() == QLatin1String("layerEffectVisibilityButton") &&
           (mouse_event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) == 0 &&

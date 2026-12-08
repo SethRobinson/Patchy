@@ -37,6 +37,7 @@ class QPaintEvent;
 class QResizeEvent;
 class QScrollBar;
 class QTimerEvent;
+class QToolButton;
 class QWheelEvent;
 
 namespace patchy::ui {
@@ -67,6 +68,15 @@ enum class LayerCtrlClickTarget {
 class LayerListWidget final : public QListWidget, public QAbstractNativeEventFilter {
 public:
   explicit LayerListWidget(QWidget* parent = nullptr);
+
+  // The layer eye whose column holds `viewport_pos` (local-076): the eye itself, or a point on
+  // its row's main line from the row's left edge to just past the eye, at the line's full
+  // height. A press, double-click, tooltip and right-click there all act on the eye
+  // (`watched` is the widget under the point, or the viewport). `column` receives that
+  // column in viewport coordinates. Null elsewhere, and for the nested Smart Filter and
+  // effect rows, whose eyes keep their own bounds.
+  [[nodiscard]] QToolButton* layer_eye_column_hit(QWidget* watched, QPoint viewport_pos,
+                                                  QRect* column = nullptr) const;
 
   void set_drop_finished_callback(std::function<void()> callback);
   // Stamped on every drag's mime data (kLayerDragSourceSessionMimeType) so a
@@ -197,7 +207,7 @@ private:
   // The thumbnail widget of `item`'s row under `viewport_pos`, with its target.
   [[nodiscard]] std::optional<std::pair<LayerCtrlClickTarget, QWidget*>> ctrl_click_hit(QListWidgetItem* item,
                                                                                         QPoint viewport_pos) const;
-  bool handle_visibility_eye_press(QWidget* eye_button, const QMouseEvent* event);
+  bool handle_visibility_eye_press(QToolButton* eye_button, QPoint viewport_pos, Qt::KeyboardModifiers modifiers);
   bool handle_effect_eye_press(QWidget* eye_button, const QMouseEvent* event);
   void sweep_effect_eyes(int span_top, int span_bottom);
   bool handle_visibility_sweep_move(QPoint viewport_position, const QMouseEvent* event);

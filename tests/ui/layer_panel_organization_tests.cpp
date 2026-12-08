@@ -68,6 +68,8 @@
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
+#include <QHelpEvent>
 #include <QWidget>
 #include <algorithm>
 #include <map>
@@ -6280,6 +6282,201 @@ void ui_layer_eye_sweep_skips_disabled_and_off_column() {
   CHECK(document_layer_visible(doc, ids.background));
 }
 
+// A layer row part's rectangle in the list viewport's coordinates.
+QRect layer_row_widget_rect_in_viewport(QListWidget& layer_list, const QString& layer_name,
+                                        const QString& object_name) {
+  auto* item = require_layer_item(layer_list, layer_name);
+  auto* row_widget = layer_list.itemWidget(item);
+  auto* part = row_widget != nullptr ? row_widget->findChild<QWidget*>(object_name) : nullptr;
+  CHECK(part != nullptr);
+  if (part == nullptr) {
+    return {};
+  }
+  return {layer_list.viewport()->mapFromGlobal(part->mapToGlobal(QPoint(0, 0))), part->size()};
+}
+
+// Sends a mouse event to the widget Qt would deliver it to at `viewport_pos`.
+void send_layer_list_mouse(QListWidget& layer_list, QPoint viewport_pos, QEvent::Type type,
+                           Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+  auto* viewport = layer_list.viewport();
+  auto* target = viewport->childAt(viewport_pos);
+  if (target == nullptr) {
+    target = viewport;
+  }
+  send_mouse(*target, type, target->mapFrom(viewport, viewport_pos), Qt::LeftButton, buttons, modifiers);
+}
+
+void click_layer_list_at(QListWidget& layer_list, QPoint viewport_pos) {
+  send_layer_list_mouse(layer_list, viewport_pos, QEvent::MouseButtonPress, Qt::LeftButton);
+  send_mouse(*layer_list.viewport(), QEvent::MouseButtonRelease, viewport_pos, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  QApplication::processEvents();
+}
+
+// local-076: the eye's click area is its whole column, not just the small button: the
+// main line's full height, from the row's left edge to just past the eye, at every
+// folder depth and on folder rows. The thumbnail beside it still selects the row.
+void ui_layer_eye_column_press_toggles_like_the_eye() {
+  patchy::Document document(64, 64, patchy::PixelFormat::rgb8());
+  const auto ids = build_eye_test_document(document);
+
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.add_document_session(std::move(document), QStringLiteral("Eye Column"));
+  QApplication::processEvents();
+
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+
+  // A diagnostic picture for the card: the rows with the old hit zone (the button) on the
+  // left and the new one (the column) on the right, at 2x.
+  {
+    const auto first = layer_list->visualItemRect(layer_list->item(0));
+    const auto last = layer_list->visualItemRect(layer_list->item(layer_list->count() - 1));
+    const QRect area(0, first.top(), std::min(layer_list->viewport()->width(), 220), last.bottom() - first.top() + 1);
+    const auto rows = layer_list->viewport()->grab(area).toImage();
+    QImage picture(rows.width() * 4 + 8, rows.height() * 2 + 36, QImage::Format_ARGB32_Premultiplied);
+    picture.fill(QColor(40, 40, 40));
+    QPainter painter(&picture);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    for (int panel = 0; panel < 2; ++panel) {
+      const auto origin = QPoint(panel * (rows.width() * 2 + 8), 36);
+      painter.drawImage(QRect(origin, rows.size() * 2), rows);
+      painter.setPen(Qt::white);
+      painter.drawText(QRect(origin.x(), 0, rows.width() * 2, 36), Qt::AlignCenter,
+                       panel == 0 ? QStringLiteral("Before: the button") : QStringLiteral("After: the eye column"));
+      for (int i = 0; i < layer_list->count(); ++i) {
+        auto* row_widget = layer_list->itemWidget(layer_list->item(i));
+        auto* eye_widget =
+            row_widget != nullptr ? row_widget->findChild<QWidget*>(QStringLiteral("layerVisibilityCheck")) : nullptr;
+        auto* main_widget =
+            row_widget != nullptr ? row_widget->findChild<QWidget*>(QStringLiteral("layerMainRow")) : nullptr;
+        if (eye_widget == nullptr || main_widget == nullptr) {
+          continue;
+        }
+        const auto in_viewport = [&](QWidget* part) {
+          return QRect(layer_list->viewport()->mapFromGlobal(part->mapToGlobal(QPoint(0, 0))), part->size());
+        };
+        auto zone = in_viewport(eye_widget);
+        if (panel == 1) {
+          const auto main_row = in_viewport(main_widget);
+          zone = QRect(QPoint(main_row.left(), main_row.top()), QPoint(zone.right() + 2, main_row.bottom()));
+        }
+        zone.translate(-area.topLeft());
+        const QRect scaled(origin + zone.topLeft() * 2, zone.size() * 2);
+        const QColor color = panel == 0 ? QColor(255, 80, 80) : QColor(80, 220, 120);
+        painter.fillRect(scaled, QColor(color.red(), color.green(), color.blue(), 90));
+        painter.setPen(QPen(color, 1));
+        painter.drawRect(scaled.adjusted(0, 0, -1, -1));
+      }
+    }
+    painter.end();
+    save_image_artifact("ui_layer_eye_column_local_076_hit_zones", picture);
+  }
+
+  struct Case {
+    const char* name;
+    patchy::LayerId id;
+  };
+  for (const auto& row : {Case{"Top Layer", ids.top}, Case{"Child A", ids.child_a}, Case{"Folder", ids.folder}}) {
+    const auto name = QString::fromLatin1(row.name);
+    const auto eye = layer_row_widget_rect_in_viewport(*layer_list, name, QStringLiteral("layerVisibilityCheck"));
+    const auto main_row = layer_row_widget_rect_in_viewport(*layer_list, name, QStringLiteral("layerMainRow"));
+    CHECK(main_row.height() > eye.height() + 8);  // there is room above and below the button
+    // Each point is outside the button and inside the column; each press toggles.
+    const QPoint points[] = {
+        {eye.center().x(), main_row.top() + 1},     // above the eye
+        {eye.center().x(), main_row.bottom() - 1},  // below it
+        {eye.left() - 3, eye.center().y()},         // left of it
+        {eye.right() + 2, eye.center().y()},        // right of it
+    };
+    auto expected = document_layer_visible(doc, row.id);
+    for (const auto& point : points) {
+      CHECK(!eye.contains(point));
+      click_layer_list_at(*layer_list, point);
+      expected = !expected;
+      CHECK(document_layer_visible(doc, row.id) == expected);
+    }
+    CHECK(document_layer_visible(doc, row.id));  // an even number of toggles
+  }
+
+  // Rapid clicks in the column arrive as press/double-click pairs: both toggle.
+  {
+    const auto eye =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Top Layer"), QStringLiteral("layerVisibilityCheck"));
+    const auto main_row =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Top Layer"), QStringLiteral("layerMainRow"));
+    const QPoint below(eye.center().x(), main_row.bottom() - 1);
+    click_layer_list_at(*layer_list, below);
+    CHECK(!document_layer_visible(doc, ids.top));
+    send_layer_list_mouse(*layer_list, below, QEvent::MouseButtonDblClick, Qt::LeftButton);
+    send_mouse(*layer_list->viewport(), QEvent::MouseButtonRelease, below, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    CHECK(document_layer_visible(doc, ids.top));
+  }
+
+  // The eye's tooltip shows over the whole column.
+  {
+    const auto eye_button = layer_row_eye_button(*layer_list, QStringLiteral("Background"));
+    const auto eye =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Background"), QStringLiteral("layerVisibilityCheck"));
+    const auto main_row =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Background"), QStringLiteral("layerMainRow"));
+    const QPoint above(eye.center().x(), main_row.top() + 1);
+    auto* target = layer_list->viewport()->childAt(above);
+    CHECK(target != nullptr && target != eye_button);
+    if (target != nullptr && eye_button != nullptr) {
+      QToolTip::hideText();
+      const auto local = target->mapFrom(layer_list->viewport(), above);
+      QHelpEvent help(QEvent::ToolTip, local, target->mapToGlobal(local));
+      QApplication::sendEvent(target, &help);
+      QApplication::processEvents();
+      CHECK(!eye_button->toolTip().isEmpty());
+      CHECK(QToolTip::isVisible());
+      CHECK(QToolTip::text() == eye_button->toolTip());
+      QToolTip::hideText();
+    }
+  }
+
+  // A press that starts in the column above the eye sweeps down it like one on the eye.
+  {
+    const auto eye =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Top Layer"), QStringLiteral("layerVisibilityCheck"));
+    const auto main_row =
+        layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Top Layer"), QStringLiteral("layerMainRow"));
+    const QPoint start(eye.left() - 3, main_row.top() + 1);
+    send_layer_list_mouse(*layer_list, start, QEvent::MouseButtonPress, Qt::LeftButton);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    CHECK(!document_layer_visible(doc, ids.top));
+    const QPoint over_folder(start.x(),
+                             layer_list->visualItemRect(require_layer_item(*layer_list, QStringLiteral("Folder")))
+                                 .center()
+                                 .y());
+    send_mouse(*layer_list->viewport(), QEvent::MouseMove, over_folder, Qt::NoButton, Qt::LeftButton);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    send_mouse(*layer_list->viewport(), QEvent::MouseButtonRelease, over_folder, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    CHECK(!document_layer_visible(doc, ids.folder));
+    CHECK(document_layer_visible(doc, ids.background));
+  }
+
+  // The thumbnail just past the column selects its row and leaves the eye alone.
+  {
+    const auto thumbnail = layer_row_widget_rect_in_viewport(*layer_list, QStringLiteral("Background"),
+                                                             QStringLiteral("layerContentThumbnail"));
+    click_layer_list_at(*layer_list, thumbnail.center());
+    CHECK(document_layer_visible(doc, ids.background));
+    CHECK(layer_list->currentItem() == require_layer_item(*layer_list, QStringLiteral("Background")));
+  }
+}
+
 // GitHub issue 407: a sweep that leaves the list's bottom edge keeps it scrolling
 // and hides every row that scrolls under the pointer; swept rows never flip back
 // when the drag reverses over them, and a plain click still toggles one eye.
@@ -7746,6 +7943,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests() {
       {"ui_layer_eye_sweep_sets_crossed_rows_to_first_state",
        ui_layer_eye_sweep_sets_crossed_rows_to_first_state},
       {"ui_layer_eye_sweep_skips_disabled_and_off_column", ui_layer_eye_sweep_skips_disabled_and_off_column},
+      {"ui_layer_eye_column_press_toggles_like_the_eye", ui_layer_eye_column_press_toggles_like_the_eye},
       {"ui_layer_eye_sweep_survives_folder_row_rebuild", ui_layer_eye_sweep_survives_folder_row_rebuild},
       {"ui_layer_eye_sweep_autoscrolls_past_the_list_edge", ui_layer_eye_sweep_autoscrolls_past_the_list_edge},
       {"ui_layer_eye_sweep_issue_407_shots", ui_layer_eye_sweep_issue_407_shots},

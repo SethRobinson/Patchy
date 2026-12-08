@@ -4727,16 +4727,11 @@ void MainWindow::show_layer_context_menu(QPoint position) {
     if (auto* row_widget = layer_list_->itemWidget(item); row_widget != nullptr) {
       const auto global = layer_list_->viewport()->mapToGlobal(position);
       // The eye column of the main row (the eye and the color-label strip left of it) opens
-      // the eye menu (GitHub issues 276 and 407).
-      auto* eye = row_widget->findChild<QWidget*>(QStringLiteral("layerVisibilityCheck"));
-      auto* main_row = row_widget->findChild<QWidget*>(QStringLiteral("layerMainRow"));
-      if (eye != nullptr && eye->isVisible() && main_row != nullptr) {
-        const auto local = main_row->mapFromGlobal(global);
-        const auto eye_right = eye->mapTo(main_row, QPoint(eye->width(), 0)).x();
-        if (main_row->rect().contains(local) && local.x() < eye_right) {
-          show_layer_eye_color_menu(static_cast<LayerId>(item->data(kLayerIdRole).toULongLong()), global);
-          return;
-        }
+      // the eye menu (GitHub issues 276 and 407); a left click there toggles the eye (local-076).
+      if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_);
+          list != nullptr && list->layer_eye_column_hit(list->viewport(), position) != nullptr) {
+        show_layer_eye_color_menu(static_cast<LayerId>(item->data(kLayerIdRole).toULongLong()), global);
+        return;
       }
       // A layer or mask thumbnail opens its short menu (#431, #432).
       if (show_layer_thumbnail_context_menu(item, position)) {
