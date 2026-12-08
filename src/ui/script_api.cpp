@@ -5261,29 +5261,56 @@ QJSValue ScriptUiObject::createCanvas(const QJSValue& options) {
     host_.throw_js_error(ScriptEngineHost::tr("Script windows are unavailable in the background connector. Use a document preview."));
     return {};
   }
-  int width = 640;
-  int height = 480;
-  QString title = ScriptEngineHost::tr("Script Window");
+  ScriptCanvasOptions canvas;
+  canvas.title = ScriptEngineHost::tr("Script Window");
   if (options.isObject()) {
     const auto width_value = options.property(QStringLiteral("width"));
     if (width_value.isNumber()) {
-      width = width_value.toInt();
+      canvas.width = width_value.toInt();
     }
     const auto height_value = options.property(QStringLiteral("height"));
     if (height_value.isNumber()) {
-      height = height_value.toInt();
+      canvas.height = height_value.toInt();
     }
     const auto title_value = options.property(QStringLiteral("title"));
     if (title_value.isString()) {
-      title = title_value.toString();
+      canvas.title = title_value.toString();
     }
+    canvas.resizable = options.property(QStringLiteral("resizable")).toBool();
+    canvas.remember_position = options.property(QStringLiteral("rememberPosition")).toBool();
+    const auto coordinate = [&options](const QString& name) -> std::optional<int> {
+      const auto value = options.property(name);
+      if (!value.isNumber() || !std::isfinite(value.toNumber())) {
+        return std::nullopt;
+      }
+      return static_cast<int>(std::lround(std::clamp(value.toNumber(), -1.0e6, 1.0e6)));
+    };
+    canvas.x = coordinate(QStringLiteral("x"));
+    canvas.y = coordinate(QStringLiteral("y"));
   }
-  width = std::clamp(width, 64, 4096);
-  height = std::clamp(height, 64, 4096);
+  canvas.width = std::clamp(canvas.width, kScriptCanvasMinimumSize, kScriptCanvasMaximumSize);
+  canvas.height = std::clamp(canvas.height, kScriptCanvasMinimumSize, kScriptCanvasMaximumSize);
+  if (canvas.remember_position) {
+    // Keyed by the script's path below the bundled or user scripts folder, so a moved
+    // install (an AppImage mounts at a new path each run) and a shadow override of a
+    // bundled script keep one remembered position.
+    const auto path = host_.active_run_path();
+    QString id;
+    if (!path.isEmpty()) {
+      id = relative_path_under(MainWindow::user_scripts_directory(), path);
+      if (id.isEmpty()) {
+        id = relative_path_under(MainWindow::bundled_scripts_directory(), path);
+      }
+      if (id.isEmpty()) {
+        id = QDir::fromNativeSeparators(QFileInfo(path).absoluteFilePath());
+      }
+    }
+    canvas.script_id = id.isEmpty() ? host_.active_run_name() : id;
+  }
   // Before the window exists, never after: a window shown under the app-modal
   // stop panel is born blocked by it (docs/wasm.md).
   host_.dismiss_busy_indicator();
-  auto* window = new ScriptCanvasWindow(host_, width, height, title);
+  auto* window = new ScriptCanvasWindow(host_, canvas);
   host_.adopt_canvas_window(window);
   return host_.engine()->newQObject(window);
 }

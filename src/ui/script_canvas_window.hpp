@@ -4,12 +4,18 @@
 #include <QImage>
 #include <QJSValue>
 #include <QObject>
+#include <QPoint>
+#include <QPointF>
 #include <QPointer>
 #include <QSet>
+#include <QSize>
 #include <QString>
+
+#include <optional>
 
 class QDialog;
 class QTimer;
+class QWidget;
 
 namespace patchy::ui {
 
@@ -43,6 +49,32 @@ private:
   ScriptCanvasWindow& window_;
 };
 
+// createCanvas options after validation (script_api.cpp parses the JS object).
+struct ScriptCanvasOptions {
+  int width{640};
+  int height{480};
+  QString title;
+  // The surface follows the window size (onResize); otherwise the window is fixed size.
+  bool resizable{false};
+  // Requested frame position in screen coordinates; a missing one keeps the default placement.
+  std::optional<int> x;
+  std::optional<int> y;
+  // Restore and save the position under script_window_position_key(script_id, title).
+  bool remember_position{false};
+  // The running script's identity for rememberPosition: its path relative to the
+  // bundled or user scripts folder, else its absolute path, else the run name.
+  QString script_id;
+};
+
+// Persisted identifier (settings key, never change its form): where rememberPosition keeps a
+// script window's frame position. "scriptWindowPositions/" + percent-encoded script id + "|" +
+// percent-encoded title; the encoding leaves no "/" inside the key, so it opens no group.
+[[nodiscard]] QString script_window_position_key(const QString& script_id, const QString& title);
+
+// Smallest surface a resizable script window can be dragged to.
+inline constexpr int kScriptCanvasMinimumSize = 64;
+inline constexpr int kScriptCanvasMaximumSize = 4096;
+
 // An interactive window a script can open (games, demos): a QImage surface in a
 // non-modal dialog, an ~60fps onFrame callback, and keyboard/mouse callbacks
 // plus an isKeyDown poll for held keys. The QObject exposed to JS deliberately
@@ -51,8 +83,12 @@ private:
 // script run alive, and the run's teardown closes it.
 class ScriptCanvasWindow : public QObject {
   Q_OBJECT
-  Q_PROPERTY(int width READ surface_width CONSTANT)
-  Q_PROPERTY(int height READ surface_height CONSTANT)
+  Q_PROPERTY(int width READ surface_width NOTIFY surfaceSizeChanged)
+  Q_PROPERTY(int height READ surface_height NOTIFY surfaceSizeChanged)
+  Q_PROPERTY(int x READ window_x NOTIFY windowMoved)
+  Q_PROPERTY(int y READ window_y NOTIFY windowMoved)
+  Q_PROPERTY(QString screen READ screen_name NOTIFY windowMoved)
+  Q_PROPERTY(bool resizable READ resizable CONSTANT)
   Q_PROPERTY(QJSValue graphics READ graphics CONSTANT)
   Q_PROPERTY(QJSValue onFrame READ on_frame WRITE set_on_frame)
   Q_PROPERTY(QJSValue onKeyDown READ on_key_down WRITE set_on_key_down)
@@ -60,13 +96,20 @@ class ScriptCanvasWindow : public QObject {
   Q_PROPERTY(QJSValue onMouseDown READ on_mouse_down WRITE set_on_mouse_down)
   Q_PROPERTY(QJSValue onMouseMove READ on_mouse_move WRITE set_on_mouse_move)
   Q_PROPERTY(QJSValue onMouseUp READ on_mouse_up WRITE set_on_mouse_up)
+  Q_PROPERTY(QJSValue onWheel READ on_wheel WRITE set_on_wheel)
+  Q_PROPERTY(QJSValue onResize READ on_resize WRITE set_on_resize)
+  Q_PROPERTY(QJSValue onMove READ on_move WRITE set_on_move)
 
 public:
-  ScriptCanvasWindow(ScriptEngineHost& host, int width, int height, const QString& title);
+  ScriptCanvasWindow(ScriptEngineHost& host, const ScriptCanvasOptions& options);
   ~ScriptCanvasWindow() override;
 
   [[nodiscard]] int surface_width() const noexcept;
   [[nodiscard]] int surface_height() const noexcept;
+  [[nodiscard]] int window_x() const;
+  [[nodiscard]] int window_y() const;
+  [[nodiscard]] QString screen_name() const;
+  [[nodiscard]] bool resizable() const noexcept { return options_.resizable; }
   [[nodiscard]] QJSValue graphics() const;
   [[nodiscard]] QJSValue on_frame() const { return on_frame_; }
   void set_on_frame(const QJSValue& callback);
@@ -80,8 +123,16 @@ public:
   void set_on_mouse_move(const QJSValue& callback) { on_mouse_move_ = callback; }
   [[nodiscard]] QJSValue on_mouse_up() const { return on_mouse_up_; }
   void set_on_mouse_up(const QJSValue& callback) { on_mouse_up_ = callback; }
+  [[nodiscard]] QJSValue on_wheel() const { return on_wheel_; }
+  void set_on_wheel(const QJSValue& callback) { on_wheel_ = callback; }
+  [[nodiscard]] QJSValue on_resize() const { return on_resize_; }
+  void set_on_resize(const QJSValue& callback) { on_resize_ = callback; }
+  [[nodiscard]] QJSValue on_move() const { return on_move_; }
+  void set_on_move(const QJSValue& callback) { on_move_ = callback; }
 
   Q_INVOKABLE void close();
+  // Moves the window frame's top-left corner to a screen position, kept on a connected screen.
+  Q_INVOKABLE void moveTo(double x, double y);
   Q_INVOKABLE void present();
   // Key names follow QKeySequence::toString: "Left", "Space", "A", ...
   Q_INVOKABLE bool isKeyDown(const QString& key) const;
@@ -95,13 +146,25 @@ public:
 
   bool eventFilter(QObject* watched, QEvent* event) override;
 
+signals:
+  void surfaceSizeChanged();
+  void windowMoved();
+
 private:
   void fire_frame();
   void handle_closed();
+  void place_initial_position();
+  void follow_surface_widget_size(QSize size);
+  void schedule_notifications();
+  void deliver_notifications();
+  void save_remembered_position() const;
+  [[nodiscard]] QPoint on_screen_position(QPoint position) const;
   [[nodiscard]] static QString key_name(int key);
 
   ScriptEngineHost& host_;
+  ScriptCanvasOptions options_;
   QPointer<QDialog> dialog_;
+  QWidget* surface_widget_{nullptr};
   QImage surface_;
   ScriptCanvasGraphics* graphics_{nullptr};
   QTimer* frame_timer_{nullptr};
@@ -114,6 +177,20 @@ private:
   QJSValue on_mouse_down_;
   QJSValue on_mouse_move_;
   QJSValue on_mouse_up_;
+  QJSValue on_wheel_;
+  QJSValue on_resize_;
+  QJSValue on_move_;
+  // Wheel, resize and move reach the script coalesced: the events only record what
+  // happened, and one pass of notify_timer_ delivers it (a trackpad or a window drag
+  // sends a stream of events). A delivery the engine refuses (script code already on
+  // the stack) stays pending for the next pass.
+  QTimer* notify_timer_{nullptr};
+  QPointF wheel_position_;
+  QPointF wheel_steps_;
+  bool wheel_pending_{false};
+  QSize reported_size_;
+  QPoint reported_position_;
+  bool position_known_{false};
   bool closing_{false};
 };
 

@@ -32,7 +32,13 @@ Related documents:
   `brush_automation.*`: `patchy.brushes` ([brush-automation.md](brush-automation.md)).
 - `src/ui/script_perspective.{hpp,cpp}`: `patchy.perspective` ([perspective-planes.md](perspective-planes.md)).
 - `src/ui/script_smart_filters.cpp`: `layer.smartFilters` and the Smart Filter edits, committed through the Layers panel's stack commit ([smart-objects.md](smart-objects.md)).
-- `src/ui/script_canvas_window.{hpp,cpp}`: interactive script windows (games/demos).
+- `src/ui/script_canvas_window.{hpp,cpp}`: interactive script windows (games/demos). Wheel,
+  resize and move reach the script coalesced through one timer pass, and a delivery the engine
+  refuses (`script_callback_ready` false) stays pending. Without `resizable` the dialog layout is
+  `SetFixedSize`. Positions go through `keep_dialog_position_on_screen` (the dialog clamp);
+  `rememberPosition` uses the persisted key `script_window_position_key` (the script's path
+  below the user or bundled scripts folder, so an AppImage's new mount path keeps it). Tests:
+  `tests/ui/scripting_tests_canvas_window.cpp`.
 - `src/ui/script_editor_dialog.{hpp,cpp}` + `src/ui/js_syntax_highlighter.{hpp,cpp}`: the
   Script Manager UI (folder tree, shadow-override saves, context menu, run status area).
   The C:\ button and the "Command Line Example..." entry open the copyable-command dialog

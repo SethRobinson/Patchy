@@ -17,6 +17,17 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-08 (addition and behavior): script windows (GitHub issues 790, 791, 792). `onWheel(x, y, deltaX,
+deltaY)` delivers the mouse wheel in wheel steps (1 per notch, summed per pass) and the wheel no longer reaches
+anything behind the window. `patchy.ui.createCanvas` takes `resizable` (the surface follows the window and
+`onResize(width, height)` runs; old pixels stay at the top left), `x`, `y` and `rememberPosition`; the window has
+`x`, `y`, `screen`, `resizable`, `moveTo(x, y)` and `onMove(x, y)`. The option, property and callback names are
+permanent identifiers, as is the settings key `scriptWindowPositions/<script>|<title>`
+(`script_window_position_key`). Behavior: a window created without `resizable` now has a fixed size (before it
+could be dragged larger, showing a blank band), and `onMouseMove` reports the held buttons as the documented
+bit mask (before it always passed 0). Pinned by the `ui_script_canvas_window_` tests in
+`tests/ui/scripting_tests_canvas_window.cpp`.
+
 2026-12-07 (addition): the animated saves take `keepEarlierFrames` (boolean): each frame is drawn together
 with the frames before it, layers in their stack order, so the last frame shows them all (GitHub issue 780,
 [animation.md](animation.md#keep-earlier-frames)). `doc.exportAnimatedWebp` and `doc.exportAnimatedPng`

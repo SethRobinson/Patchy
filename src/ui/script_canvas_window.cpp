@@ -3,10 +3,12 @@
 // run_non_modal_dialog, per the dialog rules) holding a 1:1 QImage blit widget;
 // input events and the ~60fps frame tick enter script code exclusively through
 // ScriptEngineHost::call_script_callback so every entry shares the watchdog and
-// error handling. An open window keeps the script run alive.
+// error handling. An open window keeps the script run alive. Wheel, resize and
+// move notifications are coalesced into one delivery per notify_timer_ pass.
 
 #include "ui/script_canvas_window.hpp"
 
+#include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
 #include "ui/script_api.hpp"
@@ -14,29 +16,46 @@
 
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QResizeEvent>
+#include <QScreen>
+#include <QSettings>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 #include <algorithm>
+#include <cmath>
 
 namespace patchy::ui {
 
 namespace {
 
 // Plain (non-Q_OBJECT) widget that blits the window's surface image 1:1.
+// A fixed window takes the surface's size; a resizable one starts there and follows the
+// window between kScriptCanvasMinimumSize and kScriptCanvasMaximumSize.
 class SurfaceWidget : public QWidget {
 public:
-  explicit SurfaceWidget(QImage& surface, QWidget* parent) : QWidget(parent), surface_(surface) {
-    setFixedSize(surface_.size());
+  SurfaceWidget(QImage& surface, bool resizable, QWidget* parent) : QWidget(parent), surface_(surface) {
+    if (resizable) {
+      setMinimumSize(kScriptCanvasMinimumSize, kScriptCanvasMinimumSize);
+      setMaximumSize(kScriptCanvasMaximumSize, kScriptCanvasMaximumSize);
+      setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    } else {
+      setFixedSize(surface_.size());
+    }
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
   }
+
+  [[nodiscard]] QSize sizeHint() const override { return surface_.size(); }
 
 protected:
   void paintEvent(QPaintEvent* event) override {
@@ -49,7 +68,28 @@ private:
   QImage& surface_;
 };
 
+// One wheel notch is 120 angle units (15 degrees in eighths). A device that reports only
+// pixels (some trackpads) counts about 50 pixels of travel as one step.
+constexpr double kWheelAngleUnitsPerStep = 120.0;
+constexpr double kWheelPixelsPerStep = 50.0;
+
+// Wheel, resize and move notifications wait this long, so a stream of them reaches
+// the script as one call per pass with the latest values.
+constexpr int kNotifyCoalesceMs = 16;
+
+bool frame_on_any_screen(const QRect& frame) {
+  const auto screens = QGuiApplication::screens();
+  return std::any_of(screens.begin(), screens.end(), [&frame](const QScreen* screen) {
+    return screen != nullptr && screen->availableGeometry().intersects(frame);
+  });
+}
+
 }  // namespace
+
+QString script_window_position_key(const QString& script_id, const QString& title) {
+  return QStringLiteral("scriptWindowPositions/") + QString::fromLatin1(QUrl::toPercentEncoding(script_id)) +
+         QLatin1Char('|') + QString::fromLatin1(QUrl::toPercentEncoding(title));
+}
 
 // ---------------------------------------------------------------------------
 // ScriptCanvasGraphics
@@ -149,25 +189,36 @@ void ScriptCanvasGraphics::drawImage(const QJSValue& source, double x, double y)
 // ---------------------------------------------------------------------------
 // ScriptCanvasWindow
 
-ScriptCanvasWindow::ScriptCanvasWindow(ScriptEngineHost& host, int width, int height,
-                                       const QString& title)
-    : host_(host), surface_(width, height, QImage::Format_RGBA8888) {
+ScriptCanvasWindow::ScriptCanvasWindow(ScriptEngineHost& host, const ScriptCanvasOptions& options)
+    : host_(host), options_(options), surface_(options.width, options.height, QImage::Format_RGBA8888) {
   surface_.fill(Qt::black);
+  reported_size_ = surface_.size();
   graphics_ = new ScriptCanvasGraphics(*this);
 
   auto* dialog = new QDialog(&host_.window());
   dialog_ = dialog;
   dialog->setObjectName(QStringLiteral("scriptCanvasWindowDialog"));
-  dialog->setWindowTitle(title);
+  dialog->setWindowTitle(options_.title);
   dialog->setAttribute(Qt::WA_DeleteOnClose, false);
   auto* layout = new QVBoxLayout(dialog);
   layout->setContentsMargins(0, 0, 0, 0);
-  auto* surface_widget = new SurfaceWidget(surface_, dialog);
+  // A fixed window is exactly the surface: no blank band when dragged larger (#791).
+  layout->setSizeConstraint(options_.resizable ? QLayout::SetDefaultConstraint : QLayout::SetFixedSize);
+  auto* surface_widget = new SurfaceWidget(surface_, options_.resizable, dialog);
+  surface_widget_ = surface_widget;
   surface_widget->setObjectName(QStringLiteral("scriptCanvasSurface"));
   layout->addWidget(surface_widget);
+  if (options_.resizable) {
+    dialog->resize(dialog->sizeHint());
+  }
   dialog->installEventFilter(this);
   surface_widget->installEventFilter(this);
   connect(dialog, &QDialog::finished, this, [this](int) { handle_closed(); });
+
+  notify_timer_ = new QTimer(this);
+  notify_timer_->setSingleShot(true);
+  notify_timer_->setInterval(kNotifyCoalesceMs);
+  connect(notify_timer_, &QTimer::timeout, this, &ScriptCanvasWindow::deliver_notifications);
 
   frame_timer_ = new QTimer(this);
   frame_timer_->setInterval(16);
@@ -186,10 +237,52 @@ ScriptCanvasWindow::ScriptCanvasWindow(ScriptEngineHost& host, int width, int he
   keep_dialog_above_parent_window(*dialog);
   dialog->setModal(false);
   dialog->setWindowModality(Qt::NonModal);
+  place_initial_position();
   dialog->show();
   dialog->raise();
   dialog->activateWindow();
   surface_widget->setFocus();
+  // The frame margins exist only once the window is shown: check the placement again
+  // then, so the whole frame sits on the screen. Moves before this are not reported.
+  QTimer::singleShot(0, this, [this] {
+    if (dialog_ == nullptr || !dialog_->isVisible()) {
+      return;
+    }
+    if (dialog_->testAttribute(Qt::WA_Moved)) {
+      dialog_->move(on_screen_position(dialog_->pos()));
+    }
+    reported_position_ = dialog_->pos();
+    position_known_ = true;
+  });
+}
+
+void ScriptCanvasWindow::place_initial_position() {
+  // A remembered position wins over the script's x/y; one that no connected screen shows
+  // (a monitor unplugged) is dropped and the window opens as it would without it.
+  if (options_.remember_position) {
+    const auto stored = app_settings().value(script_window_position_key(options_.script_id, options_.title));
+    if (stored.canConvert<QPoint>()) {
+      const QPoint position = stored.toPoint();
+      const QSize frame_size = dialog_->frameGeometry().size().expandedTo(dialog_->sizeHint());
+      if (frame_on_any_screen(QRect(position, frame_size))) {
+        dialog_->move(on_screen_position(position));
+        return;
+      }
+    }
+  }
+  if (options_.x.has_value() || options_.y.has_value()) {
+    // Qt centers a dialog on its parent at the first show unless it was moved: take
+    // that center for a missing coordinate.
+    const QRect owner = host_.window().frameGeometry();
+    const QSize size = dialog_->sizeHint();
+    const int x = options_.x.value_or(owner.center().x() - size.width() / 2);
+    const int y = options_.y.value_or(owner.center().y() - size.height() / 2);
+    dialog_->move(on_screen_position(QPoint(x, y)));
+  }
+}
+
+QPoint ScriptCanvasWindow::on_screen_position(QPoint position) const {
+  return dialog_ != nullptr ? keep_dialog_position_on_screen(*dialog_, position) : position;
 }
 
 ScriptCanvasWindow::~ScriptCanvasWindow() {
@@ -202,6 +295,101 @@ ScriptCanvasWindow::~ScriptCanvasWindow() {
 int ScriptCanvasWindow::surface_width() const noexcept { return surface_.width(); }
 
 int ScriptCanvasWindow::surface_height() const noexcept { return surface_.height(); }
+
+int ScriptCanvasWindow::window_x() const { return dialog_ != nullptr ? dialog_->pos().x() : 0; }
+
+int ScriptCanvasWindow::window_y() const { return dialog_ != nullptr ? dialog_->pos().y() : 0; }
+
+QString ScriptCanvasWindow::screen_name() const {
+  const QScreen* screen = dialog_ != nullptr ? dialog_->screen() : nullptr;
+  return screen != nullptr ? screen->name() : QString();
+}
+
+void ScriptCanvasWindow::moveTo(double x, double y) {
+  if (dialog_ == nullptr || !std::isfinite(x) || !std::isfinite(y)) {
+    return;
+  }
+  const auto clamp_coordinate = [](double value) {
+    return static_cast<int>(std::lround(std::clamp(value, -1.0e6, 1.0e6)));
+  };
+  dialog_->move(on_screen_position(QPoint(clamp_coordinate(x), clamp_coordinate(y))));
+}
+
+void ScriptCanvasWindow::follow_surface_widget_size(QSize size) {
+  size = size.expandedTo(QSize(kScriptCanvasMinimumSize, kScriptCanvasMinimumSize))
+             .boundedTo(QSize(kScriptCanvasMaximumSize, kScriptCanvasMaximumSize));
+  if (size == surface_.size()) {
+    return;
+  }
+  // The old pixels stay at the top left and new area starts black, so the window shows
+  // the last frame until the script redraws in onResize or its next onFrame.
+  QImage resized(size, QImage::Format_RGBA8888);
+  resized.fill(Qt::black);
+  {
+    QPainter painter(&resized);
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    painter.drawImage(0, 0, surface_);
+  }
+  surface_ = std::move(resized);
+  emit surfaceSizeChanged();
+  schedule_notifications();
+}
+
+void ScriptCanvasWindow::schedule_notifications() {
+  if (!closing_ && !notify_timer_->isActive()) {
+    notify_timer_->start();
+  }
+}
+
+void ScriptCanvasWindow::deliver_notifications() {
+  if (closing_ || !is_open()) {
+    return;
+  }
+  if (!host_.script_callback_ready()) {
+    notify_timer_->start();  // script code is on the stack: try again next pass
+    return;
+  }
+  if (surface_.size() != reported_size_) {
+    reported_size_ = surface_.size();
+    if (on_resize_.isCallable() &&
+        !host_.call_script_callback(on_resize_, QJSValueList{QJSValue(reported_size_.width()),
+                                                             QJSValue(reported_size_.height())})) {
+      return;
+    }
+    present();
+  }
+  if (closing_ || !is_open()) {
+    return;
+  }
+  if (position_known_ && dialog_->pos() != reported_position_) {
+    reported_position_ = dialog_->pos();
+    if (on_move_.isCallable() &&
+        !host_.call_script_callback(on_move_, QJSValueList{QJSValue(reported_position_.x()),
+                                                           QJSValue(reported_position_.y())})) {
+      return;
+    }
+  }
+  if (closing_ || !is_open()) {
+    return;
+  }
+  if (wheel_pending_) {
+    wheel_pending_ = false;
+    const QPointF steps = wheel_steps_;
+    wheel_steps_ = QPointF();
+    if (on_wheel_.isCallable()) {
+      host_.call_script_callback(on_wheel_, QJSValueList{QJSValue(wheel_position_.x()), QJSValue(wheel_position_.y()),
+                                                         QJSValue(steps.x()), QJSValue(steps.y())});
+    }
+  }
+}
+
+void ScriptCanvasWindow::save_remembered_position() const {
+  if (!options_.remember_position || dialog_ == nullptr || !position_known_) {
+    return;
+  }
+  auto settings = app_settings();
+  settings.setValue(script_window_position_key(options_.script_id, options_.title), dialog_->pos());
+}
 
 QJSValue ScriptCanvasWindow::graphics() const {
   auto* engine = const_cast<ScriptEngineHost&>(host_).engine();
@@ -239,14 +427,21 @@ bool ScriptCanvasWindow::isKeyDown(const QString& key) const {
 }
 
 void ScriptCanvasWindow::release_script_state() {
+  if (dialog_ != nullptr && dialog_->isVisible()) {
+    save_remembered_position();
+  }
   closing_ = true;
   frame_timer_->stop();
+  notify_timer_->stop();
   on_frame_ = QJSValue();
   on_key_down_ = QJSValue();
   on_key_up_ = QJSValue();
   on_mouse_down_ = QJSValue();
   on_mouse_move_ = QJSValue();
   on_mouse_up_ = QJSValue();
+  on_wheel_ = QJSValue();
+  on_resize_ = QJSValue();
+  on_move_ = QJSValue();
   if (dialog_ != nullptr && dialog_->isVisible()) {
     dialog_->close();
   }
@@ -281,7 +476,12 @@ void ScriptCanvasWindow::fire_frame() {
 }
 
 void ScriptCanvasWindow::handle_closed() {
+  if (!closing_) {
+    save_remembered_position();
+  }
   frame_timer_->stop();
+  notify_timer_->stop();
+  wheel_pending_ = false;
   keys_down_.clear();
   if (!closing_) {
     host_.canvas_window_closed(this);
@@ -332,9 +532,45 @@ bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
       }
       if (callback.isCallable()) {
         const auto position = mouse_event->position();
+        // Press and release name the button that changed; a move has none, so it
+        // reports every held button as a mask (#790).
+        const auto buttons = event->type() == QEvent::MouseMove
+                                 ? static_cast<int>(mouse_event->buttons().toInt())
+                                 : static_cast<int>(mouse_event->button());
         host_.call_script_callback(
-            callback, QJSValueList{QJSValue(position.x()), QJSValue(position.y()),
-                                   QJSValue(static_cast<int>(mouse_event->button()))});
+            callback, QJSValueList{QJSValue(position.x()), QJSValue(position.y()), QJSValue(buttons)});
+      }
+      break;
+    }
+    case QEvent::Wheel: {
+      if (watched != surface_widget_) {
+        break;
+      }
+      // Consumed even without an onWheel: nothing behind the window scrolls (#790).
+      auto* wheel_event = static_cast<QWheelEvent*>(event);
+      QPointF steps = QPointF(wheel_event->angleDelta()) / kWheelAngleUnitsPerStep;
+      if (wheel_event->angleDelta().isNull()) {
+        steps = QPointF(wheel_event->pixelDelta()) / kWheelPixelsPerStep;
+      }
+      wheel_event->accept();
+      if (!steps.isNull()) {
+        wheel_position_ = wheel_event->position();
+        wheel_steps_ += steps;
+        wheel_pending_ = true;
+        schedule_notifications();
+      }
+      return true;
+    }
+    case QEvent::Resize: {
+      if (watched == surface_widget_ && options_.resizable) {
+        follow_surface_widget_size(static_cast<QResizeEvent*>(event)->size());
+      }
+      break;
+    }
+    case QEvent::Move: {
+      if (watched == dialog_.data() && position_known_) {
+        emit windowMoved();
+        schedule_notifications();
       }
       break;
     }

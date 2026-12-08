@@ -1,14 +1,16 @@
 // @name Pong
 // @description A playable Pong game in a script window. Move with the Up/Down
-// @description arrows or W/S; first to 5 wins. Close the window to quit.
+// @description arrows, W/S or the mouse wheel; first to 5 wins. Resize the window
+// @description for a bigger court; it reopens where you left it. Close the window to quit.
 // @author Seth A. Robinson
 // @window
 
 // ---------------------------------------------------------------------------
 // Options - tweak the game here (no dialog before a game: it just starts).
 var OPTIONS = {
-  width: 640,        // window size
+  width: 640,        // starting court size; drag the window's edge to resize it
   height: 400,
+  rememberPosition: true, // reopen the window where it was last closed
   winningScore: 5,
   paddleHeight: 70,
   ballSpeed: 5,      // serve speed; rallies speed up on paddle hits
@@ -19,7 +21,10 @@ var OPTIONS = {
 
 var W = OPTIONS.width;
 var H = OPTIONS.height;
-var win = patchy.ui.createCanvas({ width: W, height: H, title: "Patchy Pong" });
+var win = patchy.ui.createCanvas({
+  width: W, height: H, title: "Patchy Pong",
+  resizable: true, rememberPosition: OPTIONS.rememberPosition
+});
 
 function sfx(freq, ms, vol) {
   if (OPTIONS.sound) { patchy.ui.playTone(freq, ms, vol, "square"); }
@@ -42,6 +47,26 @@ function resetBall(towardPlayer) {
   ball.vy = Math.sin(angle) * speed;
 }
 resetBall(Math.random() < 0.5);
+
+function clampPaddles() {
+  player.y = Math.max(0, Math.min(H - paddleH, player.y));
+  rival.y = Math.max(0, Math.min(H - paddleH, rival.y));
+}
+
+// The court follows the window: the next frame draws at the new size.
+win.onResize = function (width, height) {
+  W = width;
+  H = height;
+  clampPaddles();
+  ball.x = Math.min(ball.x, W - 5);
+  ball.y = Math.max(5, Math.min(H - 5, ball.y));
+};
+
+// Each wheel notch moves your paddle; rolling away from you moves it up.
+win.onWheel = function (x, y, deltaX, deltaY) {
+  player.y -= deltaY * 30;
+  clampPaddles();
+};
 
 win.onFrame = function (dt) {
   var step = Math.min(dt, 50) / 16.0;
@@ -113,4 +138,4 @@ win.onFrame = function (dt) {
   }
 };
 
-console.log("Pong is running: Up/Down or W/S to move. Close the window to quit.");
+console.log("Pong is running: Up/Down, W/S or the mouse wheel to move. Close the window to quit.");
