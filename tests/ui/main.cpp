@@ -546,6 +546,7 @@ int main(int argc, char* argv[]) {
            color_replace_ui_tests,
            eraser_tools_ui_tests,
            no_layer_warning_tests,
+           recent_open_marker_tests,
            scripting_tests,
            script_move_tests,
            document_recovery_tests,

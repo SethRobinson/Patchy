@@ -6,6 +6,7 @@
 // growing past its visible row cap.
 
 #include <QListWidget>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QStyledItemDelegate>
@@ -37,6 +38,15 @@ class RecentThumbnailCache;
 // the native path, case-insensitive, so a folder name narrows as well as a file name.
 [[nodiscard]] QStringList recent_filter_tokens(const QString& filter_text);
 [[nodiscard]] bool recent_path_matches(const QString& path, const QStringList& tokens);
+
+// The text a recent entry and an open document's path are compared by for the "open" marker:
+// the cleaned absolute path, without case on Windows and macOS (as same_stored_path). Never
+// touches the disk: a menu or a refresh must not stat entries (docs/ui-conventions-menus.md).
+// A recent entry is the path its document was opened or saved under, and the "already open"
+// switch records the document's own path, so both spell the same file the same way.
+[[nodiscard]] QString recent_open_path_key(const QString& path);
+// The marker's text ("open"), translated.
+[[nodiscard]] QString recent_open_marker_text();
 
 // A list as tall as its rows (or `fixed_rows` when set), capped at `visible_rows`;
 // longer lists scroll. setFixedHeight cannot express that: the application style sheet
@@ -75,6 +85,12 @@ class RecentFileList final : public QListWidget {
   void rows_changed();
   // Repaints the cell or row of `path` when it is in view. False when no row has that path.
   bool update_path(const QString& path);
+
+  // The files open in this window now (documents and PDF viewers, GitHub issue 787): their
+  // rows and cells carry the "open" marker and stay clickable, since a click switches to that
+  // document. Compared as text (recent_open_path_key), never on disk. Repaints when it changes.
+  void set_open_paths(const QStringList& paths);
+  [[nodiscard]] bool is_open_path(const QString& path) const;
 
   // Keyboard use of the Home Screen's list (GitHub issue 750 follow-up): Tab reaches it while
   // it holds a real row (a click never takes the keyboard from the filter), the arrow keys
@@ -134,6 +150,7 @@ class RecentFileList final : public QListWidget {
   int visible_grid_rows_{3};
   int grid_height_laid_out_{0};
   RecentThumbnailCache* thumbnails_{nullptr};
+  QSet<QString> open_path_keys_;
   std::function<void(const QString&)> remove_handler_;
   QString remove_tooltip_;
   int remove_hover_row_{-1};
@@ -141,7 +158,8 @@ class RecentFileList final : public QListWidget {
 };
 
 // Two-line recent row: file name over its dimmed directory, with hover and selection
-// chrome. The placeholder row (empty kRecentPathRole) draws one dimmed line only.
+// chrome, and the "open" marker after the name of a file open now. The placeholder row
+// (empty kRecentPathRole) draws one dimmed line only.
 class RecentFileDelegate final : public QStyledItemDelegate {
  public:
   explicit RecentFileDelegate(QObject* parent = nullptr) : QStyledItemDelegate(parent) {}

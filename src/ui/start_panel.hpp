@@ -40,6 +40,10 @@ class StartPanel final : public QWidget {
   // whether or not the panel is showing.
   void set_recent_files(const QStringList& paths);
 
+  // The files open in the window now (a PDF in its viewer, while the Home Screen shows):
+  // their rows and cells get the "open" marker (GitHub issue 787). Repaints only on a change.
+  void set_open_files(const QStringList& paths);
+
   // The window just recorded an open or save: clears the filter and scrolls the
   // list to its top, so that file is the first row in view.
   void show_newest_recent_file();

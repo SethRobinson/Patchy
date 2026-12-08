@@ -5657,6 +5657,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     if (start_panel_->isVisible() && QApplication::activePopupWidget() == nullptr) {
       refresh_recent_history();
       start_panel_->set_recent_files(recent_files_);
+      start_panel_->set_open_files(open_file_paths());  // a PDF viewer closed behind it
     }
   });
   recent_history_timer->start();

@@ -3790,6 +3790,11 @@ private:
   };
   [[nodiscard]] const QStringList& recent_list_paths(const RecentListMenu& ui) const;
   bool build_recent_list_menu(RecentListMenu& ui, QMenu* menu);
+  // The files open in this window: every document's file and every PDF viewer's. Their recent
+  // rows get the "open" marker (GitHub issue 787); choosing one switches to it.
+  [[nodiscard]] QStringList open_file_paths();
+  // Pushes open_file_paths() to the Open Recent File list and the Home Screen's list.
+  void refresh_recent_open_marks();
   void apply_recent_list_filter(RecentListMenu& ui, const QString& filter_text, int keep_row = -1);
   bool handle_recent_list_filter_key(RecentListMenu& ui, QKeyEvent& event);
   void open_recent_list_path(const RecentListMenu& ui, const QString& path);

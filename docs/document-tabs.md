@@ -190,6 +190,8 @@ comes forward), the file moves to the top of Open Recent and the status bar says
 already open" (GitHub issue 560). Nothing else happens unless the file changed on disk (next
 section). Open Folder skips images already open and never asks, changed or not. Untitled and pathless sessions (browser
 picks, PDF pages after the first) never match; a renamed file matches by its new path.
+Open Recent File tags such a file's row "open" and keeps it enabled, because choosing it is
+this switch (GitHub issue 787; [ui-conventions-menus.md](ui-conventions-menus.md#recent-files)).
 
 A file dropped on a document's canvas asks by default whether to open it this way or embed it
 in that document as a Smart Object (Preferences > Application "Files dropped on a canvas:" or

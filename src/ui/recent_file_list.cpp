@@ -7,6 +7,7 @@
 #include "ui/ui_text_size.hpp"
 
 #include <QBrush>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFocusEvent>
 #include <QListWidget>
@@ -62,6 +63,20 @@ bool recent_path_matches(const QString& path, const QStringList& tokens) {
     }
     return name.contains(token, Qt::CaseInsensitive);
   });
+}
+
+QString recent_open_path_key(const QString& path) {
+  auto key = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  key = key.toCaseFolded();
+#endif
+  return key;
+}
+
+QString recent_open_marker_text() {
+  //: A small tag after a file's name in File > Open Recent File and the Home Screen's Recent
+  //: Files: that file is open in Patchy now (choosing it switches to its document).
+  return QCoreApplication::translate("patchy::ui::RecentFileDelegate", "open");
 }
 
 RecentFileList::RecentFileList(QWidget* parent, int visible_rows)
@@ -232,6 +247,24 @@ bool RecentFileList::update_path(const QString& path) {
     return true;  // found; a row scrolled out of view needs no repaint
   }
   return false;
+}
+
+void RecentFileList::set_open_paths(const QStringList& paths) {
+  QSet<QString> keys;
+  for (const auto& path : paths) {
+    if (!path.isEmpty()) {
+      keys.insert(recent_open_path_key(path));
+    }
+  }
+  if (keys == open_path_keys_) {
+    return;
+  }
+  open_path_keys_ = std::move(keys);
+  viewport()->update();
+}
+
+bool RecentFileList::is_open_path(const QString& path) const {
+  return !path.isEmpty() && !open_path_keys_.isEmpty() && open_path_keys_.contains(recent_open_path_key(path));
 }
 
 void RecentFileList::resizeEvent(QResizeEvent* event) {
@@ -405,6 +438,26 @@ void paint_item_plate(QPainter* painter, const QRect& plate, bool selected, bool
   painter->setRenderHint(QPainter::Antialiasing, false);
 }
 
+// The "open" marker (GitHub issue 787): a small chip in the bright accent with its own text
+// color, the pair the mask-edit chip uses, so it reads on every theme and on a selected row.
+QFont open_marker_font(const QFont& base) { return offset_font(base, -1, true); }
+
+QSize open_marker_size(const QFont& base) {
+  const QFontMetrics metrics(open_marker_font(base));
+  return {metrics.horizontalAdvance(recent_open_marker_text()) + 10, metrics.height() + 2};
+}
+
+void paint_open_marker(QPainter* painter, const QRect& chip, const QFont& base) {
+  painter->setRenderHint(QPainter::Antialiasing, true);
+  painter->setPen(QPen(theme().accent_bright_border));
+  painter->setBrush(theme().accent_bright);
+  painter->drawRoundedRect(QRectF(chip).adjusted(0.5, 0.5, -0.5, -0.5), 3.0, 3.0);
+  painter->setRenderHint(QPainter::Antialiasing, false);
+  painter->setFont(open_marker_font(base));
+  painter->setPen(theme().text_on_accent_bright);
+  painter->drawText(chip, Qt::AlignCenter, recent_open_marker_text());
+}
+
 // The transparency checkerboard behind a picture's own area: one fill with a repeated tile.
 void paint_checkerboard(QPainter* painter, const QRectF& area) {
   constexpr int kSquare = 8;
@@ -470,6 +523,15 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
     painter->drawText(inner, Qt::AlignCenter,
                       painter->fontMetrics().elidedText(suffix.isEmpty() ? QStringLiteral("?") : suffix,
                                                         Qt::ElideRight, inner.width() - 8));
+  }
+
+  // The open marker sits in the picture's top left corner, away from the remove button.
+  if (list.is_open_path(path)) {
+    const auto size = open_marker_size(option.font);
+    paint_open_marker(painter,
+                      QRect(picture.left() + 4, picture.top() + 4, std::min(size.width(), picture.width() - 8),
+                            size.height()),
+                      option.font);
   }
 
   const bool remove_hovered = list.remove_button_hovered(index.row());
@@ -556,8 +618,22 @@ void RecentFileDelegate::paint(QPainter* painter, const QStyleOptionViewItem& op
   painter->setFont(name_font);
   painter->setPen(theme().text_primary);
   const QRect name_rect(text_area.left(), text_area.top(), text_area.width(), text_area.height() / 2);
-  painter->drawText(name_rect, Qt::AlignLeft | Qt::AlignVCenter,
-                    QFontMetrics(name_font).elidedText(recent_row_name(path), Qt::ElideMiddle, name_rect.width()));
+  // A file open now gets the "open" marker right after its name (GitHub issue 787); the name
+  // gives up the marker's room and elides first, so the marker always shows.
+  const bool open = list != nullptr && list->is_open_path(path);
+  const auto marker = open ? open_marker_size(option.font) : QSize();
+  constexpr int kMarkerGap = 6;
+  const int name_width = open ? std::max(0, name_rect.width() - marker.width() - kMarkerGap) : name_rect.width();
+  const QFontMetrics name_metrics(name_font);
+  const auto name = name_metrics.elidedText(recent_row_name(path), Qt::ElideMiddle, name_width);
+  painter->drawText(QRect(name_rect.left(), name_rect.top(), name_width, name_rect.height()),
+                    Qt::AlignLeft | Qt::AlignVCenter, name);
+  if (open) {
+    const int marker_height = std::min(marker.height(), name_rect.height());
+    const QRect chip(name_rect.left() + name_metrics.horizontalAdvance(name) + kMarkerGap,
+                     name_rect.top() + (name_rect.height() - marker_height) / 2, marker.width(), marker_height);
+    paint_open_marker(painter, chip, option.font);
+  }
 
   const auto path_font = offset_font(option.font, -1, false);
   painter->setFont(path_font);

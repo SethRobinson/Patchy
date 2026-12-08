@@ -355,7 +355,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     }
   };
   connect(recent_files_menu_, &QMenu::aboutToShow, this,
-          [this, reset_recent_filter] { reset_recent_filter(recent_files_list_menu_); });
+          [this, reset_recent_filter] {
+            refresh_recent_open_marks();  // GitHub issue 787: which rows are open now
+            reset_recent_filter(recent_files_list_menu_);
+          });
   recent_folders_menu_ = file_menu->addMenu(tr("Open Recent &Folder"));
   recent_folders_menu_->setObjectName(QStringLiteral("fileOpenRecentFolderMenu"));
   configure_recent_files_context_menu(recent_folders_menu_);

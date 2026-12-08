@@ -128,6 +128,7 @@ std::vector<patchy::test::TestCase> type_mask_tests();
 std::vector<patchy::test::TestCase> color_replace_ui_tests();
 std::vector<patchy::test::TestCase> eraser_tools_ui_tests();
 std::vector<patchy::test::TestCase> no_layer_warning_tests();
+std::vector<patchy::test::TestCase> recent_open_marker_tests();
 std::vector<patchy::test::TestCase> scripting_tests();
 std::vector<patchy::test::TestCase> script_move_tests();
 std::vector<patchy::test::TestCase> document_recovery_tests();
