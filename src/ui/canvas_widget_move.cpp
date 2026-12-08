@@ -40,6 +40,7 @@
 #include <QRect>
 #include <QRectF>
 #include <QRegion>
+#include <QScopeGuard>
 #include <QSet>
 #include <QSize>
 #include <QString>
@@ -2025,6 +2026,12 @@ QRegion CanvasWidget::offset_layers(const std::vector<std::pair<LayerId, QPoint>
   if (moves.empty()) {
     return {};
   }
+  // The returned region repaints the moved pixels, clipped to the canvas; the Move box's
+  // handles and Rotate stem reach past the layer, onto the pasteboard too, so the box's
+  // old and new places repaint here (GitHub issue 789: nudges left handle trails).
+  const auto old_transform_controls_rect = move_transform_controls_rect();
+  const auto repaint_transform_controls = qScopeGuard(
+      [this, old_transform_controls_rect] { update_move_transform_controls_dirty(old_transform_controls_rect); });
   const bool rerender_smart_filters =
       std::any_of(moves.begin(), moves.end(), [this](const std::pair<LayerId, QPoint>& move) {
         const auto* layer = document_->find_layer(move.first);

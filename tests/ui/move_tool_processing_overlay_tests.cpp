@@ -39,6 +39,7 @@
 #include <QMenuBar>
 #include <QMouseEvent>
 #include <QThread>
+#include <QPainter>
 #include <QPaintEvent>
 #include <QScopeGuard>
 #include <QTabWidget>
@@ -4049,6 +4050,108 @@ void ui_move_outline_repaints_on_pasteboard() {
   CHECK(QRegion(outline_widget_rect).subtracted(recorder.region).isEmpty());
 }
 
+// GitHub issue 789: an arrow-key nudge repainted only the layer's old and new bounds,
+// clipped to the canvas, so the Move box's handles and Rotate stem (drawn in screen pixels
+// outside those bounds) stayed on screen at every old position. The test keeps its own
+// copy of the screen, copies in only what each repaint covered, and compares it with a
+// full repaint after every nudge (and an Align, which moves layers the same way).
+void ui_move_nudge_repaints_transform_box_without_trails() {
+  patchy::Document document(300, 200, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(300, 200, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  patchy::Layer layer(document.allocate_layer_id(), "Nudged",
+                      solid_pixels(30, 30, patchy::PixelFormat::rgba8(), QColor(220, 40, 40)));
+  const auto layer_id = layer.id();
+  layer.set_bounds(patchy::Rect{20, 60, 30, 30});
+  document.add_layer(std::move(layer));
+  document.set_active_layer(layer_id);
+
+  patchy::ui::CanvasWidget canvas;
+  canvas.resize(520, 380);
+  canvas.set_document(&document);
+  canvas.set_zoom(1.0);
+  canvas.set_tool(patchy::ui::CanvasTool::Move);
+  canvas.set_show_transform_controls(true);
+  canvas.set_auto_select_layer(false);
+  canvas.set_snap_enabled(false);
+  canvas.set_selected_layer_ids({layer_id});
+  canvas.show();
+  QApplication::processEvents();
+  canvas.center_document_in_view();
+  QApplication::processEvents();
+
+  PaintRegionRecorder recorder;
+  canvas.installEventFilter(&recorder);
+  const auto full_frame = [&canvas, &recorder] {
+    recorder.set_recording(false);
+    auto image = canvas.grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    recorder.set_recording(true);
+    return image;
+  };
+  // What the window shows: a stale pixel stays until a later repaint covers it.
+  auto screen = full_frame();
+  int stale_steps = 0;
+  const auto ratio = screen.devicePixelRatio();
+  const auto settle_and_compare = [&](const char* step) {
+    QApplication::processEvents();
+    const auto full = full_frame();
+    QPainter painter(&screen);
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    for (const auto& rect : recorder.region()) {
+      const QRectF device_rect(rect.x() * ratio, rect.y() * ratio, rect.width() * ratio, rect.height() * ratio);
+      const auto source = device_rect.toAlignedRect().intersected(full.rect());
+      painter.drawImage(source.topLeft(), full, source);
+    }
+    painter.end();
+    recorder.reset();
+    int stale = 0;
+    for (int y = 0; y < full.height(); ++y) {
+      const auto* left = reinterpret_cast<const QRgb*>(screen.constScanLine(y));
+      const auto* right = reinterpret_cast<const QRgb*>(full.constScanLine(y));
+      for (int x = 0; x < full.width(); ++x) {
+        stale += left[x] != right[x] ? 1 : 0;
+      }
+    }
+    if (stale != 0) {
+      ++stale_steps;
+      std::cerr << "  " << step << ": " << stale << " stale pixels after the partial repaints\n";
+    }
+  };
+  const auto nudge = [&](int key, Qt::KeyboardModifiers modifiers, const char* step) {
+    send_key_press(canvas, key, modifiers);
+    send_key_release(canvas, key, modifiers);
+    settle_and_compare(step);
+  };
+
+  // The passive box shows: its reference point follows the layer.
+  const auto box_before = canvas.transform_controls_state();
+  CHECK(box_before.has_value() && !box_before->active);
+  nudge(Qt::Key_Right, Qt::NoModifier, "right");
+  nudge(Qt::Key_Down, Qt::NoModifier, "down");
+  const auto box_after = canvas.transform_controls_state();
+  CHECK(box_before.has_value() && box_after.has_value() &&
+        box_after->reference_position == box_before->reference_position + QPointF(1.0, 1.0));
+  // Shift+Left and Shift+Up carry the box over the canvas edge, Rotate stem and all, onto
+  // the pasteboard.
+  for (int i = 0; i < 4; ++i) {
+    nudge(Qt::Key_Left, Qt::ShiftModifier, "shift+left");
+  }
+  for (int i = 0; i < 7; ++i) {
+    nudge(Qt::Key_Up, Qt::ShiftModifier, "shift+up");
+  }
+  const auto bounds = std::as_const(document).find_layer(layer_id)->bounds();
+  CHECK(bounds.x == -19);
+  CHECK(bounds.y == -9);
+  // Align moves the layer through the same offset (one unit aligns to the canvas).
+  const auto aligned = canvas.align_layers(patchy::AlignEdge::Right, false, {}, false);
+  CHECK(aligned.moved_layers == 1);
+  canvas.document_changed_effect_bounds(aligned.dirty);
+  settle_and_compare("align right");
+  canvas.removeEventFilter(&recorder);
+  ensure_artifact_dir();
+  CHECK(screen.save(QStringLiteral("test-artifacts/ui_move_nudge_transform_box_screen.png")));
+  CHECK(stale_steps == 0);
+}
+
 // At zoom <= 50% the live move preview composites from the preview-scaled
 // document (display-resolution compositing): the counter latches once per
 // drag, the preview shows the moved content, and the release renders full-res
@@ -6308,6 +6411,7 @@ std::vector<patchy::test::TestCase> move_tool_processing_overlay_tests() {
       {"ui_move_slow_live_frame_latches_proxy", ui_move_slow_live_frame_latches_proxy},
       {"ui_move_proxy_snapshots_offcanvas_layer_content", ui_move_proxy_snapshots_offcanvas_layer_content},
       {"ui_move_outline_repaints_on_pasteboard", ui_move_outline_repaints_on_pasteboard},
+      {"ui_move_nudge_repaints_transform_box_without_trails", ui_move_nudge_repaints_transform_box_without_trails},
       {"ui_move_scaled_preview_composites_at_display_resolution",
        ui_move_scaled_preview_composites_at_display_resolution},
       {"ui_move_scaled_preview_matches_settled_render_at_every_depth",

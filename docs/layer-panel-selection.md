@@ -12,7 +12,7 @@ A Ctrl-click (Cmd on macOS) on a content, mask, vector-mask or Smart Filter mask
 
 ### Move tool on the canvas
 
-The Move tool's canvas-side layer selection (Ctrl/Shift/Alt clicks, Auto-Select, the selection rectangle, off-canvas drags) is in [move-tool.md](move-tool.md#layer-selection-from-the-canvas); the panel-side rules follow.
+The Move tool's canvas-side layer selection (Ctrl/Shift/Alt clicks, Auto-Select, the selection rectangle, off-canvas drags) is in [move-tool.md](move-tool-layer-selection.md#layer-selection-from-the-canvas); the panel-side rules follow.
 
 The canvas requests panel selection changes through `CanvasWidget::set_layer_selection_requested_callback` -> `MainWindow::select_layers_in_layer_list` (the panel stays the source of truth and pushes the result back via `set_selected_layer_ids`); `activate_layer`'s single-id path still collapses to one row by design. The host reveals selected children of collapsed folders and clears a name filter that would hide selected layers. Rectangle drawing and pending modifier clicks live in `canvas_widget_move.cpp` (tests: the `ui_move_` filter).
 
