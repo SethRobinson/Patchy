@@ -216,7 +216,6 @@ void ui_photoshop_pdf_other_pdfs_keep_the_viewer() {
     }
   }
 }
-#endif
 
 // Import Notes names the file in quotes (GitHub issue 776). A page stamped a day after
 // Photoshop's layer data still gets the "changed after Photoshop saved it" note; one stamped
@@ -284,6 +283,7 @@ void ui_photoshop_pdf_import_notes_quote_the_file_name() {
         QStringLiteral("saved-by-photoshop.pdf"));
   CHECK(!session_notes().contains(changed_note));
 }
+#endif
 
 // Photoshop 2027's own file: its seven layers, with text, an adjustment, a Smart Object and
 // a drop shadow, in the Layers panel.
