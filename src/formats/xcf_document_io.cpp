@@ -4,6 +4,7 @@
 #include "core/environment.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/pixel_depth.hpp"
+#include "core/vector_live_shapes.hpp"
 #include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "core/worker_budget.hpp"
@@ -3086,6 +3087,72 @@ void apply_effects(Build& build, const LayerRecord& record, Layer& layer) {
 
 [[nodiscard]] std::optional<PathSubpath> subpath_from_stroke(const PathStroke& stroke);
 
+// GIMP keeps no shape settings (sides, radius, arrowheads) with a vector layer, so a path that
+// is exactly one of Patchy's live shapes becomes that shape, drawing the same pixels (GitHub
+// #788; docs/xcf.md, "Vector layers"): a regular polygon or star, a sharp axis-aligned
+// rectangle, an axis-aligned ellipse, and a straight two-point line stroked solid with butt
+// caps. That line becomes a filled Line of the stroke's width; a dashed, round or square capped
+// one stays a stroked path, since a Patchy line is a filled outline whose stroke runs around it.
+void recognize_vector_layer_live_shape(VectorShapeContent& content) {
+  if (content.path.subpaths.size() != 1) {
+    return;
+  }
+  if (auto polygon = recognize_live_polygon(content.path)) {
+    content.origination.push_back(std::move(*polygon));
+    return;
+  }
+  // A dashed stroke starts its dashes at the first knot: only the generator's own order keeps it.
+  const bool dashed = content.stroke.enabled && !content.stroke.dashes.empty();
+  if (auto box = recognize_live_box_shape(content.path, !dashed)) {
+    if (replace_live_shape_group(content.path, *box)) {
+      content.origination.push_back(std::move(*box));
+    }
+    return;
+  }
+  const auto& line = content.path.subpaths.front();
+  const auto& stroke = content.stroke;
+  if (line.closed || line.anchors.size() != 2 || content.fill.kind != VectorFillKind::None || !stroke.enabled ||
+      !stroke.dashes.empty() || stroke.cap != VectorStrokeCap::Butt || stroke.opacity < 0.999 ||
+      stroke.content.kind != VectorFillKind::Solid) {
+    return;
+  }
+  for (const auto& anchor : line.anchors) {
+    if (std::abs(anchor.in_x - anchor.anchor_x) > 1e-6 || std::abs(anchor.in_y - anchor.anchor_y) > 1e-6 ||
+        std::abs(anchor.out_x - anchor.anchor_x) > 1e-6 || std::abs(anchor.out_y - anchor.anchor_y) > 1e-6) {
+      return;  // a curve
+    }
+  }
+  LiveShapeParams params;
+  params.kind = LiveShapeKind::Line;
+  params.line_start_x = line.anchors[0].anchor_x;
+  params.line_start_y = line.anchors[0].anchor_y;
+  params.line_end_x = line.anchors[1].anchor_x;
+  params.line_end_y = line.anchors[1].anchor_y;
+  params.line_weight = stroke.width;
+  params.index = line.shape_group;
+  if (!(std::hypot(params.line_end_x - params.line_start_x, params.line_end_y - params.line_start_y) >= 1.0)) {
+    return;
+  }
+  // The box of a live line is the hull of what it generates, as when the Line tool draws one.
+  VectorPath generated;
+  generated.subpaths = generate_live_shape_subpaths(params);
+  const auto hull = generated.bounds();
+  if (!hull.has_value()) {
+    return;
+  }
+  params.left = hull->left;
+  params.top = hull->top;
+  params.right = hull->right;
+  params.bottom = hull->bottom;
+  populate_live_shape_box_corners(params);
+  if (!replace_live_shape_group(content.path, params)) {
+    return;
+  }
+  content.fill = stroke.content;
+  content.stroke = VectorStroke{};
+  content.origination.push_back(std::move(params));
+}
+
 // A GIMP 3.2 vector layer as a Patchy shape layer (docs/xcf.md, "Vector layers"): the path
 // with its tattoo, GIMP's solid fill and its solid centered stroke. nullopt for what a shape
 // cannot hold (pattern paint, a translucent fill, pixels painted on later, a layer effect,
@@ -3144,6 +3211,7 @@ void apply_effects(Build& build, const LayerRecord& record, Layer& layer) {
       stroke.dashes.clear();
     }
   }
+  recognize_vector_layer_live_shape(content);
   return content;
 }
 
