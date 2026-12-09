@@ -1084,6 +1084,10 @@ private:
   void set_session_saved(DocumentSession& target_session);
   void mark_session_modified(DocumentSession& target_session);
   [[nodiscard]] bool session_is_modified(const DocumentSession& target_session) const noexcept;
+  // True while any open document has changes a close would ask about: the tab's "*", by
+  // confirm_close_session's rule (a script's return copy never counts). The web build
+  // mirrors it to the page's leave prompt from refresh_document_window_title.
+  [[nodiscard]] bool has_unsaved_documents() const noexcept;
   // True while any canvas runs a pointer gesture, a transform, a crop session, or an
   // inline text edit (the scripting host's manual-edit check and the recovery
   // timer's busy check share it).

@@ -28,6 +28,7 @@
 #include "ui/dialog_utils.hpp"
 #ifdef Q_OS_WASM
 #include "ui/desktop_only_feature.hpp"
+#include "ui/wasm_leave_prompt.hpp"
 #endif
 #include "ui/document_float_window.hpp"
 #include "ui/color_panel.hpp"
@@ -1742,6 +1743,15 @@ bool MainWindow::session_is_modified(const DocumentSession& target_session) cons
   return target_session.revision != target_session.saved_revision;
 }
 
+bool MainWindow::has_unsaved_documents() const noexcept {
+  for (const auto& target_session : sessions_) {
+    if (!target_session->script_copy_return_session && session_is_modified(*target_session)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 QString MainWindow::session_display_title(const DocumentSession& target_session) const {
   auto title = target_session.title.isEmpty() ? tr("Untitled") : target_session.title;
   if (session_is_modified(target_session)) {
@@ -1844,6 +1854,10 @@ void MainWindow::refresh_document_tab_titles() {
 }
 
 void MainWindow::refresh_document_window_title() {
+#ifdef Q_OS_WASM
+  // Every change to a document's "*" (edit, undo to clean, save, open, close) ends here.
+  set_wasm_page_has_unsaved_work(has_unsaved_documents());
+#endif
   refresh_revert_action();
   if (!has_active_document()) {
 #ifdef Q_OS_MACOS

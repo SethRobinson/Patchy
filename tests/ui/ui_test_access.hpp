@@ -413,6 +413,8 @@ public:
   static void open_history_state_as_new_document(MainWindow& window, std::int64_t state_id);
 
   static bool active_session_is_modified(MainWindow& window);
+  // Any open document with unsaved changes (the web build's leave prompt).
+  static bool has_unsaved_documents(const MainWindow& window);
 
   // Treats the active document as just saved, so a test can see whether a later step marks it modified.
   static void mark_active_session_saved(MainWindow& window);

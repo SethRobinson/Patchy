@@ -5381,6 +5381,46 @@ void ui_open_failed_box_names_the_file() {
 // to a desktop window and runs every command in it: the prompt names the command by its
 // place in the menus, the command's own handler does not run, and the download button
 // opens the README's download section.
+// The web build's leave prompt asks while any open document shows its "*": an edit sets
+// it, undo back to the saved state and a save clear it, and a modified document in a
+// background tab still counts (docs/wasm.md, "Leave prompt").
+void ui_web_leave_prompt_tracks_unsaved_documents() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  CHECK(Access::session_count(window) == 1);
+  CHECK(!Access::has_unsaved_documents(window));
+
+  require_action(window, "layerNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(Access::has_unsaved_documents(window));
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(!Access::has_unsaved_documents(window));
+  require_action_by_text(window, QStringLiteral("Redo"))->trigger();
+  QApplication::processEvents();
+  CHECK(Access::has_unsaved_documents(window));
+  Access::mark_active_session_saved(window);
+  CHECK(!Access::has_unsaved_documents(window));
+
+  window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QStringLiteral("Second"));
+  QApplication::processEvents();
+  CHECK(Access::session_count(window) == 2);
+  CHECK(!Access::has_unsaved_documents(window));
+  require_action(window, "layerNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(Access::has_unsaved_documents(window));
+  Access::activate_session(window, 0);
+  QApplication::processEvents();
+  CHECK(!Access::active_session_is_modified(window));
+  CHECK(Access::has_unsaved_documents(window));
+  Access::activate_session(window, 1);
+  QApplication::processEvents();
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(!Access::has_unsaved_documents(window));
+  (void)canvas;
+}
+
 void ui_web_desktop_only_commands_offer_the_desktop_version() {
   auto&& [window, canvas] = ShownWindowFixture{};
   std::vector<QUrl> opened;
@@ -6286,6 +6326,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part1() {
       {"ui_open_failed_box_names_the_file", ui_open_failed_box_names_the_file},
       {"ui_web_desktop_only_commands_offer_the_desktop_version",
        ui_web_desktop_only_commands_offer_the_desktop_version},
+      {"ui_web_leave_prompt_tracks_unsaved_documents", ui_web_leave_prompt_tracks_unsaved_documents},
       {"ui_open_by_content_when_the_extension_is_wrong", ui_open_by_content_when_the_extension_is_wrong},
       {"ui_pdn_files_open_with_layers_and_by_content", ui_pdn_files_open_with_layers_and_by_content},
       {"ui_open_recent_folders_list_two_hundred_folders_with_filter", ui_open_recent_folders_list_two_hundred_folders_with_filter},

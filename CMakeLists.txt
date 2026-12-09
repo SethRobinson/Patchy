@@ -1976,6 +1976,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         src/ui/user_fonts_wasm.cpp
         src/ui/wasm_event_guard.hpp
         src/ui/wasm_event_guard.cpp
+        src/ui/wasm_leave_prompt.hpp
+        src/ui/wasm_leave_prompt.cpp
         src/ui/wasm_memory_telemetry.hpp
         src/ui/wasm_memory_telemetry.cpp
       )

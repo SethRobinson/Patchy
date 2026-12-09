@@ -323,6 +323,27 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   feeds a per-item scrollbar must convert pixels through the row height
   (`LayerListWidget::scroll_by_wheel_delta`); applying the delta raw scrolls
   ~120 rows per notch. Stock Qt widgets are unaffected.
+- **Leave prompt.** While any open document has unsaved changes the page asks
+  the browser's own "Leave site?" question on reload, tab or window close, Back,
+  or any navigation away (none at all when nothing is modified). The rule is
+  `MainWindow::has_unsaved_documents`: the tab's "*", as `confirm_close_session`
+  asks (a script's return copy never counts); there is no recovery copy on the
+  web to relax it. `refresh_document_window_title`, which every "*" change runs
+  through, hands it to `set_wasm_page_has_unsaved_work` (`wasm_leave_prompt.cpp`),
+  which crosses into JS only when the value changes and, on first use, installs
+  one `beforeunload` listener on the top window (the scaled iframe's parent, so
+  the tab asks once). The listener reads the page variable `__patchyUnsavedWork`
+  and never calls into wasm; browsers ignore custom text, so nothing is
+  translated, and they ask only after the user has interacted with the page.
+  Patchy pushes no history entries, so Back is plain navigation (no `popstate`
+  handling). Tests: `ui_web_leave_prompt_tracks_unsaved_documents` (the rule, on
+  desktop) and, for the browser, `scripts/wasm/leave-prompt-check.mjs <site-dir>`
+  on the emsdk node: it serves the site, drives a task-owned headless Chrome over
+  the DevTools protocol (`--scale 75` runs the scaled iframe, `100` the top page;
+  `--shots <dir>` saves each step) and checks that reload, Back and tab close ask
+  after an edit and that a reload after undo does not. Qt takes keys through the
+  hidden `input.qt-window-input-element` in its shadow DOM, which the script
+  focuses directly (a click on bare window area leaves focus on the body).
 - **Float windows are disabled.** No window manager, no `startSystemMove`: a
   floated document would cover the canvas with no way back.
   `MainWindow::float_document_session` no-ops on wasm and is the single

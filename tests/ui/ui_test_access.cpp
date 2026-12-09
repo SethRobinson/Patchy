@@ -676,6 +676,10 @@ bool MainWindowTestAccess::active_session_is_modified(MainWindow& window) {
   return window.session_is_modified(window.session());
 }
 
+bool MainWindowTestAccess::has_unsaved_documents(const MainWindow& window) {
+  return window.has_unsaved_documents();
+}
+
 void MainWindowTestAccess::mark_active_session_saved(MainWindow& window) {
   window.session().saved_revision = window.session().revision;
 }
