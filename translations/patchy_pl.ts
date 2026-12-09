@@ -42714,4 +42714,39 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>%1 x %2, na żywo</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>Wersja %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>Wersja %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>Starsze wersje są w pełnych informacjach o wydaniach.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Dostępna aktualizacja</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Co nowego</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>Wczytywanie informacji o wydaniu...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>Wszystkie informacje o wydaniach</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>Nie udało się wczytać informacji o wydaniu.</translation>
+    </message>
+</context>
 </TS>

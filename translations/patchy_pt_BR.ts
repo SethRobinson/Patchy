@@ -42566,4 +42566,39 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <translation>%1 x %2, ativo</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>Versão %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>Versão %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>As versões anteriores estão nas notas de versão completas.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Atualização disponível</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Novidades</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>Carregando notas de versão...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>Todas as notas de versão</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>Não foi possível carregar as notas de versão.</translation>
+    </message>
+</context>
 </TS>

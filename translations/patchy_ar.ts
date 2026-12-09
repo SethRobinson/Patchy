@@ -43158,4 +43158,39 @@ Y: %2
         <translation>%1 x %2، مباشر</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>الإصدار %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>الإصدار %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>الإصدارات الأقدم موجودة في ملاحظات الإصدار الكاملة.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>يتوفر تحديث</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>ما الجديد</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>جارٍ تحميل ملاحظات الإصدار...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>كل ملاحظات الإصدار</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>تعذر تحميل ملاحظات الإصدار.</translation>
+    </message>
+</context>
 </TS>

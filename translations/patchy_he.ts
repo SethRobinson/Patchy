@@ -42566,4 +42566,39 @@ Y: %2
         <translation>%1 x %2, בזמן אמת</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>גרסה %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>גרסה %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>גרסאות ישנות יותר מופיעות בהערות הגרסה המלאות.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>עדכון זמין</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>מה חדש</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>טוען הערות גרסה...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>כל הערות הגרסה</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>לא ניתן לטעון את הערות הגרסה.</translation>
+    </message>
+</context>
 </TS>

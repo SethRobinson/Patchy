@@ -42714,4 +42714,39 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1 x %2, в реальном времени</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>Версия %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>Версия %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>Более старые версии описаны в полном списке изменений.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Доступно обновление</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Что нового</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>Загрузка списка изменений...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>Все списки изменений</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>Не удалось загрузить список изменений.</translation>
+    </message>
+</context>
 </TS>

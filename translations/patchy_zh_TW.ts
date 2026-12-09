@@ -42418,4 +42418,39 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1 x %2，即時</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>版本 %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>版本 %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>更早的版本請參閱完整的版本資訊。</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>有可用的更新</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>新功能</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>正在載入版本資訊...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>所有版本資訊</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>無法載入版本資訊。</translation>
+    </message>
+</context>
 </TS>

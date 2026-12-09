@@ -42418,4 +42418,39 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1 x %2, 라이브</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>버전 %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>버전 %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>이전 버전은 전체 릴리스 노트에서 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>업데이트 가능</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>새로운 기능</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>릴리스 노트를 불러오는 중...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>모든 릴리스 노트</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>릴리스 노트를 불러올 수 없습니다.</translation>
+    </message>
+</context>
 </TS>

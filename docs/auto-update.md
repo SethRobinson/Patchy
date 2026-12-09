@@ -54,6 +54,39 @@ button (`splashUpdateButton`) appears to the left of Close.
   build, `PATCHY_NO_UPDATE_CHECK=1`: no check runs), and for a caller that passes no
   callback.
 
+## Release notes in the prompt
+
+The prompt (`UpdateAvailableDialog`, `src/ui/update_available_dialog.cpp`; GitHub issue 794)
+keeps QMessageBox's object name `updateAvailableMessageBox` and the same buttons, and adds
+a read-only "What's New" box (`updateReleaseNotesBrowser`) and an "All release notes" link
+(`updateAllReleaseNotesLink`, `kAllReleaseNotesUrl`, always shown).
+
+- **Files.** README.md and, only when the running copy is two or more versions behind
+  (`release_history_needed`: not for 1.48 to 1.49 or 1.9 to 1.10), RELEASE-HISTORY.md, both
+  from the manifest's folder (`release_notes_file_url`), so `PATCHY_UPDATE_MANIFEST_URL`
+  redirects them too. No other server is contacted. README's sections are the
+  "### <version> - <date>" headings under "## What's New"; the history's are
+  "## <version> - <date>". The headings are a format contract with the release steps
+  ([release-process.md](release-process.md)); a heading that is no version starts no section.
+- **Selection** (`select_release_notes`, pure): every version newer than the running one
+  and not newer than the manifest's, newest first, one per version (README wins), at most
+  `kReleaseNotesMaxVersions` (10); past that, or when the history was needed and did not
+  load, a closing line points to the full list.
+- **Timing.** The prompt opens at once with "Loading release notes..." and never waits.
+  `request_release_notes` resolves the host first (host_resolve.hpp) and gives up after
+  `kReleaseNotesTimeoutMs` (6 s) for lookup and downloads together. A failure, a timeout or
+  nothing to show reads "Release notes could not be loaded."; the link stays. The requests
+  belong to the dialog: closing it cancels them and the callback never runs.
+- **Display.** One scroll box, a "Version N - date" heading per version, the body rendered
+  from Markdown, links in the theme's `link_text`. No collapsible sections. Links open in
+  the browser (relative ones against the repository on GitHub), never inside the box. The
+  notes stay English; the dialog's own text is translated.
+- **Tests:** `ui_update_release_notes_` (parser, selection, URLs) and
+  `ui_update_available_dialog_shows_release_notes`,
+  `ui_update_available_dialog_release_notes_failure` and
+  `ui_update_available_dialog_capture_with_repository_notes` (a loopback `ManifestServer`
+  serves the files; the last renders this repository's own notes for review).
+
 ## Flow
 
 1. `request_update_check` (`src/ui/update_checker.cpp`) reads the manifest. The `windows`

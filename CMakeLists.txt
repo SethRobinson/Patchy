@@ -1914,6 +1914,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/single_instance.cpp
       src/ui/update_checker.hpp
       src/ui/update_checker.cpp
+      src/ui/update_available_dialog.hpp
+      src/ui/update_available_dialog.cpp
       src/ui/update_installer.hpp
       src/ui/update_installer.cpp
       src/ui/host_resolve.hpp

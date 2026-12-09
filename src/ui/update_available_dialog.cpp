@@ -1,0 +1,189 @@
+// The Update Available prompt with its release notes (update_available_dialog.hpp;
+// docs/auto-update.md, "Release notes").
+
+#include "ui/update_available_dialog.hpp"
+
+#include "ui/dialog_utils.hpp"
+#include "ui/theme_palette.hpp"
+#include "ui/theme_qss.hpp"
+#include "ui/update_checker.hpp"
+
+#include <QCheckBox>
+#include <QDesktopServices>
+#include <QLabel>
+#include <QPushButton>
+#include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextBrowser>
+#include <QTextCharFormat>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextFragment>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace patchy::ui {
+
+namespace {
+
+// QTextDocument's Markdown import colors links with the palette's default blue, unreadable
+// on the dark themes; repaint them in the theme's link color.
+void recolor_note_links(QTextDocument& document) {
+  for (QTextBlock block = document.begin(); block != document.end(); block = block.next()) {
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const QTextFragment fragment = it.fragment();
+      if (!fragment.isValid() || !fragment.charFormat().isAnchor()) {
+        continue;
+      }
+      QTextCursor cursor(&document);
+      cursor.setPosition(fragment.position());
+      cursor.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
+      QTextCharFormat format;
+      format.setForeground(theme().link_text);
+      cursor.mergeCharFormat(format);
+    }
+  }
+}
+
+// Links open in the browser, never inside the box. Relative ones (a docs/ page) resolve
+// against the repository on GitHub; anything but http(s) is ignored.
+void open_note_link(const QUrl& link) {
+  const auto url = link.isRelative() ? QUrl(QString::fromLatin1(kReleaseNotesLinkBaseUrl)).resolved(link) : link;
+  if (url.scheme() == QStringLiteral("https") || url.scheme() == QStringLiteral("http")) {
+    QDesktopServices::openUrl(url);
+  }
+}
+
+// Markdown headings get almost no space above them, so the versions ran together; give
+// every version heading after the first a gap.
+void space_version_headings(QTextDocument& document) {
+  bool first = true;
+  for (QTextBlock block = document.begin(); block != document.end(); block = block.next()) {
+    if (block.blockFormat().headingLevel() == 0) {
+      continue;
+    }
+    if (!first) {
+      QTextCursor cursor(block);
+      auto format = block.blockFormat();
+      format.setTopMargin(std::max(format.topMargin(), 14.0));
+      cursor.setBlockFormat(format);
+    }
+    first = false;
+  }
+}
+
+}  // namespace
+
+QString release_notes_markdown(const ReleaseNotesResult& result) {
+  if (!result.loaded) {
+    return {};
+  }
+  QStringList parts;
+  for (const auto& section : result.selection.sections) {
+    const auto heading = section.date.isEmpty()
+                             ? UpdateAvailableDialog::tr("Version %1").arg(section.version)
+                             : UpdateAvailableDialog::tr("Version %1 - %2").arg(section.version, section.date);
+    parts.push_back(QStringLiteral("### ") + heading);
+    parts.push_back(section.markdown);
+  }
+  if (result.selection.more_versions) {
+    parts.push_back(UpdateAvailableDialog::tr("Older versions are in the full release notes."));
+  }
+  return parts.join(QStringLiteral("\n\n"));
+}
+
+UpdateAvailableDialog::UpdateAvailableDialog(const QString& text, const QString& skip_version_text, QWidget* parent)
+    : QDialog(parent) {
+  setObjectName(QStringLiteral("updateAvailableMessageBox"));
+  setWindowTitle(tr("Update Available"));
+  setSizeGripEnabled(true);
+  mark_dialog_always_centered(*this);
+
+  auto* layout = new QVBoxLayout(this);
+  text_label_ = new QLabel(text, this);
+  text_label_->setObjectName(QStringLiteral("updateAvailableText"));
+  text_label_->setTextFormat(Qt::PlainText);
+  text_label_->setWordWrap(true);
+  text_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  layout->addWidget(text_label_);
+
+  auto* heading = new QLabel(tr("What's New"), this);
+  heading->setObjectName(QStringLiteral("updateReleaseNotesHeading"));
+  auto heading_font = heading->font();
+  heading_font.setBold(true);
+  heading->setFont(heading_font);
+  layout->addSpacing(6);
+  layout->addWidget(heading);
+
+  notes_ = new QTextBrowser(this);
+  notes_->setObjectName(QStringLiteral("updateReleaseNotesBrowser"));
+  notes_->setOpenLinks(false);
+  notes_->setOpenExternalLinks(false);
+  notes_->setPlainText(tr("Loading release notes..."));
+  notes_->document()->setDocumentMargin(10);
+  connect(notes_, &QTextBrowser::anchorClicked, this, [](const QUrl& link) { open_note_link(link); });
+  layout->addWidget(notes_, 1);
+
+  auto* all_notes = new QLabel(this);
+  all_notes->setObjectName(QStringLiteral("updateAllReleaseNotesLink"));
+  all_notes->setTextFormat(Qt::RichText);
+  all_notes->setTextInteractionFlags(Qt::TextBrowserInteraction);
+  all_notes->setOpenExternalLinks(true);
+  set_themed_label_text(*all_notes, QStringLiteral("<a style=\"color:@link_text\" href=\"%1\">%2</a>")
+                                        .arg(QString::fromLatin1(kAllReleaseNotesUrl), tr("All release notes").toHtmlEscaped()));
+  layout->addWidget(all_notes);
+
+  skip_check_ = new QCheckBox(skip_version_text, this);
+  skip_check_->setObjectName(QStringLiteral("updateSkipVersionCheck"));
+  layout->addWidget(skip_check_);
+
+  buttons_ = new QDialogButtonBox(this);
+  buttons_->setObjectName(QStringLiteral("updateAvailableButtons"));
+  connect(buttons_, &QDialogButtonBox::clicked, this, [this](QAbstractButton* button) {
+    clicked_button_ = button;
+    done(buttons_->buttonRole(button) == QDialogButtonBox::RejectRole ? QDialog::Rejected : QDialog::Accepted);
+  });
+  layout->addWidget(buttons_);
+
+  resize(560, 480);
+}
+
+QPushButton* UpdateAvailableDialog::addButton(const QString& text, QDialogButtonBox::ButtonRole role) {
+  auto* button = buttons_->addButton(text, role);
+  button->setAutoDefault(false);
+  return button;
+}
+
+void UpdateAvailableDialog::setDefaultButton(QPushButton* button) {
+  if (default_button_ != nullptr) {
+    default_button_->setDefault(false);
+  }
+  default_button_ = button;
+  if (button != nullptr) {
+    button->setDefault(true);
+    button->setFocus();
+  }
+}
+
+QPushButton* UpdateAvailableDialog::defaultButton() const {
+  return default_button_;
+}
+
+QString UpdateAvailableDialog::text() const {
+  return text_label_->text();
+}
+
+void UpdateAvailableDialog::set_release_notes(const ReleaseNotesResult& result) {
+  if (!result.loaded) {
+    notes_->setPlainText(tr("Release notes could not be loaded."));
+    return;
+  }
+  notes_->setMarkdown(release_notes_markdown(result));
+  recolor_note_links(*notes_->document());
+  space_version_headings(*notes_->document());
+  notes_->moveCursor(QTextCursor::Start);
+}
+
+}  // namespace patchy::ui

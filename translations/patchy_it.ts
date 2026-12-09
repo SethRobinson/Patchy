@@ -42566,4 +42566,39 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <translation>%1 x %2, in tempo reale</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>Versione %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>Versione %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>Le versioni precedenti sono nelle note di rilascio complete.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Aggiornamento disponibile</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Novità</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>Caricamento delle note di rilascio...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>Tutte le note di rilascio</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>Impossibile caricare le note di rilascio.</translation>
+    </message>
+</context>
 </TS>

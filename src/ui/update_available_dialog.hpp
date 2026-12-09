@@ -1,0 +1,55 @@
+#pragma once
+
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QString>
+
+class QAbstractButton;
+class QCheckBox;
+class QLabel;
+class QPushButton;
+class QTextBrowser;
+
+namespace patchy::ui {
+
+struct ReleaseNotesResult;
+
+// The Update Available prompt (MainWindow::show_update_available; docs/auto-update.md): the
+// update sentence, a read-only "What's New" box with the release notes of every version
+// between the running one and the new one (GitHub issue 794), an "All release notes" link,
+// the "Don't ask again" checkbox and the answer buttons. It keeps QMessageBox's object
+// name and the calls its callers and tests used (text, defaultButton, clickedButton).
+// The notes arrive after it opens (set_release_notes); it never waits for them.
+class UpdateAvailableDialog : public QDialog {
+  Q_OBJECT
+
+public:
+  UpdateAvailableDialog(const QString& text, const QString& skip_version_text, QWidget* parent = nullptr);
+
+  // Adds an answer button. Any button closes the dialog; RejectRole rejects, the rest accept.
+  QPushButton* addButton(const QString& text, QDialogButtonBox::ButtonRole role);
+  void setDefaultButton(QPushButton* button);
+  [[nodiscard]] QPushButton* defaultButton() const;
+  // The button that closed the dialog; null after Esc or the window's close button.
+  [[nodiscard]] QAbstractButton* clickedButton() const { return clicked_button_; }
+  [[nodiscard]] QString text() const;
+  [[nodiscard]] QCheckBox* checkBox() const { return skip_check_; }
+  [[nodiscard]] QTextBrowser* release_notes_browser() const { return notes_; }
+
+  // Shows the fetched notes, or "could not be loaded" when result.loaded is false.
+  void set_release_notes(const ReleaseNotesResult& result);
+
+private:
+  QLabel* text_label_{nullptr};
+  QTextBrowser* notes_{nullptr};
+  QCheckBox* skip_check_{nullptr};
+  QDialogButtonBox* buttons_{nullptr};
+  QPushButton* default_button_{nullptr};
+  QAbstractButton* clicked_button_{nullptr};
+};
+
+// The Markdown the "What's New" box shows for `result` (headings "Version 1.49 - December 8,
+// 2026", newest first), exposed for tests. Empty when result.loaded is false.
+[[nodiscard]] QString release_notes_markdown(const ReleaseNotesResult& result);
+
+}  // namespace patchy::ui

@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 class QObject;
 
@@ -122,5 +123,57 @@ using UpdateCheckResultCallback = std::function<void(UpdateCheckResult)>;
 void request_update_check(QObject* owner, QString current_version, UpdateCheckResultCallback callback);
 // One-line user-facing summary of a check result ("Patchy is up to date (0.80).").
 [[nodiscard]] QString update_check_status_text(const UpdateCheckResult& result);
+
+// Release notes in the update prompt (GitHub issue 794; docs/auto-update.md, "Release
+// notes"). The notes are the repository's own Markdown: README.md's "## What's New" holds
+// the newest release as "### <version> - <date>" sections, RELEASE-HISTORY.md every older
+// one as "## <version> - <date>". Both are read from the folder that holds the manifest.
+struct ReleaseNotesSection {
+  QString version;
+  QString date;      // as the heading spells it ("December 8, 2026"); empty when it has none
+  QString markdown;  // the section's body, without its heading
+};
+
+// The prompt lists at most this many versions; past it, it points to the full list.
+inline constexpr int kReleaseNotesMaxVersions = 10;
+// How long the prompt waits for the notes before it says they could not be loaded.
+inline constexpr int kReleaseNotesTimeoutMs = 6000;
+inline constexpr char kAllReleaseNotesUrl[] = "https://github.com/SethRobinson/Patchy/releases";
+// Relative links inside the notes resolve against the repository's files on GitHub.
+inline constexpr char kReleaseNotesLinkBaseUrl[] = "https://github.com/SethRobinson/Patchy/blob/main/";
+
+// The "### <version>" sections under README.md's "## What's New" heading, in file order.
+[[nodiscard]] std::vector<ReleaseNotesSection> parse_readme_release_notes(const QString& readme);
+// The "## <version>" sections of RELEASE-HISTORY.md, in file order.
+[[nodiscard]] std::vector<ReleaseNotesSection> parse_release_history_notes(const QString& history);
+
+struct ReleaseNotesSelection {
+  std::vector<ReleaseNotesSection> sections;  // newest first
+  bool more_versions{false};                  // versions were left out (the cap, or a file that did not load)
+};
+// Every section newer than `installed` and not newer than `latest`, newest first, one per
+// version (the first of a repeated version wins, so pass README's sections first), at most
+// `max_versions` of them.
+[[nodiscard]] ReleaseNotesSelection select_release_notes(const std::vector<ReleaseNotesSection>& sections,
+                                                         const QString& installed, const QString& latest,
+                                                         int max_versions = kReleaseNotesMaxVersions);
+// Whether RELEASE-HISTORY.md is needed besides README.md: false when `latest` is not newer
+// than `installed` or is the very next version (1.48 to 1.49, 1.9 to 1.10), whose notes
+// README.md holds.
+[[nodiscard]] bool release_history_needed(const QString& installed, const QString& latest);
+// README.md or RELEASE-HISTORY.md beside the manifest (update_manifest_url), so
+// PATCHY_UPDATE_MANIFEST_URL redirects the notes too.
+[[nodiscard]] QUrl release_notes_file_url(const QString& file_name);
+
+struct ReleaseNotesResult {
+  bool loaded{false};  // false: network failure, timeout, or nothing to show
+  ReleaseNotesSelection selection;
+};
+using ReleaseNotesCallback = std::function<void(ReleaseNotesResult)>;
+// Fetches the notes between `installed` and `latest` and calls `callback` once on `owner`'s
+// thread, within `timeout_ms`. Never calls it after `owner` is destroyed; the requests are
+// owned by `owner`, so destroying it cancels them.
+void request_release_notes(QObject* owner, const QString& installed, const QString& latest,
+                           ReleaseNotesCallback callback, int timeout_ms = kReleaseNotesTimeoutMs);
 
 }  // namespace patchy::ui

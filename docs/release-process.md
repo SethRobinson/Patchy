@@ -95,6 +95,9 @@ When bumping the release version, update the version fields:
   Keep the `[Older releases](RELEASE-HISTORY.md)` link immediately after the
   README entry. `RELEASE-HISTORY.md` stays newest-first and must not duplicate
   the release still shown in the README.
+  The update prompt reads both files from `main` and finds releases by these headings
+  (`### <version> - <date>` under "What's New", `## <version> - <date>` in the history):
+  keep that form ([auto-update.md](auto-update.md#release-notes-in-the-prompt)).
 - The contributor credits (`src/ui/app_credits.cpp`, mirrored in the README's
   "Incredible people" line): run `python scripts/dev/update-contributors.py`,
   which recounts everyone's points from GitHub and rewrites both (see "What's

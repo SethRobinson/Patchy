@@ -42418,4 +42418,39 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>画像を半分ずらして巻き込み、シームを中央に移動させて塗りつぶしやすくします。もう一度押すと端に戻ります。</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>バージョン %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>バージョン %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>それより前のバージョンはすべてのリリースノートでご覧いただけます。</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>更新があります</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>新機能</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>リリースノートを読み込んでいます...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>すべてのリリースノート</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>リリースノートを読み込めませんでした。</translation>
+    </message>
+</context>
 </TS>

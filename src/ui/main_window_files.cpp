@@ -201,6 +201,7 @@
 #if defined(PATCHY_HAVE_QT_PDF)
 #include "ui/pdf_viewer_window.hpp"
 #endif
+#include "ui/update_available_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/update_installer.hpp"
 
@@ -8316,13 +8317,13 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
                         "Save your work and close Patchy before running the installer."))
           .arg(update.version, QStringLiteral(PATCHY_VERSION));
 #endif
-  QMessageBox dialog(QMessageBox::Information, tr("Update Available"), update_text, QMessageBox::NoButton, this);
-  dialog.setObjectName(QStringLiteral("updateAvailableMessageBox"));
-  dialog.setTextInteractionFlags(Qt::TextSelectableByMouse);
+  // Silences the startup prompt for this version only (GitHub issue 92): a later release
+  // asks again, and the start panel and About window keep reporting the update.
+  UpdateAvailableDialog dialog(update_text, tr("Don't ask again about version %1").arg(update.version), this);
   QPushButton* copy_button = nullptr;
 #if defined(Q_OS_LINUX)
   if (appimage.isEmpty()) {
-    copy_button = dialog.addButton(tr("Copy Command"), QMessageBox::AcceptRole);
+    copy_button = dialog.addButton(tr("Copy Command"), QDialogButtonBox::AcceptRole);
     copy_button->setObjectName(QStringLiteral("updateCopyCommandButton"));
     dialog.setDefaultButton(copy_button);
   }
@@ -8332,7 +8333,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   QAbstractButton* direct_download_button = nullptr;
   QUrl direct_download_url;
   if (self_update) {
-    auto* button = dialog.addButton(tr("Update Now"), QMessageBox::AcceptRole);
+    auto* button = dialog.addButton(tr("Update Now"), QDialogButtonBox::AcceptRole);
     button->setObjectName(QStringLiteral("updateInstallNowButton"));
     dialog.setDefaultButton(button);
     install_button = button;
@@ -8346,24 +8347,25 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
     direct_download_url = update_direct_download_url(update, appimage_copy);
     if (direct_download_url.isValid() && !direct_download_url.isEmpty()) {
       auto* direct = dialog.addButton(appimage_copy ? tr("Download AppImage") : tr("Download Installer"),
-                                      QMessageBox::AcceptRole);
+                                      QDialogButtonBox::AcceptRole);
       direct->setObjectName(QStringLiteral("updateDownloadInstallerButton"));
       direct_download_button = direct;
     }
   } else {
-    auto* button = dialog.addButton(tr("Download"), QMessageBox::AcceptRole);
+    auto* button = dialog.addButton(tr("Download"), QDialogButtonBox::AcceptRole);
     button->setObjectName(QStringLiteral("updateDownloadButton"));
     if (copy_button == nullptr) {
       dialog.setDefaultButton(button);
     }
     download_button = button;
   }
-  dialog.addButton(tr("Not Now"), QMessageBox::RejectRole);
-  // Silences the startup prompt for this version only (GitHub issue 92): a later release
-  // asks again, and the start panel and About window keep reporting the update.
-  auto* skip_check = new QCheckBox(tr("Don't ask again about version %1").arg(update.version), &dialog);
-  skip_check->setObjectName(QStringLiteral("updateSkipVersionCheck"));
-  dialog.setCheckBox(skip_check);
+  dialog.addButton(tr("Not Now"), QDialogButtonBox::RejectRole)->setObjectName(QStringLiteral("updateNotNowButton"));
+  auto* skip_check = dialog.checkBox();
+  // The notes of every version since this one (GitHub issue 794) load while the prompt is
+  // open; it never waits for them. The requests belong to the dialog, so closing it first
+  // cancels them and the callback never runs.
+  request_release_notes(&dialog, QStringLiteral(PATCHY_VERSION), update.version,
+                        [&dialog](ReleaseNotesResult result) { dialog.set_release_notes(result); });
 
   exec_dialog(dialog);
   if (install_button != nullptr && dialog.clickedButton() == install_button) {

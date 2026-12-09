@@ -42566,4 +42566,39 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>%1 x %2, live</translation>
     </message>
 </context>
+<context>
+    <name>patchy::ui::UpdateAvailableDialog</name>
+    <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>Version %1 - %2</source>
+        <translation>Version %1 - %2</translation>
+    </message>
+    <message>
+        <source>Older versions are in the full release notes.</source>
+        <translation>Ältere Versionen stehen in den vollständigen Versionshinweisen.</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Update verfügbar</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Neuerungen</translation>
+    </message>
+    <message>
+        <source>Loading release notes...</source>
+        <translation>Versionshinweise werden geladen...</translation>
+    </message>
+    <message>
+        <source>All release notes</source>
+        <translation>Alle Versionshinweise</translation>
+    </message>
+    <message>
+        <source>Release notes could not be loaded.</source>
+        <translation>Die Versionshinweise konnten nicht geladen werden.</translation>
+    </message>
+</context>
 </TS>
