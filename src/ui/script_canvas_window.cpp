@@ -324,7 +324,7 @@ void ScriptCanvasWindow::follow_surface_widget_size(QSize size) {
   // The old pixels stay at the top left and new area starts black, so the window shows
   // the last frame until the script redraws in onResize or its next onFrame.
   QImage resized(size, QImage::Format_RGBA8888);
-  resized.fill(Qt::black);
+  resized.fill(Qt::black);  // color-literal-ok: the script's surface starts black, as at creation
   {
     QPainter painter(&resized);
     painter.setCompositionMode(QPainter::CompositionMode_Source);
