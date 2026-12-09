@@ -3,6 +3,14 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.49 - December 8, 2026
+
+- **Bevel and Emboss.** A custom Contour reshapes the bevel and keeps its shading, matched against Photoshop's render, so glass and chrome styles keep their highlights. ([Issue 770](https://github.com/SethRobinson/Patchy/issues/770))
+- **Open Recent.** A file that is open now has an "open" tag in File > Open Recent File and on the Home Screen, a PDF open in its viewer included, and choosing it switches to its document. ([Issue 787](https://github.com/SethRobinson/Patchy/issues/787))
+- **Missing fonts.** Myriad Pro and Minion Pro are suggested as the same design in a newer release for the Type 1 Myriad and Minion, and a row's suggestion sits under its font picker instead of widening the dialog. ([Issue 774](https://github.com/SethRobinson/Patchy/issues/774))
+- **Move tool.** A newly opened document shows no transform box until you pick a layer, take the Move tool again, or start a move or transform. ([Issue 785](https://github.com/SethRobinson/Patchy/issues/785)) A nudge or Align no longer leaves trails of the transform box's handles. ([Issue 789](https://github.com/SethRobinson/Patchy/issues/789))
+- **Fixes.** PSD files store the identifiers of saved alpha and spot channels the way Photoshop does. Play hidden layers in Animation Preview is greyed out while Play selected layers only is ticked. ([Issue 780](https://github.com/SethRobinson/Patchy/issues/780)) A Photoshop PDF whose page is dated a few seconds after its layer data opens without a "changed" note. ([Issue 776](https://github.com/SethRobinson/Patchy/issues/776)) The Color Profile question keeps its buttons in one order on every platform. ([Issue 779](https://github.com/SethRobinson/Patchy/issues/779)) With the CMYK Proof notice turned off, Import Notes lists no CMYK line. ([Issue 771](https://github.com/SethRobinson/Patchy/issues/771)) When several files open at once, a file whose notes Import Notes showed is not named again in the status bar. ([Issue 781](https://github.com/SethRobinson/Patchy/issues/781)) The text recognition dialogs keep their size on Wayland after the model download. ([Issue 775](https://github.com/SethRobinson/Patchy/issues/775))
+
 ## 1.48 - December 7, 2026
 
 - **Illustrator files.** Illustrator .ai files saved with PDF content (the default since Illustrator 9) open like a PDF: in the PDF viewer, or through Import PDF as editable text and shapes, flattened pages or the file's images. An .ai without PDF content gets a message that says so. ([Issue 778](https://github.com/SethRobinson/Patchy/issues/778))
