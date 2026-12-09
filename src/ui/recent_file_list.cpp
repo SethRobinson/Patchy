@@ -304,6 +304,13 @@ QRect RecentFileList::grid_remove_button_rect(const QRect& cell_rect) {
   return {picture.right() - 3 - kSize + 1, picture.top() + 3, kSize, kSize};
 }
 
+QRect RecentFileList::grid_badge_rect(const QRect& cell_rect, QSize badge_size) {
+  const auto picture = grid_picture_rect(cell_rect);
+  const int width = std::min(badge_size.width(), picture.width() - 8);
+  return {picture.right() - 3 - width + 1, picture.bottom() - 3 - badge_size.height() + 1, width,
+          badge_size.height()};
+}
+
 QRect RecentFileList::remove_button_rect_in(const QRect& item_rect) const {
   return cells_ ? grid_remove_button_rect(item_rect) : remove_button_rect(item_rect);
 }
@@ -458,6 +465,24 @@ void paint_open_marker(QPainter* painter, const QRect& chip, const QFont& base) 
   painter->drawText(chip, Qt::AlignCenter, recent_open_marker_text());
 }
 
+// The sort-order badge (GitHub issue 793 follow-up): the canvas HUD's pill, which is made to
+// read over any picture, in the open marker's small bold font.
+QFont badge_font(const QFont& base) { return offset_font(base, -1, true); }
+
+void paint_badge(QPainter* painter, const QRect& pill, const QString& text, const QFont& base) {
+  painter->setRenderHint(QPainter::Antialiasing, true);
+  auto fill = theme().canvas_hud_bg;
+  fill.setAlpha(224);
+  painter->setPen(QPen(theme().canvas_hud_border));
+  painter->setBrush(fill);
+  painter->drawRoundedRect(QRectF(pill).adjusted(0.5, 0.5, -0.5, -0.5), 3.0, 3.0);
+  painter->setRenderHint(QPainter::Antialiasing, false);
+  const QFont font = badge_font(base);
+  painter->setFont(font);
+  painter->setPen(theme().canvas_hud_text);
+  painter->drawText(pill, Qt::AlignCenter, QFontMetrics(font).elidedText(text, Qt::ElideRight, pill.width() - 6));
+}
+
 // The transparency checkerboard behind a picture's own area: one fill with a repeated tile.
 void paint_checkerboard(QPainter* painter, const QRectF& area) {
   constexpr int kSquare = 8;
@@ -534,6 +559,19 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
                       option.font);
   }
 
+  // The sort order's value (size or type). A cell with no picture already shows its extension
+  // in the middle of the box, so it gets no Type badge repeating it.
+  if (const auto badge = index.data(kRecentBadgeRole).toString(); !badge.isEmpty()) {
+    const bool repeats_placeholder =
+        image == nullptr && state == RecentThumbnailState::unavailable &&
+        badge == QFileInfo(path).suffix().toUpper();
+    if (!repeats_placeholder) {
+      paint_badge(painter,
+                  RecentFileList::grid_badge_rect(option.rect, RecentFileList::grid_badge_size(badge, option.font)),
+                  badge, option.font);
+    }
+  }
+
   const bool remove_hovered = list.remove_button_hovered(index.row());
   if (list.has_remove_button() && (hovered || (selected && !list.keyboard_rows()) || remove_hovered)) {
     paint_remove_button(painter, RecentFileList::grid_remove_button_rect(option.rect), remove_hovered, true);
@@ -552,6 +590,11 @@ void paint_grid_cell(QPainter* painter, const QStyleOptionViewItem& option, cons
 }
 
 }  // namespace
+
+QSize RecentFileList::grid_badge_size(const QString& text, const QFont& base) {
+  const QFontMetrics metrics(badge_font(base));
+  return {metrics.horizontalAdvance(text) + 10, metrics.height() + 2};
+}
 
 int RecentFileList::grid_cell_height(int cell_width) {
   return kRecentGridCellInset + grid_picture_rect(QRect(0, 0, cell_width, 0)).height() + kGridNameGap +
@@ -623,7 +666,20 @@ void RecentFileDelegate::paint(QPainter* painter, const QStyleOptionViewItem& op
   const bool open = list != nullptr && list->is_open_path(path);
   const auto marker = open ? open_marker_size(option.font) : QSize();
   constexpr int kMarkerGap = 6;
-  const int name_width = open ? std::max(0, name_rect.width() - marker.width() - kMarkerGap) : name_rect.width();
+  // The sort order's value (size or type), dimmed at the right end of the name's line; the name
+  // gives up its room first (GitHub issue 793 follow-up).
+  const auto badge = index.data(kRecentBadgeRole).toString();
+  const auto badge_font = offset_font(option.font, -1, false);
+  const int badge_width = badge.isEmpty() ? 0 : QFontMetrics(badge_font).horizontalAdvance(badge);
+  if (badge_width > 0) {
+    painter->setFont(badge_font);
+    painter->setPen(theme().start_panel_muted_text);
+    painter->drawText(name_rect, Qt::AlignRight | Qt::AlignVCenter, badge);
+    painter->setFont(name_font);
+    painter->setPen(theme().text_primary);
+  }
+  const int name_room = badge_width > 0 ? std::max(0, name_rect.width() - badge_width - 10) : name_rect.width();
+  const int name_width = open ? std::max(0, name_room - marker.width() - kMarkerGap) : name_room;
   const QFontMetrics name_metrics(name_font);
   const auto name = name_metrics.elidedText(recent_row_name(path), Qt::ElideMiddle, name_width);
   painter->drawText(QRect(name_rect.left(), name_rect.top(), name_width, name_rect.height()),

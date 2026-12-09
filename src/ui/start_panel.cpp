@@ -1239,6 +1239,7 @@ void StartPanel::rebuild_recent_rows() {
   recent_paths_in_order_ = sorted_recent_paths(recent_paths_, recent_sort_key_, recent_sort_reversed_, recent_file_sizes_);
   fill_recent_file_list(*recent_list_, recent_paths_in_order_, recent_filter_edit_->text(),
                         tr("No matching recent files"));
+  update_recent_badges();
   if (!keyboard_path.isEmpty()) {
     // The keyboard is in the list (an entry was removed, another Patchy opened a file): it
     // stays on its file, or on the row that took a removed one's place.
@@ -1419,10 +1420,26 @@ void StartPanel::set_recent_file_sizes(const QHash<QString, qint64>& sizes) {
     return;
   }
   // Only a change that moves an entry refills the rows: the keyboard row and the scroll
-  // position stay put otherwise.
+  // position stay put otherwise, and a size that arrives only changes its own cell's badge.
   if (sorted_recent_paths(recent_paths_, recent_sort_key_, recent_sort_reversed_, recent_file_sizes_) !=
       recent_paths_in_order_) {
     rebuild_recent_rows();
+  } else {
+    update_recent_badges();
+  }
+}
+
+void StartPanel::update_recent_badges() {
+  for (int row = 0; row < recent_list_->count(); ++row) {
+    auto* item = recent_list_->item(row);
+    const auto path = item->data(kRecentPathRole).toString();
+    if (path.isEmpty()) {
+      continue;  // the no-match placeholder
+    }
+    const auto text = recent_file_badge_text(recent_sort_key_, path, recent_file_sizes_.value(path, -1));
+    if (item->data(kRecentBadgeRole).toString() != text) {
+      item->setData(kRecentBadgeRole, text);
+    }
   }
 }
 

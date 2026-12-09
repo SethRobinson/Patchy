@@ -146,6 +146,9 @@ class StartPanel final : public QWidget {
   void pin_recent_header_buttons();
   // The Sort button's text, the menu's check mark and the direction button's arrow and tooltip.
   void update_recent_sort_controls();
+  // Gives each row the value the chosen order is by (kRecentBadgeRole): a size, an extension, or
+  // nothing. Only rows whose value changed are touched, so only their cells repaint.
+  void update_recent_badges();
   // Puts the Sort pair beside the filter while the header holds it, else on a line under it.
   void place_recent_sort_controls();
   // The Recent Files header's narrowest width without the Sort pair in it.

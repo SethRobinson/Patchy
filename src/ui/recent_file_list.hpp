@@ -19,6 +19,10 @@ namespace patchy::ui {
 // which the delegate, click and context-menu handlers all test for; never give a real
 // row an empty path.
 inline constexpr int kRecentPathRole = Qt::UserRole + 1;
+// The value the chosen sort order is by (GitHub issue 793 follow-up): a grid cell shows it in a
+// badge over its picture's bottom right corner, a list row as dimmed text at its right end.
+// Empty for none (Recent, Name, a size not known yet).
+inline constexpr int kRecentBadgeRole = Qt::UserRole + 2;
 inline constexpr int kRecentRowHeight = 40;
 // kRecentRowHeight grown with the interface text size (two text lines; docs/ui-text-size.md).
 [[nodiscard]] int recent_row_height();
@@ -118,6 +122,11 @@ class RecentFileList final : public QListWidget {
   [[nodiscard]] static QRect remove_button_rect(const QRect& row_rect);
   // The same button inside a grid cell: the cell's top right corner, over the picture.
   [[nodiscard]] static QRect grid_remove_button_rect(const QRect& cell_rect);
+  // A cell's badge (kRecentBadgeRole) of `badge_size` inside a cell's rectangle: the picture's
+  // bottom right corner, clear of the open marker (top left) and the remove button (top right).
+  [[nodiscard]] static QRect grid_badge_rect(const QRect& cell_rect, QSize badge_size);
+  // The badge's size for `text` in the list's font.
+  [[nodiscard]] static QSize grid_badge_size(const QString& text, const QFont& base);
   // Whichever of the two this list is showing now.
   [[nodiscard]] QRect remove_button_rect_in(const QRect& item_rect) const;
 

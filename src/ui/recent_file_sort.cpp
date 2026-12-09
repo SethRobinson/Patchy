@@ -3,7 +3,9 @@
 #include "ui/document_order_list.hpp"
 
 #include <QCollator>
+#include <QCoreApplication>
 #include <QFileInfo>
+#include <QLocale>
 
 #include <algorithm>
 #include <cstddef>
@@ -34,6 +36,52 @@ std::optional<RecentFileSortKey> recent_file_sort_key_from_token(const QString& 
     }
   }
   return std::nullopt;
+}
+
+QString recent_file_size_badge_text(qint64 bytes) {
+  if (bytes < 0) {
+    return {};
+  }
+  // The unit texts are the Home Screen's (patchy::ui::StartPanel), where the badge is shown.
+  const char* units[] = {QT_TRANSLATE_NOOP("patchy::ui::StartPanel", "%1 B"),
+                         QT_TRANSLATE_NOOP("patchy::ui::StartPanel", "%1 KB"),
+                         QT_TRANSLATE_NOOP("patchy::ui::StartPanel", "%1 MB"),
+                         QT_TRANSLATE_NOOP("patchy::ui::StartPanel", "%1 GB"),
+                         QT_TRANSLATE_NOOP("patchy::ui::StartPanel", "%1 TB")};
+  constexpr int kLast = 4;
+  QLocale locale;
+  locale.setNumberOptions(QLocale::OmitGroupSeparator);
+  if (bytes < 1024) {
+    return QCoreApplication::translate("patchy::ui::StartPanel", units[0]).arg(locale.toString(bytes));
+  }
+  double value = static_cast<double>(bytes);
+  int unit = 0;
+  while (value >= 1024.0 && unit < kLast) {
+    value /= 1024.0;
+    ++unit;
+  }
+  int decimals = value < 9.95 ? 1 : 0;
+  if (decimals == 0 && value >= 1023.5 && unit < kLast) {
+    // "1024 KB" reads as the next unit.
+    value /= 1024.0;
+    ++unit;
+    decimals = 1;
+  }
+  return QCoreApplication::translate("patchy::ui::StartPanel", units[unit])
+      .arg(locale.toString(value, 'f', decimals));
+}
+
+QString recent_file_badge_text(RecentFileSortKey key, const QString& path, qint64 size) {
+  switch (key) {
+    case RecentFileSortKey::FileSize:
+      return recent_file_size_badge_text(size);
+    case RecentFileSortKey::Type:
+      return QFileInfo(path).suffix().toUpper();
+    case RecentFileSortKey::Recent:
+    case RecentFileSortKey::Name:
+      break;
+  }
+  return {};
 }
 
 QStringList sorted_recent_paths(const QStringList& newest_first, RecentFileSortKey key, bool reversed,

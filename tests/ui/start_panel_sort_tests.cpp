@@ -25,6 +25,8 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QHash>
+#include <QImage>
+#include <QLocale>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -599,6 +601,150 @@ void ui_start_panel_recent_sort_buttons_are_drawn_whole() {
   }
 }
 
+// --- Badges: the value the order is by --------------------------------------------------------
+
+// The badge text: rough sizes at the unit boundaries, extensions in capitals, nothing for Recent
+// and Name or for a size not known yet (GitHub issue 793 follow-up).
+void ui_recent_file_badge_text_sizes_and_types() {
+  using patchy::ui::recent_file_badge_text;
+  using patchy::ui::recent_file_size_badge_text;
+  QLocale locale;
+  locale.setNumberOptions(QLocale::OmitGroupSeparator);
+  const auto number = [&](double value, int decimals) { return locale.toString(value, 'f', decimals); };
+  const auto check = [](const QString& got, const QString& expected) {
+    if (got != expected) {
+      std::cout << "[i793] badge '" << got.toStdString() << "', expected '" << expected.toStdString() << "'\n";
+    }
+    CHECK(got == expected);
+  };
+  check(recent_file_size_badge_text(0), QStringLiteral("0 B"));
+  check(recent_file_size_badge_text(850), QStringLiteral("850 B"));
+  check(recent_file_size_badge_text(1023), QStringLiteral("1023 B"));
+  check(recent_file_size_badge_text(1024), number(1.0, 1) + QStringLiteral(" KB"));
+  check(recent_file_size_badge_text(1536), number(1.5, 1) + QStringLiteral(" KB"));
+  check(recent_file_size_badge_text(10 * 1024), QStringLiteral("10 KB"));
+  check(recent_file_size_badge_text(850 * 1024), QStringLiteral("850 KB"));
+  // Just under a megabyte rounds to the next unit, never "1024 KB".
+  check(recent_file_size_badge_text(1024 * 1024 - 1), number(1.0, 1) + QStringLiteral(" MB"));
+  check(recent_file_size_badge_text(qint64{1363149}), number(1.3, 1) + QStringLiteral(" MB"));
+  check(recent_file_size_badge_text(qint64{12} * 1024 * 1024), QStringLiteral("12 MB"));
+  check(recent_file_size_badge_text(qint64{5} * 1024 * 1024 * 1024), number(5.0, 1) + QStringLiteral(" GB"));
+  check(recent_file_size_badge_text(-1), QString());
+  const auto path = QStringLiteral("C:/work/poster.final.Psd");
+  check(recent_file_badge_text(RecentFileSortKey::Type, path, 10), QStringLiteral("PSD"));
+  check(recent_file_badge_text(RecentFileSortKey::Type, QStringLiteral("C:/work/readme"), 10), QString());
+  check(recent_file_badge_text(RecentFileSortKey::FileSize, path, 2048), number(2.0, 1) + QStringLiteral(" KB"));
+  check(recent_file_badge_text(RecentFileSortKey::FileSize, path, -1), QString());
+  check(recent_file_badge_text(RecentFileSortKey::Recent, path, 2048), QString());
+  check(recent_file_badge_text(RecentFileSortKey::Name, path, 2048), QString());
+
+  // In a cell the badge sits in the picture's bottom right corner, clear of the remove button
+  // (top right) and the open marker (top left), at any cell size.
+  for (const int width : {150, 200, 260}) {
+    const QRect cell(10, 20, width, RecentFileList::grid_cell_height(width));
+    const auto picture = RecentFileList::grid_picture_rect(cell);
+    const auto badge = RecentFileList::grid_badge_rect(cell, RecentFileList::grid_badge_size(
+                                                                 QStringLiteral("1023 KB"), QApplication::font()));
+    CHECK(picture.contains(badge));
+    CHECK(!badge.intersects(RecentFileList::grid_remove_button_rect(cell)));
+    CHECK(badge.top() > picture.center().y());
+    CHECK(badge.left() > picture.center().x() - badge.width());
+  }
+}
+
+// The rows carry the value the order is by; the cells and rows draw it.
+void ui_start_panel_recent_sort_badges_show_the_sorted_value() {
+  SortTestSettings settings;
+  const QStringList recent{write_sized(QStringLiteral("badges/Beta.psd"), 500),
+                           write_sized(QStringLiteral("badges/alpha10.png"), 4000),
+                           write_sized(QStringLiteral("badges/gamma.jpg"), 3000),
+                           write_sized(QStringLiteral("badges/readme"), 1500)};
+  settings.set_recent(recent);
+  MainWindow window;
+  patchy::test::ui::show_window_empty(window);
+  window.resize(1280, 860);
+  auto parts = sort_parts(window);
+  CHECK(process_events_until([&] { return parts.list->count() == 4; }));
+  const auto badges = [&] {
+    QStringList texts;
+    for (const auto& path : recent) {
+      for (int row = 0; row < parts.list->count(); ++row) {
+        if (parts.list->item(row)->data(kRecentPathRole).toString() == path) {
+          texts << parts.list->item(row)->data(patchy::ui::kRecentBadgeRole).toString();
+        }
+      }
+    }
+    return texts;
+  };
+  // Recent and Name: none.
+  CHECK(badges() == QStringList({QString(), QString(), QString(), QString()}));
+  parts.panel->set_recent_sort(RecentFileSortKey::Name, false);
+  CHECK(badges() == QStringList({QString(), QString(), QString(), QString()}));
+  // Type: the extension; none for a file without one.
+  parts.panel->set_recent_sort(RecentFileSortKey::Type, false);
+  CHECK(badges() == QStringList({QStringLiteral("PSD"), QStringLiteral("PNG"), QStringLiteral("JPG"), QString()}));
+  // File size: the rough size, once the background check has it.
+  QStringList sizes;
+  for (const qint64 bytes : {500, 4000, 3000, 1500}) {
+    sizes << patchy::ui::recent_file_size_badge_text(bytes);
+  }
+  parts.panel->set_recent_sort(RecentFileSortKey::FileSize, false);
+  CHECK(process_events_until([&] { return badges() == sizes; }, 8000));
+
+  // A list row draws it at its right end: the row's right part differs from the Name order's.
+  const auto row_right = [&](int row) {
+    parts.list->viewport()->repaint();
+    const auto rect = parts.list->visualItemRect(parts.list->item(row));
+    const QRect right(rect.right() - 90, rect.top(), 80, rect.height() / 2);
+    return parts.list->viewport()->grab(right).toImage();
+  };
+  CHECK(!parts.list->shows_cells());
+  const QImage size_row = row_right(0);
+  parts.panel->set_recent_sort(RecentFileSortKey::Name, false);
+  const QImage name_row = row_right(0);
+  CHECK(size_row != name_row);
+
+  // A grid cell draws it over its picture's bottom right corner.
+  window.findChild<QToolButton*>(QStringLiteral("startPanelRecentGridViewButton"))->click();
+  QApplication::processEvents();
+  CHECK(parts.list->shows_cells());
+  process_events_for(300);  // the cells' pictures settle (these files have none)
+  const auto badge_area = [&] {
+    parts.list->viewport()->repaint();
+    const auto cell = parts.list->visualItemRect(parts.list->item(0));
+    return parts.list->viewport()->grab(RecentFileList::grid_badge_rect(cell, QSize(40, 16))).toImage();
+  };
+  const QImage no_badge = badge_area();
+  parts.panel->set_recent_sort(RecentFileSortKey::FileSize, false);
+  CHECK(process_events_until([&] { return badges() == sizes; }, 8000));
+  CHECK(badge_area() != no_badge);
+  save_widget_artifact("issue793_home_badges_size_grid", window);
+  window.findChild<QToolButton*>(QStringLiteral("startPanelRecentListViewButton"))->click();
+}
+
+// A size not known yet has no badge; its badge appears when the size arrives, and only that
+// row's data changes.
+void ui_start_panel_recent_sort_badges_wait_for_their_sizes() {
+  SortTestSettings settings;
+  StartPanel panel;
+  panel.resize(1000, 800);
+  panel.show();
+  panel.set_recent_files({QStringLiteral("C:/sizes/a.png"), QStringLiteral("C:/sizes/b.png")});
+  QApplication::processEvents();
+  auto parts = sort_parts(panel);
+  const auto shown = parts.panel->recent_paths_in_order();
+  panel.set_recent_sort(RecentFileSortKey::FileSize, false);
+  CHECK(parts.list->item(0)->data(patchy::ui::kRecentBadgeRole).toString().isEmpty());
+  CHECK(parts.list->item(1)->data(patchy::ui::kRecentBadgeRole).toString().isEmpty());
+  auto* first_item = parts.list->item(0);
+  // A size for the first entry only, which keeps its place: no refill, one badge.
+  panel.set_recent_file_sizes({{shown[0], 2048}});
+  CHECK(parts.list->item(0) == first_item);
+  CHECK(parts.list->item(0)->data(patchy::ui::kRecentBadgeRole).toString() ==
+        patchy::ui::recent_file_size_badge_text(2048));
+  CHECK(parts.list->item(1)->data(patchy::ui::kRecentBadgeRole).toString().isEmpty());
+}
+
 // --- The 500-entry list -----------------------------------------------------------------------
 
 void ui_recent_files_keep_five_hundred_entries() {
@@ -640,6 +786,11 @@ std::vector<patchy::test::TestCase> start_panel_sort_tests() {
        ui_start_panel_recent_sort_goes_under_the_header_when_narrow},
       {"ui_start_panel_recent_sort_issue_shots", ui_start_panel_recent_sort_issue_shots},
       {"ui_start_panel_recent_sort_buttons_are_drawn_whole", ui_start_panel_recent_sort_buttons_are_drawn_whole},
+      {"ui_recent_file_badge_text_sizes_and_types", ui_recent_file_badge_text_sizes_and_types},
+      {"ui_start_panel_recent_sort_badges_show_the_sorted_value",
+       ui_start_panel_recent_sort_badges_show_the_sorted_value},
+      {"ui_start_panel_recent_sort_badges_wait_for_their_sizes",
+       ui_start_panel_recent_sort_badges_wait_for_their_sizes},
       {"ui_recent_files_keep_five_hundred_entries", ui_recent_files_keep_five_hundred_entries},
   };
 }

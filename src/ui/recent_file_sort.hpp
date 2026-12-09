@@ -36,6 +36,14 @@ enum class RecentFileSortKey {
 // by the same path text; an entry without one (a network file, which is never read for this,
 // or one the background check has not reached) goes after every known size, newest first,
 // in both directions. Name and Type compare without case. Touches no disk.
+// The value a cell's badge and a row's right-hand text show for `key` (GitHub issue 793
+// follow-up): the rough size for FileSize ("850 B", "1.3 MB", "12 MB": one decimal under 10,
+// whole numbers from 10, 1024-based, the number in the system locale and the unit
+// translatable), the extension in capitals for Type ("PSD"; nothing for a file without one),
+// and nothing for Recent and Name or for a size not known yet (`size` < 0).
+[[nodiscard]] QString recent_file_size_badge_text(qint64 bytes);
+[[nodiscard]] QString recent_file_badge_text(RecentFileSortKey key, const QString& path, qint64 size);
+
 [[nodiscard]] QStringList sorted_recent_paths(const QStringList& newest_first, RecentFileSortKey key, bool reversed,
                                               const QHash<QString, qint64>& sizes = {});
 

@@ -42917,6 +42917,26 @@ Y: %2
         <source>Sort direction: %1</source>
         <translation>اتجاه الترتيب: %1</translation>
     </message>
+    <message>
+        <source>%1 B</source>
+        <translation>%1 بايت</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <translation>%1 ك.ب</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 م.ب</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 ج.ب</translation>
+    </message>
+    <message>
+        <source>%1 TB</source>
+        <translation>%1 ت.ب</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>
