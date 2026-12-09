@@ -3,6 +3,7 @@
 #include <QTcpSocket>
 #include <QHash>
 #include <QTextBrowser>
+#include <QSizeGrip>
 #include <memory>
 #include <QScrollBar>
 #include <QSettings>
@@ -4665,6 +4666,15 @@ void ui_update_available_dialog_shows_release_notes() {
     CHECK(dialog->text().contains(QStringLiteral("Patchy 9.9 is available.")));
     CHECK(dialog->findChild<QAbstractButton*>(QStringLiteral("updateNotNowButton")) != nullptr);
     CHECK(dialog->defaultButton() != nullptr);
+    // The resize grip in the bottom-right corner never covers a button.
+    if (auto* grip = dialog->findChild<QSizeGrip*>(); grip != nullptr && grip->isVisible()) {
+      for (auto* button : dialog->findChildren<QPushButton*>()) {
+        if (button->isVisible()) {
+          const QRect button_rect(button->mapTo(dialog, QPoint(0, 0)), button->size());
+          CHECK(!button_rect.intersects(grip->geometry()));
+        }
+      }
+    }
     (void)capture_widget_artifact("update_available_release_notes", *dialog);
     dialog->reject();
   }));

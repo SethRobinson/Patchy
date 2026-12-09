@@ -12,6 +12,7 @@
 #include <QDesktopServices>
 #include <QLabel>
 #include <QPushButton>
+#include <QSizeGrip>
 #include <QTextBlock>
 #include <QTextBlockFormat>
 #include <QTextBrowser>
@@ -145,6 +146,11 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& text, const QString&
     clicked_button_ = button;
     done(buttons_->buttonRole(button) == QDialogButtonBox::RejectRole ? QDialog::Rejected : QDialog::Accepted);
   });
+  // QDialog's size grip sits over the bottom-right corner (Windows, Linux; macOS hides it):
+  // keep the last button clear of it.
+  if (const auto* grip = findChild<QSizeGrip*>(); grip != nullptr && !grip->isHidden()) {
+    buttons_->setContentsMargins(0, 0, grip->sizeHint().width(), 0);
+  }
   layout->addWidget(buttons_);
 
   resize(560, 480);
