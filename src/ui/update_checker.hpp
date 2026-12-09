@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QDate>
 #include <QUrl>
 #include <QString>
 #include <QStringList>
@@ -10,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+class QLocale;
 class QObject;
 
 namespace patchy::ui {
@@ -124,56 +126,66 @@ void request_update_check(QObject* owner, QString current_version, UpdateCheckRe
 // One-line user-facing summary of a check result ("Patchy is up to date (0.80).").
 [[nodiscard]] QString update_check_status_text(const UpdateCheckResult& result);
 
-// Release notes in the update prompt (GitHub issue 794; docs/auto-update.md, "Release
-// notes"). The notes are the repository's own Markdown: README.md's "## What's New" holds
-// the newest release as "### <version> - <date>" sections, RELEASE-HISTORY.md every older
-// one as "## <version> - <date>". Both are read from the folder that holds the manifest.
+// Release notes in the update prompt (GitHub issue 794; docs/auto-update.md, "Release notes in
+// the prompt"). They come from one small JSON file, packaging/update_info.json, beside the
+// manifest's folder; the release step writes it (scripts/release/write-update-info.ps1). Its
+// path and keys are permanent from 1.51 on:
+//   {"format": 1, "releases": [{"version": "1.50", "date": "2026-12-09",
+//                               "notes": {"en": "<Markdown>", "pt-BR": "..."}}, ...]}
 struct ReleaseNotesSection {
   QString version;
-  QString date;      // as the heading spells it ("December 8, 2026"); empty when it has none
-  QString markdown;  // the section's body, without its heading
+  QDate date;        // invalid when the file has none or an unreadable one
+  QString markdown;  // the notes in the chosen language, without a heading
 };
 
 // The prompt lists at most this many versions; past it, it points to the full list.
 inline constexpr int kReleaseNotesMaxVersions = 10;
 // How long the prompt waits for the notes before it says they could not be loaded.
 inline constexpr int kReleaseNotesTimeoutMs = 6000;
+// A larger answer is not the notes file: the download stops and counts as a failure.
+inline constexpr qint64 kReleaseNotesMaxBytes = qint64{1024} * 1024;
+// The notes file, relative to the folder of latest_version.json. Permanent.
+inline constexpr char kReleaseNotesFilePath[] = "packaging/update_info.json";
 inline constexpr char kAllReleaseNotesUrl[] = "https://github.com/SethRobinson/Patchy/releases";
 // Relative links inside the notes resolve against the repository's files on GitHub.
 inline constexpr char kReleaseNotesLinkBaseUrl[] = "https://github.com/SethRobinson/Patchy/blob/main/";
 
-// The "### <version>" sections under README.md's "## What's New" heading, in file order.
-[[nodiscard]] std::vector<ReleaseNotesSection> parse_readme_release_notes(const QString& readme);
-// The "## <version>" sections of RELEASE-HISTORY.md, in file order.
-[[nodiscard]] std::vector<ReleaseNotesSection> parse_release_history_notes(const QString& history);
+// The usable releases in an update_info.json body, in file order, the first of a repeated
+// version only. `language` is the UI language ("pt_BR", "pt-BR", "de"): each release takes its
+// notes for that tag, else its base language ("pt"), else "en"; one with none of them, or with
+// no usable version, is skipped. Anything else wrong with an entry skips that entry; a body that
+// is not a JSON object with a "releases" array gives none. Unknown keys and a higher "format"
+// are ignored, so a newer file still reads.
+[[nodiscard]] std::vector<ReleaseNotesSection> parse_update_info(const QByteArray& json, const QString& language);
 
 struct ReleaseNotesSelection {
   std::vector<ReleaseNotesSection> sections;  // newest first
-  bool more_versions{false};                  // versions were left out (the cap, or a file that did not load)
+  bool more_versions{false};                  // versions were left out (the cap, or older than the file reaches)
 };
 // Every section newer than `installed` and not newer than `latest`, newest first, one per
-// version (the first of a repeated version wins, so pass README's sections first), at most
-// `max_versions` of them.
+// version (the first of a repeated version wins), at most `max_versions` of them.
+// more_versions is set when the cap cut some, or when the file does not reach back to the
+// installed version (none of its versions is `installed` or older, and its oldest is not the
+// very next one, as 1.40 is after 1.39).
 [[nodiscard]] ReleaseNotesSelection select_release_notes(const std::vector<ReleaseNotesSection>& sections,
                                                          const QString& installed, const QString& latest,
                                                          int max_versions = kReleaseNotesMaxVersions);
-// Whether RELEASE-HISTORY.md is needed besides README.md: false when `latest` is not newer
-// than `installed` or is the very next version (1.48 to 1.49, 1.9 to 1.10), whose notes
-// README.md holds.
-[[nodiscard]] bool release_history_needed(const QString& installed, const QString& latest);
-// README.md or RELEASE-HISTORY.md beside the manifest (update_manifest_url), so
+// The heading date in `locale`'s long form without the weekday ("December 9, 2026",
+// "9. Dezember 2026"); empty for an invalid date.
+[[nodiscard]] QString release_notes_date_text(const QDate& date, const QLocale& locale);
+// packaging/update_info.json beside the manifest (update_manifest_url), so
 // PATCHY_UPDATE_MANIFEST_URL redirects the notes too.
-[[nodiscard]] QUrl release_notes_file_url(const QString& file_name);
+[[nodiscard]] QUrl release_notes_url();
 
 struct ReleaseNotesResult {
-  bool loaded{false};  // false: network failure, timeout, or nothing to show
+  bool loaded{false};  // false: network failure, timeout, an unusable file, or nothing to show
   ReleaseNotesSelection selection;
 };
 using ReleaseNotesCallback = std::function<void(ReleaseNotesResult)>;
-// Fetches the notes between `installed` and `latest` and calls `callback` once on `owner`'s
-// thread, within `timeout_ms`. Never calls it after `owner` is destroyed; the requests are
-// owned by `owner`, so destroying it cancels them.
-void request_release_notes(QObject* owner, const QString& installed, const QString& latest,
+// Fetches the notes between `installed` and `latest` in `language` and calls `callback` once
+// on `owner`'s thread, within `timeout_ms`. Never calls it after `owner` is destroyed; the
+// request is owned by `owner`, so destroying it cancels it.
+void request_release_notes(QObject* owner, const QString& installed, const QString& latest, const QString& language,
                            ReleaseNotesCallback callback, int timeout_ms = kReleaseNotesTimeoutMs);
 
 }  // namespace patchy::ui

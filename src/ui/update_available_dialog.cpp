@@ -4,6 +4,7 @@
 #include "ui/update_available_dialog.hpp"
 
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/update_checker.hpp"
@@ -11,6 +12,7 @@
 #include <QCheckBox>
 #include <QDesktopServices>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
 #include <QSizeGrip>
 #include <QTextBlock>
@@ -77,15 +79,24 @@ void space_version_headings(QTextDocument& document) {
 
 }  // namespace
 
-QString release_notes_markdown(const ReleaseNotesResult& result) {
+QVariant ReleaseNotesBrowser::loadResource(int type, const QUrl& name) {
+  // Images and style sheets named by the notes are never fetched: a file:// or UNC (\\server) path
+  // read from the notes must not reach the disk or a network server (AGENTS.md). Links are not
+  // resources; they open in the browser through anchorClicked.
+  (void)type;
+  (void)name;
+  return {};
+}
+
+QString release_notes_markdown(const ReleaseNotesResult& result, const QLocale& locale) {
   if (!result.loaded) {
     return {};
   }
   QStringList parts;
   for (const auto& section : result.selection.sections) {
-    const auto heading = section.date.isEmpty()
-                             ? UpdateAvailableDialog::tr("Version %1").arg(section.version)
-                             : UpdateAvailableDialog::tr("Version %1 - %2").arg(section.version, section.date);
+    const auto date = release_notes_date_text(section.date, locale);
+    const auto heading = date.isEmpty() ? UpdateAvailableDialog::tr("Version %1").arg(section.version)
+                                        : UpdateAvailableDialog::tr("Version %1 - %2").arg(section.version, date);
     parts.push_back(QStringLiteral("### ") + heading);
     parts.push_back(section.markdown);
   }
@@ -118,7 +129,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& text, const QString&
   layout->addSpacing(6);
   layout->addWidget(heading);
 
-  notes_ = new QTextBrowser(this);
+  notes_ = new ReleaseNotesBrowser(this);
   notes_->setObjectName(QStringLiteral("updateReleaseNotesBrowser"));
   notes_->setOpenLinks(false);
   notes_->setOpenExternalLinks(false);
@@ -186,7 +197,12 @@ void UpdateAvailableDialog::set_release_notes(const ReleaseNotesResult& result) 
     notes_->setPlainText(tr("Release notes could not be loaded."));
     return;
   }
-  notes_->setMarkdown(release_notes_markdown(result));
+  // GitHub's dialect without raw HTML: the notes are Markdown text, never markup that could
+  // ask the box for a resource (ReleaseNotesBrowser loads none anyway).
+  const QLocale ui_locale(LocalizationManager::instance().current_language());
+  notes_->document()->setMarkdown(release_notes_markdown(result, ui_locale),
+                                  QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub |
+                                                                  QTextDocument::MarkdownNoHTML));
   recolor_note_links(*notes_->document());
   space_version_headings(*notes_->document());
   notes_->moveCursor(QTextCursor::Start);

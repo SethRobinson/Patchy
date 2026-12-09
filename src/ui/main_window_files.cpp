@@ -8365,6 +8365,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   // open; it never waits for them. The requests belong to the dialog, so closing it first
   // cancels them and the callback never runs.
   request_release_notes(&dialog, QStringLiteral(PATCHY_VERSION), update.version,
+                        LocalizationManager::instance().current_language(),
                         [&dialog](ReleaseNotesResult result) { dialog.set_release_notes(result); });
 
   exec_dialog(dialog);

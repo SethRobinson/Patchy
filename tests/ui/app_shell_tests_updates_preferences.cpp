@@ -4,6 +4,11 @@
 #include <QHash>
 #include <QTextBrowser>
 #include <QSizeGrip>
+#include <QFont>
+#include <QLocale>
+#include <QTextBlock>
+#include <QTextDocument>
+#include <QTextFragment>
 #include <memory>
 #include <QScrollBar>
 #include <QSettings>
@@ -299,10 +304,11 @@ class AppImageEnvironment {
 };
 
 
-// A one-shot HTTP server on the loopback interface. Serves the manifest at /latest_version.json and counts those requests. The update prompt
-// also asks the same folder for README.md and RELEASE-HISTORY.md (its release notes, GitHub
-// issue 794): those get the bodies set with set_file, a 404 otherwise, or no answer at all
-// after hold_other_files (a server that never replies).
+// A one-shot HTTP server on the loopback interface. Serves the manifest at /latest_version.json
+// and counts those requests. The update prompt also asks for packaging/update_info.json (its
+// release notes, GitHub issue 794). Any other file (matched by its last path part) gets the
+// response set with set_response, the body set with set_file, a 404 otherwise, or no answer at
+// all after hold_other_files (a server that never replies).
 class ManifestServer {
  public:
   explicit ManifestServer(QByteArray body) : body_(std::move(body)) {
@@ -323,6 +329,11 @@ class ManifestServer {
           if (path != "latest_version.json") {
             ++other_requests_;
             if (hold_other_files_) {
+              return;
+            }
+            if (const auto raw = responses_.constFind(QString::fromLatin1(path)); raw != responses_.constEnd()) {
+              socket->write(*raw);
+              socket->disconnectFromHost();
               return;
             }
             const auto file = files_.constFind(QString::fromLatin1(path));
@@ -351,12 +362,15 @@ class ManifestServer {
   [[nodiscard]] int requests() const { return requests_; }
   [[nodiscard]] int other_requests() const { return other_requests_; }
   void set_file(const QString& name, QByteArray body) { files_.insert(name, std::move(body)); }
+  // The whole HTTP response (status line, headers, body) for a file name.
+  void set_response(const QString& name, QByteArray response) { responses_.insert(name, std::move(response)); }
   void hold_other_files() { hold_other_files_ = true; }
 
  private:
   QTcpServer server_;
   QByteArray body_;
   QHash<QString, QByteArray> files_;
+  QHash<QString, QByteArray> responses_;
   int requests_{0};
   int other_requests_{0};
   bool hold_other_files_{false};
@@ -4478,27 +4492,19 @@ void ui_update_preference_persists_check_interval() {
   });
 }
 
-// Release notes in the update prompt (GitHub issue 794): README.md's "What's New" holds the
-// newest release under "### <version> - <date>", RELEASE-HISTORY.md the older ones under
-// "## <version> - <date>".
-QByteArray release_notes_test_readme() {
+// Release notes in the update prompt (GitHub issue 794) come from packaging/update_info.json
+// beside the manifest's folder: {"format": 1, "releases": [{"version", "date", "notes": {"en"}}]}.
+QByteArray update_info_test_json() {
   return QByteArrayLiteral(
-      "# Patchy\n\nIntro text.\n\n## Features\n\n### 0.1 - not a release section\n\n"
-      "## What's New\n\n### 9.9 - January 2, 2099\n\n"
-      "- **Ninth.** Notes for nine nine. ([Issue 1](https://github.com/SethRobinson/Patchy/issues/1))\n"
-      "- **Fixes.** A relative [doc link](docs/auto-update.md).\n\n"
-      "[Older releases](RELEASE-HISTORY.md)\n\n## Building it yourself\n\n### 9.5 - outside What's New\n");
-}
-
-QByteArray release_notes_test_history() {
-  return QByteArrayLiteral(
-      "# Release History\r\n\r\nOlder Patchy release notes are collected here.\r\n\r\n"
-      "## 9.8 - January 1, 2099\r\n\r\n- Eight.\r\n\r\n"
-      "```\r\n## 9.75 - inside a code block\r\n```\r\n\r\n"
-      "## 9.7 - December 1, 2098\r\n\r\n- Seven.\r\n\r\n"
-      "## Not a version\r\n\r\n- Dropped.\r\n\r\n"
-      "## 9.6\r\n\r\n- Six, no date.\r\n\r\n"
-      "## 1.0 - June 1, 2020\r\n\r\n- Old.\r\n");
+      R"({"format": 1, "releases": [
+  {"version": "9.9", "date": "2099-01-02",
+   "notes": {"en": "- **Ninth.** Notes for nine nine. ([Issue 1](https://github.com/SethRobinson/Patchy/issues/1))\n- **Fixes.** A relative [doc link](docs/auto-update.md).\n- A picture ![x](file:///C:/Windows/win.ini) and <b>raw html</b>.",
+             "de": "- Neun."}},
+  {"version": "9.8", "date": "2099-01-01", "notes": {"en": "- Eight."}},
+  {"version": "9.7", "date": "2098-12-01", "notes": {"en": "- Seven."}},
+  {"version": "9.6", "notes": {"en": "- Six, no date."}},
+  {"version": "1.0", "date": "2020-06-01", "notes": {"en": "- Old."}}
+]})");
 }
 
 QStringList release_note_versions(const std::vector<patchy::ui::ReleaseNotesSection>& sections) {
@@ -4509,72 +4515,135 @@ QStringList release_note_versions(const std::vector<patchy::ui::ReleaseNotesSect
   return versions;
 }
 
-void ui_update_release_notes_parse_readme_and_history() {
-  using patchy::ui::parse_readme_release_notes;
-  using patchy::ui::parse_release_history_notes;
-  const auto readme = parse_readme_release_notes(QString::fromUtf8(release_notes_test_readme()));
-  // Only the sections under "What's New", up to the next "##" heading.
-  CHECK(release_note_versions(readme) == QStringList{QStringLiteral("9.9")});
-  CHECK(readme.size() == 1 && readme.front().date == QStringLiteral("January 2, 2099"));
-  CHECK(!readme.empty() && readme.front().markdown.startsWith(QStringLiteral("- **Ninth.**")));
-  // The trailing link to the history is not part of the section.
-  CHECK(!readme.empty() && !readme.front().markdown.contains(QStringLiteral("Older releases")));
-  CHECK(!readme.empty() && readme.front().markdown.endsWith(QStringLiteral("[doc link](docs/auto-update.md).")));
+std::vector<patchy::ui::ReleaseNotesSection> parse_info(const char* json, const char* language = "en") {
+  return patchy::ui::parse_update_info(QByteArray(json), QString::fromLatin1(language));
+}
 
-  const auto history = parse_release_history_notes(QString::fromUtf8(release_notes_test_history()));
-  // CRLF files parse too; a heading in a code block, and one that is no version, start nothing.
-  CHECK(release_note_versions(history) ==
-        (QStringList{QStringLiteral("9.8"), QStringLiteral("9.7"), QStringLiteral("9.6"), QStringLiteral("1.0")}));
-  CHECK(history.size() == 4 && history[0].date == QStringLiteral("January 1, 2099"));
-  CHECK(history.size() == 4 && history[0].markdown.contains(QStringLiteral("## 9.75")));
-  CHECK(history.size() == 4 && history[1].markdown == QStringLiteral("- Seven."));
-  CHECK(history.size() == 4 && history[2].date.isEmpty() && history[2].markdown == QStringLiteral("- Six, no date."));
+// The file's shape, and every way it can be broken: a broken file gives nothing, a broken entry
+// is skipped and the rest kept, unknown keys and a newer "format" are read as far as understood.
+void ui_update_info_parses_and_skips_what_it_cannot_use() {
+  const auto good = patchy::ui::parse_update_info(update_info_test_json(), QStringLiteral("en"));
+  CHECK(release_note_versions(good) ==
+        (QStringList{QStringLiteral("9.9"), QStringLiteral("9.8"), QStringLiteral("9.7"), QStringLiteral("9.6"),
+                     QStringLiteral("1.0")}));
+  CHECK(good.size() == 5 && good[0].date == QDate(2099, 1, 2) && good[0].markdown.startsWith(QStringLiteral("- **Ninth.**")));
+  CHECK(good.size() == 5 && !good[3].date.isValid());  // no date: the heading shows none
 
-  // Malformed or missing headings give nothing rather than garbage.
-  CHECK(parse_readme_release_notes(QStringLiteral("# Patchy\n\n### 1.2 - no What's New\n")).empty());
-  CHECK(parse_readme_release_notes(QString()).empty());
-  CHECK(parse_release_history_notes(QStringLiteral("<html>404: Not Found</html>")).empty());
-  CHECK(parse_release_history_notes(QStringLiteral("##1.2 - no space\n- x\n#### 1.3 - too deep\n")).empty());
+  // Nothing usable in the body at all.
+  for (const char* broken : {"", "   ", "not json", "{\"releases\": [", "[]", "[{\"version\": \"1.0\"}]", "{}", "null", "42",
+                             "{\"releases\": {}}", "{\"releases\": \"1.0\"}", "{\"releases\": null}", "{\"releases\": []}",
+                             "{\"Releases\": [{\"version\": \"1.0\", \"notes\": {\"en\": \"x\"}}]}"}) {
+    CHECK(parse_info(broken).empty());
+  }
+  // Invalid UTF-8 in the body: QJsonDocument refuses it.
+  CHECK(patchy::ui::parse_update_info(QByteArray("{\"releases\": [{\"version\": \"1.0\", \"notes\": {\"en\": \"\xff\xfe\"}}]}"),
+                                      QStringLiteral("en"))
+            .empty());
+
+  // One bad entry is skipped; the rest stay.
+  const auto mixed = parse_info(R"({"releases": [
+      5, "text", null, [],
+      {"notes": {"en": "no version"}},
+      {"version": 1.5, "notes": {"en": "a number"}},
+      {"version": "next", "notes": {"en": "not a version"}},
+      {"version": "", "notes": {"en": "empty version"}},
+      {"version": "2.9"},
+      {"version": "2.8", "notes": "a string"},
+      {"version": "2.7", "notes": {"en": 5}},
+      {"version": "2.6", "notes": {"en": "   "}},
+      {"version": "2.5", "notes": {"fr": "no English"}},
+      {"version": "2.4", "date": "2026-13-45", "notes": {"en": "a bad date"}},
+      {"version": "2.3", "date": 20261209, "notes": {"en": "a number for a date"}},
+      {"version": "v2.2", "date": "2026-12-09", "notes": {"en": "first 2.2"}},
+      {"version": "2.2", "date": "2026-12-10", "notes": {"en": "second 2.2"}},
+      {"version": "2.10", "date": "2026-12-11", "notes": {"en": "out of order"}, "future_key": {"x": 1}}
+    ], "future": true})");
+  CHECK(release_note_versions(mixed) ==
+        (QStringList{QStringLiteral("2.4"), QStringLiteral("2.3"), QStringLiteral("2.2"), QStringLiteral("2.10")}));
+  CHECK(mixed.size() == 4 && !mixed[0].date.isValid() && !mixed[1].date.isValid());
+  CHECK(mixed.size() == 4 && mixed[2].markdown == QStringLiteral("first 2.2") && mixed[2].date == QDate(2026, 12, 9));
+
+  // A later format with more keys still reads.
+  const auto newer = parse_info(R"({"format": 7, "channels": ["beta"], "releases": [
+      {"version": "3.0", "date": "2027-01-01", "notes": {"en": "Three.", "en-x-rich": {"blocks": []}}, "size": 12}]})");
+  CHECK(release_note_versions(newer) == QStringList{QStringLiteral("3.0")});
+
+  // Sorting and the range happen in the selection: an unsorted file still lists newest first.
+  const auto selection = patchy::ui::select_release_notes(mixed, QStringLiteral("2.1"), QStringLiteral("2.10"));
+  CHECK(release_note_versions(selection.sections) ==
+        (QStringList{QStringLiteral("2.10"), QStringLiteral("2.4"), QStringLiteral("2.3"), QStringLiteral("2.2")}));
+}
+
+// Each release's notes in the UI language: the full tag (pt-BR), then the base (pt), then "en".
+void ui_update_info_takes_the_ui_language_then_english() {
+  const char* json = R"({"releases": [
+      {"version": "1.3", "notes": {"en": "English 1.3", "pt-BR": "Brasil 1.3", "pt": "Portugal 1.3", "de": "Deutsch 1.3"}},
+      {"version": "1.2", "notes": {"en": "English 1.2", "PT": "Portugal 1.2"}},
+      {"version": "1.1", "notes": {"en": "English 1.1", "zh-CN": "Chinese 1.1"}},
+      {"version": "1.0", "notes": {"pt-BR": "Brasil only"}}]})";
+  const auto markdown = [](const std::vector<patchy::ui::ReleaseNotesSection>& sections) {
+    QStringList texts;
+    for (const auto& section : sections) {
+      texts.push_back(section.markdown);
+    }
+    return texts;
+  };
+  CHECK(markdown(parse_info(json, "pt_BR")) == (QStringList{QStringLiteral("Brasil 1.3"), QStringLiteral("Portugal 1.2"),
+                                                             QStringLiteral("English 1.1"), QStringLiteral("Brasil only")}));
+  CHECK(markdown(parse_info(json, "pt-BR")) == markdown(parse_info(json, "pt_BR")));
+  CHECK(markdown(parse_info(json, "de")) ==
+        (QStringList{QStringLiteral("Deutsch 1.3"), QStringLiteral("English 1.2"), QStringLiteral("English 1.1")}));
+  CHECK(markdown(parse_info(json, "zh_CN")) ==
+        (QStringList{QStringLiteral("English 1.3"), QStringLiteral("English 1.2"), QStringLiteral("Chinese 1.1")}));
+  // English, an empty tag and an unknown one all read "en"; 1.0 has no English and is skipped.
+  for (const char* language : {"en", "", "xx-YY"}) {
+    CHECK(release_note_versions(parse_info(json, language)) ==
+          (QStringList{QStringLiteral("1.3"), QStringLiteral("1.2"), QStringLiteral("1.1")}));
+  }
 }
 
 void ui_update_release_notes_selects_newer_versions_newest_first() {
   using patchy::ui::ReleaseNotesSection;
-  using patchy::ui::release_history_needed;
   using patchy::ui::select_release_notes;
-  const auto section = [](const char* version, const char* date) {
-    return ReleaseNotesSection{QString::fromLatin1(version), QString::fromLatin1(date), QStringLiteral("- Notes.")};
+  const auto section = [](const char* version, QDate date) {
+    return ReleaseNotesSection{QString::fromLatin1(version), date, QStringLiteral("- Notes.")};
   };
-  // README first, then the history in file order (newest first there too).
-  const std::vector<ReleaseNotesSection> sections{
-      section("1.49", "December 8, 2026"), section("1.48", "December 7, 2026"), section("1.47", "December 6, 2026"),
-      section("1.46", "December 4, 2026"), section("1.45", "December 1, 2026"), section("1.44", "November 30, 2026")};
+  // The file as written: newest first, the 10 newest releases.
+  std::vector<ReleaseNotesSection> file;
+  for (int minor = 49; minor >= 40; --minor) {
+    file.push_back(section(QStringLiteral("1.%1").arg(minor).toLatin1().constData(), QDate(2026, 12, 1)));
+  }
 
-  // Installed 1.45, latest 1.49: 1.49 to 1.46, newest first, with their dates.
-  auto selection = select_release_notes(sections, QStringLiteral("1.45"), QStringLiteral("1.49"));
+  // Installed 1.45, latest 1.49: 1.49 to 1.46, newest first; the file reaches back to 1.45.
+  auto selection = select_release_notes(file, QStringLiteral("1.45"), QStringLiteral("1.49"));
   CHECK(release_note_versions(selection.sections) ==
         (QStringList{QStringLiteral("1.49"), QStringLiteral("1.48"), QStringLiteral("1.47"), QStringLiteral("1.46")}));
-  CHECK(selection.sections.size() == 4 && selection.sections[0].date == QStringLiteral("December 8, 2026") &&
-        selection.sections[3].date == QStringLiteral("December 4, 2026"));
   CHECK(!selection.more_versions);
 
   // Nothing newer than the installed version: nothing to show.
-  CHECK(select_release_notes(sections, QStringLiteral("1.49"), QStringLiteral("1.49")).sections.empty());
-  CHECK(select_release_notes(sections, QStringLiteral("1.50"), QStringLiteral("1.49")).sections.empty());
+  CHECK(select_release_notes(file, QStringLiteral("1.49"), QStringLiteral("1.49")).sections.empty());
+  CHECK(select_release_notes(file, QStringLiteral("1.50"), QStringLiteral("1.49")).sections.empty());
   // Notes for a version newer than the manifest's are not offered yet.
-  CHECK(release_note_versions(select_release_notes(sections, QStringLiteral("1.46"), QStringLiteral("1.48")).sections) ==
+  CHECK(release_note_versions(select_release_notes(file, QStringLiteral("1.46"), QStringLiteral("1.48")).sections) ==
         (QStringList{QStringLiteral("1.48"), QStringLiteral("1.47")}));
-  // Out of order input and a repeated version (README and history both): one each, sorted.
-  const std::vector<ReleaseNotesSection> shuffled{section("1.47", "first"), section("1.49", "x"),
-                                                  section("1.47", "second"), section("1.48", "y")};
+  // Installed 1.39: the file's oldest, 1.40, is the very next version, so nothing is missing.
+  selection = select_release_notes(file, QStringLiteral("1.39"), QStringLiteral("1.49"));
+  CHECK(selection.sections.size() == 10 && !selection.more_versions);
+  // Installed 1.30: versions between it and 1.40 are not in the file.
+  selection = select_release_notes(file, QStringLiteral("1.30"), QStringLiteral("1.49"));
+  CHECK(selection.sections.size() == 10 && selection.more_versions);
+  // A repeated version keeps its first entry; out of order input is sorted.
+  const std::vector<ReleaseNotesSection> shuffled{section("1.47", QDate(2026, 1, 1)), section("1.49", QDate()),
+                                                  section("1.47", QDate(2026, 1, 2)), section("1.48", QDate())};
   selection = select_release_notes(shuffled, QStringLiteral("1.46"), QStringLiteral("1.49"));
   CHECK(release_note_versions(selection.sections) ==
         (QStringList{QStringLiteral("1.49"), QStringLiteral("1.48"), QStringLiteral("1.47")}));
-  CHECK(selection.sections.size() == 3 && selection.sections[2].date == QStringLiteral("first"));
+  CHECK(selection.sections.size() == 3 && selection.sections[2].date == QDate(2026, 1, 1));
 
-  // More than ten versions: the newest ten, and a pointer to the rest.
+  // More than ten newer versions: the newest ten, and a pointer to the rest.
   std::vector<ReleaseNotesSection> many;
   for (int minor = 30; minor >= 10; --minor) {
-    many.push_back(ReleaseNotesSection{QStringLiteral("1.%1").arg(minor), QString(), QString()});
+    many.push_back(ReleaseNotesSection{QStringLiteral("1.%1").arg(minor), QDate(), QStringLiteral("x")});
   }
   selection = select_release_notes(many, QStringLiteral("1.10"), QStringLiteral("1.30"));
   CHECK(selection.sections.size() == static_cast<std::size_t>(patchy::ui::kReleaseNotesMaxVersions));
@@ -4582,47 +4651,133 @@ void ui_update_release_notes_selects_newer_versions_newest_first() {
         selection.sections.back().version == QStringLiteral("1.21"));
   CHECK(selection.more_versions);
 
-  // One release behind reads README.md alone; two or more also need the history.
-  CHECK(!release_history_needed(QStringLiteral("1.48"), QStringLiteral("1.49")));
-  CHECK(!release_history_needed(QStringLiteral("1.9"), QStringLiteral("1.10")));
-  CHECK(!release_history_needed(QStringLiteral("1.49"), QStringLiteral("1.49")));
-  CHECK(!release_history_needed(QStringLiteral("1.50"), QStringLiteral("1.49")));
-  CHECK(release_history_needed(QStringLiteral("1.47"), QStringLiteral("1.49")));
-  CHECK(release_history_needed(QStringLiteral("1.45"), QStringLiteral("1.49")));
-  CHECK(release_history_needed(QStringLiteral("1.49"), QStringLiteral("2.0")));
-  CHECK(release_history_needed(QStringLiteral("1.49"), QStringLiteral("1.50.1")));
-  // The dialog's Markdown: one "Version N - date" heading per version, newest first.
+  // The dialog's Markdown: one "Version N - date" heading per version, the date in the UI's
+  // language, and the pointer to the full notes when versions are missing.
   patchy::ui::ReleaseNotesResult result;
   result.loaded = true;
-  result.selection = select_release_notes(sections, QStringLiteral("1.47"), QStringLiteral("1.49"));
-  const auto markdown = patchy::ui::release_notes_markdown(result);
-  CHECK(markdown.indexOf(QStringLiteral("### Version 1.49 - December 8, 2026")) == 0);
-  CHECK(markdown.indexOf(QStringLiteral("### Version 1.48 - December 7, 2026")) > 0);
-  CHECK(!markdown.contains(QStringLiteral("1.47")));
-  CHECK(patchy::ui::release_notes_markdown(patchy::ui::ReleaseNotesResult{}).isEmpty());
+  result.selection = select_release_notes(
+      std::vector<ReleaseNotesSection>{section("1.49", QDate(2026, 12, 8)), section("1.48", QDate())},
+      QStringLiteral("1.40"), QStringLiteral("1.49"));
+  const auto english = patchy::ui::release_notes_markdown(result, QLocale(QStringLiteral("en")));
+  CHECK(english.indexOf(QStringLiteral("### Version 1.49 - December 8, 2026")) == 0);
+  CHECK(english.contains(QStringLiteral("### Version 1.48\n")));
+  CHECK(english.endsWith(QStringLiteral("Older versions are in the full release notes.")));
+  CHECK(patchy::ui::release_notes_markdown(result, QLocale(QStringLiteral("de")))
+            .startsWith(QStringLiteral("### Version 1.49 - 8. Dezember 2026")));
+  CHECK(patchy::ui::release_notes_markdown(patchy::ui::ReleaseNotesResult{}, QLocale(QStringLiteral("en"))).isEmpty());
 }
 
-void ui_update_release_notes_urls_follow_the_manifest() {
+// The heading's date: the UI language's long date without the weekday.
+void ui_update_release_notes_date_follows_the_ui_language() {
+  const QDate date(2026, 12, 9);  // a Wednesday
+  const auto en = patchy::ui::release_notes_date_text(date, QLocale(QStringLiteral("en")));
+  CHECK(en == QStringLiteral("December 9, 2026"));
+  CHECK(patchy::ui::release_notes_date_text(date, QLocale(QStringLiteral("de"))) == QStringLiteral("9. Dezember 2026"));
+  const auto ja = patchy::ui::release_notes_date_text(date, QLocale(QStringLiteral("ja")));
+  CHECK(ja.contains(QStringLiteral("2026")) && ja.contains(QStringLiteral("12")) && ja.contains(QStringLiteral("9")));
+  for (const auto& language : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("fr"), QStringLiteral("ja"),
+                               QStringLiteral("ru"), QStringLiteral("ar"), QStringLiteral("he"), QStringLiteral("ko"),
+                               QStringLiteral("zh_CN"), QStringLiteral("pt_BR")}) {
+    const QLocale locale(language);
+    const auto text = patchy::ui::release_notes_date_text(date, locale);
+    CHECK(!text.isEmpty());
+    CHECK(!text.contains(locale.dayName(3, QLocale::LongFormat)));  // no weekday
+    CHECK(!text.trimmed().endsWith(QLatin1Char(',')) && !text.trimmed().startsWith(QLatin1Char(',')));
+  }
+  CHECK(patchy::ui::release_notes_date_text(QDate(), QLocale(QStringLiteral("en"))).isEmpty());
+}
+
+void ui_update_release_notes_url_follows_the_manifest() {
   {
     const EnvironmentVariableRestorer restore("PATCHY_UPDATE_MANIFEST_URL");
     qunsetenv("PATCHY_UPDATE_MANIFEST_URL");
-    CHECK(patchy::ui::release_notes_file_url(QStringLiteral("README.md")) ==
-          QUrl(QStringLiteral("https://raw.githubusercontent.com/SethRobinson/Patchy/main/README.md")));
-    CHECK(patchy::ui::release_notes_file_url(QStringLiteral("RELEASE-HISTORY.md")) ==
-          QUrl(QStringLiteral("https://raw.githubusercontent.com/SethRobinson/Patchy/main/RELEASE-HISTORY.md")));
+    CHECK(patchy::ui::release_notes_url() ==
+          QUrl(QStringLiteral("https://raw.githubusercontent.com/SethRobinson/Patchy/main/packaging/update_info.json")));
   }
   const UpdateManifestUrlOverride override(QStringLiteral("http://127.0.0.1:8123/trial/latest_version.json?x=1"));
-  CHECK(patchy::ui::release_notes_file_url(QStringLiteral("README.md")) ==
-        QUrl(QStringLiteral("http://127.0.0.1:8123/trial/README.md")));
+  CHECK(patchy::ui::release_notes_url() == QUrl(QStringLiteral("http://127.0.0.1:8123/trial/packaging/update_info.json")));
+}
+
+// Every way the download can fail ends in "not loaded" within the deadline, never a wait or a
+// late call; a redirect on the same server is followed as for the manifest.
+void ui_update_release_notes_download_failures_end_in_not_loaded() {
+  const auto fetch = [](const QString& manifest_url, int timeout_ms) {
+    const UpdateManifestUrlOverride override(manifest_url);
+    QObject owner;
+    std::optional<patchy::ui::ReleaseNotesResult> result;
+    int calls = 0;
+    QElapsedTimer timer;
+    timer.start();
+    patchy::ui::request_release_notes(&owner, QStringLiteral("1.0"), QStringLiteral("9.9"), QStringLiteral("en"),
+                                      [&](patchy::ui::ReleaseNotesResult r) {
+                                        ++calls;
+                                        result = std::move(r);
+                                      },
+                                      timeout_ms);
+    CHECK(process_events_until([&] { return result.has_value(); }, timeout_ms + 5000));
+    CHECK(timer.elapsed() < timeout_ms + 2000);
+    process_events_for(100);
+    CHECK(calls == 1);
+    return result.value_or(patchy::ui::ReleaseNotesResult{});
+  };
+  const auto http = [](int status, const char* reason, const QByteArray& body, const QByteArray& extra = {}) {
+    return "HTTP/1.1 " + QByteArray::number(status) + " " + reason + "\r\nConnection: close\r\n" + extra +
+           "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body;
+  };
+
+  ManifestServer server(about_update_manifest("9.9"));
+  server.set_file(QStringLiteral("good.json"), update_info_test_json());
+  const auto url_serving = [&server](const char* name, const QByteArray& response) {
+    server.set_response(QStringLiteral("update_info.json"), response);
+    (void)name;
+    return server.manifest_url();
+  };
+
+  // The good file loads (the baseline the failures are measured against).
+  CHECK(fetch(url_serving("ok", http(200, "OK", update_info_test_json())), 6000).loaded);
+  // A redirect to another path on the same server is followed.
+  const auto location = QStringLiteral("Location: http://127.0.0.1:%1/packaging/good.json\r\n")
+                            .arg(QUrl(server.manifest_url()).port())
+                            .toLatin1();
+  CHECK(fetch(url_serving("redirect", http(302, "Found", QByteArray(), location)), 6000).loaded);
+  // HTTP errors, an empty body, garbage, a body over the size cap.
+  CHECK(!fetch(url_serving("404", http(404, "Not Found", QByteArray("404: Not Found"))), 6000).loaded);
+  CHECK(!fetch(url_serving("500", http(500, "Internal Server Error", QByteArray("oops"))), 6000).loaded);
+  CHECK(!fetch(url_serving("empty", http(200, "OK", QByteArray())), 6000).loaded);
+  CHECK(!fetch(url_serving("html", http(200, "OK", QByteArray("<html><body>Rate limited</body></html>"))), 6000).loaded);
+  CHECK(!fetch(url_serving("utf8", http(200, "OK", QByteArray("{\"releases\": [{\"version\": \"9.9\", \"notes\": {\"en\": \"\xc3\x28\"}}]}"))), 6000).loaded);
+  QByteArray huge = update_info_test_json();
+  huge.replace("Eight.", QByteArray(static_cast<qsizetype>(patchy::ui::kReleaseNotesMaxBytes), 'x'));
+  CHECK(!fetch(url_serving("huge", http(200, "OK", huge)), 6000).loaded);
+  // A file whose entries are all unusable shows the failure text too.
+  CHECK(!fetch(url_serving("unusable", http(200, "OK", QByteArray(R"({"releases": [{"version": "9.9"}, 7]})"))), 6000).loaded);
+  // Connection refused (nothing listens on port 1), a host that does not resolve, and a server
+  // that never answers (the deadline ends it).
+  CHECK(!fetch(QStringLiteral("http://127.0.0.1:1/latest_version.json"), 6000).loaded);
+  CHECK(!fetch(QStringLiteral("http://patchy-update-notes-test.invalid/latest_version.json"), 1500).loaded);
+  ManifestServer silent(about_update_manifest("9.9"));
+  silent.hold_other_files();
+  CHECK(!fetch(silent.manifest_url(), 400).loaded);
+}
+
+// The notes box shows the downloaded Markdown without raw HTML, and loads no resource at all:
+// an image the notes name, a file:// or a UNC path, gives nothing.
+void ui_update_release_notes_box_loads_no_resources() {
+  patchy::ui::ReleaseNotesBrowser browser;
+  for (const auto& name : {QStringLiteral("file:///C:/Windows/win.ini"), QStringLiteral("file://server/share/a.png"),
+                           QStringLiteral("//server/share/a.png"), QStringLiteral("https://example.com/a.png"),
+                           QStringLiteral("a.png")}) {
+    CHECK(browser.loadResource(QTextDocument::ImageResource, QUrl(name)).isNull());
+    CHECK(browser.loadResource(QTextDocument::StyleSheetResource, QUrl(name)).isNull());
+  }
 }
 
 // The prompt opens at once with "Loading release notes...", then shows each newer version
-// under its own heading, newest first, with the link to every release and the usual
-// checkbox and buttons. The files come from the manifest's folder on a loopback server.
+// under its own heading, newest first, with the link to every release and the usual checkbox
+// and buttons. update_info.json comes from the manifest's folder on a loopback server.
 void ui_update_available_dialog_shows_release_notes() {
   ManifestServer server(about_update_manifest("9.9"));
-  server.set_file(QStringLiteral("README.md"), release_notes_test_readme());
-  server.set_file(QStringLiteral("RELEASE-HISTORY.md"), release_notes_test_history());
+  server.set_file(QStringLiteral("update_info.json"), update_info_test_json());
   const UpdateManifestUrlOverride override(server.manifest_url());
   patchy::ui::MainWindow window;
   show_window(window);
@@ -4648,12 +4803,20 @@ void ui_update_available_dialog_shows_release_notes() {
     const auto v99 = text.indexOf(QStringLiteral("Version 9.9 - January 2, 2099"));
     const auto v98 = text.indexOf(QStringLiteral("Version 9.8 - January 1, 2099"));
     const auto v97 = text.indexOf(QStringLiteral("Version 9.7 - December 1, 2098"));
-    const auto v96 = text.indexOf(QStringLiteral("Version 9.6"));
+    const auto v96 = text.indexOf(QStringLiteral("Version 9.6\n"));
     CHECK(v99 >= 0 && v98 > v99 && v97 > v98 && v96 > v97);
     CHECK(text.contains(QStringLiteral("Notes for nine nine.")));
     CHECK(!text.contains(QStringLiteral("Version 1.0")));
-    CHECK(!text.contains(QStringLiteral("Older releases")));
-    CHECK(server.other_requests() == 2);  // README.md and RELEASE-HISTORY.md
+    CHECK(!text.contains(QStringLiteral("Older versions")));  // the file reaches back past 1.49
+    CHECK(server.other_requests() == 1);                      // update_info.json, nothing else
+    // Raw HTML is not markup: no bold run comes from <b>.
+    for (auto block = notes->document()->begin(); block != notes->document()->end(); block = block.next()) {
+      for (auto it = block.begin(); !it.atEnd(); ++it) {
+        if (it.fragment().text().contains(QStringLiteral("raw html"))) {
+          CHECK(it.fragment().charFormat().fontWeight() <= QFont::Normal);
+        }
+      }
+    }
     // The issue link is a real anchor; links open in the browser, never inside the box.
     CHECK(notes->toHtml().contains(QStringLiteral("https://github.com/SethRobinson/Patchy/issues/1")));
     CHECK(!notes->openLinks() && !notes->openExternalLinks());
@@ -4683,11 +4846,11 @@ void ui_update_available_dialog_shows_release_notes() {
   CHECK(saw_dialog);
 }
 
-// No notes (the files are missing, or never arrive): the box says so and the link to every
+// No notes (the file is missing, or never arrives): the box says so and the link to every
 // release stays. Closing the prompt while the notes are still on their way is safe.
 void ui_update_available_dialog_release_notes_failure() {
   {
-    ManifestServer server(about_update_manifest("9.9"));  // README.md and the history: 404
+    ManifestServer server(about_update_manifest("9.9"));  // update_info.json: 404
     const UpdateManifestUrlOverride override(server.manifest_url());
     patchy::ui::MainWindow window;
     show_window(window);
@@ -4715,21 +4878,10 @@ void ui_update_available_dialog_release_notes_failure() {
     CHECK(saw_dialog);
   }
   {
-    // A server that never answers: the fetch gives up after its timeout.
+    // The prompt closes while the request is still open: nothing is called afterwards.
     ManifestServer server(about_update_manifest("9.9"));
     server.hold_other_files();
     const UpdateManifestUrlOverride override(server.manifest_url());
-    QObject owner;
-    std::optional<patchy::ui::ReleaseNotesResult> result;
-    QElapsedTimer timer;
-    timer.start();
-    patchy::ui::request_release_notes(&owner, QStringLiteral("1.40"), QStringLiteral("9.9"),
-                                      [&result](patchy::ui::ReleaseNotesResult r) { result = std::move(r); }, 400);
-    CHECK(process_events_until([&] { return result.has_value(); }, 10000));
-    CHECK(result.has_value() && !result->loaded);
-    CHECK(timer.elapsed() < 5000);
-
-    // The prompt closes while the requests are still open: nothing is called afterwards.
     patchy::ui::MainWindow window;
     show_window(window);
     QTimer::singleShot(0, guarded([&] {
@@ -4747,30 +4899,57 @@ void ui_update_available_dialog_release_notes_failure() {
   }
 }
 
-// What the prompt looks like with this repository's real notes, for a copy four releases
-// behind the newest one in README.md (a capture for review; the checks stay loose because
-// the notes change with every release).
+// The committed packaging/update_info.json is what copies from 1.51 on download: it must read
+// with the app's own parser, hold at most 10 releases newest first, each with English notes and
+// a date, and its newest must be latest_version.json's version (the release step that bumps the
+// manifest writes it; a skipped step or a broken hand edit fails here).
+void ui_update_info_committed_file_is_valid() {
+  QFile info_file(QStringLiteral(PATCHY_SOURCE_DIR "/packaging/update_info.json"));
+  QFile manifest_file(QStringLiteral(PATCHY_SOURCE_DIR "/latest_version.json"));
+  CHECK(info_file.open(QIODevice::ReadOnly) && manifest_file.open(QIODevice::ReadOnly));
+  const auto bytes = info_file.readAll();
+  CHECK(!bytes.startsWith("\xEF\xBB\xBF") && !bytes.contains('\r'));  // UTF-8 without a BOM, LF endings
+  const auto raw = QJsonDocument::fromJson(bytes).object();
+  CHECK(raw.value(QStringLiteral("format")).toInt() == 1);
+  const auto raw_count = raw.value(QStringLiteral("releases")).toArray().size();
+  const auto sections = patchy::ui::parse_update_info(bytes, QStringLiteral("en"));
+  CHECK(!sections.empty() && static_cast<qsizetype>(sections.size()) == raw_count);  // no entry skipped
+  CHECK(sections.size() <= static_cast<std::size_t>(patchy::ui::kReleaseNotesMaxVersions));
+  for (std::size_t index = 0; index < sections.size(); ++index) {
+    CHECK(sections[index].date.isValid());
+    CHECK(!sections[index].markdown.trimmed().isEmpty());
+    if (index > 0) {
+      CHECK(patchy::ui::update_version_is_newer(sections[index - 1].version, sections[index].version));
+    }
+  }
+  const auto manifest = QJsonDocument::fromJson(manifest_file.readAll()).object();
+  const auto latest = manifest.value(QStringLiteral("platforms"))
+                          .toObject()
+                          .value(QStringLiteral("windows"))
+                          .toObject()
+                          .value(QStringLiteral("version"))
+                          .toString();
+  CHECK(!latest.isEmpty());
+  CHECK(!sections.empty() && sections.front().version == latest);
+}
+
+// What the prompt looks like with the committed notes, for a copy four releases behind the
+// newest one (a capture for review; the checks stay loose because the notes change with every
+// release).
 void ui_update_available_dialog_capture_with_repository_notes() {
-  QFile readme_file(QStringLiteral(PATCHY_SOURCE_DIR "/README.md"));
-  QFile history_file(QStringLiteral(PATCHY_SOURCE_DIR "/RELEASE-HISTORY.md"));
-  if (!readme_file.open(QIODevice::ReadOnly) || !history_file.open(QIODevice::ReadOnly)) {
-    patchy::test::skip("README.md or RELEASE-HISTORY.md not readable from the source folder");
+  QFile info_file(QStringLiteral(PATCHY_SOURCE_DIR "/packaging/update_info.json"));
+  CHECK(info_file.open(QIODevice::ReadOnly));
+  const auto sections = patchy::ui::parse_update_info(info_file.readAll(), QStringLiteral("en"));
+  CHECK(sections.size() >= 5);
+  if (sections.size() < 5) {
     return;
   }
-  auto sections = patchy::ui::parse_readme_release_notes(QString::fromUtf8(readme_file.readAll()));
-  CHECK(!sections.empty());
-  if (sections.empty()) {
-    return;
-  }
-  auto older = patchy::ui::parse_release_history_notes(QString::fromUtf8(history_file.readAll()));
-  CHECK(older.size() >= 4);
   const auto latest = sections.front().version;
-  sections.insert(sections.end(), older.begin(), older.end());
-  const auto installed = older.size() >= 4 ? older[3].version : latest;
+  const auto installed = sections[4].version;
   patchy::ui::ReleaseNotesResult result;
   result.selection = patchy::ui::select_release_notes(sections, installed, latest);
   result.loaded = !result.selection.sections.empty();
-  CHECK(result.selection.sections.size() == 4);
+  CHECK(result.selection.sections.size() == 4 && !result.selection.more_versions);
 
   patchy::ui::MainWindow window;
   show_window(window);
@@ -5817,9 +5996,14 @@ std::vector<patchy::test::TestCase> app_shell_tests_part2() {
       {"ui_update_check_fetches_manifest_after_resolving_host", ui_update_check_fetches_manifest_after_resolving_host},
       {"ui_update_check_reports_unresolvable_host_and_drops_destroyed_owner", ui_update_check_reports_unresolvable_host_and_drops_destroyed_owner},
       {"ui_update_available_dialog_warns_to_close_patchy_before_installing", ui_update_available_dialog_warns_to_close_patchy_before_installing},
-      {"ui_update_release_notes_parse_readme_and_history", ui_update_release_notes_parse_readme_and_history},
+      {"ui_update_info_parses_and_skips_what_it_cannot_use", ui_update_info_parses_and_skips_what_it_cannot_use},
+      {"ui_update_info_takes_the_ui_language_then_english", ui_update_info_takes_the_ui_language_then_english},
+      {"ui_update_info_committed_file_is_valid", ui_update_info_committed_file_is_valid},
       {"ui_update_release_notes_selects_newer_versions_newest_first", ui_update_release_notes_selects_newer_versions_newest_first},
-      {"ui_update_release_notes_urls_follow_the_manifest", ui_update_release_notes_urls_follow_the_manifest},
+      {"ui_update_release_notes_date_follows_the_ui_language", ui_update_release_notes_date_follows_the_ui_language},
+      {"ui_update_release_notes_url_follows_the_manifest", ui_update_release_notes_url_follows_the_manifest},
+      {"ui_update_release_notes_download_failures_end_in_not_loaded", ui_update_release_notes_download_failures_end_in_not_loaded},
+      {"ui_update_release_notes_box_loads_no_resources", ui_update_release_notes_box_loads_no_resources},
       {"ui_update_available_dialog_shows_release_notes", ui_update_available_dialog_shows_release_notes},
       {"ui_update_available_dialog_release_notes_failure", ui_update_available_dialog_release_notes_failure},
       {"ui_update_available_dialog_capture_with_repository_notes", ui_update_available_dialog_capture_with_repository_notes},

@@ -3,16 +3,28 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QString>
+#include <QTextBrowser>
+#include <QVariant>
+
+class QLocale;
 
 class QAbstractButton;
 class QCheckBox;
 class QLabel;
 class QPushButton;
-class QTextBrowser;
 
 namespace patchy::ui {
 
 struct ReleaseNotesResult;
+
+// The "What's New" box: a read-only QTextBrowser that loads no resources at all, so nothing in
+// the downloaded notes can make it read a file or contact a server (an image or a style sheet
+// it names shows as nothing).
+class ReleaseNotesBrowser : public QTextBrowser {
+public:
+  using QTextBrowser::QTextBrowser;
+  QVariant loadResource(int type, const QUrl& name) override;
+};
 
 // The Update Available prompt (MainWindow::show_update_available; docs/auto-update.md): the
 // update sentence, a read-only "What's New" box with the release notes of every version
@@ -49,7 +61,8 @@ private:
 };
 
 // The Markdown the "What's New" box shows for `result` (headings "Version 1.49 - December 8,
-// 2026", newest first), exposed for tests. Empty when result.loaded is false.
-[[nodiscard]] QString release_notes_markdown(const ReleaseNotesResult& result);
+// 2026", the date in `locale`, newest first), exposed for tests. Empty when result.loaded is
+// false.
+[[nodiscard]] QString release_notes_markdown(const ReleaseNotesResult& result, const QLocale& locale);
 
 }  // namespace patchy::ui

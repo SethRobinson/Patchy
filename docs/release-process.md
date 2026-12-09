@@ -80,7 +80,7 @@ then.
 When bumping the release version, update the version fields:
 
 - `CMakeLists.txt` (`project(... VERSION x.y)`). The version reaches the code through the configure-time generated `patchy_version.hpp` (from `cmake/patchy_version.hpp.in`), not a target-wide define, so a bump recompiles only the handful of files that include it rather than all of `patchy_ui`.
-- Keep `latest_version.json` at the last published version until the new GitHub release and its downloads are verified. Then update its per-platform `version` entries in a separate announcement commit: windows always, with its three installer keys ([auto-update.md](auto-update.md); the publish script prints them), and `windows-arm64` with the same version and its own `download_url` and installer keys (an x64 copy emulated on an ARM64 PC reads that entry first); macos/linux only when those artifacts ship. The `linux` entry also carries `appimage_url` and the three `appimage_install_*` keys for its one-click update (the publish script prints all four; [auto-update.md](auto-update.md)). Pushing this manifest to main announces the update independently of release publication, so it deliberately differs from an unpublished build.
+- Keep `latest_version.json` at the last published version until the new GitHub release and its downloads are verified. Then update its per-platform `version` entries in a separate announcement commit: windows always, with its three installer keys ([auto-update.md](auto-update.md); the publish script prints them), and `windows-arm64` with the same version and its own `download_url` and installer keys (an x64 copy emulated on an ARM64 PC reads that entry first); macos/linux only when those artifacts ship. The `linux` entry also carries `appimage_url` and the three `appimage_install_*` keys for its one-click update (the publish script prints all four; [auto-update.md](auto-update.md)). Pushing this manifest to main announces the update independently of release publication, so it deliberately differs from an unpublished build. The same commit carries `packaging/update_info.json` from `scripts\release\write-update-info.ps1` (the update prompt's release notes; step 6 below).
 - A `<release>` with a short `<description>` in `packaging/linux/com.rtsoft.patchy.metainfo.xml`,
   then `python scripts\release\check-metainfo.py --fix`: it repoints the metainfo's screenshot
   URLs at `v<version>` when `docs/images/screenshots/` changed since the tag they pin, and
@@ -95,9 +95,8 @@ When bumping the release version, update the version fields:
   Keep the `[Older releases](RELEASE-HISTORY.md)` link immediately after the
   README entry. `RELEASE-HISTORY.md` stays newest-first and must not duplicate
   the release still shown in the README.
-  The update prompt reads both files from `main` and finds releases by these headings
-  (`### <version> - <date>` under "What's New", `## <version> - <date>` in the history):
-  keep that form ([auto-update.md](auto-update.md#release-notes-in-the-prompt)).
+  Keep the heading form `### <version> - <Month d, yyyy>`: `write-update-info.ps1` reads the
+  new entry from it at announcement time (step 6 below).
 - The contributor credits (`src/ui/app_credits.cpp`, mirrored in the README's
   "Incredible people" line): run `python scripts/dev/update-contributors.py`,
   which recounts everyone's points from GitHub and rewrites both (see "What's
@@ -225,7 +224,7 @@ Keep building, publishing, and announcing in this order:
 3. Commit the exact tree used for the verified packages. This is the build commit the release tag must name.
 4. Stop until Seth explicitly says to publish (asking to do or continue the release is not that). Then run `scripts\release\upload-to-rtsoft.bat` for the Flatpak repository and web site (`upload-to-rtsoft.bat desktop`, target `upload-desktop`, when the release ships no new web build: it leaves the web site alone instead of uploading the previous build again), then push the build commit to `origin/main`.
 5. Run `scripts\release\publish-github-release.bat` ([release-process-github.md](release-process-github.md)). Verify that the release is public and its download URLs serve the new artifacts.
-6. Update the shipped platforms in `latest_version.json` (windows: the installer keys too), then commit and push that announcement separately. No package rebuild is needed for this manifest-only follow-up; the tag stays on the build commit.
+6. Update the shipped platforms in `latest_version.json` (windows: the installer keys too) and run `scripts\release\write-update-info.ps1 -Version <version>`, which adds that version's README entry to `packaging/update_info.json` (the update prompt's notes, the 10 newest releases; [auto-update.md](auto-update.md#release-notes-in-the-prompt)) and fails the step if the entry or the file is not readable. Commit both files together and push that announcement separately. No package rebuild is needed for this manifest-only follow-up; the tag stays on the build commit. `packaging/update_info.json`'s path and keys are permanent (copies from 1.51 on read them); `ui_update_info_committed_file_is_valid` fails while its newest entry differs from `latest_version.json`.
 
 Never announce first: during the draft upload, `latest/download` still resolves to the previous public release. An early manifest push can offer the new version while its download is still the old file.
 

@@ -280,25 +280,9 @@ $uploads = @($assets.Keys | ForEach-Object { Join-Path $stage $_ }) + @($sumsPat
 
 # Release notes: this version's "What's New" entry (README.md, or RELEASE-HISTORY.md
 # once it has moved there) plus the download table.
-function Get-WhatsNew([string]$path) {
-  if (-not (Test-Path -LiteralPath $path)) { return $null }
-  $lines = Get-Content -LiteralPath $path
-  $start = -1
-  for ($i = 0; $i -lt $lines.Count; $i++) {
-    # README uses "### <version> - <date>", RELEASE-HISTORY.md "## <version> - <date>".
-    if ($lines[$i] -match ('^#{2,3} ' + [regex]::Escape($Version) + '(\s|$)')) { $start = $i; break }
-  }
-  if ($start -lt 0) { return $null }
-  $body = New-Object System.Collections.Generic.List[string]
-  for ($i = $start + 1; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match '^#{1,3} ' -or $lines[$i] -match '^\[Older releases\]') { break }
-    $body.Add($lines[$i])
-  }
-  $heading = $lines[$start] -replace '^#{2,3} ', ''
-  return @{ heading = $heading; body = (($body -join "`n").Trim()) }
-}
-$notes = Get-WhatsNew 'README.md'
-if (-not $notes) { $notes = Get-WhatsNew 'RELEASE-HISTORY.md' }
+. (Join-Path $PSScriptRoot 'release-notes.ps1')
+$notes = Get-WhatsNew 'README.md' $Version
+if (-not $notes) { $notes = Get-WhatsNew 'RELEASE-HISTORY.md' $Version }
 $notesText = ''
 if ($notes -and $notes.body) {
   $notesText = "## What's new in " + $notes.heading + "`n`n" + $notes.body + "`n`n"
@@ -425,4 +409,6 @@ if (-not $SkipAppImage) {
   Write-Host "      `"appimage_install_size`": $appImageSize,"
   Write-Host "      `"appimage_install_sha256`": `"$appImageSha256`""
 }
+Write-Host ''
+Write-Host "In the same announcement commit: scripts\release\write-update-info.ps1 -Version $Version (packaging\update_info.json, the update prompt's notes; docs/auto-update.md)."
 exit 0
