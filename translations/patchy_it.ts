@@ -42269,6 +42269,66 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Clear Recent Files</source>
         <translation>Cancella file recenti</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>Dimensione file</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>Recenti</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>Ordina: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>Ordina i file recenti</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z-A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>A-Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>Prima i più piccoli</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>Prima i più grandi</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>Prima i meno recenti</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>Prima i più recenti</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. Fai clic per invertire l&apos;ordine.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>Direzione ordinamento: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

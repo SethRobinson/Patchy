@@ -42269,6 +42269,66 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>Clear Recent Files</source>
         <translation>Borrar archivos recientes</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>Tamaño de archivo</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>Recientes</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>Ordenar: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>Ordenar los archivos recientes</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z a A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>A a Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>Más pequeños primero</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>Más grandes primero</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>Más antiguos primero</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>Más recientes primero</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. Haga clic para invertir el orden.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>Dirección del orden: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

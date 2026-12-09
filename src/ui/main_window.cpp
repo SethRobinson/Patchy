@@ -5557,6 +5557,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   connect(start_panel_, &StartPanel::recent_file_remove_requested, this,
           [this](const QString& path) { remove_recent_path(path, /*is_folder=*/false); });
   connect(start_panel_, &StartPanel::clear_recent_files_requested, this, [this] { confirm_clear_recent_files(); });
+  // File size chosen on the Home Screen (GitHub issue 793): the sizes come from the background
+  // existence check, which runs at most every 30 s; one now gives the new order its sizes.
+  connect(start_panel_, &StartPanel::recent_file_sizes_wanted, this, [this] { schedule_recent_history_check(true); });
   // Turning the grid on sweeps the thumbnail folder down to the stored recent entries: what
   // another process removed, or a session that ended early left, goes.
   connect(start_panel_, &StartPanel::recent_grid_view_changed, this, [this](bool grid) {

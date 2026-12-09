@@ -42122,6 +42122,66 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Clear Recent Files</source>
         <translation>清除最近使用的文件</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>文件大小</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>最近使用</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>排序：%1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>对最近的文件排序</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z 到 A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>A 到 Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>从小到大</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>从大到小</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>最早的在前</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>最新的在前</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1。单击可反转顺序。</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>排序方向：%1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

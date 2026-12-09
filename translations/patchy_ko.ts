@@ -42122,6 +42122,66 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Clear Recent Files</source>
         <translation>최근 파일 지우기</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>형식</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>파일 크기</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>최근 사용</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>정렬: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>최근 파일 정렬</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z에서 A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>A에서 Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>작은 파일 먼저</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>큰 파일 먼저</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>오래된 항목 먼저</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>최신 항목 먼저</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. 클릭하면 순서가 반대로 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>정렬 방향: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

@@ -36,6 +36,8 @@ QString layer_footer_icon_size_key() { return QStringLiteral("layersPanel/footer
 #ifndef Q_OS_WASM
 // The browser build keeps no recent files and has no recovery folder: it never reads these.
 QString start_panel_recent_grid_view_key() { return QStringLiteral("startPanel/recentFilesGridView"); }
+QString start_panel_recent_sort_key_key() { return QStringLiteral("startPanel/recentFilesSortKey"); }
+QString start_panel_recent_sort_reversed_key() { return QStringLiteral("startPanel/recentFilesSortReversed"); }
 QString start_panel_keep_thumbnails_in_list_view_key() {
   return QStringLiteral("startPanel/keepThumbnailsInListView");
 }
@@ -377,6 +379,38 @@ void set_stored_start_panel_recent_grid_view(bool grid) {
   // List stored as a missing key came back as the grid at the next start once the grid became
   // the default.
   app_settings().setValue(start_panel_recent_grid_view_key(), grid);
+#endif
+}
+
+QString stored_start_panel_recent_sort_key() {
+#ifdef Q_OS_WASM
+  return QStringLiteral("recent");
+#else
+  return app_settings().value(start_panel_recent_sort_key_key(), QStringLiteral("recent")).toString();
+#endif
+}
+
+void set_stored_start_panel_recent_sort_key(const QString& token) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(token);
+#else
+  app_settings().setValue(start_panel_recent_sort_key_key(), token);
+#endif
+}
+
+bool stored_start_panel_recent_sort_reversed() {
+#ifdef Q_OS_WASM
+  return false;
+#else
+  return app_settings().value(start_panel_recent_sort_reversed_key(), false).toBool();
+#endif
+}
+
+void set_stored_start_panel_recent_sort_reversed(bool reversed) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(reversed);
+#else
+  app_settings().setValue(start_panel_recent_sort_reversed_key(), reversed);
 #endif
 }
 

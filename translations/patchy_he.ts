@@ -42269,6 +42269,66 @@ Y: %2
         <source>No matching recent files</source>
         <translation>אין קבצים אחרונים תואמים</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>שם</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>סוג</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>גודל קובץ</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>אחרונים</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>מיון: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>מיון הקבצים האחרונים</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>מ-Z עד A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>מ-A עד Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>הקטנים קודם</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>הגדולים קודם</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>הישנים קודם</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>החדשים קודם</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. לחיצה הופכת את הסדר.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>כיוון המיון: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

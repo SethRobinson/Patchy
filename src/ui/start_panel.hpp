@@ -1,7 +1,10 @@
 #pragma once
 
+#include <QHash>
 #include <QStringList>
 #include <QWidget>
+
+#include "ui/recent_file_sort.hpp"
 
 #include <functional>
 #include <vector>
@@ -10,6 +13,7 @@ class QBoxLayout;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QToolButton;
 class QVBoxLayout;
@@ -69,6 +73,22 @@ class StartPanel final : public QWidget {
   // The pictures behind the grid. MainWindow gives it the composite of a document it just
   // opened or saved and tells it which entries left the stored recent list.
   [[nodiscard]] RecentThumbnailCache& recent_thumbnails() { return *recent_thumbnails_; }
+  // The order the recent files are shown in (GitHub issue 793): the Sort menu's key and the
+  // direction button beside it. Stored (app_settings.hpp, recent_file_sort.hpp) and applied to
+  // the list and the grid alike; the Open Recent menus stay newest first. set_recent_sort is
+  // what the menu and the button call; it stores the choice and refills the rows.
+  [[nodiscard]] RecentFileSortKey recent_sort_key() const noexcept { return recent_sort_key_; }
+  [[nodiscard]] bool recent_sort_reversed() const noexcept { return recent_sort_reversed_; }
+  void set_recent_sort(RecentFileSortKey key, bool reversed);
+  // The recent files in the order the rows show them, the filter aside.
+  [[nodiscard]] QStringList recent_paths_in_order() const;
+  // File sizes, by path, from MainWindow's background check of the recent list (local files
+  // only; nothing here reads the disk). With File size chosen, a change that moves an entry
+  // refills the rows; the keyboard stays on its file.
+  void set_recent_file_sizes(const QHash<QString, qint64>& sizes);
+  // Whether the Sort menu and the direction button sit in the Recent Files header beside the
+  // filter (false: a line of their own under it, in a narrow panel).
+  [[nodiscard]] bool sort_beside_filter() const noexcept { return sort_beside_filter_; }
   // Preferences changed whether recent files on network locations are read for their pictures:
   // every cell gets another look under the new rule.
   void set_network_thumbnails_enabled(bool enabled);
@@ -96,6 +116,8 @@ class StartPanel final : public QWidget {
   void clear_recent_files_requested();
   // The user switched between the list and the grid.
   void recent_grid_view_changed(bool grid);
+  // File size was chosen: the sizes are worth a fresh background check now.
+  void recent_file_sizes_wanted();
   // minimumSizeHint() changed (a language, the text size, the recent files appearing).
   void minimum_size_changed();
 
@@ -120,8 +142,14 @@ class StartPanel final : public QWidget {
   // Sets how wide the Recent Files section may grow: by view, and in the grid by how many
   // entries there are to fill a row.
   void update_recent_section_width();
-  // Keeps Clear, List and Grid as wide as their text in a narrow panel.
+  // Keeps Clear, Sort, its direction, List and Grid as wide as their text in a narrow panel.
   void pin_recent_header_buttons();
+  // The Sort button's text, the menu's check mark and the direction button's arrow and tooltip.
+  void update_recent_sort_controls();
+  // Puts the Sort pair beside the filter while the header holds it, else on a line under it.
+  void place_recent_sort_controls();
+  // The Recent Files header's narrowest width without the Sort pair in it.
+  [[nodiscard]] int recent_header_minimum_without_sort() const;
   // Puts the buttons beside the header or under it, by the panel's width.
   void update_buttons_placement();
   [[nodiscard]] bool buttons_fit_beside_header() const;
@@ -141,6 +169,18 @@ class StartPanel final : public QWidget {
   QToolButton* recent_clear_button_{nullptr};
   QToolButton* recent_list_view_button_{nullptr};
   QToolButton* recent_grid_view_button_{nullptr};
+  QWidget* recent_sort_row_{nullptr};
+  QToolButton* recent_sort_button_{nullptr};
+  QMenu* recent_sort_menu_{nullptr};
+  QToolButton* recent_sort_direction_button_{nullptr};
+  // The line under the header that holds the Sort pair in a narrow panel (empty otherwise).
+  QHBoxLayout* recent_sort_line_{nullptr};
+  RecentFileSortKey recent_sort_key_{RecentFileSortKey::Recent};
+  bool recent_sort_reversed_{false};
+  bool sort_beside_filter_{true};
+  QHash<QString, qint64> recent_file_sizes_;
+  // recent_paths_ in the chosen order (what the rows were last filled from).
+  QStringList recent_paths_in_order_;
   RecentThumbnailCache* recent_thumbnails_{nullptr};
   bool recent_grid_view_{false};
   QLabel* update_status_label_{nullptr};

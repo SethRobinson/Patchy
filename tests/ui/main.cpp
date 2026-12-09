@@ -386,6 +386,9 @@ int main(int argc, char* argv[]) {
     // grid measure (row heights, the row's remove button); a test about the grid, or about
     // the default itself, sets or removes the key and puts it back (start_panel_grid_tests.cpp).
     settings.setValue(QStringLiteral("startPanel/recentFilesGridView"), false);
+    // Newest first, as a profile that never chose (GitHub issue 793; start_panel_sort_tests.cpp).
+    settings.remove(QStringLiteral("startPanel/recentFilesSortKey"));
+    settings.remove(QStringLiteral("startPanel/recentFilesSortReversed"));
     settings.remove(QStringLiteral("input"));
     settings.remove(QStringLiteral("imports"));
     settings.remove(QStringLiteral("window"));
@@ -558,6 +561,7 @@ int main(int argc, char* argv[]) {
            openai_images_tests,
            unicode_path_tests,
            start_panel_grid_tests,
+           start_panel_sort_tests,
            legacy_plugin_tests,
            gegl_filter_tests,
            gmic_ui_tests,

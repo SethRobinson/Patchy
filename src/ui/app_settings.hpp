@@ -132,6 +132,16 @@ void set_stored_use_shift_for_tool_switch(bool use_shift);
 inline constexpr bool kDefaultStartPanelRecentGridView = true;
 [[nodiscard]] bool stored_start_panel_recent_grid_view();
 void set_stored_start_panel_recent_grid_view(bool grid);
+// Home Screen > Recent Files sort order (GitHub issue 793; recent_file_sort.hpp). The key is
+// stored as a token under `startPanel/recentFilesSortKey` and the direction under
+// `startPanel/recentFilesSortReversed` (both compatibility contracts); both are written when the
+// user chooses. No key, or a token this build does not know, is "recent"; no direction is the
+// key's own order (newest first, A to Z, largest first). The browser build keeps no recent
+// files: it reads "recent", not reversed, and never writes them.
+[[nodiscard]] QString stored_start_panel_recent_sort_key();
+void set_stored_start_panel_recent_sort_key(const QString& token);
+[[nodiscard]] bool stored_start_panel_recent_sort_reversed();
+void set_stored_start_panel_recent_sort_reversed(bool reversed);
 // Preferences > Application: keep the grid's cached thumbnails while Recent Files is in list
 // view (GitHub issue 750). Off, the default, deletes them when Patchy quits with the list
 // chosen, so the list leaves no pictures of the user's files on disk; on keeps them, so the

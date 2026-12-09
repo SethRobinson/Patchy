@@ -125,6 +125,8 @@ void MainWindowTestAccess::set_open_progress_delay_ms(int delay_ms) {
   MainWindow::set_open_progress_delay_ms(delay_ms);
 }
 
+void MainWindowTestAccess::add_recent_file(MainWindow& window, const QString& path) { window.add_recent_file(path); }
+
 void MainWindowTestAccess::open_recent_document(MainWindow& window, QString path) {
   window.open_recent_document(std::move(path));
 }

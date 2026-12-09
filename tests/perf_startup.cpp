@@ -84,6 +84,9 @@ struct ProfileSeed {
   // without the key, which is the app's default (the grid).
   std::optional<bool> grid;
   QSize window;          // PATCHY_PERF_STARTUP_WINDOW=<width>x<height>
+  // PATCHY_PERF_STARTUP_SORT=<token> stores the Home Screen's sort order ("name", "type", "size";
+  // GitHub issue 793); unset leaves the profile without the key, which is newest first.
+  QString sort;
 };
 
 // A picture with enough detail that its file is a realistic size to read and decode. Without
@@ -231,6 +234,9 @@ void seed_profile(const LaunchConfig& config, const ProfileSeed& seed, const QSt
   }
   if (seed.window.isValid()) {
     settings.setValue(QStringLiteral("window/normalGeometry"), QRect(QPoint(0, 0), seed.window));
+  }
+  if (!seed.sort.isEmpty()) {
+    settings.setValue(QStringLiteral("startPanel/recentFilesSortKey"), seed.sort);
   }
   settings.sync();
 }
@@ -621,7 +627,9 @@ int run_startup_scenario() {
   const auto compare_exe = qEnvironmentVariable("PATCHY_PERF_STARTUP_COMPARE_EXE");
   const auto mode = std::string(config.onscreen ? "window" : "headless");
   ProfileSeed seed;
-  seed.recent_files = std::clamp(env_int("PATCHY_PERF_STARTUP_RECENT", 0), 0, 200);
+  // Up to the app's own cap (kMaxRecentFiles, 500).
+  seed.recent_files = std::clamp(env_int("PATCHY_PERF_STARTUP_RECENT", 0), 0, 500);
+  seed.sort = qEnvironmentVariable("PATCHY_PERF_STARTUP_SORT");
   if (qEnvironmentVariableIsSet("PATCHY_PERF_STARTUP_GRID")) {
     seed.grid = env_int("PATCHY_PERF_STARTUP_GRID", 1) != 0;
   }

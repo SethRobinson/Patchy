@@ -5016,6 +5016,10 @@ private:
   QSet<QString> recent_missing_files_;
   QSet<QString> recent_missing_folders_;
   QSet<QString> recent_confirmed_paths_;  // opened or saved since the running check started
+  // Sizes in bytes of the local recent files, from the last background existence check (the
+  // same stat), for the Home Screen's File size order (GitHub issue 793). Network entries are
+  // never stat'ed, so they have none.
+  QHash<QString, qint64> recent_file_sizes_;
   QElapsedTimer recent_check_clock_;
   bool recent_check_in_flight_{false};
   bool recent_check_pending_{false};

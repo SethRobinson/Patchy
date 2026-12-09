@@ -14,6 +14,8 @@
 #include "ui/ui_text_size.hpp"
 
 #include <QAbstractTextDocumentLayout>
+#include <QAction>
+#include <QActionGroup>
 #include <QEvent>
 #include <QFocusEvent>
 #include <QKeyEvent>
@@ -35,6 +37,7 @@
 #include <QLayoutItem>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QResizeEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -62,13 +65,13 @@ namespace patchy::ui {
 
 namespace {
 
-// The real bound is kMaxRecentFiles in main_window_files.cpp, which is what trims
+// The real bound is kMaxRecentFiles in main_window_files.cpp (500), which is what trims
 // the persisted list; this only keeps a hand-edited settings file from building
 // thousands of rows. The Recent Files box asks for the height of ALL its entries and
 // the panel's layout gives it what is free down to the bottom margin: a tall window shows
 // more of them before the box scrolls, and a box with few entries is only as tall as
 // they need (GitHub issue 750 follow-up; it was a fixed 8 rows, or 3 rows of cells).
-constexpr int kMaxRecentEntries = 200;
+constexpr int kMaxRecentEntries = 500;
 
 constexpr int kArtworkSize = 136;
 constexpr int kHeaderSpacing = 18;
@@ -556,6 +559,60 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   recent_filter_edit_->setMinimumWidth(ui_text_length(140));
   recent_filter_edit_->setMaximumWidth(ui_text_length(230));
   recent_header->addWidget(recent_filter_edit_, 1);
+  // The Sort menu and its direction button (GitHub issue 793): one key at a time over one flat
+  // list (docs/legal-constraints-interface.md, "Home Screen recent files"). They sit between
+  // the filter and List and Grid while the header holds them, else on a line of their own under
+  // the header (place_recent_sort_controls), so the panel's narrowest width does not grow.
+  recent_sort_row_ = new QWidget(column);
+  recent_sort_row_->setObjectName(QStringLiteral("startPanelRecentSortRow"));
+  auto* sort_row_layout = new QHBoxLayout(recent_sort_row_);
+  sort_row_layout->setContentsMargins(0, 0, 0, 0);
+  sort_row_layout->setSpacing(2);
+  recent_sort_button_ = new QToolButton(recent_sort_row_);
+  recent_sort_button_->setObjectName(QStringLiteral("startPanelRecentSortButton"));
+  recent_sort_button_->setPopupMode(QToolButton::InstantPopup);
+  recent_sort_button_->setAutoRaise(true);
+  recent_sort_button_->setCursor(Qt::PointingHandCursor);
+  recent_sort_button_->setFixedHeight(ui_text_length(24));
+  recent_sort_button_->setFocusPolicy(Qt::TabFocus);
+  recent_sort_menu_ = new QMenu(recent_sort_button_);
+  recent_sort_menu_->setObjectName(QStringLiteral("startPanelRecentSortMenu"));
+  auto* sort_keys = new QActionGroup(recent_sort_menu_);
+  sort_keys->setExclusive(true);
+  for (const auto& [key, name] : std::initializer_list<std::pair<RecentFileSortKey, const char*>>{
+           {RecentFileSortKey::Recent, "startPanelRecentSortRecentAction"},
+           {RecentFileSortKey::Name, "startPanelRecentSortNameAction"},
+           {RecentFileSortKey::Type, "startPanelRecentSortTypeAction"},
+           {RecentFileSortKey::FileSize, "startPanelRecentSortSizeAction"}}) {
+    auto* action = recent_sort_menu_->addAction(QString());
+    action->setObjectName(QString::fromLatin1(name));
+    action->setCheckable(true);
+    action->setMenuRole(QAction::NoRole);
+    action->setData(static_cast<int>(key));
+    sort_keys->addAction(action);
+    const RecentFileSortKey chosen = key;
+    connect(action, &QAction::triggered, this, [this, chosen] {
+      // Another key starts in its own order; the same key keeps its direction.
+      set_recent_sort(chosen, chosen == recent_sort_key_ ? recent_sort_reversed_ : false);
+    });
+  }
+  recent_sort_button_->setMenu(recent_sort_menu_);
+  sort_row_layout->addWidget(recent_sort_button_);
+  recent_sort_direction_button_ = new QToolButton(recent_sort_row_);
+  recent_sort_direction_button_->setObjectName(QStringLiteral("startPanelRecentSortDirectionButton"));
+  recent_sort_direction_button_->setAutoRaise(true);
+  recent_sort_direction_button_->setCursor(Qt::PointingHandCursor);
+  recent_sort_direction_button_->setFixedHeight(ui_text_length(24));
+  recent_sort_direction_button_->setFocusPolicy(Qt::TabFocus);
+  connect(recent_sort_direction_button_, &QToolButton::clicked, this,
+          [this] { set_recent_sort(recent_sort_key_, !recent_sort_reversed_); });
+  sort_row_layout->addWidget(recent_sort_direction_button_);
+  recent_header->addWidget(recent_sort_row_);
+#ifndef Q_OS_WASM
+  recent_sort_key_ =
+      recent_file_sort_key_from_token(stored_start_panel_recent_sort_key()).value_or(RecentFileSortKey::Recent);
+  recent_sort_reversed_ = stored_start_panel_recent_sort_reversed();
+#endif
   // The view pair every list-or-grid picker in Patchy has (the Shapes picker, Layer Style >
   // Styles): two text buttons, the current view's checked.
   const auto make_view_button = [column](const char* name, const char* text, const char* tooltip) {
@@ -586,7 +643,18 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   view_row->addWidget(recent_list_view_button_);
   view_row->addWidget(recent_grid_view_button_);
   recent_header->addLayout(view_row);
-  section_layout->addLayout(recent_header);
+  // The header and, in a narrow panel, the Sort pair's own line under it, right-aligned.
+  auto* header_block = new QVBoxLayout();
+  header_block->setSpacing(6);
+  header_block->addLayout(recent_header);
+  // A layout of the same widget as the header, so moving the pair between the two never
+  // reparents it (which would move it in the Tab order). With only its stretch it is empty
+  // and takes no height or spacing.
+  recent_sort_line_ = new QHBoxLayout();
+  recent_sort_line_->setContentsMargins(0, 0, 0, 0);
+  recent_sort_line_->addStretch(1);
+  header_block->addLayout(recent_sort_line_);
+  section_layout->addLayout(header_block);
 
   recent_thumbnails_ = new RecentThumbnailCache(this);
   // Preferences > Application: whether recent files on network locations are read for their
@@ -860,7 +928,11 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     /* Clear and the view pair look like the panel's other buttons while unchecked (GitHub issue 750
        follow-up: a borderless label did not read as a button), the current view in the
        selection colors, and the focused one with the filter field's focus border. */
-    QToolButton#startPanelRecentClearButton,
+    QWidget#startPanelRecentSortRow {
+      background: transparent;
+    }
+    QToolButton#startPanelRecentClearButton, QToolButton#startPanelRecentSortButton,
+    QToolButton#startPanelRecentSortDirectionButton,
     QToolButton#startPanelRecentListViewButton, QToolButton#startPanelRecentGridViewButton {
       background: @button_bg;
       border: 1px solid @field_border;
@@ -869,7 +941,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       font-size: 11px;
       padding: 0 7px;
     }
-    QToolButton#startPanelRecentClearButton:hover,
+    QToolButton#startPanelRecentClearButton:hover, QToolButton#startPanelRecentSortButton:hover,
+    QToolButton#startPanelRecentSortDirectionButton:hover,
     QToolButton#startPanelRecentListViewButton:hover, QToolButton#startPanelRecentGridViewButton:hover {
       background: @neutral_button_hover_bg;
       border-color: @neutral_button_hover_border;
@@ -880,22 +953,33 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
       border-color: @list_selection_border;
       color: @text_primary;
     }
-    QToolButton#startPanelRecentClearButton:focus,
+    QToolButton#startPanelRecentClearButton:focus, QToolButton#startPanelRecentSortButton:focus,
+    QToolButton#startPanelRecentSortDirectionButton:focus,
     QToolButton#startPanelRecentListViewButton:focus, QToolButton#startPanelRecentGridViewButton:focus {
       border-color: @accent_bright;
     }
+    QToolButton#startPanelRecentSortButton::menu-indicator {
+      width: 0;
+    }
+    /* The direction button holds one arrow: as narrow as the text buttons' padding allows. */
+    QToolButton#startPanelRecentSortDirectionButton {
+      min-width: 12px;
+      padding: 0 6px;
+    }
   )"));
+  update_recent_sort_controls();
   apply_recent_view();
   rebuild_recent_rows();  // no entries yet: hides the Recent section
   update_buttons_placement();
   // Tab order in reading order (the layouts reparent some controls, which moves them in the
-  // focus chain): the header's links, New, Clipboard, Open, Clear, the filter, List, Grid, the
-  // recent files.
+  // focus chain): the header's links, New, Clipboard, Open, Clear, the filter, Sort, its
+  // direction, List, Grid, the recent files.
   QWidget* previous = nullptr;
   for (auto* widget : std::initializer_list<QWidget*>{
            findChild<QLabel*>(QStringLiteral("startPanelCredit")), findChild<QLabel*>(QStringLiteral("startPanelHome")),
            new_button, clipboard_button_, open_button, recent_clear_button_, recent_filter_edit_,
-           recent_list_view_button_, recent_grid_view_button_, recent_list_}) {
+           recent_sort_button_, recent_sort_direction_button_, recent_list_view_button_, recent_grid_view_button_,
+           recent_list_}) {
     if (widget == nullptr) {
       continue;
     }
@@ -935,7 +1019,8 @@ void StartPanel::pin_recent_header_buttons() {
   // The application's QToolButton rule gives every tool button a small minimum width, which a
   // layout takes over the width its text needs: a narrow panel cut the text. A style change
   // puts that minimum back, so this runs again after one.
-  for (auto* button : {recent_clear_button_, recent_list_view_button_, recent_grid_view_button_}) {
+  for (auto* button : {recent_clear_button_, recent_sort_button_, recent_sort_direction_button_,
+                       recent_list_view_button_, recent_grid_view_button_}) {
     button->ensurePolished();
     if (const int width = button->sizeHint().width(); button->minimumWidth() != width) {
       button->setMinimumWidth(width);
@@ -972,6 +1057,7 @@ void StartPanel::update_buttons_placement() {
     column_->setMaximumWidth(cap);
   }
   update_recent_section_width();
+  place_recent_sort_controls();
   refresh_minimum_size();
 }
 
@@ -990,8 +1076,12 @@ int StartPanel::required_width() const {
   // The header with its text wrapped as far as it goes (the longest word of each line).
   const int header = kArtworkSize + kHeaderSpacing + header_text_->minimumSize().width();
   // The Recent Files header: the label, Clear, the filter at its minimum, List and Grid (while
-  // shown; pin_recent_header_buttons has set the buttons' minimum widths).
-  const int recent = recent_header_->minimumSize().width();
+  // shown; pin_recent_header_buttons has set the buttons' minimum widths). The Sort pair goes
+  // on a line of its own when the header cannot hold it, so it never widens the floor past
+  // its own width.
+  const int recent =
+      std::max(recent_header_minimum_without_sort(),
+               recent_sort_row_->isHidden() ? 0 : recent_sort_row_->minimumSizeHint().width());
   return std::max({buttons, header, recent}) + 2 * kPanelMargin;
 }
 
@@ -1122,7 +1212,22 @@ void StartPanel::show_newest_recent_file() {
   recent_filter_edit_->clear();  // rebuilds the rows when a filter was typed
   // The rows are refilled inside one layout pass, so a list as long as before would
   // keep its scroll position and leave the newest file out of view.
-  recent_list_->scrollToTop();
+  if (recent_sort_key_ == RecentFileSortKey::Recent && !recent_sort_reversed_) {
+    recent_list_->scrollToTop();
+    return;
+  }
+  // Another order (GitHub issue 793): the newest file is wherever its key puts it, and the
+  // list scrolls just far enough to show its row (the order stays the one the user chose).
+  if (recent_paths_.isEmpty()) {
+    return;
+  }
+  const auto& newest = recent_paths_.first();
+  for (int row = 0; row < recent_list_->count(); ++row) {
+    if (auto* item = recent_list_->item(row); item->data(kRecentPathRole).toString() == newest) {
+      recent_list_->scrollToItem(item, QAbstractItemView::EnsureVisible);
+      return;
+    }
+  }
 }
 
 void StartPanel::rebuild_recent_rows() {
@@ -1131,7 +1236,9 @@ void StartPanel::rebuild_recent_rows() {
   recent_list_->set_fixed_rows(static_cast<int>(recent_paths_.size()));
   const auto keyboard_path = recent_list_->keyboard_path();
   const int keyboard_row = recent_list_->currentRow();
-  fill_recent_file_list(*recent_list_, recent_paths_, recent_filter_edit_->text(), tr("No matching recent files"));
+  recent_paths_in_order_ = sorted_recent_paths(recent_paths_, recent_sort_key_, recent_sort_reversed_, recent_file_sizes_);
+  fill_recent_file_list(*recent_list_, recent_paths_in_order_, recent_filter_edit_->text(),
+                        tr("No matching recent files"));
   if (!keyboard_path.isEmpty()) {
     // The keyboard is in the list (an entry was removed, another Patchy opened a file): it
     // stays on its file, or on the row that took a removed one's place.
@@ -1155,9 +1262,11 @@ void StartPanel::rebuild_recent_rows() {
   const bool view_buttons = has_entries;
 #endif
   recent_clear_button_->setVisible(view_buttons);
+  recent_sort_row_->setVisible(view_buttons);
   recent_list_view_button_->setVisible(view_buttons);
   recent_grid_view_button_->setVisible(view_buttons);
   recent_list_->setVisible(has_entries);
+  place_recent_sort_controls();  // the Sort pair's line shows only with entries
   recent_list_->updateGeometry();  // RecentFileList sizes itself from the new row count
   refresh_minimum_size();  // the Recent Files header shows or hides with the entries
 }
@@ -1212,6 +1321,7 @@ void StartPanel::changeEvent(QEvent* event) {
   if (event->type() != QEvent::LanguageChange) return;
   for (auto* child : findChildren<QObject*>()) apply_bound_translation(child);
   for (const auto& callback : retranslation_callbacks_) callback();
+  update_recent_sort_controls();
   rebuild_recent_rows();
   update_buttons_placement();  // a translation's header or buttons may need more room
 }
@@ -1261,6 +1371,139 @@ void StartPanel::set_update_status(const QString& text) {
     // The gap over the line exists only with the line: hidden, the area has no height at all.
     update_status_area_->setContentsMargins(0, text.isEmpty() ? 0 : kUpdateStatusTopGap, 0, 0);
   }
+}
+
+void StartPanel::set_recent_sort(RecentFileSortKey key, bool reversed) {
+#ifdef Q_OS_WASM
+  key = RecentFileSortKey::Recent;  // no recent files in the browser build
+  reversed = false;
+#endif
+  const bool key_changed = key != recent_sort_key_;
+  if (!key_changed && reversed == recent_sort_reversed_) {
+    update_recent_sort_controls();  // a click on the checked key leaves it checked
+    return;
+  }
+  recent_sort_key_ = key;
+  recent_sort_reversed_ = reversed;
+  set_stored_start_panel_recent_sort_key(recent_file_sort_key_token(key));
+  set_stored_start_panel_recent_sort_reversed(reversed);
+  update_recent_sort_controls();
+  rebuild_recent_rows();
+  // A new order starts at its beginning; the keyboard, if it is in the list, stays on its file
+  // (rebuild_recent_rows) and scrolls it into view.
+  if (recent_list_->keyboard_path().isEmpty()) {
+    recent_list_->scrollToTop();
+  }
+  update_buttons_placement();  // the Sort button's text changed width
+  if (key_changed && key == RecentFileSortKey::FileSize) {
+    emit recent_file_sizes_wanted();
+  }
+}
+
+QStringList StartPanel::recent_paths_in_order() const { return recent_paths_in_order_; }
+
+void StartPanel::set_recent_file_sizes(const QHash<QString, qint64>& sizes) {
+  // The panel's entries are absolute paths (set_recent_files); so are the stored ones the
+  // sizes are keyed by, but the same cleaning keeps the two spelled alike. Text only, no stat.
+  QHash<QString, qint64> cleaned;
+  cleaned.reserve(sizes.size());
+  for (auto it = sizes.cbegin(); it != sizes.cend(); ++it) {
+    cleaned.insert(QFileInfo(it.key()).absoluteFilePath(), it.value());
+  }
+  if (cleaned == recent_file_sizes_) {
+    return;
+  }
+  recent_file_sizes_ = std::move(cleaned);
+  if (recent_sort_key_ != RecentFileSortKey::FileSize) {
+    return;
+  }
+  // Only a change that moves an entry refills the rows: the keyboard row and the scroll
+  // position stay put otherwise.
+  if (sorted_recent_paths(recent_paths_, recent_sort_key_, recent_sort_reversed_, recent_file_sizes_) !=
+      recent_paths_in_order_) {
+    rebuild_recent_rows();
+  }
+}
+
+void StartPanel::update_recent_sort_controls() {
+  const auto key_text = [](RecentFileSortKey key) {
+    switch (key) {
+      case RecentFileSortKey::Name:
+        return tr("Name", "Recent Files sort order: by file name");
+      case RecentFileSortKey::Type:
+        return tr("Type", "Recent Files sort order: by file extension");
+      case RecentFileSortKey::FileSize:
+        return tr("File size", "Recent Files sort order: by size in bytes");
+      case RecentFileSortKey::Recent:
+        break;
+    }
+    return tr("Recent", "Recent Files sort order: by when the file was last opened");
+  };
+  for (auto* action : recent_sort_menu_->actions()) {
+    const auto key = static_cast<RecentFileSortKey>(action->data().toInt());
+    action->setText(key_text(key));
+    // Explicit, so a language change replaces it with the text (a tooltip Qt derives from the
+    // first text stayed in the language the panel was built in).
+    action->setToolTip(key_text(key));
+    action->setChecked(key == recent_sort_key_);
+  }
+  // "Sort:" says what the button does; the menu opens on a click. No style indicator (hidden,
+  // as on Patchy's other text menu buttons) and no triangle glyph, which the bundled fonts lack.
+  recent_sort_button_->setText(tr("Sort: %1").arg(key_text(recent_sort_key_)));
+  recent_sort_button_->setToolTip(tr("Sort the recent files"));
+  recent_sort_button_->setAccessibleName(tr("Sort: %1").arg(key_text(recent_sort_key_)));
+  QString order;
+  switch (recent_sort_key_) {
+    case RecentFileSortKey::Name:
+    case RecentFileSortKey::Type:
+      order = recent_sort_reversed_ ? tr("Z to A") : tr("A to Z");
+      break;
+    case RecentFileSortKey::FileSize:
+      order = recent_sort_reversed_ ? tr("Smallest first") : tr("Largest first");
+      break;
+    case RecentFileSortKey::Recent:
+      order = recent_sort_reversed_ ? tr("Oldest first") : tr("Newest first");
+      break;
+  }
+  // Down for the key's own order, up for the reverse of it; the tooltip says which it is.
+  recent_sort_direction_button_->setText(recent_sort_reversed_ ? QStringLiteral("\u2191") : QStringLiteral("\u2193"));
+  recent_sort_direction_button_->setToolTip(tr("%1. Click to reverse the order.").arg(order));
+  recent_sort_direction_button_->setAccessibleName(tr("Sort direction: %1").arg(order));
+}
+
+int StartPanel::recent_header_minimum_without_sort() const {
+  const int header = recent_header_->minimumSize().width();
+  if (recent_header_->indexOf(recent_sort_row_) < 0 || recent_sort_row_->isHidden()) {
+    return header;
+  }
+  return header - recent_header_->spacing() - recent_sort_row_->minimumSizeHint().width();
+}
+
+void StartPanel::place_recent_sort_controls() {
+  // The layouts cache their minimum until their next activation; the Sort button's text may
+  // have changed just now (another key, a language).
+  recent_sort_row_->layout()->invalidate();
+  recent_header_->invalidate();
+  const bool shown = !recent_sort_row_->isHidden();
+  // The section's width: the panel's, up to the section's cap. Computed, not read from the
+  // section's geometry, so the choice never depends on a layout pass that has not run yet.
+  const int available = std::min(width() - 2 * kPanelMargin, recent_section_->maximumWidth());
+  const int needed =
+      recent_header_minimum_without_sort() + recent_header_->spacing() + recent_sort_row_->minimumSizeHint().width();
+  const bool beside = !shown || available >= needed;
+  const bool in_header = recent_header_->indexOf(recent_sort_row_) >= 0;
+  if (beside != in_header) {
+    recent_header_->removeWidget(recent_sort_row_);
+    recent_sort_line_->removeWidget(recent_sort_row_);
+    if (beside) {
+      // Right after the filter, before List and Grid (the label, Clear, the stretch, the
+      // filter come first).
+      recent_header_->insertWidget(recent_header_->indexOf(recent_filter_edit_) + 1, recent_sort_row_);
+    } else {
+      recent_sort_line_->addWidget(recent_sort_row_);
+    }
+  }
+  sort_beside_filter_ = beside;
 }
 
 }  // namespace patchy::ui

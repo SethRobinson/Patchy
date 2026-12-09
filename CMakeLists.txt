@@ -1825,6 +1825,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/selection_outline.cpp
       src/ui/recent_file_list.hpp
       src/ui/recent_file_list.cpp
+      src/ui/recent_file_sort.hpp
+      src/ui/recent_file_sort.cpp
       src/ui/recent_thumbnails.hpp
       src/ui/recent_thumbnails.cpp
       src/ui/recent_thumbnail_sources.hpp
@@ -3000,6 +3002,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/openai_images_tests.cpp
       tests/ui/unicode_path_tests.cpp
       tests/ui/start_panel_grid_tests.cpp
+      tests/ui/start_panel_sort_tests.cpp
       tests/ui/legacy_plugin_tests.cpp
       tests/ui/gegl_filter_tests.cpp
       tests/ui/gmic_tests.cpp

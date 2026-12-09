@@ -104,6 +104,8 @@ public:
   // negative value restores the default.
   static void set_open_progress_delay_ms(int delay_ms);
   static void open_recent_document(MainWindow& window, QString path);
+  // Records `path` as just opened or saved (the recent list, the Home Screen, its picture).
+  static void add_recent_file(MainWindow& window, const QString& path);
 
   static int open_folder_path(MainWindow& window, const QString& directory);
 

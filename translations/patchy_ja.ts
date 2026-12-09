@@ -42122,6 +42122,66 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Clear Recent Files</source>
         <translation>最近使ったファイルをクリア</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>種類</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>ファイルサイズ</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>最近使用した順</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>並べ替え: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>最近使用したファイルを並べ替え</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z から A</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>A から Z</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>小さい順</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>大きい順</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>古い順</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>新しい順</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1。クリックすると順序を逆にします。</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>並べ替えの向き: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

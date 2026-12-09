@@ -37,3 +37,15 @@ Every row is inside the margins, and `mw.tabs_start_panel` (4.9 ms) and `mw.view
 **Peak memory**, one launch on the seeded profile with an empty cache (offscreen, `PeakWorkingSet64`): 308 MB against the reference's 110 MB on the 3126 x 1283 window (125 MB once the pictures are made), 112 MB against 98 MB at 1280 x 860. The peak is the largest file being read, here the seeded OpenRaster file of four 6 megapixel layers.
 
 **Worst cases**, one recent file just under a cap, alone in the list (headless, files made with GIMP 3.2): a 89.9 MB GIMP file of four 11.5 megapixel layers of noise (under the 96 MB byte cap) has its picture 0.30 s after it is asked for and peaks 266 MB over an empty Home Screen; a GIMP file of four 6000 x 4000 layers (exactly the 384 MB decoded cap) takes 0.31 s and peaks 553 MB over. Both give the memory back when the picture is stored. On the very first start of a fresh profile, while the default pattern and brush libraries are seeded on other workers, the same files take 0.6 s. A file past a cap, a damaged file and a password-protected PDF cost one stat and one small marker read on later starts.
+
+## 500 recent files and the sort order
+
+GitHub issue 793 raised the recent list from 200 to 500 entries and added the Sort menu ([ui-conventions-menus-recent-list.md](ui-conventions-menus-recent-list.md#sort-order)). Same host, `opt-dev` on both sides, headless, update check off, 12 warm launches per build interleaved (`PATCHY_PERF_STARTUP_COMPARE_EXE`), 2026-12-09. Both builds read the same seeded profile of 500 entries; the reference (main before the change) keeps 200 of them. Medians in ms, new vs reference (MAD of the new build):
+
+| Scenario | headless ready | first paint | `mw.view_recent` | `recent_thumbnails.first_cells` |
+|---|---|---|---|---|
+| 500 recent files, List | 204.9 vs 198.1 (3.4) | 186.9 vs 185.6 | 6.1 vs 3.6 | |
+| 500, Grid, thumbnails cached | 206.5 vs 202.1 (1.8) | 188.3 vs 187.7 | 6.1 vs 3.6 | 112 vs 108 |
+| 500, Grid, cached, sorted by File size (`PATCHY_PERF_STARTUP_SORT=size`) | 207.8 vs 200.7 (2.5) | 188.9 vs 186.2 | 6.1 vs 3.6 | 60 vs 111 |
+
+Every row is inside the margins. Building 500 rows instead of 200 costs 2.5 ms in `mw.view_recent`; `mw.tabs_start_panel` moves 0.3 to 0.5 ms. With File size chosen the rows open in the stored order and take their sizes from the first background existence check (the stat it already makes, on its worker), so the order costs startup nothing; its first screen of cells holds other files than the stored order's, hence the different `first_cells`. The thumbnail cache holds up to 500 pictures, some 55 MB.

@@ -42416,6 +42416,66 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Clear Recent Files</source>
         <translation>Очистить последние файлы</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>Размер файла</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>Недавние</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>Сортировка: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>Сортировать недавние файлы</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>От Я до А</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>От А до Я</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>Сначала маленькие</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>Сначала большие</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>Сначала старые</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>Сначала новые</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. Нажмите, чтобы изменить порядок на обратный.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>Направление сортировки: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

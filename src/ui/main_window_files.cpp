@@ -245,7 +245,9 @@ namespace patchy::ui {
 
 namespace {
 
-constexpr int kMaxRecentFiles = 200;
+// The recent files kept (raised from 200 for GitHub issue 793; docs/ui-conventions-menus.md).
+// Folders stay at 200.
+constexpr int kMaxRecentFiles = 500;
 constexpr int kMaxRecentFolders = 200;
 constexpr int kRecentFilesMenuPageSize = 50;
 // Rows the Open Recent File/Folder lists show before they scroll (widget-action menus only).
@@ -8550,9 +8552,18 @@ void MainWindow::schedule_recent_history_check(bool force) {
     const auto mounts = read_system_mounts();
     QSet<QString> missing_files;
     QSet<QString> missing_folders;
+    // The same stat gives each file's size for the Home Screen's File size order (GitHub issue
+    // 793): no further disk access.
+    QHash<QString, qint64> sizes;
     for (const auto& path : files) {
-      if (!path.trimmed().isEmpty() && !is_network_recent_path(path, mounts) && !QFileInfo::exists(path)) {
+      if (path.trimmed().isEmpty() || is_network_recent_path(path, mounts)) {
+        continue;
+      }
+      const QFileInfo info(path);
+      if (!info.exists()) {
         missing_files.insert(path);
+      } else if (info.isFile()) {
+        sizes.insert(path, info.size());
       }
     }
     for (const auto& dir : folders) {
@@ -8565,18 +8576,25 @@ void MainWindow::schedule_recent_history_check(bool force) {
     }
     QMetaObject::invokeMethod(
         app,
-        [window, missing_files = std::move(missing_files), missing_folders = std::move(missing_folders)]() mutable {
+        [window, missing_files = std::move(missing_files), missing_folders = std::move(missing_folders),
+         sizes = std::move(sizes)]() mutable {
           if (window == nullptr) {
             return;
           }
           // A path opened or saved while the check ran exists now, whatever
-          // the worker saw.
+          // the worker saw; its size may have changed under the stat, so it has none until the
+          // next check.
           for (const auto& path : std::as_const(window->recent_confirmed_paths_)) {
             missing_files.remove(path);
             missing_folders.remove(path);
+            sizes.remove(path);
           }
           window->recent_missing_files_ = std::move(missing_files);
           window->recent_missing_folders_ = std::move(missing_folders);
+          window->recent_file_sizes_ = std::move(sizes);
+          if (window->start_panel_ != nullptr) {
+            window->start_panel_->set_recent_file_sizes(window->recent_file_sizes_);
+          }
           window->recent_check_in_flight_ = false;
           // Rebuilding under an open menu would delete its live filter row; the
           // next File menu open or start-panel tick applies the result instead.
@@ -8605,6 +8623,10 @@ void MainWindow::add_recent_file(QString path) {
     // The Home screen shows the file first: a PDF opens in its viewer with the panel
     // still up, perhaps filtered or scrolled down to the row that was clicked.
     start_panel_->show_newest_recent_file();
+    if (start_panel_->recent_sort_key() == RecentFileSortKey::FileSize) {
+      // A save changed this file's size: the order by size gets it from a check soon.
+      schedule_recent_history_check(true);
+    }
   }
   add_recent_folder(QFileInfo(path).absolutePath());
   capture_recent_thumbnail(path);

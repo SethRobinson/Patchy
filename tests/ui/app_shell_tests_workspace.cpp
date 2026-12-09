@@ -5059,10 +5059,10 @@ void ui_save_as_dialog_lists_recent_files() {
   CHECK(saw_dialog);
 }
 
-void ui_open_recent_lists_two_hundred_files_in_one_scrolling_list() {
+void ui_open_recent_lists_every_file_in_one_scrolling_list() {
   ensure_artifact_dir();
   QStringList recent_files;
-  for (int i = 0; i < 205; ++i) {
+  for (int i = 0; i < 505; ++i) {
     const auto path =
         QFileInfo(QStringLiteral("test-artifacts/recent-file-%1.psd").arg(i, 3, 10, QLatin1Char('0')))
             .absoluteFilePath();
@@ -5081,18 +5081,18 @@ void ui_open_recent_lists_two_hundred_files_in_one_scrolling_list() {
 
   auto&& [window, canvas] = ShownWindowFixture{};
 
-  // One list of every entry (the persisted cap is 200), no paged submenus and no
+  // One list of every entry (the persisted cap is 500, GitHub issue 793), no paged submenus and no
   // per-file menu rows: the menu stays a compact box beside the File menu.
   auto* recent_menu = window.findChild<QMenu*>(QStringLiteral("fileOpenRecentMenu"));
   CHECK(recent_menu != nullptr);
   auto* list = recent_menu->findChild<QListWidget*>(QStringLiteral("fileOpenRecentList"));
   CHECK(list != nullptr);
   const auto all_paths = recent_menu_paths(*recent_menu);
-  CHECK(all_paths.size() == 200);
+  CHECK(all_paths.size() == 500);
   for (int i = 0; i < all_paths.size(); ++i) {
     CHECK(all_paths[i] == recent_files[i]);
   }
-  CHECK(!all_paths.contains(recent_files[200]));
+  CHECK(!all_paths.contains(recent_files[500]));
   for (auto* action : recent_menu->actions()) {
     CHECK(action->menu() == nullptr);
     CHECK(action->data().toString().isEmpty());
@@ -5157,7 +5157,7 @@ void ui_open_recent_lists_two_hundred_files_in_one_scrolling_list() {
   CHECK(!recent_menu->isVisible());
   CHECK(window.statusBar()->currentMessage() == QStringLiteral("Recent file is missing"));
   const auto refreshed_paths = recent_menu_paths(*recent_menu);
-  CHECK(refreshed_paths.size() == 199);
+  CHECK(refreshed_paths.size() == 499);
   CHECK(!refreshed_paths.contains(recent_files[50]));
 }
 
@@ -6280,7 +6280,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part1() {
       {"ui_canvas_ignores_opaque_psd_flat_cache_for_first_paint_transparency", ui_canvas_ignores_opaque_psd_flat_cache_for_first_paint_transparency},
       {"ui_top_menu_items_highlight_on_hover", ui_top_menu_items_highlight_on_hover},
       {"ui_save_as_dialog_lists_recent_files", ui_save_as_dialog_lists_recent_files},
-      {"ui_open_recent_lists_two_hundred_files_in_one_scrolling_list", ui_open_recent_lists_two_hundred_files_in_one_scrolling_list},
+      {"ui_open_recent_lists_every_file_in_one_scrolling_list", ui_open_recent_lists_every_file_in_one_scrolling_list},
       {"ui_open_recent_filter_narrows_entries_and_opens_first_match", ui_open_recent_filter_narrows_entries_and_opens_first_match},
       {"ui_open_dialog_remembers_last_filter", ui_open_dialog_remembers_last_filter},
       {"ui_open_failed_box_names_the_file", ui_open_failed_box_names_the_file},

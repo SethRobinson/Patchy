@@ -42857,6 +42857,66 @@ Y: %2
         <source>No matching recent files</source>
         <translation>لا توجد ملفات أخيرة مطابقة</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <comment>Recent Files sort order: by file name</comment>
+        <translation>الاسم</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <comment>Recent Files sort order: by file extension</comment>
+        <translation>النوع</translation>
+    </message>
+    <message>
+        <source>File size</source>
+        <comment>Recent Files sort order: by size in bytes</comment>
+        <translation>حجم الملف</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <comment>Recent Files sort order: by when the file was last opened</comment>
+        <translation>الأحدث</translation>
+    </message>
+    <message>
+        <source>Sort: %1</source>
+        <translation>الترتيب: %1</translation>
+    </message>
+    <message>
+        <source>Sort the recent files</source>
+        <translation>ترتيب الملفات الأخيرة</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>من ي إلى أ</translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation>من أ إلى ي</translation>
+    </message>
+    <message>
+        <source>Smallest first</source>
+        <translation>الأصغر أولًا</translation>
+    </message>
+    <message>
+        <source>Largest first</source>
+        <translation>الأكبر أولًا</translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation>الأقدم أولًا</translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation>الأحدث أولًا</translation>
+    </message>
+    <message>
+        <source>%1. Click to reverse the order.</source>
+        <translation>%1. انقر لعكس الترتيب.</translation>
+    </message>
+    <message>
+        <source>Sort direction: %1</source>
+        <translation>اتجاه الترتيب: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>
