@@ -398,6 +398,32 @@ void seed_default_brush_tips_for_readme_shot() {
   settings.sync();
 }
 
+// A picker's 16 Custom colors boxes persist app-wide (colorPanel/customColors)
+// and load when the picker is built, so a scene that shows a picker seeds them
+// before opening it, under a SettingsValueRestorer; otherwise the boxes show
+// whatever earlier tests saved. Each scene samples colors from its own picture.
+// Uppercase #RRGGBB, as the boxes' tooltips name them.
+using ReadmeCustomColors = std::array<const char*, 16>;
+
+void seed_readme_custom_colors(const ReadmeCustomColors& colors) {
+  QStringList values;
+  for (const auto* color : colors) {
+    values.push_back(QString::fromLatin1(color));
+  }
+  auto settings = patchy::ui::app_settings();
+  settings.setValue(QStringLiteral("colorPanel/customColors"), values);
+  settings.sync();
+}
+
+// Checks that an open picker's Custom colors boxes show the seeded colors, in order.
+void check_readme_custom_colors(QDialog& dialog, const ReadmeCustomColors& colors) {
+  const auto swatches = dialog.findChildren<QPushButton*>(QStringLiteral("patchyCustomColorSwatch"));
+  CHECK(swatches.size() == static_cast<qsizetype>(colors.size()));
+  for (qsizetype index = 0; index < swatches.size() && index < static_cast<qsizetype>(colors.size()); ++index) {
+    CHECK(swatches.at(index)->toolTip() == QString::fromLatin1(colors[static_cast<std::size_t>(index)]));
+  }
+}
+
 // Points an open color picker at one of its three modes (0 Square, 1 Wheel,
 // 2 Sliders) and optionally a palette-dropdown choice, so each README shot
 // showing a picker presents a different face. Both writes persist app-wide
@@ -540,6 +566,12 @@ void shot_readme_layer_styles() {
   patchy::test::skip_unless_exists(path);
   SettingsValueRestorer picker_tab_restorer(QStringLiteral("colorPanel/lastTab"));
   SettingsValueRestorer palette_choice_restorer(QStringLiteral("palettes/lastPaletteChoice"));
+  SettingsValueRestorer custom_colors_restorer(QStringLiteral("colorPanel/customColors"));
+  // The artwork's gold lettering (light to dark), then its fire and embers.
+  static constexpr ReadmeCustomColors kCustomColors = {
+      "#EDD59B", "#E7C785", "#E3B96B", "#DFAA5B", "#D79145", "#C7793C", "#C5612C", "#AC4822",
+      "#C28D59", "#AD6D3F", "#A4592E", "#A23718", "#80371E", "#6F301B", "#3B0604", "#170E08"};
+  seed_readme_custom_colors(kCustomColors);
   patchy::ui::MainWindow window;
   show_readme_shot_window(window);
   window.add_document_session(patchy::psd::DocumentIo::read_file(path), QStringLiteral("ipad_main_v04.psd"));
@@ -597,6 +629,7 @@ void shot_readme_layer_styles() {
       CHECK(picker_dialog != nullptr);
       CHECK(picker_dialog->isVisible());
       configure_readme_color_picker(*picker_dialog, 2, "basic");
+      check_readme_custom_colors(*picker_dialog, kCustomColors);
       const QPoint picker_offset(12, 290);
       picker_dialog->move(window.geometry().topLeft() + picker_offset);
       process_events_for(120);
@@ -792,6 +825,12 @@ void shot_readme_palette_mode() {
   QImage photo(QString::fromStdString(path.string()));
   CHECK(!photo.isNull());
   SettingsValueRestorer picker_tab_restorer(QStringLiteral("colorPanel/lastTab"));
+  SettingsValueRestorer custom_colors_restorer(QStringLiteral("colorPanel/customColors"));
+  // The Commodore 64 colors arranged as ramps, the way a pixel artist keeps them.
+  static constexpr ReadmeCustomColors kCustomColors = {
+      "#000000", "#352879", "#6F3D86", "#6C5EB5", "#70A4B2", "#588D43", "#9AD284", "#B8C76F",
+      "#433900", "#6F4F25", "#68372B", "#9A6759", "#444444", "#6C6C6C", "#959595", "#FFFFFF"};
+  seed_readme_custom_colors(kCustomColors);
   patchy::ui::MainWindow window;
   show_readme_shot_window(window);
   window.add_document_session(patchy::ui::document_from_qimage(photo, "akiko_cycling_okinawa"),
@@ -843,6 +882,7 @@ void shot_readme_palette_mode() {
   // foreground color matches the constrained document.
   const QPoint picker_offset(50, 250);
   auto* picker_dialog = open_foreground_picker_for_readme_shot(window, 0, nullptr, picker_offset);
+  check_readme_custom_colors(*picker_dialog, kCustomColors);
   {
     auto* combo = picker_dialog->findChild<QComboBox*>(QStringLiteral("patchyColorPaletteCombo"));
     CHECK(combo != nullptr);
@@ -1842,9 +1882,20 @@ void shot_readme_material_styles() {
 void shot_readme_smart_filters() {
   SettingsValueRestorer picker_tab_restorer(QStringLiteral("colorPanel/lastTab"));
   SettingsValueRestorer palette_choice_restorer(QStringLiteral("palettes/lastPaletteChoice"));
+  SettingsValueRestorer custom_colors_restorer(QStringLiteral("colorPanel/customColors"));
   SettingsValueRestorer rulers_restorer(QStringLiteral("view/rulersVisible"));
+  // The bike's bar-tape pinks and the caption's cream, aqua and teal wash, then
+  // the photo's ocean blues from light to dark.
+  static constexpr ReadmeCustomColors kCustomColors = {
+      "#E0507A", "#B94A8C", "#FFF7DF", "#D2EBED", "#277D8B", "#123443", "#0B63AE", "#145192",
+      "#CBDAF0", "#A6C3E4", "#8AB3DC", "#5793C5", "#416A97", "#385F88", "#272C3F", "#050C18"};
+  seed_readme_custom_colors(kCustomColors);
   patchy::test::register_test_fonts(patchy::test::TestFontRole::ArialBlack);
   patchy::test::register_test_fonts(patchy::test::TestFontRole::Verdana);
+  // The Smart Filters rows' More buttons draw U+22EF, which the UI faces lack and
+  // offscreen has no system fallback for: without a Japanese face (registered by
+  // shot_readme_warp_text earlier in a full run) a run of this scene alone draws boxes.
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::JapaneseGothic);
   const auto path =
       patchy::test::local_psd_fixture_path("akiko_cycling_okinawa.jpg");
   patchy::test::skip_unless_exists(path);
@@ -2066,6 +2117,7 @@ void shot_readme_smart_filters() {
 
   const QPoint picker_offset(18, 220);
   auto* picker_dialog = open_foreground_picker_for_readme_shot(window, 1, "vga256", picker_offset);
+  check_readme_custom_colors(*picker_dialog, kCustomColors);
   auto* picker = picker_dialog->findChild<patchy::ui::PatchyColorPicker*>(
       QStringLiteral("patchyAdvancedColorPicker"));
   CHECK(picker != nullptr);

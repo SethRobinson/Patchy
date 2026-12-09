@@ -36,6 +36,11 @@ interface: regenerate them too, as [theme-files.md](theme-files.md) describes.
 A passing scene can still be a wrong picture, so look at every changed image, and at the first
 frame of each animation. A scene that shows the Home Screen empties the recent files first
 (`EmptyRecentFiles`, created before the window): the list shows local paths, and these pictures are public.
+A scene that shows a color picker (the hero, `layer_styles`, `palette_mode`) seeds its 16 Custom colors
+(`colorPanel/customColors`, colors sampled from the picture) under a `SettingsValueRestorer` before the
+picker opens, and checks the boxes: otherwise they show whatever earlier tests saved in the build folder's settings.
+A scene must also register every test font it draws, since `-Scene` runs it alone: the hero registers the Japanese
+face because the Smart Filters rows' More buttons draw U+22EF, which offscreen only that face supplies.
 
 The driver accepts image base names or full `shot_readme_*` names. `-Scene hero`
 regenerates `smart_filters.png`, which the README uses directly. Missing local
