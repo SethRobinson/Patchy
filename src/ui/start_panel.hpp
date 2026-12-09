@@ -169,7 +169,9 @@ class StartPanel final : public QWidget {
   QToolButton* recent_clear_button_{nullptr};
   QToolButton* recent_list_view_button_{nullptr};
   QToolButton* recent_grid_view_button_{nullptr};
-  QWidget* recent_sort_row_{nullptr};
+  // The Sort button and its direction button: a layout of the section's, moved between the
+  // header and recent_sort_line_.
+  QHBoxLayout* recent_sort_pair_{nullptr};
   QToolButton* recent_sort_button_{nullptr};
   QMenu* recent_sort_menu_{nullptr};
   QToolButton* recent_sort_direction_button_{nullptr};

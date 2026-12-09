@@ -14,6 +14,8 @@
 #include "ui/recent_file_list.hpp"
 #include "ui/recent_file_sort.hpp"
 #include "ui/start_panel.hpp"
+#include "ui/theme_manager.hpp"
+#include "ui/ui_text_size.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -21,6 +23,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
 #include <QHash>
 #include <QLineEdit>
 #include <QListWidget>
@@ -520,6 +523,82 @@ void ui_start_panel_recent_sort_issue_shots() {
   save_widget_artifact("issue793_home_sort_size_grid", window);
 }
 
+// --- Drawn whole --------------------------------------------------------------------------
+
+// The Sort button and its arrow are as tall as List and Grid, level with them, and nothing of
+// them is cut off by the widget they sit in (GitHub issue 793 follow-up: their bottom border was
+// missing), beside the filter and on their own line, in both themes and at the largest text
+// size.
+void ui_start_panel_recent_sort_buttons_are_drawn_whole() {
+  SortTestSettings settings;
+  QStringList recent;
+  for (int index = 0; index < 4; ++index) {
+    recent << write_sized(QStringLiteral("whole-%1.png").arg(index), 10 + index);
+  }
+  settings.set_recent(recent);
+  const auto rect_in = [](QWidget* widget, QWidget* root) {
+    return QRect(widget->mapTo(root, QPoint(0, 0)), widget->size());
+  };
+  const auto check_whole = [&](MainWindow& window, const char* where) {
+    auto parts = sort_parts(window);
+    auto* list_button = window.findChild<QToolButton*>(QStringLiteral("startPanelRecentListViewButton"));
+    CHECK(list_button != nullptr);
+    if (list_button == nullptr) {
+      return;
+    }
+    const auto list_rect = rect_in(list_button, parts.panel);
+    for (QWidget* button : {static_cast<QWidget*>(parts.sort), static_cast<QWidget*>(parts.direction)}) {
+      const auto rect = rect_in(button, parts.panel);
+      const auto visible = button->visibleRegion().boundingRect();
+      std::cout << "[i793] " << where << ' ' << button->objectName().toStdString() << " at " << rect.top() << ", "
+                << rect.width() << " x " << rect.height() << ", visible " << visible.width() << " x "
+                << visible.height() << "; List at " << list_rect.top() << ", height " << list_rect.height() << "\n";
+      CHECK(rect.height() == list_rect.height());
+      CHECK(visible == button->rect());
+      if (parts.panel->sort_beside_filter()) {
+        CHECK(rect.top() == list_rect.top());
+      }
+    }
+    CHECK(rect_in(parts.sort, parts.panel).top() == rect_in(parts.direction, parts.panel).top());
+  };
+  const auto check_window = [&](const char* wide, const char* narrow) {
+    MainWindow window;
+    patchy::test::ui::show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = sort_parts(window);
+    CHECK(process_events_until([&] { return parts.list->count() == 4; }));
+    process_events_for(50);
+    CHECK(parts.panel->sort_beside_filter());
+    check_whole(window, wide);
+    window.resize(120, 860);
+    process_events_for(50);
+    CHECK(!parts.panel->sort_beside_filter());
+    check_whole(window, narrow);
+    // And back: beside the filter again, whole.
+    window.resize(1280, 860);
+    process_events_for(50);
+    CHECK(parts.panel->sort_beside_filter());
+    check_whole(window, wide);
+  };
+  check_window("dark wide", "dark narrow");
+  {
+    patchy::test::ui::ColorSchemeRestorer light(patchy::ui::ColorSchemePreference::Light);
+    check_window("light wide", "light narrow");
+  }
+  {
+    // The largest text size, as Preferences applies it at startup.
+    SettingsValueRestorer restore_text_size(QStringLiteral("preferences/uiTextSizePercent"));
+    const int previous = patchy::ui::ui_text_size_percent();
+    const QFont base = QApplication::font();
+    patchy::ui::set_stored_ui_text_size_percent(patchy::ui::kMaxUiTextSizePercent);
+    patchy::ui::set_ui_text_size_percent(patchy::ui::kMaxUiTextSizePercent);
+    QApplication::setFont(patchy::ui::ui_text_scaled_font(base));
+    check_window("125% wide", "125% narrow");
+    patchy::ui::set_ui_text_size_percent(previous);
+    QApplication::setFont(base);
+  }
+}
+
 // --- The 500-entry list -----------------------------------------------------------------------
 
 void ui_recent_files_keep_five_hundred_entries() {
@@ -560,6 +639,7 @@ std::vector<patchy::test::TestCase> start_panel_sort_tests() {
       {"ui_start_panel_recent_sort_goes_under_the_header_when_narrow",
        ui_start_panel_recent_sort_goes_under_the_header_when_narrow},
       {"ui_start_panel_recent_sort_issue_shots", ui_start_panel_recent_sort_issue_shots},
+      {"ui_start_panel_recent_sort_buttons_are_drawn_whole", ui_start_panel_recent_sort_buttons_are_drawn_whole},
       {"ui_recent_files_keep_five_hundred_entries", ui_recent_files_keep_five_hundred_entries},
   };
 }

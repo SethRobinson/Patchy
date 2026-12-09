@@ -563,12 +563,15 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   // list (docs/legal-constraints-interface.md, "Home Screen recent files"). They sit between
   // the filter and List and Grid while the header holds them, else on a line of their own under
   // the header (place_recent_sort_controls), so the panel's narrowest width does not grow.
-  recent_sort_row_ = new QWidget(column);
-  recent_sort_row_->setObjectName(QStringLiteral("startPanelRecentSortRow"));
-  auto* sort_row_layout = new QHBoxLayout(recent_sort_row_);
-  sort_row_layout->setContentsMargins(0, 0, 0, 0);
-  sort_row_layout->setSpacing(2);
-  recent_sort_button_ = new QToolButton(recent_sort_row_);
+  // A layout, not a widget of its own: the buttons are the section's children like Clear, List
+  // and Grid, and get the height the header row gives them. In a wrapper widget they were cut
+  // off at the bottom (GitHub issue 793 follow-up): the application's QToolButton rule makes
+  // every one of these buttons 28 px tall at the default size, past the fixed height set here,
+  // and the wrapper was laid out 26 px tall.
+  recent_sort_pair_ = new QHBoxLayout();
+  recent_sort_pair_->setContentsMargins(0, 0, 0, 0);
+  recent_sort_pair_->setSpacing(2);
+  recent_sort_button_ = new QToolButton(column);
   recent_sort_button_->setObjectName(QStringLiteral("startPanelRecentSortButton"));
   recent_sort_button_->setPopupMode(QToolButton::InstantPopup);
   recent_sort_button_->setAutoRaise(true);
@@ -597,8 +600,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     });
   }
   recent_sort_button_->setMenu(recent_sort_menu_);
-  sort_row_layout->addWidget(recent_sort_button_);
-  recent_sort_direction_button_ = new QToolButton(recent_sort_row_);
+  recent_sort_pair_->addWidget(recent_sort_button_);
+  recent_sort_direction_button_ = new QToolButton(column);
   recent_sort_direction_button_->setObjectName(QStringLiteral("startPanelRecentSortDirectionButton"));
   recent_sort_direction_button_->setAutoRaise(true);
   recent_sort_direction_button_->setCursor(Qt::PointingHandCursor);
@@ -606,8 +609,8 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
   recent_sort_direction_button_->setFocusPolicy(Qt::TabFocus);
   connect(recent_sort_direction_button_, &QToolButton::clicked, this,
           [this] { set_recent_sort(recent_sort_key_, !recent_sort_reversed_); });
-  sort_row_layout->addWidget(recent_sort_direction_button_);
-  recent_header->addWidget(recent_sort_row_);
+  recent_sort_pair_->addWidget(recent_sort_direction_button_);
+  recent_header->addLayout(recent_sort_pair_);
 #ifndef Q_OS_WASM
   recent_sort_key_ =
       recent_file_sort_key_from_token(stored_start_panel_recent_sort_key()).value_or(RecentFileSortKey::Recent);
@@ -928,9 +931,6 @@ StartPanel::StartPanel(QWidget* parent) : QWidget(parent) {
     /* Clear and the view pair look like the panel's other buttons while unchecked (GitHub issue 750
        follow-up: a borderless label did not read as a button), the current view in the
        selection colors, and the focused one with the filter field's focus border. */
-    QWidget#startPanelRecentSortRow {
-      background: transparent;
-    }
     QToolButton#startPanelRecentClearButton, QToolButton#startPanelRecentSortButton,
     QToolButton#startPanelRecentSortDirectionButton,
     QToolButton#startPanelRecentListViewButton, QToolButton#startPanelRecentGridViewButton {
@@ -1081,7 +1081,7 @@ int StartPanel::required_width() const {
   // its own width.
   const int recent =
       std::max(recent_header_minimum_without_sort(),
-               recent_sort_row_->isHidden() ? 0 : recent_sort_row_->minimumSizeHint().width());
+               recent_sort_button_->isHidden() ? 0 : recent_sort_pair_->minimumSize().width());
   return std::max({buttons, header, recent}) + 2 * kPanelMargin;
 }
 
@@ -1262,7 +1262,8 @@ void StartPanel::rebuild_recent_rows() {
   const bool view_buttons = has_entries;
 #endif
   recent_clear_button_->setVisible(view_buttons);
-  recent_sort_row_->setVisible(view_buttons);
+  recent_sort_button_->setVisible(view_buttons);
+  recent_sort_direction_button_->setVisible(view_buttons);
   recent_list_view_button_->setVisible(view_buttons);
   recent_grid_view_button_->setVisible(view_buttons);
   recent_list_->setVisible(has_entries);
@@ -1473,34 +1474,40 @@ void StartPanel::update_recent_sort_controls() {
 
 int StartPanel::recent_header_minimum_without_sort() const {
   const int header = recent_header_->minimumSize().width();
-  if (recent_header_->indexOf(recent_sort_row_) < 0 || recent_sort_row_->isHidden()) {
+  if (recent_header_->indexOf(recent_sort_pair_) < 0 || recent_sort_button_->isHidden()) {
     return header;
   }
-  return header - recent_header_->spacing() - recent_sort_row_->minimumSizeHint().width();
+  return header - recent_header_->spacing() - recent_sort_pair_->minimumSize().width();
 }
 
 void StartPanel::place_recent_sort_controls() {
   // The layouts cache their minimum until their next activation; the Sort button's text may
   // have changed just now (another key, a language).
-  recent_sort_row_->layout()->invalidate();
+  recent_sort_pair_->invalidate();
   recent_header_->invalidate();
-  const bool shown = !recent_sort_row_->isHidden();
+  const bool shown = !recent_sort_button_->isHidden();
   // The section's width: the panel's, up to the section's cap. Computed, not read from the
   // section's geometry, so the choice never depends on a layout pass that has not run yet.
   const int available = std::min(width() - 2 * kPanelMargin, recent_section_->maximumWidth());
   const int needed =
-      recent_header_minimum_without_sort() + recent_header_->spacing() + recent_sort_row_->minimumSizeHint().width();
+      recent_header_minimum_without_sort() + recent_header_->spacing() + recent_sort_pair_->minimumSize().width();
   const bool beside = !shown || available >= needed;
-  const bool in_header = recent_header_->indexOf(recent_sort_row_) >= 0;
+  const bool in_header = recent_header_->indexOf(recent_sort_pair_) >= 0;
   if (beside != in_header) {
-    recent_header_->removeWidget(recent_sort_row_);
-    recent_sort_line_->removeWidget(recent_sort_row_);
+    // Taking a layout out of its parent layout leaves it parented; it must be free before it
+    // goes into the other one. Both are layouts of the section, so no button changes parent.
+    if (in_header) {
+      recent_header_->removeItem(recent_sort_pair_);
+    } else {
+      recent_sort_line_->removeItem(recent_sort_pair_);
+    }
+    recent_sort_pair_->setParent(nullptr);
     if (beside) {
       // Right after the filter, before List and Grid (the label, Clear, the stretch, the
       // filter come first).
-      recent_header_->insertWidget(recent_header_->indexOf(recent_filter_edit_) + 1, recent_sort_row_);
+      recent_header_->insertLayout(recent_header_->indexOf(recent_filter_edit_) + 1, recent_sort_pair_);
     } else {
-      recent_sort_line_->addWidget(recent_sort_row_);
+      recent_sort_line_->addLayout(recent_sort_pair_);
     }
   }
   sort_beside_filter_ = beside;
