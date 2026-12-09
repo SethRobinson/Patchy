@@ -68,6 +68,7 @@
 #include "formats/jxr_document_io.hpp"
 #include "formats/metadata/metadata_containers.hpp"
 #include "formats/metadata/metadata_edit.hpp"
+#include "formats/pdf_content.hpp"
 #include "formats/pdf_photoshop_layers.hpp"
 #include "formats/raw_document_io.hpp"
 #include "formats/dds_document_io.hpp"
@@ -1173,6 +1174,14 @@ QString translated_file_message(const std::string& message) {
     //: %1 lists the names of GIMP layer effects (filters), separated by commas.
     return QObject::tr("Some GIMP layer effects Patchy cannot reproduce were left out (%1); those layers show their "
                        "pixels without them.")
+        .arg(text.mid(prefix.size(), text.size() - prefix.size() - suffix.size()));
+  }
+  // A PDF font with no Unicode mapping, named (issue 778).
+  if (const auto prefix = QString::fromLatin1(pdf::unmapped_font_notice_prefix()),
+      suffix = QString::fromLatin1(pdf::unmapped_font_notice_suffix());
+      text.startsWith(prefix) && text.endsWith(suffix) && text.size() > prefix.size() + suffix.size()) {
+    //: %1 lists the names of the fonts as the PDF file gives them, separated by commas.
+    return QObject::tr("Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).")
         .arg(text.mid(prefix.size(), text.size() - prefix.size() - suffix.size()));
   }
   // Core readers are Qt-free; localize their fixed diagnostic text at the UI boundary.
@@ -2731,7 +2740,9 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     QStringList notices;
     notices.reserve(static_cast<qsizetype>(outcome->notices.size()));
     for (const auto& notice : outcome->notices) {
-      notices.push_back(QString::fromStdString(notice));
+      // The reader's notes are English source text; the dialog's own are translated already
+      // and pass through unchanged.
+      notices.push_back(translated_file_message(notice));
     }
     if (!outcome->images.empty()) {
       // The Images choice: no page was imported, so none of the page settings below apply.

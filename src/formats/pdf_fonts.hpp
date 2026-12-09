@@ -39,6 +39,11 @@ struct Glyph {
   double width{0.0};
   // True for the single-byte code 32 in a simple font, which /Tw applies to.
   bool is_word_space{false};
+  // A tab, line feed or carriage return code in a non-symbolic simple font whose encoding
+  // and /ToUnicode give it no character: the encoding names no glyph there, so it draws
+  // nothing and is no lost text. Illustrator ends a paragraph's last line with a line
+  // feed shown in its WinAnsi Type1 font (issue 778).
+  bool blank_control{false};
   // Vertical writing only (Font::vertical), in the same units as `width`: how far the pen
   // moves along y after the glyph (negative: down the page), and the position vector from
   // the glyph's horizontal origin to the point that sits on the pen (clause 9.7.4.3).

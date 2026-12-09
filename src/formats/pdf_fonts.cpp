@@ -438,6 +438,8 @@ std::vector<Glyph> Font::decode(std::string_view bytes) const {
       glyph.unicode = static_cast<char32_t>(glyph.code);
     } else {
       glyph.unicode = 0xFFFD;
+      glyph.blank_control = !two_byte && !symbolic && (kind == FontKind::Type1 || kind == FontKind::TrueType) &&
+                            (glyph.code == 0x09 || glyph.code == 0x0A || glyph.code == 0x0D);
     }
 
     if (const auto it = widths.find(glyph.code); it != widths.end()) {

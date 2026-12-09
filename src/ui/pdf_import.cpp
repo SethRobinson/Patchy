@@ -14,6 +14,7 @@
 
 #include "core/gray_conversion.hpp"
 #include "core/pixel_depth.hpp"
+#include "formats/pdf_content.hpp"
 #include "formats/pdf_document_io.hpp"
 
 #include "ui/background_workers.hpp"
@@ -1527,9 +1528,7 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
           }
           unmodelled = unmodelled || vectors.has_unmodelled_content;
           for (auto& notice : vectors.notices) {
-            if (std::find(result.notices.begin(), result.notices.end(), notice) == result.notices.end()) {
-              result.notices.push_back(std::move(notice));
-            }
+            pdf::add_pdf_notice(result.notices, std::move(notice));
           }
         } catch (const std::exception& exception) {
           editable_failure = QString::fromUtf8(exception.what());

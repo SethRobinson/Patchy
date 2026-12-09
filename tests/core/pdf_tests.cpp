@@ -1180,6 +1180,60 @@ void pdf_interpreter_applies_kerning_and_spacing_to_text() {
   CHECK(std::abs(sink.texts[3].transform.a - 20.0) < 1e-6);
 }
 
+// Issue 778: Illustrator ends a paragraph's last line with a line feed shown in its WinAnsi
+// Type1 font. The encoding names no glyph at a line end, so it draws nothing: the line is all
+// the text, and nothing was lost to report. A symbolic font's code 10 may be a real glyph and
+// still counts as unmapped.
+void pdf_interpreter_ignores_line_end_codes_in_simple_fonts() {
+  const char* const resources = "/Resources<</Font<</F1 5 0 R>>>>";
+  const char* const font =
+      "<</Type/Font/Subtype/Type1/BaseFont/Myriad-Roman/Encoding/WinAnsiEncoding"
+      "/FirstChar 32/LastChar 66/Widths[250 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 600 500]"
+      "/FontDescriptor 6 0 R>>\f"
+      "<</Type/FontDescriptor/FontName/Myriad-Roman/Flags 32/FontBBox[0 -200 1000 800]/ItalicAngle 0"
+      "/Ascent 750/Descent -250/CapHeight 650/StemV 80>>";
+  const auto sink = interpret("BT /F1 1 Tf 10 0 0 10 20 80 Tm (A)Tj 0.6 0 Td (B)Tj 0.5 0 Td (\\n)Tj ET\n"
+                              "BT 10 0 0 10 20 60 Tm (\\r)Tj ET\n",
+                              font, resources);
+  CHECK(sink.notices.empty());
+  CHECK(sink.texts.size() == 1);
+  if (!sink.texts.empty()) {
+    CHECK(sink.texts[0].utf8 == "AB");
+  }
+
+  const char* const symbolic =
+      "<</Type/Font/Subtype/Type1/BaseFont/ABCDEF+Dingbats/Encoding/WinAnsiEncoding"
+      "/FirstChar 32/LastChar 66/Widths[250 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 600 500]"
+      "/FontDescriptor 6 0 R>>\f"
+      "<</Type/FontDescriptor/FontName/ABCDEF+Dingbats/Flags 4/FontBBox[0 -200 1000 800]/ItalicAngle 0"
+      "/Ascent 750/Descent -250/CapHeight 650/StemV 80>>";
+  const auto kept = interpret("BT /F1 1 Tf 10 0 0 10 20 80 Tm (\\n)Tj ET\n", symbolic, resources);
+  CHECK(kept.notices.size() == 1);
+  if (kept.notices.size() == 1) {
+    CHECK(kept.notices[0] == patchy::pdf::unmapped_font_notice("Dingbats"));
+  }
+}
+
+// The unmapped-font notes of an import are one note naming each font once, whichever page
+// or run each came from (issue 778).
+void pdf_unmapped_font_notices_merge_into_one() {
+  std::vector<std::string> notices;
+  patchy::pdf::add_pdf_notice(notices, "A PDF font resource was missing and was substituted.");
+  patchy::pdf::add_pdf_notice(notices, patchy::pdf::unmapped_font_notice("Myriad-Roman"));
+  patchy::pdf::add_pdf_notice(notices, patchy::pdf::unmapped_font_notice("Myriad-Bold"));
+  patchy::pdf::add_pdf_notice(notices, patchy::pdf::unmapped_font_notice("Myriad-Roman"));
+  patchy::pdf::add_pdf_notice(notices, patchy::pdf::unmapped_font_notice("Myriad-Bold, Minion-Regular"));
+  patchy::pdf::add_pdf_notice(notices, "A PDF font resource was missing and was substituted.");
+  CHECK(notices.size() == 2);
+  if (notices.size() == 2) {
+    CHECK(notices[0] == "A PDF font resource was missing and was substituted.");
+    CHECK(notices[1] == patchy::pdf::unmapped_font_notice("Myriad-Roman, Myriad-Bold, Minion-Regular"));
+    const std::string prefix = patchy::pdf::unmapped_font_notice_prefix();
+    const std::string suffix = patchy::pdf::unmapped_font_notice_suffix();
+    CHECK(notices[1] == prefix + "Myriad-Roman, Myriad-Bold, Minion-Regular" + suffix);
+  }
+}
+
 // The font of the join tests: A, B and the space are 600, 500 and 250 wide.
 const char* const kJoinFont =
     "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
@@ -2106,11 +2160,16 @@ void pdf_interpreter_asks_a_resolver_about_unmapped_text() {
   const std::string word = "\xE8\xAA\x9E";
   const auto near = [](double value, double expected) { return std::abs(value - expected) < 1e-6; };
 
-  // Nobody to ask: the text is dropped and said so, as before.
+  // Nobody to ask: the text is dropped and said so, naming the font without its subset
+  // tag (issue 778).
   {
     const auto sink = run("BT /F1 10 Tf 1 0 0 1 20 50 Tm <0CD40E8A07A0> Tj ET", font_objects("Identity-H", ""), nullptr);
     CHECK(sink.texts.empty());
     CHECK(sink.notices.size() == 1);
+    if (sink.notices.size() == 1) {
+      CHECK(sink.notices[0] == patchy::pdf::unmapped_font_notice("KozGoPr6N-Regular"));
+      CHECK(sink.notices[0].find("ABCDEF+") == std::string::npos);
+    }
   }
   // One question for the run, between a point in its first glyph and one in the right half
   // of its last, in the page's own units. The same codes later need no question.
@@ -3995,6 +4054,8 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_interpreter_applies_kerning_and_spacing_to_text", pdf_interpreter_applies_kerning_and_spacing_to_text},
       {"pdf_interpreter_joins_letter_by_letter_text_into_one_run",
        pdf_interpreter_joins_letter_by_letter_text_into_one_run},
+      {"pdf_interpreter_ignores_line_end_codes_in_simple_fonts", pdf_interpreter_ignores_line_end_codes_in_simple_fonts},
+      {"pdf_unmapped_font_notices_merge_into_one", pdf_unmapped_font_notices_merge_into_one},
       {"pdf_interpreter_splits_text_runs_at_gaps_and_style_changes",
        pdf_interpreter_splits_text_runs_at_gaps_and_style_changes},
       {"pdf_interpreter_announces_transparency_groups", pdf_interpreter_announces_transparency_groups},

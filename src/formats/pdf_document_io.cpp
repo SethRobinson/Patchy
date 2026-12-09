@@ -451,11 +451,7 @@ private:
            bounds->top <= static_cast<double>(canvas_.height);
   }
 
-  void notice(const std::string& text) {
-    if (std::find(notices_.begin(), notices_.end(), text) == notices_.end()) {
-      notices_.push_back(text);
-    }
-  }
+  void notice(const std::string& text) { add_pdf_notice(notices_, text); }
 
   const File& file_;
   Document& document_;
