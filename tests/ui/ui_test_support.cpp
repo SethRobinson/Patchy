@@ -869,9 +869,19 @@ int filter_integer(const patchy::FilterInvocation& invocation, std::string_view 
 }
 
 QAction* find_action_by_text(QWidget& root, const QString& text) {
+  // A lookup from above the Home Screen skips its own actions: its Sort menu has a "Type" key
+  // (issue 793) that would shadow the Type tool. Tests reach those actions by object name.
+  const auto inside_start_panel = [&root](const QAction* action) {
+    for (const QObject* object = action->parent(); object != nullptr && object != &root; object = object->parent()) {
+      if (object->objectName() == QLatin1String("startPanel")) {
+        return true;
+      }
+    }
+    return false;
+  };
   const auto actions = root.findChildren<QAction*>();
   for (auto* action : actions) {
-    if (action->menu() != nullptr) {
+    if (action->menu() != nullptr || inside_start_panel(action)) {
       continue;
     }
     if (action->text().remove('&') == text) {
