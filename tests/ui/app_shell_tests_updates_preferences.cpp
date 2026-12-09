@@ -4507,6 +4507,14 @@ QByteArray update_info_test_json() {
 ]})");
 }
 
+// PATCHY_TEST_CAPTURE_HOLD_MS (test-only; docs/auto-update.md, "Tests"): the update prompt's
+// capture tests keep their dialog open that long after their own capture, at the size it opens
+// at, so an outside tool can grab the real window with its frame on a native platform
+// (PATCHY_UI_TEST_PLATFORM=windows). 0, the default, holds nothing.
+int update_prompt_capture_hold_ms() {
+  return std::max(0, qEnvironmentVariableIntValue("PATCHY_TEST_CAPTURE_HOLD_MS"));
+}
+
 QStringList release_note_versions(const std::vector<patchy::ui::ReleaseNotesSection>& sections) {
   QStringList versions;
   for (const auto& section : sections) {
@@ -4871,6 +4879,7 @@ void ui_update_available_dialog_release_notes_failure() {
       auto* all_notes = dialog->findChild<QLabel*>(QStringLiteral("updateAllReleaseNotesLink"));
       CHECK(all_notes != nullptr && all_notes->isVisible());
       (void)capture_widget_artifact("update_available_release_notes_failed", *dialog);
+      process_events_for(update_prompt_capture_hold_ms());
       dialog->reject();
     }));
     window.show_update_available(
@@ -4964,11 +4973,14 @@ void ui_update_available_dialog_capture_with_repository_notes() {
   dialog.addButton(QStringLiteral("Not Now"), QDialogButtonBox::RejectRole);
   dialog.setDefaultButton(now);
   dialog.set_release_notes(result);
-  dialog.resize(600, 820);  // tall enough to show more than one version in the capture
+  if (update_prompt_capture_hold_ms() == 0) {
+    dialog.resize(600, 820);  // tall enough to show more than one version in the capture
+  }
   dialog.show();
   process_events_for(100);
   CHECK(dialog.release_notes_browser()->toPlainText().startsWith(QStringLiteral("Version %1").arg(latest)));
   (void)capture_widget_artifact("update_available_release_notes_repository", dialog);
+  process_events_for(update_prompt_capture_hold_ms());
   dialog.reject();
 }
 

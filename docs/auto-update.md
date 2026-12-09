@@ -102,6 +102,9 @@ a read-only "What's New" box (`updateReleaseNotesBrowser`) and an "All release n
   `ui_update_available_dialog_capture_with_repository_notes` (a loopback `ManifestServer`
   serves the file; the last renders the committed notes for review).
   `scripts\release\write-update-info.test.ps1` covers the release script.
+  `PATCHY_TEST_CAPTURE_HOLD_MS` (test-only) keeps the two capture tests' dialog open, at its
+  opening size, so the real window can be grabbed with its frame under
+  `PATCHY_UI_TEST_PLATFORM=windows`.
 
 ## Flow
 
