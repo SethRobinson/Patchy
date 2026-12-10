@@ -588,6 +588,10 @@ std::uint64_t MainWindowTestAccess::layer_list_rebuild_count(const MainWindow& w
   return window.layer_list_rebuild_count();
 }
 
+std::uint64_t MainWindowTestAccess::layer_row_replace_count(const MainWindow& window) {
+  return window.layer_row_replace_count();
+}
+
 void MainWindowTestAccess::push_undo_snapshot(MainWindow& window, const QString& label) {
   window.push_undo_snapshot(label);
 }

@@ -3327,6 +3327,14 @@ private:
   // Adds the rows for freshly duplicated layers without rebuilding the panel; false when
   // the copies need a full refresh_layer_list instead (GitHub issue 402).
   bool insert_duplicated_layer_rows(const std::vector<LayerId>& copy_ids_top_to_bottom);
+  // Rebuilds one layer's row (item text, tooltip, size and row widget) where it stands, for an
+  // edit that changed only that layer: a text session's commit or cancel. False, changing
+  // nothing, when the rows no longer match the layer tree (a full refresh_layer_list is due).
+  bool replace_layer_row_in_place(LayerId id);
+  [[nodiscard]] std::uint64_t layer_row_replace_count() const { return layer_row_replace_count_; }
+  // The end of a text session on an existing layer: its row in place when it can, else the
+  // whole panel. A full rebuild of a few hundred rows takes most of a second (issue 778).
+  void refresh_text_session_layer_row(std::optional<LayerId> layer_id);
   void refresh_layer_thumbnails();
   // Revision-keyed thumbnail pixmaps for the ACTIVE document's layer rows.
   // refresh_layer_list() destroys and rebuilds every row widget, so without
@@ -4553,6 +4561,7 @@ private:
   bool deferred_options_bar_refresh_{false};
   // How many Layers panel rebuilds ran; tests pin that a batch pass rebuilds once.
   std::uint64_t layer_list_rebuild_count_{0};
+  std::uint64_t layer_row_replace_count_{0};
   // Skips the layer-to-widgets sync when nothing it shows has changed (it runs from every
   // layer-controls refresh).
   QString text_options_layer_sync_key_;
