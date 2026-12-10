@@ -1465,10 +1465,10 @@ void draw_placeholder_adjustment_thumbnail_symbol(QPainter& painter, std::string
     peak.lineTo(19.0, 11.0);
     peak.lineTo(22.0, 22.0);
     peak.closeSubpath();
-    painter.fillPath(peak, QColor(120, 170, 220));
-    painter.setBrush(QColor(236, 240, 246, 150));
+    painter.fillPath(peak, QColor(120, 170, 220));  // color-literal-ok: thumbnail symbol art
+    painter.setBrush(QColor(236, 240, 246, 150));  // color-literal-ok: thumbnail symbol art
     painter.drawRect(QRectF(6.0, 15.0, 16.0, 2.5));
-    painter.setBrush(QColor(236, 240, 246, 210));
+    painter.setBrush(QColor(236, 240, 246, 210));  // color-literal-ok: thumbnail symbol art
     painter.drawRect(QRectF(6.0, 19.0, 16.0, 3.0));
   } else if (kind == "grain") {
     // Specks of film grain, lighter and darker, on a fixed pattern.
