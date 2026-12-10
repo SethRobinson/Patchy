@@ -16811,6 +16811,11 @@ Do you want to replace it?</source>
         <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
         <translation>%1 (%2)</translation>
     </message>
+    <message>
+        <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
+        <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
+        <translation>一部の PDF テキストは Unicode マッピングのないフォントを使用しているため、テキストとして復元できませんでした（%1）。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

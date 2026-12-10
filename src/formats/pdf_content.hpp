@@ -259,6 +259,16 @@ struct DecodedImage {
 // (PlacedImage::resources from a probe).
 [[nodiscard]] DecodedImage decode_image_xobject(const File& file, const Object& image, const Object& resources);
 
+// The note for visible text whose font gave no characters names the fonts, subset tags
+// stripped, between these two (issue 778): "<prefix>Myriad-Roman, Myriad-Bold<suffix>".
+// The UI translates it as one sentence around the names.
+[[nodiscard]] const char* unmapped_font_notice_prefix() noexcept;
+[[nodiscard]] const char* unmapped_font_notice_suffix() noexcept;
+[[nodiscard]] std::string unmapped_font_notice(const std::string& font_names);
+// Adds `text` to `notices` once. Unmapped-font notes merge into the one already there,
+// which then lists each font once, so an import says it in a single note.
+void add_pdf_notice(std::vector<std::string>& notices, std::string text);
+
 // The transform from PDF user space to document pixels for a page, including the
 // y flip, the crop-box origin, and /Rotate.
 [[nodiscard]] Affine page_base_transform(const Page& page, double pixels_per_point);

@@ -8,8 +8,10 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 namespace patchy::pdf {
@@ -17,6 +19,19 @@ namespace {
 
 using formats::map_point;
 using formats::multiply;
+
+// The unmapped-font note is built from these around the font names (unmapped_font_notice).
+constexpr char kUnmappedFontPrefix[] = "Some PDF text used a font with no Unicode mapping and could not be recovered as text (";
+constexpr char kUnmappedFontSuffix[] = ").";
+
+// A /BaseFont as the note names it: the subset tag (six capitals and '+') dropped.
+[[nodiscard]] std::string font_display_name(const std::string& base_font) {
+  if (base_font.size() > 7 && base_font[6] == '+' &&
+      std::all_of(base_font.begin(), base_font.begin() + 6, [](char c) { return c >= 'A' && c <= 'Z'; })) {
+    return base_font.substr(7);
+  }
+  return base_font;
+}
 
 // --- Colour spaces -------------------------------------------------------------
 
@@ -901,6 +916,10 @@ private:
   void note_glyph(const Glyph& glyph, const Affine& origin) {
     auto& pending = open_run_;
     const auto points = glyph_points(glyph, origin);
+    if (glyph.blank_control) {
+      // Draws nothing and says nothing: not a character of the run, and not unmapped text.
+      return;
+    }
     if (pending.glyphs.empty()) {
       pending.first_point = points.left;
     }
@@ -1085,7 +1104,12 @@ private:
       }
     }
     if (pending.unmapped && pending.run.render_mode != 3) {
-      notice(PATCHY_TRANSLATE_NOOP("QObject", "Some PDF text used a font with no Unicode mapping and could not be recovered as text."));
+      const auto name = pending.font != nullptr ? font_display_name(pending.font->base_font) : std::string();
+      if (name.empty()) {
+        notice(PATCHY_TRANSLATE_NOOP("QObject", "Some PDF text used a font with no Unicode mapping and could not be recovered as text."));
+      } else {
+        notice(unmapped_font_notice(name));
+      }
     }
     pending = PendingRun{};
   }
@@ -2243,6 +2267,63 @@ namespace {
 void run_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink, bool decode_images,
               const UnmappedTextResolver& unmapped_text);
 }  // namespace
+
+const char* unmapped_font_notice_prefix() noexcept {
+  return kUnmappedFontPrefix;
+}
+
+const char* unmapped_font_notice_suffix() noexcept {
+  return kUnmappedFontSuffix;
+}
+
+std::string unmapped_font_notice(const std::string& font_names) {
+  return std::string(kUnmappedFontPrefix) + font_names + kUnmappedFontSuffix;
+}
+
+void add_pdf_notice(std::vector<std::string>& notices, std::string text) {
+  if (std::find(notices.begin(), notices.end(), text) != notices.end()) {
+    return;
+  }
+  const std::string_view prefix(kUnmappedFontPrefix);
+  const std::string_view suffix(kUnmappedFontSuffix);
+  const auto names_of = [&](const std::string& note) -> std::optional<std::string_view> {
+    const std::string_view view(note);
+    if (view.size() > prefix.size() + suffix.size() && view.starts_with(prefix) && view.ends_with(suffix)) {
+      return view.substr(prefix.size(), view.size() - prefix.size() - suffix.size());
+    }
+    return std::nullopt;
+  };
+  const auto added = names_of(text);
+  if (added.has_value()) {
+    for (auto& note : notices) {
+      const auto listed = names_of(note);
+      if (!listed.has_value()) {
+        continue;
+      }
+      // Both lists are ", "-separated; add each new name the note does not have yet.
+      std::vector<std::string> names;
+      const auto split = [&names](std::string_view list) {
+        while (!list.empty()) {
+          const auto comma = list.find(", ");
+          const auto name = std::string(list.substr(0, comma));
+          if (std::find(names.begin(), names.end(), name) == names.end()) {
+            names.push_back(name);
+          }
+          list = comma == std::string_view::npos ? std::string_view() : list.substr(comma + 2);
+        }
+      };
+      split(*listed);
+      split(*added);
+      std::string joined;
+      for (const auto& name : names) {
+        joined += joined.empty() ? name : ", " + name;
+      }
+      note = unmapped_font_notice(joined);
+      return;
+    }
+  }
+  notices.push_back(std::move(text));
+}
 
 void execute_page(const File& file, const Page& page, double pixels_per_point, ContentSink& sink,
                   const UnmappedTextResolver& unmapped_text) {

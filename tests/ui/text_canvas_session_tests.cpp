@@ -30,6 +30,7 @@
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QListWidget>
 #include <QMouseEvent>
 #include <QPolygonF>
 #include <QScrollBar>
@@ -676,6 +677,137 @@ QTextEdit* open_new_text_session(SessionWindow& session, const QString& title) {
   QApplication::processEvents();
   (void)wait_for_text_editor_settled(*session.canvas, 1000);
   return live_editor(*session.canvas);
+}
+
+// GitHub #778 follow-up 2: ending a text session on an existing layer (a commit, a commit that
+// changed nothing, a cancel) rebuilds only that layer's row in the Layers panel. Rebuilding the
+// whole panel took most of a second for the 375 rows of an imported Illustrator page, on every
+// Escape or click into the next line, and redrew every row. The other rows keep their widgets,
+// and the edited row shows the new name.
+void ui_text_session_end_rebuilds_only_the_edited_row() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  SessionWindow session;
+  patchy::Document document(2000, 2000, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  for (int index = 0; index < 30; ++index) {
+    patchy::Layer layer(document.allocate_layer_id(), "Layer " + std::to_string(index),
+                        solid_pixels(40, 40, patchy::PixelFormat::rgba8(), QColor(20 * (index % 10), 90, 160)));
+    layer.set_bounds(patchy::Rect{40 * (index % 10), 900 + 40 * (index / 10), 40, 40});
+    document.add_layer(std::move(layer));
+  }
+  open_document(session, std::move(document), QStringLiteral("Row Refresh"));
+  session.window.resize(1200, 800);
+  patchy::ui::MainWindowTestAccess::set_escape_commits_text(session.window, false);
+  require_action_by_text(session.window, QStringLiteral("Type"))->trigger();
+  QApplication::processEvents();
+  patchy::ui::MainWindowTestAccess::add_text_at(session.window, QPoint(300, 300));
+  QApplication::processEvents();
+  (void)wait_for_text_editor_settled(*session.canvas, 1000);
+  auto* editor = live_editor(*session.canvas);
+  CHECK(editor != nullptr);
+  if (editor == nullptr) {
+    return;
+  }
+  editor->textCursor().insertText(QStringLiteral("Credit line"));  // replaces the placeholder
+  QApplication::processEvents();
+  commit_session(*session.canvas);
+  auto& live = patchy::ui::MainWindowTestAccess::document(session.window);
+  const auto text_id = find_layer_id(std::as_const(live), [](const patchy::Layer& layer) {
+    return patchy::layer_is_text(layer);
+  });
+  auto* layer_list = session.window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(text_id.has_value() && layer_list != nullptr);
+  if (!text_id.has_value() || layer_list == nullptr) {
+    return;
+  }
+  const auto row_widgets = [layer_list] {
+    std::vector<std::pair<patchy::LayerId, QWidget*>> rows;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      auto* item = layer_list->item(row);
+      rows.emplace_back(static_cast<patchy::LayerId>(item->data(Qt::UserRole).toULongLong()),
+                        layer_list->itemWidget(item));
+    }
+    return rows;
+  };
+  const auto row_name = [layer_list](patchy::LayerId id) {
+    for (int row = 0; row < layer_list->count(); ++row) {
+      auto* item = layer_list->item(row);
+      if (static_cast<patchy::LayerId>(item->data(Qt::UserRole).toULongLong()) != id) {
+        continue;
+      }
+      auto* widget = layer_list->itemWidget(item);
+      auto* label = widget != nullptr ? widget->findChild<QLabel*>(QStringLiteral("layerRowName")) : nullptr;
+      return std::make_pair(item->text(), label != nullptr ? label->text() : QString());
+    }
+    return std::make_pair(QString(), QString());
+  };
+  const auto check_session_end = [&](const char* label, const std::function<void(QTextEdit&)>& finish) {
+    const auto before = row_widgets();
+    const auto rebuilds = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(session.window);
+    const auto replaced = patchy::ui::MainWindowTestAccess::layer_row_replace_count(session.window);
+    auto* reedit = open_session(session.window, *session.canvas, *text_id);
+    CHECK(reedit != nullptr);
+    if (reedit == nullptr) {
+      return;
+    }
+    finish(*reedit);
+    process_events_for(100);
+    CHECK(live_editor(*session.canvas) == nullptr);
+    const auto after = row_widgets();
+    const auto rebuilt = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(session.window) - rebuilds;
+    const auto in_place = patchy::ui::MainWindowTestAccess::layer_row_replace_count(session.window) - replaced;
+    int kept = 0;
+    bool edited_row_replaced = false;
+    CHECK(after.size() == before.size());
+    for (std::size_t row = 0; row < std::min(after.size(), before.size()); ++row) {
+      CHECK(after[row].first == before[row].first);
+      if (after[row].first == *text_id) {
+        edited_row_replaced = after[row].second != before[row].second;
+      } else if (after[row].second == before[row].second) {
+        ++kept;
+      }
+    }
+    const auto* layer = std::as_const(live).find_layer(*text_id);
+    const auto [item_text, label_text] = row_name(*text_id);
+    std::printf("  %-8s rebuilds %llu, rows replaced in place %llu, other rows kept %d of %zu, row name '%s'\n",
+                label, static_cast<unsigned long long>(rebuilt), static_cast<unsigned long long>(in_place), kept,
+                after.size() - 1, qPrintable(label_text));
+    CHECK(rebuilt == 0U);
+    CHECK(in_place >= 1U);
+    CHECK(edited_row_replaced);
+    CHECK(kept == static_cast<int>(after.size()) - 1);
+    CHECK(layer != nullptr && item_text == QString::fromStdString(layer->name()));
+    CHECK(layer != nullptr && label_text == QString::fromStdString(layer->name()));
+  };
+  check_session_end("commit", [](QTextEdit& reedit) {
+    reedit.textCursor().insertText(QStringLiteral(" two"));
+    QApplication::processEvents();
+    send_key(reedit, Qt::Key_Return, Qt::ControlModifier);
+  });
+  check_session_end("no-op", [](QTextEdit& reedit) { send_key(reedit, Qt::Key_Return, Qt::ControlModifier); });
+  check_session_end("cancel", [](QTextEdit& reedit) {
+    reedit.textCursor().insertText(QStringLiteral(" three"));
+    QApplication::processEvents();
+    send_key(reedit, Qt::Key_Escape);
+  });
+  // A layer added behind the panel's back (no rebuild yet) is caught: the row is not trusted,
+  // and the session's end rebuilds the panel.
+  {
+    patchy::Layer unlisted(live.allocate_layer_id(), "Unlisted",
+                           solid_pixels(10, 10, patchy::PixelFormat::rgba8(), QColor(Qt::red)));
+    unlisted.set_bounds(patchy::Rect{1500, 1500, 10, 10});
+    live.add_layer(std::move(unlisted));
+  }
+  const auto rebuilds = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(session.window);
+  if (auto* reedit = open_session(session.window, *session.canvas, *text_id); reedit != nullptr) {
+    send_key(*reedit, Qt::Key_Escape);
+    process_events_for(100);
+  }
+  const auto unlisted_rebuilds = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(session.window) - rebuilds;
+  std::printf("  after an unlisted layer: rebuilds %llu\n", static_cast<unsigned long long>(unlisted_rebuilds));
+  CHECK(unlisted_rebuilds >= 1U);
+  CHECK(row_widgets().size() == std::as_const(live).layers().size());
 }
 
 void ui_text_held_enter_relayouts_each_repeat() {
@@ -1353,6 +1485,7 @@ std::vector<patchy::test::TestCase> text_canvas_session_tests() {
       {"ui_text_size_scrub_during_edit_follows_the_latest_move",
        ui_text_size_scrub_during_edit_follows_the_latest_move},
       {"ui_text_held_enter_relayouts_each_repeat", ui_text_held_enter_relayouts_each_repeat},
+      {"ui_text_session_end_rebuilds_only_the_edited_row", ui_text_session_end_rebuilds_only_the_edited_row},
       {"ui_text_wheel_over_the_editor_moves_the_canvas", ui_text_wheel_over_the_editor_moves_the_canvas},
       {"ui_text_escape_drops_the_untouched_placeholder", ui_text_escape_drops_the_untouched_placeholder},
       {"ui_text_box_outline_shows_on_unrotated_text", ui_text_box_outline_shows_on_unrotated_text},

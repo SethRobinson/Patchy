@@ -5499,6 +5499,129 @@ bool MainWindow::insert_duplicated_layer_rows(const std::vector<LayerId>& copy_i
   return true;
 }
 
+bool MainWindow::replace_layer_row_in_place(LayerId id) {
+  if (layer_list_ == nullptr || updating_layer_list_ || panel_refresh_deferral_depth_ > 0 ||
+      !has_active_document() || layer_list_filter_active()) {
+    return false;
+  }
+  const auto started = std::chrono::steady_clock::now();
+  const auto& doc = std::as_const(document());
+  if (layer_list_needs_arrow_column(doc) != layer_list_arrow_column_) {
+    return false;
+  }
+  auto* item = layer_row_item(*layer_list_, id);
+  const auto location = find_layer_location(doc.layers(), id);
+  if (item == nullptr || !location.has_value()) {
+    return false;
+  }
+  const auto& siblings = *location->siblings;
+  const auto index = location->index;
+  const auto& layer = siblings[index];
+  if (layer.kind() == LayerKind::Group) {
+    return false;
+  }
+  // Every row must still name a layer in the document and the rows around this one must be
+  // its neighbours: then nothing was added, removed or moved since the panel was built.
+  for (int row = 0; row < layer_list_->count(); ++row) {
+    const auto row_id = static_cast<LayerId>(layer_list_->item(row)->data(kLayerIdRole).toULongLong());
+    if (doc.find_layer(row_id) == nullptr) {
+      return false;
+    }
+  }
+  const auto row_index = layer_list_->row(item);
+  const auto row_id_at = [this](int row) -> std::optional<LayerId> {
+    if (row < 0 || row >= layer_list_->count()) {
+      return std::nullopt;
+    }
+    return static_cast<LayerId>(layer_list_->item(row)->data(kLayerIdRole).toULongLong());
+  };
+  // The sibling above shows directly above unless it is a folder (its rows end above this one);
+  // the sibling below always shows directly below, since this layer has no rows of its own.
+  if (index + 1 < siblings.size() && siblings[index + 1].kind() != LayerKind::Group &&
+      row_id_at(row_index - 1) != siblings[index + 1].id()) {
+    return false;
+  }
+  if (index > 0 && row_id_at(row_index + 1) != siblings[index - 1].id()) {
+    return false;
+  }
+  // Ancestors outermost first: the rebuild's visibility and lock inheritance.
+  std::vector<LayerId> ancestor_ids;
+  if (!collect_layer_ancestor_groups(doc.layers(), id, ancestor_ids)) {
+    return false;
+  }
+  std::reverse(ancestor_ids.begin(), ancestor_ids.end());
+  const auto depth = static_cast<int>(ancestor_ids.size());
+  if (item->data(kLayerDepthRole).toInt() != depth) {
+    return false;
+  }
+  bool ancestors_visible = true;
+  LayerLockFlags ancestor_lock_flags = kLayerLockNone;
+  for (const auto ancestor_id : ancestor_ids) {
+    const auto* ancestor = doc.find_layer(ancestor_id);
+    if (ancestor == nullptr) {
+      return false;
+    }
+    ancestors_visible = ancestors_visible && ancestor->visible();
+    ancestor_lock_flags = (ancestor_lock_flags | layer_lock_flags(*ancestor)) & kLayerLockAll;
+  }
+  std::optional<LayerId> background_id;
+  if (const auto* background = document_background_layer(); background != nullptr) {
+    background_id = background->id();
+  }
+  LayerListRowSpec row{nullptr,
+                       &layer,
+                       depth,
+                       ancestors_visible,
+                       true,
+                       ancestor_lock_flags,
+                       layer.clipped() && effective_clip_base(siblings, index) != nullptr,
+                       depth == 0 && background_id.has_value() && id == *background_id};
+  const auto active = doc.active_layer_id();
+  const auto edit_target =
+      canvas_ != nullptr ? canvas_->layer_edit_target() : CanvasWidget::LayerEditTarget::Content;
+
+  const auto scroll_value = layer_list_->verticalScrollBar() != nullptr ? layer_list_->verticalScrollBar()->value() : 0;
+  const auto horizontal_scroll_value =
+      layer_list_->horizontalScrollBar() != nullptr ? layer_list_->horizontalScrollBar()->value() : 0;
+  updating_layer_list_ = true;
+  if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_); list != nullptr) {
+    list->cancel_inline_rename();
+  }
+  QSignalBlocker blocker(layer_list_);
+  // The existing item keeps its place and its selection; it takes what a fresh item for the
+  // layer would carry (the rebuild's pass 1 on one parentless item), then a new row widget.
+  std::unique_ptr<QListWidgetItem> fresh(make_layer_list_item(row, active));
+  item->setText(fresh->text());
+  item->setToolTip(fresh->toolTip());
+  item->setCheckState(fresh->checkState());
+  item->setFont(fresh->font());
+  item->setSizeHint(fresh->sizeHint());
+  for (const auto role : {kLayerIdRole, kLayerDepthRole, kLayerIsGroupRole, kLayerGroupExpandedRole}) {
+    item->setData(role, fresh->data(role));
+  }
+  row.item = item;
+  layer_list_->setItemWidget(item, make_layer_list_row_widget(row, active, edit_target, live_text_session_layer_id()));
+  update_layer_target_styles(layer_list_, active, edit_target);
+  updating_layer_list_ = false;
+  restyle_layer_rows(layer_list_);
+  if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_); list != nullptr) {
+    list->refresh_row_widths();
+  }
+  if (auto* scroll_bar = layer_list_->verticalScrollBar(); scroll_bar != nullptr) {
+    scroll_bar->setValue(std::clamp(scroll_value, scroll_bar->minimum(), scroll_bar->maximum()));
+  }
+  if (auto* scroll_bar = layer_list_->horizontalScrollBar(); scroll_bar != nullptr) {
+    scroll_bar->setValue(std::clamp(horizontal_scroll_value, scroll_bar->minimum(), scroll_bar->maximum()));
+  }
+  ++layer_row_replace_count_;
+  std::ostringstream detail;
+  detail << "rows=" << layer_list_->count();
+  log_ui_profile("replace_layer_row_in_place",
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
+                 detail.str());
+  return true;
+}
+
 std::optional<Rect> MainWindow::layer_thumbnail_crop(const Layer& layer) const {
   // The alpha scan behind the crop is revision-cached in core
   // (visible_alpha_local_bounds), so this stays cheap per rebuild. A crop

@@ -24,6 +24,7 @@
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
 #include <QApplication>
+#include <QAction>
 #include <QBuffer>
 #include <QByteArray>
 #include <QCheckBox>
@@ -36,6 +37,7 @@
 #include <QFontDatabase>
 #include <QImage>
 #include <QImageWriter>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -50,6 +52,11 @@
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
+#include <QTextEdit>
+#include <QRegion>
+#include <QPointer>
+#include <QPaintEvent>
+#include <QElapsedTimer>
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -2539,6 +2546,282 @@ void ui_pdf_local_stamp_editable_import_matches_flattened_if_available() {
   CHECK(multiply_shapes == 6);
   CHECK(nippon_overlay);
 }
+
+// Issue 778, follow-up 2: the Stamp file's editable import has no "no Unicode mapping" note.
+// Its one unmapped code was the line feed Illustrator shows after a paragraph's last line,
+// which draws nothing. The Import Notes box, if any, is saved for the issue's shots.
+void ui_pdf_local_stamp_import_has_no_unmapped_font_note_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  const auto fixture = QString::fromStdString(fixture_path.string());
+  ensure_artifact_dir();
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), true);
+  patchy::ui::MainWindow window;
+  show_window(window);
+
+  auto clicked = std::make_shared<bool>(false);
+  auto notes_box_text = std::make_shared<QString>();
+  auto step = std::make_shared<std::function<bool()>>();
+  *step = [clicked, notes_box_text] {
+    if (!*clicked) {
+      auto* dialog = find_top_level_dialog(QStringLiteral("pdfImportDialog"));
+      if (dialog == nullptr) {
+        return false;
+      }
+      auto* resolution = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+      auto* mode = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+      auto* import_button = dialog->findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      auto* target = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+      if (resolution == nullptr || mode == nullptr || import_button == nullptr || target == nullptr) {
+        return false;
+      }
+      target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+      mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
+      resolution->setCurrentText(QStringLiteral("144"));
+      *clicked = true;
+      import_button->click();
+      return true;
+    }
+    return true;
+  };
+  // The Import Notes box opens after the import, from a later event; poll for it.
+  QTimer poller;
+  int polls = 0;
+  QObject::connect(&poller, &QTimer::timeout, [&poller, &polls, notes_box_text] {
+    if (++polls > 3000) {
+      poller.stop();
+      return;
+    }
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      auto* box = qobject_cast<QMessageBox*>(widget);
+      if (box != nullptr && box->objectName() == QStringLiteral("importNoticesMessageBox") && box->isVisible()) {
+        *notes_box_text = box->text();
+        box->grab().save(QStringLiteral("test-artifacts/ui_pdf_stamp_import_notes.png"));
+        box->accept();
+        poller.stop();
+        return;
+      }
+    }
+  });
+  poller.start(10);
+  drive_modal_dialog(step);
+  patchy::ui::MainWindowTestAccess::open_document_path(window, fixture);
+  CHECK(*clicked);
+  process_events_for(500);
+  poller.stop();
+  const auto notes = patchy::ui::MainWindowTestAccess::active_session_import_notes(window);
+  std::printf("  Import Notes box: %s\n  session notes: %s\n", qPrintable(*notes_box_text),
+              qPrintable(notes.join(QStringLiteral(" | "))));
+  std::fflush(stdout);
+  CHECK(!notes_box_text->contains(QStringLiteral("no Unicode mapping")));
+  CHECK(std::none_of(notes.cbegin(), notes.cend(),
+                     [](const QString& note) { return note.contains(QStringLiteral("no Unicode mapping")); }));
+}
+
+// Issue 778, follow-up 2: editing the small credit lines at the foot of the Stamp page, at
+// 100%, 150% and 50%. A click with the Type tool opens each line, Escape leaves it, and a click
+// goes from one line straight into the next, then the view zooms with the line open. Leaving a
+// line rebuilds only its own row of the page's 375 (a full rebuild took 0.6 to 0.8 s on each
+// Escape). Prints how long each step takes and what the canvas repainted.
+void ui_pdf_local_stamp_footer_text_edit_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  const auto fixture = QString::fromStdString(fixture_path.string());
+  SettingsValueRestorer escape_setting(QStringLiteral("input/escapeCommitsText"));
+  patchy::ui::app_settings().setValue(QStringLiteral("input/escapeCommitsText"), true);
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 1000);
+  QApplication::processEvents();
+  {
+    auto clicked = std::make_shared<bool>(false);
+    auto step = std::make_shared<std::function<bool()>>();
+    *step = [clicked] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("pdfImportDialog"));
+      if (dialog == nullptr) {
+        return false;
+      }
+      auto* resolution = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+      auto* mode = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+      auto* import_button = dialog->findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      auto* target = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+      if (resolution == nullptr || mode == nullptr || import_button == nullptr || target == nullptr) {
+        return false;
+      }
+      target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+      mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
+      resolution->setCurrentText(QStringLiteral("144"));
+      import_button->click();
+      *clicked = true;
+      return true;
+    };
+    drive_modal_dialog(step);
+    patchy::ui::MainWindowTestAccess::open_document_path(window, fixture);
+    CHECK(*clicked);
+  }
+  auto* canvas = require_canvas(window);
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  std::vector<std::pair<std::string, patchy::Rect>> footer;
+  for (const auto& layer : document.layers()) {
+    if (!patchy::layer_is_text(layer)) {
+      continue;
+    }
+    const auto bounds = layer.bounds();
+    if (bounds.y > document.height() * 7 / 10 && bounds.height < 40) {
+      footer.emplace_back(layer.metadata().at(patchy::kLayerMetadataText).substr(0, 24), bounds);
+    }
+  }
+  std::printf("  footer text layers: %zu of document %dx%d\n", footer.size(), document.width(), document.height());
+  CHECK(footer.size() >= 2);
+  if (footer.size() < 2) {
+    return;
+  }
+  canvas->set_zoom(1.0);
+  QApplication::processEvents();
+
+  struct PaintCounter : QObject {
+    int paints{0};
+    QRegion region;
+    bool eventFilter(QObject* watched, QEvent* event) override {
+      if (event->type() == QEvent::Paint) {
+        ++paints;
+        region += static_cast<QPaintEvent*>(event)->region();
+      }
+      return QObject::eventFilter(watched, event);
+    }
+  };
+  PaintCounter counter;
+  canvas->installEventFilter(&counter);
+  const auto report = [&](const char* step, const std::string& text, qint64 handler_ms, qint64 settle_ms) {
+    const auto box = counter.region.boundingRect();
+    std::printf("  %-12s %-26s handler %4lld ms, settle %4lld ms, %3d paints, painted %d,%d %dx%d (%lld rects)\n", step,
+                text.c_str(), static_cast<long long>(handler_ms), static_cast<long long>(settle_ms), counter.paints,
+                box.x(), box.y(), box.width(), box.height(), static_cast<long long>(counter.region.rectCount()));
+    std::fflush(stdout);
+    counter.paints = 0;
+    counter.region = QRegion();
+  };
+  const auto widget_point = [&](const patchy::Rect& bounds) {
+    return canvas->widget_position_for_document_point(QPoint(bounds.x + 4, bounds.y + bounds.height / 2));
+  };
+  const auto settle = [] {
+    QElapsedTimer timer;
+    timer.start();
+    process_events_for(600);
+    return timer.elapsed() - 600;
+  };
+
+  // The Type tool's own action (the Layers panel filter menu has a "Type" entry too).
+  const auto select_type_tool = [&window] {
+    for (auto* action : window.findChildren<QAction*>()) {
+      if (action->text().remove(QLatin1Char('&')) == QStringLiteral("Type") && action->isCheckable() &&
+          action->shortcut() == QKeySequence(Qt::Key_T)) {
+        action->trigger();
+        break;
+      }
+    }
+    QApplication::processEvents();
+  };
+  select_type_tool();
+  for (int pass = 0; pass < 6; ++pass) {
+    const double zoom = pass < 3 ? 1.0 : (pass < 5 ? 1.5 : 0.5);
+    const auto index = static_cast<std::size_t>(pass % 3);
+    const auto& [text, bounds] = footer[index];
+    {
+      // The zoom change alone, no session open: what the view costs at this zoom.
+      QElapsedTimer zoom_timer;
+      zoom_timer.start();
+      canvas->set_zoom(zoom);
+      QApplication::processEvents();
+      std::printf("  zoom %.2f without a session: %lld ms\n", zoom, static_cast<long long>(zoom_timer.elapsed()));
+    }
+    canvas->set_zoom(zoom);
+    canvas->center_view_on_document_point(QPointF(bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0));
+    QApplication::processEvents();
+    process_events_for(300);
+    counter.paints = 0;
+    counter.region = QRegion();
+    std::printf("  line %zu at %d,%d %dx%d (widget %d,%d)\n", index, bounds.x, bounds.y, bounds.width, bounds.height,
+                widget_point(bounds).x(), widget_point(bounds).y());
+    if (canvas->tool() != patchy::ui::CanvasTool::Text) {
+      select_type_tool();
+    }
+    std::printf("  tool before the click: %d (Text is %d)\n", static_cast<int>(canvas->tool()),
+                static_cast<int>(patchy::ui::CanvasTool::Text));
+    QElapsedTimer timer;
+    timer.start();
+    click_widget_like_a_user(*canvas, widget_point(bounds));
+    auto handler = timer.elapsed();
+    report("enter", text, handler, settle());
+    QPointer<QTextEdit> editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    if (editor == nullptr) {
+      std::printf("  no editor after the click: tool %d, canvas %dx%d visible %d, text edits in window %lld\n",
+                  static_cast<int>(canvas->tool()), canvas->width(), canvas->height(), canvas->isVisible() ? 1 : 0,
+                  static_cast<long long>(window.findChildren<QTextEdit*>().size()));
+      timer.restart();
+      send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(bounds), Qt::LeftButton, Qt::LeftButton);
+      send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(bounds), Qt::LeftButton, Qt::NoButton);
+      handler = timer.elapsed();
+      report("enter(send)", text, handler, settle());
+      editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    }
+    CHECK(editor != nullptr);
+    if (editor == nullptr) {
+      return;
+    }
+    timer.restart();
+    QTest::keyClick(editor.data(), Qt::Key_X);
+    handler = timer.elapsed();
+    report("type", text, handler, settle());
+    timer.restart();
+    QTest::keyClick(editor.data(), Qt::Key_Backspace);
+    handler = timer.elapsed();
+    report("backspace", text, handler, settle());
+    const auto rebuilds_before = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window);
+    timer.restart();
+    QTest::keyClick(editor.data(), Qt::Key_Escape);
+    handler = timer.elapsed();
+    report("escape", text, handler, settle());
+    // Leaving the line rebuilt only its own row, not the panel's 375.
+    CHECK(patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window) == rebuilds_before);
+  }
+  // From one line straight into the next.
+  {
+    const auto& [first_text, first] = footer[0];
+    const auto& [second_text, second] = footer[1];
+    canvas->set_zoom(1.0);
+    canvas->center_view_on_document_point(QPointF(first.x + first.width / 2.0, first.y + first.height / 2.0));
+    QApplication::processEvents();
+    std::printf("  next: line 0 at widget %d,%d, line 1 at widget %d,%d\n", widget_point(first).x(),
+                widget_point(first).y(), widget_point(second).x(), widget_point(second).y());
+    click_widget_like_a_user(*canvas, widget_point(first));
+    settle();
+    counter.paints = 0;
+    counter.region = QRegion();
+    QElapsedTimer timer;
+    timer.start();
+    click_widget_like_a_user(*canvas, widget_point(second));
+    const auto handler = timer.elapsed();
+    report("click-next", second_text, handler, settle());
+    // The zoom changing while the session is open.
+    timer.restart();
+    canvas->set_zoom(1.5);
+    QApplication::processEvents();
+    const auto zoom_ms = timer.elapsed();
+    report("zoom", second_text, zoom_ms, settle());
+    if (auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")); editor != nullptr) {
+      const auto rebuilds_before = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window);
+      timer.restart();
+      QTest::keyClick(editor, Qt::Key_Escape);
+      const auto escape_ms = timer.elapsed();
+      report("escape", second_text, escape_ms, settle());
+      CHECK(patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window) == rebuilds_before);
+    }
+  }
+  canvas->removeEventFilter(&counter);
+}
 #endif
 
 void ui_print_dialog_exposes_printer_and_visible_checkboxes() {
@@ -2942,6 +3225,8 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part2() {
 #endif
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_local_stamp_editable_import_matches_flattened_if_available", ui_pdf_local_stamp_editable_import_matches_flattened_if_available},
+      {"ui_pdf_local_stamp_import_has_no_unmapped_font_note_if_available", ui_pdf_local_stamp_import_has_no_unmapped_font_note_if_available},
+      {"ui_pdf_local_stamp_footer_text_edit_if_available", ui_pdf_local_stamp_footer_text_edit_if_available},
 #endif
       {"ui_print_dialog_exposes_printer_and_visible_checkboxes", ui_print_dialog_exposes_printer_and_visible_checkboxes},
       {"ui_print_dialog_number_fields_take_typing", ui_print_dialog_number_fields_take_typing},

@@ -8836,6 +8836,12 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   }
 }
 
+void MainWindow::refresh_text_session_layer_row(std::optional<LayerId> layer_id) {
+  if (!layer_id.has_value() || !replace_layer_row_in_place(*layer_id)) {
+    refresh_layer_list();
+  }
+}
+
 void MainWindow::cancel_text_editor(QTextEdit* editor, std::optional<LayerId> layer_id) {
   if (!mark_text_editor_finished(editor)) {
     return;
@@ -8869,7 +8875,7 @@ void MainWindow::cancel_text_editor(QTextEdit* editor, std::optional<LayerId> la
     if (auto* layer = document().find_layer(*layer_id); layer != nullptr) {
       layer->set_visible(restore_existing_visibility);
       canvas_->document_changed_effect_bounds(to_qrect(layer_render_bounds(*layer)));
-      refresh_layer_list();
+      refresh_text_session_layer_row(layer_id);
       refresh_layer_controls();
     }
   }
@@ -8954,7 +8960,9 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
     if (auto* layer = document().find_layer(*layer_id); layer != nullptr) {
       layer->set_visible(restore_existing_visibility);
       canvas_->document_changed_effect_bounds(to_qrect(layer_render_bounds(*layer)));
-      refresh_layer_list();
+      if (!removed_provisional.has_value()) {
+        refresh_text_session_layer_row(layer_id);
+      }
       refresh_layer_controls();
     }
   };
@@ -9027,7 +9035,7 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
         layer->set_bounds(Rect{bounds.x, bounds.y, 1, 1});
       }
       canvas_->document_changed_effect_bounds(pre_commit_dirty);
-      refresh_layer_list();
+      refresh_text_session_layer_row(layer_id);
       refresh_layer_controls();
     }
     return;
@@ -9341,7 +9349,7 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
           committed.visible() == current->visible() && committed.metadata() == current->metadata() &&
           pixel_buffers_equal(committed.pixels(), current->pixels())) {
         canvas_->document_changed_effect_bounds(pre_commit_dirty.united(to_qrect(layer_render_bounds(*current))));
-        refresh_layer_list();
+        refresh_text_session_layer_row(layer_id);
         refresh_layer_controls();
         refresh_text_color_button();
         return;
@@ -9395,7 +9403,11 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
     }
     document().add_layer(std::move(text_layer));
   }
-  refresh_layer_list();
+  if (layer_id.has_value() && !removed_provisional.has_value() && committed_layer_id == layer_id) {
+    refresh_text_session_layer_row(layer_id);
+  } else {
+    refresh_layer_list();
+  }
   refresh_layer_controls();
   // Bounded, not a full recomposite (a full document_changed() here cost a whole recomposite
   // per commit). The rect must union the pre-commit regions captured above with the committed
