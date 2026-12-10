@@ -37,6 +37,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/new_document_dialog.hpp"
 #include "ui/scanner_import.hpp"
@@ -1771,7 +1772,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   mask_overlay_action_->setCheckable(true);
   view_layer_mask_action_->setCheckable(true);
   edit_adjustment_action->setIcon(simple_icon(QStringLiteral("ADJ"), QColor(190, 220, 255)));
-  layer_blending_options_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
+  // Both show in the Layers footer's Layer Styles menu (GitHub issue 803). Edit Layer Styles...
+  // carries the button's and the row badge's fx art, which stays clear at a menu icon's size.
+  layer_blending_options_action_->setIcon(simple_icon(QStringLiteral("badge-fx")));
+  layer_style_presets_action_->setIcon(layer_style_presets_menu_icon());
   layer_copy_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
   layer_paste_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
   layer_delete_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(255, 150, 150)));

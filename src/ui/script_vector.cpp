@@ -215,13 +215,16 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     return result;
   }
   if (type == "polygon") {
-    keys(value, {"type", "cx", "cy", "radius", "sides", "starInset", "angle"});
+    keys(value, {"type", "cx", "cy", "radius", "sides", "starInset", "angle", "cornerRadius"});
     const auto cx = required_number(value, "cx"), cy = required_number(value, "cy");
     const auto radius = required_number(value, "radius", 0.5, 30000);
     const auto sides = integer(value, "sides", 5, 3, 100);
     const auto inset = integer(value, "starInset", 0, 0, 99);
     const auto angle = number(value, "angle", -90, -36000, 36000);
-    result.path.subpaths.push_back(generate_polygon_subpath(cx, cy, radius, angle * std::numbers::pi / 180.0, sides, inset));
+    // One radius for every outer corner (GitHub #798), at most what the sides leave room for.
+    const auto corner_radius = number(value, "cornerRadius", 0, 0, 30000);
+    result.path.subpaths.push_back(
+        generate_polygon_subpath(cx, cy, radius, angle * std::numbers::pi / 180.0, sides, inset, corner_radius));
     (void)parse_path(path_json(result.path), false);
     return result;
   }

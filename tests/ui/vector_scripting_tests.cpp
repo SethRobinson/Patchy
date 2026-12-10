@@ -1,4 +1,5 @@
 #include "core/adjustment_layer.hpp"
+#include "core/vector_live_shapes.hpp"
 #include "ui/main_window.hpp"
 #include "test_harness.hpp"
 #include <QApplication>
@@ -17,6 +18,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -70,6 +72,31 @@ QJsonValue run(MainWindow& window, const QString& code) {
 QString literal(const QString& text) {
   const auto json = QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact);
   return QString::fromUtf8(json.mid(1, json.size() - 2));
+}
+// GitHub #798: the polygon geometry's cornerRadius rounds every outer corner (two knots a
+// corner), as far as the sides leave room; a negative radius is refused.
+void ui_script_vector_polygon_corner_radius() {
+  MainWindow window; show_window_empty(window);
+  const auto result = run(window, R"JS(
+    var d=app.newDocument(200,200);
+    var p=d.addShape('Rounded',{type:'polygon',cx:100,cy:100,radius:60,sides:6,cornerRadius:9});
+    var big=d.addShape('Big',{type:'polygon',cx:100,cy:100,radius:40,sides:5,starInset:40,cornerRadius:5000});
+    check(p.getShape().path.subpaths[0].anchors.length===12);
+    check(big.getShape().path.subpaths[0].anchors.length===15);
+    reject(function(){ d.addShape('Bad',{type:'polygon',cx:10,cy:10,radius:5,cornerRadius:-1}); });
+    patchy.setResult({rounded:p.id});
+  )JS").toObject();
+  const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto* rounded = doc.find_layer(result["rounded"].toString().toULongLong());
+  CHECK(rounded != nullptr && rounded->vector_shape() != nullptr);
+  if (rounded == nullptr || rounded->vector_shape() == nullptr) return;
+  const auto expected = patchy::generate_polygon_subpath(100.0, 100.0, 60.0, -std::numbers::pi / 2.0, 6, 0, 9.0);
+  const auto& actual = rounded->vector_shape()->path.subpaths.front().anchors;
+  CHECK(actual.size() == expected.anchors.size());
+  for (std::size_t i = 0; i < std::min(actual.size(), expected.anchors.size()); ++i) {
+    CHECK(std::abs(actual[i].anchor_x - expected.anchors[i].anchor_x) < 1e-6 &&
+          std::abs(actual[i].out_y - expected.anchors[i].out_y) < 1e-6);
+  }
 }
 void ui_script_vector_native_shapes_and_point_edits() {
   MainWindow window; show_window_empty(window);
@@ -406,6 +433,7 @@ void ui_script_vector_line_stroke_centers_and_heads_grow() {
 }  // namespace
 std::vector<patchy::test::TestCase> vector_scripting_tests() {
   return {{"ui_script_vector_native_shapes_and_point_edits", ui_script_vector_native_shapes_and_point_edits},
+          {"ui_script_vector_polygon_corner_radius", ui_script_vector_polygon_corner_radius},
     {"ui_script_vector_refusals_and_reads_preserve_state", ui_script_vector_refusals_and_reads_preserve_state},
     {"ui_script_vector_boolean_groups_and_transforms", ui_script_vector_boolean_groups_and_transforms},
     {"ui_script_vector_masks_paths_selection_and_history", ui_script_vector_masks_paths_selection_and_history},

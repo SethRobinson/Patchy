@@ -109,7 +109,7 @@ New shapes default to black fill and no outline, independently of toolbar settin
 Supplying a stroke enables it by default with inside alignment (center for a line,
 whose inside stroke could not show past its weight). Geometry types are
 rectangle, roundedRectangle (one radius or TL/TR/BR/BL radii), ellipse, line (weight
-and arrowheads: width, length and concavity), polygon (sides and optional starInset), custom (resourceId and
+and arrowheads: width, length and concavity), polygon (sides, optional starInset and cornerRadius), custom (resourceId and
 bounds), and path. Full-canvas fills use `addFillLayer`; empty shape geometry fails.
 
 Preview after this batch. In the next script, resolve those document/layer IDs and

@@ -38461,6 +38461,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Selected Shapes</source>
         <translation>선택한 모양</translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>다각형 도구의 둥근 모서리 반경, 모든 모서리에 동일(0 = 날카로운 모서리)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>모든 모서리를 같은 반경으로 둥글게 합니다(0 = 날카로운 모서리)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

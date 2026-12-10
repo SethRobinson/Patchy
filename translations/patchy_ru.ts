@@ -38747,6 +38747,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Selected Shapes</source>
         <translation>Выбранные фигуры</translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Радиус закругления углов инструмента «Многоугольник», одинаковый для всех углов (0 = острые углы)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Закругляет все углы одним радиусом (0 = острые углы)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

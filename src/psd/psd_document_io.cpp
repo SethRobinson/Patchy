@@ -1402,6 +1402,18 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
       if (vector_origination.has_value()) {
         content.origination = std::move(*vector_origination);
       }
+      // Photoshop's own polygon record (keyOriginType 8, GitHub #797) makes a live polygon
+      // when the group's stored path is what that polygon generates; anything else (a
+      // stretched or turned form Patchy does not model, a star) stays Custom as read.
+      for (auto& params : content.origination) {
+        if (params.kind != LiveShapeKind::Custom || params.raw_descriptor.empty()) {
+          continue;
+        }
+        if (auto polygon = live_polygon_from_photoshop_record(params.raw_descriptor);
+            polygon.has_value() && live_polygon_matches_group(content.path, *polygon)) {
+          params = std::move(*polygon);
+        }
+      }
       if (!content.origination.empty() &&
           !origination_covers_path_groups(content.path, content.origination)) {
         // A keyDescriptorList covering only some subpath groups can only come

@@ -38604,6 +38604,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Selected Shapes</source>
         <translation>Formas selecionadas</translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Raio de canto arredondado para a ferramenta polígono, o mesmo para todos os cantos (0 = cantos vivos)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Arredonda todos os cantos com o mesmo raio (0 = cantos vivos)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

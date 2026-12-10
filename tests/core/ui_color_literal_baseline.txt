@@ -51,7 +51,7 @@ src/ui/layer_list_widget.cpp 1
 src/ui/liquify_dialog.cpp 4
 src/ui/main_window.cpp 9
 src/ui/main_window.hpp 4
-src/ui/main_window_actions_menus.cpp 8
+src/ui/main_window_actions_menus.cpp 7
 src/ui/main_window_actions_options_bar.cpp 3
 src/ui/main_window_docks.cpp 3
 src/ui/main_window_document_dialogs.cpp 14

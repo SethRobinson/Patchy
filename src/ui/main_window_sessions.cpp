@@ -292,6 +292,7 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
     session->canvas->set_polygon_star_inset(inset->value());
   }
+  session->canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   if (custom_shape_combo_ != nullptr) {
     const auto shape_id = custom_shape_combo_->currentData().toString();
     const auto* shape_entry =
@@ -547,6 +548,7 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     canvas_->set_pen_auto_add_delete(current_pen_auto_add_delete_);
     canvas_->set_polygon_sides(current_polygon_sides_);
     canvas_->set_polygon_star_inset(current_polygon_star_inset_);
+    canvas_->set_polygon_corner_radius(current_polygon_corner_radius_);
     canvas_->set_custom_shape_keep_proportions(vector_shape_link_size_button_ != nullptr &&
                                                vector_shape_link_size_button_->isChecked());
   }

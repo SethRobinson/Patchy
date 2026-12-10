@@ -4810,16 +4810,82 @@ void install_disabled_reason_tooltips(QMenu& menu) {
   menu.installEventFilter(new DisabledReasonToolTipFilter(&menu));
 }
 
+namespace {
+
+constexpr char kKeepMenuIconProperty[] = "patchyKeepMenuIcon";
+constexpr char kMenuIconWasVisibleProperty[] = "patchyIconWasVisibleInMenu";
+
+}  // namespace
+
 void hide_menu_action_icons(QMenu* menu) {
   if (menu == nullptr) {
     return;
   }
   for (auto* action : menu->actions()) {
-    action->setIconVisibleInMenu(false);
+    if (!menu_action_icon_is_kept(action)) {
+      action->setIconVisibleInMenu(false);
+    }
     if (auto* child_menu = action->menu(); child_menu != nullptr) {
       hide_menu_action_icons(child_menu);
     }
   }
+}
+
+void keep_menu_action_icon(QAction* action) {
+  if (action == nullptr) {
+    return;
+  }
+#ifndef Q_OS_MACOS
+  action->setProperty(kKeepMenuIconProperty, true);
+  action->setIconVisibleInMenu(true);
+#endif
+}
+
+bool menu_action_icon_is_kept(const QAction* action) {
+  return action != nullptr && action->property(kKeepMenuIconProperty).toBool();
+}
+
+void center_menu_icons(QMenu* menu) {
+  if (menu == nullptr) {
+    return;
+  }
+  // Half of what lies left of the text beside a 16 px icon: the app sheet's 24 px QMenu::item
+  // padding plus Qt's 4 px gap after the icon (the tool flyouts' kFlyoutIconLeft).
+  menu->setStyleSheet(QStringLiteral("QMenu::icon { left: 14px; }"));
+}
+
+void show_menu_action_icons(QMenu* menu) {
+  if (menu == nullptr) {
+    return;
+  }
+  center_menu_icons(menu);
+  for (auto* action : menu->actions()) {
+    if (action->parent() == menu && !action->icon().isNull()) {
+      action->setIconVisibleInMenu(true);
+    }
+  }
+  // The actions are read when the menu opens, so one added later is covered too.
+  QObject::connect(menu, &QMenu::aboutToShow, menu, [menu] {
+    for (auto* action : menu->actions()) {
+      if (action->icon().isNull() || action->isSeparator()) {
+        continue;
+      }
+      if (action->parent() == menu) {
+        action->setIconVisibleInMenu(true);
+      } else if (!action->property(kMenuIconWasVisibleProperty).isValid()) {
+        action->setProperty(kMenuIconWasVisibleProperty, action->isIconVisibleInMenu());
+        action->setIconVisibleInMenu(true);
+      }
+    }
+  });
+  QObject::connect(menu, &QMenu::aboutToHide, menu, [menu] {
+    for (auto* action : menu->actions()) {
+      if (action->parent() != menu && action->property(kMenuIconWasVisibleProperty).isValid()) {
+        action->setIconVisibleInMenu(action->property(kMenuIconWasVisibleProperty).toBool());
+        action->setProperty(kMenuIconWasVisibleProperty, {});
+      }
+    }
+  });
 }
 
 QLabel* make_patchy_only_badge(QWidget* parent, const QString& explanation) {

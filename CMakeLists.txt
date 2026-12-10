@@ -1534,6 +1534,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/layer_style_effect_pages.cpp
       src/ui/layer_style_effect_pages.hpp
       src/ui/layer_list_widget.cpp
+      src/ui/layer_menu_icons.cpp
+      src/ui/layer_menu_icons.hpp
       src/ui/liquify_dialog.hpp
       src/ui/liquify_dialog.cpp
       src/ui/perspective_planes_dialog.hpp

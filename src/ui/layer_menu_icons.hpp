@@ -1,0 +1,32 @@
+#pragma once
+
+#include "core/adjustment_layer.hpp"
+#include "ui/layer_style_dialog.hpp"
+
+#include <QIcon>
+
+namespace patchy::ui {
+
+// Icons for the menus that create fill and adjustment layers and open layer style effects
+// (GitHub issue 803): the Layers panel's New Fill or Adjustment Layer and Layer Styles
+// buttons, Layer > New Fill Layer, Layer > New Adjustment Layer and the row menu's New
+// Adjustment Layer. Every icon paints at the size and pixel ratio it is asked for and reads
+// its colors when painted, so it stays sharp on a scaled screen and follows a theme change.
+
+// A small copy of the adjustment layer's thumbnail tile: the same symbol code as the Layers
+// panel row (draw_adjustment_kind_thumbnail_symbol, main_window_layer_panel.cpp, where this is
+// defined), with the kind's default settings. Curves gets a gentle S so it reads as a curve.
+[[nodiscard]] QIcon adjustment_kind_menu_icon(AdjustmentKind kind);
+
+// A tile filled the way the new fill layer is: one color, a ramp, or a hatch for a pattern.
+enum class FillLayerMenuIcon { SolidColor, Gradient, Pattern };
+[[nodiscard]] QIcon fill_layer_menu_icon(FillLayerMenuIcon kind);
+
+// One mark per layer style effect, Patchy's own drawings: a small chip with the effect
+// shown on it (a shadow behind it, a band inside it, a ring around it and so on).
+[[nodiscard]] QIcon layer_style_effect_menu_icon(LayerStyleEffect effect);
+
+// Style Presets...: four small chips, a tray of saved styles.
+[[nodiscard]] QIcon layer_style_presets_menu_icon();
+
+}  // namespace patchy::ui

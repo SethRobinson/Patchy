@@ -9,6 +9,7 @@
 #include "ui/appearance_properties.hpp"
 #include "ui/angle_dial.hpp"
 
+#include "core/vector_live_shapes.hpp"
 #include "core/pattern_resource.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/custom_shape_library.hpp"
@@ -1690,6 +1691,18 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
       edit_live_shape(polygon, {"polygon.star_inset"},
                       [value](LiveShapeParams& params) { params.polygon_star_inset = value; });
     });
+    // One radius for every outer corner (GitHub #798), at most what the sides leave room for.
+    auto* corner_radius =
+        make_spin(polygon_group, "shapePolygonCornerRadiusSpin", 0, 30000, polygon->polygon_corner_radius);
+    corner_radius->set_context_provider(pixel_field_context);  // stays px; "2 mm" converts
+    corner_radius->setToolTip(QCoreApplication::translate(
+        "patchy::ui::MainWindow", "Rounds every corner by the same radius (0 = sharp corners)"));
+    add_spin_row(polygon_form, QCoreApplication::translate("patchy::ui::MainWindow", "Radius:"), corner_radius);
+    QObject::connect(corner_radius, &QDoubleSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](double value) {
+      edit_live_shape(polygon, {"polygon.corner_radius"}, [value](LiveShapeParams& params) {
+        params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_max_corner_radius(params));
+      });
+    });
     left_column->addWidget(polygon_group);
   }
 
@@ -3091,7 +3104,8 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
                                     std::pair{"shapeArrowLengthSpin", "line.arrow_length"},
                                     std::pair{"shapeArrowConcavitySpin", "line.arrow_concavity"},
                                     std::pair{"shapePolygonSidesSpin", "polygon.sides"},
-                                    std::pair{"shapePolygonStarInsetSpin", "polygon.star_inset"}}) {
+                                    std::pair{"shapePolygonStarInsetSpin", "polygon.star_inset"},
+                                    std::pair{"shapePolygonCornerRadiusSpin", "polygon.corner_radius"}}) {
       auto* widget = dialog.findChild<QWidget*>(QLatin1String(name));
       if (widget == nullptr) continue;
       bindings->emplace_back(widget, std::vector<std::string>{key});
