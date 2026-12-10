@@ -12,8 +12,12 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/qt_paths.hpp"
+#include "ui/action_icons.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/layer_menu_icons.hpp"
+#include "ui/layer_style_dialog.hpp"
 #include "ui/main_window.hpp"
+#include "ui/main_window_shared.hpp"
 #include "ui/theme_manager.hpp"
 #include "local_psd_fixtures.hpp"
 #include "smart_filter_test_support.hpp"
@@ -431,10 +435,15 @@ void ui_layer_effect_rows_align_under_the_layer_styles_eye() {
     const auto header_eye = left_of(row->findChild<QToolButton*>(QStringLiteral("layerEffectsVisibilityButton")));
     const auto header_label = left_of(row->findChild<QLabel*>(QStringLiteral("layerEffectsLabel")));
     const auto entries = row->findChildren<QWidget*>(QStringLiteral("layerEffectEntryRow"));
-    bool ok = entries.size() == 2 && header_eye >= 0 && header_label >= 0;
+    // The fx mark and each effect's mark share one column between the eyes and the names
+    // (issue 803 follow-up).
+    const auto header_mark = left_of(row->findChild<QWidget*>(QStringLiteral("layerEffectsIcon")));
+    bool ok = entries.size() == 2 && header_eye >= 0 && header_label >= 0 && header_mark > header_eye &&
+              header_mark < header_label;
     for (auto* entry : entries) {
       auto* edit = entry->findChild<QToolButton*>(QStringLiteral("layerEffectEditButton"));
       ok = ok && left_of(entry->findChild<QToolButton*>(QStringLiteral("layerEffectVisibilityButton"))) == header_eye &&
+           left_of(entry->findChild<QWidget*>(QStringLiteral("layerEffectEntryIcon"))) == header_mark &&
            left_of(entry->findChild<QLabel*>(QStringLiteral("layerEffectEntryLabel"))) == header_label &&
            edit != nullptr && viewport->rect().contains(QRect(edit->mapTo(viewport, QPoint()), edit->size()));
     }
@@ -459,9 +468,303 @@ void ui_layer_effect_rows_align_under_the_layer_styles_eye() {
   CHECK(aligned());
 }
 
+// The Badge layer of styled_document with a Drop Shadow added: three effect rows.
+patchy::Document three_effect_document() {
+  auto document = styled_document(true);
+  patchy::LayerDropShadow shadow;
+  shadow.enabled = true;
+  document.find_layer(*document.active_layer_id())->layer_style().drop_shadows.push_back(shadow);
+  return document;
+}
+
+// A Badge layer carrying one instance of every effect, Satin turned off.
+patchy::Document every_effect_document() {
+  auto document = three_effect_document();
+  auto& style = document.find_layer(*document.active_layer_id())->layer_style();
+  const auto add = [](auto& effects, bool enabled = true) {
+    effects.emplace_back();
+    effects.back().enabled = enabled;
+  };
+  add(style.bevels);
+  add(style.inner_shadows);
+  add(style.inner_glows);
+  add(style.satins, false);
+  add(style.gradient_fills);
+  add(style.pattern_overlays);
+  add(style.outer_glows);
+  return document;
+}
+
+struct StyleDialogShot {
+  bool found{false};
+  QImage image;
+  // What the watcher's `inspect` read from the open dialog.
+  std::function<void(QDialog&)> inspect;
+};
+
+// Opens the Layer Style dialog through Edit Layer Styles..., selects its Stroke row, grabs it,
+// runs `shot.inspect` on it and closes it. The dialog is modal, so a timer does the work.
+void shoot_layer_style_dialog(patchy::ui::MainWindow& window, StyleDialogShot& shot) {
+  const std::function<void(int)> watch = [&shot, &watch](int attempts) {
+    QTimer::singleShot(20, [&shot, &watch, attempts] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyLayerStyleDialog"));
+      if (dialog == nullptr || !dialog->isVisible()) {
+        if (attempts > 0) {
+          watch(attempts - 1);
+        }
+        return;
+      }
+      shot.found = true;
+      if (auto* categories = dialog->findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
+          categories != nullptr) {
+        for (int row = 0; row < categories->count(); ++row) {
+          if (categories->item(row)->text() == QStringLiteral("Stroke")) {
+            categories->setCurrentRow(row);
+            break;
+          }
+        }
+      }
+      for (int pass = 0; pass < 4; ++pass) {
+        QApplication::processEvents();
+      }
+      shot.image = dialog->grab().toImage();
+      if (shot.inspect) {
+        shot.inspect(*dialog);
+      }
+      dialog->reject();
+    });
+  };
+  watch(150);
+  require_action(window, "layerBlendingOptionsAction")->trigger();
+  process_events_for(100);
+}
+
+// GitHub issue 803 follow-up: the marks of the Layer Styles menu also show before each effect's
+// name in the Layer Style dialog's list and between the eye and the name of each effect row in
+// the Layers panel, with the fx art on the "Layer Styles" header. They are painted from theme
+// roles when the mark is painted, so they follow the theme with no icon set anew, and dim with
+// the name beside them.
+void ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows() {
+  ColorSchemeRestorer restore_scheme;
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(three_effect_document(), QStringLiteral("Effect Marks"));
+  QApplication::processEvents();
+  auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  auto* layers_dock = window.findChild<QWidget*>(QStringLiteral("layersDock"));
+  CHECK(list != nullptr && layers_dock != nullptr);
+  expand_effects(*list);
+  CHECK(effect_entry_count(*list) == 3);
+
+  using patchy::ui::IconMark;
+  using patchy::ui::LayerStyleEffect;
+  const auto rendered = [](const QIcon& icon, QIcon::Mode mode = QIcon::Normal) {
+    return icon.pixmap(QSize(16, 16), 1.0, mode).toImage().convertToFormat(QImage::Format_ARGB32);
+  };
+  const auto inked_pixels = [](const QImage& image) {
+    int inked = 0;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        inked += qAlpha(image.pixel(x, y)) > 60 ? 1 : 0;
+      }
+    }
+    return inked;
+  };
+  const std::array<std::pair<const char*, LayerStyleEffect>, 10> effect_names{{
+      {"Bevel & Emboss", LayerStyleEffect::BevelEmboss},
+      {"Stroke", LayerStyleEffect::Stroke},
+      {"Inner Shadow", LayerStyleEffect::InnerShadow},
+      {"Inner Glow", LayerStyleEffect::InnerGlow},
+      {"Satin", LayerStyleEffect::Satin},
+      {"Color Overlay", LayerStyleEffect::ColorOverlay},
+      {"Gradient Overlay", LayerStyleEffect::GradientOverlay},
+      {"Pattern Overlay", LayerStyleEffect::PatternOverlay},
+      {"Outer Glow", LayerStyleEffect::OuterGlow},
+      {"Drop Shadow", LayerStyleEffect::DropShadow},
+  }};
+
+  // The dialog's list, in both themes. Every problem is collected and checked after the
+  // modal dialog has closed.
+  for (const auto preference : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    ColorSchemeRestorer::apply(preference);
+    const bool light = preference == patchy::ui::ColorSchemePreference::Light;
+    const std::string label = light ? "light" : "dark";
+    save_widget_artifact("ui_layer_style_icons_803_panel_" + label, *layers_dock);
+
+    QStringList problems;
+    int effect_rows_seen = 0;
+    StyleDialogShot shot;
+    shot.inspect = [&](QDialog& dialog) {
+      auto* categories = dialog.findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
+      if (categories == nullptr) {
+        problems << QStringLiteral("no category list");
+        return;
+      }
+      for (int row = 0; row < categories->count(); ++row) {
+        auto* item = categories->item(row);
+        auto* row_widget = categories->itemWidget(item);
+        const auto name = item->text();
+        auto* mark = row_widget != nullptr
+                         ? row_widget->findChild<IconMark*>(QStringLiteral("layerStyleCategoryIcon"))
+                         : nullptr;
+        if (name == QStringLiteral("Contour") || name == QStringLiteral("Texture")) {
+          // Bevel & Emboss's sub-options have no art of their own.
+          if (mark != nullptr) {
+            problems << name + QStringLiteral(": unexpected mark");
+          }
+          continue;
+        }
+        if (mark == nullptr || mark->icon().isNull()) {
+          problems << name + QStringLiteral(": no mark");
+          continue;
+        }
+        QIcon expected;
+        if (name == QStringLiteral("Style Presets")) {
+          expected = patchy::ui::layer_style_presets_menu_icon();
+        } else if (name == QStringLiteral("Blending Options")) {
+          expected = patchy::ui::simple_icon(QStringLiteral("badge-blending"));
+        } else {
+          for (const auto& [effect_name, effect] : effect_names) {
+            if (name == QLatin1String(effect_name)) {
+              expected = patchy::ui::layer_style_effect_menu_icon(effect);
+              ++effect_rows_seen;
+            }
+          }
+        }
+        if (expected.isNull() || rendered(mark->icon()) != rendered(expected)) {
+          problems << name + QStringLiteral(": not its own mark");
+        }
+        if (mark->icon_size() != QSize(16, 16) || !mark->isVisible()) {
+          problems << name + QStringLiteral(": mark size or visibility");
+        }
+        // The mark sits before the name, after the checkbox of a row that has one.
+        auto* text = row_widget->findChild<QLabel*>();
+        auto* check = row_widget->findChild<QCheckBox*>();
+        if (text == nullptr || mark->geometry().right() >= text->geometry().left() ||
+            (check != nullptr && check->geometry().right() >= mark->geometry().left())) {
+          problems << name + QStringLiteral(": mark out of place");
+        }
+        if (row_widget->height() != 30) {
+          problems << name + QStringLiteral(": row height changed");
+        }
+        // Only the selected row needs a plate, and only where the highlight would swallow
+        // the mark's colors: Light's blue, not Dark's.
+        const bool wants_plate = item->isSelected() && light;
+        if (mark->plate_shown() != wants_plate) {
+          problems << name + (mark->plate_shown() ? QStringLiteral(": plate shown") : QStringLiteral(": plate missing"));
+        }
+        if (inked_pixels(mark->grab().toImage()) < 30) {
+          problems << name + QStringLiteral(": mark paints nothing");
+        }
+      }
+    };
+    shoot_layer_style_dialog(window, shot);
+    CHECK(shot.found);
+    if (!shot.image.isNull()) {
+      save_image_artifact("ui_layer_style_icons_803_dialog_" + label, shot.image);
+    }
+    if (!problems.isEmpty()) {
+      std::cerr << label << " dialog: " << problems.join(QStringLiteral("; ")).toStdString() << '\n';
+    }
+    CHECK(problems.isEmpty());
+    CHECK(effect_rows_seen == 10);
+  }
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+
+  // The Layers panel: a layer with every effect, Satin off.
+  window.add_document_session(every_effect_document(), QStringLiteral("Every Effect"));
+  QApplication::processEvents();
+  list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(list != nullptr);
+  expand_effects(*list);
+  auto* row = badge_row(*list);
+  CHECK(row != nullptr);
+  const auto left_of = [&](QWidget* widget) { return widget->mapTo(row, QPoint()).x(); };
+  auto* header_mark = row->findChild<IconMark*>(QStringLiteral("layerEffectsIcon"));
+  CHECK(header_mark != nullptr);
+  CHECK(rendered(header_mark->icon()) == rendered(patchy::ui::simple_icon(QStringLiteral("badge-fx"))));
+  CHECK(header_mark->isEnabled());
+  const auto entries = row->findChildren<QWidget*>(QStringLiteral("layerEffectEntryRow"));
+  CHECK(entries.size() == 10);
+  QList<QImage> dark_marks;
+  for (auto* entry : entries) {
+    const auto effect = static_cast<LayerStyleEffect>(entry->property("layerEffectKind").toInt());
+    auto* mark = entry->findChild<IconMark*>(QStringLiteral("layerEffectEntryIcon"));
+    auto* eye = entry->findChild<QToolButton*>(QStringLiteral("layerEffectVisibilityButton"));
+    auto* name = entry->findChild<QLabel*>(QStringLiteral("layerEffectEntryLabel"));
+    CHECK(mark != nullptr && eye != nullptr && name != nullptr);
+    CHECK(!mark->icon().isNull());
+    CHECK(rendered(mark->icon()) == rendered(patchy::ui::layer_style_effect_menu_icon(effect)));
+    CHECK(name->text() == patchy::ui::layer_effect_display_name(effect));
+    // Between the eye and the name, under the header's fx mark, drawn at 16 px.
+    CHECK(left_of(eye) + eye->width() <= left_of(mark));
+    CHECK(left_of(mark) + mark->width() <= left_of(name));
+    CHECK(left_of(mark) == left_of(header_mark));
+    CHECK(mark->size() == QSize(16, 16));
+    // Dimmed with its name: Satin is off.
+    CHECK(mark->isEnabled() == name->isEnabled());
+    CHECK(mark->isEnabled() == (effect != LayerStyleEffect::Satin));
+    // The row still answers the mouse where the mark is drawn.
+    CHECK(mark->testAttribute(Qt::WA_TransparentForMouseEvents));
+    const auto shown = mark->grab().toImage();
+    CHECK(inked_pixels(shown) >= 20);
+    dark_marks.push_back(shown);
+  }
+  save_widget_artifact("ui_layer_style_icons_803_panel_every_effect_dark", *layers_dock);
+
+  // A theme change repaints the marks from the new theme's roles.
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+  QApplication::processEvents();
+  row = badge_row(*list);
+  CHECK(row != nullptr);
+  const auto light_entries = row->findChildren<QWidget*>(QStringLiteral("layerEffectEntryRow"));
+  CHECK(light_entries.size() == entries.size());
+  for (qsizetype index = 0; index < light_entries.size(); ++index) {
+    auto* mark = light_entries[index]->findChild<IconMark*>(QStringLiteral("layerEffectEntryIcon"));
+    CHECK(mark != nullptr);
+    CHECK(mark->grab().toImage() != dark_marks[index]);
+  }
+  save_widget_artifact("ui_layer_style_icons_803_panel_every_effect_light", *layers_dock);
+
+  // A double-click on a mark opens the dialog on its effect, as one on the name does.
+  auto* overlay_entry = effect_entry_row(*row, QStringLiteral("Color Overlay"));
+  CHECK(overlay_entry != nullptr);
+  QString opened_on;
+  const std::function<void(int)> watch = [&opened_on, &watch](int attempts) {
+    QTimer::singleShot(20, [&opened_on, &watch, attempts] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyLayerStyleDialog"));
+      if (dialog == nullptr || !dialog->isVisible()) {
+        if (attempts > 0) {
+          watch(attempts - 1);
+        }
+        return;
+      }
+      auto* categories = dialog->findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
+      if (categories != nullptr && categories->currentItem() != nullptr) {
+        opened_on = categories->currentItem()->text();
+      }
+      dialog->reject();
+    });
+  };
+  watch(100);
+  {
+    auto* mark = overlay_entry->findChild<IconMark*>(QStringLiteral("layerEffectEntryIcon"));
+    const auto viewport_pos = list->viewport()->mapFromGlobal(mark->mapToGlobal(mark->rect().center()));
+    QMouseEvent double_click(QEvent::MouseButtonDblClick, QPointF(viewport_pos),
+                             list->viewport()->mapToGlobal(viewport_pos), Qt::LeftButton, Qt::LeftButton,
+                             Qt::NoModifier);
+    QApplication::sendEvent(list->viewport(), &double_click);
+  }
+  process_events_for(300);
+  CHECK(opened_on == QStringLiteral("Color Overlay"));
+}
+
 // A Smart Object with Smart Filters and a layer style (GitHub issue 349): the "Smart Filters"
-// eye and each filter's eye sit in the Layer Styles eye column, the names under "Layer Styles",
-// and a click where a filter's eye is drawn toggles that filter.
+// eye and each filter's eye sit in the Layer Styles eye column, each filter's name under "Smart
+// Filters", and a click where a filter's eye is drawn toggles that filter. The Layer Styles rows
+// put their marks where the filter names start (issue 803 follow-up), so "Layer Styles" and the
+// effect names sit one mark further right.
 void ui_layer_smart_filter_eyes_align_with_layer_style_eyes() {
   ColorSchemeRestorer restore_scheme;
   ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
@@ -519,11 +822,13 @@ void ui_layer_smart_filter_eyes_align_with_layer_style_eyes() {
     const auto filters_label = left_of(current->findChild<QLabel*>(QStringLiteral("layerSmartFiltersLabel")));
     const auto effect_entries = current->findChildren<QWidget*>(QStringLiteral("layerEffectEntryRow"));
     const auto filter_entries = current->findChildren<QWidget*>(QStringLiteral("layerSmartFilterEntryRow"));
+    const auto styles_mark = left_of(current->findChild<QWidget*>(QStringLiteral("layerEffectsIcon")));
     bool ok = styles_eye >= 0 && styles_label >= 0 && effect_entries.size() == 2 && filter_entries.size() == 2 &&
-              filters_eye == styles_eye && filters_label == styles_label;
+              filters_eye == styles_eye && filters_label == styles_mark && styles_label > styles_mark;
     if (!ok) {
       std::cerr << "smart filter header eye x " << filters_eye << " label x " << filters_label
-                << ", layer styles eye x " << styles_eye << " label x " << styles_label << '\n';
+                << ", layer styles eye x " << styles_eye << " mark x " << styles_mark << " label x " << styles_label
+                << '\n';
     }
     for (auto* entry : effect_entries) {
       ok = ok && left_of(entry->findChild<QToolButton*>(QStringLiteral("layerEffectVisibilityButton"))) == styles_eye;
@@ -536,9 +841,9 @@ void ui_layer_smart_filter_eyes_align_with_layer_style_eyes() {
         std::cerr << "smart filter entry More button is outside the list\n";
         ok = false;
       }
-      if (eye != styles_eye || label != styles_label) {
+      if (eye != styles_eye || label != filters_label) {
         std::cerr << "smart filter entry eye x " << eye << " label x " << label << ", layer styles eye x "
-                  << styles_eye << " label x " << styles_label << '\n';
+                  << styles_eye << ", smart filters label x " << filters_label << '\n';
         ok = false;
       }
     }
@@ -1920,6 +2225,8 @@ std::vector<patchy::test::TestCase> layer_effect_rows_tests() {
       {"ui_layer_effect_rows_start_collapsed_and_remember_state", ui_layer_effect_rows_start_collapsed_and_remember_state},
       {"ui_layer_effect_rows_grey_eyes_under_master_off", ui_layer_effect_rows_grey_eyes_under_master_off},
       {"ui_layer_effect_rows_align_under_the_layer_styles_eye", ui_layer_effect_rows_align_under_the_layer_styles_eye},
+      {"ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows",
+       ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows},
       {"ui_layer_smart_filter_eyes_align_with_layer_style_eyes", ui_layer_smart_filter_eyes_align_with_layer_style_eyes},
       {"ui_layer_smart_filter_rows_collapse_and_save_state", ui_layer_smart_filter_rows_collapse_and_save_state},
       {"ui_layer_effect_row_context_menu_edits_hides_and_deletes",

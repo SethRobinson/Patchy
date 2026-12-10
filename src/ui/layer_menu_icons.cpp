@@ -4,11 +4,16 @@
 #include "ui/theme_palette.hpp"
 
 #include <QLinearGradient>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
 #include <QRectF>
 #include <QString>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
 
 namespace patchy::ui {
 
@@ -249,6 +254,67 @@ QIcon layer_style_effect_menu_icon(LayerStyleEffect effect) {
       break;
   }
   return icon("layer-style-drop-shadow", paint_drop_shadow);
+}
+
+namespace {
+
+// WCAG relative luminance and contrast ratio, for IconMark's plate decision.
+[[nodiscard]] double relative_luminance(const QColor& color) {
+  const auto channel = [](double value) {
+    return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF()) + 0.0722 * channel(color.blueF());
+}
+
+[[nodiscard]] double contrast(const QColor& a, const QColor& b) {
+  const auto la = relative_luminance(a);
+  const auto lb = relative_luminance(b);
+  return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+}  // namespace
+
+IconMark::IconMark(QIcon icon, QSize icon_size, int padding, QWidget* parent)
+    : QWidget(parent), icon_(std::move(icon)), icon_size_(icon_size) {
+  setFixedSize(icon_size + QSize(2 * std::max(0, padding), 2 * std::max(0, padding)));
+  setAttribute(Qt::WA_TransparentForMouseEvents);
+  setFocusPolicy(Qt::NoFocus);
+}
+
+void IconMark::set_surface_roles(QColor ThemePalette::* surface, QColor ThemePalette::* plate) {
+  if (surface_role_ == surface && plate_role_ == plate) {
+    return;
+  }
+  surface_role_ = surface;
+  plate_role_ = plate;
+  update();
+}
+
+bool IconMark::plate_shown() const {
+  if (surface_role_ == nullptr || plate_role_ == nullptr) {
+    return false;
+  }
+  // The marks are drawn in the icon ink with parts in the icon accent: the ink has to read as
+  // a drawing on the surface, the accent at least as a shape.
+  constexpr double kMinimumInkContrast = 3.0;
+  constexpr double kMinimumAccentContrast = 1.5;
+  const auto& surface = theme().*surface_role_;
+  return contrast(theme().icon_ink, surface) < kMinimumInkContrast ||
+         contrast(theme().icon_accent, surface) < kMinimumAccentContrast;
+}
+
+void IconMark::paintEvent(QPaintEvent* event) {
+  Q_UNUSED(event);
+  QPainter painter(this);
+  if (plate_shown()) {
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(theme().*plate_role_);
+    painter.drawRoundedRect(QRectF(rect()), 3.0, 3.0);
+  }
+  QRect target(QPoint(0, 0), icon_size_);
+  target.moveCenter(rect().center());
+  icon_.paint(&painter, target, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
 }
 
 QIcon layer_style_presets_menu_icon() {

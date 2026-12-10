@@ -3200,6 +3200,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     // dialog's order, each with its own eye, an Edit pencil (or a double-click) that opens the
     // dialog on that effect, and a right-click menu. A locked layer keeps the rows read-only.
     const auto& style = layer.layer_style();
+    constexpr QSize kEffectMarkSize(16, 16);
     const bool effects_editable = (effective_lock_flags & kLayerLockAll) != kLayerLockAll;
     const auto locked_tooltip = QObject::tr("The layer is locked, so its layer styles cannot be changed here.");
     const auto row_tooltip = effects_editable ? QString() : locked_tooltip;
@@ -3249,6 +3250,12 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
       }
     });
     effects_header_layout->addWidget(effects_visibility, 0, Qt::AlignVCenter);
+    // The fx art of the row badge and the footer button, in the slot the effect rows give
+    // their marks (GitHub issue 803), so each effect's name stays under "Layer Styles".
+    auto* effects_mark = new IconMark(simple_icon(QStringLiteral("badge-fx")), kEffectMarkSize, 0, effects_header);
+    effects_mark->setObjectName(QStringLiteral("layerEffectsIcon"));
+    effects_mark->setEnabled(layer_shown && master_on);
+    effects_header_layout->addWidget(effects_mark, 0, Qt::AlignVCenter);
     auto* effects_label = new LayerRowElidingLabel(QObject::tr("Layer Styles"), effects_header);
     effects_label->setObjectName(QStringLiteral("layerEffectsLabel"));
     auto effects_font = effects_label->font();
@@ -3301,6 +3308,14 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
         }
       });
       entry_layout->addWidget(entry_visibility, 0, Qt::AlignVCenter);
+
+      // The effect's mark, the one the Layer Styles menu and the dialog show (GitHub issue
+      // 803), dimmed with the name. It paints from theme roles, so the rows need no rebuild
+      // on a theme change.
+      auto* entry_mark = new IconMark(layer_style_effect_menu_icon(effect_row.effect), kEffectMarkSize, 0, entry_row);
+      entry_mark->setObjectName(QStringLiteral("layerEffectEntryIcon"));
+      entry_mark->setEnabled(layer_shown && effect_row.enabled && master_on);
+      entry_layout->addWidget(entry_mark, 0, Qt::AlignVCenter);
 
       auto* entry_label = new LayerRowElidingLabel(layer_effect_display_name(effect_row.effect), entry_row);
       entry_label->setObjectName(QStringLiteral("layerEffectEntryLabel"));
