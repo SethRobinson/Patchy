@@ -38696,6 +38696,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>Forme selezionate</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>Raggio degli angoli arrotondati per lo strumento poligono, uguale per tutti gli angoli (0 = angoli vivi)</translation>
     </message>

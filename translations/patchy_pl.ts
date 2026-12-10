@@ -38839,6 +38839,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>Wybrane kształty</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>Promień zaokrąglonego narożnika narzędzia Wielokąt, taki sam dla wszystkich narożników (0 = ostre narożniki)</translation>
     </message>

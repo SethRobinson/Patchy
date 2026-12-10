@@ -38553,6 +38553,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>選取的形狀</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>多邊形工具的圓角半徑，所有角相同 (0 表示尖角)</translation>
     </message>

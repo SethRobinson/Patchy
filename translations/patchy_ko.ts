@@ -38553,6 +38553,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>선택한 모양</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>다각형 도구의 둥근 모서리 반경, 모든 모서리에 동일(0 = 날카로운 모서리)</translation>
     </message>

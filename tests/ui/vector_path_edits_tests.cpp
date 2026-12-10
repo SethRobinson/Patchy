@@ -136,6 +136,18 @@ QAction* menu_action(QMenu& menu, const char* object_name) {
   return nullptr;
 }
 
+// A submenu of the path menu by its object name (canvasPathSelectedShapesMenu,
+// canvasPathCombineShapesMenu: the shape commands sit one level down, GitHub #800).
+QMenu& path_submenu(QMenu& menu, const char* object_name) {
+  for (auto* action : menu.actions()) {
+    if (action->menu() != nullptr && action->menu()->objectName() == QLatin1String(object_name)) {
+      return *action->menu();
+    }
+  }
+  CHECK(false);
+  return menu;
+}
+
 std::size_t undo_depth(patchy::ui::MainWindow& window) {
   return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
 }
@@ -401,9 +413,11 @@ void ui_path_components_color_and_move_to_new_layer() {
   // Copy Selected Shapes to New Layer from the path menu leaves the source whole.
   const auto layers_before = document.layers().size();
   with_path_menu_at(*canvas, QPoint(300, 150), [&](QMenu& menu) {
-    CHECK(menu_action(menu, "pathShapesCutAction")->isEnabled());
-    CHECK(menu_action(menu, "pathShapesColorAction")->isEnabled());
-    auto* copy = menu_action(menu, "pathShapesCopyToNewLayerAction");
+    auto& shapes_menu = path_submenu(menu, "canvasPathSelectedShapesMenu");
+    CHECK(shapes_menu.menuAction()->isEnabled());
+    CHECK(menu_action(shapes_menu, "pathShapesCutAction")->isEnabled());
+    CHECK(menu_action(shapes_menu, "pathShapesColorAction")->isEnabled());
+    auto* copy = menu_action(shapes_menu, "pathShapesCopyToNewLayerAction");
     CHECK(copy->isEnabled());
     save_widget_artifact("ui_i555_shapes_menu", menu);
     copy->trigger();

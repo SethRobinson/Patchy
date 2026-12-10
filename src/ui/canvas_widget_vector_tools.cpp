@@ -3557,8 +3557,8 @@ bool CanvasWidget::show_path_context_menu(QPointF widget_point, QPoint global_po
   }
   // The host's path commands, fetched first: the host may target this path in
   // the Paths panel so the commands that act on the panel's row are enabled.
-  const auto host_actions =
-      path_context_actions_callback_ ? path_context_actions_callback_() : QList<QAction*>{};
+  const auto host_entries =
+      path_context_actions_callback_ ? path_context_actions_callback_() : QList<PathContextEntry>{};
   const auto* path = path_edit_target_path();
   if (path == nullptr) {
     return false;
@@ -3636,18 +3636,56 @@ bool CanvasWidget::show_path_context_menu(QPointF widget_point, QPoint global_po
   transform_action->setObjectName(QStringLiteral("pathMenuFreeTransformAction"));
   transform_action->setEnabled(select_tool && !path->subpaths.empty());
   connect(transform_action, &QAction::triggered, this, [this] { begin_path_transform(); });
-  // The Paths panel's own QActions, so hotkeys and enable state stay in step;
-  // nullptr is a separator.
+  // The host's rows: the Paths panel's own QActions, so hotkeys and enable state stay in
+  // step. The shape commands come grouped in submenus (GitHub #800: listed one by one they
+  // made the menu taller than a 768 px screen whenever points were in play).
   bool host_section_open = false;
-  for (auto* action : host_actions) {
-    if (action == nullptr) {
-      host_section_open = false;
-    } else if (action->isVisible()) {
-      if (!host_section_open) {
-        begin_section();
-        host_section_open = true;
+  const auto begin_host_row = [&begin_section, &host_section_open] {
+    if (!host_section_open) {
+      begin_section();
+      host_section_open = true;
+    }
+  };
+  for (const auto& entry : host_entries) {
+    if (!entry.submenu_title.isEmpty()) {
+      const bool any_visible = std::any_of(entry.submenu_actions.begin(), entry.submenu_actions.end(),
+                                           [](const QAction* action) { return action != nullptr && action->isVisible(); });
+      if (!any_visible) {
+        continue;
       }
-      menu.addAction(action);
+      begin_host_row();
+      auto* submenu = menu.addMenu(entry.submenu_title);
+      submenu->setObjectName(entry.submenu_object_name);
+      install_disabled_reason_tooltips(*submenu);  // each entry keeps its reason in there
+      bool any_enabled = false;
+      QString first_reason;
+      for (auto* action : entry.submenu_actions) {
+        if (action == nullptr) {
+          if (const auto rows = submenu->actions(); !rows.isEmpty() && !rows.constLast()->isSeparator()) {
+            submenu->addSeparator();
+          }
+        } else if (action->isVisible()) {
+          submenu->addAction(action);
+          any_enabled = any_enabled || action->isEnabled();
+          if (first_reason.isEmpty()) {
+            first_reason = action->property(kActionDisabledReasonProperty).toString();
+          }
+        }
+      }
+      if (const auto rows = submenu->actions(); !rows.isEmpty() && rows.constLast()->isSeparator()) {
+        submenu->removeAction(rows.constLast());
+      }
+      // A submenu with nothing to pick greys out, so the top level shows at a glance that
+      // none of it applies; its row carries the first reason its entries give.
+      if (!any_enabled) {
+        submenu->menuAction()->setEnabled(false);
+        submenu->menuAction()->setProperty(kActionDisabledReasonProperty, first_reason);
+      }
+    } else if (entry.action == nullptr) {
+      host_section_open = false;
+    } else if (entry.action->isVisible()) {
+      begin_host_row();
+      menu.addAction(entry.action);
     }
   }
   menu.exec(global_position);

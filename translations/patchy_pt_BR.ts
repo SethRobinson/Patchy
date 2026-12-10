@@ -38696,6 +38696,10 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>Formas selecionadas</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>Raio de canto arredondado para a ferramenta polígono, o mesmo para todos os cantos (0 = cantos vivos)</translation>
     </message>

@@ -219,9 +219,25 @@ was taller than a 768 px screen and Qt wrapped it into a second column;
 Each section is preceded by one separator only when an entry is already above
 it (`begin_section`), so a section left out never leaves a leading, trailing
 or doubled separator. A new entry of the canvas's own follows the same rule:
-leave it out when it cannot apply rather than grey it out. Then the component
-commands and the Paths panel's QActions, always listed
-(`set_path_context_actions_callback`, issue 396): Make Selection | Fill, Stroke | Simplify | Duplicate, Delete Path.
+leave it out when it cannot apply rather than grey it out.
+
+Then the host's rows (`set_path_context_actions_callback`, a list of
+`PathContextEntry`: an action, a separator or a submenu; issue 396), the host's
+own QActions. Under Path Select and Direct Select, one shape section:
+Combine Shapes (submenu `canvasPathCombineShapesMenu`, the four combine
+commands, listed only while they are enabled, as in the Layers panel menu),
+Merge Shapes, Split Shapes, Selected Shapes (submenu
+`canvasPathSelectedShapesMenu`: Cut, Copy, Paste Shapes | Color Selected
+Shapes, Move and Copy Selected Shapes to New Layer). The shape commands sit in
+submenus so the menu fits a 768 px screen in one column with points selected
+too (#800: 774 px with a point selected and 895 px with points of two shapes
+before, 616 and 644 px now, at 28 px a row on Windows). The test holds every
+case under `kPathMenuHeightLimit`. Each submenu entry keeps its enabled state
+and its reason tooltip (`install_disabled_reason_tooltips` on the submenu). A
+submenu in which no entry is enabled is greyed out itself, with the first
+reason its entries give as its tooltip, so the top level shows at a glance
+that none of it applies. Then the Paths panel's commands, always listed:
+Make Selection | Fill, Stroke | Simplify | Duplicate, Delete Path.
 They act on the panel's row, so the callback first runs
 `target_canvas_path_in_paths_panel` (no row targeted: target the edited path's
 row); `set_active_document_path` keeps the point selection when the edited path

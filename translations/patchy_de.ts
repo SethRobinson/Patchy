@@ -38696,6 +38696,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>Ausgewählte Formen</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>Eckenradius für das Polygon-Werkzeug, gleich für alle Ecken (0 = scharfe Ecken)</translation>
     </message>

@@ -39268,6 +39268,10 @@ Y: %2
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>الأشكال المحددة</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>نصف قطر الزوايا المستديرة لأداة المضلع، نفسه لكل الزوايا (0 = زوايا حادة)</translation>
     </message>

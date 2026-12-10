@@ -38696,6 +38696,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         </translation>
     </message>
     <message>
+        <source>Selected Shapes</source>
+        <translation>Formas seleccionadas</translation>
+    </message>
+    <message>
         <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
         <translation>Radio de las esquinas redondeadas de la herramienta Polígono, igual para todas las esquinas (0 = esquinas rectas)</translation>
     </message>
