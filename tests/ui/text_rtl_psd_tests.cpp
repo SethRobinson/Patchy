@@ -47,6 +47,16 @@ namespace {
 
 using namespace patchy::test::ui;
 
+// Scrolls the text being edited to the middle of the view. Its handles take presses only
+// inside the view (GitHub issue 795), so a drag must start on one the user can see.
+void center_view_on_text_box(patchy::ui::CanvasWidget& canvas, const QTextEdit& editor) {
+  const QRectF box(editor.property("patchy.documentTextX").toInt(), editor.property("patchy.documentTextY").toInt(),
+                   editor.property("patchy.documentTextWidth").toInt(),
+                   editor.property("patchy.documentTextHeight").toInt());
+  canvas.center_view_on_document_point(box.center());
+  process_events_for(200);
+}
+
 bool run_script_to_end(patchy::ui::MainWindow& window, const QString& source) {
   auto& host = window.script_engine_host();
   patchy::ui::ScriptEngineHost::RunOptions options;
@@ -761,6 +771,7 @@ void ui_issue_683_rtl_left_indent_stays_left_after_a_box_resize_if_available() {
   if (editor == nullptr) {
     return;
   }
+  center_view_on_text_box(*canvas, *editor);
   // Drag the bottom handle down: the width, and so the line breaks, stay as they are.
   auto* bottom = canvas->findChild<QWidget*>(QStringLiteral("textBoxResizeHandleBottom"), Qt::FindDirectChildrenOnly);
   CHECK(bottom != nullptr && bottom->isVisible());
@@ -883,6 +894,7 @@ void check_box_bottom_edge_drag_keeps_the_first_line(const std::filesystem::path
   if (editor == nullptr) {
     return;
   }
+  center_view_on_text_box(*canvas, *editor);
   // A caret, not a selection, so the shots show the glyphs.
   editor->moveCursor(QTextCursor::End);
   process_events_for(200);
