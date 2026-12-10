@@ -11760,10 +11760,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>已防止自動巢狀進出工作區域</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的顏色和自然飽和度）。它們在此處沒有作用，並會原樣儲存。</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>自然飽和度: 自然飽和度 %1，飽和度 %2</translation>
     </message>
@@ -16815,6 +16811,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>部分 PDF 文字使用的字體沒有 Unicode 對應，無法還原為文字（%1）。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的顏色和自然飽和度、清晰度和去朦朧、顆粒）。它們在此處沒有作用，並會原樣儲存。</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>清晰度和去朦朧</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>顆粒</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>清晰度 %1，去朦朧 %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>數量 %1，尺寸 %2，粗糙度 %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>色溫 %1，色調 %2，自然飽和度 %3，飽和度 %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>來自 Photoshop 的%1調整（%2）。Patchy 尚無法套用：它在此處沒有作用，並會原樣儲存。</translation>
     </message>
 </context>
 <context>
@@ -23550,6 +23574,10 @@ Do you want to replace it?</source>
         <translation>將檔案複製到新分頁，在備份上嘗試修改</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>搜尋文字圖層中的字詞並加以變更</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>用圓形筆刷繪製選取範圍，可硬可軟</translation>
     </message>
@@ -23697,6 +23725,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>作者：%1，game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>尋找及取代文字</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>尋找：</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>取代為：</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>區分大小寫</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>全字相符</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>略過屬於較長單字一部分的相符項目</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>所有文字圖層</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>選取的圖層</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>要搜尋的文字圖層。鎖定的圖層不會被變更。</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>搜尋範圍：</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>尋找上一個</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>尋找下一個</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>取代</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>取代選取的相符項目並尋找下一個</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>全部取代</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>在一個還原步驟中取代所有相符項目</translation>
     </message>
 </context>
 <context>
@@ -38478,6 +38573,60 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>多邊形工具的圓角半徑，所有角相同 (0 表示尖角)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>以相同半徑圓化所有角 (0 表示尖角)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>尋找及取代文字...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>取代文字</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>未選取文字圖層。</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>此文件沒有文字圖層。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>已略過 %n 個含相符項目的鎖定圖層。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>圖層「%3」中的第 %1 個相符項目，共 %2 個。</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>找不到相符項目。</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>已取代。沒有其他相符項目。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>已取代 %n 個相符項目。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>已變更 %n 個文字圖層。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>選取筆刷的尺寸:按 [ 或 ]</translation>
     </message>
@@ -42042,6 +42191,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages 的編號必須是從 1 開始的整數。</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1：要尋找的文字不可為空白。</translation>
     </message>
 </context>
 <context>

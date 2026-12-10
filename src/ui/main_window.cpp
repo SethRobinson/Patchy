@@ -1614,7 +1614,8 @@ public:
     setProperty("patchy.transformedTextEditorPolygon", editor_polygon);
     setProperty("patchy.transformedTextResizeHandleCenters", handle_centers);
     setProperty("patchy.transformedTextSideHandleCenters", side_handle_centers);
-    setMask(mask);
+    // Clipped to the view: never over the rulers or the scroll bars (GitHub issue 795).
+    canvas_->clip_child_to_view(*this, mask);
     show();
     raise();
     update();
@@ -1633,6 +1634,10 @@ public:
       return false;
     }
     if (event_type == QEvent::MouseMove && (buttons & Qt::LeftButton) != 0) {
+      return false;
+    }
+    // The rulers and the scroll bars keep their presses: the overlay is clipped off them (issue 795).
+    if (!canvas_->view_content_rect().contains(canvas_point)) {
       return false;
     }
     if (resize_handle_at(overlay_point) != ResizeHandle::None || path_handle_at(overlay_point) != PathHandle::None) {
@@ -1673,7 +1678,7 @@ public:
   // The outward direction on screen (degrees, y down) of the corner whose rotate zone holds the
   // canvas point, for corner_rotate_cursor; nothing outside the zones (#684 follow-up).
   [[nodiscard]] std::optional<double> rotate_corner_direction_at_canvas_point(QPointF canvas_point) const {
-    if (editor_ == nullptr || !isVisible()) {
+    if (editor_ == nullptr || !isVisible() || !canvas_->view_content_rect().contains(canvas_point)) {
       return std::nullopt;
     }
     return rotate_corner_direction_at(canvas_point - QPointF(pos()));
@@ -7571,6 +7576,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")) != nullptr
           ? findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"))->value()
           : 0);
+  canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   canvas->set_layer_opacity_digit_callback([this, canvas](int percent) {
     if (canvas == canvas_) {
       set_layer_opacity_from_digit_keys(percent);
@@ -8452,6 +8458,8 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
 
   auto* editor = new InlineTextEdit(canvas_);
   editor->setObjectName(QStringLiteral("inlineTextEditor"));
+  // Its box and selection stop at the rulers and the scroll bars (GitHub issue 795).
+  canvas_->clip_child_to_view(*editor);
   editor->set_context_actions_callback(
       [this] { return QList<QAction*>{type_convert_to_shape_action_, type_create_work_path_action_}; });
   editor->setAcceptRichText(true);
@@ -13171,6 +13179,7 @@ void MainWindow::update_text_editor_handles(QTextEdit* editor) {
       continue;
     }
     band->setGeometry(band_rect);
+    canvas_->clip_child_to_view(*band);  // off the rulers and the scroll bars (GitHub issue 795)
     band->show();
     band->raise();
   }
@@ -13231,7 +13240,7 @@ void MainWindow::update_text_editor_handles(QTextEdit* editor) {
       shape -= QRegion(box_rect);
       shape -= resize_zones;
       zone->setGeometry(zone_rect);
-      zone->setMask(shape.translated(-zone_rect.topLeft()));
+      canvas_->clip_child_to_view(*zone, shape.translated(-zone_rect.topLeft()));
       zone->show();
       zone->raise();
     }
@@ -13284,6 +13293,7 @@ void MainWindow::update_text_editor_handles(QTextEdit* editor) {
       }
     }
     handle->setGeometry(position.x() - handle_size / 2, position.y() - handle_size / 2, handle_size, handle_size);
+    canvas_->clip_child_to_view(*handle);
     const bool overflow_marker =
         corner == QStringLiteral("bottomRight") && editor->property(kTextEditorHiddenLinesProperty).toBool();
     if (handle->property(kTextResizeHandleOverflowProperty).toBool() != overflow_marker) {
@@ -13413,7 +13423,8 @@ void MainWindow::refresh_text_editor_hidden_lines(QTextEdit* editor) {
 }
 
 QWidget* MainWindow::text_editor_resize_handle_at(QPoint canvas_position) const {
-  if (canvas_ == nullptr) {
+  // Nothing over the rulers or the scroll bars: the handles are clipped off them (issue 795).
+  if (canvas_ == nullptr || !canvas_->view_content_rect().contains(QPointF(canvas_position))) {
     return nullptr;
   }
   QWidget* best_handle = nullptr;
@@ -13892,6 +13903,10 @@ void MainWindow::remove_text_editor_handles(QTextEdit* /*editor*/) {
       handle->deleteLater();
     }
   }
+}
+
+bool MainWindow::text_editor_has_changes(const QTextEdit* editor) const {
+  return editor != nullptr && editor->property(kTextEditorChangedProperty).toBool();
 }
 
 void MainWindow::mark_text_editor_changed(QTextEdit* editor) {
@@ -15175,6 +15190,8 @@ bool MainWindow::is_text_option_widget(QWidget* widget) const {
          // must not commit.
          in_named_ancestor(QStringLiteral("textCharacterDialog")) ||
          in_named_ancestor(QStringLiteral("textParagraphDialog")) ||
+         // Find and Replace Text selects each match in a session and keeps the keyboard.
+         in_named_ancestor(QStringLiteral("findReplaceTextDialog")) ||
          // The font picker popup is a Qt::Popup window, so isAncestorOf-based ownership stops
          // at its boundary; without the name match, focusing its search box would auto-commit
          // an open inline text editor.

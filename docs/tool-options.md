@@ -104,7 +104,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Rectangle | Radius (`shapeCornerRadiusSpin`) | `shapeCornerRadius` | yes |
 | Rect, Ellipse, Custom Shape (every mode) | Style, its ratio pair and its pixel pair (`shapeStyleCombo`, `shapeRatio*`, `shapeFixed*`); the pixel pair also edits the selected or pending shape's size, on the Polygon too | none | no (session) |
 | Pen | Auto Add/Delete | `penAutoAddDelete` | yes |
-| Polygon | Sides, Star inset | `polygonSides`, `polygonStarInset` | yes |
+| Polygon | Sides, Star inset, Radius (`polygonCornerRadiusSpin`, GitHub #798) | `polygonSides`, `polygonStarInset`, `polygonCornerRadius` | yes |
 | Custom Shape | Shape (by shape id) | `customShapeId` | yes |
 | Type | Font, Style, Size, Color, alignment, orientation | none | no (layer state) |
 | Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes |

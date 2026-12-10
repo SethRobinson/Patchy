@@ -4714,10 +4714,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>طول قناة طبقة PSD غير صالح</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;اللون والحيوية&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Invalid PSD layer and mask information length</source>
         <translation>طول معلومات الطبقات والأقنعة في PSD غير صالح</translation>
     </message>
@@ -17116,6 +17112,34 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>بعض نص PDF استخدم خطا بلا تعيين Unicode وتعذر استرداده كنص (%1).</translation>
     </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;اللون والحيوية&quot; أو &quot;الوضوح وإزالة الضباب&quot; أو &quot;الحبيبات&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>الوضوح وإزالة الضباب</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>الحبيبات</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>الوضوح %1، إزالة الضباب %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>المقدار %1، الحجم %2، الخشونة %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>درجة الحرارة %1، الصبغة الثانوية %2، الحيوية %3، التشبع %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>ضبط %1 من Photoshop (%2). لا يستطيع Patchy تطبيقه بعد: لا تأثير له هنا ويتم حفظه دون تغيير.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23965,6 +23989,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>البحث في الأوامر والأدوات</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>البحث في نصوص طبقات النص وتغييرها</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>رسم تحديد بفرشاة مستديرة، حادة أو ناعمة</translation>
     </message>
@@ -24112,6 +24140,73 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>%1 Copy</source>
         <translation>نسخة من %1</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>بحث واستبدال النص</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>بحث:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>استبدال بـ:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>مطابقة حالة الأحرف</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>كلمات كاملة</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>تخطي المطابقات التي تكون جزءًا من كلمة أطول</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>كل طبقات النص</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>الطبقات المحددة</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>طبقات النص التي يجري البحث فيها. الطبقات المقفلة لا تتغير أبدًا.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>البحث في:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>بحث عن السابق</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>بحث عن التالي</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>استبدال</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>استبدال المطابقة المحددة والبحث عن التالية</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>استبدال الكل</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>استبدال كل المطابقات في خطوة تراجع واحدة</translation>
     </message>
 </context>
 <context>
@@ -39193,6 +39288,75 @@ Y: %2
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>نصف قطر الزوايا المستديرة لأداة المضلع، نفسه لكل الزوايا (0 = زوايا حادة)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>يدوّر كل الزوايا بنصف القطر نفسه (0 = زوايا حادة)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>بحث واستبدال النص...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>استبدال النص</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>لم يتم تحديد أي طبقة نص.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>لا يحتوي هذا المستند على طبقات نص.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>لم يتم تخطي أي طبقة مقفلة فيها مطابقات.</numerusform>
+            <numerusform>تم تخطي طبقة مقفلة واحدة فيها مطابقات.</numerusform>
+            <numerusform>تم تخطي طبقتين مقفلتين فيهما مطابقات.</numerusform>
+            <numerusform>تم تخطي %n طبقات مقفلة فيها مطابقات.</numerusform>
+            <numerusform>تم تخطي %n طبقة مقفلة فيها مطابقات.</numerusform>
+            <numerusform>تم تخطي %n طبقة مقفلة فيها مطابقات.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>المطابقة %1 من %2 في الطبقة &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>لم يتم العثور على مطابقات.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>تم الاستبدال. لا توجد مطابقات أخرى.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>لم يتم استبدال أي مطابقة.</numerusform>
+            <numerusform>تم استبدال مطابقة واحدة.</numerusform>
+            <numerusform>تم استبدال مطابقتين.</numerusform>
+            <numerusform>تم استبدال %n مطابقات.</numerusform>
+            <numerusform>تم استبدال %n مطابقة.</numerusform>
+            <numerusform>تم استبدال %n مطابقة.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>لم تتغير أي طبقة نص.</numerusform>
+            <numerusform>تم تغيير طبقة نص واحدة.</numerusform>
+            <numerusform>تم تغيير طبقتي نص.</numerusform>
+            <numerusform>تم تغيير %n طبقات نص.</numerusform>
+            <numerusform>تم تغيير %n طبقة نص.</numerusform>
+            <numerusform>تم تغيير %n طبقة نص.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>حجم فرشاة التحديد: اضغط [ أو ]</translation>
     </message>
@@ -42782,6 +42946,10 @@ Y: %2
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>يجب أن تكون أرقام openPdfImages أعدادا صحيحة تبدأ من 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: يجب ألا يكون النص المطلوب البحث عنه فارغًا.</translation>
     </message>
 </context>
 <context>

@@ -32,6 +32,7 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTimer>
+#include <QToolBar>
 #include <QToolButton>
 #include <QWidget>
 #include <algorithm>
@@ -58,6 +59,7 @@
 #include <utility>
 #include <vector>
 #include "local_psd_fixtures.hpp"
+#include "photoshop_polygon_fixture.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
 #include "ui/appearance_properties.hpp"
@@ -1410,6 +1412,97 @@ void ui_shape_appearance_custom_shape_picker() {
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
 }
 
+// GitHub #797, #798: the reporter's Photoshop polygons (the equivalent fixture) open as live
+// polygons, and Shape Appearance's Polygon section shows the rounded one's Radius, 25, and edits
+// it as one undo step. The Polygon tool's options bar Radius rounds a drawn polygon and is kept
+// across restarts.
+void ui_shape_appearance_polygon_corner_radius() {
+  VectorSettingsGuard guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  {
+    auto settings = app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius"})
+      settings.remove(QLatin1String(key));
+    settings.sync();
+  }
+  {
+    MainWindow window; show_window(window);
+    auto& doc = MainWindowTestAccess::document(window);
+    // The options bar first, on an empty document: Radius 12 rounds the drawn polygon.
+    auto* canvas = require_canvas(window);
+    require_action(window, "toolPolygonAction")->trigger();
+    QApplication::processEvents();
+    auto* radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+    CHECK(radius != nullptr);
+    if (radius == nullptr) return;
+    CHECK(radius->isVisible());
+    CHECK(radius->value() == 0 && radius->maximum() == 512);
+    radius->setValue(12);
+    QApplication::processEvents();
+    CHECK(canvas->polygon_corner_radius() == 12);
+    if (auto* options_bar = window.findChild<QToolBar*>(QStringLiteral("Options")); options_bar != nullptr)
+      save_widget_artifact("ui_polygon_options_bar_corner_radius", *options_bar);
+    drag(*canvas, canvas->widget_position_for_document_point(QPoint(200, 200)),
+         canvas->widget_position_for_document_point(QPoint(200, 120)));
+    QApplication::processEvents();
+    const auto drawn = doc.active_layer_id();
+    CHECK(drawn.has_value());
+    if (!drawn) return;
+    const auto& drawn_params = shape_content(doc, *drawn).origination.front();
+    CHECK(drawn_params.kind == LiveShapeKind::Polygon && drawn_params.polygon_corner_radius == 12.0);
+    CHECK(shape_content(doc, *drawn).path.subpaths.front().anchors.size() == 10);
+    MainWindowTestAccess::save_tool_settings(window);
+    CHECK(app_settings().value(QStringLiteral("tools/polygonCornerRadius")).toInt() == 12);
+
+    // The Photoshop file's two polygons, copied in as read.
+    const auto photoshop = psd::DocumentIo::read(patchy::test::photoshop_polygon::fixture_psd(), {});
+    std::vector<LayerId> photoshop_ids;
+    for (const auto& layer : photoshop.layers()) {
+      if (layer.vector_shape() == nullptr) continue;
+      CHECK(layer.vector_shape()->origination.size() == 1 &&
+            layer.vector_shape()->origination.front().kind == LiveShapeKind::Polygon);
+      Layer copy(doc.allocate_layer_id(), layer.name(), PixelBuffer());
+      copy.set_vector_shape(*layer.vector_shape());
+      copy.metadata()[kLayerMetadataVectorShape] = "1";
+      update_vector_shape_raster(copy, Rect::from_size(doc.width(), doc.height()), nullptr);
+      photoshop_ids.push_back(copy.id());
+      doc.add_layer(std::move(copy));
+    }
+    CHECK(photoshop_ids.size() == 2);
+    if (photoshop_ids.size() != 2) return;
+    const auto rounded = photoshop_ids[1];
+    canvas->set_tool(CanvasTool::Move);
+    select_batch_layers(window, {rounded});
+    const auto before = MainWindowTestAccess::active_session_undo_depth(window);
+    when_dialog_visible(QStringLiteral("shapeAppearanceDialog"), [&](QDialog& dialog) {
+      CHECK(dialog.findChild<QWidget*>(QStringLiteral("shapePolygonGroup")) != nullptr);
+      CHECK(field<QSpinBox>(dialog, "shapePolygonSidesSpin")->value() == 5);
+      auto* corner = field<QDoubleSpinBox>(dialog, "shapePolygonCornerRadiusSpin");
+      CHECK(corner->value() == 25.0);
+      CHECK(inside(corner, "shapePolygonGroup"));
+      save_widget_artifact("ui_shape_appearance_photoshop_polygon_radius", dialog);
+      corner->setValue(10.0);
+      CHECK(process_events_until(
+          [&] { return shape_content(doc, rounded).origination.front().polygon_corner_radius == 10.0; }));
+      dialog.accept();
+    });
+    MainWindowTestAccess::edit_active_shape_appearance(window);
+    CHECK(process_events_until([&] { return !require_canvas(window)->processing_operation_active(); }));
+    const auto& edited = shape_content(doc, rounded).origination.front();
+    CHECK(edited.kind == LiveShapeKind::Polygon && edited.polygon_corner_radius == 10.0);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+    MainWindowTestAccess::undo(window);
+    CHECK(shape_content(doc, rounded).origination.front().polygon_corner_radius == 25.0);
+  }
+  // A new window starts with the kept Radius.
+  MainWindow again; show_window(again);
+  auto* kept = again.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  CHECK(kept != nullptr && kept->value() == 12);
+  CHECK(require_canvas(again)->polygon_corner_radius() == 12);
+}
+
 // GitHub #643 follow-up: a polygon drawn with the Polygon tool (not built from parameters)
 // opens Shape Appearance with its Polygon section, not the plain-path Shape picker, and so
 // does the same layer after a PSD save and reopen.
@@ -2469,6 +2562,7 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_arrowhead_size", ui_shape_appearance_arrowhead_size},
     {"ui_shape_appearance_arrowheads_multiple_lines", ui_shape_appearance_arrowheads_multiple_lines},
     {"ui_shape_appearance_polygon_geometry_and_sides", ui_shape_appearance_polygon_geometry_and_sides},
+    {"ui_shape_appearance_polygon_corner_radius", ui_shape_appearance_polygon_corner_radius},
     {"ui_shape_appearance_polygons_multiple", ui_shape_appearance_polygons_multiple},
     {"ui_shape_appearance_custom_path_geometry", ui_shape_appearance_custom_path_geometry},
     {"ui_shape_appearance_custom_shape_picker", ui_shape_appearance_custom_shape_picker},

@@ -124,6 +124,7 @@ std::vector<patchy::test::TestCase> xcf_ui_tests();
 std::vector<patchy::test::TestCase> kra_ui_tests();
 std::vector<patchy::test::TestCase> image_trace_ui_tests();
 std::vector<patchy::test::TestCase> text_outline_tests();
+std::vector<patchy::test::TestCase> text_find_replace_tests();
 std::vector<patchy::test::TestCase> type_mask_tests();
 std::vector<patchy::test::TestCase> color_replace_ui_tests();
 std::vector<patchy::test::TestCase> eraser_tools_ui_tests();

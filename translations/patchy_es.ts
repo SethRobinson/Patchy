@@ -11794,10 +11794,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Anidamiento automático dentro y fuera de mesas de trabajo impedido</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Color e intensidad de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Intensidad: intensidad %1, saturación %2</translation>
     </message>
@@ -16875,6 +16871,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>Parte del texto del PDF usaba una fuente sin asignación Unicode y no se pudo recuperar como texto (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Color e intensidad, Claridad y borrar neblina o Grano de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Claridad y borrar neblina</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grano</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Claridad %1, Borrar neblina %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Cantidad %1, Tamaño %2, Rugosidad %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Temperatura %1, Matiz %2, Intensidad %3, Saturación %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Ajuste %1 de Photoshop (%2). Patchy aún no puede aplicarlo: aquí no tiene efecto y se guarda sin cambios.</translation>
     </message>
 </context>
 <context>
@@ -23633,6 +23657,10 @@ Do you want to replace it?</source>
         <translation>Clonar el archivo en una pestaña nueva para probar cambios en una copia de reserva</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Busca palabras en las capas de texto y las cambia</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Pintar una selección con un pincel redondo, duro o suave</translation>
     </message>
@@ -23780,6 +23808,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Por %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Buscar y reemplazar texto</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Buscar:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Reemplazar con:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Coincidir mayúsculas y minúsculas</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Palabras completas</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Omitir las coincidencias que forman parte de una palabra más larga</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Todas las capas de texto</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Capas seleccionadas</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Las capas de texto en las que se busca. Las capas bloqueadas nunca se modifican.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Buscar en:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Buscar anterior</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Buscar siguiente</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Reemplaza la coincidencia seleccionada y busca la siguiente</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Reemplazar todo</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Reemplaza todas las coincidencias en un solo paso de deshacer</translation>
     </message>
 </context>
 <context>
@@ -38621,6 +38716,63 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Radio de las esquinas redondeadas de la herramienta Polígono, igual para todas las esquinas (0 = esquinas rectas)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Redondea todas las esquinas con el mismo radio (0 = esquinas rectas)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Buscar y reemplazar texto...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Reemplazar texto</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>No hay ninguna capa de texto seleccionada.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Este documento no tiene capas de texto.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n capa bloqueada con coincidencias omitida.</numerusform>
+            <numerusform>%n capas bloqueadas con coincidencias omitidas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Coincidencia %1 de %2 en la capa &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>No se encontraron coincidencias.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Reemplazado. No hay más coincidencias.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n coincidencia reemplazada.</numerusform>
+            <numerusform>%n coincidencias reemplazadas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n capa de texto modificada.</numerusform>
+            <numerusform>%n capas de texto modificadas.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>Tamaño del Pincel de selección: pulse [ o ]</translation>
     </message>
@@ -42190,6 +42342,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Los números de openPdfImages deben ser enteros a partir de 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: el texto que se busca no puede estar vacío.</translation>
     </message>
 </context>
 <context>

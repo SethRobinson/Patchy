@@ -11794,10 +11794,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Imbrication auto dans et hors des plans de travail empêchée</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Couleur et vibrance de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Vibrance : vibrance %1, saturation %2</translation>
     </message>
@@ -16875,6 +16871,34 @@ Voulez-vous le remplacer ?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>Une partie du texte PDF utilisait une police sans correspondance Unicode et n&apos;a pas pu être récupérée sous forme de texte (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Couleur et vibrance, Clarté et correction du voile ou Grain de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Clarté et correction du voile</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grain</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Clarté %1, Correction du voile %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Quantité %1, Taille %2, Cassure %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Température %1, Teinte %2, Vibrance %3, Saturation %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Réglage %1 issu de Photoshop (%2). Patchy ne sait pas encore l&apos;appliquer : il n&apos;a aucun effet ici et est enregistré tel quel.</translation>
     </message>
 </context>
 <context>
@@ -23633,6 +23657,10 @@ Voulez-vous le remplacer ?</translation>
         <translation>Cloner le fichier dans un nouvel onglet pour essayer des modifications sur un double</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Chercher des mots dans les calques de texte et les modifier</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Peindre une sélection avec un pinceau rond, dur ou doux</translation>
     </message>
@@ -23780,6 +23808,73 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Par %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Rechercher et remplacer du texte</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Rechercher :</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Remplacer par :</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Respecter la casse</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Mots entiers</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Ignorer les résultats qui font partie d&apos;un mot plus long</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Tous les calques de texte</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Calques sélectionnés</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Les calques de texte dans lesquels la recherche est effectuée. Les calques verrouillés ne sont jamais modifiés.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Rechercher dans :</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Rechercher le précédent</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Rechercher le suivant</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Remplacer le résultat sélectionné et rechercher le suivant</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Remplacer tout</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Remplacer tous les résultats en une seule étape d&apos;annulation</translation>
     </message>
 </context>
 <context>
@@ -38621,6 +38716,63 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Rayon des angles arrondis pour l&apos;outil Polygone, le même pour tous les angles (0 = angles vifs)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Arrondit tous les angles avec le même rayon (0 = angles vifs)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Rechercher et remplacer du texte...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Remplacer du texte</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Aucun calque de texte n&apos;est sélectionné.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Ce document n&apos;a aucun calque de texte.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n calque verrouillé contenant des résultats ignoré.</numerusform>
+            <numerusform>%n calques verrouillés contenant des résultats ignorés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Résultat %1 sur %2 dans le calque &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Aucun résultat trouvé.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Remplacé. Aucun autre résultat.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n résultat remplacé.</numerusform>
+            <numerusform>%n résultats remplacés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n calque de texte modifié.</numerusform>
+            <numerusform>%n calques de texte modifiés.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>Taille du Pinceau de sélection : appuyez sur [ ou ]</translation>
     </message>
@@ -42190,6 +42342,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Les numéros de openPdfImages doivent être des entiers à partir de 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1 : le texte à rechercher ne doit pas être vide.</translation>
     </message>
 </context>
 <context>

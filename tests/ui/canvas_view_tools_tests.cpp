@@ -957,8 +957,8 @@ std::list<SettingsValueRestorer> clear_shape_pixel_settings() {
                           "tools/shapePixelStrokeColor", "tools/shapePixelStrokeDashes",
                           "tools/shapePixelStrokeAlign", "tools/vectorFillFollowsForeground",
                           "tools/vectorStrokeFollowsForeground", "tools/vectorStrokeAlign",
-                          "tools/shapeCornerRadius", "tools/brushSize", "tools/brushOpacity",
-                          "tools/brushSoftness", "tools/customShapeId"}) {
+                          "tools/shapeCornerRadius", "tools/polygonCornerRadius", "tools/brushSize",
+                          "tools/brushOpacity", "tools/brushSoftness", "tools/customShapeId"}) {
     restorers.emplace_back(QString::fromLatin1(key));
     settings.remove(QLatin1String(key));
   }
@@ -1185,14 +1185,21 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
       {"toolEllipseAction", "ellipse", {}, true},
       {"toolPolygonAction", "polygon",
        {QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin"), QStringLiteral("Star inset"),
-        QStringLiteral("polygonStarInsetSpin")},
+        QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"), QStringLiteral("polygonCornerRadiusSpin")},
        false},
       {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, true},
   };
-  // The labels that only name the control beside them drop before a row wraps.
+  // The labels that only name the control beside them drop before a row wraps (Radius only
+  // before the Polygon's field: the Rectangle's Radius label always shows).
   const auto without_droppable_labels = [](std::vector<QString> tokens) {
     for (const char* label : {"Style", "Width", "Height", "Shape", "Combine"}) {
       tokens.erase(std::remove(tokens.begin(), tokens.end(), QLatin1String(label)), tokens.end());
+    }
+    for (auto it = tokens.begin(); it != tokens.end();) {
+      const auto next = std::next(it);
+      it = *it == QLatin1String("Radius") && next != tokens.end() && *next == QLatin1String("polygonCornerRadiusSpin")
+               ? tokens.erase(it)
+               : next;
     }
     return tokens;
   };

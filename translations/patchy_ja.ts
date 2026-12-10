@@ -11760,10 +11760,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>アートボードへの自動ネストとアートボードからの自動解除を防止</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のカラーと自然な彩度など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>自然な彩度: 自然な彩度 %1、彩度 %2</translation>
     </message>
@@ -16815,6 +16811,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>一部の PDF テキストは Unicode マッピングのないフォントを使用しているため、テキストとして復元できませんでした（%1）。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のカラーと自然な彩度、明瞭度とかすみの除去、粒子など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>明瞭度とかすみの除去</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>粒子</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>明瞭度 %1、かすみの除去 %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>量 %1、サイズ %2、粗さ %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>色温度 %1、色かぶり補正 %2、自然な彩度 %3、彩度 %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Photoshop の%1調整（%2）。Patchy はまだ適用できません。ここでは効果がなく、変更されずに保存されます。</translation>
     </message>
 </context>
 <context>
@@ -23550,6 +23574,10 @@ Do you want to replace it?</source>
         <translation>ファイルを新しいタブに複製し、控えで変更を試す</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>テキストレイヤー内の語句を探して書き換える</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>硬いまたは柔らかい円形ブラシで選択範囲を描く</translation>
     </message>
@@ -23697,6 +23725,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>作者: %1、game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>テキストの検索と置換</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>検索：</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>置換後：</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>大文字と小文字を区別</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>単語単位</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>より長い単語の一部になっている一致をスキップ</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>すべてのテキストレイヤー</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>選択したレイヤー</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>検索するテキストレイヤー。ロックされたレイヤーは変更されません。</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>検索対象：</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>前を検索</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>次を検索</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>置換</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>選択した一致を置換して次を検索</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>すべて置換</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>すべての一致を 1 回の取り消し手順で置換</translation>
     </message>
 </context>
 <context>
@@ -38478,6 +38573,60 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>多角形ツールの角丸半径、すべての角に共通（0 = 角を丸めない）</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>すべての角を同じ半径で丸めます（0 = 角を丸めない）</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>テキストの検索と置換...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>テキストの置換</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>テキストレイヤーが選択されていません。</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>このドキュメントにテキストレイヤーはありません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>一致を含むロックされた %n 個のレイヤーをスキップしました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>レイヤー「%3」の一致 %1 / %2。</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>一致するものが見つかりません。</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>置換しました。ほかに一致はありません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n 件を置換しました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n 個のテキストレイヤーを変更しました。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>選択ブラシのサイズ: [ または ] キーで変更</translation>
     </message>
@@ -42042,6 +42191,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages の番号は 1 以上の整数で指定してください。</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: 検索するテキストは空にできません。</translation>
     </message>
 </context>
 <context>

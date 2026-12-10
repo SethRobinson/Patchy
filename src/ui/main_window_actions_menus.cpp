@@ -37,6 +37,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/new_document_dialog.hpp"
 #include "ui/scanner_import.hpp"
@@ -939,6 +940,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   remove_object_action->setIcon(simple_icon(QStringLiteral("RO")));
   register_hotkey(remove_object_action, "edit.remove_object");
   connect(remove_object_action, &QAction::triggered, this, [this] { remove_object_dialog(); });
+  // Edit > Find and Replace Text... (GitHub issue 804; docs/text-find-replace.md): searches the
+  // text of the document's type layers. The hotkey id is permanent.
+  edit_menu->addSeparator();
+  auto* find_replace_text_action = edit_menu->addAction(tr("Find and Replace Text..."));
+  bind_action_text(find_replace_text_action, QT_TR_NOOP("Find and Replace Text..."));
+  find_replace_text_action->setObjectName(QStringLiteral("editFindReplaceTextAction"));
+  find_replace_text_action->setMenuRole(QAction::NoRole);
+  find_replace_text_action->setIcon(simple_icon(QStringLiteral("search")));
+  register_hotkey(find_replace_text_action, "edit.find_replace_text");
+  connect(find_replace_text_action, &QAction::triggered, this, [this] { open_find_replace_text_dialog(); });
+  register_document_action(find_replace_text_action);
   // Edit > Define New Preset (Seth, October 28, 2026: the Edit menu was too long): the
   // three Define commands in one submenu beside Presets. The actions keep their full
   // names because the shape context menu and the Hotkeys page show the same QActions;
@@ -1771,7 +1783,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   mask_overlay_action_->setCheckable(true);
   view_layer_mask_action_->setCheckable(true);
   edit_adjustment_action->setIcon(simple_icon(QStringLiteral("ADJ"), QColor(190, 220, 255)));
-  layer_blending_options_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
+  // Both show in the Layers footer's Layer Styles menu (GitHub issue 803). Edit Layer Styles...
+  // carries the button's and the row badge's fx art, which stays clear at a menu icon's size.
+  layer_blending_options_action_->setIcon(simple_icon(QStringLiteral("badge-fx")));
+  layer_style_presets_action_->setIcon(layer_style_presets_menu_icon());
   layer_copy_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
   layer_paste_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(170, 210, 255)));
   layer_delete_style_action_->setIcon(simple_icon(QStringLiteral("fx"), QColor(255, 150, 150)));

@@ -37,6 +37,7 @@
 #include "ui/painted_pixel_outline.hpp"
 #include "ui/view_extras.hpp"
 #include "ui/stress_test.hpp"
+#include "ui/text_find_replace.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/tool_palette_customization.hpp"
 #include "ui/unit_spin_box.hpp"
@@ -112,6 +113,7 @@ struct PdfImportDialogStart;  // pdf_import.hpp
 struct CmykProofOpenNotice;   // main_window_files.cpp: what the CMYK Proof open notice says
 
 class SaveProgress;
+class FindReplaceTextDialog;  // find_replace_text_dialog.hpp
 class DocumentPathLabel;
 struct NewLayerSettings;
 struct WebExportOpening;
@@ -3628,7 +3630,42 @@ private:
   // The pass Resolve Missing Fonts and Update All Text Layers share: one hidden session per
   // layer of `targets`, each committed through the normal path as if edited, all under one
   // `undo_label` step. text_font_replacements_ (when set by the caller) picks the faces.
-  int commit_text_layers_in_hidden_sessions(const std::vector<LayerId>& targets, const QString& undo_label);
+  // With `edit`, each session is changed by it before the commit, and a layer it returns false
+  // for is left as it was. `take_snapshot` off skips the undo step (a script took its own).
+  int commit_text_layers_in_hidden_sessions(const std::vector<LayerId>& targets, const QString& undo_label,
+                                            const std::function<bool(QTextEdit&)>& edit = {},
+                                            bool take_snapshot = true);
+  // Edit > Find and Replace Text... (GitHub issue 804; docs/text-find-replace.md,
+  // main_window_find_replace_text.cpp). The window stays open beside a Type session, like the
+  // Character panel.
+  void open_find_replace_text_dialog();
+  // The text layers a search covers, in Layers panel order (top first): every one in the
+  // document, or the selected ones with the text layers inside selected groups.
+  [[nodiscard]] std::vector<LayerId> find_replace_text_layers(bool selected_layers_only) const;
+  // Replace All: every match in the unlocked layers of `layers`, through one hidden session per
+  // layer with a match, as one "Replace Text" undo step (`take_snapshot` off: none, the caller
+  // took its own). A replacement takes the format of the first character it replaces. An open
+  // session is committed first.
+  TextReplaceCounts replace_text_in_layers(const QString& find, const QString& replacement,
+                                           const TextFindOptions& options, const std::vector<LayerId>& layers,
+                                           bool take_snapshot = true);
+  // Find Next and Find Previous: selects the next match in a Type session, moving to the next
+  // layer with a match (wrapping) when the current one has no more. Returns the status line.
+  QString find_text_step(const FindReplaceTextState& state, bool forward, bool* found = nullptr);
+  // Replace: changes the match the session has selected (when the selection is one), then
+  // finds the next. Returns the status line.
+  QString replace_found_text(const FindReplaceTextState& state);
+  // Opens a Type session on the layer for a search, ending any other session first.
+  QTextEdit* open_text_session_for_find(LayerId id);
+  // Ends the open session before a search moves on: a session the search opened itself and
+  // nothing changed is dropped (the layer keeps its pixels and History gets no step); any
+  // other session is committed.
+  void end_text_session_for_find();
+  // Whether the session was changed since it opened (typing, formatting, a replace).
+  [[nodiscard]] bool text_editor_has_changes(const QTextEdit* editor) const;
+  // Selects [start, start + length) in the session and scrolls the view to it when it is
+  // outside the view area.
+  void select_found_text(QTextEdit& editor, int start, int length);
   // Type > Update All Text Layers (issue 686): every text layer whose fonts are installed goes
   // through a hidden session and the normal commit with no change, so Patchy re-lays it out,
   // re-renders it and writes its own text data on the next save. One undo step; locked layers
@@ -4602,6 +4639,11 @@ private:
   // is_text_option_widget, unlike Warp which commits first.
   QPushButton* text_character_button_{nullptr};
   QPointer<QDialog> text_character_dialog_;
+  QPointer<FindReplaceTextDialog> find_replace_text_dialog_;
+  // The session Find Next or Find Previous opened last, to tell it from one the user opened.
+  QPointer<QTextEdit> find_opened_text_editor_;
+  // What the Find and Replace Text window last showed (this run only).
+  FindReplaceTextState find_replace_text_state_;
   QLabel* text_character_hint_label_{nullptr};
   QLabel* path_point_count_chip_{nullptr};
   QDoubleSpinBox* hdr_exposure_spin_{nullptr};
@@ -5178,6 +5220,7 @@ private:
       TransformInterpolation::Bicubic};
   int current_polygon_sides_{5};
   int current_polygon_star_inset_{0};
+  int current_polygon_corner_radius_{0};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the

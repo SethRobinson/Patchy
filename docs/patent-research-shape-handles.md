@@ -221,6 +221,33 @@ site (its archive links returned 404, and the web archive could not be fetched).
 examiner's citation lists of US 9250786 and US 10061496 were not read, so it is not known
 whether US 6993709 was before the examiner.
 
+## Polygon corner radius (GitHub #798)
+
+Compared and decided 2026-12-10. Question: may a live Polygon get one Corner radius, a number
+in the Polygon tool's options bar, Shape Appearance, the Properties panel and the scripting
+geometry, that rounds every outer corner alike? It has no canvas handle and no per-corner
+value. Photoshop files carry the same number as `keyOriginPolyCornerRadius`
+([vector-psd-encodings.md](vector-psd-encodings.md)).
+
+| Patent | Holder, subject | Priority, estimated expiry | What every independent claim requires |
+|---|---|---|---|
+| US 12125128 (published as US 2023/0005195 A1, "Free Form Radius Editing") | Adobe | 2021-06-30, Active to 2042-11-10; family 84786200 lists no continuation | Claims 1 and 10: edge segments, corner segments among them, found by identifying the path vectors that outline image objects; radius values found from those vectors and kept in a cache; an editing input that identifies an edit to the radius of a *selected* corner segment; corners found in the cache whose radius equals the selected one; all of them resized together. Claim 16: the same on the outlines of text letters. The published claims (1, 11, 19) lacked the simultaneous resize but required the same selected corner and the search for corners of equal radius. |
+| US 10249067 | Adobe | 2015-03-19, 2036-02-23 | Per-point radii and a change to a neighbour's radius ([table above](#patents-read)). |
+
+How the Corner radius differs:
+
+- **US 12125128.** The radius is a parameter of the shape the polygon generator takes. Nothing
+  measures corners on an outline, keeps per-corner radii, takes an edit on a selected corner or
+  looks for other corners with the same radius: every outer corner is rounded because the
+  number applies to all of them. Rebuilding Patchy's own polygon from its saved path (the
+  #643 recognizer, rounded corners included) and reading Photoshop's record are a fit of the
+  generator's parameters: the result is one shape parameter, never per-corner data.
+- **US 10249067.** No point has a radius and no corner adjusts another.
+
+Outcome: built as described. Kept out, each needing its own check: a canvas handle for the
+radius, per-corner radii on a polygon, selecting a corner to round it, and rounding corners
+found on arbitrary paths or text outlines.
+
 ## Not verified
 
 - Google Patents answered the first keyword queries and then refused automated requests

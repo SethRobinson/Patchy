@@ -39,7 +39,7 @@ covering the layer's path, with no compound paint/geometry or preserved custom
 origination. Ellipses and arbitrary paths are skipped. Mixed selections retain
 the Radius section and identify its reference rectangle. Position, dimensions and
 line endpoints remain single-layer operations; line weight and arrowheads, polygon
-sides and star inset, and a picked custom shape (each plain-path layer gets it in its
+sides, star inset and corner radius (each clamped to its own sides), and a picked custom shape (each plain-path layer gets it in its
 own box) apply per field to the layers they fit.
 
 Each target supplies its own live parameters. Radius edits preserve bounds,

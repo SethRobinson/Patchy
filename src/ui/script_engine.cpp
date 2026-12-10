@@ -3137,6 +3137,43 @@ QString ScriptEngineHost::text_layer_text(std::int64_t session_id, LayerId layer
   return found == layer->metadata().end() ? QString() : QString::fromStdString(found->second);
 }
 
+std::optional<TextFindCounts> ScriptEngineHost::count_text(std::int64_t session_id,
+                                                           const TextSearchParams& params) const {
+  const auto* document = session_document_const(session_id);
+  if (document == nullptr) {
+    return std::nullopt;
+  }
+  return count_text_in_layers(*document, params.find, params.options,
+                              text_layers_for_search(*document, params.layers ? &*params.layers : nullptr));
+}
+
+std::optional<TextReplaceCounts> ScriptEngineHost::replace_text(std::int64_t session_id,
+                                                                const TextSearchParams& params,
+                                                                const QString& replacement) {
+  pump_progress_indicator();
+  auto* session = window_.session_with_id(session_id);
+  if (session == nullptr || session->canvas == nullptr) {
+    return std::nullopt;
+  }
+  const auto layers =
+      text_layers_for_search(std::as_const(session->document), params.layers ? &*params.layers : nullptr);
+  const auto counts = count_text_in_layers(std::as_const(session->document), params.find, params.options, layers);
+  TextReplaceCounts result;
+  result.locked_layers = counts.locked_layers;
+  if (counts.matches == 0) {
+    // Nothing to change: no undo entry, and the document stays unmodified.
+    return result;
+  }
+  window_.activate_document_session(*session);
+  if (!prepare_mutation(session_id)) {
+    return std::nullopt;
+  }
+  result = window_.replace_text_in_layers(params.find, replacement, params.options, layers, /*take_snapshot*/ false);
+  QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+  note_structure_changed(session_id);
+  return result;
+}
+
 bool ScriptEngineHost::layer_is_text_layer(std::int64_t session_id, LayerId layer_id) const {
   const auto* document = session_document_const(session_id);
   if (document == nullptr) {

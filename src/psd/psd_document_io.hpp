@@ -93,6 +93,19 @@ struct LayeredSaveColorMode {
 // 559: every Photoshop layer listed about nine "unknown" blocks).
 [[nodiscard]] bool is_understood_layer_block_key(std::string_view key) noexcept;
 
+// One slider of an adjustment placeholder (a Photoshop adjustment block Patchy keeps but does
+// not apply): the descriptor key and the stored value, or the kind's default when the block
+// leaves the key out.
+struct AdjustmentPlaceholderValue {
+  std::string_view key;
+  std::int32_t value{0};
+};
+// The sliders of the layer's placeholder block, in dialog order, for the Layers panel
+// tooltip: "color_vibrance" gives temperature, tint, vibrance, Strt (Saturation);
+// "clarity_dehaze" clarity, dehaze; "grain" grainAmount, grainSize, grainRoughness. Empty
+// for any other layer, and when the block is not a readable version 16 descriptor.
+[[nodiscard]] std::vector<AdjustmentPlaceholderValue> adjustment_placeholder_values(const Layer& layer);
+
 // The same for the document-level tagged blocks the reader keeps in
 // DocumentMetadata::unknown_psd_resources: text engine data, patterns, masks and merged
 // transparency, artboard settings, annotations (Photoshop writes Patt and FMsk into

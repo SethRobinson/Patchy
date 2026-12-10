@@ -240,6 +240,14 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::Move || event->type() == QEvent::Resize) {
+    // A child clip_child_to_view keeps inside the view (GitHub issue 795).
+    if (auto* child = qobject_cast<QWidget*>(watched);
+        child != nullptr && child->parentWidget() == this && child->property("patchy.viewClippedChild").toBool()) {
+      apply_view_clip(*child);
+      return false;
+    }
+  }
   // The brush settings menu (GitHub issue 734 follow-ups). Its popup grab keeps every move from
   // the canvas, so the canvas would show no brush until the menu closed. Off the menu and over
   // the canvas, follow the pointer as a hover would and show the canvas cursor as an override

@@ -20,7 +20,10 @@
 #include <QPointF>
 #include <QRect>
 #include <QRectF>
+#include <QRegion>
 #include <QScrollBar>
+#include <QVariant>
+#include <QWidget>
 #include <Qt>
 #include <QtGlobal>
 
@@ -292,6 +295,53 @@ QRectF CanvasWidget::view_content_rect() const {
     bottom = std::max(1, horizontal_scroll_bar_->sizeHint().height());
   }
   return QRectF(left, top, std::max(1, width() - left - right), std::max(1, height() - top - bottom));
+}
+
+namespace {
+
+// Dynamic properties on a child clip_child_to_view keeps inside the view.
+constexpr const char* kViewClippedChildProperty = "patchy.viewClippedChild";
+constexpr const char* kViewClipShapeProperty = "patchy.viewClipShape";
+
+}  // namespace
+
+void CanvasWidget::clip_child_to_view(QWidget& child, std::optional<QRegion> shape) {
+  if (child.parentWidget() != this) {
+    return;
+  }
+  if (!child.property(kViewClippedChildProperty).toBool()) {
+    child.setProperty(kViewClippedChildProperty, true);
+    // Moves and resizes re-apply the clip (eventFilter), whoever placed the child.
+    child.installEventFilter(this);
+  }
+  child.setProperty(kViewClipShapeProperty,
+                    shape.has_value() && !shape->isEmpty() ? QVariant::fromValue(*shape) : QVariant());
+  apply_view_clip(child);
+}
+
+void CanvasWidget::apply_view_clip(QWidget& child) const {
+  const auto stored = child.property(kViewClipShapeProperty);
+  const bool shaped = stored.isValid();
+  const QRegion shape = shaped ? stored.value<QRegion>() : QRegion(child.rect());
+  const auto view = view_content_rect().toAlignedRect().translated(-child.pos());
+  const QRegion visible = shape.intersected(view);
+  if (!shaped && view.contains(child.rect())) {
+    child.clearMask();
+  } else if (visible.isEmpty()) {
+    // An empty mask would show the whole child. Hiding it is no answer either: the editor
+    // would lose focus and end the session, a handle being dragged would drop its drag.
+    child.setMask(QRegion(-1, -1, 1, 1));
+  } else {
+    child.setMask(visible);
+  }
+}
+
+void CanvasWidget::reclip_children_to_view() const {
+  for (auto* child : findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+    if (child->property(kViewClippedChildProperty).toBool()) {
+      apply_view_clip(*child);
+    }
+  }
 }
 
 double CanvasWidget::fit_logical_zoom() const {
@@ -657,6 +707,7 @@ void CanvasWidget::sync_scroll_bars() {
     vertical_scroll_bar_->raise();
   }
   syncing_scroll_bars_ = false;
+  reclip_children_to_view();  // the bars come and go with the document
 }
 
 void CanvasWidget::handle_scroll_bar_value_changed(Qt::Orientation orientation, int value) {

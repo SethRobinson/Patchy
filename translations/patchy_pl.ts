@@ -11828,10 +11828,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Automatyczne zagnieżdżanie w obszarach roboczych i poza nimi zablokowane</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Kolor i jaskrawość z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Jaskrawość: jaskrawość %1, nasycenie %2</translation>
     </message>
@@ -16935,6 +16931,34 @@ Czy chcesz go zastąpić?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>W niektórych tekstach PDF zastosowano czcionkę bez mapowania Unicode i nie można ich było odzyskać jako tekstu (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Kolor i jaskrawość, Przejrzystość i usuwanie zamglenia albo Ziarno z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Przejrzystość i usuwanie zamglenia</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Ziarno</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Przejrzystość %1, Usuwanie zamglenia %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Wartość %1, Rozmiar %2, Chropowatość %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Temperatura %1, Odcień %2, Jaskrawość %3, Nasycenie %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Dopasowanie %1 z Photoshopa (%2). Patchy nie potrafi go jeszcze zastosować: nie działa tutaj i jest zapisywane bez zmian.</translation>
     </message>
 </context>
 <context>
@@ -23716,6 +23740,10 @@ Czy chcesz go zastąpić?</translation>
         <translation>Sklonuj plik do nowej karty, aby wypróbować zmiany na zapasowej kopii</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Wyszukaj słowa w warstwach tekstowych i je zmień</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Maluj zaznaczenie okrągłym pędzlem, twardym lub miękkim</translation>
     </message>
@@ -23863,6 +23891,73 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Autor: %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Znajdź i zastąp tekst</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Znajdź:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Zastąp przez:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Uwzględniaj wielkość liter</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Całe wyrazy</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Pomijaj wyniki będące częścią dłuższego wyrazu</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Wszystkie warstwy tekstowe</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Zaznaczone warstwy</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Które warstwy tekstowe są przeszukiwane. Zablokowane warstwy nigdy nie są zmieniane.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Szukaj w:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Znajdź poprzedni</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Znajdź następny</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Zastąp</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Zastąp zaznaczony wynik i znajdź następny</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Zastąp wszystkie</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Zastąp wszystkie wyniki w jednym kroku cofania</translation>
     </message>
 </context>
 <context>
@@ -38764,6 +38859,66 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Promień zaokrąglonego narożnika narzędzia Wielokąt, taki sam dla wszystkich narożników (0 = ostre narożniki)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Zaokrągla wszystkie narożniki tym samym promieniem (0 = ostre narożniki)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Znajdź i zastąp tekst...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Zastąp tekst</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Nie zaznaczono żadnej warstwy tekstowej.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Ten dokument nie ma warstw tekstowych.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>Pominięto %n zablokowaną warstwę z wynikami.</numerusform>
+            <numerusform>Pominięto %n zablokowane warstwy z wynikami.</numerusform>
+            <numerusform>Pominięto %n zablokowanych warstw z wynikami.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Wynik %1 z %2 w warstwie &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Nie znaleziono wyników.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Zastąpiono. Brak kolejnych wyników.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>Zastąpiono %n wynik.</numerusform>
+            <numerusform>Zastąpiono %n wyniki.</numerusform>
+            <numerusform>Zastąpiono %n wyników.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>Zmieniono %n warstwę tekstową.</numerusform>
+            <numerusform>Zmieniono %n warstwy tekstowe.</numerusform>
+            <numerusform>Zmieniono %n warstw tekstowych.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>Rozmiar pędzla zaznaczania: naciśnij [ lub ]</translation>
     </message>
@@ -42338,6 +42493,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Numery w openPdfImages muszą być liczbami całkowitymi od 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: szukany tekst nie może być pusty.</translation>
     </message>
 </context>
 <context>

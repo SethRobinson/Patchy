@@ -2735,6 +2735,33 @@ void ui_layer_add_mask_button_ctrl_click_adds_vector_mask() {
   CHECK(layer()->vector_mask() == nullptr);
 }
 
+// The Layers panel with a footer button's menu open, drawn where Qt places it at the bottom of
+// a window: above the button.
+QImage layer_footer_menu_shot(QWidget& panel, QToolButton& button, QMenu& menu) {
+  menu.popup(button.mapToGlobal(QPoint(0, button.height())));
+  QApplication::processEvents();
+  CHECK(menu.isVisible());
+  const auto panel_image = panel.grab().toImage();
+  const auto menu_image = menu.grab().toImage();
+  menu.hide();
+  QApplication::processEvents();
+  const QRect button_rect(button.mapTo(&panel, QPoint()), button.size());
+  const auto ratio = panel_image.devicePixelRatio();
+  const auto menu_size = (QSizeF(menu_image.size()) / menu_image.devicePixelRatio()).toSize();
+  const auto menu_top = button_rect.top() - menu_size.height();
+  const auto lift = std::max(0, -menu_top);
+  const QSize composed_size(std::max(panel.width(), button_rect.left() + menu_size.width()), panel.height() + lift);
+  QImage composed((QSizeF(composed_size) * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
+  composed.setDevicePixelRatio(ratio);
+  composed.fill(panel_image.pixelColor(0, 0));
+  {
+    QPainter painter(&composed);
+    painter.drawImage(QPoint(0, lift), panel_image);
+    painter.drawImage(QPoint(button_rect.left(), menu_top + lift), menu_image);
+  }
+  return composed;
+}
+
 // GitHub issue 94: the Layers panel footer's Layer Styles button. Its menu holds
 // Edit Layer Styles... and every effect in the dialog's own order, and it is
 // enabled while a selected layer can take styles (not locked).
@@ -2797,29 +2824,7 @@ void ui_layer_styles_button_tracks_selection_and_lists_effects() {
   // The footer with its menu open: the issue's AFTER picture.
   auto* panel = window.findChild<QWidget*>(QStringLiteral("layersPanel"));
   CHECK(panel != nullptr);
-  menu->popup(styles_button->mapToGlobal(QPoint(0, styles_button->height())));
-  QApplication::processEvents();
-  CHECK(menu->isVisible());
-  const auto panel_image = panel->grab().toImage();
-  const auto menu_image = menu->grab().toImage();
-  menu->hide();
-  QApplication::processEvents();
-  const QRect button_rect(styles_button->mapTo(panel, QPoint()), styles_button->size());
-  const auto ratio = panel_image.devicePixelRatio();
-  const auto menu_size = (QSizeF(menu_image.size()) / menu_image.devicePixelRatio()).toSize();
-  // Drawn where Qt places it at the bottom of a window: above the button.
-  const auto menu_top = button_rect.top() - menu_size.height();
-  const auto lift = std::max(0, -menu_top);
-  const QSize composed_size(std::max(panel->width(), button_rect.left() + menu_size.width()), panel->height() + lift);
-  QImage composed((QSizeF(composed_size) * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
-  composed.setDevicePixelRatio(ratio);
-  composed.fill(panel_image.pixelColor(0, 0));
-  {
-    QPainter painter(&composed);
-    painter.drawImage(QPoint(0, lift), panel_image);
-    painter.drawImage(QPoint(button_rect.left(), menu_top + lift), menu_image);
-  }
-  save_image_artifact("ui_layer_styles_button_menu", composed);
+  save_image_artifact("ui_layer_styles_button_menu", layer_footer_menu_shot(*panel, *styles_button, *menu));
 
   // Two selected layers still take styles together.
   require_layer_item(*layer_list, QStringLiteral("Background"))->setSelected(true);
@@ -2840,6 +2845,184 @@ void ui_layer_styles_button_tracks_selection_and_lists_effects() {
   lock_all->click();
   QApplication::processEvents();
   CHECK(styles_button->isEnabled());
+}
+
+// GitHub issue 803: every entry of the Layers panel's New Fill or Adjustment Layer and Layer
+// Styles menus has an icon. A fill entry shows a tile filled the way its layer will be, an
+// adjustment entry the symbol its layer's thumbnail shows, a style entry a mark of Patchy's own
+// that follows the theme. Layer > New Fill Layer and Layer > New Adjustment Layer carry the same
+// icons (shown there on every platform but macOS, whose menu bar stays without icons).
+void ui_layer_panel_button_menus_show_icons() {
+  ColorSchemeRestorer restore_scheme(patchy::ui::ColorSchemePreference::Dark);
+  patchy::Document document(160, 120, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_pixels(160, 120, patchy::PixelFormat::rgb8(), QColor(245, 245, 245)));
+  document.add_pixel_layer("Badge", solid_pixels(160, 120, patchy::PixelFormat::rgba8(), QColor(220, 90, 40)));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.add_document_session(std::move(document), QStringLiteral("Layer Menu Icons"));
+  QApplication::processEvents();
+
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  auto* panel = window.findChild<QWidget*>(QStringLiteral("layersPanel"));
+  auto* adjustment_button = window.findChild<QToolButton*>(QStringLiteral("layerNewAdjustmentButton"));
+  auto* styles_button = window.findChild<QToolButton*>(QStringLiteral("layerStylesButton"));
+  CHECK(layer_list != nullptr);
+  CHECK(panel != nullptr);
+  CHECK(adjustment_button != nullptr);
+  CHECK(styles_button != nullptr);
+  auto* adjustment_menu = adjustment_button->menu();
+  auto* styles_menu = styles_button->menu();
+  CHECK(adjustment_menu != nullptr);
+  CHECK(styles_menu != nullptr);
+  auto* badge = require_layer_item(*layer_list, QStringLiteral("Badge"));
+  layer_list->clearSelection();
+  layer_list->setCurrentItem(badge);
+  badge->setSelected(true);
+  QApplication::processEvents();
+  CHECK(styles_button->isEnabled());
+
+  // Both menus open in both themes: the issue's pictures.
+  for (const auto preference : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    ColorSchemeRestorer::apply(preference);
+    const std::string label = preference == patchy::ui::ColorSchemePreference::Light ? "light" : "dark";
+    save_image_artifact("ui_layer_menu_icons_803_adjustments_" + label,
+                        layer_footer_menu_shot(*panel, *adjustment_button, *adjustment_menu));
+    save_image_artifact("ui_layer_menu_icons_803_styles_" + label,
+                        layer_footer_menu_shot(*panel, *styles_button, *styles_menu));
+    // Layer > New Adjustment Layer, the menu bar's own submenu.
+    auto* menu_bar_menu =
+        qobject_cast<QMenu*>(require_action(window, "layerNewLevelsAdjustmentAction")->parent());
+    CHECK(menu_bar_menu != nullptr);
+    menu_bar_menu->popup(window.mapToGlobal(QPoint(40, 60)));
+    QApplication::processEvents();
+    CHECK(menu_bar_menu->isVisible());
+    save_image_artifact("ui_layer_menu_icons_803_menu_bar_adjustments_" + label, menu_bar_menu->grab().toImage());
+    menu_bar_menu->hide();
+    QApplication::processEvents();
+  }
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+
+  const auto entries_of = [](const QMenu& menu) {
+    QList<QAction*> entries;
+    for (auto* action : menu.actions()) {
+      if (!action->isSeparator()) {
+        entries.push_back(action);
+      }
+    }
+    return entries;
+  };
+  const auto icon_image = [](const QAction* action, QIcon::Mode mode = QIcon::Normal, qreal ratio = 1.0) {
+    return action->icon().pixmap(QSize(16, 16), ratio, mode).toImage().convertToFormat(QImage::Format_ARGB32);
+  };
+  const auto inked_pixels = [](const QImage& image) {
+    int inked = 0;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        inked += qAlpha(image.pixel(x, y)) > 60 ? 1 : 0;
+      }
+    }
+    return inked;
+  };
+  const auto check_entries_have_distinct_icons = [&](const QList<QAction*>& entries) {
+    for (qsizetype index = 0; index < entries.size(); ++index) {
+      const auto* action = entries[index];
+      CHECK(!action->icon().isNull());
+      const auto image = icon_image(action);
+      CHECK(image.size() == QSize(16, 16));
+      // A mark with some body, not a stray dot.
+      CHECK(inked_pixels(image) >= 30);
+      // Sharp on a scaled screen: drawn at the device size, not stretched.
+      const auto doubled = action->icon().pixmap(QSize(16, 16), 2.0);
+      CHECK(doubled.size() == QSize(32, 32));
+      CHECK(qFuzzyCompare(doubled.devicePixelRatio(), 2.0));
+      // A disabled entry's icon looks disabled.
+      CHECK(icon_image(action, QIcon::Disabled) != image);
+      for (qsizetype other = index + 1; other < entries.size(); ++other) {
+        CHECK(icon_image(entries[other]) != image);
+      }
+    }
+  };
+
+  // The fill layers, a separator, then the adjustments, each with its own icon, always shown.
+  const auto adjustment_entries = entries_of(*adjustment_menu);
+  const std::array<const char*, 19> menu_bar_names{
+      "layerNewSolidColorFillAction",          "layerNewGradientFillAction",
+      "layerNewPatternFillAction",             "layerNewBrightnessContrastAdjustmentAction",
+      "layerNewLevelsAdjustmentAction",        "layerNewCurvesAdjustmentAction",
+      "layerNewHueSaturationAdjustmentAction", "layerNewColorBalanceAdjustmentAction",
+      "layerNewInvertAdjustmentAction",        "layerNewPosterizeAdjustmentAction",
+      "layerNewThresholdAdjustmentAction",     "layerNewExposureAdjustmentAction",
+      "layerNewVibranceAdjustmentAction",      "layerNewChannelMixerAdjustmentAction",
+      "layerNewPhotoFilterAdjustmentAction",   "layerNewGradientMapAdjustmentAction",
+      "layerNewBlackWhiteAdjustmentAction",    "layerNewColorLookupAdjustmentAction",
+      "layerNewSelectiveColorAdjustmentAction"};
+  CHECK(adjustment_entries.size() == static_cast<qsizetype>(menu_bar_names.size()));
+  check_entries_have_distinct_icons(adjustment_entries);
+  for (qsizetype index = 0; index < adjustment_entries.size(); ++index) {
+    CHECK(adjustment_entries[index]->isIconVisibleInMenu());
+    // Layer > New Fill Layer and Layer > New Adjustment Layer: the same entry, the same icon.
+    auto* menu_bar_action = require_action(window, menu_bar_names[static_cast<std::size_t>(index)]);
+    CHECK(menu_bar_action->text() == adjustment_entries[index]->text());
+    CHECK(!menu_bar_action->icon().isNull());
+    CHECK(icon_image(menu_bar_action) == icon_image(adjustment_entries[index]));
+#ifdef Q_OS_MACOS
+    CHECK(!menu_bar_action->isIconVisibleInMenu());
+#else
+    CHECK(menu_bar_action->isIconVisibleInMenu());
+#endif
+  }
+  // The rest of the menu bar still lists its commands without icons.
+  CHECK(!require_action(window, "layerRasterizeAction")->isIconVisibleInMenu());
+  CHECK(!require_action(window, "layerStylePresetsAction")->isIconVisibleInMenu());
+
+  // Style Presets..., Edit Layer Styles... and the ten effects.
+  const auto style_entries = entries_of(*styles_menu);
+  CHECK(style_entries.size() == 12);
+  check_entries_have_distinct_icons(style_entries);
+  auto* presets_action = require_action(window, "layerStylePresetsAction");
+  auto* blending_action = require_action(window, "layerBlendingOptionsAction");
+  CHECK(style_entries[0] == presets_action);
+  CHECK(style_entries[1] == blending_action);
+  for (qsizetype index = 2; index < style_entries.size(); ++index) {
+    CHECK(style_entries[index]->isIconVisibleInMenu());
+  }
+  // The two shared actions show their icons while this menu is open, also after another menu
+  // hid them (the row menu hides Edit Layer Styles...'s), and get their setting back when it
+  // closes.
+  CHECK(!presets_action->isIconVisibleInMenu());
+  blending_action->setIconVisibleInMenu(false);
+  styles_menu->popup(styles_button->mapToGlobal(QPoint(0, styles_button->height())));
+  QApplication::processEvents();
+  CHECK(styles_menu->isVisible());
+  CHECK(presets_action->isIconVisibleInMenu());
+  CHECK(blending_action->isIconVisibleInMenu());
+  styles_menu->hide();
+  QApplication::processEvents();
+  CHECK(!presets_action->isIconVisibleInMenu());
+  CHECK(!blending_action->isIconVisibleInMenu());
+
+  // The style and fill icons are drawn from theme roles when painted: a theme change redraws
+  // them with no setIcon call.
+  QList<QAction*> themed_entries = style_entries;
+  themed_entries.removeAll(blending_action);
+  themed_entries.append(adjustment_entries.mid(0, 3));
+  QList<QImage> dark_images;
+  for (const auto* action : themed_entries) {
+    dark_images.push_back(icon_image(action));
+  }
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+  CHECK(patchy::ui::active_color_scheme() == patchy::ui::ColorScheme::Light);
+  const auto ink = patchy::ui::theme().icon_ink;
+  for (qsizetype index = 0; index < themed_entries.size(); ++index) {
+    const auto light_image = icon_image(themed_entries[index]);
+    CHECK(light_image != dark_images[index]);
+    CHECK(inked_pixels(light_image) >= 30);
+  }
+  // In Light the marks are dark ink: the Drop Shadow chip's middle is the theme's icon ink.
+  const auto drop_shadow = icon_image(require_action(window, "layerStylesDropShadowAction"));
+  const QColor chip = drop_shadow.pixelColor(5, 5);
+  CHECK(std::abs(chip.red() - ink.red()) <= 2);
+  CHECK(std::abs(chip.green() - ink.green()) <= 2);
+  CHECK(std::abs(chip.blue() - ink.blue()) <= 2);
 }
 
 // GitHub issue 94: an effect entry in the footer's Layer Styles menu opens the
@@ -7876,6 +8059,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests() {
       {"ui_layer_add_mask_button_ctrl_click_adds_vector_mask", ui_layer_add_mask_button_ctrl_click_adds_vector_mask},
       {"ui_layer_styles_button_tracks_selection_and_lists_effects",
        ui_layer_styles_button_tracks_selection_and_lists_effects},
+      {"ui_layer_panel_button_menus_show_icons", ui_layer_panel_button_menus_show_icons},
       {"ui_layer_styles_menu_entry_opens_dialog_on_effect", ui_layer_styles_menu_entry_opens_dialog_on_effect},
       {"ui_panel_footer_buttons_outline_only_on_hover", ui_panel_footer_buttons_outline_only_on_hover},
       {"ui_layer_color_labels_menu_undo_and_row_strip", ui_layer_color_labels_menu_undo_and_row_strip},

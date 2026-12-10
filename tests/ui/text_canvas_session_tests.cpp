@@ -1,8 +1,9 @@
 // The on-canvas text edit session: the layer transform it carries through entry and commit
 // (GitHub issue 373), the caret against the drawn line (384), the text box outline (385, 371),
 // the options-bar size round trip (371), a held Enter and the wheel over the box (413), Esc
-// on the untouched placeholder (415), the Size scrub with its move coalescing (700) and the
-// box following a zoom-out mid-edit (707). The
+// on the untouched placeholder (415), the Size scrub with its move coalescing (700), the
+// box following a zoom-out mid-edit (707) and the session staying off the rulers and the
+// scroll bars (795). The
 // reporter's sample is a local fixture
 // (local-test-fixtures/psd/text-rotate-issue373.psd); the committed-fixture tests build the
 // same shapes from photoshop-text-box-auto-leading.psd so they run everywhere.
@@ -33,6 +34,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPolygonF>
+#include <QRegion>
 #include <QScrollBar>
 #include <QSpinBox>
 #include <QWidget>
@@ -47,6 +49,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace patchy::test::ui;
@@ -1304,6 +1307,215 @@ void ui_text_size_scrub_during_edit_follows_the_latest_move() {
 // the neighbouring text and came back wider at 100%. The box must
 // scale with the zoom both ways, and the canvas under and around it must draw the document as
 // it is without a session (the edited text included).
+// The Type session's children of the canvas as the canvas shows them: each visible one's mask
+// (its whole rect when it has none), in canvas coordinates.
+std::vector<std::pair<QString, QRegion>> text_session_child_regions(patchy::ui::CanvasWidget& canvas) {
+  std::vector<std::pair<QString, QRegion>> regions;
+  for (auto* child : canvas.findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+    const auto name = child->objectName();
+    if (!child->isVisible() || !(name == QStringLiteral("inlineTextEditor") ||
+                                 name == QStringLiteral("transformedTextEditOverlay") ||
+                                 name.startsWith(QStringLiteral("textBox")))) {
+      continue;
+    }
+    const auto shape = child->mask().isEmpty() ? QRegion(child->rect()) : child->mask();
+    regions.emplace_back(name, shape.intersected(child->rect()).translated(child->pos()));
+  }
+  return regions;
+}
+
+void ui_text_session_stays_off_the_rulers_and_scroll_bars() {
+  // GitHub issue 795: a session whose box ran past the view drew its box outline, selection and
+  // handles over the left ruler and the vertical scroll bar. Every session child of the canvas
+  // (flat editor, handles, bands; the transformed overlay in a rotated view) is now clipped to
+  // the view: nothing of it is shown or hit over the rulers or the bars, the rulers' pixels are
+  // the same as with no session, and the part inside the view still shows.
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::Document document(640, 240, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  document.add_pixel_layer("Background", solid_pixels(640, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  SessionWindow session;
+  open_document(session, std::move(document), QStringLiteral("Rulers And Bars"));
+  session.window.resize(1000, 700);
+  QApplication::processEvents();
+  auto* canvas = session.canvas;
+  auto* rulers = session.window.findChild<QAction*>(QStringLiteral("viewToggleRulersAction"));
+  CHECK(rulers != nullptr);
+  if (rulers == nullptr) {
+    return;
+  }
+  const bool rulers_were_on = rulers->isChecked();
+  if (!rulers_were_on) {
+    rulers->trigger();
+    QApplication::processEvents();
+  }
+  CHECK(canvas->rulers_visible());
+
+  require_action_by_text(session.window, QStringLiteral("Type"))->trigger();
+  canvas->set_primary_color(QColor(20, 20, 20));
+  QApplication::processEvents();
+  if (auto* size = session.window.findChild<QDoubleSpinBox*>(QStringLiteral("textSizeSpin")); size != nullptr) {
+    size->setValue(20.0);
+    QApplication::processEvents();
+  }
+  patchy::ui::MainWindowTestAccess::add_text_at(session.window, QPoint(30, 120));
+  QApplication::processEvents();
+  (void)process_events_until([&] { return live_editor(*canvas) != nullptr; });
+  if (auto* editor = live_editor(*canvas); editor != nullptr) {
+    editor->setPlainText(QStringLiteral("Trademarks are the property of their respective owners and holders"));
+    QApplication::processEvents();
+    (void)wait_for_text_editor_settled(*canvas, 1000);
+  }
+  commit_session(*canvas);
+  const auto text_id = find_layer_id(std::as_const(patchy::ui::MainWindowTestAccess::document(session.window)),
+                                     [](const patchy::Layer& layer) {
+                                       return layer.metadata().find(patchy::kLayerMetadataText) !=
+                                              layer.metadata().end();
+                                     });
+  CHECK(text_id.has_value());
+  if (!text_id.has_value()) {
+    return;
+  }
+
+  QScrollBar* horizontal_bar = nullptr;
+  QScrollBar* vertical_bar = nullptr;
+  for (auto* bar : canvas->findChildren<QScrollBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+    (bar->orientation() == Qt::Horizontal ? horizontal_bar : vertical_bar) = bar;
+  }
+  CHECK(horizontal_bar != nullptr && vertical_bar != nullptr);
+  if (horizontal_bar == nullptr || vertical_bar == nullptr) {
+    return;
+  }
+
+  bool all_held = true;
+  const auto expect = [&](bool held, const char* what) {
+    if (!held) {
+      all_held = false;
+      std::printf("    did not hold: %s\n", what);
+    }
+  };
+  for (const bool rotated_view : {false, true}) {
+    const char* label = rotated_view ? "rotated view" : "flat";
+    canvas->set_view_rotation(rotated_view ? 4.0 : 0.0);
+    canvas->set_zoom(3.0);
+    QApplication::processEvents();
+    settle_view(*canvas);
+    // The text's middle to the view's middle, so its box runs past both sides.
+    const auto view = canvas->view_content_rect().toAlignedRect();
+    const auto bounds = std::as_const(patchy::ui::MainWindowTestAccess::document(session.window))
+                            .find_layer(*text_id)
+                            ->bounds();
+    const auto text_middle = [&] {
+      return canvas->widget_position_for_document_point(
+          QPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
+    };
+    for (int pass = 0; pass < 3; ++pass) {
+      const auto offset = text_middle() - view.center();
+      if (std::abs(offset.x()) <= 2 && std::abs(offset.y()) <= 2) {
+        break;
+      }
+      horizontal_bar->setValue(horizontal_bar->value() + offset.x());
+      vertical_bar->setValue(vertical_bar->value() + offset.y());
+      QApplication::processEvents();
+      settle_view(*canvas);
+      if ((text_middle() - view.center()).manhattanLength() > offset.manhattanLength()) {
+        horizontal_bar->setValue(horizontal_bar->value() - 2 * offset.x());
+        vertical_bar->setValue(vertical_bar->value() - 2 * offset.y());
+        QApplication::processEvents();
+        settle_view(*canvas);
+      }
+    }
+    const auto reference = canvas->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+
+    auto* editor = open_session(session.window, *canvas, *text_id);
+    expect(editor != nullptr, "session open");
+    if (editor == nullptr) {
+      continue;
+    }
+    editor->selectAll();
+    QApplication::processEvents();
+    settle_view(*canvas);
+    save_widget_artifact(rotated_view ? "tcs_issue795_rotated_view" : "tcs_issue795_flat", *canvas);
+    const auto grab = canvas->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+
+    const bool overlay = editor->property("patchy.transformedPreviewOverlayActive").toBool();
+    const auto regions = text_session_child_regions(*canvas);
+    QRegion shown;
+    for (const auto& [name, region] : regions) {
+      shown += region;
+    }
+    const auto box = shown.boundingRect();
+    std::printf("  %s: overlay %d, view (%d,%d %dx%d), session children %zu over (%d,%d %dx%d)\n", label,
+                overlay ? 1 : 0, view.x(), view.y(), view.width(), view.height(), regions.size(), box.x(), box.y(),
+                box.width(), box.height());
+    expect(overlay == rotated_view, "the rotated view edits through the overlay, the flat one in place");
+    expect(vertical_bar->isVisible() && horizontal_bar->isVisible(), "scroll bars shown");
+    // The box itself runs past both sides of the view, so there is something to clip.
+    const auto box_geometry = overlay ? canvas->findChild<QWidget*>(QStringLiteral("transformedTextEditOverlay"))
+                                            ->geometry()
+                                      : editor->geometry();
+    expect(box_geometry.left() < view.left() && box_geometry.right() > view.right(), "box wider than the view");
+
+    const QRegion outside_view = QRegion(canvas->rect()).subtracted(QRegion(view));
+    for (const auto& [name, region] : regions) {
+      const auto over = region.intersected(outside_view).boundingRect();
+      if (!over.isEmpty()) {
+        std::printf("    %s shows over the rulers or bars at (%d,%d %dx%d)\n", name.toStdString().c_str(), over.x(),
+                    over.y(), over.width(), over.height());
+      }
+      expect(over.isEmpty(), "no session child over the rulers or the scroll bars");
+    }
+    // The part in the view is still all shown.
+    const auto box_in_view = box_geometry.intersected(view);
+    if (!overlay) {
+      const auto editor_region = std::find_if(regions.begin(), regions.end(), [](const auto& entry) {
+        return entry.first == QStringLiteral("inlineTextEditor");
+      });
+      expect(editor_region != regions.end() && editor_region->second == QRegion(box_in_view),
+             "the editor shows everywhere inside the view");
+    } else {
+      expect(!shown.intersected(box_in_view).isEmpty(), "the overlay shows inside the view");
+    }
+
+    // Presses on the rulers and the bar beside the box reach them, not the session.
+    const int row = std::clamp(box_in_view.center().y(), view.top() + 2, view.bottom() - 2);
+    auto* on_ruler = canvas->childAt(QPoint(view.left() - 4, row));
+    auto* on_bar = canvas->childAt(QPoint(vertical_bar->geometry().center().x(), row));
+    std::printf("    hit on the left ruler: %s; on the scroll bar: %s\n",
+                on_ruler == nullptr ? "canvas" : on_ruler->objectName().toStdString().c_str(),
+                on_bar == nullptr ? "canvas" : on_bar->objectName().toStdString().c_str());
+    expect(on_ruler == nullptr, "a press on the ruler reaches the canvas");
+    expect(on_bar == vertical_bar, "a press on the scroll bar reaches the bar");
+
+    // The left ruler and the vertical bar look as they did with no session.
+    int changed = 0;
+    const auto compare = [&](const QRect& area) {
+      for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+          if (reference.rect().contains(x, y) && grab.rect().contains(x, y) &&
+              reference.pixel(x, y) != grab.pixel(x, y)) {
+            ++changed;
+          }
+        }
+      }
+    };
+    const int top = std::max(view.top(), box_geometry.top());
+    const int bottom = std::min(view.bottom(), box_geometry.bottom());
+    compare(QRect(QPoint(0, top), QPoint(view.left() - 1, bottom)));
+    compare(QRect(QPoint(vertical_bar->geometry().left(), top), QPoint(vertical_bar->geometry().right(), bottom)));
+    std::printf("    ruler and bar pixels changed by the session: %d\n", changed);
+    expect(changed == 0, "ruler and bar pixels unchanged");
+    commit_session(*canvas);
+  }
+  canvas->set_view_rotation(0.0);
+  if (!rulers_were_on) {
+    rulers->trigger();
+  }
+  QApplication::processEvents();
+  CHECK(all_held);
+}
+
 void ui_text_edit_frame_follows_zoom_out() {
   patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
   patchy::Document document(640, 240, patchy::PixelFormat::rgba8());
@@ -1491,6 +1703,7 @@ std::vector<patchy::test::TestCase> text_canvas_session_tests() {
       {"ui_text_box_outline_shows_on_unrotated_text", ui_text_box_outline_shows_on_unrotated_text},
       {"ui_text_caret_spans_the_drawn_line", ui_text_caret_spans_the_drawn_line},
       {"ui_text_edit_frame_follows_zoom_out", ui_text_edit_frame_follows_zoom_out},
+      {"ui_text_session_stays_off_the_rulers_and_scroll_bars", ui_text_session_stays_off_the_rulers_and_scroll_bars},
       {"ui_text_size_points_round_trip_at_common_resolutions", ui_text_size_points_round_trip_at_common_resolutions},
       {"ui_text_size_field_keeps_typed_points", ui_text_size_field_keeps_typed_points},
       {"ui_rotated_psd_box_text_edit_keeps_transform", ui_rotated_psd_box_text_edit_keeps_transform},

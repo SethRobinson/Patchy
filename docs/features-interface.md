@@ -33,6 +33,7 @@ For editing tools, files and formats, see the [full feature list](features.md).
   - Layer > Color labels a layer with any of Photoshop's eleven colors (Seafoam, Indigo, Magenta and Fuchsia included), kept in PSDs
   - Layer > Arrange > Link Layers links the selected layers so the Move tool and Free Transform take them together (a link badge marks them; Select Linked Layers selects a group), kept in PSDs
   - Row, thumbnail and badge menus hold layer, mask, style, Smart Object and Combine Shapes commands; a badge flags custom blending
+  - The New Fill or Adjustment Layer and Layer Styles buttons' menus show an icon beside every entry: each adjustment has the symbol its layer's thumbnail shows, also in Layer > New Fill Layer and Layer > New Adjustment Layer
   - Ctrl/Cmd-click thumbnails or channels to select (Shift adds, Alt subtracts, both intersect); Delete removes a targeted mask (offering to apply it)
   - Layer and vector mask commands (add, delete, apply, disable, invert, link, rasterize) act on every selected layer at once, one undo step. Apply Layer Mask includes its density and feather at the layer's bit depth.
   - Choose Mask Properties... under Layer > Layer Mask or Layer > Vector Mask to adjust Density and Feather for that mask on the active layer. Double-clicking its thumbnail opens the same dialog.

@@ -272,6 +272,16 @@ interface PatchyTextRun {
   swash?: boolean; stylisticAlternates?: boolean; titlingAlternates?: boolean;
 }
 
+/** How doc.findText and doc.replaceText search (Edit > Find and Replace Text). */
+interface PatchyTextSearchOptions {
+  /** Upper and lower case must match. Default false. */
+  matchCase?: boolean;
+  /** Skip a match that is part of a longer word. Default false. */
+  wholeWords?: boolean;
+  /** Search only these text layers and the text layers inside these groups. Default: every text layer, hidden ones included. */
+  layers?: PatchyLayer[];
+}
+
 /** A stored run read back from a text layer (see PatchyLayer.textRuns). */
 interface PatchyTextRunInfo {
   text: string; font: string; style: string; size: number; bold: boolean; italic: boolean; color: string;
@@ -1376,6 +1386,28 @@ interface PatchyDocument {
     align?: 'left' | 'center' | 'right' | 'justify' | 'justifyCenter' | 'justifyRight' | 'justifyAll';
     paragraph?: { firstLineIndent?: number; startIndent?: number; endIndent?: number; spaceBefore?: number; spaceAfter?: number };
   }): PatchyLayer;
+  /**
+   * Find and Replace Text: counts where `find` occurs in the text of the document's text
+   * layers and changes nothing. `matches` and `layers` cover the layers a replace would
+   * change; a layer whose text cannot be edited (locked pixels, on the layer or a group
+   * around it) is counted apart in `lockedMatches` and `lockedLayers`. Throws on an empty
+   * `find` or an unknown option.
+   */
+  findText(find: string, options?: PatchyTextSearchOptions): {
+    matches: number; layers: number; lockedMatches: number; lockedLayers: number;
+  };
+  /**
+   * Find and Replace Text, Replace All: replaces every match of `find` in the unlocked text
+   * layers and renders each changed layer again. A replacement takes the formatting of the
+   * first character it replaces; the runs around a match and the paragraph settings stay as
+   * they were (setTextRuns, by contrast, restarts every run from the first character).
+   * "" deletes the matches. Returns how many matches were replaced, in how many layers, and
+   * how many locked layers with matches were left alone. Throws on an empty `find` or an
+   * unknown option.
+   */
+  replaceText(find: string, replacement: string, options?: PatchyTextSearchOptions): {
+    replaced: number; layers: number; lockedLayers: number;
+  };
   /**
    * Text recognition (OCR) over the whole image as composited (layer.recognizeText reads one
    * layer on its own). Same options, result and errors.
@@ -2599,7 +2631,9 @@ type PatchyVectorGeometry =
       /** -50..50 percent: positive curves the back of the head in toward the tip. Default 0. */
       arrowConcavity?: number}
   | {type: "polygon"; cx: number; cy: number; radius: number; sides?: number;
-      /** 0..99 percent, default 0 */ starInset?: number; /** degrees, default -90 */ angle?: number}
+      /** 0..99 percent, default 0 */ starInset?: number; /** degrees, default -90 */ angle?: number;
+      /** px, default 0: rounds every outer corner (a star's inner corners stay sharp), at most
+       * as much as the sides leave room for. */ cornerRadius?: number}
   | {type: "custom"; resourceId: string; x: number; y: number; width: number; height: number}
   | {type: "path"; path: PatchyVectorPath};
 /** RGB colors use #rrggbb or named colors. Solid alpha belongs to layer opacity/stroke opacity.

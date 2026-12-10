@@ -120,7 +120,7 @@ written), by one id lookup plus one check that the outline still is that shape f
 bounds (`vector_path_is_fitted_shape`): moves and axis scales keep it, point edits, combines,
 rotations and flips end it, and a reopened file or a deleted shape opens it empty. Never
 match an outline against the whole library (slow with the bundled pack). Radius holds the four corners, Top left: to Bottom left:
-(#641); Polygon holds Sides and Star inset (#643). With several layers selected the
+(#641); Polygon holds Sides, Star inset (#643) and Radius (`shapePolygonCornerRadiusSpin`, #798). With several layers selected the
 single-layer rows (X, Y, Width, Height, Start, End) are off or absent; Weight
 (#622 follow-up 2) sits in a Geometry box of its own when no single shape is shown, and
 Weight, Shape, Radius, Arrowheads and Polygon apply per field to the layers they fit. A

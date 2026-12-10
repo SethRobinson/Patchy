@@ -35,16 +35,39 @@ inline constexpr double kLiveLineArrowMaxSize = 30000.0;
 // kinds without a generator (None/Custom).
 [[nodiscard]] std::vector<PathSubpath> generate_live_shape_subpaths(const LiveShapeParams& params);
 
-// Shared center-out Polygon/Star tool geometry, angle in radians.
+// Shared center-out Polygon/Star tool geometry, angle in radians; a corner radius above 0
+// rounds the outer corners as round_polygon_corners does.
 [[nodiscard]] PathSubpath generate_polygon_subpath(double cx, double cy, double radius,
-                                                  double angle_radians, int sides, int star_inset);
+                                                  double angle_radians, int sides, int star_inset,
+                                                  double corner_radius = 0.0);
+
+// Rounds the outer corners of a closed corner-only polygon (every vertex, or with `star`
+// the even ones; the inner ones stay sharp) into circular arcs of `corner_radius`, at most
+// polygon_max_corner_radius: each corner becomes two smooth knots, the arc's start on the
+// side coming in and its end on the side going out, with the cubic handles of a circular
+// arc ((4/3) tan(turn / 4) r). Photoshop's rounded polygon is the same construction
+// (GitHub #797 calibration). No-op at 0 or on a subpath that has curves.
+void round_polygon_corners(PathSubpath& subpath, double corner_radius, bool star);
+// The largest corner radius whose arcs still fit `subpath`'s sides: on a plain polygon two
+// arcs may meet at a side's middle, on a star an arc takes at most half of a side.
+[[nodiscard]] double polygon_max_corner_radius(const PathSubpath& subpath, bool star);
+// The same for a live polygon (its sharp outline); 0 for other kinds.
+[[nodiscard]] double live_polygon_max_corner_radius(const LiveShapeParams& params);
 
 // The live polygon whose generate_live_shape_subpaths output `path` is (within a
-// fraction of a pixel), or nullopt. Only a path of exactly one closed corner-only
-// subpath qualifies; an axis-aligned rectangle never does (it may be a rectangle whose
-// live data is gone). The PSD reader uses it to give a reopened polygon back its Sides,
-// Star inset and box, since the writer leaves polygon origination out (GitHub #643).
+// fraction of a pixel), or nullopt. Only a path of exactly one closed subpath qualifies:
+// corner-only, or with rounded corners as round_polygon_corners makes them (GitHub #798);
+// an axis-aligned rectangle never does (it may be a rectangle whose live data is gone).
+// The PSD reader uses it to give a reopened polygon back its Sides, Star inset, Corner
+// radius and box, since the writer leaves polygon origination out (GitHub #643). It fits
+// the generator's parameters; it never measures corners of arbitrary paths
+// (docs/legal-constraints-interface.md, "Shape drag points").
 [[nodiscard]] std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path);
+
+// True when the subpaths of `params.index` in `path` are what `params` generates, anchors and
+// handles within a fraction of a pixel (the tolerance recognize_live_polygon uses). The PSD
+// reader checks Photoshop's polygon record against the stored path with it (GitHub #797).
+[[nodiscard]] bool live_polygon_matches_group(const VectorPath& path, const LiveShapeParams& params);
 
 // The live sharp Rectangle or Ellipse whose generate_live_shape_subpaths output `path` is
 // (one closed subpath of 4 knots, within a fraction of a pixel), or nullopt. With

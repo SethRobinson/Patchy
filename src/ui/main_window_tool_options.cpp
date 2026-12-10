@@ -3547,6 +3547,15 @@ void MainWindow::load_tool_settings() {
         settings.value(QStringLiteral("tools/polygonStarInset"), inset->value()).toInt(), 0, 99));
     canvas_->set_polygon_star_inset(inset->value());
   }
+  // The Polygon tool's Corner radius (GitHub #798), kept like the Rectangle's Radius.
+  canvas_->set_polygon_corner_radius(
+      settings.value(QStringLiteral("tools/polygonCornerRadius"), canvas_->polygon_corner_radius()).toInt());
+  current_polygon_corner_radius_ = canvas_->polygon_corner_radius();
+  if (auto* corner_radius = findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+      corner_radius != nullptr) {
+    QSignalBlocker blocker(corner_radius);
+    corner_radius->setValue(canvas_->polygon_corner_radius());
+  }
   if (custom_shape_combo_ != nullptr) {
     const auto stored_shape = settings.value(QStringLiteral("tools/customShapeId")).toString();
     if (is_bundled_custom_shape_id(stored_shape)) {
@@ -4159,6 +4168,7 @@ void MainWindow::save_tool_settings() const {
   if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
     settings.setValue(QStringLiteral("tools/polygonStarInset"), inset->value());
   }
+  settings.setValue(QStringLiteral("tools/polygonCornerRadius"), canvas_->polygon_corner_radius());
   if (custom_shape_combo_ != nullptr) {
     settings.setValue(QStringLiteral("tools/customShapeId"),
                       custom_shape_combo_->currentData().toString());
@@ -4217,6 +4227,7 @@ void MainWindow::stash_active_brush_settings() {
   current_transform_interpolation_ = canvas_->transform_interpolation();
   current_polygon_sides_ = canvas_->polygon_sides();
   current_polygon_star_inset_ = canvas_->polygon_star_inset();
+  current_polygon_corner_radius_ = canvas_->polygon_corner_radius();
   active_stored_brush_settings() =
       BrushToolSettings{canvas_->brush_size(), canvas_->brush_opacity(), canvas_->brush_flow(),
                         canvas_->brush_softness(), canvas_->brush_build_up()};
@@ -5263,7 +5274,8 @@ void MainWindow::refresh_options_bar() {
              std::pair{"fillOpacitySpin", canvas_->fill_opacity()},
              std::pair{"fillSoftnessSpin", canvas_->fill_softness()},
              std::pair{"polygonSidesSpin", canvas_->polygon_sides()},
-             std::pair{"polygonStarInsetSpin", canvas_->polygon_star_inset()}}) {
+             std::pair{"polygonStarInsetSpin", canvas_->polygon_star_inset()},
+             std::pair{"polygonCornerRadiusSpin", canvas_->polygon_corner_radius()}}) {
       if (auto* spin = findChild<QSpinBox*>(QString::fromLatin1(name)); spin != nullptr) {
         const QSignalBlocker blocker(spin);
         spin->setValue(value);

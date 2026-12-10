@@ -818,6 +818,7 @@ protected:
           break;
         }
         case QEvent::Hide:
+          clear_stale_palette_hover();
           if (pending_click_ != nullptr) {
             QTimer::singleShot(0, this, [this, level = show_loop_level_] { click_pending(level); });
           }
@@ -829,6 +830,8 @@ protected:
     }
     switch (event->type()) {
       case QEvent::Enter:
+        // The pointer is on this button now, so no other palette button has it.
+        clear_stale_palette_hover();
         if (mode_ == ToolFlyoutOpenMode::Hover && armed_) {
           hover_timer_.start();
         }
@@ -857,13 +860,43 @@ private:
 
   [[nodiscard]] bool pointer_on_button() const { return button_global_rect().contains(QCursor::pos()); }
 
-  // The other tool palette button (a tool's or a group's) at a global point, or null.
-  [[nodiscard]] QToolButton* palette_button_at(QPoint global) const {
+  // The tool palette the button sits on, or null.
+  [[nodiscard]] QToolBar* palette() const {
     QToolBar* palette = nullptr;
     for (auto* widget = button_ != nullptr ? button_->parentWidget() : nullptr; widget != nullptr && palette == nullptr;
          widget = widget->parentWidget()) {
       palette = qobject_cast<QToolBar*>(widget);
     }
+    return palette;
+  }
+
+  // An open flyout takes the pointer. On Wayland the Leave its button is owed arrives after
+  // the flyout is up; a pointer that is still moving has sent moves to the menu by then, and
+  // Qt hands the Leave to the widget that last got a move. The button kept its hover box,
+  // and so did each button the sweep reached between two flyouts (GitHub issue 799). When a
+  // flyout closes, and when the pointer enters a group's button, everything on the palette
+  // the pointer is not on stops counting as under the mouse.
+  void clear_stale_palette_hover() const {
+    auto* bar = palette();
+    if (bar == nullptr) {
+      return;
+    }
+    const QPoint pointer = QCursor::pos();
+    for (auto* widget : bar->findChildren<QWidget*>()) {
+      if (!widget->underMouse() ||
+          (widget->isVisible() && QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size()).contains(pointer))) {
+        continue;
+      }
+      // The flag the hover box is drawn from. A Leave event sent here would also clear a
+      // status bar tip that belongs to the button the pointer is on now.
+      widget->setAttribute(Qt::WA_UnderMouse, false);
+      widget->update();
+    }
+  }
+
+  // The other tool palette button (a tool's or a group's) at a global point, or null.
+  [[nodiscard]] QToolButton* palette_button_at(QPoint global) const {
+    auto* palette = this->palette();
     if (palette == nullptr) {
       return nullptr;
     }

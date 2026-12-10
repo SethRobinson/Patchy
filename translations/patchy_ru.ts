@@ -11828,10 +11828,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Автовложение в монтажные области и из них запрещено</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Цвет и сочность» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Сочность: сочность %1, насыщенность %2</translation>
     </message>
@@ -16935,6 +16931,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>В некотором тексте PDF использовался шрифт без сопоставления Юникода, и его нельзя было восстановить как текст (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Цвет и сочность», «Чёткость и удаление дымки» или «Зерно» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Чёткость и удаление дымки</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Чёткость %1, удаление дымки %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Величина %1, размер %2, шероховатость %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Температура %1, оттенок %2, сочность %3, насыщенность %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Коррекция «%1» из Photoshop (%2). Patchy пока не умеет её применять: здесь она не действует и сохраняется без изменений.</translation>
     </message>
 </context>
 <context>
@@ -23716,6 +23740,10 @@ Do you want to replace it?</source>
         <translation>Клонировать файл в новую вкладку, чтобы опробовать изменения на запасном экземпляре</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Поиск слов в текстовых слоях и их изменение</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Рисовать выделение круглой кистью, жёсткой или мягкой</translation>
     </message>
@@ -23863,6 +23891,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Автор: %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Найти и заменить текст</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Найти:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Заменить на:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>С учётом регистра</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Слова целиком</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Пропускать совпадения, которые являются частью более длинного слова</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Все текстовые слои</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Выбранные слои</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>В каких текстовых слоях выполняется поиск. Заблокированные слои никогда не изменяются.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Искать в:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Найти предыдущее</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Найти далее</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Заменить</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Заменить выбранное совпадение и найти следующее</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Заменить все</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Заменить все совпадения одним шагом отмены</translation>
     </message>
 </context>
 <context>
@@ -38764,6 +38859,66 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Радиус закругления углов инструмента «Многоугольник», одинаковый для всех углов (0 = острые углы)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Закругляет все углы одним радиусом (0 = острые углы)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Найти и заменить текст...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Замена текста</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Текстовый слой не выбран.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>В этом документе нет текстовых слоёв.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>Пропущен %n заблокированный слой с совпадениями.</numerusform>
+            <numerusform>Пропущено %n заблокированных слоя с совпадениями.</numerusform>
+            <numerusform>Пропущено %n заблокированных слоёв с совпадениями.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Совпадение %1 из %2 в слое &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Совпадений не найдено.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Заменено. Больше совпадений нет.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>Заменено %n совпадение.</numerusform>
+            <numerusform>Заменено %n совпадения.</numerusform>
+            <numerusform>Заменено %n совпадений.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>Изменён %n текстовый слой.</numerusform>
+            <numerusform>Изменено %n текстовых слоя.</numerusform>
+            <numerusform>Изменено %n текстовых слоёв.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>Размер кисти выделения: нажмите [ или ]</translation>
     </message>
@@ -42338,6 +42493,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Номера в openPdfImages должны быть целыми числами начиная с 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: искомый текст не должен быть пустым.</translation>
     </message>
 </context>
 <context>

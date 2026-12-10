@@ -11794,10 +11794,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Automatisches Einordnen in und aus Zeichenflächen verhindert</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Farbe und Dynamik aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Dynamik: Dynamik %1, Sättigung %2</translation>
     </message>
@@ -16875,6 +16871,34 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>Ein Teil des PDF-Texts verwendete eine Schrift ohne Unicode-Zuordnung und konnte nicht als Text wiederhergestellt werden (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Farbe und Dynamik, Klarheit und Dunst entfernen oder Körnung aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Klarheit und Dunst entfernen</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Körnung</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Klarheit %1, Dunst entfernen %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Stärke %1, Größe %2, Rauigkeit %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Temperatur %1, Farbton %2, Dynamik %3, Sättigung %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>%1-Einstellungsebene aus Photoshop (%2). Patchy kann sie noch nicht anwenden: Sie hat hier keine Wirkung und wird unverändert gespeichert.</translation>
     </message>
 </context>
 <context>
@@ -23633,6 +23657,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die Datei in einen neuen Tab klonen, um Änderungen an einer Zweitfassung auszuprobieren</translation>
     </message>
     <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Den Wortlaut von Textebenen durchsuchen und ändern</translation>
+    </message>
+    <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Eine Auswahl mit einem runden Pinsel malen, hart oder weich</translation>
     </message>
@@ -23780,6 +23808,73 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Von %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Text suchen und ersetzen</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Suchen:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Ersetzen durch:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Groß-/Kleinschreibung beachten</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Ganze Wörter</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Treffer überspringen, die Teil eines längeren Wortes sind</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Alle Textebenen</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Ausgewählte Ebenen</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Welche Textebenen durchsucht werden. Gesperrte Ebenen werden nie geändert.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Suchen in:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Vorheriges suchen</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Weitersuchen</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Den ausgewählten Treffer ersetzen und den nächsten suchen</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Alle ersetzen</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Alle Treffer in einem Rückgängig-Schritt ersetzen</translation>
     </message>
 </context>
 <context>
@@ -38621,6 +38716,63 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         </translation>
     </message>
     <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Eckenradius für das Polygon-Werkzeug, gleich für alle Ecken (0 = scharfe Ecken)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Rundet alle Ecken mit demselben Radius ab (0 = scharfe Ecken)</translation>
+    </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Text suchen und ersetzen...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Text ersetzen</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Keine Textebene ausgewählt.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Dieses Dokument hat keine Textebenen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n gesperrte Ebene mit Treffern übersprungen.</numerusform>
+            <numerusform>%n gesperrte Ebenen mit Treffern übersprungen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Treffer %1 von %2 in Ebene &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Keine Treffer gefunden.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Ersetzt. Keine weiteren Treffer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n Treffer ersetzt.</numerusform>
+            <numerusform>%n Treffer ersetzt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n Textebene geändert.</numerusform>
+            <numerusform>%n Textebenen geändert.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Selection Brush size: press [ or ]</source>
         <translation>Größe des Auswahlpinsels: Drücken Sie [ oder ]</translation>
     </message>
@@ -42190,6 +42342,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Die Nummern für openPdfImages müssen ganze Zahlen ab 1 sein.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: Der zu suchende Text darf nicht leer sein.</translation>
     </message>
 </context>
 <context>

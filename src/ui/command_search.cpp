@@ -150,6 +150,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"edit.transform_rotate", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn the layer or selection")},
     {"edit.warp_transform", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Bend the layer with a grid")},
     {"edit.remove_object", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Erase an object and fill the gap")},
+    {"edit.find_replace_text",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Search the wording of text layers and change it")},
     {"edit.define_brush_tip", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Make a brush from the selection")},
     {"edit.define_custom_shape", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Make a custom shape from a path")},
     {"edit.define_pattern", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Make a pattern from the image or selection")},

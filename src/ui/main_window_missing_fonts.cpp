@@ -326,7 +326,9 @@ int MainWindow::resolve_missing_fonts(const QHash<QString, QString>& replacement
   return commit_text_layers_in_hidden_sessions(targets, tr("Resolve Missing Fonts"));
 }
 
-int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>& targets, const QString& undo_label) {
+int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>& targets, const QString& undo_label,
+                                                      const std::function<bool(QTextEdit&)>& edit,
+                                                      bool take_snapshot) {
   if (targets.empty()) {
     text_font_replacements_.reset();
     return 0;
@@ -335,7 +337,9 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
   const auto original_selection = selected_layer_ids();
   // One undo step for the whole pass, taken before any layer changes; every commit below skips
   // its own "Type" snapshot (the apply_text_character_edit pattern).
-  push_undo_snapshot(undo_label);
+  if (take_snapshot) {
+    push_undo_snapshot(undo_label);
+  }
   applying_text_options_to_layers_ = true;
   text_commit_snapshot_suppressed_ = true;
   // Each commit would rebuild the Layers panel, the layer controls and the options bar; the
@@ -374,6 +378,11 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
       continue;
     }
     hidden->setObjectName(QString());
+    if (edit && !edit(*hidden)) {
+      // Nothing to change in this layer after all: it keeps its text and its raster.
+      cancel_text_editor(hidden, id);
+      continue;
+    }
     mark_text_editor_changed(hidden);
     const QPoint origin(hidden->property("patchy.documentTextX").toInt(),
                         hidden->property("patchy.documentTextY").toInt());

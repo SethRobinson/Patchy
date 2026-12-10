@@ -4323,6 +4323,62 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     CHECK(tooltips.size() == 1);
     CHECK(tooltips.front().startsWith(QStringLiteral("Color and Vibrance adjustment from Photoshop.")));
   }
+  {
+    // GitHub issue 802: Photoshop 27's Clarity and Dehaze and Grain layers are placeholders too,
+    // and a placeholder whose block is readable lists its sliders (a key the block leaves out is
+    // at its default). The blocks are the documented descriptor layout, written out by hand.
+    const auto descriptor_block = [](std::initializer_list<std::pair<const char*, std::int32_t>> longs) {
+      std::vector<std::uint8_t> bytes{0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+                                      0x00, 0x00, 0x00, 0x00, 'n',  'u',  'l',  'l'};
+      const auto put_u32 = [&bytes](std::uint32_t value) {
+        for (int shift = 24; shift >= 0; shift -= 8) {
+          bytes.push_back(static_cast<std::uint8_t>(value >> shift));
+        }
+      };
+      put_u32(static_cast<std::uint32_t>(longs.size()));
+      for (const auto& [key, value] : longs) {
+        const std::string_view text(key);
+        put_u32(static_cast<std::uint32_t>(text.size()));
+        bytes.insert(bytes.end(), text.begin(), text.end());
+        bytes.insert(bytes.end(), {'l', 'o', 'n', 'g'});
+        put_u32(static_cast<std::uint32_t>(value));
+      }
+      while (bytes.size() % 4U != 0U) {
+        bytes.push_back(0);
+      }
+      return bytes;
+    };
+    patchy::Document source(32, 24, patchy::PixelFormat::rgba8());
+    source.add_pixel_layer("Background", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), QColor(90, 120, 150)));
+    const auto add_placeholder = [&source](const char* name, const char* kind, const char* block_key,
+                                           std::vector<std::uint8_t> payload) {
+      patchy::Layer placeholder(source.allocate_layer_id(), name, patchy::LayerKind::Pixel);
+      placeholder.metadata()[patchy::kLayerMetadataAdjustmentPlaceholderKind] = kind;
+      placeholder.unknown_psd_blocks().push_back(patchy::UnknownPsdBlock{block_key, std::move(payload)});
+      source.add_layer(std::move(placeholder));
+    };
+    add_placeholder("Clarity and dehaze 1", "clarity_dehaze", "clrd",
+                    descriptor_block({{"clarity", 40}, {"dehaze", 30}}));
+    add_placeholder("Grain 1", "grain", "grnA", descriptor_block({{"grainAmount", 40}, {"grainSeed", 802}}));
+    add_placeholder("Color and vibrance 1", "color_vibrance", "vibA",
+                    descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}, {"Strt", 10}}));
+    patchy::ui::MainWindow window;
+    window.add_document_session(std::move(source), QStringLiteral("Placeholders"));
+    show_window(window);
+    const auto tooltips = placeholder_tooltips(window);
+    CHECK(tooltips.size() == 3);
+    const auto has_tooltip = [&tooltips](const QString& start) {
+      return std::any_of(tooltips.begin(), tooltips.end(),
+                         [&start](const QString& tooltip) { return tooltip.startsWith(start); });
+    };
+    CHECK(has_tooltip(QStringLiteral("Clarity and Dehaze adjustment from Photoshop (Clarity 40, Dehaze 30).")));
+    CHECK(has_tooltip(QStringLiteral("Grain adjustment from Photoshop (Amount 40, Size 25, Roughness 50).")));
+    CHECK(has_tooltip(QStringLiteral(
+        "Color and Vibrance adjustment from Photoshop (Temperature 35, Tint -15, Vibrance 40, Saturation 10).")));
+    if (auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList")); layer_list != nullptr) {
+      save_widget_artifact("ui_adjustment_placeholders_photoshop_27_layers_panel", *layer_list);
+    }
+  }
 
   const auto sample = patchy::test::local_format_fixture_path("ag-psd-adjustments", "ag-psd-adjustments.psd");
   patchy::test::skip_unless_exists(sample);

@@ -3785,6 +3785,107 @@ AlignmentOptions parse_alignment_options(ScriptEngineHost& host, const Document&
 
 }  // namespace
 
+namespace {
+
+// The options findText and replaceText share. Unset after a thrown error.
+std::optional<ScriptEngineHost::TextSearchParams> parse_text_search(ScriptEngineHost& host, const Document& document,
+                                                                    std::int64_t session_id, const QString& find,
+                                                                    const QJSValue& options, const char* verb) {
+  ScriptEngineHost::TextSearchParams params;
+  params.find = find;
+  if (find.isEmpty()) {
+    host.throw_js_error(ScriptEngineHost::tr("%1: the text to find must not be empty.").arg(QLatin1String(verb)));
+    return std::nullopt;
+  }
+  if (options.isUndefined() || options.isNull()) {
+    return params;
+  }
+  if (!options.isObject() || options.isArray() || options.isCallable()) {
+    host.throw_js_error(ScriptEngineHost::tr("%1: options must be an object.").arg(QLatin1String(verb)));
+    return std::nullopt;
+  }
+  QJSValueIterator it(options);
+  while (it.hasNext()) {
+    it.next();
+    if (it.name() == QLatin1String("matchCase")) {
+      params.options.match_case = it.value().toBool();
+    } else if (it.name() == QLatin1String("wholeWords")) {
+      params.options.whole_words = it.value().toBool();
+    } else if (it.name() == QLatin1String("layers")) {
+      const auto layers = it.value();
+      const auto length = layers.isArray() ? layers.property(QStringLiteral("length")).toUInt() : 0U;
+      std::vector<LayerId> ids;
+      bool valid = layers.isArray() && length > 0;
+      for (quint32 i = 0; valid && i < length; ++i) {
+        const auto* wrapper = qobject_cast<ScriptLayerObject*>(layers.property(i).toQObject());
+        if (wrapper == nullptr || wrapper->session_id() != session_id ||
+            document.find_layer(wrapper->layer_id()) == nullptr) {
+          valid = false;
+          break;
+        }
+        ids.push_back(wrapper->layer_id());
+      }
+      if (!valid) {
+        host.throw_js_error(ScriptEngineHost::tr("%1: layers must be a nonempty array of layers of this document.")
+                                .arg(QLatin1String(verb)));
+        return std::nullopt;
+      }
+      params.layers = std::move(ids);
+    } else {
+      host.throw_js_error(ScriptEngineHost::tr("%1: unknown option %2.").arg(QLatin1String(verb), it.name()));
+      return std::nullopt;
+    }
+  }
+  return params;
+}
+
+}  // namespace
+
+QJSValue ScriptDocumentObject::findText(const QString& find, const QJSValue& options) {
+  const ScriptApiCall api_call(host_);
+  const auto* document = read_document();
+  if (document == nullptr) {
+    return QJSValue();
+  }
+  const auto params = parse_text_search(host_, *document, session_id_, find, options, "findText");
+  if (!params.has_value()) {
+    return QJSValue();
+  }
+  const auto counts = host_.count_text(session_id_, *params);
+  if (!counts.has_value()) {
+    host_.throw_js_error(ScriptEngineHost::tr("The document is no longer open."));
+    return QJSValue();
+  }
+  auto result = host_.engine()->newObject();
+  result.setProperty(QStringLiteral("matches"), counts->matches);
+  result.setProperty(QStringLiteral("layers"), counts->layers);
+  result.setProperty(QStringLiteral("lockedMatches"), counts->locked_matches);
+  result.setProperty(QStringLiteral("lockedLayers"), counts->locked_layers);
+  return result;
+}
+
+QJSValue ScriptDocumentObject::replaceText(const QString& find, const QString& replacement, const QJSValue& options) {
+  const ScriptApiCall api_call(host_);
+  const auto* document = read_document();
+  if (document == nullptr) {
+    return QJSValue();
+  }
+  const auto params = parse_text_search(host_, *document, session_id_, find, options, "replaceText");
+  if (!params.has_value()) {
+    return QJSValue();
+  }
+  const auto counts = host_.replace_text(session_id_, *params, replacement);
+  if (!counts.has_value()) {
+    host_.throw_js_error(ScriptEngineHost::tr("Could not edit the text layer."));
+    return QJSValue();
+  }
+  auto result = host_.engine()->newObject();
+  result.setProperty(QStringLiteral("replaced"), counts->replaced);
+  result.setProperty(QStringLiteral("layers"), counts->layers);
+  result.setProperty(QStringLiteral("lockedLayers"), counts->locked_layers);
+  return result;
+}
+
 int ScriptDocumentObject::alignLayers(const QString& edge, const QJSValue& options) {
   const ScriptApiCall api_call(host_);
   const auto* document = read_document();
