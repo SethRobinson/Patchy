@@ -39,7 +39,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Move | Align / Distribute buttons, Align To | commands; `alignTo` retired | no (session) |
 | Free Transform | Pivot, link, Apply/Cancel, Warp style/bend | none | no (session) |
 | Free Transform | Interpolation (`freeTransformInterpolationCombo`) | `transformInterpolation` | yes |
-| Marquee, Lasso, Polygonal, Wand, Quick, Object | selection mode (`selection*ModeAction`) | none | no (session) |
+| Marquee, Lasso, Polygonal, Wand, Quick, Object, Selection Brush (Add and Subtract only) | selection mode (`selection*ModeAction`) | none | no (session) |
 | Marquee, Elliptical, Lasso, Polygonal, Magnetic, Wand, Quick, Object, Content-Aware Move | Feather (`selectionFeatherSpin`) | `<tool>Feather` per tool | yes |
 | same, Quick Select aside | Anti-alias (`selectionAntiAliasCheck`) | `<tool>AntiAlias` per tool | yes |
 | Marquee | Radius (`selectionCornerRadiusSpin`) | `marqueeCornerRadius` | yes |
@@ -48,6 +48,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Magic Wand | Tolerance, Contiguous, Sample All Layers | `wandTolerance`, `wandContiguous`, `wandSampleAllLayers` | yes |
 | Magic Wand | Sample (`wandSampleSizeCombo`, GitHub issue 435; its own setting, not the Pick tool's Size) | `wandSampleSize` (Point Sample when missing) | yes |
 | Quick Select | Size, Sample All Layers, Enhance Edge | `quickSelectSize`, `...SampleAllLayers`, `...EnhanceEdge` | yes |
+| Selection Brush | Size, Hardness, Overlay color and opacity (`selectionBrushSizeSpin`/`Slider`, `selectionBrushHardnessSpin`, `selectionBrushOverlayColorButton`, `selectionBrushOverlayOpacitySpin`; [selection-brush.md](selection-brush.md)) | `selectionBrushSize`, `selectionBrushHardness`, `selectionBrushOverlayColor`, `selectionBrushOverlayOpacity` | yes |
 | Object Selection | Sample All Layers, Model | `objectSelectSampleAllLayers`, `objectSelectModel` | yes |
 | Crop | Preset list (`cropPresetCombo`: the style and the ratio W/H it sets), Delete Cropped Pixels, Delete Layers | `cropStyle`, `cropRatioWidth`, `cropRatioHeight`, `cropDeletePixels`, `cropDeleteLayers` | yes |
 | Crop | saved presets (Save Preset / Delete Preset in the Preset list; [crop-tool.md](crop-tool.md)) | `cropUserPresets` (JSON) | yes |

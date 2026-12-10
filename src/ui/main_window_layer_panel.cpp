@@ -6481,6 +6481,9 @@ void MainWindow::refresh_document_info() {
                    .arg(canvas_->quick_select_size())
                    .arg(canvas_->quick_select_sample_all_layers() ? tr("sample all layers") : tr("active layer"))
                    .arg(canvas_->quick_select_enhance_edge() ? tr("enhance edge") : tr("raw edge"));
+    } else if (current_tool_ == CanvasTool::SelectionBrush) {
+      lines << tr("Size: %1 px").arg(canvas_->selection_brush_size())
+            << tr("Hardness: %1%").arg(canvas_->selection_brush_hardness());
     } else if (current_tool_ == CanvasTool::ObjectSelect) {
       lines << (canvas_->object_select_sample_all_layers() ? tr("Object Selection: sample all layers")
                                                            : tr("Object Selection: active layer"));

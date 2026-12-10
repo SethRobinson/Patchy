@@ -7268,8 +7268,9 @@ void ui_tool_cycle_hotkeys_walk_each_flyout() {
   QApplication::processEvents();
   CHECK(canvas->tool() == patchy::ui::CanvasTool::Gradient);
 
-  // Shift+L walks Lasso, Polygonal Lasso, Magnetic Lasso (GitHub issue 287). The new member
-  // keeps its own persistent id and ships unbound, like every member past the first.
+  // Shift+L walks Lasso, Polygonal Lasso, Magnetic Lasso, Selection Brush (GitHub issues 287
+  // and 801). A new member keeps its own persistent id and ships unbound, like every member
+  // past the first.
   auto* lasso_button = window.findChild<QToolButton*>(QStringLiteral("lassoToolButton"));
   CHECK(lasso_button != nullptr);
   auto* polygon_lasso = require_action(window, "toolPolygonalLassoAction");
@@ -7282,6 +7283,9 @@ void ui_tool_cycle_hotkeys_walk_each_flyout() {
   QTest::keyClick(canvas, Qt::Key_L, Qt::ShiftModifier);
   QApplication::processEvents();
   CHECK(canvas->tool() == patchy::ui::CanvasTool::MagneticLasso);
+  QTest::keyClick(canvas, Qt::Key_L, Qt::ShiftModifier);
+  QApplication::processEvents();
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::SelectionBrush);
   QTest::keyClick(canvas, Qt::Key_L, Qt::ShiftModifier);
   QApplication::processEvents();
   CHECK(canvas->tool() == patchy::ui::CanvasTool::Lasso);
@@ -8776,6 +8780,7 @@ void ui_tool_palette_icons_render_sheet() {
       {"toolLassoAction", "Lasso"},
       {"toolPolygonalLassoAction", "Polygonal Lasso"},
       {"toolMagneticLassoAction", "Magnetic Lasso"},
+      {"toolSelectionBrushAction", "Selection Brush"},
       {"toolMagicWandAction", "Magic Wand"},
       {"toolQuickSelectAction", "Quick Select"},
       {"toolObjectSelectionAction", "Object Selection"},

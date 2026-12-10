@@ -162,6 +162,7 @@ bool tool_sets_layer_opacity_with_digit_keys(CanvasTool tool) noexcept {
     case CanvasTool::MagicWand:
     case CanvasTool::QuickSelect:
     case CanvasTool::ObjectSelect:
+    case CanvasTool::SelectionBrush:
     case CanvasTool::Eyedropper:
     case CanvasTool::Ruler:
     case CanvasTool::Text:
@@ -297,7 +298,7 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
   // harmless since it only shows once the pointer is back over the canvas.
   if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) && isVisible() &&
       !selecting_ && !lassoing_ && !magnetic_lassoing_ && !polygon_lassoing_ && !quick_selecting_ &&
-      !object_selecting_ && !moving_selection_ &&
+      !selection_brushing_ && !object_selecting_ && !moving_selection_ &&
       !spacebar_panning_ && !panning_ && !dragging_transform_) {
     auto* key_event = static_cast<QKeyEvent*>(event);
     if (!key_event->isAutoRepeat() &&
@@ -480,7 +481,8 @@ bool CanvasWidget::event(QEvent* event) {
       return true;
     }
     const auto* key_event = static_cast<QKeyEvent*>(event);
-    if ((move_layer_selection_gesture_ || gradient_handle_drag_.has_value() || shape_handle_drag_active()) &&
+    if ((move_layer_selection_gesture_ || gradient_handle_drag_.has_value() || shape_handle_drag_active() ||
+         selection_brushing_) &&
         key_event->key() == Qt::Key_Escape) {
       event->accept();
       return true;
@@ -788,7 +790,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   // tablet path is excluded here.
   if (event->button() == Qt::RightButton && (event->modifiers() & Qt::AltModifier) != 0 &&
       !handling_tablet_event_ && !edit_locked_ && !spacebar_panning_ && !painting_ && !drawing_shape_ &&
-      !quick_selecting_ && !transforming_layer_ && tool_supports_brush_adjust_drag(tool_)) {
+      !quick_selecting_ && !selection_brushing_ && !transforming_layer_ && tool_supports_brush_adjust_drag(tool_)) {
     begin_brush_adjust_drag(event->pos());
     event->accept();
     return;
@@ -1088,6 +1090,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       case CanvasTool::MagicWand:
       case CanvasTool::QuickSelect:
       case CanvasTool::ObjectSelect:
+      case CanvasTool::SelectionBrush:
       case CanvasTool::Clone:
       case CanvasTool::PatternStamp:
       case CanvasTool::Healing:
@@ -1218,6 +1221,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
                                          tool_ == CanvasTool::PolygonLasso ||
                                          tool_ == CanvasTool::MagneticLasso ||
                                          tool_ == CanvasTool::QuickSelect ||
+                                         tool_ == CanvasTool::SelectionBrush ||
                                          tool_ == CanvasTool::ObjectSelect ||
                                          uses_patch_drag(tool_) ||
                                          tool_ == CanvasTool::Crop ||
@@ -1882,6 +1886,17 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     begin_quick_select_stroke(document_point);
     emit_info_for_widget_position(event->pos());
     update();
+    return;
+  }
+
+  if (tool_ == CanvasTool::SelectionBrush) {
+    // Paints selection coverage where the pointer goes (canvas_widget_selection_brush.cpp).
+    if (document_ == nullptr || event->button() != Qt::LeftButton) {
+      return;
+    }
+    begin_selection_brush_stroke(document_point, event->modifiers());
+    emit_info_for_widget_position(event->pos());
+    update_tool_cursor();
     return;
   }
 
@@ -2999,6 +3014,15 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     clear_move_hover_outline();
     extend_quick_select_stroke(document_point);
     emit_info_for_widget_position(event->pos());
+  } else if (selection_brushing_) {
+    clear_move_hover_outline();
+    // Every position the platform folded into this event, and every one a coalesced replay
+    // recorded, is its own stroke point (the Wayland drag rule: a stroke keeps its path).
+    for (const auto& position : coalesced_stroke_positions(*event)) {
+      extend_selection_brush_stroke(document_position(position.toPoint()));
+    }
+    extend_selection_brush_stroke(document_point);
+    emit_info_for_widget_position(event->pos());
   } else if (object_selecting_) {
     clear_move_hover_outline();
     extend_object_select(document_point);
@@ -4025,6 +4049,15 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     return;
   }
 
+  if (selection_brushing_) {
+    extend_selection_brush_stroke(document_position(event->pos()));
+    finish_selection_brush_stroke();
+    emit_info_for_widget_position(event->pos());
+    update_tool_cursor();
+    update();
+    return;
+  }
+
   if (object_selecting_) {
     extend_object_select(document_position(event->pos()));
     finish_object_select(event->pos());
@@ -4418,7 +4451,8 @@ void CanvasWidget::mouseDoubleClickEvent(QMouseEvent* event) {
       (tool_ == CanvasTool::Move || tool_ == CanvasTool::Marquee ||
        tool_ == CanvasTool::EllipticalMarquee || tool_ == CanvasTool::Lasso ||
        tool_ == CanvasTool::PolygonLasso || tool_ == CanvasTool::MagneticLasso || tool_ == CanvasTool::MagicWand ||
-       tool_ == CanvasTool::QuickSelect || tool_ == CanvasTool::ObjectSelect || tool_ == CanvasTool::Clone ||
+       tool_ == CanvasTool::QuickSelect || tool_ == CanvasTool::ObjectSelect ||
+       tool_ == CanvasTool::SelectionBrush || tool_ == CanvasTool::Clone ||
        tool_ == CanvasTool::Healing ||
        tool_ == CanvasTool::Smudge || is_local_adjustment_tool(tool_) || is_type_tool(tool_))) {
     report_status_error(tr("This tool is unavailable in Quick Mask mode"));
@@ -4429,7 +4463,8 @@ void CanvasWidget::mouseDoubleClickEvent(QMouseEvent* event) {
       (tool_ == CanvasTool::Move || tool_ == CanvasTool::Marquee ||
        tool_ == CanvasTool::EllipticalMarquee || tool_ == CanvasTool::Lasso ||
        tool_ == CanvasTool::PolygonLasso || tool_ == CanvasTool::MagneticLasso || tool_ == CanvasTool::MagicWand ||
-       tool_ == CanvasTool::QuickSelect || tool_ == CanvasTool::ObjectSelect || tool_ == CanvasTool::Clone ||
+       tool_ == CanvasTool::QuickSelect || tool_ == CanvasTool::ObjectSelect ||
+       tool_ == CanvasTool::SelectionBrush || tool_ == CanvasTool::Clone ||
        tool_ == CanvasTool::Healing ||
        tool_ == CanvasTool::Smudge || is_local_adjustment_tool(tool_) || is_type_tool(tool_))) {
     report_status_error(tr("This tool is unavailable while editing a Smart Filter mask"));
@@ -4581,6 +4616,17 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   if (patch_tool_dragging_ && event->key() == Qt::Key_Escape) {
     // Same contract as the spot-heal cancel: nothing was written yet.
     cancel_patch_tool_drag();
+    update();
+    event->accept();
+    return;
+  }
+
+  if (selection_brushing_ && event->key() == Qt::Key_Escape) {
+    // The stroke joins the selection on release, so nothing has changed yet: drop it.
+    restore_selection_before_edit();
+    clear_selection_before_edit();
+    cancel_selection_brush_stroke();
+    update_tool_cursor();
     update();
     event->accept();
     return;
@@ -5240,7 +5286,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
                                 move_drag_pending_ || drawing_shape_ ||
                                 dragging_transform_ || selecting_ || lassoing_ || magnetic_lassoing_ ||
                                 polygon_lassoing_ || moving_selection_ || quick_selecting_ || object_selecting_ ||
-                                spot_healing_stroke_active_ || patch_tool_dragging_;
+                                selection_brushing_ || spot_healing_stroke_active_ || patch_tool_dragging_;
     const auto movable_ids = gesture_active ? std::vector<LayerId>{} : movable_layer_ids();
     if (!delta.isNull() && !movable_ids.empty()) {
       if (!event->isAutoRepeat() || layer_nudge_hold_key_ != event->key() || layer_nudge_hold_token_ == 0) {
@@ -5603,10 +5649,11 @@ void CanvasWidget::cancel_pointer_gestures() {
   pending_stroke_positions_.clear();
   context_press_pos_.reset();
   cancel_move_layer_selection();
-  if (selecting_ || lassoing_ || quick_selecting_ || moving_selection_ ||
+  if (selecting_ || lassoing_ || quick_selecting_ || selection_brushing_ || moving_selection_ ||
       marquee_resize_handle_ != TransformHandle::None) {
     restore_selection_before_edit();
   }
+  cancel_selection_brush_stroke();
   selecting_ = lassoing_ = quick_selecting_ = moving_selection_ = false;
   cancel_object_select();
   marquee_resize_handle_ = TransformHandle::None;
@@ -6012,7 +6059,8 @@ bool CanvasWidget::selection_temporary_move_available(QPoint widget_position) co
   }
   // A gesture in progress keeps its presses: a Polygonal or Magnetic trace places points.
   if (selecting_ || lassoing_ || polygon_lassoing_ || magnetic_lassoing_ || quick_selecting_ || object_selecting_ ||
-      moving_selection_ || patch_tool_dragging_ || marquee_resize_handle_ != TransformHandle::None) {
+      selection_brushing_ || moving_selection_ || patch_tool_dragging_ ||
+      marquee_resize_handle_ != TransformHandle::None) {
     return false;
   }
   // A committed marquee's resize handles keep their grab, as the Move tool's box corners and

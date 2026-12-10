@@ -400,7 +400,7 @@ void ui_selection_tools_ctrl_drag_inside_selection_moves_pixels() {
   for (const auto tool :
        {CanvasTool::Marquee, CanvasTool::EllipticalMarquee, CanvasTool::Lasso, CanvasTool::PolygonLasso,
         CanvasTool::MagneticLasso, CanvasTool::MagicWand, CanvasTool::QuickSelect, CanvasTool::ObjectSelect,
-        CanvasTool::PatchTool, CanvasTool::ContentAwareMove}) {
+        CanvasTool::PatchTool, CanvasTool::ContentAwareMove, CanvasTool::SelectionBrush}) {
     check_selection_tool_moves_selected_pixels(tool);
   }
 }

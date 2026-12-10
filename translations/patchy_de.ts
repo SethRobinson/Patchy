@@ -21038,6 +21038,22 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Magic Eraser</source>
         <translation>Magischer Radiergummi</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>Größe: %1 px  Härte: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>Auswahlpinsel hat von der Auswahl abgezogen</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>Auswahlpinsel hat der Auswahl hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Auswahlpinsel</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23615,6 +23631,10 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Die Datei in einen neuen Tab klonen, um Änderungen an einer Zweitfassung auszuprobieren</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>Eine Auswahl mit einem runden Pinsel malen, hart oder weich</translation>
     </message>
 </context>
 <context>
@@ -38599,6 +38619,50 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
             <numerusform>%n Datei als verknüpftes Smartobjekt platziert</numerusform>
             <numerusform>%n Dateien als verknüpfte Smartobjekte platziert</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>Größe des Auswahlpinsels: Drücken Sie [ oder ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>Härte:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% malt eine harte Kante; niedrigere Werte lassen die Kante auslaufen, sodass sie teilweise ausgewählt ist</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>Überlagerung:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>Farbe, die zeigt, wo Sie malen</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>Deckkraft dieser Farbe</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>Malen Sie wie mit einem Pinsel, um auszuwählen. Eine geringere Härte ergibt eine weiche, teilweise ausgewählte Kante. %SUBTRACT_KEY%+Ziehen zieht von der Auswahl ab.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Auswahlpinsel</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>Härte: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>Überlagerungsfarbe des Auswahlpinsels</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Auswahlpinsel: Malen, um auszuwählen. Umschalt+Ziehen fügt hinzu, %SUBTRACT_KEY%+Ziehen zieht ab.</translation>
     </message>
 </context>
 <context>

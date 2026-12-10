@@ -21020,6 +21020,22 @@ Do you want to replace it?</source>
         <source>Magic Eraser</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23596,6 +23612,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Clone the file into a new tab to try changes on a spare</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -38513,6 +38533,50 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

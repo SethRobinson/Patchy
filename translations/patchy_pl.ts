@@ -21121,6 +21121,22 @@ Czy chcesz go zastąpić?</translation>
         <source>Magic Eraser</source>
         <translation>Magiczna gumka</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>Rozmiar: %1 px  Twardość: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>Pędzel zaznaczania odjął od zaznaczenia</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>Pędzel zaznaczania dodał do zaznaczenia</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Pędzel zaznaczania</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23698,6 +23714,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Sklonuj plik do nowej karty, aby wypróbować zmiany na zapasowej kopii</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>Maluj zaznaczenie okrągłym pędzlem, twardym lub miękkim</translation>
     </message>
 </context>
 <context>
@@ -38742,6 +38762,50 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
             <numerusform>Umieszczono %n pliki jako połączone obiekty inteligentne</numerusform>
             <numerusform>Umieszczono %n plików jako połączone obiekty inteligentne</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>Rozmiar pędzla zaznaczania: naciśnij [ lub ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>Twardość:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% maluje twardą krawędź; niższe wartości rozmywają krawędź, więc jest zaznaczona częściowo</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>Nakładka:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>Kolor pokazujący, gdzie malujesz</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>Krycie tego koloru</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>Maluj jak pędzlem, aby zaznaczyć. Niższa Twardość daje miękką, częściowo zaznaczoną krawędź. %SUBTRACT_KEY%+przeciąganie odejmuje od zaznaczenia.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Pędzel zaznaczania</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>Twardość: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>Kolor nakładki pędzla zaznaczania</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Pędzel zaznaczania: maluj, aby zaznaczyć. Shift+przeciąganie dodaje, %SUBTRACT_KEY%+przeciąganie odejmuje.</translation>
     </message>
 </context>
 <context>

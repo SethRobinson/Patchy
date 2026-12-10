@@ -1186,6 +1186,7 @@ bool tool_supports_brush_adjust_drag(CanvasTool tool) noexcept {
   switch (tool) {
     case CanvasTool::Brush:
     case CanvasTool::QuickSelect:
+    case CanvasTool::SelectionBrush:
     case CanvasTool::MixerBrush:
     case CanvasTool::PatternStamp:
     case CanvasTool::Clone:
@@ -1230,6 +1231,10 @@ bool tool_uses_brush_footprint_cursor(CanvasTool tool) noexcept {
     default:
       return false;
   }
+}
+
+bool tool_has_own_brush_outline(CanvasTool tool) noexcept {
+  return tool == CanvasTool::QuickSelect || tool == CanvasTool::SelectionBrush;
 }
 
 bool tool_stroke_uses_tip_shape(CanvasTool tool) noexcept {

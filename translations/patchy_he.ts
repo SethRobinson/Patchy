@@ -21038,6 +21038,22 @@ Each item&apos;s own View setting still applies.</source>
         <source>Cancelled the path transform</source>
         <translation>שינוי צורת הנתיב בוטל</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>גודל: %1 px  קשיות: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>מברשת הבחירה החסירה מהבחירה</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>מברשת הבחירה הוסיפה לבחירה</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>מברשת בחירה</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23615,6 +23631,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search commands and tools</source>
         <translation>חיפוש פקודות וכלים</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>צביעת בחירה במברשת עגולה, קשה או רכה</translation>
     </message>
 </context>
 <context>
@@ -38599,6 +38619,50 @@ Y: %2
             <numerusform>קובץ אחד הוצב כאובייקט חכם מקושר</numerusform>
             <numerusform>%n קבצים הוצבו כאובייקטים חכמים מקושרים</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>גודל מברשת הבחירה: הקשה על [ או ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>קשיות:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% צובע קצה חד; ערכים נמוכים יותר מעמעמים את הקצה, כך שהוא נבחר חלקית</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>שכבת-על:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>הצבע שמראה היכן צובעים</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>אטימות הצבע הזה</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>צביעה בוחרת, כמו במברשת. קשיות נמוכה יותר נותנת קצה רך שנבחר חלקית. %SUBTRACT_KEY%+גרירה מחסירה מהבחירה.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>מברשת בחירה</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>קשיות: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>צבע שכבת-העל של מברשת הבחירה</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>מברשת בחירה: צביעה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
     </message>
 </context>
 <context>

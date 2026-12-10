@@ -548,6 +548,7 @@ int main(int argc, char* argv[]) {
            type_mask_tests,
            color_replace_ui_tests,
            eraser_tools_ui_tests,
+           selection_brush_ui_tests,
            no_layer_warning_tests,
            recent_open_marker_tests,
            scripting_tests,

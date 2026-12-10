@@ -199,6 +199,8 @@ int CanvasWidget::selection_tool_index(CanvasTool tool) noexcept {
       return 8;
     case CanvasTool::ContentAwareMove:
       return 9;
+    case CanvasTool::SelectionBrush:
+      return 10;
     default:
       return -1;
   }

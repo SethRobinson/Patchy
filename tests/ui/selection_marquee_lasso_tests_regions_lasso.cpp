@@ -2118,12 +2118,13 @@ void ui_selection_tool_hints_name_modifier_combinations() {
     const char* prefix;
     bool intersects;
   };
-  const std::array<ToolHint, 8> tools{{
+  const std::array<ToolHint, 9> tools{{
       {"toolMarqueeAction", "Rectangular Marquee: drag to select.", true},
       {"toolEllipticalMarqueeAction", "Elliptical Marquee: drag to select.", true},
       {"toolLassoAction", "Lasso: drag around the area to select.", true},
       {"toolPolygonalLassoAction", "Polygonal Lasso: click to place points.", true},
       {"toolMagneticLassoAction", "Magnetic Lasso: click an edge", true},
+      {"toolSelectionBrushAction", "Selection Brush: paint to select.", false},
       {"toolMagicWandAction", "Magic Wand: click a color to select it.", true},
       {"toolQuickSelectAction", "Quick Select: paint over the area to select", false},
       {"toolObjectSelectionAction", "Object Selection: drag a box around an object", false},

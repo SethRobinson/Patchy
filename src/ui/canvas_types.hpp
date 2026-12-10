@@ -29,7 +29,7 @@
 
 namespace patchy::ui {
 
-inline constexpr std::size_t kSelectionToolCount = 10;
+inline constexpr std::size_t kSelectionToolCount = 11;
 
 inline constexpr int kMaxBrushSize = 1024;
 inline constexpr int kMaxQuickSelectSize = 512;
@@ -118,7 +118,10 @@ enum class CanvasTool {
   // settings; GitHub issue 727, docs/eraser-tools.md). A brush that erases pixels matching a
   // sampled color, and a click that erases a flood region.
   BackgroundEraser,
-  MagicEraser
+  MagicEraser,
+  // December 2026 Selection Brush (append-only: values ride persisted settings; GitHub issue
+  // 801, docs/selection-brush.md). A round brush that paints selection coverage.
+  SelectionBrush
 };
 
 // The tools that open the inline text editor on a click: Type and Type Mask.

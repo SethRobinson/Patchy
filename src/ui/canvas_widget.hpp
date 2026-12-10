@@ -22,6 +22,7 @@
 #include "core/path_point_edits.hpp"
 #include "core/pattern_resource.hpp"
 #include "core/pixel_tools.hpp"
+#include "core/selection_brush.hpp"
 #include "core/spot_heal.hpp"
 #include "core/stroke_stabilizer.hpp"
 #include "core/warp_mesh.hpp"
@@ -885,6 +886,19 @@ public:
   [[nodiscard]] QImage automatic_selection_source(bool sample_all_layers, QString* error);
   void set_quick_select_enhance_edge(bool enabled) noexcept;
   [[nodiscard]] bool quick_select_enhance_edge() const noexcept;
+  // Selection Brush (GitHub issue 801, docs/selection-brush.md): its own Size in document
+  // pixels and Hardness in percent, and the tint a stroke shows while it is painted.
+  void set_selection_brush_size(int size);
+  [[nodiscard]] int selection_brush_size() const noexcept;
+  void set_selection_brush_hardness(int percent);
+  [[nodiscard]] int selection_brush_hardness() const noexcept;
+  void set_selection_brush_overlay(QColor color, int opacity_percent);
+  [[nodiscard]] QColor selection_brush_overlay_color() const noexcept;
+  [[nodiscard]] int selection_brush_overlay_opacity() const noexcept;
+  // True while a Selection Brush stroke is being painted (its overlay shows).
+  [[nodiscard]] bool selection_brush_stroke_active() const noexcept;
+  // The pixels of the stroke overlay built so far (tests: its cost follows the stroke).
+  [[nodiscard]] std::int64_t selection_brush_overlay_pixels() const noexcept;
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
   // eagerly anchors drop while tracing.
@@ -2183,7 +2197,8 @@ protected:
   // Burn, Sponge, Blur, Sharpen; GitHub #660), Brush and Eraser, whose queued moves then paint their spaced dabs in one
   // batch (GitHub #677 follow-up), and Mixer Brush and Pattern Stamp (the November 2026 drag
   // audit). Each keeps every recorded position as a folded sample.
-  [[nodiscard]] bool coalescing_retouch_stroke() const noexcept { return painting_; }
+  // A Selection Brush stroke keeps every position the same way (GitHub issue 801).
+  [[nodiscard]] bool coalescing_retouch_stroke() const noexcept { return painting_ || selection_brushing_; }
   [[nodiscard]] bool toning_stroke_tool_active() const noexcept {
     return tool_ == CanvasTool::Smudge || tool_ == CanvasTool::Dodge || tool_ == CanvasTool::Burn ||
            tool_ == CanvasTool::Sponge || tool_ == CanvasTool::BlurBrush || tool_ == CanvasTool::SharpenBrush ||
@@ -3365,6 +3380,17 @@ private:
   void cancel_quick_select_stroke();
   void stamp_quick_select_segment(QPoint from, QPoint to);
   void draw_quick_select_stroke_overlay(QPainter& painter) const;
+  // Selection Brush stroke lifecycle (canvas_widget_selection_brush.cpp). The stroke paints
+  // round-tip coverage where the pointer goes and nothing else: no image pixel is read, so
+  // nothing snaps, grows or segments (docs/legal-constraints-selection.md, "Selection Brush").
+  // The release adds the coverage to the selection or subtracts it, as one undo step.
+  void begin_selection_brush_stroke(QPoint document_point, Qt::KeyboardModifiers modifiers);
+  void extend_selection_brush_stroke(QPoint document_point);
+  void finish_selection_brush_stroke();
+  void cancel_selection_brush_stroke();
+  void stamp_selection_brush_segment(QPoint from, QPoint to);
+  void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect) const;
+  [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
   // drag only draws a plain rectangle outline; the network solves ONCE on release from ONE
   // prompt (the box, or the click point) and the result combines by plain selection
@@ -4138,6 +4164,7 @@ private:
   // The size that drives the hover outline/cursor circle for the active tool (the Quick Select
   // brush has its own diameter, separate from the paint brush).
   [[nodiscard]] int active_outline_brush_size() const noexcept;
+  [[nodiscard]] int active_outline_brush_softness() const noexcept;
   [[nodiscard]] QSize brush_outline_display_size() const;
   // The outline as it lands on screen: the display size turned by the tip's angle and the
   // view rotation (a bitmap tip's outline is drawn turned), as an axis-aligned box.
@@ -4541,6 +4568,11 @@ private:
   int quick_select_size_{32};
   bool quick_select_sample_all_layers_{false};
   bool quick_select_enhance_edge_{false};
+  int selection_brush_size_{patchy::kDefaultSelectionBrushSize};
+  int selection_brush_hardness_{patchy::kDefaultSelectionBrushHardness};
+  // The stroke tint: Quick Mask's red at 50% by default (tools/selectionBrushOverlayColor).
+  QColor selection_brush_overlay_color_{255, 0, 0};  // color-literal-ok: the user's overlay color, not chrome
+  int selection_brush_overlay_opacity_{50};
   bool show_transform_controls_{true};
   bool move_transform_box_awaits_layer_pick_{false};
   ShapePixelStyle shape_pixel_style_;
@@ -4557,7 +4589,8 @@ private:
   std::array<SelectionMode, kSelectionToolCount> selection_modes_per_tool_{
       SelectionMode::Replace, SelectionMode::Replace, SelectionMode::Replace, SelectionMode::Replace,
       SelectionMode::Replace, SelectionMode::Replace, SelectionMode::Replace, SelectionMode::Replace,
-      SelectionMode::Replace, SelectionMode::Replace};
+      SelectionMode::Replace, SelectionMode::Replace,
+      SelectionMode::Add};  // the Selection Brush has Add and Subtract only
   // Set when a marquee drag begins with Alt held and no existing selection: the
   // press point is the center and the rectangle grows symmetrically.
   bool marquee_from_center_{false};
@@ -4698,6 +4731,13 @@ private:
   QRect quick_select_seed_bounds_;
   QPolygonF quick_select_stroke_points_;
   QPoint quick_select_last_document_point_;
+  // A Selection Brush stroke in progress: its coverage (a plane around the stroke only) and
+  // the tinted copy of that plane the canvas draws, patched per segment.
+  bool selection_brushing_{false};
+  std::optional<patchy::SelectionBrushStroke> selection_brush_stroke_;
+  QPoint selection_brush_last_document_point_;
+  QImage selection_brush_overlay_image_;
+  QRect selection_brush_overlay_rect_;
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
   QPoint object_select_release_widget_{};

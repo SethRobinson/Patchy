@@ -593,6 +593,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"tools.lasso", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Draw a freehand selection")},
     {"tools.polygonal_lasso", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Select with straight edges")},
     {"tools.magnetic_lasso", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Select along edges it finds")},
+    {"tools.selection_brush",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Paint a selection with a round brush, hard or soft")},
     {"tools.magic_wand", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Select similar colors with a click")},
     {"tools.quick_select", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Paint a selection that finds edges")},
     {"tools.object_select", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Select an object automatically")},

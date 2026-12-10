@@ -857,6 +857,8 @@ const char* tool_action_source(CanvasTool tool) {
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Quick Select");
     case CanvasTool::ObjectSelect:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Object Selection");
+    case CanvasTool::SelectionBrush:
+      return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Selection Brush");
     case CanvasTool::Brush:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush");
     case CanvasTool::MixerBrush:

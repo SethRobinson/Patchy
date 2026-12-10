@@ -539,6 +539,10 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     canvas_->set_zoom_scrubby(current_zoom_scrubby_);
     canvas_->set_zoom_tool_zooms_out(current_zoom_tool_zooms_out_);
     canvas_->set_quick_select_size(current_quick_select_size_);
+    canvas_->set_selection_brush_size(current_selection_brush_size_);
+    canvas_->set_selection_brush_hardness(current_selection_brush_hardness_);
+    canvas_->set_selection_brush_overlay(current_selection_brush_overlay_color_,
+                                         current_selection_brush_overlay_opacity_);
     canvas_->set_quick_select_sample_all_layers(current_quick_select_sample_all_layers_);
     canvas_->set_quick_select_enhance_edge(current_quick_select_enhance_edge_);
     canvas_->set_object_select_sample_all_layers(current_object_select_sample_all_layers_);

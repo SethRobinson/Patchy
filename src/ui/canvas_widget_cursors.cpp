@@ -324,6 +324,18 @@ bool CanvasWidget::apply_selection_cursor_for_mode(SelectionMode mode) {
       // Quick Select clamps Intersect to Add.
       setCursor(quick_select_cursor(mode == SelectionMode::Intersect ? SelectionMode::Add : mode));
       return true;
+    case CanvasTool::SelectionBrush:
+      if (brush_outline_uses_overlay()) {
+        // Too big for an OS cursor, as for Quick Select: the circle is a canvas overlay.
+        setCursor(brush_center_cross_cursor());
+        if (brush_hover_position_valid_) {
+          update(brush_hover_outline_rect().adjusted(-2, -2, 2, 2));
+        }
+        return true;
+      }
+      // Add and Subtract only: every other mode shows the Add badge.
+      setCursor(selection_brush_cursor(mode));
+      return true;
     default:
       return false;
   }
