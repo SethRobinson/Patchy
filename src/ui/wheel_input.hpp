@@ -61,11 +61,13 @@ class WheelBurstClassifier {
 
 // The pan for such an event in widget pixels: the browser's exact pixels when the page
 // hook has them, Qt's pixel delta when there is one, else the angle delta at the
-// 100 px per 120 units a browser scrolls by.
+// 100 px per 120 units a browser scrolls by. Call once per event: in the web build it
+// takes the page hook's deltas, which serve one event only.
 [[nodiscard]] QPointF unphased_scroll_pixel_delta(const QWheelEvent& event);
 
 // The zoom factor for a pinch, which these platforms deliver as Ctrl plus such an event.
-[[nodiscard]] double unphased_pinch_zoom_factor(const QWheelEvent& event);
+// `scroll_pixels` is unphased_scroll_pixel_delta's answer for the same event.
+[[nodiscard]] double unphased_pinch_zoom_factor(const QWheelEvent& event, QPointF scroll_pixels);
 
 // Starts the platform hints: the native event filter on Windows, the page's wheel
 // listener in the web build. Safe to call more than once; needs the application object.

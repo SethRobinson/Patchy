@@ -38,7 +38,8 @@ before Qt's handler in the same dispatch, never prevents or stops the event, and
 the newest event's kind and exact deltas in `window.__patchyWheelSource`, which the
 canvas reads when the `QWheelEvent` arrives. A queued event (busy main thread) reads the
 newest DOM event's kind, which within one gesture is the same device; the exact deltas
-are used only when they round to the event's own. The classification rules, their limits
+are used once, and only when they round to the event's own (Qt 6.10 delivers a second
+`QWheelEvent` with no deltas for a DOM event that moved on both axes or rounded to nothing). The classification rules, their limits
 (a mouse on macOS reads as a trackpad) and what was not measured in a browser are in
 [view-navigation.md](view-navigation.md#wheel-and-trackpad-scrolling).
 

@@ -644,7 +644,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
       // Where no phase arrives a pinch comes as Ctrl plus the scroll, so this reads the
       // event's own Ctrl, whatever the modifier style.
-      zoom_at_widget_point(event->position(), unphased_pinch_zoom_factor(*event));
+      zoom_at_widget_point(event->position(), unphased_pinch_zoom_factor(*event, delta));
       return;
     }
     if ((wheel_modifiers & Qt::AltModifier) != 0) {

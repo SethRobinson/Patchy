@@ -29,7 +29,8 @@
 // The wasm plugin hands Qt a wheel event with rounded deltas and nothing about the
 // device. This capture-phase listener runs first in the same DOM dispatch and keeps
 // what the browser said about the newest wheel event:
-//   kind 0 unknown, 1 mouse wheel, 2 touchpad; x and y its exact deltas (pixel mode).
+//   kind 0 unknown, 1 mouse wheel, 2 touchpad; x and y its exact deltas (pixel mode);
+//   fresh until the canvas has used those deltas once.
 // deltaMode is read before the deltas, as Qt does: Firefox reports a mouse wheel in
 // lines only to a page that asks for the mode first. A line or page delta is a wheel.
 // A pixel delta is a touchpad when the legacy wheelDelta is three times the delta, the
@@ -41,7 +42,7 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
   if (window.__patchyWheelSource) {
     return;
   }
-  const state = { kind: 0, x: 0, y: 0 };
+  const state = { kind: 0, x: 0, y: 0, fresh: false };
   window.__patchyWheelSource = state;
   const precise = (delta, wheelDelta) => Math.abs(wheelDelta + 3 * delta) <= 1.01;
   window.addEventListener("wheel", (ev) => {
@@ -67,6 +68,7 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
     state.kind = kind;
     state.x = exact ? dx : 0;
     state.y = exact ? dy : 0;
+    state.fresh = exact;
   }, { capture: true, passive: true });
 });
 
@@ -81,6 +83,18 @@ EM_JS(double, patchy_js_wheel_source_delta, (int axis), {
     return 0;
   }
   return axis === 0 ? state.x : state.y;
+});
+
+EM_JS(int, patchy_js_wheel_source_delta_is_fresh, (), {
+  const state = window.__patchyWheelSource;
+  return state && state.fresh ? 1 : 0;
+});
+
+EM_JS(void, patchy_js_wheel_source_use_delta, (), {
+  const state = window.__patchyWheelSource;
+  if (state) {
+    state.fresh = false;
+  }
 });
 #endif
 
@@ -182,12 +196,19 @@ WheelSourceHint windows_wheel_source_hint() {
 #ifdef Q_OS_WASM
 
 // The page hook's exact deltas, in Qt's sign, when they belong to this event: Qt rounds
-// each event to whole pixels, which stalls a slow scroll and a slow pinch.
-std::optional<QPointF> wasm_exact_pixel_delta(const QWheelEvent& event) {
+// each event to whole pixels, which stalls a slow scroll and a slow pinch. They are taken
+// once: Qt delivers a second wheel event with no deltas for a DOM event that moved on both
+// axes or rounded to nothing (measured in Chrome, Qt 6.10: a 0.4 px scroll panned 0.8),
+// and events that queued up behind a busy main thread share the newest DOM event's deltas.
+std::optional<QPointF> take_wasm_exact_pixel_delta(const QWheelEvent& event) {
+  if (patchy_js_wheel_source_delta_is_fresh() == 0) {
+    return std::nullopt;
+  }
   const QPointF exact(-patchy_js_wheel_source_delta(0), -patchy_js_wheel_source_delta(1));
   if (exact.toPoint() != event.pixelDelta()) {
     return std::nullopt;
   }
+  patchy_js_wheel_source_use_delta();
   return exact;
 }
 
@@ -296,7 +317,7 @@ bool unphased_wheel_event_is_trackpad(const QWheelEvent& event, ScrollDevicePref
 
 QPointF unphased_scroll_pixel_delta(const QWheelEvent& event) {
 #ifdef Q_OS_WASM
-  if (const auto exact = wasm_exact_pixel_delta(event)) {
+  if (const auto exact = take_wasm_exact_pixel_delta(event)) {
     return *exact;
   }
 #endif
@@ -307,15 +328,16 @@ QPointF unphased_scroll_pixel_delta(const QWheelEvent& event) {
   return QPointF(event.angleDelta()) * kPixelsPerNotch / 120.0;
 }
 
-double unphased_pinch_zoom_factor(const QWheelEvent& event) {
+double unphased_pinch_zoom_factor(const QWheelEvent& event, QPointF scroll_pixels) {
   const auto primary = [](QPointF delta) { return delta.y() != 0.0 ? delta.y() : delta.x(); };
 #ifdef Q_OS_WASM
-  if (const auto exact = wasm_exact_pixel_delta(event)) {
-    return std::exp(primary(*exact) * kPinchZoomPerPixel);
-  }
+  // Every browser delta is in pixels, also one that Qt rounded to nothing.
+  const bool pixel_units = true;
+#else
+  const bool pixel_units = !event.pixelDelta().isNull();
 #endif
-  if (!event.pixelDelta().isNull()) {
-    return std::exp(primary(QPointF(event.pixelDelta())) * kPinchZoomPerPixel);
+  if (pixel_units) {
+    return std::exp(primary(scroll_pixels) * kPinchZoomPerPixel);
   }
   return std::pow(kPinchZoomPerNotch, primary(QPointF(event.angleDelta())) / 120.0);
 }
