@@ -60,6 +60,7 @@
 #include <QString>
 #include <QStringList>
 #include <QWidget>
+#include <QWindow>
 
 #include <array>
 #include <atomic>
@@ -287,6 +288,12 @@ public:
   void finish_zoom_animation();
   [[nodiscard]] bool zoom_animation_active() const noexcept;
   static void set_zoom_animation_duration_for_testing(std::optional<int> milliseconds);
+  // What paces the glide's frames. Timer: an 8 ms timer, for platforms that show a paint
+  // as soon as it is made. WindowUpdates: one frame per QWindow::requestUpdate, for the web
+  // build, where a paint only reaches the page when Qt's loop returns to the browser and
+  // a timer that is always overdue never lets it (the glide then showed one frame, late).
+  enum class ZoomAnimationDriver { Timer, WindowUpdates };
+  static void set_zoom_animation_driver_for_testing(std::optional<ZoomAnimationDriver> driver);
   // Shows the frame at `progress` (0 to 1) of the running step, as a timer tick would.
   void step_zoom_animation_for_testing(double progress);
   // A precision touchpad's pan or pinch step from Direct Manipulation on Windows
@@ -4289,7 +4296,11 @@ private:
   };
   ZoomAnimation zoom_animation_;
   QBasicTimer zoom_animation_timer_;
+  // The window whose update requests pace the glide; null while the timer does.
+  QPointer<QWindow> zoom_animation_window_;
   [[nodiscard]] static int zoom_animation_duration_ms();
+  [[nodiscard]] static ZoomAnimationDriver zoom_animation_driver();
+  void schedule_zoom_animation_frame();
   void advance_zoom_animation();
   void apply_zoom_animation_progress(double progress);
   // Set by a press, cleared by the next ScrollBegin: drops leftover flick momentum.

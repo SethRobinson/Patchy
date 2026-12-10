@@ -242,6 +242,16 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::UpdateRequest && zoom_animation_.active && !zoom_animation_window_.isNull() &&
+      watched == zoom_animation_window_.data()) {
+    // The frame the wheel glide asked its window for (schedule_zoom_animation_frame): one
+    // step, and the next frame for the one after it.
+    advance_zoom_animation();
+    if (zoom_animation_.active && !zoom_animation_window_.isNull()) {
+      zoom_animation_window_->requestUpdate();
+    }
+    return false;
+  }
   if (event->type() == QEvent::Move || event->type() == QEvent::Resize) {
     // A child clip_child_to_view keeps inside the view (GitHub issue 795).
     if (auto* child = qobject_cast<QWidget*>(watched);

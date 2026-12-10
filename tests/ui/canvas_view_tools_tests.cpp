@@ -4398,6 +4398,51 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   CHECK(!canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == one_notch);
 
+  // The web build paces the glide by the frames its window shows (one step per update
+  // request) and no timer, because a paint reaches the page only between Qt's turns:
+  // frames lie between, and the last one is the plain step exactly.
+  {
+    struct DriverPin {
+      DriverPin() {
+        patchy::ui::CanvasWidget::set_zoom_animation_driver_for_testing(
+            patchy::ui::CanvasWidget::ZoomAnimationDriver::WindowUpdates);
+      }
+      ~DriverPin() { patchy::ui::CanvasWidget::set_zoom_animation_driver_for_testing(std::nullopt); }
+    };
+    const DriverPin driver;
+    const ZoomAnimationPin slow(2000);
+    canvas->fit_to_view();
+    send_wheel(*canvas, at, 120);
+    CHECK(canvas->zoom_animation_active());
+    CHECK(probe_view(*canvas) == start);
+    QElapsedTimer first_frame;
+    first_frame.start();
+    while (canvas->zoom() == start.zoom && first_frame.elapsed() < 1500) {
+      QApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(canvas->zoom_animation_active());
+    CHECK(canvas->zoom() > start.zoom);
+    CHECK(canvas->zoom() < one_notch.zoom);
+    // A notch on the way retargets, and the glide still ends by itself on the plain steps.
+    send_wheel(*canvas, at_other, 120);
+    const ZoomAnimationPin quick(60);
+    send_wheel(*canvas, at, -120);
+    QElapsedTimer finished;
+    finished.start();
+    while (canvas->zoom_animation_active() && finished.elapsed() < 5000) {
+      QApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(!canvas->zoom_animation_active());
+    CHECK(probe_view(*canvas) == three_notches);
+    // Finishing by hand works in this mode too.
+    canvas->fit_to_view();
+    send_wheel(*canvas, at, 120);
+    CHECK(canvas->zoom_animation_active());
+    canvas->finish_zoom_animation();
+    CHECK(probe_view(*canvas) == one_notch);
+  }
+  patchy::ui::CanvasWidget::set_zoom_animation_duration_for_testing(120);
+
   // At the zoom limit there is nothing to glide to.
   canvas->set_view_zoom(128.0);
   send_wheel(*canvas, at, 120);
