@@ -117,6 +117,8 @@ QString tool_hotkey_id(CanvasTool tool) {
       return QStringLiteral("tools.quick_select");
     case CanvasTool::ObjectSelect:
       return QStringLiteral("tools.object_select");
+    case CanvasTool::SelectionBrush:
+      return QStringLiteral("tools.selection_brush");
     case CanvasTool::Brush:
       return QStringLiteral("tools.brush");
     case CanvasTool::MixerBrush:
@@ -238,6 +240,9 @@ const char* tool_tooltip_detail_source(CanvasTool tool) {
     case CanvasTool::PolygonLasso:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Click to place points, Shift keeps 45 degrees, %ALT%+drag draws freehand. "
              "Click the start point, double-click or press Enter to close.");
+    case CanvasTool::SelectionBrush:
+      return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Paint to select, as with a brush. A lower Hardness gives a soft, partly "
+             "selected edge. %SUBTRACT_KEY%+drag takes away from the selection.");
     case CanvasTool::PerspectiveCrop:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Drag a box or click four corners around a skewed area, then drag the "
              "corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a "
@@ -354,6 +359,9 @@ const char* tool_activation_hint_source(CanvasTool tool) {
     case CanvasTool::ObjectSelect:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Object Selection: drag a box around an object or click it. Shift+drag "
              "adds, %SUBTRACT_KEY%+drag subtracts.");
+    case CanvasTool::SelectionBrush:
+      return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Selection Brush: paint to select. Shift+drag adds, "
+             "%SUBTRACT_KEY%+drag subtracts.");
     default:
       return nullptr;
   }
@@ -372,6 +380,7 @@ const char* selection_tool_move_hint_source(CanvasTool tool) {
     case CanvasTool::MagicWand:
     case CanvasTool::QuickSelect:
     case CanvasTool::ObjectSelect:
+    case CanvasTool::SelectionBrush:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "%MOVE_KEY%+drag moves the selected pixels.");
     default:
       return nullptr;
@@ -1393,6 +1402,9 @@ QIcon tool_icon(CanvasTool tool) {
     case CanvasTool::MagneticLasso:
       name = "tool-magnetic-lasso";
       break;
+    case CanvasTool::SelectionBrush:
+      name = "tool-selection-brush";
+      break;
     case CanvasTool::MagicWand:
       name = "tool-wand";
       break;
@@ -1772,10 +1784,13 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
       create_flyout_tool_action(lasso_menu, tr("Polygonal Lasso"), CanvasTool::PolygonLasso, QKeySequence());
   auto* magnetic_lasso_action = create_flyout_tool_action(lasso_menu, tr("Magnetic Lasso"), CanvasTool::MagneticLasso,
                                                           QKeySequence());
+  // The Selection Brush paints a selection (GitHub issue 801; docs/selection-brush.md).
+  auto* selection_brush_action = create_flyout_tool_action(lasso_menu, tr("Selection Brush"),
+                                                           CanvasTool::SelectionBrush, QKeySequence());
   auto* lasso_tool_button = new QToolButton(tool_palette);
   lasso_tool_button->setObjectName(QStringLiteral("lassoToolButton"));
   configure_tool_flyout(tool_palette, lasso_menu, lasso_tool_button, lasso_action,
-                        {lasso_action, polygon_lasso_action, magnetic_lasso_action},
+                        {lasso_action, polygon_lasso_action, magnetic_lasso_action, selection_brush_action},
                         QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Cycle Lasso Tools"),
                         "toolCycleLassoAction", "tools.cycle.lasso", QKeySequence(Qt::SHIFT | Qt::Key_L));
   auto* wand_menu = new ToolFlyoutMenu(tr("Wand Tools"), tool_palette);

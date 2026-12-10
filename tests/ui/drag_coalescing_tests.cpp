@@ -596,6 +596,7 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"lassoing_ && document_ != nullptr", "cheap"},
       {"magnetic_lassoing_ && document_ != nullptr", "coalesced"},
       {"quick_selecting_", "cheap"},
+      {"selection_brushing_", "coalesced, every point kept"},
       {"object_selecting_", "cheap"},
       {"spot_healing_stroke_active_", "cheap"},
       {"patch_tool_dragging_", "cheap"},

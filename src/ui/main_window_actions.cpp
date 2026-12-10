@@ -403,6 +403,9 @@ void MainWindow::sync_tool_option_controls_from_canvas() {
   set_spin_value(QStringLiteral("fillToleranceSpin"), canvas_->fill_tolerance());
   set_spin_value(QStringLiteral("quickSelectSizeSpin"), canvas_->quick_select_size());
   set_slider_value(QStringLiteral("quickSelectSizeSlider"), canvas_->quick_select_size());
+  set_spin_value(QStringLiteral("selectionBrushSizeSpin"), canvas_->selection_brush_size());
+  set_slider_value(QStringLiteral("selectionBrushSizeSlider"), canvas_->selection_brush_size());
+  set_spin_value(QStringLiteral("selectionBrushHardnessSpin"), canvas_->selection_brush_hardness());
   set_spin_value(QStringLiteral("magneticLassoWidthSpin"), canvas_->magnetic_lasso_width());
   set_spin_value(QStringLiteral("magneticLassoContrastSpin"), canvas_->magnetic_lasso_edge_contrast());
   set_spin_value(QStringLiteral("magneticLassoFrequencySpin"), canvas_->magnetic_lasso_frequency());

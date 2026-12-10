@@ -179,7 +179,7 @@ void ui_tool_modifier_style_maps_roles_per_set() {
   const auto selection_tools = {CanvasTool::Marquee,       CanvasTool::EllipticalMarquee, CanvasTool::Lasso,
                                 CanvasTool::PolygonLasso,  CanvasTool::MagneticLasso,     CanvasTool::MagicWand,
                                 CanvasTool::QuickSelect,   CanvasTool::ObjectSelect,      CanvasTool::PatchTool,
-                                CanvasTool::ContentAwareMove};
+                                CanvasTool::ContentAwareMove, CanvasTool::SelectionBrush};
   for (const auto tool : selection_tools) {
     CHECK(patchy::ui::tool_has_selection_temporary_move(tool));
     CHECK(tool_modifier(ToolModifierRole::TemporaryMove, tool, patchy_style) == ctrl);

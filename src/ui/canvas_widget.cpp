@@ -363,7 +363,8 @@ bool CanvasWidget::pointer_gesture_active() const noexcept {
          rotating_view_ ||
          move_drag_pending_ ||
          moving_layer_ || dragging_transform_ || dragging_warp_handle_ || selecting_ ||
-         lassoing_ || quick_selecting_ || object_selecting_ || spot_healing_stroke_active_ ||
+         lassoing_ || quick_selecting_ || selection_brushing_ || object_selecting_ ||
+         spot_healing_stroke_active_ ||
          patch_tool_dragging_ || red_eye_dragging_ ||
          moving_selection_ || marquee_resize_handle_ != TransformHandle::None || dragging_guide_ ||
          crop_dragging_out_ || crop_rotating_ ||
@@ -585,6 +586,7 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
   smudge_state_ = {};
   mixer_brush_state_ = {};
   cancel_quick_select_stroke();
+  cancel_selection_brush_stroke();
   cancel_object_select();
   // Undo and redo swap Document copies in here; the pixel signature decides on next use.
   mark_object_select_embedding_unverified();
@@ -762,6 +764,7 @@ void CanvasWidget::set_edit_locked(bool locked) noexcept {
     cancel_magnetic_lasso();
     cancel_polygon_lasso();
     cancel_quick_select_stroke();
+    cancel_selection_brush_stroke();
     cancel_object_select();
     cancel_spot_heal_stroke();
     cancel_red_eye_gesture();
@@ -804,6 +807,7 @@ void CanvasWidget::set_selection_edits_allowed_while_locked(bool allowed) noexce
     cancel_magnetic_lasso();
     cancel_polygon_lasso();
     cancel_quick_select_stroke();
+    cancel_selection_brush_stroke();
     cancel_object_select();
   }
   update_tool_cursor();

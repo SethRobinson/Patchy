@@ -20979,6 +20979,22 @@ Do you want to replace it?</source>
         <source>Magic Eraser</source>
         <translation>魔術橡皮擦</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>尺寸:%1 px  硬度:%2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>選取筆刷已從選取範圍中減去</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>選取筆刷已增加至選取範圍</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>選取筆刷</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23560,6 +23576,10 @@ Do you want to replace it?</source>
     <message>
         <source>Search the wording of text layers and change it</source>
         <translation>搜尋文字圖層中的字詞並加以變更</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>用圓形筆刷繪製選取範圍，可硬可軟</translation>
     </message>
 </context>
 <context>
@@ -38609,6 +38629,50 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>
             <numerusform>已變更 %n 個文字圖層。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>選取筆刷的尺寸:按 [ 或 ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>硬度:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% 繪製硬邊；較低的值會使邊緣漸淡，因此邊緣只被部分選取</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>疊加:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>顯示繪製位置的顏色</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>該顏色的不透明度</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>像用筆刷一樣塗抹即可選取。較低的硬度會得到柔和、部分選取的邊緣。%SUBTRACT_KEY%+拖曳從選取範圍中減去。</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>選取筆刷</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>硬度：%1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>選取筆刷疊加顏色</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>選取筆刷：塗抹即可選取。Shift+拖曳加入，%SUBTRACT_KEY%+拖曳減去。</translation>
     </message>
 </context>
 <context>

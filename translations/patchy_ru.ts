@@ -21145,6 +21145,22 @@ Do you want to replace it?</source>
         <source>Magic Eraser</source>
         <translation>Волшебный ластик</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>Размер: %1 пикселей  Жёсткость: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>Кисть выделения вычла из выделения</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>Кисть выделения добавила к выделению</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Кисть выделения</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23726,6 +23742,10 @@ Do you want to replace it?</source>
     <message>
         <source>Search the wording of text layers and change it</source>
         <translation>Поиск слов в текстовых слоях и их изменение</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>Рисовать выделение круглой кистью, жёсткой или мягкой</translation>
     </message>
 </context>
 <context>
@@ -38901,6 +38921,50 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>Изменено %n текстовых слоя.</numerusform>
             <numerusform>Изменено %n текстовых слоёв.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>Размер кисти выделения: нажмите [ или ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>Жёсткость:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% рисует жёсткий край; меньшие значения размывают край, и он выделяется частично</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>Наложение:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>Цвет, показывающий, где вы рисуете</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>Непрозрачность этого цвета</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>Рисуйте, как кистью, чтобы выделить. Меньшая жёсткость даёт мягкий, частично выделенный край. %SUBTRACT_KEY%+перетаскивание вычитает из выделения.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Кисть выделения</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>Жёсткость: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>Цвет наложения кисти выделения</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Кисть выделения: рисуйте, чтобы выделить. Shift+перетаскивание добавляет, %SUBTRACT_KEY%+перетаскивание вычитает.</translation>
     </message>
 </context>
 <context>

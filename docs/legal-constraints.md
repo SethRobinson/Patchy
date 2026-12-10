@@ -9,7 +9,7 @@ Related documents:
 - [legal-constraints-scanning.md](legal-constraints-scanning.md): the Divide Scanned Photos, Scan a Book to PDF and text recognition (OCR) entries, indexed below under "Scanned-photo division", "Book scanning" and "Text recognition".
 - [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline and Shape drag points entries.
 - [legal-constraints-filters.md](legal-constraints-filters.md): the filter, Smart Object, retouching and G'MIC entries, indexed below under "Filters and Smart Objects" and "G'MIC engine".
-- [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Color Range), the Color Replacement tool and the Background Eraser, indexed below under "Selection tools".
+- [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser, indexed below under "Selection tools".
 - [legal-licensing.md](legal-licensing.md): licensing, file formats and codecs, trademarks, bundled assets, the GEGL bundle and the Flatpak's scanner and camera libraries.
 
 Compatibility records: [smart-objects.md](smart-objects.md), [selection-tools.md](selection-tools.md), [liquify.md](liquify.md), [brushes.md](brushes.md), [vector-tools.md](vector-tools.md), [image-trace.md](image-trace.md), [file-formats.md](file-formats.md), [af-format.md](af-format.md), [pdn-format.md](pdn-format.md).
@@ -21,6 +21,7 @@ These entries are in [legal-constraints-selection.md](legal-constraints-selectio
 - [Quick Select: one solve on mouse release](legal-constraints-selection.md#selection-tools)
 - [Automatic selection (Select Subject, Object Selection, their script calls)](legal-constraints-selection.md#selection-tools)
 - [Magnetic Lasso](legal-constraints-selection.md#selection-tools)
+- [Selection Brush](legal-constraints-selection.md#selection-brush) (decided 2026-12-10; [record](patent-research-selection.md#selection-brush-github-801)): round-tip coverage where the pointer goes; no clickable marker on a painted selection, no read of image pixels
 - [Color Range](legal-constraints-selection.md#color-range) (decided 2026-11-12, ships as built): linear rules on each pixel's own color; no Gaussian or clustered color model, no range mask on an adjustment
 - [Color Replacement tool](legal-constraints-selection.md#color-replacement-tool) (a brush; decided 2026-11-13, ships as built; [record](patent-research-color-replacement.md)): one sampled RGB point per dab, repainted at once; the Background Eraser (GitHub 727) is the same brush erasing instead and rests on the same decision
 

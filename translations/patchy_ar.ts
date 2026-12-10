@@ -21394,6 +21394,22 @@ Each item&apos;s own View setting still applies.</source>
         <source>Cancelled the path transform</source>
         <translation>تم إلغاء تحويل المسار</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>الحجم: %1 px  الصلابة: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>طرحت فرشاة التحديد من التحديد</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>أضافت فرشاة التحديد إلى التحديد</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>فرشاة التحديد</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23975,6 +23991,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search the wording of text layers and change it</source>
         <translation>البحث في نصوص طبقات النص وتغييرها</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>رسم تحديد بفرشاة مستديرة، حادة أو ناعمة</translation>
     </message>
 </context>
 <context>
@@ -39339,6 +39359,50 @@ Y: %2
             <numerusform>تم تغيير %n طبقة نص.</numerusform>
             <numerusform>تم تغيير %n طبقة نص.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>حجم فرشاة التحديد: اضغط [ أو ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>الصلابة:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% يرسم حافة حادة؛ القيم الأقل تجعل الحافة تتلاشى فتكون محددة جزئيا</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>التراكب:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>اللون الذي يُظهر مكان الرسم</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>عتامة ذلك اللون</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>ارسم للتحديد كما بالفرشاة. الصلابة الأقل تعطي حافة ناعمة محددة جزئيا. %SUBTRACT_KEY%+سحب يطرح من التحديد.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>فرشاة التحديد</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>الصلابة: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>لون تراكب فرشاة التحديد</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>فرشاة التحديد: ارسم للتحديد. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
     </message>
 </context>
 <context>

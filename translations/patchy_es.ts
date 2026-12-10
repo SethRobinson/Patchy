@@ -21062,6 +21062,22 @@ Do you want to replace it?</source>
         <source>Magic Eraser</source>
         <translation>Borrador mágico</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>Tamaño: %1 px  Dureza: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>El Pincel de selección restó de la selección</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>El Pincel de selección añadió a la selección</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Pincel de selección</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23643,6 +23659,10 @@ Do you want to replace it?</source>
     <message>
         <source>Search the wording of text layers and change it</source>
         <translation>Busca palabras en las capas de texto y las cambia</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>Pintar una selección con un pincel redondo, duro o suave</translation>
     </message>
 </context>
 <context>
@@ -38755,6 +38775,50 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
             <numerusform>%n capa de texto modificada.</numerusform>
             <numerusform>%n capas de texto modificadas.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>Tamaño del Pincel de selección: pulse [ o ]</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>Dureza:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100% pinta un borde duro; los valores más bajos difuminan el borde, que queda parcialmente seleccionado</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>Superposición:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>Color que muestra dónde está pintando</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>Opacidad de ese color</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>Pinte para seleccionar, como con un pincel. Una Dureza menor da un borde suave, parcialmente seleccionado. %SUBTRACT_KEY%+arrastrar resta de la selección.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>Pincel de selección</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>Dureza: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>Color de superposición del Pincel de selección</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>Pincel de selección: pinte para seleccionar. Mayús+arrastrar añade, %SUBTRACT_KEY%+arrastrar resta.</translation>
     </message>
 </context>
 <context>

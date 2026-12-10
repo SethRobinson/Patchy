@@ -20979,6 +20979,22 @@ Do you want to replace it?</source>
         <source>Magic Eraser</source>
         <translation>자동 지우개</translation>
     </message>
+    <message>
+        <source>Size: %1 px  Hardness: %2%</source>
+        <translation>크기: %1px 경도: %2%</translation>
+    </message>
+    <message>
+        <source>Selection Brush subtracted from the selection</source>
+        <translation>선택 브러시로 선택 영역에서 뺐습니다</translation>
+    </message>
+    <message>
+        <source>Selection Brush added to the selection</source>
+        <translation>선택 브러시로 선택 영역에 추가했습니다</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>선택 브러시</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ChannelPanel</name>
@@ -23560,6 +23576,10 @@ Do you want to replace it?</source>
     <message>
         <source>Search the wording of text layers and change it</source>
         <translation>텍스트 레이어의 문구를 찾아 바꾸기</translation>
+    </message>
+    <message>
+        <source>Paint a selection with a round brush, hard or soft</source>
+        <translation>단단하거나 부드러운 원형 브러시로 선택 영역 칠하기</translation>
     </message>
 </context>
 <context>
@@ -38609,6 +38629,50 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>
             <numerusform>텍스트 레이어 %n개를 변경했습니다.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Selection Brush size: press [ or ]</source>
+        <translation>선택 브러시 크기: [ 또는 ] 누르기</translation>
+    </message>
+    <message>
+        <source>Hardness:</source>
+        <translation>경도:</translation>
+    </message>
+    <message>
+        <source>100% paints a hard edge; lower values fade the edge, so it is partly selected</source>
+        <translation>100%는 단단한 가장자리를 칠합니다. 값이 낮을수록 가장자리가 흐려져 부분적으로 선택됩니다</translation>
+    </message>
+    <message>
+        <source>Overlay:</source>
+        <translation>오버레이:</translation>
+    </message>
+    <message>
+        <source>Color that shows where you are painting</source>
+        <translation>칠하는 위치를 보여 주는 색상</translation>
+    </message>
+    <message>
+        <source>Opacity of that color</source>
+        <translation>해당 색상의 불투명도</translation>
+    </message>
+    <message>
+        <source>Paint to select, as with a brush. A lower Hardness gives a soft, partly selected edge. %SUBTRACT_KEY%+drag takes away from the selection.</source>
+        <translation>브러시처럼 칠해서 선택합니다. 경도를 낮추면 부분적으로 선택된 부드러운 가장자리가 됩니다. %SUBTRACT_KEY%+드래그로 선택 영역에서 뺍니다.</translation>
+    </message>
+    <message>
+        <source>Selection Brush</source>
+        <translation>선택 브러시</translation>
+    </message>
+    <message>
+        <source>Hardness: %1%</source>
+        <translation>경도: %1%</translation>
+    </message>
+    <message>
+        <source>Selection Brush Overlay Color</source>
+        <translation>선택 브러시 오버레이 색상</translation>
+    </message>
+    <message>
+        <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
+        <translation>선택 브러시: 칠해서 선택합니다. Shift+드래그로 추가, %SUBTRACT_KEY%+드래그로 뺍니다.</translation>
     </message>
 </context>
 <context>

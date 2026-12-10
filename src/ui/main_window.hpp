@@ -12,6 +12,7 @@
 #include "core/hdr_color.hpp"
 #include "ui/document_session_store.hpp"
 #include "core/layer_alignment.hpp"
+#include "core/selection_brush.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
 #include "core/resample.hpp"
@@ -4057,6 +4058,12 @@ private:
   void apply_crop_overlay_options(const CropOverlayOptions& options);
   void sync_crop_overlay_controls();
   void choose_crop_shield_color();
+  // The Selection Brush's stroke tint (docs/selection-brush.md): stored, shown on its
+  // options-bar swatch and pushed to every canvas.
+  void apply_selection_brush_overlay(QColor color, int opacity_percent);
+  void choose_selection_brush_overlay_color();
+  // The Selection Brush's fields and swatch from the active canvas.
+  void sync_selection_brush_controls();
   // Pushes the overlay mirrors to the active canvas and syncs the overlay
   // controls (Turn Overlay only for Triangle and Golden Spiral).
   void apply_crop_guide_options();
@@ -4375,6 +4382,8 @@ private:
   // can carry the P key hint.
   QAction* crop_move_image_action_{nullptr};
   QPushButton* crop_shield_color_button_{nullptr};
+  QPushButton* selection_brush_overlay_color_button_{nullptr};
+  QSpinBox* selection_brush_overlay_opacity_spin_{nullptr};
   QSpinBox* crop_shield_opacity_spin_{nullptr};
   // Crop composition overlay (GitHub issue 325): the guide combo (items in
   // CanvasWidget::CropOverlay order, data = the tools/cropOverlay token), and at
@@ -5130,7 +5139,8 @@ private:
       SelectionMode::Replace, SelectionMode::Replace,
       SelectionMode::Replace, SelectionMode::Replace,
       SelectionMode::Replace, SelectionMode::Replace,
-      SelectionMode::Replace, SelectionMode::Replace};
+      SelectionMode::Replace, SelectionMode::Replace,
+      SelectionMode::Add};  // the Selection Brush has Add and Subtract only
   MarqueeStyle current_marquee_style_{MarqueeStyle::Normal};
   int current_marquee_width_{1024};
   int current_marquee_height_{768};
@@ -5145,7 +5155,7 @@ private:
   // persisted as tools/<tool>Feather and tools/<tool>AntiAlias. current_selection_* mirror
   // the active selection tool's slot, which is what the canvas and the options bar hold.
   std::array<int, kSelectionToolCount> selection_feather_by_tool_{};
-  std::array<bool, kSelectionToolCount> selection_antialias_by_tool_{true, true, true, true, true,
+  std::array<bool, kSelectionToolCount> selection_antialias_by_tool_{true, true, true, true, true, true,
                                                                     true, true, true, true, true};
   int current_selection_feather_radius_{0};
   bool current_selection_antialias_{true};
@@ -5197,6 +5207,12 @@ private:
   bool current_zoom_scrubby_{false};
   bool current_zoom_tool_zooms_out_{false};
   int current_quick_select_size_{30};
+  // Selection Brush (GitHub issue 801): Size, Hardness and the stroke tint, pushed to every
+  // canvas. The tint's default is Quick Mask's red at 50%.
+  int current_selection_brush_size_{patchy::kDefaultSelectionBrushSize};
+  int current_selection_brush_hardness_{patchy::kDefaultSelectionBrushHardness};
+  QColor current_selection_brush_overlay_color_{255, 0, 0};  // color-literal-ok: the user's overlay color
+  int current_selection_brush_overlay_opacity_{50};
   bool current_quick_select_sample_all_layers_{false};
   bool current_quick_select_enhance_edge_{false};
   bool current_object_select_sample_all_layers_{true};

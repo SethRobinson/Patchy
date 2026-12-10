@@ -1063,7 +1063,7 @@ void ui_tool_palette_separators_can_be_hidden() {
       // Crop beside Wand and Brush under it.
       auto without_lasso = customization;
       without_lasso.hidden_tools = {QStringLiteral("tools.lasso"), QStringLiteral("tools.polygonal_lasso"),
-                                    QStringLiteral("tools.magnetic_lasso")};
+                                    QStringLiteral("tools.magnetic_lasso"), QStringLiteral("tools.selection_brush")};
       window.apply_tool_palette_customization(without_lasso);
       settle();
       CHECK(!lasso->isVisible());
@@ -1940,6 +1940,8 @@ void ui_tool_group_plain_letter_walks_without_shift() {
     CHECK(canvas->tool() == CanvasTool::Lasso);
     press(Qt::Key_L);
     CHECK(canvas->tool() == CanvasTool::MagneticLasso);
+    press(Qt::Key_L);
+    CHECK(canvas->tool() == CanvasTool::SelectionBrush);
     press(Qt::Key_L);
     CHECK(canvas->tool() == CanvasTool::Lasso);
     press(Qt::Key_L, Qt::ShiftModifier);

@@ -234,6 +234,7 @@ add_library(patchy_core
   src/core/pixel_tools.cpp
   src/core/quick_select.cpp
   src/core/selection_modify.cpp
+  src/core/selection_brush.cpp
   src/core/color_range.cpp
   src/core/color_replace.cpp
   src/core/color_match_stroke.cpp
@@ -1428,6 +1429,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_widget_red_eye.cpp
       src/ui/canvas_widget_color_replace.cpp
       src/ui/canvas_widget_erasers.cpp
+      src/ui/canvas_widget_selection_brush.cpp
       src/ui/canvas_widget_transform.cpp
       src/ui/canvas_widget_path_edits.cpp
       src/ui/canvas_widget_vector_tools.cpp
@@ -2709,6 +2711,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
     tests/core/eraser_tools_tests.cpp
+    tests/core/selection_brush_tests.cpp
     tests/core/pipl_tests.cpp
     tests/core/guide_layout_tests.cpp
     tests/core/layer_alignment_tests.cpp
@@ -2852,6 +2855,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/color_range_tests.cpp
       tests/ui/color_replace_tests.cpp
       tests/ui/eraser_tools_tests.cpp
+      tests/ui/selection_brush_tests.cpp
       tests/ui/layer_style_gradient_tests.cpp
       tests/ui/layer_style_gradient_tests_effects.cpp
       tests/ui/layer_style_gradient_tests_presets.cpp

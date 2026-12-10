@@ -1181,7 +1181,16 @@ bool CanvasWidget::apply_brush_tip_cursor() {
 }
 
 int CanvasWidget::active_outline_brush_size() const noexcept {
-  return tool_ == CanvasTool::QuickSelect ? quick_select_size_ : brush_size_;
+  return tool_ == CanvasTool::QuickSelect      ? quick_select_size_
+         : tool_ == CanvasTool::SelectionBrush ? selection_brush_size_
+                                               : brush_size_;
+}
+
+int CanvasWidget::active_outline_brush_softness() const noexcept {
+  // Quick Select has no softness; the Selection Brush's is the rest of its Hardness.
+  return tool_ == CanvasTool::QuickSelect      ? 0
+         : tool_ == CanvasTool::SelectionBrush ? 100 - selection_brush_hardness_
+                                               : brush_softness_;
 }
 
 QSize CanvasWidget::brush_outline_display_size() const {
@@ -1210,7 +1219,7 @@ QSize CanvasWidget::brush_outline_screen_size() const {
 }
 
 bool CanvasWidget::brush_outline_uses_overlay() const {
-  if (tool_ != CanvasTool::QuickSelect && !tool_uses_brush_footprint_cursor(tool_)) {
+  if (!tool_has_own_brush_outline(tool_) && !tool_uses_brush_footprint_cursor(tool_)) {
     return false;
   }
   if (brush_outline_hidden()) {
@@ -1241,7 +1250,7 @@ QRect CanvasWidget::brush_hover_outline_rect() const {
 }
 
 void CanvasWidget::track_brush_hover_position(QPoint widget_position) {
-  if (tool_ != CanvasTool::QuickSelect && !tool_uses_brush_footprint_cursor(tool_)) {
+  if (!tool_has_own_brush_outline(tool_) && !tool_uses_brush_footprint_cursor(tool_)) {
     brush_hover_position_valid_ = false;
     return;
   }
@@ -1355,9 +1364,8 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
     draw_footprint(radius);
     painter.setPen(QPen(tool_ == CanvasTool::Eraser ? QColor(25, 25, 25) : QColor(255, 255, 255), 1));
     draw_footprint(std::max(1.0, radius - 1.0));
-    if (brush_softness_ > 0 && tool_ != CanvasTool::Eraser && tool_ != CanvasTool::QuickSelect) {
-      const auto edge_width =
-          std::max(1.0, radius * static_cast<double>(std::clamp(brush_softness_, 0, 100)) / 100.0);
+    if (const auto softness = active_outline_brush_softness(); softness > 0 && tool_ != CanvasTool::Eraser) {
+      const auto edge_width = std::max(1.0, radius * static_cast<double>(std::clamp(softness, 0, 100)) / 100.0);
       QPen softness_pen(QColor(105, 150, 210, 175), 1, Qt::DashLine);
       painter.setPen(softness_pen);
       draw_footprint(std::max(1.0, radius - edge_width));
@@ -1378,7 +1386,7 @@ void CanvasWidget::begin_brush_adjust_drag(QPoint widget_position, bool from_tab
   brush_adjust_origin_widget_ = widget_position;
   brush_adjust_current_widget_ = widget_position;
   brush_adjust_start_size_ = active_outline_brush_size();
-  brush_adjust_start_softness_ = brush_softness_;
+  brush_adjust_start_softness_ = active_outline_brush_softness();
   brush_adjust_pointer_centered_ = from_tablet;
   brush_adjust_pointer_locked_ = false;
   brush_adjust_rebase_pointer_ = false;
@@ -1428,20 +1436,22 @@ void CanvasWidget::update_brush_adjust_drag(QPoint widget_position) {
   // trailing edge stays pinned and the disc reads as growing from a corner.
   const auto document_dx = static_cast<double>(delta.x()) / std::max(zoom_, 0.0001);
   const auto diameter_per_pixel = brush_adjust_pointer_centered_ ? 4.0 : 2.0;
-  // Quick Select sizes its own brush (GitHub issue 428) and has no softness to drag.
+  // Quick Select sizes its own brush (GitHub issue 428) and has no softness to drag. The
+  // Selection Brush sizes its own too, and the vertical drag sets its Hardness.
   const bool quick_select = tool_ == CanvasTool::QuickSelect;
+  const bool selection_brush = tool_ == CanvasTool::SelectionBrush;
   const auto new_size = std::clamp(
       brush_adjust_start_size_ + static_cast<int>(std::lround(document_dx * diameter_per_pixel)),
-      1, quick_select ? kMaxQuickSelectSize : kMaxBrushSize);
+      1, quick_select ? kMaxQuickSelectSize : selection_brush ? patchy::kMaxSelectionBrushSize : kMaxBrushSize);
   // Vertical drag adjusts edge softness: up softens, down hardens (the
   // Photoshop hardness directions, inverted because softness is 100-hardness).
   const auto new_softness =
       quick_select
-          ? brush_softness_
+          ? 0
           : std::clamp(
                 brush_adjust_start_softness_ - static_cast<int>(std::lround(static_cast<double>(delta.y()) * 0.4)),
                 0, 100);
-  if (new_size == active_outline_brush_size() && new_softness == brush_softness_) {
+  if (new_size == active_outline_brush_size() && new_softness == active_outline_brush_softness()) {
     if (brush_adjust_pointer_centered_) {
       update();  // the pointer-centered preview moves even when the values do not
     }
@@ -1449,6 +1459,9 @@ void CanvasWidget::update_brush_adjust_drag(QPoint widget_position) {
   }
   if (quick_select) {
     quick_select_size_ = new_size;
+  } else if (selection_brush) {
+    selection_brush_size_ = new_size;
+    selection_brush_hardness_ = 100 - new_softness;
   } else {
     brush_size_ = new_size;
     brush_softness_ = new_softness;
@@ -1493,6 +1506,9 @@ void CanvasWidget::end_brush_adjust_drag(bool commit) {
   if (!commit) {
     if (tool_ == CanvasTool::QuickSelect) {
       quick_select_size_ = brush_adjust_start_size_;
+    } else if (tool_ == CanvasTool::SelectionBrush) {
+      selection_brush_size_ = brush_adjust_start_size_;
+      selection_brush_hardness_ = 100 - brush_adjust_start_softness_;
     } else {
       brush_size_ = brush_adjust_start_size_;
       brush_softness_ = brush_adjust_start_softness_;
@@ -1540,7 +1556,7 @@ void CanvasWidget::draw_brush_adjust_overlay(QPainter& painter) const {
   // keeps both edges expanding instead of pinning the trailing one.
   const QPointF center(brush_adjust_pointer_centered_ ? brush_adjust_current_widget_ : brush_adjust_origin_widget_);
   const auto radius = std::max(1.5, static_cast<double>(active_outline_brush_size()) * zoom_ / 2.0);
-  const auto softness = tool_ == CanvasTool::QuickSelect ? 0 : brush_softness_;
+  const auto softness = active_outline_brush_softness();
   painter.save();
   painter.setRenderHint(QPainter::Antialiasing, true);
   if ((tool_ == CanvasTool::Brush || tool_ == CanvasTool::MixerBrush ||
@@ -1603,7 +1619,9 @@ void CanvasWidget::draw_brush_adjust_readout(QPainter& painter, QPointF center, 
   const auto readout =
       tool_ == CanvasTool::QuickSelect
           ? QCoreApplication::translate("patchy::ui::MainWindow", "Size: %1 px").arg(quick_select_size_)
-          : tr("Size: %1 px  Soft: %2%").arg(brush_size_).arg(brush_softness_);
+          : tool_ == CanvasTool::SelectionBrush
+                ? tr("Size: %1 px  Hardness: %2%").arg(selection_brush_size_).arg(selection_brush_hardness_)
+                : tr("Size: %1 px  Soft: %2%").arg(brush_size_).arg(brush_softness_);
   const auto size = canvas_hud_pill_size(painter.fontMetrics(), readout);
   QRect pill(QPoint(static_cast<int>(std::lround(center.x())) - size.width() / 2,
                     static_cast<int>(std::lround(center.y() + radius)) + 8),

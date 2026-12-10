@@ -1589,13 +1589,13 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       simple_icon(QStringLiteral("+")), QT_TR_NOOP("Add to Selection"),
       {CanvasTool::Marquee, CanvasTool::EllipticalMarquee, CanvasTool::Lasso, CanvasTool::PolygonLasso,
        CanvasTool::MagneticLasso, CanvasTool::MagicWand, CanvasTool::QuickSelect, CanvasTool::PatchTool,
-       CanvasTool::ContentAwareMove, CanvasTool::ObjectSelect});
+       CanvasTool::ContentAwareMove, CanvasTool::ObjectSelect, CanvasTool::SelectionBrush});
   selection_add->setObjectName(QStringLiteral("selectionAddModeAction"));
   auto* selection_subtract = add_option_action(
       simple_icon(QStringLiteral("-")), QT_TR_NOOP("Subtract from Selection"),
       {CanvasTool::Marquee, CanvasTool::EllipticalMarquee, CanvasTool::Lasso, CanvasTool::PolygonLasso,
        CanvasTool::MagneticLasso, CanvasTool::MagicWand, CanvasTool::QuickSelect, CanvasTool::PatchTool,
-       CanvasTool::ContentAwareMove, CanvasTool::ObjectSelect});
+       CanvasTool::ContentAwareMove, CanvasTool::ObjectSelect, CanvasTool::SelectionBrush});
   selection_subtract->setObjectName(QStringLiteral("selectionSubtractModeAction"));
   auto* selection_intersect = add_option_action(simple_icon(QStringLiteral("Ix")), QT_TR_NOOP("Intersect Selection"),
                                                 {CanvasTool::Marquee, CanvasTool::EllipticalMarquee, CanvasTool::Lasso,
@@ -1639,7 +1639,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
           [set_selection_mode] { set_selection_mode(CanvasWidget::SelectionMode::Intersect); });
   add_option_separator({CanvasTool::Marquee, CanvasTool::EllipticalMarquee, CanvasTool::Lasso, CanvasTool::PolygonLasso,
                         CanvasTool::MagneticLasso, CanvasTool::MagicWand, CanvasTool::QuickSelect,
-                        CanvasTool::ObjectSelect, CanvasTool::PatchTool, CanvasTool::ContentAwareMove});
+                        CanvasTool::ObjectSelect, CanvasTool::PatchTool, CanvasTool::ContentAwareMove,
+                        CanvasTool::SelectionBrush});
 
   // Content-Aware Move (docs/content-aware-move.md): Move fills the spot the region
   // left, Extend keeps it. Session-only like the Patch tool's Mode: every start is Move.
@@ -1780,6 +1781,78 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
   });
   add_option_separator({CanvasTool::QuickSelect});
+
+  // The Selection Brush (GitHub issue 801; docs/selection-brush.md): its own Size and Hardness,
+  // then the tint a stroke shows while it is painted. All four are stored
+  // (tools/selectionBrush*).
+  add_option_label(QT_TR_NOOP("Size:"), {CanvasTool::SelectionBrush});
+  auto* selection_brush_size = new QSpinBox(toolbar);
+  selection_brush_size->setObjectName(QStringLiteral("selectionBrushSizeSpin"));
+  selection_brush_size->setRange(patchy::kMinSelectionBrushSize, patchy::kMaxSelectionBrushSize);
+  selection_brush_size->setValue(canvas_defaults->selection_brush_size());
+  configure_toolbar_spinbox(selection_brush_size, 52);
+  add_option_widget(selection_brush_size, {CanvasTool::SelectionBrush});
+  auto* selection_brush_size_slider = new QSlider(Qt::Horizontal, toolbar);
+  selection_brush_size_slider->setObjectName(QStringLiteral("selectionBrushSizeSlider"));
+  selection_brush_size_slider->setProperty(kOptionsBarCollapsibleProperty, true);
+  bind_curved_slider(*selection_brush_size_slider, *selection_brush_size);
+  selection_brush_size_slider->setFixedWidth(150);
+  bind_tooltip(selection_brush_size_slider,
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Selection Brush size: press [ or ]"));
+  add_option_widget(selection_brush_size_slider, {CanvasTool::SelectionBrush});
+  connect(selection_brush_size, &QSpinBox::valueChanged, this, [this](int value) {
+    current_selection_brush_size_ = value;
+    if (canvas_ != nullptr) {
+      canvas_->set_selection_brush_size(value);
+      canvas_->refresh_tool_cursor();
+      schedule_save_tool_settings();
+      refresh_document_info();
+    }
+  });
+  add_option_label(QT_TR_NOOP("Hardness:"), {CanvasTool::SelectionBrush});
+  auto* selection_brush_hardness = new QSpinBox(toolbar);
+  selection_brush_hardness->setObjectName(QStringLiteral("selectionBrushHardnessSpin"));
+  selection_brush_hardness->setRange(0, 100);
+  selection_brush_hardness->setSuffix(percent_suffix());
+  selection_brush_hardness->setValue(canvas_defaults->selection_brush_hardness());
+  bind_tooltip(selection_brush_hardness,
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow",
+                                 "100% paints a hard edge; lower values fade the edge, so it is partly selected"));
+  configure_toolbar_spinbox(selection_brush_hardness, 60);
+  add_option_widget(selection_brush_hardness, {CanvasTool::SelectionBrush});
+  connect(selection_brush_hardness, &QSpinBox::valueChanged, this, [this](int value) {
+    current_selection_brush_hardness_ = value;
+    if (canvas_ != nullptr) {
+      canvas_->set_selection_brush_hardness(value);
+      canvas_->refresh_tool_cursor();
+      schedule_save_tool_settings();
+      refresh_document_info();
+    }
+  });
+  add_option_separator({CanvasTool::SelectionBrush});
+  add_option_label(QT_TR_NOOP("Overlay:"), {CanvasTool::SelectionBrush});
+  selection_brush_overlay_color_button_ = new QPushButton(toolbar);
+  selection_brush_overlay_color_button_->setObjectName(QStringLiteral("selectionBrushOverlayColorButton"));
+  selection_brush_overlay_color_button_->setFixedSize(36, 20);
+  set_themed_style(*selection_brush_overlay_color_button_, color_button_style(current_selection_brush_overlay_color_));
+  bind_tooltip(selection_brush_overlay_color_button_,
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Color that shows where you are painting"));
+  add_option_widget(selection_brush_overlay_color_button_, {CanvasTool::SelectionBrush});
+  connect(selection_brush_overlay_color_button_, &QPushButton::clicked, this,
+          [this] { choose_selection_brush_overlay_color(); });
+  selection_brush_overlay_opacity_spin_ = new QSpinBox(toolbar);
+  selection_brush_overlay_opacity_spin_->setObjectName(QStringLiteral("selectionBrushOverlayOpacitySpin"));
+  selection_brush_overlay_opacity_spin_->setRange(0, 100);
+  selection_brush_overlay_opacity_spin_->setSuffix(percent_suffix());
+  selection_brush_overlay_opacity_spin_->setValue(current_selection_brush_overlay_opacity_);
+  bind_tooltip(selection_brush_overlay_opacity_spin_,
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Opacity of that color"));
+  configure_toolbar_spinbox(selection_brush_overlay_opacity_spin_, 60);
+  add_option_widget(selection_brush_overlay_opacity_spin_, {CanvasTool::SelectionBrush});
+  connect(selection_brush_overlay_opacity_spin_, &QSpinBox::valueChanged, this, [this](int percent) {
+    apply_selection_brush_overlay(current_selection_brush_overlay_color_, percent);
+    schedule_save_tool_settings();
+  });
 
   // A plain label and field like every other option. Feather used to share one
   // nested group widget, whose height clipped the field's bottom edge on some
@@ -4420,8 +4493,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // The bracket keys resize whichever brush the active tool uses (Quick Select
   // has its own; for the Magnetic Lasso they adjust the edge search width).
   // fixed_step > 0 moves the size by exactly that many pixels (Brush Size -1/+1/-10/+10).
-  const auto adjust_brush_size = [this, brush_size, quick_select_size, magnetic_width](int direction, bool coarse,
-                                                                                     int fixed_step = 0) {
+  const auto adjust_brush_size = [this, brush_size, quick_select_size, selection_brush_size,
+                                  magnetic_width](int direction, bool coarse, int fixed_step = 0) {
     // The shape tools' Pixels mode draws its outline as wide as the bar's Stroke field (GitHub
     // issue 716; the brush size before), so the size keys step that field. With the stroke off
     // (Fill only) they do nothing.
@@ -4436,8 +4509,15 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
     const bool quick_select = current_tool_ == CanvasTool::QuickSelect;
     const bool magnetic = current_tool_ == CanvasTool::MagneticLasso;
-    auto* spin = quick_select ? quick_select_size : magnetic ? magnetic_width : brush_size;
-    const int cap = quick_select ? 512 : magnetic ? 256 : kMaxBrushSize;
+    const bool selection_brush = current_tool_ == CanvasTool::SelectionBrush;
+    auto* spin = quick_select      ? quick_select_size
+                 : magnetic        ? magnetic_width
+                 : selection_brush ? selection_brush_size
+                                   : brush_size;
+    const int cap = quick_select      ? 512
+                    : magnetic        ? 256
+                    : selection_brush ? patchy::kMaxSelectionBrushSize
+                                      : kMaxBrushSize;
     const int value = spin->value();
     const int step = fixed_step > 0 ? fixed_step : proportional_brush_step(value, direction, coarse);
     spin->setValue(std::clamp(value + direction * step, 1, cap));
@@ -4498,7 +4578,15 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     action->setMenuRole(QAction::NoRole);
     register_hotkey(action, QLatin1String(hotkey_id), QKeySequence(Qt::SHIFT | key), QStringLiteral("brush"));
     const int hardness_direction = direction;
-    connect(action, &QAction::triggered, brush_softness, [this, brush_softness, hardness_direction] {
+    connect(action, &QAction::triggered, brush_softness,
+            [this, brush_softness, selection_brush_hardness, hardness_direction] {
+      if (current_tool_ == CanvasTool::SelectionBrush) {
+        // Its own Hardness field (GitHub issue 801).
+        selection_brush_hardness->setValue(
+            stepped_brush_hardness(selection_brush_hardness->value(), hardness_direction));
+        statusBar()->showMessage(tr("Brush hardness: %1%").arg(selection_brush_hardness->value()));
+        return;
+      }
       if (!tool_shows_brush_softness(current_tool_)) {
         return;
       }

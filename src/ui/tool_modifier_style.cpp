@@ -51,6 +51,7 @@ bool is_selection_tool(CanvasTool tool) noexcept {
     case CanvasTool::MagicWand:
     case CanvasTool::QuickSelect:
     case CanvasTool::ObjectSelect:
+    case CanvasTool::SelectionBrush:
     case CanvasTool::PatchTool:
     case CanvasTool::ContentAwareMove:
       return true;
