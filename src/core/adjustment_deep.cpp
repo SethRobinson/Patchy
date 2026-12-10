@@ -110,7 +110,9 @@ DeepChannels DeepAdjuster::apply_encoded(DeepChannels color) const {
       if (!settings.vibrance.has_effect()) {
         return color;
       }
-      const auto mapped = vibrance_transfer(settings.vibrance, color[0], color[1], color[2]);
+      // At 32 bits Temperature and Tint take the linear values as they are.
+      const auto mapped =
+          vibrance_transfer(settings.vibrance, color[0], color[1], color[2], domain_ == DeepDomain::Linear);
       return {clamp255(mapped[0]), clamp255(mapped[1]), clamp255(mapped[2])};
     }
     case AdjustmentKind::ColorLookup: {

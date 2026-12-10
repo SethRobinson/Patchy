@@ -17140,6 +17140,19 @@ Each item&apos;s own View setting still applies.</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>ضبط %1 من Photoshop (%2). لا يستطيع Patchy تطبيقه بعد: لا تأثير له هنا ويتم حفظه دون تغيير.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>درجة الحرارة</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>الصبغة الثانوية</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>الحيوية: الحيوية %1، التشبع %2، درجة الحرارة %3، الصبغة الثانوية %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -22061,10 +22074,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحويل الصورة إلى الرمادي</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>تقوية الألوان الباهتة</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>تفتيح الصورة أو تغميقها</translation>
     </message>
@@ -22295,10 +22304,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>تفتيح أو تغميق قابل للتحرير</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>تقوية قابلة للتحرير للألوان الباهتة</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23995,6 +24000,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>رسم تحديد بفرشاة مستديرة، حادة أو ناعمة</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>تقوية الألوان الباهتة، أو تغيير درجة الحرارة والصبغة الثانوية</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>تقوية قابلة للتحرير للألوان الباهتة، مع درجة الحرارة والصبغة الثانوية</translation>
     </message>
 </context>
 <context>

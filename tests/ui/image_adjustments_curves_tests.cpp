@@ -4745,6 +4745,93 @@ void ui_vibrance_dialog_sets_both_sliders() {
   }
 }
 
+// The Vibrance dialog also has the Temperature and Tint sliders Photoshop 27 keeps in the
+// same layer (GitHub issue 802), both starting at zero. All four values land on the new
+// adjustment layer, the Properties summary lists them, the picture turns warmer, and the
+// layer's dialog shows the values again when it is reopened.
+void ui_vibrance_dialog_sets_temperature_and_tint() {
+  patchy::Document source(32, 24, patchy::PixelFormat::rgba8());
+  source.add_pixel_layer("Paint", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("Vibrance"));
+  show_window(window);
+
+  bool dialog_checked = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* temperature = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTemperatureSpin"));
+    auto* tint = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTintSpin"));
+    CHECK(temperature != nullptr && tint != nullptr);
+    CHECK(dialog->findChild<QSlider*>(QStringLiteral("vibranceTemperatureSlider")) != nullptr);
+    CHECK(dialog->findChild<QSlider*>(QStringLiteral("vibranceTintSlider")) != nullptr);
+    if (temperature == nullptr || tint == nullptr) {
+      dialog->reject();
+      return;
+    }
+    CHECK(temperature->value() == 0 && tint->value() == 0);
+    CHECK(temperature->minimum() == -100 && temperature->maximum() == 100);
+    CHECK(tint->minimum() == -100 && tint->maximum() == 100);
+    auto* vibrance = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceAmountSpin"));
+    auto* saturation = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceSaturationSpin"));
+    CHECK(vibrance != nullptr && saturation != nullptr);
+    if (vibrance != nullptr && saturation != nullptr) {
+      vibrance->setValue(60);
+      saturation->setValue(-20);
+    }
+    temperature->setValue(35);
+    tint->setValue(-15);
+    save_widget_artifact("ui_vibrance_dialog_temperature_tint", *dialog);
+    dialog_checked = true;
+    dialog->accept();
+  }));
+  require_action(window, "layerNewVibranceAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(dialog_checked);
+
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  CHECK(document.active_layer_id().has_value());
+  const auto* layer = document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id())
+                                                             : nullptr;
+  CHECK(layer != nullptr);
+  if (layer == nullptr) {
+    return;
+  }
+  const auto settings = patchy::adjustment_settings_from_layer(*layer);
+  CHECK(settings.has_value() && settings->kind == patchy::AdjustmentKind::Vibrance);
+  if (settings.has_value()) {
+    CHECK((settings->vibrance == patchy::VibranceAdjustment{60, -20, 35, -15}));
+  }
+  if (auto* summary = window.findChild<QLabel*>(QStringLiteral("activeLayerAdjustmentLabel")); summary != nullptr) {
+    const auto wanted = QStringLiteral("vibrance 60, saturation -20, temperature 35, tint -15");
+    CHECK(summary->text().contains(wanted) || summary->toolTip().contains(wanted));
+  }
+  // Gray under a warmer white point: red up, blue down.
+  const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+  const auto* pixel = flat.pixel(16, 12);
+  CHECK(pixel[0] > 150 && pixel[2] < 128 && pixel[0] > pixel[1] && pixel[1] > pixel[2]);
+
+  bool reopened = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* temperature = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTemperatureSpin"));
+    auto* tint = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTintSpin"));
+    CHECK(temperature != nullptr && tint != nullptr && temperature->value() == 35 && tint->value() == -15);
+    reopened = true;
+    dialog->reject();
+  }));
+  require_action(window, "layerEditAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(reopened);
+}
+
 // The Photo Filter dialog starts on Photoshop's warming color at 25 % with Preserve
 // Luminosity on; its swatch opens Patchy's own picker, and the picked color, density and
 // checkbox all land on the new adjustment layer as Photoshop's Lab (#250).
@@ -5620,6 +5707,8 @@ void ui_image_adjustments_vibrance_matches_adjustment_layer() {
                                          "patchyVibranceDialog", [](QDialog& dialog) {
                                            set_spin(dialog, "vibranceAmountSpin", 60);
                                            set_spin(dialog, "vibranceSaturationSpin", -20);
+                                           set_spin(dialog, "vibranceTemperatureSpin", 35);
+                                           set_spin(dialog, "vibranceTintSpin", -15);
                                          }});
 }
 
@@ -5815,6 +5904,7 @@ std::vector<patchy::test::TestCase> image_adjustments_curves_tests() {
       {"ui_color_lookup_dialog_loads_a_lut_from_a_unicode_path", ui_color_lookup_dialog_loads_a_lut_from_a_unicode_path},
       {"ui_selective_color_dialog_edits_each_range", ui_selective_color_dialog_edits_each_range},
       {"ui_vibrance_dialog_sets_both_sliders", ui_vibrance_dialog_sets_both_sliders},
+      {"ui_vibrance_dialog_sets_temperature_and_tint", ui_vibrance_dialog_sets_temperature_and_tint},
       {"ui_adjustment_placeholders_name_their_kind_in_layers_panel",
        ui_adjustment_placeholders_name_their_kind_in_layers_panel},
       {"ui_af_colour_balance_matches_affinity_render_if_available",

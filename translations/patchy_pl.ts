@@ -16960,6 +16960,19 @@ Czy chcesz go zastąpić?</translation>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>Dopasowanie %1 z Photoshopa (%2). Patchy nie potrafi go jeszcze zastosować: nie działa tutaj i jest zapisywane bez zmian.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>Odcień</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>Jaskrawość: jaskrawość %1, nasycenie %2, temperatura %3, odcień %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21676,10 +21689,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Zmień obraz na skalę szarości</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>Wzmocnij przygaszone kolory</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>Rozjaśnij lub przyciemnij obraz</translation>
     </message>
@@ -22266,10 +22275,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>Edytowalne rozjaśnianie lub przyciemnianie</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>Edytowalne wzmocnienie stonowanych kolorów</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23746,6 +23751,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Maluj zaznaczenie okrągłym pędzlem, twardym lub miękkim</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>Wzmocnij przygaszone kolory albo przesuń temperaturę i odcień</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>Edytowalne wzmocnienie stonowanych kolorów, z temperaturą i odcieniem</translation>
     </message>
 </context>
 <context>

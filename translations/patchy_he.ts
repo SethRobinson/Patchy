@@ -16900,6 +16900,19 @@ Each item&apos;s own View setting still applies.</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>התאמת %1 מ-Photoshop (%2). Patchy עדיין אינו יכול להחיל אותה: אין לה השפעה כאן והיא נשמרת ללא שינוי.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>טמפרטורה</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>גוון משני</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>חיוניות: חיוניות %1, רוויה %2, טמפרטורה %3, גוון משני %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21729,10 +21742,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הפיכת התמונה לאפורה</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>חיזוק צבעים עמומים</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>הבהרה או הכהיה של התמונה</translation>
     </message>
@@ -21963,10 +21972,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>הבהרה או הכהיה הניתנות לעריכה</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>חיזוק צבעים עמומים, הניתן לעריכה</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23663,6 +23668,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>צביעת בחירה במברשת עגולה, קשה או רכה</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>חיזוק צבעים עמומים, או שינוי הטמפרטורה והגוון המשני</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>חיזוק צבעים עמומים, הניתן לעריכה, עם טמפרטורה וגוון משני</translation>
     </message>
 </context>
 <context>

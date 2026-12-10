@@ -135,7 +135,8 @@ inline constexpr const char* kLayerMetadataAdjustmentColorLookupTable = "patchy.
 inline constexpr const char* kLayerMetadataAdjustmentColorLookupName = "patchy.adjustment.color_lookup.name";
 // Selective Color: "relative|absolute" then nine "c,m,y,k" corrections separated by ';'.
 inline constexpr const char* kLayerMetadataAdjustmentSelectiveColor = "patchy.adjustment.selective_color";
-// Vibrance: "vibrance;saturation", each -100..100.
+// Vibrance: "vibrance;saturation", each -100..100, or "vibrance;saturation;temperature;tint"
+// when Temperature or Tint is not zero.
 inline constexpr const char* kLayerMetadataAdjustmentVibrance = "patchy.adjustment.vibrance";
 inline constexpr const char* kLayerMetadataAdjustmentThresholdLevel = "patchy.adjustment.threshold.level";
 inline constexpr const char* kLayerMetadataAdjustmentExposureValue = "patchy.adjustment.exposure.value";
@@ -577,17 +578,30 @@ struct SelectiveColorAdjustment {
 // Photoshop's Vibrance ('vibA', the legacy algorithm): Vibrance and Saturation, -100..100
 // each. Saturation is Photoshop's own linear-light scale; Vibrance is Patchy's fixed curve
 // of each pixel's saturation, brightness and hue, fitted to Photoshop within a measured
-// tolerance (docs/adjustment-kinds.md, "Vibrance").
+// tolerance (docs/adjustment-kinds.md, "Vibrance"). Temperature and Tint are the two
+// sliders Photoshop 27 added to the same block, -100..100 each: together they set one white
+// point, and that white balance runs before Vibrance and Saturation
+// (docs/adjustment-kinds-photoshop-27.md, "Temperature and Tint").
 struct VibranceAdjustment {
   int vibrance{0};
   int saturation{0};
-  [[nodiscard]] bool has_effect() const noexcept { return vibrance != 0 || saturation != 0; }
+  int temperature{0};
+  int tint{0};
+  [[nodiscard]] bool has_effect() const noexcept {
+    return vibrance != 0 || saturation != 0 || temperature != 0 || tint != 0;
+  }
   friend bool operator==(const VibranceAdjustment&, const VibranceAdjustment&) = default;
 };
 [[nodiscard]] VibranceAdjustment clamp_vibrance(VibranceAdjustment settings) noexcept;
-// One color on the 0..255 scale, unrounded.
+// One color on the 0..255 scale, unrounded. `linear_values` is the 32-bit case, where the
+// values are linear light: Temperature and Tint then work on them as they are (Photoshop has
+// no Color and Vibrance at 32 bits to follow), and Vibrance and Saturation as before.
 [[nodiscard]] std::array<double, 3> vibrance_transfer(const VibranceAdjustment& settings, double red, double green,
-                                                      double blue);
+                                                      double blue, bool linear_values = false);
+// Temperature and Tint alone on one color in linear sRGB light (0..1 in, 0..1 out): a fixed
+// map of the color and the two slider values (src/core/adjustment_temperature_tint.cpp).
+[[nodiscard]] std::array<double, 3> temperature_tint_transfer(int temperature, int tint,
+                                                              const std::array<double, 3>& linear_rgb);
 
 // Both Photoshop algorithms are modeled. Modern mode (Photoshop's default,
 // use_legacy false) takes brightness -150..150 and contrast -50..100; legacy

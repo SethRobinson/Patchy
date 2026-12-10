@@ -16840,6 +16840,19 @@ Do you want to replace it?</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>來自 Photoshop 的%1調整（%2）。Patchy 尚無法套用：它在此處沒有作用，並會原樣儲存。</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>色溫</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>色調</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>自然飽和度: 自然飽和度 %1，飽和度 %2，色溫 %3，色調 %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21510,10 +21523,6 @@ Do you want to replace it?</source>
         <translation>將影像轉為灰階</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>增強暗淡的顏色</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>調亮或調暗影像</translation>
     </message>
@@ -22100,10 +22109,6 @@ Do you want to replace it?</source>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>可編輯的調亮或調暗</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>可編輯的黯淡色彩增強</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23580,6 +23585,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>用圓形筆刷繪製選取範圍，可硬可軟</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>增強暗淡的顏色，或調整色溫和色調</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>可編輯的黯淡色彩增強，含色溫和色調</translation>
     </message>
 </context>
 <context>

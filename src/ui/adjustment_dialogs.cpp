@@ -2839,11 +2839,17 @@ std::optional<SelectiveColorSettings> request_selective_color_settings(
 std::optional<VibranceSettings> request_vibrance_settings(
     QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed, VibranceSettings initial) {
   initial = clamp_vibrance(initial);
+  // Temperature and Tint are the white balance Photoshop 27 keeps in the same layer; it runs
+  // before Vibrance and Saturation whatever the row order.
   return request_adjustment_settings_dialog<VibranceSettings>(
       parent, QStringLiteral("patchyVibranceDialog"), QObject::tr("Vibrance"), QStringLiteral("vibrancePreviewCheck"),
       {{QObject::tr("Vibrance"), QStringLiteral("vibranceAmount"), -100, 100, initial.vibrance, {}},
-       {QObject::tr("Saturation"), QStringLiteral("vibranceSaturation"), -100, 100, initial.saturation, {}}},
-      [](const std::vector<QSpinBox*>& spins) { return VibranceSettings{spins[0]->value(), spins[1]->value()}; },
+       {QObject::tr("Saturation"), QStringLiteral("vibranceSaturation"), -100, 100, initial.saturation, {}},
+       {QObject::tr("Temperature"), QStringLiteral("vibranceTemperature"), -100, 100, initial.temperature, {}},
+       {QObject::tr("Tint", "white balance"), QStringLiteral("vibranceTint"), -100, 100, initial.tint, {}}},
+      [](const std::vector<QSpinBox*>& spins) {
+        return VibranceSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(), spins[3]->value()};
+      },
       std::move(preview_changed));
 }
 
