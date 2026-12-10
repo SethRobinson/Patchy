@@ -697,7 +697,8 @@ void ui_polygon_stays_live_and_edits_in_properties_panel() {
   auto* radius_row = window.findChild<QWidget*>(QStringLiteral("propertiesShapeRadiusRow"));
   CHECK(panel != nullptr && sides != nullptr && inset != nullptr && radius_row != nullptr);
   CHECK(!panel->isHidden());
-  CHECK(radius_row->isHidden());
+  // A live polygon has one Corner radius (GitHub #798), so the Radius row shows for it too.
+  CHECK(!radius_row->isHidden());
   CHECK(sides->value() == 5);
   const auto undo_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
   sides->setValue(6);
