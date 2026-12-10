@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.50 - December 10, 2026
+
+- **Home Screen.** A Sort menu beside the filter shows the recent files newest first or by name, type or file size, and the arrow beside it reverses the order. Sorted by size or type, each thumbnail and list row shows the file's size or type. The recent list keeps the last 500 files. ([Issue 793](https://github.com/SethRobinson/Patchy/issues/793))
+- **GIMP files.** Lines, rectangles, ellipses, polygons and stars on GIMP vector layers open as Patchy's own editable shapes. Dashed lines and lines with round or square caps stay stroked paths. ([Issue 788](https://github.com/SethRobinson/Patchy/issues/788))
+- **Script windows.** A script's window can take the mouse wheel, be resized with its drawing surface, open at a chosen screen position and remember where it was left. The bundled Pong game uses all of them. ([Issue 790](https://github.com/SethRobinson/Patchy/issues/790), [issue 791](https://github.com/SethRobinson/Patchy/issues/791), [issue 792](https://github.com/SethRobinson/Patchy/issues/792))
+- **Layers panel.** A click anywhere in a row's eye column shows or hides the layer, not only a click on the eye icon.
+- **Update prompt.** When a newer version is out, the update prompt shows the release notes of every version since the one you run, newest first, with a link to all release notes. ([Issue 794](https://github.com/SethRobinson/Patchy/issues/794))
+- **Fixes.** The Missing Fonts dialog's font picker keeps one width that fits a long font name, with more room between the columns. ([Issue 774](https://github.com/SethRobinson/Patchy/issues/774)) Selecting a layer while the Layers panel rebuilds its list no longer risks a crash.
+
 ## 1.49 - December 8, 2026
 
 - **Bevel and Emboss.** A custom Contour reshapes the bevel and keeps its shading, matched against Photoshop's render, so glass and chrome styles keep their highlights. ([Issue 770](https://github.com/SethRobinson/Patchy/issues/770))
