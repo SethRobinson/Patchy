@@ -1624,6 +1624,11 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/main_window_layer_thumbnails.cpp
       src/ui/main_window_palette.cpp
       src/ui/main_window_missing_fonts.cpp
+      src/ui/main_window_find_replace_text.cpp
+      src/ui/find_replace_text_dialog.hpp
+      src/ui/find_replace_text_dialog.cpp
+      src/ui/text_find_replace.hpp
+      src/ui/text_find_replace.cpp
       src/ui/main_window_plugins.cpp
       src/ui/legacy_plugin_run_dialog.hpp
       src/ui/legacy_plugin_run_dialog.cpp
@@ -2988,6 +2993,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/kra_ui_tests.cpp
       tests/ui/image_trace_ui_tests.cpp
       tests/ui/text_outline_tests.cpp
+      tests/ui/text_find_replace_tests.cpp
       tests/ui/type_mask_tests.cpp
       tests/ui/no_layer_warning_tests.cpp
       tests/ui/recent_open_marker_tests.cpp

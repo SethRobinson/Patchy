@@ -23616,6 +23616,10 @@ Sostituirlo?</translation>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Clona il file in una nuova scheda per provare modifiche su una copia di riserva</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Cerca parole nei livelli di testo e le modifica</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23760,6 +23764,73 @@ Sostituirlo?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Di %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Trova e sostituisci testo</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Trova:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Sostituisci con:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Maiuscole/minuscole</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Parole intere</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Ignora i risultati che fanno parte di una parola più lunga</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Tutti i livelli di testo</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Livelli selezionati</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>I livelli di testo in cui cercare. I livelli bloccati non vengono mai modificati.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Cerca in:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Trova precedente</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Trova successivo</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Sostituisci</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Sostituisce il risultato selezionato e trova il successivo</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Sostituisci tutto</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Sostituisce tutti i risultati in un unico passaggio di annullamento</translation>
     </message>
 </context>
 <context>
@@ -38600,6 +38671,55 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
             <numerusform>%n file inseriti come oggetti avanzati collegati</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Trova e sostituisci testo...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Sostituisci testo</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Nessun livello di testo selezionato.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Questo documento non ha livelli di testo.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n livello bloccato con risultati ignorato.</numerusform>
+            <numerusform>%n livelli bloccati con risultati ignorati.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Risultato %1 di %2 nel livello &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Nessun risultato trovato.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Sostituito. Nessun altro risultato.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n risultato sostituito.</numerusform>
+            <numerusform>%n risultati sostituiti.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n livello di testo modificato.</numerusform>
+            <numerusform>%n livelli di testo modificati.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42126,6 +42246,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>I numeri di openPdfImages devono essere interi a partire da 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: il testo da cercare non può essere vuoto.</translation>
     </message>
 </context>
 <context>

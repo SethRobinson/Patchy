@@ -23598,6 +23598,10 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23741,6 +23745,73 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>By %1, game-icons.net (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -38514,6 +38585,55 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform></numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42039,6 +42159,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

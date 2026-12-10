@@ -23533,6 +23533,10 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>将文件克隆到新标签页，在备份上尝试修改</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>搜索文字图层中的字词并进行更改</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23677,6 +23681,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>作者：%1，game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>查找和替换文字</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>查找：</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>替换为：</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>区分大小写</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>全字匹配</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>跳过属于更长单词一部分的匹配项</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>所有文字图层</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>选定的图层</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>要搜索的文字图层。锁定的图层不会被更改。</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>搜索范围：</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>查找上一个</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>查找下一个</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>替换</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>替换选中的匹配项并查找下一个</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>全部替换</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>在一个撤销步骤中替换所有匹配项</translation>
     </message>
 </context>
 <context>
@@ -38457,6 +38528,52 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>已将 %n 个文件置入为链接的智能对象</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>查找和替换文字...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>替换文字</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>未选择文字图层。</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>此文档没有文字图层。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>已跳过 %n 个含匹配项的锁定图层。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>图层“%3”中的第 %1 个匹配项，共 %2 个。</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>未找到匹配项。</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>已替换。没有更多匹配项。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>已替换 %n 个匹配项。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>已更改 %n 个文字图层。</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41978,6 +42095,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages 的编号必须是从 1 开始的整数。</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1：要查找的文字不能为空。</translation>
     </message>
 </context>
 <context>

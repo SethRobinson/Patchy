@@ -23533,6 +23533,10 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>將檔案複製到新分頁，在備份上嘗試修改</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>搜尋文字圖層中的字詞並加以變更</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23677,6 +23681,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>作者：%1，game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>尋找及取代文字</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>尋找：</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>取代為：</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>區分大小寫</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>全字相符</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>略過屬於較長單字一部分的相符項目</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>所有文字圖層</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>選取的圖層</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>要搜尋的文字圖層。鎖定的圖層不會被變更。</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>搜尋範圍：</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>尋找上一個</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>尋找下一個</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>取代</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>取代選取的相符項目並尋找下一個</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>全部取代</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>在一個還原步驟中取代所有相符項目</translation>
     </message>
 </context>
 <context>
@@ -38457,6 +38528,52 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>已將 %n 個檔案置入為連結的智慧型物件</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>尋找及取代文字...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>取代文字</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>未選取文字圖層。</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>此文件沒有文字圖層。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>已略過 %n 個含相符項目的鎖定圖層。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>圖層「%3」中的第 %1 個相符項目，共 %2 個。</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>找不到相符項目。</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>已取代。沒有其他相符項目。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>已取代 %n 個相符項目。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>已變更 %n 個文字圖層。</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41978,6 +42095,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages 的編號必須是從 1 開始的整數。</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1：要尋找的文字不可為空白。</translation>
     </message>
 </context>
 <context>

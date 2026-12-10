@@ -23616,6 +23616,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Search commands and tools</source>
         <translation>חיפוש פקודות וכלים</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>חיפוש מילים בשכבות טקסט ושינוין</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23760,6 +23764,73 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>%1 Copy</source>
         <translation>עותק של %1</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>חיפוש והחלפת טקסט</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>חיפוש:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>החלפה ב:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>התאמת רישיות</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>מילים שלמות</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>דילוג על התאמות שהן חלק ממילה ארוכה יותר</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>כל שכבות הטקסט</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>השכבות שנבחרו</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>שכבות הטקסט שבהן מתבצע החיפוש. שכבות נעולות אינן משתנות לעולם.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>חיפוש ב:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>חיפוש הקודם</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>חיפוש הבא</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>החלפה</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>החלפת ההתאמה שנבחרה וחיפוש הבאה</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>החלפת הכול</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>החלפת כל ההתאמות בצעד ביטול אחד</translation>
     </message>
 </context>
 <context>
@@ -38600,6 +38671,55 @@ Y: %2
             <numerusform>%n קבצים הוצבו כאובייקטים חכמים מקושרים</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>חיפוש והחלפת טקסט...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>החלפת טקסט</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>לא נבחרה שכבת טקסט.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>במסמך זה אין שכבות טקסט.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>שכבה נעולה אחת עם התאמות דולגה.</numerusform>
+            <numerusform>%n שכבות נעולות עם התאמות דולגו.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>התאמה %1 מתוך %2 בשכבה &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>לא נמצאו התאמות.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>הוחלף. אין התאמות נוספות.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>הוחלפה התאמה אחת.</numerusform>
+            <numerusform>הוחלפו %n התאמות.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>שכבת טקסט אחת שונתה.</numerusform>
+            <numerusform>%n שכבות טקסט שונו.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42126,6 +42246,10 @@ Y: %2
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>המספרים של openPdfImages חייבים להיות מספרים שלמים החל מ-1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: הטקסט לחיפוש אינו יכול להיות ריק.</translation>
     </message>
 </context>
 <context>

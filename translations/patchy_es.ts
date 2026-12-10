@@ -23616,6 +23616,10 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Clonar el archivo en una pestaña nueva para probar cambios en una copia de reserva</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Busca palabras en las capas de texto y las cambia</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23760,6 +23764,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Por %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Buscar y reemplazar texto</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Buscar:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Reemplazar con:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Coincidir mayúsculas y minúsculas</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Palabras completas</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Omitir las coincidencias que forman parte de una palabra más larga</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Todas las capas de texto</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Capas seleccionadas</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Las capas de texto en las que se busca. Las capas bloqueadas nunca se modifican.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Buscar en:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Buscar anterior</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Buscar siguiente</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Reemplaza la coincidencia seleccionada y busca la siguiente</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Reemplazar todo</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Reemplaza todas las coincidencias en un solo paso de deshacer</translation>
     </message>
 </context>
 <context>
@@ -38600,6 +38671,55 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
             <numerusform>%n archivos colocados como objetos inteligentes vinculados</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Buscar y reemplazar texto...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Reemplazar texto</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>No hay ninguna capa de texto seleccionada.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Este documento no tiene capas de texto.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n capa bloqueada con coincidencias omitida.</numerusform>
+            <numerusform>%n capas bloqueadas con coincidencias omitidas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Coincidencia %1 de %2 en la capa &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>No se encontraron coincidencias.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Reemplazado. No hay más coincidencias.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n coincidencia reemplazada.</numerusform>
+            <numerusform>%n coincidencias reemplazadas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n capa de texto modificada.</numerusform>
+            <numerusform>%n capas de texto modificadas.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42126,6 +42246,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Los números de openPdfImages deben ser enteros a partir de 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: el texto que se busca no puede estar vacío.</translation>
     </message>
 </context>
 <context>

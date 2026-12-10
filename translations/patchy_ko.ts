@@ -23533,6 +23533,10 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>파일을 새 탭에 복제하여 여벌에서 변경 사항 시험하기</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>텍스트 레이어의 문구를 찾아 바꾸기</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23677,6 +23681,73 @@ Do you want to replace it?</source>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>제작: %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>텍스트 찾기 및 바꾸기</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>찾기:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>바꿀 내용:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>대/소문자 구분</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>단어 단위</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>더 긴 단어의 일부인 일치 항목 건너뛰기</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>모든 텍스트 레이어</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>선택한 레이어</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>검색할 텍스트 레이어입니다. 잠긴 레이어는 변경되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>검색 대상:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>이전 찾기</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>다음 찾기</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>선택한 일치 항목을 바꾸고 다음 항목 찾기</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>모두 바꾸기</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>모든 일치 항목을 한 번의 실행 취소 단계로 바꾸기</translation>
     </message>
 </context>
 <context>
@@ -38457,6 +38528,52 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>%n개의 파일을 연결된 스마트 개체로 배치했습니다</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>텍스트 찾기 및 바꾸기...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>텍스트 바꾸기</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>선택된 텍스트 레이어가 없습니다.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>이 문서에는 텍스트 레이어가 없습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>일치 항목이 있는 잠긴 레이어 %n개를 건너뛰었습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>&quot;%3&quot; 레이어의 일치 항목 %1/%2.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>일치하는 항목이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>바꿨습니다. 더 이상 일치하는 항목이 없습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n개 항목을 바꿨습니다.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>텍스트 레이어 %n개를 변경했습니다.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41978,6 +42095,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages의 번호는 1 이상의 정수여야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: 찾을 텍스트는 비워 둘 수 없습니다.</translation>
     </message>
 </context>
 <context>

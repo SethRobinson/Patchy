@@ -23616,6 +23616,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Die Datei in einen neuen Tab klonen, um Änderungen an einer Zweitfassung auszuprobieren</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Den Wortlaut von Textebenen durchsuchen und ändern</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23760,6 +23764,73 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Von %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Text suchen und ersetzen</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Suchen:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Ersetzen durch:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Groß-/Kleinschreibung beachten</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Ganze Wörter</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Treffer überspringen, die Teil eines längeren Wortes sind</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Alle Textebenen</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Ausgewählte Ebenen</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Welche Textebenen durchsucht werden. Gesperrte Ebenen werden nie geändert.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Suchen in:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Vorheriges suchen</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Weitersuchen</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Den ausgewählten Treffer ersetzen und den nächsten suchen</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Alle ersetzen</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Alle Treffer in einem Rückgängig-Schritt ersetzen</translation>
     </message>
 </context>
 <context>
@@ -38600,6 +38671,55 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
             <numerusform>%n Dateien als verknüpfte Smartobjekte platziert</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Text suchen und ersetzen...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Text ersetzen</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Keine Textebene ausgewählt.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Dieses Dokument hat keine Textebenen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n gesperrte Ebene mit Treffern übersprungen.</numerusform>
+            <numerusform>%n gesperrte Ebenen mit Treffern übersprungen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Treffer %1 von %2 in Ebene &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Keine Treffer gefunden.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Ersetzt. Keine weiteren Treffer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n Treffer ersetzt.</numerusform>
+            <numerusform>%n Treffer ersetzt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n Textebene geändert.</numerusform>
+            <numerusform>%n Textebenen geändert.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42126,6 +42246,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Die Nummern für openPdfImages müssen ganze Zahlen ab 1 sein.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: Der zu suchende Text darf nicht leer sein.</translation>
     </message>
 </context>
 <context>

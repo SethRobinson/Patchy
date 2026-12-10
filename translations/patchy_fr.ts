@@ -23616,6 +23616,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>Cloner le fichier dans un nouvel onglet pour essayer des modifications sur un double</translation>
     </message>
+    <message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>Chercher des mots dans les calques de texte et les modifier</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -23760,6 +23764,73 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>By %1, game-icons.net (%2)</source>
         <translation>Par %1, game-icons.net (%2)</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>Rechercher et remplacer du texte</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>Rechercher :</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Remplacer par :</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Respecter la casse</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>Mots entiers</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>Ignorer les résultats qui font partie d&apos;un mot plus long</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>Tous les calques de texte</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>Calques sélectionnés</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>Les calques de texte dans lesquels la recherche est effectuée. Les calques verrouillés ne sont jamais modifiés.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>Rechercher dans :</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Rechercher le précédent</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Rechercher le suivant</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>Remplacer le résultat sélectionné et rechercher le suivant</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Remplacer tout</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>Remplacer tous les résultats en une seule étape d&apos;annulation</translation>
     </message>
 </context>
 <context>
@@ -38600,6 +38671,55 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
             <numerusform>%n fichiers importés comme objets dynamiques liés</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Find and Replace Text...</source>
+        <translation>Rechercher et remplacer du texte...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Remplacer du texte</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>Aucun calque de texte n&apos;est sélectionné.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>Ce document n&apos;a aucun calque de texte.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>%n calque verrouillé contenant des résultats ignoré.</numerusform>
+            <numerusform>%n calques verrouillés contenant des résultats ignorés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>Résultat %1 sur %2 dans le calque &quot;%3&quot;.</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>Aucun résultat trouvé.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>Remplacé. Aucun autre résultat.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>%n résultat remplacé.</numerusform>
+            <numerusform>%n résultats remplacés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>%n calque de texte modifié.</numerusform>
+            <numerusform>%n calques de texte modifiés.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42126,6 +42246,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>Les numéros de openPdfImages doivent être des entiers à partir de 1.</translation>
+    </message>
+    <message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1 : le texte à rechercher ne doit pas être vide.</translation>
     </message>
 </context>
 <context>

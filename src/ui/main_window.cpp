@@ -13904,6 +13904,10 @@ void MainWindow::remove_text_editor_handles(QTextEdit* /*editor*/) {
   }
 }
 
+bool MainWindow::text_editor_has_changes(const QTextEdit* editor) const {
+  return editor != nullptr && editor->property(kTextEditorChangedProperty).toBool();
+}
+
 void MainWindow::mark_text_editor_changed(QTextEdit* editor) {
   if (canvas_ == nullptr || editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {
     return;
@@ -15185,6 +15189,8 @@ bool MainWindow::is_text_option_widget(QWidget* widget) const {
          // must not commit.
          in_named_ancestor(QStringLiteral("textCharacterDialog")) ||
          in_named_ancestor(QStringLiteral("textParagraphDialog")) ||
+         // Find and Replace Text selects each match in a session and keeps the keyboard.
+         in_named_ancestor(QStringLiteral("findReplaceTextDialog")) ||
          // The font picker popup is a Qt::Popup window, so isAncestorOf-based ownership stops
          // at its boundary; without the name match, focusing its search box would auto-commit
          // an open inline text editor.

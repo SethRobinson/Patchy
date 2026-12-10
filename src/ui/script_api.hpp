@@ -373,6 +373,13 @@ public:
   Q_INVOKABLE QJSValue setWorkPath(const QJSValue& data);
   // `text` is a string or an array of runs ({text, font?, size?, bold?, italic?, color?}).
   Q_INVOKABLE QJSValue addTextLayer(const QJSValue& text, const QJSValue& options = QJSValue());
+  // Find and Replace Text (docs/text-find-replace.md). Options {matchCase?, wholeWords?,
+  // layers?: PatchyLayer[]}; unknown options throw. findText counts and changes nothing:
+  // {matches, layers, lockedMatches, lockedLayers}. replaceText replaces every match in the
+  // unlocked text layers: {replaced, layers, lockedLayers}.
+  Q_INVOKABLE QJSValue findText(const QString& find, const QJSValue& options = QJSValue());
+  Q_INVOKABLE QJSValue replaceText(const QString& find, const QString& replacement,
+                                   const QJSValue& options = QJSValue());
   // Text recognition over the whole image as composited (script_ocr.cpp, docs/ocr.md).
   Q_INVOKABLE QJSValue recognizeText(const QJSValue& options = QJSValue());
   // Files as Layers: each path (a string or an array of strings) becomes a
