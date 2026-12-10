@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <numbers>
 
 namespace patchy {
@@ -401,8 +402,8 @@ std::vector<PathSubpath> polygon_subpaths(const LiveShapeParams& params) {
   }
   const double cx = params.left + rx;
   const double cy = params.top + ry;
-  auto subpath = generate_polygon_subpath(0.0, 0.0, 1.0, params.polygon_angle, params.polygon_sides,
-                                          std::clamp(params.polygon_star_inset, 0, 99));
+  const int star_inset = std::clamp(params.polygon_star_inset, 0, 99);
+  auto subpath = generate_polygon_subpath(0.0, 0.0, 1.0, params.polygon_angle, params.polygon_sides, star_inset);
   for (auto& anchor : subpath.anchors) {
     anchor.anchor_x = cx + anchor.anchor_x * rx;
     anchor.anchor_y = cy + anchor.anchor_y * ry;
@@ -411,6 +412,9 @@ std::vector<PathSubpath> polygon_subpaths(const LiveShapeParams& params) {
     anchor.out_x = anchor.anchor_x;
     anchor.out_y = anchor.anchor_y;
   }
+  // The corners round after the stretch: each is a circular arc in document space, as
+  // Photoshop draws them (GitHub #797).
+  round_polygon_corners(subpath, params.polygon_corner_radius, star_inset > 0);
   subpath.closed = true;
   subpath.op = PathCombineOp::Add;
   subpath.shape_group = params.index;
@@ -456,6 +460,7 @@ void scale_live_shape_params(LiveShapeParams& params, double sx, double sy, doub
   for (auto& radius : params.corner_radii) {
     radius *= uniform_scale;
   }
+  params.polygon_corner_radius *= uniform_scale;
   params.line_start_x = params.line_start_x * sx + tx;
   params.line_end_x = params.line_end_x * sx + tx;
   params.line_start_y = params.line_start_y * sy + ty;
@@ -745,8 +750,147 @@ bool set_live_line_point(LiveShapeParams& params, bool end, double x, double y) 
   return true;
 }
 
+namespace {
+
+// One vertex of a corner-only polygon: unit vectors toward the previous and the next
+// vertex, and cot(interior angle / 2), which is also tan(turn / 2). Only +, *, / and sqrt.
+struct PolygonCorner {
+  double to_previous_x{0.0};
+  double to_previous_y{0.0};
+  double to_next_x{0.0};
+  double to_next_y{0.0};
+  double cot_half{0.0};
+  bool valid{false};
+};
+
+std::vector<PolygonCorner> polygon_corners(const std::vector<PathAnchor>& vertices) {
+  const auto count = vertices.size();
+  std::vector<PolygonCorner> corners(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& here = vertices[i];
+    const auto& previous = vertices[(i + count - 1) % count];
+    const auto& next = vertices[(i + 1) % count];
+    const double px = previous.anchor_x - here.anchor_x;
+    const double py = previous.anchor_y - here.anchor_y;
+    const double nx = next.anchor_x - here.anchor_x;
+    const double ny = next.anchor_y - here.anchor_y;
+    const double previous_length = std::sqrt((px * px) + (py * py));
+    const double next_length = std::sqrt((nx * nx) + (ny * ny));
+    if (!(previous_length > 1e-9) || !(next_length > 1e-9)) {
+      continue;
+    }
+    auto& corner = corners[i];
+    corner.to_previous_x = px / previous_length;
+    corner.to_previous_y = py / previous_length;
+    corner.to_next_x = nx / next_length;
+    corner.to_next_y = ny / next_length;
+    const double cosine = std::clamp(
+        (corner.to_previous_x * corner.to_next_x) + (corner.to_previous_y * corner.to_next_y), -1.0, 1.0);
+    if (1.0 - cosine < 1e-12) {
+      continue;  // a spike with no interior angle
+    }
+    corner.cot_half = std::sqrt((1.0 + cosine) / (1.0 - cosine));
+    corner.valid = true;
+  }
+  return corners;
+}
+
+bool corner_only(const PathSubpath& subpath) {
+  constexpr double kHandleTolerance = 1e-6;
+  return std::all_of(subpath.anchors.begin(), subpath.anchors.end(), [](const PathAnchor& anchor) {
+    return std::abs(anchor.in_x - anchor.anchor_x) <= kHandleTolerance &&
+           std::abs(anchor.in_y - anchor.anchor_y) <= kHandleTolerance &&
+           std::abs(anchor.out_x - anchor.anchor_x) <= kHandleTolerance &&
+           std::abs(anchor.out_y - anchor.anchor_y) <= kHandleTolerance;
+  });
+}
+
+double max_corner_radius(const std::vector<PathAnchor>& vertices, const std::vector<PolygonCorner>& corners,
+                         bool star) {
+  const auto count = vertices.size();
+  double best = std::numeric_limits<double>::infinity();
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto j = (i + 1) % count;
+    if (!corners[i].valid || !corners[j].valid) {
+      return 0.0;
+    }
+    const double dx = vertices[j].anchor_x - vertices[i].anchor_x;
+    const double dy = vertices[j].anchor_y - vertices[i].anchor_y;
+    const double length = std::sqrt((dx * dx) + (dy * dy));
+    // A star rounds only its outer (even) corners, and each takes at most half a side.
+    const double cot_sum = (!star || i % 2 == 0 ? corners[i].cot_half : 0.0) +
+                           (!star || j % 2 == 0 ? corners[j].cot_half : 0.0);
+    if (cot_sum > 0.0) {
+      best = std::min(best, (star ? length / 2.0 : length) / cot_sum);
+    }
+  }
+  return std::isfinite(best) ? best : 0.0;
+}
+
+}  // namespace
+
+double polygon_max_corner_radius(const PathSubpath& subpath, bool star) {
+  const auto count = subpath.anchors.size();
+  if (count < 3 || (star && count % 2 != 0) || !corner_only(subpath)) {
+    return 0.0;
+  }
+  return max_corner_radius(subpath.anchors, polygon_corners(subpath.anchors), star);
+}
+
+double live_polygon_max_corner_radius(const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon) {
+    return 0.0;
+  }
+  auto sharp = params;
+  sharp.polygon_corner_radius = 0.0;
+  const auto generated = generate_live_shape_subpaths(sharp);
+  if (generated.size() != 1) {
+    return 0.0;
+  }
+  return polygon_max_corner_radius(generated.front(), std::clamp(params.polygon_star_inset, 0, 99) > 0);
+}
+
+void round_polygon_corners(PathSubpath& subpath, double corner_radius, bool star) {
+  const auto count = subpath.anchors.size();
+  if (!(corner_radius > 0.0) || count < 3 || (star && count % 2 != 0) || !corner_only(subpath)) {
+    return;
+  }
+  const auto& vertices = subpath.anchors;
+  const auto corners = polygon_corners(vertices);
+  const double radius = std::min(corner_radius, max_corner_radius(vertices, corners, star));
+  if (!(radius > 1e-9)) {
+    return;
+  }
+  std::vector<PathAnchor> rounded;
+  rounded.reserve(star ? count + (count / 2) : count * 2);
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& vertex = vertices[i];
+    if (star && i % 2 != 0) {
+      rounded.push_back(corner_anchor(vertex.anchor_x, vertex.anchor_y));
+      continue;
+    }
+    const auto& corner = corners[i];
+    // Tangent length r cot(interior / 2); a circular arc's cubic handle (4/3) tan(turn / 4) r,
+    // with tan(turn / 4) = tan(turn / 2) / (1 + sqrt(1 + tan^2(turn / 2))).
+    const double tangent = radius * corner.cot_half;
+    const double handle =
+        (4.0 / 3.0) * radius * corner.cot_half / (1.0 + std::sqrt(1.0 + (corner.cot_half * corner.cot_half)));
+    auto arc_start = smooth_anchor(vertex.anchor_x + (corner.to_previous_x * tangent),
+                                   vertex.anchor_y + (corner.to_previous_y * tangent));
+    arc_start.out_x = arc_start.anchor_x - (corner.to_previous_x * handle);
+    arc_start.out_y = arc_start.anchor_y - (corner.to_previous_y * handle);
+    auto arc_end = smooth_anchor(vertex.anchor_x + (corner.to_next_x * tangent),
+                                 vertex.anchor_y + (corner.to_next_y * tangent));
+    arc_end.in_x = arc_end.anchor_x - (corner.to_next_x * handle);
+    arc_end.in_y = arc_end.anchor_y - (corner.to_next_y * handle);
+    rounded.push_back(arc_start);
+    rounded.push_back(arc_end);
+  }
+  subpath.anchors = std::move(rounded);
+}
+
 PathSubpath generate_polygon_subpath(double cx, double cy, double radius, double angle_radians,
-                                      int requested_sides, int star_inset) {
+                                      int requested_sides, int star_inset, double corner_radius) {
   PathSubpath subpath;
   if (radius < 0.5) {
     return subpath;
@@ -768,14 +912,13 @@ PathSubpath generate_polygon_subpath(double cx, double cy, double radius, double
     anchor.out_y = anchor.anchor_y;
     subpath.anchors.push_back(anchor);
   }
+  round_polygon_corners(subpath, corner_radius, star);
   return subpath;
 }
 
-std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path) {
-  if (path.subpaths.size() != 1) {
-    return std::nullopt;
-  }
-  const auto& subpath = path.subpaths.front();
+namespace {
+
+std::optional<LiveShapeParams> recognize_sharp_polygon(const PathSubpath& subpath) {
   const auto& anchors = subpath.anchors;
   const auto count = anchors.size();
   if (!subpath.closed || count < 3 || count > 200) {
@@ -874,6 +1017,128 @@ std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path) {
     return fit(static_cast<int>(count / 2), true);
   }
   return std::nullopt;
+}
+
+// Where the lines through two points along two directions cross; nullopt when parallel.
+std::optional<LiveShapePoint> line_crossing(double ax, double ay, double adx, double ady, double bx, double by,
+                                            double bdx, double bdy) {
+  const double denominator = (adx * bdy) - (ady * bdx);
+  if (std::abs(denominator) < 1e-12) {
+    return std::nullopt;
+  }
+  const double t = (((bx - ax) * bdy) - ((by - ay) * bdx)) / denominator;
+  return LiveShapePoint{ax + (adx * t), ay + (ady * t)};
+}
+
+// A polygon whose outer corners round_polygon_corners rounded (GitHub #798): each arc's
+// start and end handles point along the two sides at their sharp vertex, which gives the
+// sharp outline back; its fit is then checked against the whole rounded path.
+std::optional<LiveShapeParams> recognize_rounded_polygon(const PathSubpath& subpath, bool star) {
+  const auto& anchors = subpath.anchors;
+  const auto count = anchors.size();
+  const std::size_t per_corner = star ? 3 : 2;
+  if (!subpath.closed || count % per_corner != 0 || count / per_corner < 3 || count / per_corner > 100) {
+    return std::nullopt;
+  }
+  PathSubpath sharp;
+  sharp.closed = true;
+  sharp.op = subpath.op;
+  sharp.shape_group = subpath.shape_group;
+  for (std::size_t i = 0; i < count; i += per_corner) {
+    const auto& arc_start = anchors[i];
+    const auto& arc_end = anchors[i + 1];
+    const auto vertex = line_crossing(arc_start.anchor_x, arc_start.anchor_y, arc_start.out_x - arc_start.anchor_x,
+                                      arc_start.out_y - arc_start.anchor_y, arc_end.anchor_x, arc_end.anchor_y,
+                                      arc_end.in_x - arc_end.anchor_x, arc_end.in_y - arc_end.anchor_y);
+    if (!vertex.has_value()) {
+      return std::nullopt;
+    }
+    sharp.anchors.push_back(corner_anchor(vertex->x, vertex->y));
+    if (star) {
+      sharp.anchors.push_back(corner_anchor(anchors[i + 2].anchor_x, anchors[i + 2].anchor_y));
+    }
+  }
+  auto params = recognize_sharp_polygon(sharp);
+  if (!params.has_value() || (params->polygon_star_inset > 0) != star) {
+    return std::nullopt;
+  }
+  // The radius from the first arc's tangent length on the fitted outline.
+  const auto outline = generate_live_shape_subpaths(*params);
+  if (outline.size() != 1 || outline.front().anchors.size() != sharp.anchors.size()) {
+    return std::nullopt;
+  }
+  const auto corners = polygon_corners(outline.front().anchors);
+  if (!corners.front().valid) {
+    return std::nullopt;
+  }
+  const auto& first_vertex = outline.front().anchors.front();
+  const double tangent =
+      std::hypot(anchors.front().anchor_x - first_vertex.anchor_x, anchors.front().anchor_y - first_vertex.anchor_y);
+  params->polygon_corner_radius = tangent / corners.front().cot_half;
+  if (!(params->polygon_corner_radius > 0.0)) {
+    return std::nullopt;
+  }
+  const auto generated = generate_live_shape_subpaths(*params);
+  if (generated.size() != 1 || generated.front().anchors.size() != count) {
+    return std::nullopt;
+  }
+  const double tolerance =
+      0.02 + 1e-5 * std::max(params->right - params->left, params->bottom - params->top);
+  const auto near = [tolerance](double a, double b) { return std::abs(a - b) <= tolerance; };
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& made = generated.front().anchors[i];
+    const auto& have = anchors[i];
+    if (!near(made.anchor_x, have.anchor_x) || !near(made.anchor_y, have.anchor_y) || !near(made.in_x, have.in_x) ||
+        !near(made.in_y, have.in_y) || !near(made.out_x, have.out_x) || !near(made.out_y, have.out_y)) {
+      return std::nullopt;
+    }
+  }
+  return params;
+}
+
+}  // namespace
+
+bool live_polygon_matches_group(const VectorPath& path, const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon) {
+    return false;
+  }
+  std::vector<const PathSubpath*> actual;
+  for (const auto& subpath : path.subpaths) {
+    if (subpath.shape_group == params.index) {
+      actual.push_back(&subpath);
+    }
+  }
+  const auto generated = generate_live_shape_subpaths(params);
+  if (generated.size() != 1 || actual.size() != 1 || !actual.front()->closed ||
+      actual.front()->anchors.size() != generated.front().anchors.size()) {
+    return false;
+  }
+  const double tolerance = 0.02 + 1e-5 * std::max(params.right - params.left, params.bottom - params.top);
+  const auto near = [tolerance](double a, double b) { return std::abs(a - b) <= tolerance; };
+  const auto& want = generated.front().anchors;
+  const auto& have = actual.front()->anchors;
+  for (std::size_t i = 0; i < want.size(); ++i) {
+    if (!near(want[i].anchor_x, have[i].anchor_x) || !near(want[i].anchor_y, have[i].anchor_y) ||
+        !near(want[i].in_x, have[i].in_x) || !near(want[i].in_y, have[i].in_y) ||
+        !near(want[i].out_x, have[i].out_x) || !near(want[i].out_y, have[i].out_y)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::optional<LiveShapeParams> recognize_live_polygon(const VectorPath& path) {
+  if (path.subpaths.size() != 1) {
+    return std::nullopt;
+  }
+  const auto& subpath = path.subpaths.front();
+  if (corner_only(subpath)) {
+    return recognize_sharp_polygon(subpath);
+  }
+  if (auto plain = recognize_rounded_polygon(subpath, false)) {
+    return plain;
+  }
+  return recognize_rounded_polygon(subpath, true);
 }
 
 std::optional<LiveShapeParams> recognize_live_box_shape(const VectorPath& path, bool any_start) {

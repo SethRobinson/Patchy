@@ -38457,6 +38457,14 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>已將 %n 個檔案置入為連結的智慧型物件</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>多邊形工具的圓角半徑，所有角相同 (0 表示尖角)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>以相同半徑圓化所有角 (0 表示尖角)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

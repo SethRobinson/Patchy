@@ -324,6 +324,15 @@ int CanvasWidget::polygon_star_inset() const noexcept {
   return polygon_star_inset_;
 }
 
+void CanvasWidget::set_polygon_corner_radius(int radius) noexcept {
+  polygon_corner_radius_ = std::clamp(radius, 0, 30000);
+  pending_pixel_shape_inputs_changed();
+}
+
+int CanvasWidget::polygon_corner_radius() const noexcept {
+  return polygon_corner_radius_;
+}
+
 void CanvasWidget::set_custom_shape_path(std::shared_ptr<const patchy::VectorPath> path) {
   custom_shape_path_ = std::move(path);
   pending_pixel_shape_inputs_changed();
@@ -351,7 +360,7 @@ double CanvasWidget::polygon_drag_angle(QPointF center, QPointF radius_point) co
 PathSubpath CanvasWidget::polygon_drag_subpath(QPointF center, QPointF radius_point) const {
   const auto dx = radius_point.x() - center.x(), dy = radius_point.y() - center.y();
   return generate_polygon_subpath(center.x(), center.y(), std::hypot(dx, dy),
-      polygon_drag_angle(center, radius_point), polygon_sides_, polygon_star_inset_);
+      polygon_drag_angle(center, radius_point), polygon_sides_, polygon_star_inset_, polygon_corner_radius_);
 }
 
 void CanvasWidget::set_polygon_committed_callback(std::function<void(LiveShapeParams)> callback) {
@@ -375,6 +384,7 @@ void CanvasWidget::commit_polygon_drag(QPointF center, QPointF radius_point) {
     params.polygon_sides = polygon_sides_;
     params.polygon_star_inset = polygon_star_inset_;
     params.polygon_angle = polygon_drag_angle(center, radius_point);
+    params.polygon_corner_radius = std::min<double>(polygon_corner_radius_, live_polygon_max_corner_radius(params));
     polygon_committed_callback_(std::move(params));
     return;
   }

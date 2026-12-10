@@ -246,6 +246,7 @@ private:
   SettingsValueRestorer stroke_follows_{QStringLiteral("tools/vectorStrokeFollowsForeground")};
   SettingsValueRestorer stroke_align_{QStringLiteral("tools/vectorStrokeAlign")};
   SettingsValueRestorer corner_radius_{QStringLiteral("tools/shapeCornerRadius")};
+  SettingsValueRestorer polygon_corner_radius_{QStringLiteral("tools/polygonCornerRadius")};
   SettingsValueRestorer pen_auto_add_delete_{QStringLiteral("tools/penAutoAddDelete")};
   SettingsValueRestorer work_path_tolerance_{QStringLiteral("paths/makeWorkPathTolerance")};
   SettingsValueRestorer simulate_pressure_{QStringLiteral("paths/strokeSimulatePressure")};

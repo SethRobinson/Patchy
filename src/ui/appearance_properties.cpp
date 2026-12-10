@@ -752,6 +752,17 @@ std::vector<AppearanceProperty<ShapeAppearanceSettings>> shape_appearance_proper
           else target.geometry->polygon_sides = std::clamp(number, 3, 100);
         }));
   }
+  // The polygon Corner radius (GitHub #798): each polygon rounds as far as its own sides allow.
+  result.push_back(appearance_property<Settings, double>(
+      "polygon.corner_radius",
+      [](const Settings& value) -> const double* {
+        return appearance_has_editable_polygon(value) ? &value.geometry->polygon_corner_radius : nullptr;
+      },
+      [](Settings& target, double radius) {
+        if (!appearance_has_editable_polygon(target)) return;
+        target.geometry->polygon_corner_radius =
+            std::clamp(radius, 0.0, live_polygon_max_corner_radius(*target.geometry));
+      }));
   // A plain path's box and a picked custom shape (GitHub #642, #644); layers without a
   // path box ignore them, so a custom shape pick reaches only plain-path layers, each
   // fitted to its own box.

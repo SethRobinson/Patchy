@@ -1258,6 +1258,9 @@ public:
   [[nodiscard]] int polygon_sides() const noexcept;
   void set_polygon_star_inset(int percent) noexcept;
   [[nodiscard]] int polygon_star_inset() const noexcept;
+  // One radius for every outer corner, document pixels (GitHub #798).
+  void set_polygon_corner_radius(int radius) noexcept;
+  [[nodiscard]] int polygon_corner_radius() const noexcept;
   void set_custom_shape_path(std::shared_ptr<const patchy::VectorPath> path);
   [[nodiscard]] const patchy::VectorPath* custom_shape_path() const noexcept;
   // The options-bar W/H link: on, a Custom Shape drag keeps the shape's own
@@ -4286,6 +4289,7 @@ private:
   std::function<std::optional<ShapePreviewAppearance>()> shape_preview_appearance_callback_;
   int polygon_sides_{5};
   int polygon_star_inset_{0};
+  int polygon_corner_radius_{0};
   std::shared_ptr<const patchy::VectorPath> custom_shape_path_;
   bool custom_shape_keep_proportions_{false};
   std::vector<patchy::PathAnchor> pen_anchors_;

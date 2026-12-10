@@ -209,11 +209,12 @@ std::optional<StrokeDashPreset> stroke_dash_preset_for(const std::vector<double>
 // integers (rect 1, rounded rect 2, line 4, ellipse 5) map at I/O. Kinds
 // Photoshop was not observed writing import as Custom with the raw origination
 // descriptor preserved (the path still renders and stays editable; only
-// live-parameter editing is unavailable). Polygon (GitHub #521) has no record in
-// the file: Photoshop's polygon origination (keyOriginType 7) is only partly
-// probed, so the writers leave it out, and the PSD reader gives a reopened
-// single-outline regular polygon or star its parameters back by recognizing the
-// path (recognize_live_polygon, GitHub #643). Append only.
+// live-parameter editing is unavailable). Polygon (GitHub #521): the PSD reader
+// takes Photoshop's own polygon record (keyOriginType 8) when the path is what it
+// describes (GitHub #797) and writes that record back while the polygon is
+// unchanged; Patchy writes no polygon record of its own, and the reader gives a
+// reopened single-outline regular polygon or star, rounded or not, its parameters
+// back by recognizing the path (recognize_live_polygon, GitHub #643). Append only.
 enum class LiveShapeKind : std::uint8_t {
   None,
   Rectangle,
@@ -262,6 +263,15 @@ struct LiveShapeParams {
   std::int32_t polygon_sides{5};
   std::int32_t polygon_star_inset{0};
   double polygon_angle{0.0};
+  // One radius, in document pixels, for every outer corner (GitHub #798): each becomes a
+  // circular arc of that radius after the box's stretch, Photoshop's
+  // keyOriginPolyCornerRadius. A star's inner corners stay sharp. The generator uses at
+  // most live_polygon_max_corner_radius, so arcs never overlap.
+  double polygon_corner_radius{0.0};
+  // Photoshop's own keyOriginType 8 entry this polygon was read from (descriptor bytes),
+  // written back verbatim while the parameters still equal what it describes; Patchy
+  // authors no polygon record (docs/vector-psd-encodings.md).
+  std::vector<std::uint8_t> polygon_photoshop_record;
   // Joins this entry to PathSubpath::shape_group.
   std::int32_t index{0};
   // Custom/unmodeled origination: the entry's raw descriptor bytes, re-emitted

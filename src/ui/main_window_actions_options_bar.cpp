@@ -6,6 +6,7 @@
 // Pure function move; behavior must stay identical, and the construction
 // order is load-bearing (see create_actions() for the phase order).
 
+#include "core/vector_live_shapes.hpp"
 #include "core/layer_alignment.hpp"
 #include "ui/custom_shape_library.hpp"
 #include "ui/custom_shape_picker.hpp"
@@ -5312,6 +5313,33 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_star_inset = value;
+        }
+      });
+    }
+  });
+
+  // One radius for every corner (GitHub #798), like the Rectangle's Radius: a selected live
+  // polygon follows, rounded at most as far as its sides allow. No canvas handle edits it
+  // (docs/legal-constraints-interface.md, "Shape drag points"). Its label drops before the
+  // row wraps (the selected polygon's bar at 1366 px; the tooltip still names it).
+  add_option_label(QT_TR_NOOP("Radius:"), {CanvasTool::Polygon})->setProperty(kOptionsBarCollapsibleProperty, true);
+  auto* polygon_corner_radius = new UnitIntSpinBox(SpinUnit::Pixels, toolbar);
+  polygon_corner_radius->setObjectName(QStringLiteral("polygonCornerRadiusSpin"));
+  polygon_corner_radius->set_context_provider(document_unit_context_provider(true));
+  polygon_corner_radius->setRange(0, 512);
+  polygon_corner_radius->setValue(current_polygon_corner_radius_);
+  bind_tooltip(polygon_corner_radius,
+               QT_TR_NOOP("Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)"));
+  configure_toolbar_spinbox(polygon_corner_radius, 54);
+  add_option_widget(polygon_corner_radius, {CanvasTool::Polygon});
+  connect(polygon_corner_radius, &QSpinBox::valueChanged, this, [this](int value) {
+    current_polygon_corner_radius_ = value;
+    if (canvas_ != nullptr) {
+      canvas_->set_polygon_corner_radius(value);
+      schedule_save_tool_settings();
+      apply_live_shape_component_edit([value](LiveShapeParams& params) {
+        if (params.kind == LiveShapeKind::Polygon) {
+          params.polygon_corner_radius = std::min<double>(value, live_polygon_max_corner_radius(params));
         }
       });
     }

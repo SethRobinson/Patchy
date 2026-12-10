@@ -38600,6 +38600,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
             <numerusform>%n fichiers importés comme objets dynamiques liés</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Rayon des angles arrondis pour l&apos;outil Polygone, le même pour tous les angles (0 = angles vifs)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Arrondit tous les angles avec le même rayon (0 = angles vifs)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

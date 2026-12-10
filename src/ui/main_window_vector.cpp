@@ -726,6 +726,8 @@ LiveShapeParams MainWindow::polygon_live_shape_params(QRectF box, double angle_r
   params.polygon_sides = canvas_ != nullptr ? canvas_->polygon_sides() : 5;
   params.polygon_star_inset = canvas_ != nullptr ? canvas_->polygon_star_inset() : 0;
   params.polygon_angle = angle_radians;
+  params.polygon_corner_radius = std::min<double>(canvas_ != nullptr ? canvas_->polygon_corner_radius() : 0,
+                                                  live_polygon_max_corner_radius(params));
   return params;
 }
 
@@ -3680,7 +3682,9 @@ void MainWindow::refresh_properties_live_shape_panel() {
   const bool polygon = params.has_value() && params->kind == LiveShapeKind::Polygon;
   if (properties_shape_radius_spin_ != nullptr) {
     const QSignalBlocker blocker(properties_shape_radius_spin_);
-    properties_shape_radius_spin_->setValue(rect ? params->corner_radii[0] : 0.0);
+    properties_shape_radius_spin_->setValue(rect      ? params->corner_radii[0]
+                                            : polygon ? params->polygon_corner_radius
+                                                      : 0.0);
   }
   if (properties_polygon_sides_spin_ != nullptr) {
     const QSignalBlocker blocker(properties_polygon_sides_spin_);
@@ -3691,7 +3695,7 @@ void MainWindow::refresh_properties_live_shape_panel() {
     properties_polygon_star_inset_spin_->setValue(polygon ? params->polygon_star_inset : 0);
   }
   if (properties_shape_radius_row_ != nullptr) {
-    properties_shape_radius_row_->setVisible(rect);
+    properties_shape_radius_row_->setVisible(rect || polygon);
   }
   if (properties_polygon_row_ != nullptr) {
     properties_polygon_row_->setVisible(polygon);
