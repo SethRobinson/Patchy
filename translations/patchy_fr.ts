@@ -11794,10 +11794,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Imbrication auto dans et hors des plans de travail empêchée</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Couleur et vibrance de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Vibrance : vibrance %1, saturation %2</translation>
     </message>
@@ -16875,6 +16871,34 @@ Voulez-vous le remplacer ?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>Une partie du texte PDF utilisait une police sans correspondance Unicode et n&apos;a pas pu être récupérée sous forme de texte (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Couleur et vibrance, Clarté et correction du voile ou Grain de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Clarté et correction du voile</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grain</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Clarté %1, Correction du voile %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Quantité %1, Taille %2, Cassure %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Température %1, Teinte %2, Vibrance %3, Saturation %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Réglage %1 issu de Photoshop (%2). Patchy ne sait pas encore l&apos;appliquer : il n&apos;a aucun effet ici et est enregistré tel quel.</translation>
     </message>
 </context>
 <context>

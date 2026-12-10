@@ -11828,10 +11828,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Automatyczne zagnieżdżanie w obszarach roboczych i poza nimi zablokowane</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Kolor i jaskrawość z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Jaskrawość: jaskrawość %1, nasycenie %2</translation>
     </message>
@@ -16935,6 +16931,34 @@ Czy chcesz go zastąpić?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>W niektórych tekstach PDF zastosowano czcionkę bez mapowania Unicode i nie można ich było odzyskać jako tekstu (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Kolor i jaskrawość, Przejrzystość i usuwanie zamglenia albo Ziarno z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Przejrzystość i usuwanie zamglenia</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Ziarno</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Przejrzystość %1, Usuwanie zamglenia %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Wartość %1, Rozmiar %2, Chropowatość %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Temperatura %1, Odcień %2, Jaskrawość %3, Nasycenie %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Dopasowanie %1 z Photoshopa (%2). Patchy nie potrafi go jeszcze zastosować: nie działa tutaj i jest zapisywane bez zmian.</translation>
     </message>
 </context>
 <context>

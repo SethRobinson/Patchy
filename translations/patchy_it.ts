@@ -11794,10 +11794,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Annidamento automatico dentro e fuori dalle tavole da disegno impedito</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Colore e vividezza di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Vividezza: vividezza %1, saturazione %2</translation>
     </message>
@@ -16875,6 +16871,34 @@ Sostituirlo?</translation>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>Parte del testo PDF usava un font senza mappatura Unicode e non è stato possibile recuperarla come testo (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Colore e vividezza, Chiarezza e rimozione foschia o Grana di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Chiarezza e rimozione foschia</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grana</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Chiarezza %1, Rimozione foschia %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Quantità %1, Dimensione %2, Irregolarità %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Temperatura %1, Tinta %2, Vividezza %3, Saturazione %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Regolazione %1 da Photoshop (%2). Patchy non sa ancora applicarla: qui non ha effetto e viene salvata invariata.</translation>
     </message>
 </context>
 <context>

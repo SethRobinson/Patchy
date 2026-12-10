@@ -942,8 +942,11 @@ RgbColor apply_color_balance(RgbColor color, const ColorBalanceAdjustment& setti
 }  // namespace
 
 const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept {
-  // Every kind stays listed for blocks its parser cannot read.
-  static constexpr std::array<std::pair<std::string_view, const char*>, 7> kKinds{{
+  // Every kind stays listed for blocks its parser cannot read. Photoshop 27's Clarity and
+  // Dehaze ('clrd') and Grain ('grnA') have no Patchy kind: always placeholders.
+  static constexpr std::array<std::pair<std::string_view, const char*>, 9> kKinds{{
+      {"clrd", "clarity_dehaze"},
+      {"grnA", "grain"},
       {"vibA", "vibrance"},
       {"blwh", "black_white"},
       {"phfl", "photo_filter"},

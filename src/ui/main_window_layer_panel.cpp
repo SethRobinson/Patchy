@@ -33,6 +33,7 @@
 #include "ui/script_engine.hpp"
 
 #include "core/layer_metadata.hpp"
+#include "psd/psd_document_io.hpp"
 #include "core/smart_object.hpp"
 #include "core/layer_render_utils.hpp"
 #include "ui/canvas_widget_shared.hpp"
@@ -1396,6 +1397,8 @@ void draw_threshold_adjustment_thumbnail_symbol(QPainter& painter, const QColor&
 QString adjustment_placeholder_display_name(std::string_view kind) {
   if (kind == "vibrance") return QObject::tr("Vibrance");
   if (kind == "color_vibrance") return QObject::tr("Color and Vibrance");
+  if (kind == "clarity_dehaze") return QObject::tr("Clarity and Dehaze");
+  if (kind == "grain") return QObject::tr("Grain");
   if (kind == "black_white") return QObject::tr("Black & White");
   if (kind == "photo_filter") return QObject::tr("Photo Filter");
   if (kind == "channel_mixer") return QObject::tr("Channel Mixer");
@@ -1403,6 +1406,30 @@ QString adjustment_placeholder_display_name(std::string_view kind) {
   if (kind == "gradient_map") return QObject::tr("Gradient Map");
   if (kind == "selective_color") return QObject::tr("Selective Color");
   return QObject::tr("Adjustment");
+}
+
+// The sliders a placeholder's block stores ("Clarity 40, Dehaze 30"), or empty when its kind
+// has none Patchy reads (psd::adjustment_placeholder_values).
+QString adjustment_placeholder_values_text(const Layer& layer) {
+  const auto values = psd::adjustment_placeholder_values(layer);
+  const auto kind = adjustment_placeholder_kind(layer);
+  if (kind == "clarity_dehaze" && values.size() == 2U) {
+    return QObject::tr("Clarity %1, Dehaze %2").arg(values[0].value).arg(values[1].value);
+  }
+  if (kind == "grain" && values.size() == 3U) {
+    return QObject::tr("Amount %1, Size %2, Roughness %3")
+        .arg(values[0].value)
+        .arg(values[1].value)
+        .arg(values[2].value);
+  }
+  if (kind == "color_vibrance" && values.size() == 4U) {
+    return QObject::tr("Temperature %1, Tint %2, Vibrance %3, Saturation %4")
+        .arg(values[0].value)
+        .arg(values[1].value)
+        .arg(values[2].value)
+        .arg(values[3].value);
+  }
+  return {};
 }
 
 void draw_placeholder_adjustment_thumbnail_symbol(QPainter& painter, std::string_view kind) {
@@ -1418,6 +1445,30 @@ void draw_placeholder_adjustment_thumbnail_symbol(QPainter& painter, std::string
     fill.setColorAt(0.0, QColor(150, 150, 150));
     fill.setColorAt(1.0, QColor(255, 70, 120));
     painter.fillPath(drop, fill);
+  } else if (kind == "clarity_dehaze") {
+    // A peak, crisp at its top, behind two bands of haze.
+    QPainterPath peak;
+    peak.moveTo(6.0, 22.0);
+    peak.lineTo(13.0, 7.0);
+    peak.lineTo(17.0, 14.0);
+    peak.lineTo(19.0, 11.0);
+    peak.lineTo(22.0, 22.0);
+    peak.closeSubpath();
+    painter.fillPath(peak, QColor(120, 170, 220));
+    painter.setBrush(QColor(236, 240, 246, 150));
+    painter.drawRect(QRectF(6.0, 15.0, 16.0, 2.5));
+    painter.setBrush(QColor(236, 240, 246, 210));
+    painter.drawRect(QRectF(6.0, 19.0, 16.0, 3.0));
+  } else if (kind == "grain") {
+    // Specks of film grain, lighter and darker, on a fixed pattern.
+    constexpr std::array<std::array<int, 3>, 14> specks{{{7, 8, 235},   {12, 7, 150},  {17, 9, 215},  {21, 7, 120},
+                                                         {9, 12, 130},  {14, 12, 240}, {19, 13, 165}, {7, 16, 200},
+                                                         {11, 17, 110}, {16, 17, 225}, {21, 17, 145}, {8, 21, 160},
+                                                         {13, 21, 230}, {18, 21, 125}}};
+    for (const auto& speck : specks) {
+      painter.setBrush(QColor(speck[2], speck[2], speck[2]));
+      painter.drawRect(QRectF(speck[0], speck[1], 2.0, 2.0));
+    }
   } else if (kind == "black_white") {
     // A disc holding a black-to-white ramp.
     QLinearGradient ramp(QPointF(6.0, 0.0), QPointF(22.0, 0.0));
@@ -1859,6 +1910,11 @@ QString layer_content_thumbnail_tooltip(const Layer& layer, bool report_font_pro
     return QObject::tr("Text layer. Font is missing on this computer: %1.").arg(missing);
   };
   if (const auto placeholder = adjustment_placeholder_kind(layer); !placeholder.empty()) {
+    if (const auto values = adjustment_placeholder_values_text(layer); !values.isEmpty()) {
+      return QObject::tr("%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and "
+                         "is saved unchanged.")
+          .arg(adjustment_placeholder_display_name(placeholder), values);
+    }
     return QObject::tr("%1 adjustment from Photoshop. Patchy cannot apply it yet: it has no effect here and is "
                        "saved unchanged.")
         .arg(adjustment_placeholder_display_name(placeholder));

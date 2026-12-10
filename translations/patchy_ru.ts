@@ -11828,10 +11828,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Автовложение в монтажные области и из них запрещено</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Цвет и сочность» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>Сочность: сочность %1, насыщенность %2</translation>
     </message>
@@ -16935,6 +16931,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>В некотором тексте PDF использовался шрифт без сопоставления Юникода, и его нельзя было восстановить как текст (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Цвет и сочность», «Чёткость и удаление дымки» или «Зерно» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>Чёткость и удаление дымки</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>Чёткость %1, удаление дымки %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>Величина %1, размер %2, шероховатость %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>Температура %1, оттенок %2, сочность %3, насыщенность %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Коррекция «%1» из Photoshop (%2). Patchy пока не умеет её применять: здесь она не действует и сохраняется без изменений.</translation>
     </message>
 </context>
 <context>

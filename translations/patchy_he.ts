@@ -4710,10 +4710,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>אורך לא חוקי של ערוץ שכבה ב-PSD</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון צבע וחיוניות של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
-    </message>
-    <message>
         <source>Invalid PSD layer and mask information length</source>
         <translation>אורך לא חוקי של מידע השכבות והמסכות ב-PSD</translation>
     </message>
@@ -16875,6 +16871,34 @@ Each item&apos;s own View setting still applies.</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>חלק מהטקסט ב-PDF השתמש בגופן ללא מיפוי Unicode ולא ניתן היה לשחזר אותו כטקסט (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון צבע וחיוניות, צלילות והסרת אובך או גרעיניות של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>צלילות והסרת אובך</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>גרעיניות</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>צלילות %1, הסרת אובך %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>כמות %1, גודל %2, חספוס %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>טמפרטורה %1, גוון משני %2, חיוניות %3, רוויה %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>התאמת %1 מ-Photoshop (%2). Patchy עדיין אינו יכול להחיל אותה: אין לה השפעה כאן והיא נשמרת ללא שינוי.</translation>
     </message>
 </context>
 <context>

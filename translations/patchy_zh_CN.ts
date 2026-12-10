@@ -11760,10 +11760,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>已阻止自动嵌套进出画板</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>部分调整图层使用了 Patchy 尚无法应用的类型（例如 Photoshop 的颜色和自然饱和度）。它们在此处不起作用，并会原样保存。</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>自然饱和度: 自然饱和度 %1，饱和度 %2</translation>
     </message>
@@ -16815,6 +16811,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>部分 PDF 文本使用了没有 Unicode 映射的字体，无法恢复为文本（%1）。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>部分调整图层使用了 Patchy 尚无法应用的类型（例如 Photoshop 的颜色和自然饱和度、清晰度和去除薄雾、颗粒）。它们在此处不起作用，并会原样保存。</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>清晰度和去除薄雾</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>颗粒</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>清晰度 %1，去除薄雾 %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>数量 %1，大小 %2，粗糙度 %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>色温 %1，色调 %2，自然饱和度 %3，饱和度 %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>来自 Photoshop 的%1调整（%2）。Patchy 尚无法应用它：它在此处不起作用，并会原样保存。</translation>
     </message>
 </context>
 <context>

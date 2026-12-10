@@ -11760,10 +11760,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>アートボードへの自動ネストとアートボードからの自動解除を防止</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のカラーと自然な彩度など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>自然な彩度: 自然な彩度 %1、彩度 %2</translation>
     </message>
@@ -16815,6 +16811,34 @@ Do you want to replace it?</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>一部の PDF テキストは Unicode マッピングのないフォントを使用しているため、テキストとして復元できませんでした（%1）。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のカラーと自然な彩度、明瞭度とかすみの除去、粒子など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>明瞭度とかすみの除去</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>粒子</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>明瞭度 %1、かすみの除去 %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>量 %1、サイズ %2、粗さ %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>色温度 %1、色かぶり補正 %2、自然な彩度 %3、彩度 %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Photoshop の%1調整（%2）。Patchy はまだ適用できません。ここでは効果がなく、変更されずに保存されます。</translation>
     </message>
 </context>
 <context>

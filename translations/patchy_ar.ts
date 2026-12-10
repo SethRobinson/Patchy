@@ -4714,10 +4714,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>طول قناة طبقة PSD غير صالح</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;اللون والحيوية&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Invalid PSD layer and mask information length</source>
         <translation>طول معلومات الطبقات والأقنعة في PSD غير صالح</translation>
     </message>
@@ -17115,6 +17111,34 @@ Each item&apos;s own View setting still applies.</source>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>بعض نص PDF استخدم خطا بلا تعيين Unicode وتعذر استرداده كنص (%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;اللون والحيوية&quot; أو &quot;الوضوح وإزالة الضباب&quot; أو &quot;الحبيبات&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>الوضوح وإزالة الضباب</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>الحبيبات</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>الوضوح %1، إزالة الضباب %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>المقدار %1، الحجم %2، الخشونة %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>درجة الحرارة %1، الصبغة الثانوية %2، الحيوية %3، التشبع %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>ضبط %1 من Photoshop (%2). لا يستطيع Patchy تطبيقه بعد: لا تأثير له هنا ويتم حفظه دون تغيير.</translation>
     </message>
 </context>
 <context>
