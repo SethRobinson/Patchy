@@ -192,6 +192,7 @@ void CanvasWidget::set_rulers_visible(bool visible) noexcept {
     return;
   }
   rulers_visible_ = visible;
+  reclip_children_to_view();
   update();
 }
 

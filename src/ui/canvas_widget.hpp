@@ -298,6 +298,13 @@ public:
   // is open). Fit, Fill, Zoom-tool marquee and centering place the document
   // in it (GitHub issue 301, docs/view-navigation.md "View area").
   [[nodiscard]] QRectF view_content_rect() const;
+  // Keeps a child widget drawn over the document (the Type tool's editor, its box overlay,
+  // handles, bands and rotate zones) inside view_content_rect, so it never covers the rulers or
+  // the scroll bars and pointer presses there reach them (GitHub issue 795). The child's mask
+  // becomes `shape` (child coordinates; the whole child when absent) less everything outside
+  // the view, and is re-applied whenever the child moves or resizes, the rulers toggle or the
+  // canvas resizes. Call it again whenever the shape changes.
+  void clip_child_to_view(QWidget& child, std::optional<QRegion> shape = std::nullopt);
   void refresh_tool_cursor();
   // The Type cursor names what lies under the pointer (type_tool_target_at), and that changes
   // without a pointer move when the view scrolls or zooms, the document changes or another path
@@ -4087,6 +4094,8 @@ private:
   bool keep_view_centered_across_resize(QSize old_size) noexcept;
   void notify_view_changed();
   void sync_scroll_bars();
+  void apply_view_clip(QWidget& child) const;
+  void reclip_children_to_view() const;
   void handle_scroll_bar_value_changed(Qt::Orientation orientation, int value);
   void report_status_error(const QString& message) const;
   void emit_info_for_widget_position(QPoint widget_position) const;
