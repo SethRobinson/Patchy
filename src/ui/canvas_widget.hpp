@@ -1080,6 +1080,15 @@ public:
   void set_selection_dash_offset_for_testing(int offset);
   // Marching-ants outline traces so far (document or device space; GitHub issue 603).
   [[nodiscard]] int selection_outline_trace_count_for_testing() const noexcept { return selection_outline_trace_count_; }
+  // Off: selection commits, Quick Mask and its overlay take the reference paths (whole-mask
+  // walks), which the fast paths must match byte for byte (docs/selection-tools-regions.md,
+  // "Large selections"). Tests and patchy_perf_tests selectionbig compare the two.
+  void set_selection_fast_paths_for_testing(bool enabled) noexcept { selection_fast_paths_ = enabled; }
+  // The mask or Quick Mask overlay as the canvas would draw it now (null when none shows).
+  [[nodiscard]] QImage mask_display_overlay_for_testing() {
+    const auto* image = mask_display_overlay_image();
+    return image != nullptr ? *image : QImage();
+  }
   // Turns off the hard round brush's covered-disk skip (GitHub issue 135) so a test can paint
   // the same stroke both ways and compare the bytes.
   void set_hard_round_skip_enabled_for_testing(bool enabled) noexcept { hard_round_skip_enabled_ = enabled; }
@@ -3894,6 +3903,11 @@ private:
   // already emptied it (argument evaluation order is unspecified; MSVC goes
   // right-to-left), which silently produced an empty selection.
   void combine_selection_from_mask(QRect candidate_bounds, QImage candidate_alpha);
+  // The row spans and the partial-alpha test of a selection mask, through the fast scanners
+  // of selection_mask_ops or their reference twins (set_selection_fast_paths_for_testing).
+  [[nodiscard]] QRegion selection_region_from_mask(const QImage& mask, QRect bounds,
+                                                   std::uint8_t minimum_alpha = 1U) const;
+  [[nodiscard]] bool selection_mask_has_partial_alpha(const QImage& mask) const;
   void combine_selection_from_mask(QRegion candidate, QRect candidate_bounds, QImage candidate_alpha);
   [[nodiscard]] std::vector<LayerId> movable_layer_ids() const;
   // Appends the movable leaves under `root` (position locks inherited from
@@ -5321,6 +5335,7 @@ private:
   mutable std::vector<OutlineLoop> selection_outline_loops_;
   mutable bool selection_outline_dirty_{true};
   mutable int selection_outline_trace_count_{0};
+  bool selection_fast_paths_{true};
   // Offset of the current selection from the region the loops were traced
   // from, set by shift_selection_outline during a selection drag (issue 603).
   mutable QPoint selection_outline_offset_;

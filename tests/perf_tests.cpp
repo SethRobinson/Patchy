@@ -6004,6 +6004,331 @@ void mask_stroke_perf() {
   }
 }
 
+// Selection work on a large photo (GitHub issue 801 follow-up): an 8000x6000 document with a
+// big freehand selection (wobbly islands with holes, anti-aliased edges, one feathered part),
+// then the things that felt slow: Quick Mask on and off, a Selection Brush dab and a long
+// stroke, Lasso / Marquee / Magnetic Lasso adds of a small area, and Undo / Redo of each.
+// Each line gives the input's own time (the commit: mask combine, region builds, history
+// entry) and the first repaint after it (the marching-ants trace, the Quick Mask overlay),
+// at fit and at 100%. PATCHY_PERF_SELECTION_SIZE=WxH changes the canvas,
+// PATCHY_PERF_SELECTION_BASE=hard uses a hard-edged base selection (the QRegion paths), and
+// PATCHY_PERF_SAMPLER=1 attributes each case to functions (Windows).
+// PATCHY_PERF_SELECTION_REFERENCE=1 runs the reference paths (whole-mask combine and scans,
+// per-pixel overlay build): the code before the fix, for a before/after in one session.
+void selection_big_perf() {
+  isolate_perf_settings();
+  int canvas_width = 8000;
+  int canvas_height = 6000;
+  if (const auto text = qEnvironmentVariable("PATCHY_PERF_SELECTION_SIZE"); !text.isEmpty()) {
+    const auto sides = text.split(QLatin1Char('x'));
+    canvas_width = std::clamp(sides.value(0).toInt(), 256, 20000);
+    canvas_height = sides.size() > 1 ? std::clamp(sides.value(1).toInt(), 256, 20000) : canvas_width;
+  }
+  const bool hard_base = qEnvironmentVariable("PATCHY_PERF_SELECTION_BASE") == QStringLiteral("hard");
+  patchy::Document document(canvas_width, canvas_height, patchy::PixelFormat::rgb8());
+  {
+    patchy::PixelBuffer photo(canvas_width, canvas_height, patchy::PixelFormat::rgb8());
+    for (int y = 0; y < canvas_height; ++y) {
+      auto row = photo.row(y);
+      for (int x = 0; x < canvas_width; ++x) {
+        row[static_cast<std::size_t>(x) * 3U] = static_cast<std::uint8_t>(96 + (x / 11) % 128);
+        row[static_cast<std::size_t>(x) * 3U + 1U] = static_cast<std::uint8_t>(80 + (y / 13) % 128);
+        row[static_cast<std::size_t>(x) * 3U + 2U] = static_cast<std::uint8_t>(64 + ((x + y) / 17) % 128);
+      }
+    }
+    document.add_pixel_layer("Photo", std::move(photo));
+  }
+  patchy::ui::MainWindow window;
+  window.resize(1600, 1000);
+  if (qEnvironmentVariableIsSet("PATCHY_PERF_ONSCREEN")) {
+    window.showMaximized();
+  } else {
+    window.show();
+  }
+  QApplication::processEvents();
+  window.add_document_session(std::move(document), QStringLiteral("Selection"));
+  QApplication::processEvents();
+  auto* canvas = active_canvas(window);
+  CHECK(canvas != nullptr);
+  if (canvas == nullptr) {
+    return;
+  }
+  if (qEnvironmentVariableIsSet("PATCHY_PERF_SELECTION_REFERENCE")) {
+    canvas->set_selection_fast_paths_for_testing(false);
+  }
+  const auto settle = [canvas] {
+    const auto started = Clock::now();
+    while (!canvas->render_settled() && std::chrono::duration<double>(Clock::now() - started).count() < 60.0) {
+      canvas->repaint();
+      QApplication::processEvents();
+    }
+  };
+  const auto tool = [&window](const char* action_name) {
+    auto* action = window.findChild<QAction*>(QString::fromLatin1(action_name));
+    CHECK(action != nullptr);
+    if (action != nullptr) {
+      action->trigger();
+      QApplication::processEvents();
+    }
+  };
+  const auto send = [canvas](QEvent::Type type, QPointF position, Qt::MouseButton button, Qt::MouseButtons buttons,
+                             Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    QMouseEvent event(type, position, canvas->mapToGlobal(position), button, buttons, modifiers);
+    QApplication::sendEvent(canvas, &event);
+  };
+  const auto widget = [canvas](QPointF document_point) {
+    return QPointF(canvas->widget_position_for_document_point(document_point.toPoint()));
+  };
+
+  // The base selection, in units of the canvas: one big wobbly blob with two holes, three
+  // islands (one with a hole), all anti-aliased; the last island is feathered.
+  const double unit_x = canvas_width / 8000.0;
+  const double unit_y = canvas_height / 6000.0;
+  const auto blob = [&](QPointF center, double radius, double wobble, int lobes) {
+    QPolygonF polygon;
+    constexpr int kPoints = 720;
+    for (int index = 0; index < kPoints; ++index) {
+      const double angle = 2.0 * 3.14159265358979323846 * index / kPoints;
+      const double reach = radius * (1.0 + wobble * std::sin(angle * lobes) + 0.5 * wobble * std::sin(angle * (lobes * 3 + 1)));
+      polygon << QPointF((center.x() + reach * std::cos(angle)) * unit_x, (center.y() + reach * std::sin(angle)) * unit_y);
+    }
+    return polygon;
+  };
+  const QRect base_bounds(static_cast<int>(300 * unit_x), static_cast<int>(250 * unit_y),
+                          static_cast<int>(7300 * unit_x), static_cast<int>(5450 * unit_y));
+  QImage base(base_bounds.size(), QImage::Format_Grayscale8);
+  base.fill(0);
+  {
+    QPainter painter(&base);
+    painter.setRenderHint(QPainter::Antialiasing, !hard_base);
+    painter.translate(-base_bounds.topLeft());
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    // The big blob's edge passes through the canvas center (its reach at angle 0 is its
+    // radius), where the measured edits happen.
+    painter.drawPolygon(blob(QPointF(2500, 3000), 1500, 0.16, 5));
+    painter.drawPolygon(blob(QPointF(6500, 1500), 700, 0.2, 4));
+    painter.drawPolygon(blob(QPointF(6600, 4300), 800, 0.12, 7));
+    painter.drawPolygon(blob(QPointF(1000, 900), 450, 0.25, 3));
+    painter.setBrush(Qt::black);
+    painter.drawPolygon(blob(QPointF(2200, 2700), 400, 0.2, 3));
+    painter.drawPolygon(blob(QPointF(2900, 3600), 300, 0.15, 6));
+    painter.drawPolygon(blob(QPointF(6600, 4300), 300, 0.1, 4));
+  }
+  canvas->apply_selection_mask(base_bounds, base, patchy::ui::CanvasWidget::SelectionMode::Replace,
+                               QStringLiteral("Base"));
+  if (!hard_base) {
+    // The feathered part: a soft-edged ellipse added through the Marquee's own path.
+    tool("toolEllipticalMarqueeAction");
+    canvas->set_selection_feather_radius(static_cast<int>(40 * unit_x));
+    canvas->fit_to_view();
+    settle();
+    send(QEvent::MouseButtonPress, widget(QPointF(500 * unit_x, 4700 * unit_y)), Qt::LeftButton, Qt::LeftButton,
+         Qt::ShiftModifier);
+    send(QEvent::MouseMove, widget(QPointF(1300 * unit_x, 5500 * unit_y)), Qt::NoButton, Qt::LeftButton,
+         Qt::ShiftModifier);
+    send(QEvent::MouseButtonRelease, widget(QPointF(1300 * unit_x, 5500 * unit_y)), Qt::LeftButton, Qt::NoButton,
+         Qt::ShiftModifier);
+    canvas->set_selection_feather_radius(0);
+  }
+  QApplication::processEvents();
+  settle();
+  CHECK(canvas->has_selection());
+  std::cout << "[PERF] selectionbig " << canvas_width << "x" << canvas_height << " base="
+            << (hard_base ? "hard" : "soft") << " region_rects=" << canvas->selected_document_region().rectCount()
+            << " partial_alpha=" << canvas->selection_has_partial_alpha()
+            << " reference=" << qEnvironmentVariableIsSet("PATCHY_PERF_SELECTION_REFERENCE") << '\n'
+            << std::flush;
+
+  auto* quick_mask = window.findChild<QAction*>(QStringLiteral("selectQuickMaskAction"));
+  CHECK(quick_mask != nullptr);
+  if (quick_mask == nullptr) {
+    return;
+  }
+  // One measured step: the input itself (its events processed), then the first repaint.
+  const auto measure = [&](const std::string& zoom_label, const std::string& name, const std::function<void()>& step) {
+#ifdef Q_OS_WIN
+    std::unique_ptr<MainThreadSampler> sampler;
+    if (qEnvironmentVariableIsSet("PATCHY_PERF_SAMPLER")) {
+      sampler = std::make_unique<MainThreadSampler>();
+    }
+#endif
+    const auto traces_before = canvas->selection_outline_trace_count_for_testing();
+    const auto input_ms = elapsed_ms([&] {
+      step();
+      QApplication::processEvents();
+    });
+    const auto paint_ms = elapsed_ms([&] { canvas->repaint(); });
+    const auto settle_ms = elapsed_ms([&] {
+      QApplication::processEvents();
+      settle();
+    });
+#ifdef Q_OS_WIN
+    if (sampler) {
+      std::cout << "[SAMPLER_PHASE] selectionbig " << zoom_label << " " << name << '\n';
+      sampler.reset();
+    }
+#endif
+    // What the step left, as a digest (outside the timings): the mask bytes and the region's
+    // rectangles. A reference run and a fast run of the same session print the same digests.
+    std::uint64_t digest = 1469598103934665603ULL;
+    const auto mix = [&digest](std::uint64_t value) { digest = (digest ^ value) * 1099511628211ULL; };
+    {
+      const auto gray = canvas->selection_as_grayscale();
+      const auto bytes = std::as_const(gray).data();
+      std::size_t index = 0;
+      for (; index + 8 <= bytes.size(); index += 8) {
+        std::uint64_t word = 0;
+        std::memcpy(&word, bytes.data() + index, sizeof(word));
+        mix(word);
+      }
+      for (; index < bytes.size(); ++index) {
+        mix(bytes[index]);
+      }
+      for (const auto& rect : canvas->selected_document_region()) {
+        mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(rect.x())) << 32U |
+            static_cast<std::uint32_t>(rect.y()));
+        mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(rect.width())) << 32U |
+            static_cast<std::uint32_t>(rect.height()));
+      }
+    }
+    std::cout << std::fixed << std::setprecision(1) << "[PERF] selectionbig " << zoom_label << " " << name
+              << " input_ms=" << input_ms << " paint_ms=" << paint_ms << " settle_ms=" << settle_ms
+              << " total_ms=" << input_ms + paint_ms + settle_ms
+              << " outline_traces=" << canvas->selection_outline_trace_count_for_testing() - traces_before
+              << " region_rects=" << canvas->selected_document_region().rectCount() << " digest=" << std::hex
+              << digest << std::dec << '\n'
+              << std::flush;
+  };
+  const auto undo_redo = [&](const std::string& zoom_label, const std::string& name) {
+    measure(zoom_label, name + "_undo", [&] { patchy::ui::MainWindowTestAccess::undo(window); });
+    measure(zoom_label, name + "_redo", [&] { patchy::ui::MainWindowTestAccess::redo(window); });
+    // Back to the base selection for the next case.
+    patchy::ui::MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+    settle();
+  };
+
+  for (const bool fit : {true, false}) {
+    const std::string zoom_label = fit ? "fit" : "100%";
+    if (fit) {
+      canvas->fit_to_view();
+    } else {
+      canvas->set_zoom_centered(1.0);
+    }
+    settle();
+    // The edits happen around this point: on the big blob's edge, in view at both zooms.
+    const QPointF spot(canvas_width / 2.0, canvas_height / 2.0);
+    const auto near_spot = [&](double dx, double dy) {
+      // Offsets in widget pixels at 100% and in document pixels at fit, so the gesture is a
+      // "small change" either way.
+      return fit ? widget(spot + QPointF(dx * unit_x, dy * unit_y)) : widget(spot) + QPointF(dx, dy);
+    };
+
+    measure(zoom_label, "quickmask_on", [&] { quick_mask->trigger(); });
+    CHECK(canvas->quick_mask_active());
+    measure(zoom_label, "quickmask_off", [&] { quick_mask->trigger(); });
+    CHECK(!canvas->quick_mask_active());
+    CHECK(canvas->has_selection());
+    // Leaving Quick Mask records nothing when the mask was not painted.
+    // Once more: the first switch of a session also pays for the first use of the overlay's
+    // memory (about 240 MB at 8000x6000).
+    measure(zoom_label, "quickmask_on_again", [&] { quick_mask->trigger(); });
+    measure(zoom_label, "quickmask_off_again", [&] { quick_mask->trigger(); });
+    CHECK(!canvas->quick_mask_active());
+
+    tool("toolSelectionBrushAction");
+    canvas->set_selection_mode(patchy::ui::CanvasWidget::SelectionMode::Add);
+    canvas->set_selection_brush_size(static_cast<int>(80 * unit_x));
+    canvas->set_selection_brush_hardness(100);
+    settle();
+    send(QEvent::MouseButtonPress, near_spot(0, 0), Qt::LeftButton, Qt::LeftButton);
+    canvas->repaint();
+    measure(zoom_label, "brush_dab_release",
+            [&] { send(QEvent::MouseButtonRelease, near_spot(0, 0), Qt::LeftButton, Qt::NoButton); });
+    undo_redo(zoom_label, "brush_dab");
+
+    canvas->set_selection_brush_hardness(50);
+    send(QEvent::MouseButtonPress, near_spot(-300, -200), Qt::LeftButton, Qt::LeftButton);
+    std::vector<double> move_ms;
+    for (int index = 1; index <= 60; ++index) {
+      const auto at = near_spot(-300 + index * 10.0, -200 + 120.0 * std::sin(index * 0.2));
+      move_ms.push_back(elapsed_ms([&] {
+        send(QEvent::MouseMove, at, Qt::NoButton, Qt::LeftButton);
+        canvas->repaint();
+      }));
+    }
+    std::sort(move_ms.begin(), move_ms.end());
+    std::cout << std::fixed << std::setprecision(2) << "[PERF] selectionbig " << zoom_label
+              << " brush_stroke move+paint median_ms=" << move_ms[move_ms.size() / 2] << " max_ms=" << move_ms.back()
+              << '\n';
+    measure(zoom_label, "brush_stroke_release", [&] {
+      send(QEvent::MouseButtonRelease, near_spot(300, -200 + 120.0 * std::sin(12.0)), Qt::LeftButton, Qt::NoButton);
+    });
+    undo_redo(zoom_label, "brush_stroke");
+
+    send(QEvent::MouseButtonPress, near_spot(-160, 40), Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+    send(QEvent::MouseMove, near_spot(-60, 60), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+    canvas->repaint();
+    measure(zoom_label, "brush_subtract_release", [&] {
+      send(QEvent::MouseButtonRelease, near_spot(-60, 60), Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+    });
+    undo_redo(zoom_label, "brush_subtract");
+
+    tool("toolLassoAction");
+    canvas->set_selection_antialias(!hard_base);
+    canvas->set_selection_feather_radius(0);
+    settle();
+    send(QEvent::MouseButtonPress, near_spot(-100, -100), Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+    for (int index = 1; index <= 40; ++index) {
+      const double angle = 2.0 * 3.14159265358979323846 * index / 40.0;
+      send(QEvent::MouseMove, near_spot(-100 + 150.0 * std::sin(angle), -250 + 150.0 * std::cos(angle)), Qt::NoButton,
+           Qt::LeftButton, Qt::ShiftModifier);
+    }
+    canvas->repaint();
+    measure(zoom_label, "lasso_add_release", [&] {
+      send(QEvent::MouseButtonRelease, near_spot(-100, -100), Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+    });
+    undo_redo(zoom_label, "lasso_add");
+
+    tool("toolMarqueeAction");
+    canvas->set_selection_feather_radius(0);
+    settle();
+    send(QEvent::MouseButtonPress, near_spot(-60, -60), Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+    send(QEvent::MouseMove, near_spot(160, 110), Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+    canvas->repaint();
+    measure(zoom_label, "marquee_add_release", [&] {
+      send(QEvent::MouseButtonRelease, near_spot(160, 110), Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+    });
+    undo_redo(zoom_label, "marquee_add");
+
+    tool("toolMagneticLassoAction");
+    settle();
+    measure(zoom_label, "magnetic_first_click", [&] {
+      send(QEvent::MouseButtonPress, near_spot(-80, 200), Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+      send(QEvent::MouseButtonRelease, near_spot(-80, 200), Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+    });
+    for (const auto& corner : {QPointF(120, 200), QPointF(120, 380), QPointF(-80, 380)}) {
+      send(QEvent::MouseMove, near_spot(corner.x(), corner.y()), Qt::NoButton, Qt::NoButton);
+      send(QEvent::MouseButtonPress, near_spot(corner.x(), corner.y()), Qt::LeftButton, Qt::LeftButton);
+      send(QEvent::MouseButtonRelease, near_spot(corner.x(), corner.y()), Qt::LeftButton, Qt::NoButton);
+    }
+    canvas->repaint();
+    measure(zoom_label, "magnetic_add_close", [&] { send_key(*canvas, Qt::Key_Return); });
+    CHECK(!canvas->magnetic_lasso_active());
+    undo_redo(zoom_label, "magnetic_add");
+
+    // A pan with the selection up: the ants follow without a new commit.
+    tool("toolHandAction");
+    settle();
+    measure(zoom_label, "pan_step", [&] {
+      send(QEvent::MouseButtonPress, near_spot(0, 0), Qt::LeftButton, Qt::LeftButton);
+      send(QEvent::MouseMove, near_spot(24, 16), Qt::NoButton, Qt::LeftButton);
+      send(QEvent::MouseButtonRelease, near_spot(24, 16), Qt::LeftButton, Qt::NoButton);
+    });
+  }
+}
+
 // Clone Stamp strokes on the 3580x5370 photo GitHub issue 597 lagged on (204 and 529 px) and
 // the 858x619 image of its follow-up (93 px), hard and soft, at fit (2 widget px per move) and
 // 100% (12 px, "slow" 3 px). "burst" folds 8 extra positions into every move, the samples a
@@ -8751,6 +9076,10 @@ int main(int argc, char* argv[]) {
     }
     if (argc > 1 && std::string_view(argv[1]) == "clonepress") {
       run_scenario("clonepress", clone_press_perf);
+      return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "selectionbig") {
+      run_scenario("selectionbig", selection_big_perf);
       return 0;
     }
     if (argc > 1 && std::string_view(argv[1]) == "maskstroke") {

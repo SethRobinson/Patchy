@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 
 namespace patchy {
 
@@ -27,10 +28,11 @@ void canonicalize_loop_start(std::vector<FitPoint>& points) {
   std::rotate(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(best), points.end());
 }
 
-}  // namespace
-
-std::vector<MaskLoop> trace_mask_outlines(const std::uint8_t* mask, int width, int height,
-                                          std::size_t stride) {
+// `skip_equal_words` is the only difference between the tracer and its reference twin: the
+// scan for untraced boundary edges may step over eight columns at once where the row and the
+// row above hold the same bytes (so no pixel there has a horizontal boundary edge).
+std::vector<MaskLoop> trace_mask_outlines_impl(const std::uint8_t* mask, int width, int height, std::size_t stride,
+                                               bool skip_equal_words) {
   std::vector<MaskLoop> loops;
   if (mask == nullptr || width <= 0 || height <= 0) {
     return loops;
@@ -116,20 +118,51 @@ std::vector<MaskLoop> trace_mask_outlines(const std::uint8_t* mask, int width, i
   };
 
   for (int y = 0; y <= height; ++y) {
-    for (int x = 0; x < width; ++x) {
-      const bool below = selected(x, y);
-      const bool above = selected(x, y - 1);
-      if (below == above || edge_visited(edge_index(x, y))) {
-        continue;
+    // Row y and the row above it (the border row for y == 0), without the border column.
+    const auto* below_row = mask + static_cast<std::size_t>(y + 1) * stride + 1U;
+    const auto* above_row = mask + static_cast<std::size_t>(y) * stride + 1U;
+    int x = 0;
+    while (x < width) {
+      if (skip_equal_words && x + 8 <= width) {
+        // Equal bytes are equally selected, and the walk below skips those columns one by
+        // one anyway: a large selection is mostly such stretches (GitHub issue 801 follow-up).
+        std::uint64_t below_word = 0;
+        std::uint64_t above_word = 0;
+        std::memcpy(&below_word, below_row + x, sizeof(below_word));
+        std::memcpy(&above_word, above_row + x, sizeof(above_word));
+        if (below_word == above_word) {
+          x += 8;
+          continue;
+        }
       }
-      if (below) {
-        trace_loop(x, y, kEast);  // top edge: outer contour, clockwise
-      } else {
-        trace_loop(x + 1, y, kWest);  // bottom edge: hole contour, counterclockwise
+      const int end = skip_equal_words ? std::min(width, x + 8) : width;
+      for (; x < end; ++x) {
+        const bool below = selected(x, y);
+        const bool above = selected(x, y - 1);
+        if (below == above || edge_visited(edge_index(x, y))) {
+          continue;
+        }
+        if (below) {
+          trace_loop(x, y, kEast);  // top edge: outer contour, clockwise
+        } else {
+          trace_loop(x + 1, y, kWest);  // bottom edge: hole contour, counterclockwise
+        }
       }
     }
   }
   return loops;
+}
+
+}  // namespace
+
+std::vector<MaskLoop> trace_mask_outlines(const std::uint8_t* mask, int width, int height,
+                                          std::size_t stride) {
+  return trace_mask_outlines_impl(mask, width, height, stride, true);
+}
+
+std::vector<MaskLoop> trace_mask_outlines_reference(const std::uint8_t* mask, int width, int height,
+                                                    std::size_t stride) {
+  return trace_mask_outlines_impl(mask, width, height, stride, false);
 }
 
 }  // namespace patchy

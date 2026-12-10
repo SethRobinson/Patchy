@@ -26,6 +26,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/qt_geometry.hpp"
+#include "ui/selection_mask_ops.hpp"
 #include "ui/session_history.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -4104,6 +4105,41 @@ void CanvasWidget::refresh_mask_display_image(QRegion document_region) {
   }
   // Masks and channels are gray at the document's depth; deep ones read through coverage8_at.
   const bool pixels_usable = pixels != nullptr && is_coverage_buffer(*pixels);
+  const bool layer_mask_overlay = !quick_mask_active_ && !smart_filter_mask && channel == nullptr;
+  // What one mask value shows as. The pixel depends on the value alone, so the fast path
+  // looks it up in a table of all 256 and the reference path below evaluates it per pixel.
+  const auto overlay_pixel = [&](std::uint8_t value) -> QRgb {
+    if (grayscale) {
+      return qRgb(value, value, value);
+    }
+    if (layer_mask_overlay) {
+      // Preserve the historical layer-mask overlay byte-for-byte. Integer
+      // division intentionally maps a fully hidden pixel to alpha 127.
+      const auto alpha = static_cast<QRgb>(255 - value) / 2U;
+      return (alpha << 24U) | (alpha << 16U);
+    }
+    const auto coverage = overlay_selected_areas ? value : static_cast<std::uint8_t>(255U - value);
+    const auto alpha = static_cast<std::uint8_t>(std::clamp(
+        std::lround(static_cast<double>(coverage) * overlay_opacity), 0L, 255L));
+    const auto premultiply = [alpha](int component) {
+      return static_cast<QRgb>((component * static_cast<int>(alpha) + 127) / 255);
+    };
+    return (static_cast<QRgb>(alpha) << 24U) |
+           (premultiply(overlay_color.red()) << 16U) |
+           (premultiply(overlay_color.green()) << 8U) |
+           premultiply(overlay_color.blue());
+  };
+  if (selection_fast_paths_) {
+    // A whole-canvas build (entering Quick Mask on an 8000x6000 image took two seconds pixel
+    // by pixel, GitHub issue 801 follow-up) is a table lookup per pixel over worker bands.
+    MaskOverlayTable table;
+    for (int value = 0; value < 256; ++value) {
+      table[static_cast<std::size_t>(value)] = overlay_pixel(static_cast<std::uint8_t>(value));
+    }
+    fill_mask_overlay(mask_display_image_, document_region, pixels_usable ? pixels : nullptr, bounds, default_value,
+                      table);
+    return;
+  }
   for (const auto& rect : document_region) {
     for (int y = rect.top(); y <= rect.bottom(); ++y) {
       auto* row = reinterpret_cast<QRgb*>(mask_display_image_.scanLine(y));
@@ -4111,25 +4147,7 @@ void CanvasWidget::refresh_mask_display_image(QRegion document_region) {
         const auto value = pixels_usable && bounds.contains(x, y)
                                ? coverage8_at(*pixels, x - bounds.x(), y - bounds.y())
                                : default_value;
-        if (grayscale) {
-          row[x] = qRgb(value, value, value);
-        } else if (!quick_mask_active_ && !smart_filter_mask && channel == nullptr) {
-          // Preserve the historical layer-mask overlay byte-for-byte. Integer
-          // division intentionally maps a fully hidden pixel to alpha 127.
-          const auto alpha = static_cast<QRgb>(255 - value) / 2U;
-          row[x] = (alpha << 24U) | (alpha << 16U);
-        } else {
-          const auto coverage = overlay_selected_areas ? value : static_cast<std::uint8_t>(255U - value);
-          const auto alpha = static_cast<std::uint8_t>(std::clamp(
-              std::lround(static_cast<double>(coverage) * overlay_opacity), 0L, 255L));
-          const auto premultiply = [alpha](int component) {
-            return static_cast<QRgb>((component * static_cast<int>(alpha) + 127) / 255);
-          };
-          row[x] = (static_cast<QRgb>(alpha) << 24U) |
-                   (premultiply(overlay_color.red()) << 16U) |
-                   (premultiply(overlay_color.green()) << 8U) |
-                   premultiply(overlay_color.blue());
-        }
+        row[x] = overlay_pixel(value);
       }
     }
   }
