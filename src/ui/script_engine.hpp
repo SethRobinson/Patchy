@@ -8,6 +8,7 @@
 #include "ui/script_stroke.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_document.hpp"
+#include "ui/text_find_replace.hpp"
 
 #include "core/document.hpp"
 #include "core/layer.hpp"
@@ -541,6 +542,18 @@ public:
   [[nodiscard]] QString text_layer_font(std::int64_t session_id, LayerId layer_id) const;
   bool set_text_layer_direction(std::int64_t session_id, LayerId layer_id, const QString& direction);
   [[nodiscard]] bool layer_is_text_layer(std::int64_t session_id, LayerId layer_id) const;
+  // Find and Replace Text (docs/text-find-replace.md). `layers` unset searches every text
+  // layer; set, those text layers and the ones inside those groups.
+  struct TextSearchParams {
+    QString find;
+    TextFindOptions options;
+    std::optional<std::vector<LayerId>> layers;
+  };
+  // Counts the matches in the stored text; changes nothing. Unset when the document is gone.
+  [[nodiscard]] std::optional<TextFindCounts> count_text(std::int64_t session_id, const TextSearchParams& params) const;
+  // Replace All through MainWindow::replace_text_in_layers, inside the run's own undo entry.
+  std::optional<TextReplaceCounts> replace_text(std::int64_t session_id, const TextSearchParams& params,
+                                                const QString& replacement);
   // Runs `edit` in a hidden text session and commits it. Afterwards the console gets a warning,
   // under the name `api`, for every font the layer cannot be drawn in, including one the session
   // had to substitute on the way in (an edit moves a missing family onto the face Qt draws it

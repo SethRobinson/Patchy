@@ -545,6 +545,7 @@ int main(int argc, char* argv[]) {
            kra_ui_tests,
            image_trace_ui_tests,
            text_outline_tests,
+           text_find_replace_tests,
            type_mask_tests,
            color_replace_ui_tests,
            eraser_tools_ui_tests,

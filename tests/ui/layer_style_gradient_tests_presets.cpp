@@ -9,6 +9,7 @@
 #include "ui/web_export.hpp"
 #include "ui/tool_palette_customization.hpp"
 #include "ui/fill_dialog.hpp"
+#include "ui/find_replace_text_dialog.hpp"
 #include "ui/selection_modify_dialogs.hpp"
 #include "ui/color_range_dialog.hpp"
 #include "ui/layer_lock_dialog.hpp"
@@ -2499,8 +2500,18 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     ++captured;
     animation_preview.close();
     QApplication::processEvents();
+    // Find and Replace Text is a non-modal window MainWindow drives; built here on its own.
+    patchy::ui::FindReplaceTextDialog find_replace(
+        nullptr, patchy::ui::FindReplaceTextState{QStringLiteral("sale"), QStringLiteral("offer"), {}, false});
+    find_replace.set_status(QStringLiteral("Replaced 4 match(es). 3 text layer(s) changed."));
+    find_replace.show();
+    QApplication::processEvents();
+    (void)capture_widget_artifact("ui_dialog_sweep_find_replace_text_" + scheme, find_replace);
+    ++captured;
+    find_replace.close();
+    QApplication::processEvents();
   }
-  CHECK(captured == 62);
+  CHECK(captured == 64);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

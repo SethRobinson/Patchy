@@ -22,6 +22,13 @@ Every entry below is API 1.
 [vector-tools.md](vector-tools.md)). A permanent identifier. Behavior: a polygon a PSD carries as Photoshop's own
 polygon record now opens as a live polygon, which `getShape().liveShapes` leaves out like every live polygon
 (before it was listed as a `custom` entry). Pinned by `ui_script_vector_polygon_corner_radius`.
+2026-12-10 (addition): `doc.findText(find, options?)` and `doc.replaceText(find, replacement, options?)`, the
+script side of Edit > Find and Replace Text (GitHub issue 804, [text-find-replace.md](text-find-replace.md)).
+Options `matchCase`, `wholeWords` and `layers`; an unknown option or an empty `find` throws. `findText` returns
+`{matches, layers, lockedMatches, lockedLayers}` and changes nothing; `replaceText` replaces every match in the
+unlocked text layers, each replacement in the format of the first character it replaces, and returns
+`{replaced, layers, lockedLayers}`. The function, option and result names are permanent identifiers. Pinned by
+`ui_script_replace_text_keeps_runs_and_skips_locked_layers`.
 
 2026-12-08 (addition and behavior): script windows (GitHub issues 790, 791, 792). `onWheel(x, y, deltaX,
 deltaY)` delivers the mouse wheel in wheel steps (1 per notch, summed per pass) and the wheel no longer reaches

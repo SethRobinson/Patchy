@@ -39,7 +39,7 @@
         <translation>Patchy אינו פועל מתוך AppImage</translation>
     </message>
     <message>
-        <source>The AppImage&apos;s file name cannot be used in a menu entry</source>
+        <source>The AppImage's file name cannot be used in a menu entry</source>
         <translation>לא ניתן להשתמש בשם הקובץ של ה-AppImage ברשומת תפריט</translation>
     </message>
     <message>
@@ -47,7 +47,7 @@
         <translation>ה-AppImage הזה אינו מכיל קובץ desktop של Patchy</translation>
     </message>
     <message>
-        <source>This AppImage&apos;s desktop file has no Exec line</source>
+        <source>This AppImage's desktop file has no Exec line</source>
         <translation>בקובץ ה-desktop של ה-AppImage הזה אין שורת Exec</translation>
     </message>
     <message>
@@ -93,11 +93,11 @@
         <translation>סריקת הספר הזו נשמרה בגרסה חדשה יותר של Patchy.</translation>
     </message>
     <message>
-        <source>The book scan&apos;s manifest names a scan outside its folder.</source>
+        <source>The book scan's manifest names a scan outside its folder.</source>
         <translation>המניפסט של סריקת הספר מפנה לסריקה שמחוץ לתיקייה שלו.</translation>
     </message>
     <message>
-        <source>The book scan&apos;s manifest could not be written to %1.</source>
+        <source>The book scan's manifest could not be written to %1.</source>
         <translation>לא ניתן לכתוב את המניפסט של סריקת הספר אל %1.</translation>
     </message>
 </context>
@@ -295,7 +295,7 @@
         <translation>יש ליצור בחירה כדי למלא אותה מסביבתה</translation>
     </message>
     <message>
-        <source>A pattern fills a layer&apos;s pixels, not a mask or a channel</source>
+        <source>A pattern fills a layer's pixels, not a mask or a channel</source>
         <translation>תבנית ממלאת את הפיקסלים של שכבה, לא מסכה או ערוץ</translation>
     </message>
     <message>
@@ -343,7 +343,7 @@
         <translation>מילוי רק במקומות שבהם לשכבה כבר יש פיקסלים, תוך שמירה על האטימות שלהם</translation>
     </message>
     <message>
-        <source>Mode and Opacity set the new layer&apos;s blend mode and opacity</source>
+        <source>Mode and Opacity set the new layer's blend mode and opacity</source>
         <translation>מצב ואטימות קובעים את מצב המיזוג ואת האטימות של השכבה החדשה</translation>
     </message>
     <message>
@@ -377,12 +377,12 @@
         <translation>מסנני GEGL פועלים רק על שכבות RGB.</translation>
     </message>
     <message>
-        <source>Patchy&apos;s GEGL helper could not be started.</source>
+        <source>Patchy's GEGL helper could not be started.</source>
         <translation>לא ניתן להפעיל את תוכנית העזר של GEGL ב-Patchy.</translation>
     </message>
     <message>
         <source>The GEGL filter %1 failed. %2</source>
-        <extracomment>%1 is GEGL&apos;s operation name, %2 what the helper reported.</extracomment>
+        <extracomment>%1 is GEGL's operation name, %2 what the helper reported.</extracomment>
         <translation>מסנן ה-GEGL %1 נכשל. %2</translation>
     </message>
     <message>
@@ -458,22 +458,22 @@
         <translation>מיפוי גוונים</translation>
     </message>
     <message>
-        <source>Patchy&apos;s GEGL helper is missing from its program folder.</source>
+        <source>Patchy's GEGL helper is missing from its program folder.</source>
         <translation>תוכנית העזר של GEGL חסרה בתיקיית התוכנה של Patchy.</translation>
     </message>
     <message>
-        <source>Patchy&apos;s GEGL could not be loaded. %1</source>
+        <source>Patchy's GEGL could not be loaded. %1</source>
         <extracomment>%1 is what the helper reported.</extracomment>
         <translation>לא ניתן לטעון את GEGL של Patchy. %1</translation>
     </message>
     <message>
         <source>Filter from GEGL%1 (gegl.org), GPL-3</source>
-        <extracomment>%1 is GEGL&apos;s version with a leading space (&quot; 0.4.72&quot;), or nothing when it is not known.</extracomment>
+        <extracomment>%1 is GEGL's version with a leading space (" 0.4.72"), or nothing when it is not known.</extracomment>
         <translation>מסנן מתוך GEGL%1 (gegl.org), GPL-3</translation>
     </message>
     <message>
         <source>Filter from GEGL%1 (gegl.org)</source>
-        <extracomment>%1 is GEGL&apos;s version with a leading space (&quot; 0.4.72&quot;), or nothing when it is not known.</extracomment>
+        <extracomment>%1 is GEGL's version with a leading space (" 0.4.72"), or nothing when it is not known.</extracomment>
         <translation>מסנן מתוך GEGL%1 (gegl.org)</translation>
     </message>
     <message>
@@ -481,11 +481,11 @@
         <translation>אודות GEGL</translation>
     </message>
     <message>
-        <source>GEGL (Generic Graphics Library) is a free, open-source image processing engine, with babl handling its pixel formats. It is the engine behind GIMP&apos;s filters.</source>
+        <source>GEGL (Generic Graphics Library) is a free, open-source image processing engine, with babl handling its pixel formats. It is the engine behind GIMP's filters.</source>
         <translation>GEGL (Generic Graphics Library) הוא מנוע עיבוד תמונה חופשי בקוד פתוח, ו-babl מטפל בפורמטי הפיקסלים שלו. זהו המנוע שמאחורי המסננים של GIMP.</translation>
     </message>
     <message numerus="yes">
-        <source>Patchy includes its own build of GEGL and offers %n of its operations under Filter &gt; GEGL Filters, run in Patchy&apos;s own dialogs. GIMP is not needed.</source>
+        <source>Patchy includes its own build of GEGL and offers %n of its operations under Filter &gt; GEGL Filters, run in Patchy's own dialogs. GIMP is not needed.</source>
         <translation>
             <numerusform>Patchy כולל גרסה משלו של GEGL ומציע פעולה אחת שלו תחת מסנן &gt; מסנני GEGL, המופעלת בתיבות הדו-שיח של Patchy עצמו. אין צורך ב-GIMP.</numerusform>
             <numerusform>Patchy כולל גרסה משלו של GEGL ומציע %n מהפעולות שלו תחת מסנן &gt; מסנני GEGL, המופעלות בתיבות הדו-שיח של Patchy עצמו. אין צורך ב-GIMP.</numerusform>
@@ -496,7 +496,7 @@
         <translation>GEGL ו-babl נוצרו על ידי Øyvind Kolås והתורמים ל-GEGL ול-GIMP.</translation>
     </message>
     <message>
-        <source>GEGL and babl are distributed under the GNU LGPL version 3 or later. The filters marked GPL-3 come from GEGL&apos;s GPL-3 module and are under the GNU GPL version 3 or later. Their license texts are included with Patchy, and the complete source of Patchy&apos;s GEGL is PatchyGeglSources.zip, published with every Patchy release.</source>
+        <source>GEGL and babl are distributed under the GNU LGPL version 3 or later. The filters marked GPL-3 come from GEGL's GPL-3 module and are under the GNU GPL version 3 or later. Their license texts are included with Patchy, and the complete source of Patchy's GEGL is PatchyGeglSources.zip, published with every Patchy release.</source>
         <translation>GEGL ו-babl מופצים תחת GNU LGPL גרסה 3 ואילך. המסננים המסומנים GPL-3 מגיעים ממודול ה-GPL-3 של GEGL וכפופים ל-GNU GPL גרסה 3 ואילך. נוסחי הרישיונות שלהם מצורפים ל-Patchy, וקוד המקור המלא של GEGL של Patchy הוא PatchyGeglSources.zip, המתפרסם עם כל גרסה של Patchy.</translation>
     </message>
     <message>
@@ -539,15 +539,15 @@
         <translation>הוספת סימן מים בלתי נראה</translation>
     </message>
     <message>
-        <source>Hides a short message in the active layer&apos;s pixels with Adobe TrustMark. It survives most resizing, JPEG compression and sharing, and the change is too small to see.</source>
+        <source>Hides a short message in the active layer's pixels with Adobe TrustMark. It survives most resizing, JPEG compression and sharing, and the change is too small to see.</source>
         <translation>הסתרת הודעה קצרה בפיקסלים של השכבה הפעילה באמצעות Adobe TrustMark. ההודעה שורדת את רוב שינויי הגודל, דחיסת JPEG ושיתוף, והשינוי קטן מכדי להבחין בו.</translation>
     </message>
     <message>
-        <source>TrustMark has no key: anyone with a free TrustMark reader, Patchy&apos;s File Info included, can read the message. Use it to label an image or point to a record of it, not to hide anything or to prove ownership on its own.</source>
+        <source>TrustMark has no key: anyone with a free TrustMark reader, Patchy's File Info included, can read the message. Use it to label an image or point to a record of it, not to hide anything or to prove ownership on its own.</source>
         <translation>ל-TrustMark אין מפתח: כל מי שיש לו קורא TrustMark חינמי, כולל פרטי הקובץ של Patchy, יכול לקרוא את ההודעה. הוא מתאים לסימון תמונה או להפניה לרשומה שלה, לא להסתרת מידע ולא להוכחת בעלות בפני עצמו.</translation>
     </message>
     <message>
-        <source>How much error correction protects the message. Standard is TrustMark&apos;s default.</source>
+        <source>How much error correction protects the message. Standard is TrustMark's default.</source>
         <translation>מידת תיקון השגיאות שמגינה על ההודעה. סטנדרטי הוא ברירת המחדל של TrustMark.</translation>
     </message>
     <message>
@@ -571,11 +571,11 @@
         <translation>עוצמה:</translation>
     </message>
     <message>
-        <source>100% is TrustMark&apos;s default. Lower is less visible but easier to lose; Adobe uses 150% for prints.</source>
+        <source>100% is TrustMark's default. Lower is less visible but easier to lose; Adobe uses 150% for prints.</source>
         <translation>100% הוא ברירת המחדל של TrustMark. ערך נמוך יותר נראה פחות אך הולך לאיבוד ביתר קלות; Adobe משתמשת ב-150% להדפסות.</translation>
     </message>
     <message>
-        <source>Needs the watermark models (Adobe&apos;s, MIT License): a %1 MB download from %2.</source>
+        <source>Needs the watermark models (Adobe's, MIT License): a %1 MB download from %2.</source>
         <translation>נדרשים מודלי סימני המים (של Adobe, רישיון MIT): הורדה של %1 MB מ-%2.</translation>
     </message>
     <message>
@@ -626,7 +626,7 @@
         <translation>פיקסלי תמונה</translation>
     </message>
     <message>
-        <source>Keep the layer&apos;s pixels from being painted or edited</source>
+        <source>Keep the layer's pixels from being painted or edited</source>
         <translation>מניעת צביעה או עריכה של פיקסלי השכבה</translation>
     </message>
     <message>
@@ -689,11 +689,11 @@
         <translation>לא ניתן לערוך נתונים וקטוריים משומרים.</translation>
     </message>
     <message>
-        <source>This compound vector&apos;s opacity requires it to stay separate.</source>
+        <source>This compound vector's opacity requires it to stay separate.</source>
         <translation>האטימות של הווקטור המורכב הזה מחייבת אותו להישאר נפרד.</translation>
     </message>
     <message>
-        <source>This group&apos;s appearance prevents moving shapes across its boundary.</source>
+        <source>This group's appearance prevents moving shapes across its boundary.</source>
         <translation>המראה של הקבוצה הזו מונע העברת צורות מעבר לגבול שלה.</translation>
     </message>
     <message>
@@ -781,8 +781,8 @@
         <translation>השכבות המקוריות נשמרות אך מוסתרות, כדי שגרפיקה שקופה לא תוצג פעמיים.</translation>
     </message>
     <message>
-        <source>These layers keep their own effects and stay separate in a vector merge. Turning off &quot;Keep vector layers editable&quot; rasterizes merged artwork.</source>
-        <translation>השכבות האלה שומרות על האפקטים שלהן ונשארות נפרדות במיזוג וקטורי. כיבוי &quot;השארת שכבות וקטוריות ניתנות לעריכה&quot; ממיר את הגרפיקה הממוזגת לרסטר.</translation>
+        <source>These layers keep their own effects and stay separate in a vector merge. Turning off "Keep vector layers editable" rasterizes merged artwork.</source>
+        <translation>השכבות האלה שומרות על האפקטים שלהן ונשארות נפרדות במיזוג וקטורי. כיבוי "השארת שכבות וקטוריות ניתנות לעריכה" ממיר את הגרפיקה הממוזגת לרסטר.</translation>
     </message>
     <message>
         <source>Preview</source>
@@ -986,7 +986,7 @@
 <context>
     <name>QCocoaTheme</name>
     <message>
-        <source>Don&apos;t Save</source>
+        <source>Don't Save</source>
         <translation>ללא שמירה</translation>
     </message>
 </context>
@@ -1166,7 +1166,7 @@
         <translation>פתיחת הקובץ הנתון, שמירתו אל &lt;path&gt; (הפורמט נקבע לפי הסיומת) ויציאה. הפעולה מתבצעת ללא השגחה: שאלות למשתמש מושתקות ולא נעשה שימוש חוזר במופע פועל.</translation>
     </message>
     <message>
-        <source>With --export: append this text to every text layer, re-rendering each through Patchy&apos;s text engine, before saving.</source>
+        <source>With --export: append this text to every text layer, re-rendering each through Patchy's text engine, before saving.</source>
         <translation>עם --export: הוספת הטקסט הזה לסוף כל שכבת טקסט, תוך עיבוד מחדש של כל אחת במנוע הטקסט של Patchy, לפני השמירה.</translation>
     </message>
     <message>
@@ -1687,7 +1687,7 @@
     </message>
     <message>
         <source>Denim Weave</source>
-        <translation>אריג ג&apos;ינס</translation>
+        <translation>אריג ג'ינס</translation>
     </message>
     <message>
         <source>Burlap</source>
@@ -2319,7 +2319,7 @@
     </message>
     <message>
         <source>Vintage Print</source>
-        <translation>הדפס וינטג&apos;</translation>
+        <translation>הדפס וינטג'</translation>
     </message>
     <message>
         <source>An aged, faded photo with a warm cast and vignette.</source>
@@ -2834,7 +2834,7 @@
         <translation>בקובץ Aseprite בצבע באינדקס חסר לוח הצבעים</translation>
     </message>
     <message>
-        <source>This is an Adobe swatch palette (.ase), not an Aseprite image. Load it from the Palette panel&apos;s Load Palette File instead.</source>
+        <source>This is an Adobe swatch palette (.ase), not an Aseprite image. Load it from the Palette panel's Load Palette File instead.</source>
         <translation>זהו לוח דוגמיות של Adobe (.ase), לא תמונת Aseprite. יש לטעון אותו דרך טעינת קובץ לוח צבעים בחלונית לוח הצבעים.</translation>
     </message>
     <message>
@@ -3062,8 +3062,8 @@
         <translation>מסכות הסיביות של פורמט הפיקסלים של ה-DDS אינן תואמות את גודל הפיקסל</translation>
     </message>
     <message>
-        <source>Not a DDS texture: the &apos;DDS &apos; signature is missing</source>
-        <translation>הקובץ אינו טקסטורת DDS: החתימה &apos;DDS &apos; חסרה</translation>
+        <source>Not a DDS texture: the 'DDS ' signature is missing</source>
+        <translation>הקובץ אינו טקסטורת DDS: החתימה 'DDS ' חסרה</translation>
     </message>
     <message>
         <source>DDS texture is truncated: the header is incomplete</source>
@@ -3250,7 +3250,7 @@
         <translation>גרסה זו של Patchy אינה יכולה לפענח תמונות HEIC.</translation>
     </message>
     <message>
-        <source>This build of Patchy cannot decode HEIC images because the system&apos;s libheif library is not installed. Install it and try again.
+        <source>This build of Patchy cannot decode HEIC images because the system's libheif library is not installed. Install it and try again.
 Debian/Ubuntu: sudo apt install libheif1
 Fedora: sudo dnf install libheif</source>
         <translation>גרסה זו של Patchy אינה יכולה לפענח תמונות HEIC כי ספריית libheif של המערכת אינה מותקנת. יש להתקין אותה ולנסות שוב.
@@ -3262,7 +3262,7 @@ Fedora: sudo dnf install libheif</translation>
         <translation>גרסה זו של Patchy אינה יכולה לפענח תמונות HEIC כי ספריית libheif המותקנת ישנה מדי. Patchy דורש libheif 1.12 ומעלה.</translation>
     </message>
     <message>
-        <source>The system&apos;s libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
+        <source>The system's libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
 Debian/Ubuntu: sudo apt install libheif-plugin-libde265
 Fedora (RPM Fusion): sudo dnf install libheif-freeworld</source>
         <translation>בספריית libheif של המערכת אין תוסף מפענח HEVC, ולכן Patchy אינו יכול לפענח תמונות HEIC. יש להתקין אותו ולנסות שוב.
@@ -3274,7 +3274,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לפענח תמונת HEIC זו. פענוח HEIC דורש את הרחבת הקודקים של Flatpak; ניתן להתקין אותה באמצעות: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
     </message>
     <message>
-        <source>This HEIF image&apos;s dimensions are not supported</source>
+        <source>This HEIF image's dimensions are not supported</source>
         <translation>הממדים של תמונת ה-HEIF הזו אינם נתמכים</translation>
     </message>
     <message>
@@ -3294,7 +3294,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לאתחל את אפשרויות הפענוח של HEIF</translation>
     </message>
     <message>
-        <source>This HEIC image&apos;s bit depth is not supported by the installed libheif library.</source>
+        <source>This HEIC image's bit depth is not supported by the installed libheif library.</source>
         <translation>עומק הסיביות של תמונת HEIC זו אינו נתמך בספריית libheif המותקנת.</translation>
     </message>
     <message>
@@ -3494,7 +3494,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>שורת float של JPEG XR חורגת ממגבלת המאגר של הקודק</translation>
     </message>
     <message>
-        <source>This JPEG XR image&apos;s dimensions are not supported</source>
+        <source>This JPEG XR image's dimensions are not supported</source>
         <translation>הממדים של תמונת ה-JPEG XR הזו אינם נתמכים</translation>
     </message>
     <message>
@@ -3758,7 +3758,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>מסכת השקיפות של תמונה ב-PDF הייתה גדולה מדי לייבוא; התמונה יובאה אטומה.</translation>
     </message>
     <message>
-        <source>A PDF image&apos;s transparency mask used a codec Patchy could not decode; the image imported opaque.</source>
+        <source>A PDF image's transparency mask used a codec Patchy could not decode; the image imported opaque.</source>
         <translation>מסכת השקיפות של תמונה ב-PDF השתמשה בקודק ש-Patchy לא הצליח לפענח; התמונה יובאה אטומה.</translation>
     </message>
     <message>
@@ -3910,7 +3910,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>טקסטורת Proton משתמשת בסוג דחיסה לא ידוע של RTPACK</translation>
     </message>
     <message>
-        <source>Proton texture&apos;s zlib payload is damaged</source>
+        <source>Proton texture's zlib payload is damaged</source>
         <translation>מטען ה-zlib של טקסטורת Proton פגום</translation>
     </message>
     <message>
@@ -3922,15 +3922,15 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לפתוח טקסטורות Proton בדחיסת PVRTC; יש לייצא תחילה מחדש את תמונת המקור באמצעות RTPack -8888</translation>
     </message>
     <message>
-        <source>Proton texture&apos;s embedded payload is neither a JPEG nor raw RGB pixels</source>
+        <source>Proton texture's embedded payload is neither a JPEG nor raw RGB pixels</source>
         <translation>המטען המוטמע של טקסטורת Proton אינו JPEG ואינו פיקסלי RGB גולמיים</translation>
     </message>
     <message>
-        <source>Proton texture&apos;s embedded JPEG could not be read</source>
+        <source>Proton texture's embedded JPEG could not be read</source>
         <translation>לא ניתן לקרוא את ה-JPEG המוטמע בטקסטורת Proton</translation>
     </message>
     <message>
-        <source>Proton texture&apos;s embedded JPEG could not be decoded</source>
+        <source>Proton texture's embedded JPEG could not be decoded</source>
         <translation>לא ניתן לפענח את ה-JPEG המוטמע בטקסטורת Proton</translation>
     </message>
     <message>
@@ -3954,7 +3954,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>הגובה המקורי הרשום היה לא חוקי; נעשה שימוש בגובה הטקסטורה</translation>
     </message>
     <message>
-        <source>Proton texture&apos;s first mip level does not match the texture size</source>
+        <source>Proton texture's first mip level does not match the texture size</source>
         <translation>רמת ה-mip הראשונה של טקסטורת Proton אינה תואמת לגודל הטקסטורה</translation>
     </message>
     <message>
@@ -3966,7 +3966,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לכתוב מסמך ריק כטקסטורת Proton</translation>
     </message>
     <message>
-        <source>JPEG-encoded Proton textures need the application&apos;s JPEG encoder, which is not installed</source>
+        <source>JPEG-encoded Proton textures need the application's JPEG encoder, which is not installed</source>
         <translation>טקסטורות Proton בקידוד JPEG דורשות את מקודד ה-JPEG של היישום, שאינו מותקן</translation>
     </message>
     <message>
@@ -4158,7 +4158,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>ל-SVG אין רוחב/גובה או viewBox שמישים; נפתח בגודל 300 x 150</translation>
     </message>
     <message>
-        <source>SVG canvas was scaled down to Patchy&apos;s 30000 px document limit</source>
+        <source>SVG canvas was scaled down to Patchy's 30000 px document limit</source>
         <translation>קנבס ה-SVG הוקטן למגבלת המסמך של Patchy: 30000 px</translation>
     </message>
     <message>
@@ -4190,7 +4190,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לקודד PNG מוטמע לייצוא SVG</translation>
     </message>
     <message>
-        <source>A pattern fill&apos;s tile was missing and exported as gray</source>
+        <source>A pattern fill's tile was missing and exported as gray</source>
         <translation>אריח של מילוי תבנית היה חסר ויוצא כאפור</translation>
     </message>
     <message>
@@ -4314,7 +4314,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>חלק משכבות הטקסט לא ניתנו לקריאה כטקסט, ולכן נפתחו כשכבות פיקסלים.</translation>
     </message>
     <message>
-        <source>Some text layers have a GIMP outline. They stay editable with the outline as a Stroke effect, and Patchy drew their text itself, so it can differ slightly from GIMP&apos;s.</source>
+        <source>Some text layers have a GIMP outline. They stay editable with the outline as a Stroke effect, and Patchy drew their text itself, so it can differ slightly from GIMP's.</source>
         <translation>לחלק משכבות הטקסט יש מתאר של GIMP. הן נשארות ניתנות לעריכה, עם המתאר כאפקט קו מתאר, ו-Patchy צייר את הטקסט שלהן בעצמו, ולכן הוא עשוי להיות שונה מעט מזה של GIMP.</translation>
     </message>
     <message>
@@ -4346,11 +4346,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>חלק מהשכבות מוצגות רק במקום שבו נמצאת השכבה שמתחתיהן, כפי ש-GIMP מרכיב אותן; הן נפתחו כמסכות חיתוך עליה.</translation>
     </message>
     <message>
-        <source>GIMP layer effects Patchy can reproduce (Gaussian Blur, color filters such as Levels and Hue-Saturation, and the GEGL filters Patchy includes, such as Unsharp Mask, Bloom and Noise) were applied to their layers&apos; pixels.</source>
+        <source>GIMP layer effects Patchy can reproduce (Gaussian Blur, color filters such as Levels and Hue-Saturation, and the GEGL filters Patchy includes, such as Unsharp Mask, Bloom and Noise) were applied to their layers' pixels.</source>
         <translation>אפקטי שכבה של GIMP ש-Patchy יכול לשחזר (טשטוש גאוסי, מסנני צבע כגון רמות וגוון-רוויה, ומסנני ה-GEGL הכלולים ב-Patchy, כגון מסכת חידוד, בלום ורעש) הוחלו על הפיקסלים של השכבות שלהם.</translation>
     </message>
     <message>
-        <source>Layers in GIMP&apos;s Erase or Split mode became masks: the layers below each one are in a group named after it, masked where it erased.</source>
+        <source>Layers in GIMP's Erase or Split mode became masks: the layers below each one are in a group named after it, masked where it erased.</source>
         <translation>שכבות במצב מחיקה או פיצול של GIMP הפכו למסכות: השכבות שמתחת לכל אחת מהן נמצאות בקבוצה שנקראת על שמה, עם מסכה במקומות שבהם היא מחקה.</translation>
     </message>
     <message>
@@ -4678,11 +4678,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>שורת PackBits של PSD פוענחה לאורך שגוי</translation>
     </message>
     <message>
-        <source>This document&apos;s preserved text engine cannot store new area text.</source>
+        <source>This document's preserved text engine cannot store new area text.</source>
         <translation>מנוע הטקסט השמור של מסמך זה אינו יכול לאחסן טקסט שטח חדש.</translation>
     </message>
     <message>
-        <source>This document&apos;s preserved text engine cannot store new text on a path.</source>
+        <source>This document's preserved text engine cannot store new text on a path.</source>
         <translation>מנוע הטקסט השמור של מסמך זה אינו יכול לאחסן טקסט חדש על נתיב.</translation>
     </message>
     <message>
@@ -4710,7 +4710,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>אורך לא חוקי של ערוץ שכבה ב-PSD</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance). They have no effect here and are saved unchanged.</source>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Color and Vibrance). They have no effect here and are saved unchanged.</source>
         <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון צבע וחיוניות של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
     </message>
     <message>
@@ -4767,7 +4767,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Its Blend If or channel blending settings refer to RGB channels.</source>
-        <translation>הגדרות &quot;מיזוג אם&quot; או מיזוג הערוצים שלו מתייחסות לערוצי RGB.</translation>
+        <translation>הגדרות "מיזוג אם" או מיזוג הערוצים שלו מתייחסות לערוצי RGB.</translation>
     </message>
     <message>
         <source>32-bit documents are saved in RGB.</source>
@@ -4918,7 +4918,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>ייצוא PSD עם שכבות תומך כרגע רק בשכבות פיקסלים, שכבות התאמה ושכבות קבוצה</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s Photoshop layer records are damaged</source>
+        <source>The TIFF's Photoshop layer records are damaged</source>
         <translation>רשומות השכבות של Photoshop בקובץ ה-TIFF פגומות</translation>
     </message>
     <message>
@@ -4982,11 +4982,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>ערימת מסננים חכמים שנוצרה ב-Patchy אינה נתמכת</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s Photoshop layer data mixes byte orders</source>
+        <source>The TIFF's Photoshop layer data mixes byte orders</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-TIFF מערבבים סדרי בייטים</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s Photoshop layer data is cut short</source>
+        <source>The TIFF's Photoshop layer data is cut short</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-TIFF קטועים</translation>
     </message>
     <message>
@@ -4998,7 +4998,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>הקובץ אינו קובץ TIFF ש-Patchy קורא ממנו שכבות</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s first directory is damaged</source>
+        <source>The TIFF's first directory is damaged</source>
         <translation>הספרייה הראשונה של קובץ ה-TIFF פגומה</translation>
     </message>
     <message>
@@ -5006,7 +5006,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>בקובץ ה-TIFF אין נתוני שכבות של Photoshop</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s first directory lacks its image size or color layout</source>
+        <source>The TIFF's first directory lacks its image size or color layout</source>
         <translation>בספרייה הראשונה של קובץ ה-TIFF חסרים גודל התמונה או מבנה הצבע</translation>
     </message>
     <message>
@@ -5014,7 +5014,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Patchy קורא שכבות TIFF רק ב-8 או ב-16 סיביות או בנקודה צפה של 32 סיביות</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s Photoshop layer data holds no layers</source>
+        <source>The TIFF's Photoshop layer data holds no layers</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-TIFF אינם מכילים שכבות</translation>
     </message>
     <message>
@@ -5022,7 +5022,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>קובץ TIFF זה מאחסן את השכבות שלו בסדר הבייטים של IBM PC, וחלק מנתוני השכבות האלה נמצא בצורה ש-Patchy עדיין אינו יכול להמיר. Patchy השמיט אותו, ולכן ייתכן שחלק מהשכבות ייראו אחרת מאשר ב-Photoshop.</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s Photoshop layer data is too large</source>
+        <source>The TIFF's Photoshop layer data is too large</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-TIFF גדולים מדי</translation>
     </message>
     <message>
@@ -5050,19 +5050,19 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>לא ניתן לכתוב את קובץ ה-TIFF</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s image data is damaged</source>
+        <source>The TIFF's image data is damaged</source>
         <translation>נתוני התמונה של קובץ ה-TIFF פגומים</translation>
     </message>
     <message>
-        <source>Patchy cannot read this TIFF&apos;s sample layout</source>
+        <source>Patchy cannot read this TIFF's sample layout</source>
         <translation>Patchy אינו יכול לקרוא את מבנה הדגימות של קובץ ה-TIFF הזה</translation>
     </message>
     <message>
-        <source>The TIFF&apos;s image data is cut short or damaged; the missing part opened empty.</source>
+        <source>The TIFF's image data is cut short or damaged; the missing part opened empty.</source>
         <translation>נתוני התמונה של קובץ ה-TIFF קטועים או פגומים; החלק החסר נפתח ריק.</translation>
     </message>
     <message>
-        <source>Some of the TIFF&apos;s extra channels were left out: a document keeps at most 56 channels.</source>
+        <source>Some of the TIFF's extra channels were left out: a document keeps at most 56 channels.</source>
         <translation>חלק מהערוצים הנוספים של קובץ ה-TIFF הושמטו: מסמך מכיל 56 ערוצים לכל היותר.</translation>
     </message>
     <message>
@@ -5070,7 +5070,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>בקובץ ה-TIFF אין עמודים לפתיחה</translation>
     </message>
     <message>
-        <source>The pages&apos; extra channels were left out: they belong to single pages, not the layered document.</source>
+        <source>The pages' extra channels were left out: they belong to single pages, not the layered document.</source>
         <translation>הערוצים הנוספים של העמודים הושמטו: הם שייכים לעמודים בודדים, לא למסמך השכבות.</translation>
     </message>
     <message>
@@ -5633,7 +5633,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Warm Vintage</source>
-        <translation>וינטג&apos; חם</translation>
+        <translation>וינטג' חם</translation>
     </message>
     <message>
         <source>Vivid Film</source>
@@ -5788,8 +5788,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>יש להזין שם לערכה.</translation>
     </message>
     <message>
-        <source>A preset named &quot;%1&quot; already exists. Replace it?</source>
-        <translation>ערכה בשם &quot;%1&quot; כבר קיימת. להחליף אותה?</translation>
+        <source>A preset named "%1" already exists. Replace it?</source>
+        <translation>ערכה בשם "%1" כבר קיימת. להחליף אותה?</translation>
     </message>
     <message>
         <source>The preset could not be saved.</source>
@@ -5800,8 +5800,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>מחיקת ערכה</translation>
     </message>
     <message>
-        <source>Delete the preset &quot;%1&quot;?</source>
-        <translation>למחוק את הערכה &quot;%1&quot;?</translation>
+        <source>Delete the preset "%1"?</source>
+        <translation>למחוק את הערכה "%1"?</translation>
     </message>
     <message>
         <source>The preset could not be deleted.</source>
@@ -6230,8 +6230,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         </translation>
     </message>
     <message>
-        <source>Delete brush tip &quot;%1&quot;?</source>
-        <translation>למחוק את קצה המברשת &quot;%1&quot;?</translation>
+        <source>Delete brush tip "%1"?</source>
+        <translation>למחוק את קצה המברשת "%1"?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n brush tip(s)?</source>
@@ -6319,7 +6319,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>גוון משני:</translation>
     </message>
     <message>
-        <source>Neutralize the layer&apos;s average color</source>
+        <source>Neutralize the layer's average color</source>
         <translation>נטרול הצבע הממוצע של השכבה</translation>
     </message>
     <message>
@@ -6431,60 +6431,60 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>שכבה %1</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; is a smart object linked to an external file; Patchy preserves it and can update it from disk when the source file is available.</source>
-        <translation>השכבה &apos;%1&apos; היא אובייקט חכם המקושר לקובץ חיצוני; Patchy שומר אותו ויכול לעדכן אותו מהדיסק כשקובץ המקור זמין.</translation>
+        <source>Layer '%1' is a smart object linked to an external file; Patchy preserves it and can update it from disk when the source file is available.</source>
+        <translation>השכבה '%1' היא אובייקט חכם המקושר לקובץ חיצוני; Patchy שומר אותו ויכול לעדכן אותו מהדיסק כשקובץ המקור זמין.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; is a smart object with Smart Filters; Patchy preserves them and shows Photoshop&apos;s preview (rasterize the layer to edit it here).</source>
-        <translation>השכבה &apos;%1&apos; היא אובייקט חכם עם מסננים חכמים; Patchy שומר אותם ומציג את התצוגה המקדימה של Photoshop (כדי לערוך את השכבה כאן יש להמיר אותה לרסטר).</translation>
+        <source>Layer '%1' is a smart object with Smart Filters; Patchy preserves them and shows Photoshop's preview (rasterize the layer to edit it here).</source>
+        <translation>השכבה '%1' היא אובייקט חכם עם מסננים חכמים; Patchy שומר אותם ומציג את התצוגה המקדימה של Photoshop (כדי לערוך את השכבה כאן יש להמיר אותה לרסטר).</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; is a smart object with a warp or perspective transform; Patchy preserves it and shows Photoshop&apos;s preview (rasterize the layer to edit it here).</source>
-        <translation>השכבה &apos;%1&apos; היא אובייקט חכם עם שינוי צורה מסוג עיקום או פרספקטיבה; Patchy שומר אותו ומציג את התצוגה המקדימה של Photoshop (כדי לערוך את השכבה כאן יש להמיר אותה לרסטר).</translation>
+        <source>Layer '%1' is a smart object with a warp or perspective transform; Patchy preserves it and shows Photoshop's preview (rasterize the layer to edit it here).</source>
+        <translation>השכבה '%1' היא אובייקט חכם עם שינוי צורה מסוג עיקום או פרספקטיבה; Patchy שומר אותו ומציג את התצוגה המקדימה של Photoshop (כדי לערוך את השכבה כאן יש להמיר אותה לרסטר).</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; is a smart object Patchy can only preserve, not edit (%2).</source>
-        <translation>השכבה &apos;%1&apos; היא אובייקט חכם ש-Patchy יכול רק לשמור, לא לערוך (%2).</translation>
+        <source>Layer '%1' is a smart object Patchy can only preserve, not edit (%2).</source>
+        <translation>השכבה '%1' היא אובייקט חכם ש-Patchy יכול רק לשמור, לא לערוך (%2).</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; contains Photoshop Blend If data for an unsupported color mode or payload shape. Patchy preserves it for PSD round-trip but does not render or edit it.</source>
-        <translation>השכבה &apos;%1&apos; מכילה נתוני &quot;מיזוג אם&quot; של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותם לצורך שמירה חוזרת כ-PSD, אך אינו מעבד או עורך אותם.</translation>
+        <source>Layer '%1' contains Photoshop Blend If data for an unsupported color mode or payload shape. Patchy preserves it for PSD round-trip but does not render or edit it.</source>
+        <translation>השכבה '%1' מכילה נתוני "מיזוג אם" של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותם לצורך שמירה חוזרת כ-PSD, אך אינו מעבד או עורך אותם.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; contains Blend If data on a Photoshop group-boundary record. Patchy preserves that boundary data but does not render or edit it.</source>
-        <translation>השכבה &apos;%1&apos; מכילה נתוני &quot;מיזוג אם&quot; ברשומת גבול קבוצה של Photoshop. Patchy שומר את נתוני הגבול האלה, אך אינו מעבד או עורך אותם.</translation>
+        <source>Layer '%1' contains Blend If data on a Photoshop group-boundary record. Patchy preserves that boundary data but does not render or edit it.</source>
+        <translation>השכבה '%1' מכילה נתוני "מיזוג אם" ברשומת גבול קבוצה של Photoshop. Patchy שומר את נתוני הגבול האלה, אך אינו מעבד או עורך אותם.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; contains Photoshop channel blending restrictions for an unsupported color mode or payload shape. Patchy preserves them for PSD round-trip but does not render or edit them.</source>
-        <translation>השכבה &apos;%1&apos; מכילה הגבלות מיזוג ערוצים של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותן לצורך שמירה חוזרת כ-PSD, אך אינו מעבד או עורך אותן.</translation>
+        <source>Layer '%1' contains Photoshop channel blending restrictions for an unsupported color mode or payload shape. Patchy preserves them for PSD round-trip but does not render or edit them.</source>
+        <translation>השכבה '%1' מכילה הגבלות מיזוג ערוצים של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותן לצורך שמירה חוזרת כ-PSD, אך אינו מעבד או עורך אותן.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; preserves %2 unknown PSD layer block(s).</source>
-        <translation>השכבה &apos;%1&apos; שומרת בלוקי שכבה לא מוכרים של PSD: %2.</translation>
+        <source>Layer '%1' preserves %2 unknown PSD layer block(s).</source>
+        <translation>השכבה '%1' שומרת בלוקי שכבה לא מוכרים של PSD: %2.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos;: extracted editable PSD text from %2, but Patchy generated a placeholder raster preview because the PSD text pixels were not visible.</source>
-        <translation>השכבה &apos;%1&apos;: טקסט PSD הניתן לעריכה חולץ מתוך %2, אך Patchy יצר תצוגה מקדימה רסטרית זמנית מפני שפיקסלי הטקסט ב-PSD לא היו גלויים.</translation>
+        <source>Layer '%1': extracted editable PSD text from %2, but Patchy generated a placeholder raster preview because the PSD text pixels were not visible.</source>
+        <translation>השכבה '%1': טקסט PSD הניתן לעריכה חולץ מתוך %2, אך Patchy יצר תצוגה מקדימה רסטרית זמנית מפני שפיקסלי הטקסט ב-PSD לא היו גלויים.</translation>
     </message>
     <message>
         <source>text data</source>
         <translation>נתוני טקסט</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; is a Patchy-native adjustment layer; it round-trips in Patchy PSDs but may appear as an unsupported adjustment in other editors.</source>
-        <translation>השכבה &apos;%1&apos; היא שכבת התאמה ייחודית ל-Patchy; היא נשמרת במלואה בקובצי PSD של Patchy, אך עשויה להופיע בעורכים אחרים כהתאמה שאינה נתמכת.</translation>
+        <source>Layer '%1' is a Patchy-native adjustment layer; it round-trips in Patchy PSDs but may appear as an unsupported adjustment in other editors.</source>
+        <translation>השכבה '%1' היא שכבת התאמה ייחודית ל-Patchy; היא נשמרת במלואה בקובצי PSD של Patchy, אך עשויה להופיע בעורכים אחרים כהתאמה שאינה נתמכת.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; came from a grayscale document and adjusts its gray channel here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its tones will look different.</source>
-        <translation>מקור השכבה &apos;%1&apos; במסמך בגווני אפור, וכאן היא פועלת על ערוץ האפור שלו. Patchy שומר קובצי RGB, ולכן בקובץ השמור Photoshop ו-Patchy מחילים אותה על RGB והגוונים שלה ייראו אחרת.</translation>
+        <source>Layer '%1' came from a grayscale document and adjusts its gray channel here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its tones will look different.</source>
+        <translation>מקור השכבה '%1' במסמך בגווני אפור, וכאן היא פועלת על ערוץ האפור שלו. Patchy שומר קובצי RGB, ולכן בקובץ השמור Photoshop ו-Patchy מחילים אותה על RGB והגוונים שלה ייראו אחרת.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; came from a CMYK document and adjusts its CMYK inks here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its colors will look different.</source>
-        <translation>מקור השכבה &apos;%1&apos; במסמך CMYK, וכאן היא פועלת על צבעי הדיו של CMYK שלו. Patchy שומר קובצי RGB, ולכן בקובץ השמור Photoshop ו-Patchy מחילים אותה על RGB והצבעים שלה ייראו אחרת.</translation>
+        <source>Layer '%1' came from a CMYK document and adjusts its CMYK inks here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its colors will look different.</source>
+        <translation>מקור השכבה '%1' במסמך CMYK, וכאן היא פועלת על צבעי הדיו של CMYK שלו. Patchy שומר קובצי RGB, ולכן בקובץ השמור Photoshop ו-Patchy מחילים אותה על RGB והצבעים שלה ייראו אחרת.</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos; uses an unsupported layer kind and may not export as editable PSD data.</source>
-        <translation>השכבה &apos;%1&apos; היא מסוג שכבה שאינו נתמך, וייתכן שלא תיוצא כנתוני PSD הניתנים לעריכה.</translation>
+        <source>Layer '%1' uses an unsupported layer kind and may not export as editable PSD data.</source>
+        <translation>השכבה '%1' היא מסוג שכבה שאינו נתמך, וייתכן שלא תיוצא כנתוני PSD הניתנים לעריכה.</translation>
     </message>
     <message>
         <source>The source color mode is CMYK; Patchy converted the pixels to RGB/RGBA for editing and will export RGB PSD data from this document.</source>
@@ -6523,7 +6523,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Patchy שמר את הנתונים הניתנים לעריכה שהוא מבין, וסימן אזורים שעשויים להיראות שונים ב-Photoshop או בעורכי PSD אחרים.</translation>
     </message>
     <message>
-        <source>Don&apos;t show this again</source>
+        <source>Don't show this again</source>
         <translation>לא להציג שוב</translation>
     </message>
     <message>
@@ -6543,7 +6543,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>עריכת קו מתאר</translation>
     </message>
     <message>
-        <source>The selected point&apos;s input level, left to right on the graph</source>
+        <source>The selected point's input level, left to right on the graph</source>
         <translation>רמת הקלט של הנקודה הנבחרת, משמאל לימין בגרף</translation>
     </message>
     <message>
@@ -6551,7 +6551,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>קלט:</translation>
     </message>
     <message>
-        <source>The selected point&apos;s output level, bottom to top on the graph</source>
+        <source>The selected point's output level, bottom to top on the graph</source>
         <translation>רמת הפלט של הנקודה הנבחרת, מלמטה למעלה בגרף</translation>
     </message>
     <message>
@@ -6651,7 +6651,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>עריכת העקומה…</translation>
     </message>
     <message>
-        <source>Edit this contour&apos;s curve</source>
+        <source>Edit this contour's curve</source>
         <translation>עריכת העקומה של קו המתאר הזה</translation>
     </message>
     <message>
@@ -6683,8 +6683,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>מחיקת קו המתאר</translation>
     </message>
     <message>
-        <source>Delete contour &quot;%1&quot;?</source>
-        <translation>למחוק את קו המתאר &quot;%1&quot;?</translation>
+        <source>Delete contour "%1"?</source>
+        <translation>למחוק את קו המתאר "%1"?</translation>
     </message>
     <message>
         <source>Rename Contour</source>
@@ -6715,8 +6715,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>פרופילי ICC (*.icc *.icm)</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is not an RGB profile Patchy can use.</source>
-        <translation>הקובץ &quot;%1&quot; אינו פרופיל RGB ש-Patchy יכול להשתמש בו.</translation>
+        <source>"%1" is not an RGB profile Patchy can use.</source>
+        <translation>הקובץ "%1" אינו פרופיל RGB ש-Patchy יכול להשתמש בו.</translation>
     </message>
     <message>
         <source>Destination profile:</source>
@@ -6926,8 +6926,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         </translation>
     </message>
     <message>
-        <source>Delete shape &quot;%1&quot;?</source>
-        <translation>למחוק את הצורה &quot;%1&quot;?</translation>
+        <source>Delete shape "%1"?</source>
+        <translation>למחוק את הצורה "%1"?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n shape(s)?</source>
@@ -7078,7 +7078,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Grunge</source>
-        <translation>גראנג&apos;</translation>
+        <translation>גראנג'</translation>
     </message>
     <message>
         <source>Calligraphy</source>
@@ -7299,7 +7299,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     <message>
         <source>%1 already exists.
 Do you want to replace it?</source>
-        <extracomment>Save dialog: the typed name got the picked file type&apos;s extension and that file exists</extracomment>
+        <extracomment>Save dialog: the typed name got the picked file type's extension and that file exists</extracomment>
         <translation>הקובץ %1 כבר קיים.
 להחליף אותו?</translation>
     </message>
@@ -7429,7 +7429,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Add continues numbering after the files already in the folder; Overwrite starts at 001 and asks before replacing anything.</source>
-        <translation>&quot;הוספה&quot; ממשיכה את המספור אחרי הקבצים שכבר נמצאים בתיקייה; &quot;דריסה&quot; מתחילה מ-001 ושואלת לפני החלפת קובץ כלשהו.</translation>
+        <translation>"הוספה" ממשיכה את המספור אחרי הקבצים שכבר נמצאים בתיקייה; "דריסה" מתחילה מ-001 ושואלת לפני החלפת קובץ כלשהו.</translation>
     </message>
     <message>
         <source>Choose Folder</source>
@@ -7440,8 +7440,8 @@ Do you want to replace it?</source>
         <translation>חלוקת תצלומים</translation>
     </message>
     <message>
-        <source>The folder &quot;%1&quot; could not be created.</source>
-        <translation>לא ניתן היה ליצור את התיקייה &quot;%1&quot;.</translation>
+        <source>The folder "%1" could not be created.</source>
+        <translation>לא ניתן היה ליצור את התיקייה "%1".</translation>
     </message>
     <message>
         <source>Photos found: %1</source>
@@ -7513,11 +7513,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Add puts a number after a name that is already taken; Overwrite asks before replacing anything.</source>
-        <translation>&quot;הוספה&quot; מוסיפה מספר אחרי שם שכבר תפוס; &quot;דריסה&quot; שואלת לפני החלפה של קובץ כלשהו.</translation>
+        <translation>"הוספה" מוסיפה מספר אחרי שם שכבר תפוס; "דריסה" שואלת לפני החלפה של קובץ כלשהו.</translation>
     </message>
     <message>
         <source>Add continues numbering after the files already in the folder; Overwrite starts at the chosen number and asks before replacing anything.</source>
-        <translation>&quot;הוספה&quot; ממשיכה את המספור אחרי הקבצים שכבר נמצאים בתיקייה; &quot;דריסה&quot; מתחילה במספר שנבחר ושואלת לפני החלפה של קובץ כלשהו.</translation>
+        <translation>"הוספה" ממשיכה את המספור אחרי הקבצים שכבר נמצאים בתיקייה; "דריסה" מתחילה במספר שנבחר ושואלת לפני החלפה של קובץ כלשהו.</translation>
     </message>
     <message>
         <source>Export</source>
@@ -7548,7 +7548,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>This document carries information you may not want to share: %1. Strip All Metadata removes it.</source>
-        <translation>מסמך זה נושא מידע שאולי לא תרצו לשתף: %1. &quot;הסרת כל המטא-נתונים&quot; מסירה אותו.</translation>
+        <translation>מסמך זה נושא מידע שאולי לא תרצו לשתף: %1. "הסרת כל המטא-נתונים" מסירה אותו.</translation>
     </message>
     <message>
         <source>The pixels carry an invisible watermark (%1). Stripping metadata does not remove it.</source>
@@ -7623,7 +7623,7 @@ Do you want to replace it?</source>
         <translation>פרטי קובץ: %1</translation>
     </message>
     <message>
-        <source>Don&apos;t Show Again</source>
+        <source>Don't Show Again</source>
         <translation>לא להציג שוב</translation>
     </message>
     <message>
@@ -7804,7 +7804,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Email:</source>
-        <translation>דוא&quot;ל:</translation>
+        <translation>דוא"ל:</translation>
     </message>
     <message>
         <source>Website:</source>
@@ -7971,7 +7971,7 @@ Do you want to replace it?</source>
         <translation>תוכנה:</translation>
     </message>
     <message>
-        <source>The file also carries a maker note: the camera maker&apos;s private data, which often includes serial numbers.</source>
+        <source>The file also carries a maker note: the camera maker's private data, which often includes serial numbers.</source>
         <translation>הקובץ מכיל גם הערת יצרן: נתונים פרטיים של יצרן המצלמה, שכוללים לעיתים קרובות מספרים סידוריים.</translation>
     </message>
     <message>
@@ -8044,7 +8044,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>%1 pixels/inch</source>
-        <translation>%1 פיקסלים/אינץ&apos;</translation>
+        <translation>%1 פיקסלים/אינץ'</translation>
     </message>
     <message>
         <source>Embedded color profile</source>
@@ -8203,7 +8203,7 @@ Do you want to replace it?</source>
         <translation>Content Credentials:</translation>
     </message>
     <message>
-        <source>The file&apos;s metadata declares no watermark.</source>
+        <source>The file's metadata declares no watermark.</source>
         <translation>המטא-נתונים של הקובץ אינם מצהירים על סימן מים.</translation>
     </message>
     <message>
@@ -8231,7 +8231,7 @@ Do you want to replace it?</source>
         <translation>לא נמצא אף אחד מסימני המים המוכרים.</translation>
     </message>
     <message>
-        <source>Adobe TrustMark, the open watermark behind durable Content Credentials, needs the watermark models (Adobe&apos;s, MIT License): a %1 MB download from %2, made only when you ask.</source>
+        <source>Adobe TrustMark, the open watermark behind durable Content Credentials, needs the watermark models (Adobe's, MIT License): a %1 MB download from %2, made only when you ask.</source>
         <translation>סימן המים הפתוח Adobe TrustMark, שעומד מאחורי Content Credentials עמידים, דורש את מודלי סימני המים (של Adobe, רישיון MIT): הורדה של %1 MB מ-%2, שמתבצעת רק לבקשתך.</translation>
     </message>
     <message>
@@ -8324,11 +8324,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Vintage Fade</source>
-        <translation>וינטג&apos; דהוי</translation>
+        <translation>וינטג' דהוי</translation>
     </message>
     <message>
         <source>Vintage Sepia</source>
-        <translation>ספיה וינטג&apos;</translation>
+        <translation>ספיה וינטג'</translation>
     </message>
     <message>
         <source>Box Blur</source>
@@ -9031,7 +9031,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Only level 0 is written with the current mipmap choice; the smaller levels show what Generate mipmaps would add.</source>
-        <translation>בבחירת ה-mipmaps הנוכחית נכתבת רק רמה 0; הרמות הקטנות יותר מראות מה &quot;יצירת mipmaps&quot; תוסיף.</translation>
+        <translation>בבחירת ה-mipmaps הנוכחית נכתבת רק רמה 0; הרמות הקטנות יותר מראות מה "יצירת mipmaps" תוסיף.</translation>
     </message>
     <message>
         <source>Zoom:</source>
@@ -9126,8 +9126,8 @@ Do you want to replace it?</source>
         <translation>בסיסי</translation>
     </message>
     <message>
-        <source>Patchy as the creating application, the export dates and a history entry, as Basic in Preferences writes them. Nothing from the document&apos;s File Info.</source>
-        <translation>ציון Patchy כיישום היוצר, תאריכי הייצוא ורשומת היסטוריה, כפי שהאפשרות &quot;בסיסי&quot; בהעדפות כותבת אותם. שום דבר מפרטי הקובץ של המסמך.</translation>
+        <source>Patchy as the creating application, the export dates and a history entry, as Basic in Preferences writes them. Nothing from the document's File Info.</source>
+        <translation>ציון Patchy כיישום היוצר, תאריכי הייצוא ורשומת היסטוריה, כפי שהאפשרות "בסיסי" בהעדפות כותבת אותם. שום דבר מפרטי הקובץ של המסמך.</translation>
     </message>
     <message>
         <source>Copyright and Contact Info</source>
@@ -9154,8 +9154,8 @@ Do you want to replace it?</source>
         <translation>השהיית מסגרת כברירת מחדל:</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבות מוסתרות אינן נכללות. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה. שם שכבה שמסתיים בזמן, כמו &quot;blink 0.25s&quot;, עוקף את השהיית ברירת המחדל של המסגרת הזו. האנימציה חוזרת בלולאה ללא סוף.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A layer name ending in a time, like "blink 0.25s", overrides the default delay for that frame. The animation loops forever.</source>
+        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבות מוסתרות אינן נכללות. שכבה בשם "all" מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם "all" היא מסגרת משלה. שם שכבה שמסתיים בזמן, כמו "blink 0.25s", עוקף את השהיית ברירת המחדל של המסגרת הזו. האנימציה חוזרת בלולאה ללא סוף.</translation>
     </message>
     <message>
         <source>Forever</source>
@@ -9166,8 +9166,8 @@ Do you want to replace it?</source>
         <translation>מספר הפעלות:</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה. שם שמסתיים בזמן, כמו &quot;blink 0.033s&quot;, קובע את ההשהיה של המסגרת הזו. מספר ההפעלות כולל את ההפעלה הראשונה.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A name ending in a time, like "blink 0.033s", sets that frame's delay. Play count includes the first play.</source>
+        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבה בשם "all" מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם "all" היא מסגרת משלה. שם שמסתיים בזמן, כמו "blink 0.033s", קובע את ההשהיה של המסגרת הזו. מספר ההפעלות כולל את ההפעלה הראשונה.</translation>
     </message>
     <message>
         <source>Keep transparent</source>
@@ -9226,8 +9226,8 @@ Do you want to replace it?</source>
         <translation>הכללת הטקסט שזוהה כדי שניתן יהיה לחפש ב-PDF</translation>
     </message>
     <message>
-        <source>The text in the document&apos;s Recognized Text groups, shown or hidden, is written invisibly over each page image, one line at a time, so a PDF reader can find, select and copy it. A match inside a long line is highlighted approximately.</source>
-        <translation>הטקסט שבקבוצות &quot;טקסט שזוהה&quot; במסמך, מוצגות או מוסתרות, נכתב באופן בלתי נראה מעל תמונת כל עמוד, שורה אחר שורה, כך שקורא PDF יכול למצוא, לבחור ולהעתיק אותו. התאמה בתוך שורה ארוכה מודגשת בקירוב.</translation>
+        <source>The text in the document's Recognized Text groups, shown or hidden, is written invisibly over each page image, one line at a time, so a PDF reader can find, select and copy it. A match inside a long line is highlighted approximately.</source>
+        <translation>הטקסט שבקבוצות "טקסט שזוהה" במסמך, מוצגות או מוסתרות, נכתב באופן בלתי נראה מעל תמונת כל עמוד, שורה אחר שורה, כך שקורא PDF יכול למצוא, לבחור ולהעתיק אותו. התאמה בתוך שורה ארוכה מודגשת בקירוב.</translation>
     </message>
     <message>
         <source>JPEG Options</source>
@@ -9266,7 +9266,7 @@ Do you want to replace it?</source>
         <translation>מאמץ:</translation>
     </message>
     <message>
-        <source>Patchy does not use JPEG XL&apos;s patch and dot coding tools, so images with repeated text or small dots can be somewhat larger than with other encoders.</source>
+        <source>Patchy does not use JPEG XL's patch and dot coding tools, so images with repeated text or small dots can be somewhat larger than with other encoders.</source>
         <translation>Patchy אינו משתמש בכלי הקידוד patch ו-dot של JPEG XL, ולכן תמונות עם טקסט חוזר או נקודות קטנות עשויות להיות מעט גדולות יותר מאשר במקודדים אחרים.</translation>
     </message>
     <message>
@@ -9346,7 +9346,7 @@ Do you want to replace it?</source>
         <translation>דחיסה (מכל RTPACK zlib)</translation>
     </message>
     <message>
-        <source>The texture is padded to a power of two and its true size is recorded in the header, so it opens again at the true size. JPEG applies only to images without transparency (RTPack&apos;s rule): a transparent image is written lossless instead.</source>
+        <source>The texture is padded to a power of two and its true size is recorded in the header, so it opens again at the true size. JPEG applies only to images without transparency (RTPack's rule): a transparent image is written lossless instead.</source>
         <translation>הטקסטורה מרופדת לחזקה של שתיים וגודלה האמיתי נרשם בכותרת הקובץ, כך שהיא נפתחת שוב בגודלה האמיתי. JPEG חל רק על תמונות ללא שקיפות (כלל של RTPack): תמונה שקופה נכתבת במקום זאת ללא אובדן.</translation>
     </message>
     <message>
@@ -9558,11 +9558,11 @@ Do you want to replace it?</source>
         <translation>כשגופן חסר, לייצא את הטקסט כתמונה במקום להחליף גופן</translation>
     </message>
     <message>
-        <source>Unchecked, text in a font that is not installed is written as editable text in a substitute font, so it can look different from the canvas. Checked, that text is written as an image of the layer&apos;s pixels instead.</source>
+        <source>Unchecked, text in a font that is not installed is written as editable text in a substitute font, so it can look different from the canvas. Checked, that text is written as an image of the layer's pixels instead.</source>
         <translation>כשהאפשרות אינה מסומנת, טקסט בגופן שאינו מותקן נכתב כטקסט הניתן לעריכה בגופן חלופי, ולכן הוא עשוי להיראות שונה מהקנבס. כשהיא מסומנת, טקסט זה נכתב במקום זאת כתמונה של פיקסלי השכבה.</translation>
     </message>
     <message>
-        <source>The page is sized from the document&apos;s resolution, so it prints at the image&apos;s own size.</source>
+        <source>The page is sized from the document's resolution, so it prints at the image's own size.</source>
         <translation>גודל העמוד נקבע לפי רזולוציית המסמך, כך שהוא מודפס בגודלה המקורי של התמונה.</translation>
     </message>
     <message>
@@ -9756,7 +9756,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Limits the total anchor count by loosening the curve fit until the result fits; Off keeps every anchor</source>
-        <translation>הגבלת מספר נקודות העיגון הכולל על ידי הרפיית התאמת העקומה עד שהתוצאה עומדת במגבלה; &quot;כבוי&quot; שומר כל נקודת עיגון</translation>
+        <translation>הגבלת מספר נקודות העיגון הכולל על ידי הרפיית התאמת העקומה עד שהתוצאה עומדת במגבלה; "כבוי" שומר כל נקודת עיגון</translation>
     </message>
     <message>
         <source>Abutting (cutout shapes)</source>
@@ -9808,7 +9808,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Large result: editing will be slower and exported SVG files will be large. Lower Paths, raise Noise, or set Max anchors to simplify.</source>
-        <translation>תוצאה גדולה: העריכה תהיה איטית יותר וקובצי SVG מיוצאים יהיו גדולים. כדי לפשט, יש להקטין את &quot;נתיבים&quot;, להגדיל את &quot;רעש&quot; או להגדיר &quot;מרב נקודות עיגון&quot;.</translation>
+        <translation>תוצאה גדולה: העריכה תהיה איטית יותר וקובצי SVG מיוצאים יהיו גדולים. כדי לפשט, יש להקטין את "נתיבים", להגדיל את "רעש" או להגדיר "מרב נקודות עיגון".</translation>
     </message>
     <message>
         <source>Grays:</source>
@@ -9845,12 +9845,12 @@ Do you want to replace it?</source>
         <translation>שמירה</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a built-in preset. Choose another name.</source>
-        <translation>הערכה &quot;%1&quot; היא ערכה מובנית. יש לבחור שם אחר.</translation>
+        <source>"%1" is a built-in preset. Choose another name.</source>
+        <translation>הערכה "%1" היא ערכה מובנית. יש לבחור שם אחר.</translation>
     </message>
     <message>
-        <source>Replace the preset &quot;%1&quot;?</source>
-        <translation>להחליף את הערכה &quot;%1&quot;?</translation>
+        <source>Replace the preset "%1"?</source>
+        <translation>להחליף את הערכה "%1"?</translation>
     </message>
     <message>
         <source>Delete Trace Preset</source>
@@ -9861,8 +9861,8 @@ Do you want to replace it?</source>
         <translation>סגנון שכבה</translation>
     </message>
     <message>
-        <source>Pattern &quot;%1&quot; is not embedded in this document, so the effect that references it cannot render until you choose another pattern.</source>
-        <translation>התבנית &quot;%1&quot; אינה מוטמעת במסמך זה, ולכן האפקט שמפנה אליה לא יעובד עד שתיבחר תבנית אחרת.</translation>
+        <source>Pattern "%1" is not embedded in this document, so the effect that references it cannot render until you choose another pattern.</source>
+        <translation>התבנית "%1" אינה מוטמעת במסמך זה, ולכן האפקט שמפנה אליה לא יעובד עד שתיבחר תבנית אחרת.</translation>
     </message>
     <message>
         <source>renders a regular drop shadow at the Distance value</source>
@@ -9870,15 +9870,15 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>This layer contains Photoshop Blend If data for an unsupported color mode or payload shape. Patchy preserves it unchanged and does not preview it unless you replace it.</source>
-        <translation>שכבה זו מכילה נתוני &quot;מיזוג אם&quot; של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותם ללא שינוי ואינו מציג אותם בתצוגה מקדימה, אלא אם יוחלפו.</translation>
+        <translation>שכבה זו מכילה נתוני "מיזוג אם" של Photoshop עבור מצב צבע או מבנה נתונים שאינם נתמכים. Patchy שומר אותם ללא שינוי ואינו מציג אותם בתצוגה מקדימה, אלא אם יוחלפו.</translation>
     </message>
     <message>
         <source>Replace with Editable Defaults</source>
         <translation>החלפה בברירות מחדל הניתנות לעריכה</translation>
     </message>
     <message>
-        <source>This folder&apos;s closing PSD record contains separate Blend If data. Patchy preserves that boundary data unchanged; the controls below edit only the visible folder record.</source>
-        <translation>רשומת ה-PSD הסוגרת של תיקייה זו מכילה נתוני &quot;מיזוג אם&quot; נפרדים. Patchy שומר את נתוני הגבול האלה ללא שינוי; הפקדים שלמטה עורכים רק את רשומת התיקייה הגלויה.</translation>
+        <source>This folder's closing PSD record contains separate Blend If data. Patchy preserves that boundary data unchanged; the controls below edit only the visible folder record.</source>
+        <translation>רשומת ה-PSD הסוגרת של תיקייה זו מכילה נתוני "מיזוג אם" נפרדים. Patchy שומר את נתוני הגבול האלה ללא שינוי; הפקדים שלמטה עורכים רק את רשומת התיקייה הגלויה.</translation>
     </message>
     <message>
         <source>The current style on a sample</source>
@@ -9961,7 +9961,7 @@ Do you want to replace it?</source>
         <translation>ערוץ שאינו מסומן שומר על השכבות שמתחת במקום למזג אליהן</translation>
     </message>
     <message>
-        <source>This layer preserves Photoshop channel restrictions Patchy cannot edit for this file&apos;s color mode</source>
+        <source>This layer preserves Photoshop channel restrictions Patchy cannot edit for this file's color mode</source>
         <translation>שכבה זו שומרת הגבלות ערוצים של Photoshop ש-Patchy אינו יכול לערוך במצב הצבע של קובץ זה</translation>
     </message>
     <message>
@@ -9977,8 +9977,8 @@ Do you want to replace it?</source>
         <translation>עמוק</translation>
     </message>
     <message>
-        <source>Shallow cuts through the layers below to the bottom of this layer&apos;s group; Deep cuts through to the Background, or to transparency without one</source>
-        <translation>&quot;רדוד&quot; חותך דרך השכבות שמתחת עד לתחתית הקבוצה של שכבה זו; &quot;עמוק&quot; חותך עד לרקע, או עד לשקיפות כשאין רקע</translation>
+        <source>Shallow cuts through the layers below to the bottom of this layer's group; Deep cuts through to the Background, or to transparency without one</source>
+        <translation>"רדוד" חותך דרך השכבות שמתחת עד לתחתית הקבוצה של שכבה זו; "עמוק" חותך עד לרקע, או עד לשקיפות כשאין רקע</translation>
     </message>
     <message>
         <source>This layer preserves a Photoshop knockout setting Patchy cannot edit</source>
@@ -10013,7 +10013,7 @@ Do you want to replace it?</source>
         <translation>מיזוג אפקטים פנימיים כקבוצה</translation>
     </message>
     <message>
-        <source>Put the layer&apos;s blend mode over its overlays, satin, and inner glow instead of letting them blend with their own modes</source>
+        <source>Put the layer's blend mode over its overlays, satin, and inner glow instead of letting them blend with their own modes</source>
         <translation>החלת מצב המיזוג של השכבה על הכיסויים, הסאטן והזוהר הפנימי שלה, במקום לתת להם להתמזג במצבים משלהם</translation>
     </message>
     <message>
@@ -10022,7 +10022,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Keep the layers clipped to this one under its interior effects; turn this off together with Blend Interior Effects as Group to draw them over the overlays instead</source>
-        <translation>השארת השכבות החתוכות לפי שכבה זו מתחת לאפקטים הפנימיים שלה; יש לכבות זאת יחד עם &quot;מיזוג אפקטים פנימיים כקבוצה&quot; כדי לצייר אותן מעל הכיסויים במקום זאת</translation>
+        <translation>השארת השכבות החתוכות לפי שכבה זו מתחת לאפקטים הפנימיים שלה; יש לכבות זאת יחד עם "מיזוג אפקטים פנימיים כקבוצה" כדי לצייר אותן מעל הכיסויים במקום זאת</translation>
     </message>
     <message>
         <source>Reset Channel</source>
@@ -10117,7 +10117,7 @@ Do you want to replace it?</source>
         <translation>טעינת ברירת המחדל</translation>
     </message>
     <message>
-        <source>Put back your saved default for this effect, or Patchy&apos;s own settings when you have not saved one</source>
+        <source>Put back your saved default for this effect, or Patchy's own settings when you have not saved one</source>
         <translation>החזרת ברירת המחדל ששמרתם לאפקט הזה, או ההגדרות המקוריות של Patchy אם לא נשמרה כזו</translation>
     </message>
     <message>
@@ -10125,7 +10125,7 @@ Do you want to replace it?</source>
         <translation>שחזור ברירת המחדל המובנית</translation>
     </message>
     <message>
-        <source>Forget your saved default for this effect and put back Patchy&apos;s own settings</source>
+        <source>Forget your saved default for this effect and put back Patchy's own settings</source>
         <translation>מחיקת ברירת המחדל ששמרתם לאפקט הזה והחזרת ההגדרות המקוריות של Patchy</translation>
     </message>
     <message>
@@ -10218,7 +10218,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The preserved Photoshop Blend If payload will be replaced with editable RGB defaults when you choose OK.</source>
-        <translation>בלחיצה על &quot;אישור&quot;, נתוני &quot;מיזוג אם&quot; של Photoshop שנשמרו יוחלפו בברירות מחדל של RGB הניתנות לעריכה.</translation>
+        <translation>בלחיצה על "אישור", נתוני "מיזוג אם" של Photoshop שנשמרו יוחלפו בברירות מחדל של RGB הניתנות לעריכה.</translation>
     </message>
     <message>
         <source>This pattern is already in the pattern library</source>
@@ -10449,7 +10449,7 @@ Do you want to replace it?</source>
         <translation>הדפסת-על</translation>
     </message>
     <message>
-        <source>Blend the stroke against the layer&apos;s own content. When off, the stroke knocks the content out of its band and blends with the layers below, like Photoshop</source>
+        <source>Blend the stroke against the layer's own content. When off, the stroke knocks the content out of its band and blends with the layers below, like Photoshop</source>
         <translation>מיזוג קו המתאר מול התוכן של השכבה עצמה. כשהאפשרות כבויה, קו המתאר מנקב את התוכן ברצועה שלו ומתמזג עם השכבות שמתחת, כמו ב-Photoshop</translation>
     </message>
     <message>
@@ -10517,7 +10517,7 @@ Do you want to replace it?</source>
         <translation>השכבה מסתירה את הצל המוטל שמתחתיה</translation>
     </message>
     <message>
-        <source>Hide the shadow under the layer&apos;s own shape so it never shows through knocked-out or semi-transparent content, like Photoshop</source>
+        <source>Hide the shadow under the layer's own shape so it never shows through knocked-out or semi-transparent content, like Photoshop</source>
         <translation>הסתרת הצל מתחת לצורת השכבה עצמה, כך שלעולם לא ייראה דרך תוכן מנוקב או שקוף למחצה, כמו ב-Photoshop</translation>
     </message>
     <message>
@@ -10713,23 +10713,23 @@ Do you want to replace it?</source>
         <translation>גופן חסר</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
+        <source>Patchy can't locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. בגופנים האלה אין גליפים לטקסט שלהם: %2. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
     </message>
     <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>בגופן &quot;%1&quot; אין גליפים לטקסט זה. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
+        <source>The font "%1" has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
+        <translation>בגופן "%1" אין גליפים לטקסט זה. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
     </message>
     <message>
         <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>בגופנים האלה אין גליפים לטקסט שלהם: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופן &quot;%1&quot;. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
+        <source>Patchy can't locate the font "%1". Editing this PSD raster preview will substitute another font. Continue?</source>
+        <translation>Patchy אינו מצליח לאתר את הגופן "%1". עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
+        <source>Patchy can't locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
     </message>
     <message>
@@ -10914,7 +10914,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Pixels/Inch</source>
-        <translation>פיקסלים/אינץ&apos;</translation>
+        <translation>פיקסלים/אינץ'</translation>
     </message>
     <message>
         <source>Pixels/Centimeter</source>
@@ -11159,23 +11159,23 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Patchy preserved unsupported Photoshop Blend If payloads but does not render or edit them (%1 layer(s)).</source>
-        <translation>Patchy שמר נתוני &quot;מיזוג אם&quot; לא נתמכים של Photoshop, אך אינו מעבד או עורך אותם (שכבות: %1).</translation>
+        <translation>Patchy שמר נתוני "מיזוג אם" לא נתמכים של Photoshop, אך אינו מעבד או עורך אותם (שכבות: %1).</translation>
     </message>
     <message>
         <source>Patchy preserved Blend If data on Photoshop group-boundary records but does not render or edit it (%1 group(s)).</source>
-        <translation>Patchy שמר נתוני &quot;מיזוג אם&quot; ברשומות גבול קבוצה של Photoshop, אך אינו מעבד או עורך אותם (קבוצות: %1).</translation>
+        <translation>Patchy שמר נתוני "מיזוג אם" ברשומות גבול קבוצה של Photoshop, אך אינו מעבד או עורך אותם (קבוצות: %1).</translation>
     </message>
     <message>
         <source>Patchy preserved unsupported Photoshop Blend If data without rendering it (%1 layer payload(s), %2 group-boundary record(s)).</source>
-        <translation>Patchy שמר נתוני &quot;מיזוג אם&quot; לא נתמכים של Photoshop מבלי לעבד אותם (נתוני שכבה: %1, רשומות גבול קבוצה: %2).</translation>
+        <translation>Patchy שמר נתוני "מיזוג אם" לא נתמכים של Photoshop מבלי לעבד אותם (נתוני שכבה: %1, רשומות גבול קבוצה: %2).</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos;: invalid Gaussian blur radius; effect skipped</source>
-        <translation>השכבה &apos;%1&apos;: רדיוס הטשטוש הגאוסי אינו תקין; בוצע דילוג על האפקט</translation>
+        <source>Layer '%1': invalid Gaussian blur radius; effect skipped</source>
+        <translation>השכבה '%1': רדיוס הטשטוש הגאוסי אינו תקין; בוצע דילוג על האפקט</translation>
     </message>
     <message>
-        <source>Layer &apos;%1&apos;: Gaussian blur could not be applied; original pixels kept</source>
-        <translation>השכבה &apos;%1&apos;: לא ניתן היה להחיל טשטוש גאוסי; הפיקסלים המקוריים נשמרו</translation>
+        <source>Layer '%1': Gaussian blur could not be applied; original pixels kept</source>
+        <translation>השכבה '%1': לא ניתן היה להחיל טשטוש גאוסי; הפיקסלים המקוריים נשמרו</translation>
     </message>
     <message>
         <source>Some GIMP layer effects Patchy cannot reproduce were left out (%1); those layers show their pixels without them.</source>
@@ -11267,7 +11267,7 @@ Do you want to replace it?</source>
         <translation>צבעים השמורים בשכבות טקסט, צורה, מילוי והתאמה ובסגנונות שכבה שומרים על ערכיהם מהקובץ; רק הפיקסלים הומרו ל-sRGB</translation>
     </message>
     <message>
-        <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof and CMYK JPEG, TIFF and PDF saves use</source>
+        <source>The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof and CMYK JPEG, TIFF and PDF saves use</source>
         <translation>פרופיל ה-CMYK של הקובץ, %1, שונה מפרופיל העבודה של CMYK, %2, שבו משתמשות הגהת CMYK ושמירות CMYK בפורמטים JPEG, TIFF ו-PDF</translation>
     </message>
     <message>
@@ -11280,7 +11280,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Linked file %1 has changed on disk; use Update Smart Object Content</source>
-        <translation>הקובץ המקושר %1 השתנה בדיסק; יש להשתמש בפקודה &quot;עדכון תוכן האובייקט החכם&quot;</translation>
+        <translation>הקובץ המקושר %1 השתנה בדיסק; יש להשתמש בפקודה "עדכון תוכן האובייקט החכם"</translation>
     </message>
     <message>
         <source>Timeline audio file %1 is on network server %2, which Patchy has not been allowed to access</source>
@@ -11327,7 +11327,7 @@ Do you want to replace it?</source>
         <translation>העמוד הראשון בלבד</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again</source>
+        <source>Don't ask again</source>
         <translation>לא לשאול שוב</translation>
     </message>
     <message>
@@ -11348,7 +11348,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Pages Patchy could not read were left out: %1</source>
-        <extracomment>%1 lists page numbers, such as &quot;3, 5&quot;.</extracomment>
+        <extracomment>%1 lists page numbers, such as "3, 5".</extracomment>
         <translation>עמודים ש-Patchy לא הצליח לקרוא הושמטו: %1</translation>
     </message>
     <message>
@@ -11380,7 +11380,7 @@ Do you want to replace it?</source>
         <translation>תמונת CMYK: הומרה ל-RGB דרך הפרופיל %1</translation>
     </message>
     <message>
-        <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use</source>
+        <source>The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use</source>
         <translation>פרופיל ה-CMYK של הקובץ, %1, שונה מפרופיל העבודה של CMYK, %2, שבו משתמשות שמירות CMYK</translation>
     </message>
     <message>
@@ -11491,7 +11491,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
-        <translation>&quot;הצבה כאובייקט חכם&quot; מטמיעה את הקובץ במסמך, כמו קובץ &gt; הצבה &gt; הצבה כמוטמע.</translation>
+        <translation>"הצבה כאובייקט חכם" מטמיעה את הקובץ במסמך, כמו קובץ &gt; הצבה &gt; הצבה כמוטמע.</translation>
     </message>
     <message>
         <source>Open in New Tab</source>
@@ -11563,7 +11563,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>%1 %2</source>
-        <extracomment>Layer-row tooltip detail of a Smart Filter setting: &quot;Radius 3 px&quot;.</extracomment>
+        <extracomment>Layer-row tooltip detail of a Smart Filter setting: "Radius 3 px".</extracomment>
         <translation>%1 %2</translation>
     </message>
     <message>
@@ -12209,23 +12209,23 @@ Flow: %6
         <translation>גמא</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t render every Smart Filter that would then run. Photoshop renders them when the file is opened there.</source>
+        <source>Patchy can't render every Smart Filter that would then run. Photoshop renders them when the file is opened there.</source>
         <translation>Patchy אינו יכול לעבד את כל המסננים החכמים שיפעלו אז. Photoshop מעבד אותם כשהקובץ נפתח בו.</translation>
     </message>
     <message>
-        <source>Hiding this filter would leave Smart Filters running that Patchy can&apos;t render. Hide or delete those first, or hide all Smart Filters.</source>
+        <source>Hiding this filter would leave Smart Filters running that Patchy can't render. Hide or delete those first, or hide all Smart Filters.</source>
         <translation>הסתרת מסנן זה תשאיר פעילים מסננים חכמים ש-Patchy אינו יכול לעבד. יש להסתיר או למחוק אותם תחילה, או להסתיר את כל המסננים החכמים.</translation>
     </message>
     <message>
-        <source>Deleting this filter would leave Smart Filters running that Patchy can&apos;t render. Hide or delete those first, or delete all Smart Filters.</source>
+        <source>Deleting this filter would leave Smart Filters running that Patchy can't render. Hide or delete those first, or delete all Smart Filters.</source>
         <translation>מחיקת מסנן זה תשאיר פעילים מסננים חכמים ש-Patchy אינו יכול לעבד. יש להסתיר או למחוק אותם תחילה, או למחוק את כל המסננים החכמים.</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t edit this filter&apos;s settings. It is preserved unchanged.</source>
+        <source>Patchy can't edit this filter's settings. It is preserved unchanged.</source>
         <translation>Patchy אינו יכול לערוך את הגדרות המסנן הזה. הוא נשמר ללא שינוי.</translation>
     </message>
     <message>
-        <source>This stack runs Smart Filters that Patchy can&apos;t render, so their settings can&apos;t change here. Hide or delete those filters first.</source>
+        <source>This stack runs Smart Filters that Patchy can't render, so their settings can't change here. Hide or delete those filters first.</source>
         <translation>ערימה זו מפעילה מסננים חכמים ש-Patchy אינו יכול לעבד, ולכן לא ניתן לשנות כאן את ההגדרות שלהם. יש להסתיר או למחוק את המסננים האלה תחילה.</translation>
     </message>
     <message>
@@ -12257,7 +12257,7 @@ Flow: %6
         <translation>ריכוך קצוות:</translation>
     </message>
     <message>
-        <source>Softens the mask&apos;s edges by this many pixels</source>
+        <source>Softens the mask's edges by this many pixels</source>
         <translation>מרכך את קצוות המסכה במספר פיקסלים זה</translation>
     </message>
     <message>
@@ -12291,7 +12291,7 @@ Flow: %6
     </message>
     <message>
         <source>Inches</source>
-        <translation>אינצ&apos;ים</translation>
+        <translation>אינצ'ים</translation>
     </message>
     <message>
         <source>Centimeters</source>
@@ -12311,42 +12311,42 @@ Flow: %6
     </message>
     <message>
         <source>same character widths</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
         <translation>אותם רוחבי תווים</translation>
     </message>
     <message>
         <source>similar design</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
         <translation>עיצוב דומה</translation>
     </message>
     <message>
         <source>also a serif font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
         <translation>גם הוא גופן סריף</translation>
     </message>
     <message>
         <source>also a sans-serif font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
         <translation>גם הוא גופן ללא סריף</translation>
     </message>
     <message>
         <source>also a monospaced font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
         <translation>גם הוא גופן ברוחב קבוע</translation>
     </message>
     <message>
         <source>Chosen before</source>
-        <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts the user picked for this missing font earlier.</extracomment>
+        <extracomment>Heading in the Missing Fonts dialog's font list: fonts the user picked for this missing font earlier.</extracomment>
         <translation>נבחרו בעבר</translation>
     </message>
     <message>
         <source>Remove from Chosen before</source>
-        <extracomment>Tooltip of the x on a row of the Missing Fonts dialog&apos;s Chosen before font list section.</extracomment>
-        <translation>הסרה מהרשימה &quot;נבחרו בעבר&quot;</translation>
+        <extracomment>Tooltip of the x on a row of the Missing Fonts dialog's Chosen before font list section.</extracomment>
+        <translation>הסרה מהרשימה "נבחרו בעבר"</translation>
     </message>
     <message>
         <source>Suggested</source>
-        <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts Patchy suggests for this missing font.</extracomment>
+        <extracomment>Heading in the Missing Fonts dialog's font list: fonts Patchy suggests for this missing font.</extracomment>
         <translation>מוצעים</translation>
     </message>
     <message>
@@ -12380,7 +12380,7 @@ Flow: %6
         <translation>החלפה ב:</translation>
     </message>
     <message>
-        <source>Don&apos;t show when opening documents (Preferences &gt; Application turns it back on)</source>
+        <source>Don't show when opening documents (Preferences &gt; Application turns it back on)</source>
         <translation>לא להציג בעת פתיחת מסמכים (ניתן להפעיל שוב דרך העדפות &gt; יישום)</translation>
     </message>
     <message>
@@ -12408,8 +12408,8 @@ Flow: %6
         <translation>משמש את השמע של ציר הזמן. כדי לקשר את הקובץ הזה מחדש, יש להשתמש בעורך ציר זמן.</translation>
     </message>
     <message>
-        <source>Used by layer &quot;%1&quot;</source>
-        <translation>בשימוש על ידי השכבה &quot;%1&quot;</translation>
+        <source>Used by layer "%1"</source>
+        <translation>בשימוש על ידי השכבה "%1"</translation>
     </message>
     <message numerus="yes">
         <source>Used by %n layers: %1</source>
@@ -12444,7 +12444,7 @@ Flow: %6
         <translation>לא נמצא גם ב-%1; יש לקשר אותו מחדש לקובץ</translation>
     </message>
     <message>
-        <source>Don&apos;t show when opening documents</source>
+        <source>Don't show when opening documents</source>
         <translation>לא להציג בעת פתיחת מסמכים</translation>
     </message>
     <message>
@@ -12549,7 +12549,7 @@ Flow: %6
     </message>
     <message>
         <source>Saved</source>
-        <comment>new document template group of the user&apos;s own presets</comment>
+        <comment>new document template group of the user's own presets</comment>
         <translation>שמורות</translation>
     </message>
     <message>
@@ -12627,11 +12627,11 @@ Flow: %6
     </message>
     <message>
         <source>iPad 11-inch</source>
-        <translation>iPad 11 אינץ&apos;</translation>
+        <translation>iPad 11 אינץ'</translation>
     </message>
     <message>
         <source>iPad Pro 13-inch</source>
-        <translation>iPad Pro 13 אינץ&apos;</translation>
+        <translation>iPad Pro 13 אינץ'</translation>
     </message>
     <message>
         <source>Android Tablet</source>
@@ -12691,7 +12691,7 @@ Flow: %6
     </message>
     <message>
         <source>Email Header</source>
-        <translation>כותרת דוא&quot;ל</translation>
+        <translation>כותרת דוא"ל</translation>
     </message>
     <message>
         <source>Medium Rectangle Ad</source>
@@ -12759,7 +12759,7 @@ Flow: %6
     </message>
     <message>
         <source>Business Card (US)</source>
-        <translation>כרטיס ביקור (ארה&quot;ב)</translation>
+        <translation>כרטיס ביקור (ארה"ב)</translation>
     </message>
     <message>
         <source>Business Card (EU)</source>
@@ -12898,7 +12898,7 @@ Flow: %6
         <translation>ללא שם-1</translation>
     </message>
     <message>
-        <source>The document&apos;s tab title and the file name Save As suggests</source>
+        <source>The document's tab title and the file name Save As suggests</source>
         <translation>כותרת הלשונית של המסמך ושם הקובץ שהפקודה שמירה בשם מציעה</translation>
     </message>
     <message>
@@ -13061,7 +13061,7 @@ Flow: %6
         <translation>לחלופין, ניתן לבחור למעלה ב-PP-OCR: הוא מגיע עם שפות משלו.</translation>
     </message>
     <message>
-        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download: %1. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download: %1. They are PaddlePaddle's PP-OCR models, under the Apache License 2.0.</source>
         <translation>המנוע PP-OCR קורא יפנית, סינית, קוריאנית, אנגלית ושפות רבות אחרות בכל מערכת. תחילה הוא זקוק למודלים שלו, בהורדה חד-פעמית: %1. אלה מודלי PP-OCR של PaddlePaddle, תחת Apache License 2.0.</translation>
     </message>
     <message>
@@ -13081,16 +13081,16 @@ Flow: %6
         <translation>באזור הזה אין דבר שאפשר לקרוא ממנו טקסט.</translation>
     </message>
     <message>
-        <source>There is no text recognition engine named &quot;%1&quot;.</source>
-        <translation>אין מנוע זיהוי טקסט בשם &quot;%1&quot;.</translation>
+        <source>There is no text recognition engine named "%1".</source>
+        <translation>אין מנוע זיהוי טקסט בשם "%1".</translation>
     </message>
     <message>
         <source>No text recognition engine is available on this system.</source>
         <translation>אין במערכת הזו מנוע זיהוי טקסט זמין.</translation>
     </message>
     <message>
-        <source>The text recognition engine has no language &quot;%1&quot;.</source>
-        <translation>מנוע זיהוי הטקסט אינו כולל את השפה &quot;%1&quot;.</translation>
+        <source>The text recognition engine has no language "%1".</source>
+        <translation>מנוע זיהוי הטקסט אינו כולל את השפה "%1".</translation>
     </message>
     <message>
         <source>The text recognition engine has no language to read with.</source>
@@ -13170,7 +13170,7 @@ Flow: %6
     </message>
     <message>
         <source>The image has more than 256 colors; choose Optimized instead.</source>
-        <translation>בתמונה יש יותר מ-256 צבעים; יש לבחור במקום זאת באפשרות &quot;מיטבי&quot;.</translation>
+        <translation>בתמונה יש יותר מ-256 צבעים; יש לבחור במקום זאת באפשרות "מיטבי".</translation>
     </message>
     <message>
         <source>Choose a palette.</source>
@@ -13274,7 +13274,7 @@ RGB: %2, %3, %4</translation>
         <translation>פתיחה כתמונה</translation>
     </message>
     <message>
-        <source>Open the selected pattern&apos;s texture as a new image</source>
+        <source>Open the selected pattern's texture as a new image</source>
         <translation>פתיחת המרקם של התבנית שנבחרה כתמונה חדשה</translation>
     </message>
     <message>
@@ -13305,8 +13305,8 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Delete pattern &quot;%1&quot;?</source>
-        <translation>למחוק את התבנית &quot;%1&quot;?</translation>
+        <source>Delete pattern "%1"?</source>
+        <translation>למחוק את התבנית "%1"?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n pattern(s)?</source>
@@ -13327,7 +13327,7 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Could not load the selected pattern&apos;s texture.</source>
+        <source>Could not load the selected pattern's texture.</source>
         <translation>לא ניתן היה לטעון את המרקם של התבנית שנבחרה.</translation>
     </message>
     <message>
@@ -13347,8 +13347,8 @@ RGB: %2, %3, %4</translation>
         <translation>ייבוא תבניות</translation>
     </message>
     <message>
-        <source>Reading &quot;%1&quot;...</source>
-        <translation>קריאת &quot;%1&quot;...</translation>
+        <source>Reading "%1"...</source>
+        <translation>קריאת "%1"...</translation>
     </message>
     <message>
         <source>Importing pattern %1 of %2...</source>
@@ -13434,8 +13434,8 @@ RGB: %2, %3, %4</translation>
         <translation>Patchy מבקש מהמדפסת להפוך על הצד הקצר.</translation>
     </message>
     <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>אם בתיבת הדו-שיח של ההדפסה יש הגדרה להדפסה דו-צדדית, בחרו כריכה בצד הקצר (לפעמים נקראת &quot;היפוך כלפי מעלה&quot;).</translation>
+        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called "flip up").</source>
+        <translation>אם בתיבת הדו-שיח של ההדפסה יש הגדרה להדפסה דו-צדדית, בחרו כריכה בצד הקצר (לפעמים נקראת "היפוך כלפי מעלה").</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -13450,8 +13450,8 @@ RGB: %2, %3, %4</translation>
         <translation>בצד השני מופיעים %1 ו-%2.</translation>
     </message>
     <message>
-        <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
-        <translation>הצד השני הפוך? הפעילו את &quot;הצדדים האחוריים מודפסים הפוך&quot; והדפיסו שוב.</translation>
+        <source>Second side upside down? Turn on "Backs print upside down" and print again.</source>
+        <translation>הצד השני הפוך? הפעילו את "הצדדים האחוריים מודפסים הפוך" והדפיסו שוב.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on one side only</source>
@@ -13514,7 +13514,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>חוברת מתקפלת היטב עד כ-12 גיליונות (48 עמודים) של נייר רגיל. לספר עבה יותר, בחרו &quot;ספר תפור&quot;.</translation>
+        <translation>חוברת מתקפלת היטב עד כ-12 גיליונות (48 עמודים) של נייר רגיל. לספר עבה יותר, בחרו "ספר תפור".</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -13815,7 +13815,7 @@ RGB: %2, %3, %4</translation>
         <translation>כל העמודים</translation>
     </message>
     <message>
-        <source>Prints each page&apos;s number in the book under it. Blank pages added to fill the last sheet get no number.</source>
+        <source>Prints each page's number in the book under it. Blank pages added to fill the last sheet get no number.</source>
         <translation>מדפיס מתחת לכל עמוד את מספרו בספר. עמודים ריקים שנוספו למילוי הגיליון האחרון אינם מקבלים מספר.</translation>
     </message>
     <message>
@@ -13847,7 +13847,7 @@ RGB: %2, %3, %4</translation>
         <translation>הזזת הגיליונות הפנימיים לפי עובי הנייר</translation>
     </message>
     <message>
-        <source>Nested sheets push the inner pages outward when folded (creep). Each inner sheet&apos;s pages move toward the fold by one paper thickness.</source>
+        <source>Nested sheets push the inner pages outward when folded (creep). Each inner sheet's pages move toward the fold by one paper thickness.</source>
         <translation>גיליונות המונחים זה בתוך זה דוחפים את העמודים הפנימיים החוצה בעת הקיפול (זחילה). העמודים של כל גיליון פנימי זזים לכיוון הקיפול בעובי נייר אחד.</translation>
     </message>
     <message>
@@ -13948,7 +13948,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
-        <translation>העמודים רחבים יותר מגובהם. אם בכל אחד מהם שני עמודי ספר, יש לבחור אפשרות פיצול תחת &quot;כפולות עמודים&quot;.</translation>
+        <translation>העמודים רחבים יותר מגובהם. אם בכל אחד מהם שני עמודי ספר, יש לבחור אפשרות פיצול תחת "כפולות עמודים".</translation>
     </message>
     <message>
         <source>Save Book PDF</source>
@@ -13968,7 +13968,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>לאחר הדפסת הצדדים הראשונים, יש להחזיר את כל הערימה למגש הנייר כדי להדפיס על הצד הריק, ואז ללחוץ על &quot;הדפסת הצדדים השניים&quot;.</translation>
+        <translation>לאחר הדפסת הצדדים הראשונים, יש להחזיר את כל הערימה למגש הנייר כדי להדפיס על הצד הריק, ואז ללחוץ על "הדפסת הצדדים השניים".</translation>
     </message>
     <message>
         <source>Print Second Sides</source>
@@ -14134,8 +14134,8 @@ RGB: %2, %3, %4</translation>
         <translation>זיהוי טקסט בעמודים סרוקים (OCR)</translation>
     </message>
     <message>
-        <source>Reads the text on every page that has no editable text of its own (scanned pages, and every page with &quot;Flattened image per page&quot;) and adds it as text layers.</source>
-        <translation>קריאת הטקסט בכל עמוד שאין בו טקסט ניתן לעריכה משלו (עמודים סרוקים, וכל עמוד כשנבחרה האפשרות &quot;תמונה משוטחת לכל עמוד&quot;) והוספתו כשכבות טקסט.</translation>
+        <source>Reads the text on every page that has no editable text of its own (scanned pages, and every page with "Flattened image per page") and adds it as text layers.</source>
+        <translation>קריאת הטקסט בכל עמוד שאין בו טקסט ניתן לעריכה משלו (עמודים סרוקים, וכל עמוד כשנבחרה האפשרות "תמונה משוטחת לכל עמוד") והוספתו כשכבות טקסט.</translation>
     </message>
     <message>
         <source>Options...</source>
@@ -14143,7 +14143,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>%1 Options shows what to do.</source>
-        <translation>%1 תחת &quot;אפשרויות&quot; מוסבר מה לעשות.</translation>
+        <translation>%1 תחת "אפשרויות" מוסבר מה לעשות.</translation>
     </message>
     <message>
         <source>Import</source>
@@ -14170,15 +14170,15 @@ RGB: %2, %3, %4</translation>
         <translation>שכבות: %1, העמוד הראשון %2 x %3 px</translation>
     </message>
     <message>
-        <source>One canvas of %1 x %2 px, which is very large: it will be slow to open and edit. Fewer pages, a lower resolution or &quot;Separate documents&quot; will be faster.</source>
-        <translation>קנבס אחד של %1 x %2 px, גודל גדול מאוד: הפתיחה והעריכה יהיו איטיות. פחות עמודים, רזולוציה נמוכה יותר או &quot;מסמכים נפרדים&quot; יהיו מהירים יותר.</translation>
+        <source>One canvas of %1 x %2 px, which is very large: it will be slow to open and edit. Fewer pages, a lower resolution or "Separate documents" will be faster.</source>
+        <translation>קנבס אחד של %1 x %2 px, גודל גדול מאוד: הפתיחה והעריכה יהיו איטיות. פחות עמודים, רזולוציה נמוכה יותר או "מסמכים נפרדים" יהיו מהירים יותר.</translation>
     </message>
     <message>
         <source>One canvas of %1 x %2 px.</source>
         <translation>קנבס אחד של %1 x %2 px.</translation>
     </message>
     <message>
-        <source>About %1 GB of memory, more than half of this computer&apos;s %2 GB. Fewer pages or a lower resolution will open faster.</source>
+        <source>About %1 GB of memory, more than half of this computer's %2 GB. Fewer pages or a lower resolution will open faster.</source>
         <translation>כ-%1 GB של זיכרון, יותר ממחצית מ-%2 GB שיש במחשב זה. פחות עמודים או רזולוציה נמוכה יותר ייפתחו מהר יותר.</translation>
     </message>
     <message>
@@ -14186,8 +14186,8 @@ RGB: %2, %3, %4</translation>
         <translation>כ-%1 GB של זיכרון.</translation>
     </message>
     <message>
-        <source>Indexed color needs &quot;Flattened image per page&quot;: shapes, text and images cannot be converted to a palette.</source>
-        <translation>צבע באינדקס דורש &quot;תמונה משוטחת לכל עמוד&quot;: לא ניתן להמיר צורות, טקסט ותמונות ללוח צבעים.</translation>
+        <source>Indexed color needs "Flattened image per page": shapes, text and images cannot be converted to a palette.</source>
+        <translation>צבע באינדקס דורש "תמונה משוטחת לכל עמוד": לא ניתן להמיר צורות, טקסט ותמונות ללוח צבעים.</translation>
     </message>
     <message>
         <source>Importing page %1 of %2...</source>
@@ -14198,8 +14198,8 @@ RGB: %2, %3, %4</translation>
         <translation>לא ניתן היה לייבא את עמוד %1 במצב ניתן לעריכה (%2); הוא שוטח במקום זאת.</translation>
     </message>
     <message>
-        <source>Some artwork could not be kept editable; reimport with &quot;Flattened image per page&quot; for an exact copy.</source>
-        <translation>חלק מהגרפיקה לא נשאר ניתן לעריכה; לקבלת עותק מדויק יש לייבא מחדש עם &quot;תמונה משוטחת לכל עמוד&quot;.</translation>
+        <source>Some artwork could not be kept editable; reimport with "Flattened image per page" for an exact copy.</source>
+        <translation>חלק מהגרפיקה לא נשאר ניתן לעריכה; לקבלת עותק מדויק יש לייבא מחדש עם "תמונה משוטחת לכל עמוד".</translation>
     </message>
     <message>
         <source>Editable import was not possible (%1); the page was flattened instead.</source>
@@ -14238,7 +14238,7 @@ RGB: %2, %3, %4</translation>
         <translation>גרירת התמונה מזיזה אותה על המישור, גרירת פינה משנה את גודלה, וגרירת הידית העגולה מסובבת אותה. Enter מציב אותה; Esc מסיר אותה.</translation>
     </message>
     <message>
-        <source>Drag the image onto a plane. It takes on that plane&apos;s perspective.</source>
+        <source>Drag the image onto a plane. It takes on that plane's perspective.</source>
         <translation>יש לגרור את התמונה אל מישור. היא מקבלת את הפרספקטיבה של אותו מישור.</translation>
     </message>
     <message>
@@ -14275,7 +14275,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Draw a plane first with Create Plane.</source>
-        <translation>יש לצייר תחילה מישור בעזרת הכלי &quot;יצירת מישור&quot;.</translation>
+        <translation>יש לצייר תחילה מישור בעזרת הכלי "יצירת מישור".</translation>
     </message>
     <message>
         <source>Click a plane to select it.</source>
@@ -14287,11 +14287,11 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Step 2 of 2: put something on the target plane. Press Place Layer to put this layer on it, or Paste onto Plane, Clone or Paint.</source>
-        <translation>שלב 2 מתוך 2: הנחת משהו על מישור היעד. יש ללחוץ על &quot;הצבת שכבה&quot; כדי להניח עליו את השכבה הזו, או על &quot;הדבקה על מישור&quot;, &quot;שכפול&quot; או &quot;צביעה&quot;.</translation>
+        <translation>שלב 2 מתוך 2: הנחת משהו על מישור היעד. יש ללחוץ על "הצבת שכבה" כדי להניח עליו את השכבה הזו, או על "הדבקה על מישור", "שכפול" או "צביעה".</translation>
     </message>
     <message>
         <source>Step 2 of 2: put something on the target plane. Press Paste onto Plane, Clone or Paint.</source>
-        <translation>שלב 2 מתוך 2: הנחת משהו על מישור היעד. יש ללחוץ על &quot;הדבקה על מישור&quot;, &quot;שכפול&quot; או &quot;צביעה&quot;.</translation>
+        <translation>שלב 2 מתוך 2: הנחת משהו על מישור היעד. יש ללחוץ על "הדבקה על מישור", "שכפול" או "צביעה".</translation>
     </message>
     <message>
         <source>Drag a corner or an edge to fit the surface.</source>
@@ -14431,7 +14431,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>The color Paint uses (starts as the foreground color)</source>
-        <translation>הצבע שהכלי &quot;צביעה&quot; משתמש בו (בהתחלה צבע הקדמה)</translation>
+        <translation>הצבע שהכלי "צביעה" משתמש בו (בהתחלה צבע הקדמה)</translation>
     </message>
     <message>
         <source>Sample:</source>
@@ -14439,7 +14439,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Which layers Clone reads: this layer, it and the layers below, or everything you see. A pasted image is read once it is placed. Shared with the Clone tool.</source>
-        <translation>השכבות שהכלי &quot;שכפול&quot; קורא: השכבה הזו, השכבה הזו ואלה שמתחתיה, או כל מה שנראה. תמונה מודבקת נקראת לאחר שהוצבה. ההגדרה משותפת עם הכלי &quot;חותמת שכפול&quot;.</translation>
+        <translation>השכבות שהכלי "שכפול" קורא: השכבה הזו, השכבה הזו ואלה שמתחתיה, או כל מה שנראה. תמונה מודבקת נקראת לאחר שהוצבה. ההגדרה משותפת עם הכלי "חותמת שכפול".</translation>
     </message>
     <message>
         <source>Rotation:</source>
@@ -14482,7 +14482,7 @@ RGB: %2, %3, %4</translation>
         <translation>הצגת שכבות אחרות</translation>
     </message>
     <message>
-        <source>Show the document&apos;s other layers behind this one; edits still go only to this layer</source>
+        <source>Show the document's other layers behind this one; edits still go only to this layer</source>
         <translation>הצגת שאר שכבות המסמך מאחורי השכבה הזו; העריכות עדיין חלות רק על השכבה הזו</translation>
     </message>
     <message>
@@ -14499,11 +14499,11 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>New layer above keeps this layer as it is and puts the result above it; Replace this layer puts the result into this layer itself</source>
-        <translation>&quot;שכבה חדשה מעל&quot; משאירה את השכבה הזו כפי שהיא ומניחה את התוצאה מעליה; &quot;החלפת השכבה הזו&quot; מכניסה את התוצאה לשכבה הזו עצמה</translation>
+        <translation>"שכבה חדשה מעל" משאירה את השכבה הזו כפי שהיא ומניחה את התוצאה מעליה; "החלפת השכבה הזו" מכניסה את התוצאה לשכבה הזו עצמה</translation>
     </message>
     <message>
         <source>Draw a plane first: click the four corners of a flat surface with Create Plane.</source>
-        <translation>יש לצייר תחילה מישור: ללחוץ על ארבע הפינות של משטח שטוח בעזרת הכלי &quot;יצירת מישור&quot;.</translation>
+        <translation>יש לצייר תחילה מישור: ללחוץ על ארבע הפינות של משטח שטוח בעזרת הכלי "יצירת מישור".</translation>
     </message>
     <message>
         <source>Editing: %1</source>
@@ -14542,8 +14542,8 @@ RGB: %2, %3, %4</translation>
         <translation>המדפסת אינה זמינה</translation>
     </message>
     <message>
-        <source>Windows cannot read the settings for &quot;%1&quot;. The printer driver may need to be repaired or reinstalled.</source>
-        <translation>מערכת Windows אינה יכולה לקרוא את ההגדרות של &quot;%1&quot;. ייתכן שיש לתקן או להתקין מחדש את מנהל ההתקן של המדפסת.</translation>
+        <source>Windows cannot read the settings for "%1". The printer driver may need to be repaired or reinstalled.</source>
+        <translation>מערכת Windows אינה יכולה לקרוא את ההגדרות של "%1". ייתכן שיש לתקן או להתקין מחדש את מנהל ההתקן של המדפסת.</translation>
     </message>
     <message>
         <source>%1 x %2 %3</source>
@@ -14599,7 +14599,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Each page is the size of its artboard, printed at actual size. Save PDF changes the sheet per page; a printer keeps the paper chosen above.</source>
-        <translation>כל עמוד הוא בגודל משטח היצירה שלו ומודפס בגודל אמיתי. &quot;שמירת PDF&quot; משנה את הגיליון בכל עמוד; מדפסת שומרת על הנייר שנבחר למעלה.</translation>
+        <translation>כל עמוד הוא בגודל משטח היצירה שלו ומודפס בגודל אמיתי. "שמירת PDF" משנה את הגיליון בכל עמוד; מדפסת שומרת על הנייר שנבחר למעלה.</translation>
     </message>
     <message>
         <source>Position and Size</source>
@@ -14714,7 +14714,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Natural adds photographic tone and color. Neutral retains the straight camera-to-sRGB rendering.</source>
-        <translation>&quot;טבעי&quot; מוסיף טונים וצבעים צילומיים. &quot;ניטרלי&quot; שומר על העיבוד הישיר ממצלמה ל-sRGB.</translation>
+        <translation>"טבעי" מוסיף טונים וצבעים צילומיים. "ניטרלי" שומר על העיבוד הישיר ממצלמה ל-sRGB.</translation>
     </message>
     <message>
         <source>Profile:</source>
@@ -15141,7 +15141,7 @@ RGB: %2, %3, %4</translation>
         <translation>הצגת ידיות</translation>
     </message>
     <message>
-        <source>Show this gradient&apos;s handles on the canvas with any tool while this window is open. Drag them to move the gradient and its stops. One gradient shows its handles at a time.</source>
+        <source>Show this gradient's handles on the canvas with any tool while this window is open. Drag them to move the gradient and its stops. One gradient shows its handles at a time.</source>
         <translation>הצגת הידיות של מעבר הצבע הזה על הקנבס בכל כלי, כל עוד החלון הזה פתוח. גרירתן מזיזה את מעבר הצבע ואת נקודות העצירה שלו. רק מעבר צבע אחד מציג את ידיותיו בכל רגע.</translation>
     </message>
     <message>
@@ -15201,7 +15201,7 @@ RGB: %2, %3, %4</translation>
         <translation>יישור עם השכבה</translation>
     </message>
     <message>
-        <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
+        <source>Anchor the tile grid to the layer's position; unchecked anchors it to the document origin</source>
         <translation>עיגון רשת האריחים למיקום השכבה; ללא סימון היא מעוגנת לראשית המסמך</translation>
     </message>
     <message>
@@ -15312,11 +15312,11 @@ RGB: %2, %3, %4</translation>
         <translation>צלעות:</translation>
     </message>
     <message>
-        <source>Softens the whole shape, stroke included, like Photoshop&apos;s vector mask feather</source>
+        <source>Softens the whole shape, stroke included, like Photoshop's vector mask feather</source>
         <translation>מרכך את כל הצורה, כולל קו המתאר, כמו ריכוך הקצוות של מסכה וקטורית ב-Photoshop</translation>
     </message>
     <message>
-        <source>Below 100% the fill, or the stroke&apos;s color when the shape has a stroke, shows over the whole canvas, like Photoshop&apos;s vector mask density</source>
+        <source>Below 100% the fill, or the stroke's color when the shape has a stroke, shows over the whole canvas, like Photoshop's vector mask density</source>
         <translation>מתחת ל-100% המילוי, או צבע קו המתאר כשלצורה יש קו מתאר, מופיע על פני הקנבס כולו, כמו צפיפות המסכה הווקטורית ב-Photoshop</translation>
     </message>
     <message>
@@ -15324,7 +15324,7 @@ RGB: %2, %3, %4</translation>
         <translation>מתחת ל-100% המילוי מופיע גם על פני הקנבס כולו, כמו ב-Photoshop.</translation>
     </message>
     <message>
-        <source>Below 100% the stroke&apos;s color also shows over the whole canvas and over the fill, as in Photoshop.</source>
+        <source>Below 100% the stroke's color also shows over the whole canvas and over the fill, as in Photoshop.</source>
         <translation>מתחת ל-100% צבע קו המתאר מופיע גם על פני הקנבס כולו ומעל המילוי, כמו ב-Photoshop.</translation>
     </message>
     <message>
@@ -15340,8 +15340,8 @@ RGB: %2, %3, %4</translation>
         <translation>יישור:</translation>
     </message>
     <message>
-        <source>Inside keeps the stroke within the line&apos;s Weight. Choose Center or Outside to make the line thicker.</source>
-        <translation>האפשרות &quot;פנימי&quot; משאירה את קו המתאר בתוך עובי הקו. כדי לעבות את הקו יש לבחור &quot;מרכז&quot; או &quot;חיצוני&quot;.</translation>
+        <source>Inside keeps the stroke within the line's Weight. Choose Center or Outside to make the line thicker.</source>
+        <translation>האפשרות "פנימי" משאירה את קו המתאר בתוך עובי הקו. כדי לעבות את הקו יש לבחור "מרכז" או "חיצוני".</translation>
     </message>
     <message>
         <source>Butt</source>
@@ -15413,8 +15413,8 @@ RGB: %2, %3, %4</translation>
         <translation>ערכת קו מתאר %1</translation>
     </message>
     <message>
-        <source>A stroke preset named &quot;%1&quot; already exists.</source>
-        <translation>ערכת קו מתאר בשם &quot;%1&quot; כבר קיימת.</translation>
+        <source>A stroke preset named "%1" already exists.</source>
+        <translation>ערכת קו מתאר בשם "%1" כבר קיימת.</translation>
     </message>
     <message numerus="yes">
         <source>Editable rectangles for corner radii: %n</source>
@@ -15497,7 +15497,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Created by %1</source>
-        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
+        <extracomment>%1 is the creator's name, shown as a link to his GitHub profile.</extracomment>
         <translation>נוצר על ידי %1</translation>
     </message>
     <message>
@@ -15646,8 +15646,8 @@ RGB: %2, %3, %4</translation>
         <translation>מחיקת ערכת קו מתאר</translation>
     </message>
     <message>
-        <source>Delete stroke preset &quot;%1&quot;?</source>
-        <translation>למחוק את ערכת קו המתאר &quot;%1&quot;?</translation>
+        <source>Delete stroke preset "%1"?</source>
+        <translation>למחוק את ערכת קו המתאר "%1"?</translation>
     </message>
     <message>
         <source>Styles</source>
@@ -15705,8 +15705,8 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Delete style &quot;%1&quot;?</source>
-        <translation>למחוק את הסגנון &quot;%1&quot;?</translation>
+        <source>Delete style "%1"?</source>
+        <translation>למחוק את הסגנון "%1"?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n style(s)?</source>
@@ -15793,7 +15793,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Patchy</source>
-        <comment>Layers buttons preset: Patchy&apos;s own default</comment>
+        <comment>Layers buttons preset: Patchy's own default</comment>
         <translation>Patchy</translation>
     </message>
     <message>
@@ -15865,12 +15865,12 @@ RGB: %2, %3, %4</translation>
         <translation>כלים</translation>
     </message>
     <message>
-        <source>Tick the buttons the Layers panel shows, and drag them or use Move Up and Move Down to set their order. Hidden buttons&apos; commands stay in the menus.</source>
+        <source>Tick the buttons the Layers panel shows, and drag them or use Move Up and Move Down to set their order. Hidden buttons' commands stay in the menus.</source>
         <translation>יש לסמן את הלחצנים שחלונית השכבות מציגה, ולגרור אותם או להשתמש בהזזה למעלה ובהזזה למטה כדי לקבוע את הסדר שלהם. הפקודות של לחצנים מוסתרים נשארות בתפריטים.</translation>
     </message>
     <message>
         <source>Custom</source>
-        <comment>Layers buttons preset: the user&apos;s own arrangement</comment>
+        <comment>Layers buttons preset: the user's own arrangement</comment>
         <translation>מותאם אישית</translation>
     </message>
     <message>
@@ -15878,7 +15878,7 @@ RGB: %2, %3, %4</translation>
         <translation>גודל סמלים:</translation>
     </message>
     <message>
-        <source>Size of the Layers panel&apos;s buttons, relative to the interface scale.</source>
+        <source>Size of the Layers panel's buttons, relative to the interface scale.</source>
         <translation>גודל הלחצנים של חלונית השכבות, ביחס לקנה המידה של הממשק.</translation>
     </message>
     <message>
@@ -15900,14 +15900,14 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Show Fill field</source>
-        <translation>הצגת השדה &quot;מילוי&quot;</translation>
+        <translation>הצגת השדה "מילוי"</translation>
     </message>
     <message>
         <source>The Fill field beside Opacity, above the layer list. Without it the blend mode and Opacity fit on one line in a narrow panel.</source>
-        <translation>השדה &quot;מילוי&quot; שליד &quot;אטימות&quot;, מעל רשימת השכבות. בלעדיו, מצב המיזוג והאטימות נכנסים בשורה אחת בחלונית צרה.</translation>
+        <translation>השדה "מילוי" שליד "אטימות", מעל רשימת השכבות. בלעדיו, מצב המיזוג והאטימות נכנסים בשורה אחת בחלונית צרה.</translation>
     </message>
     <message>
-        <source>How a layer&apos;s color label shows: a strip at the row&apos;s left edge, or a tint over the whole row.</source>
+        <source>How a layer's color label shows: a strip at the row's left edge, or a tint over the whole row.</source>
         <translation>אופן ההצגה של תווית הצבע של שכבה: פס בקצה השמאלי של השורה, או גוון על השורה כולה.</translation>
     </message>
     <message>
@@ -15937,8 +15937,8 @@ RGB: %2, %3, %4</translation>
         <translation>חלונית השכבות</translation>
     </message>
     <message>
-        <source>Needs &quot;Mouse wheel scrolls the palette&quot; on: otherwise these are the only way to reach tools that do not fit.</source>
-        <translation>מחייב הפעלה של &quot;גלגל העכבר גולל את הלוח&quot;: אחרת אלה הדרך היחידה להגיע לכלים שאין להם מקום.</translation>
+        <source>Needs "Mouse wheel scrolls the palette" on: otherwise these are the only way to reach tools that do not fit.</source>
+        <translation>מחייב הפעלה של "גלגל העכבר גולל את הלוח": אחרת אלה הדרך היחידה להגיע לכלים שאין להם מקום.</translation>
     </message>
     <message>
         <source>Reset to Default</source>
@@ -16042,7 +16042,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>View &gt; Extras shows and hides the items ticked here.
-Each item&apos;s own View setting still applies.</source>
+Each item's own View setting still applies.</source>
         <translation>הפקודה תצוגה &gt; פריטי עזר מציגה ומסתירה את הפריטים המסומנים כאן.
 ההגדרה של כל פריט בתפריט תצוגה עדיין חלה.</translation>
     </message>
@@ -16219,8 +16219,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחיקת מראה</translation>
     </message>
     <message>
-        <source>Delete Look &quot;%1&quot;?</source>
-        <translation>למחוק את המראה &quot;%1&quot;?</translation>
+        <source>Delete Look "%1"?</source>
+        <translation>למחוק את המראה "%1"?</translation>
     </message>
     <message>
         <source>delete</source>
@@ -16417,14 +16417,14 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>A saved format with its settings. Custom shows when the settings match no preset.</source>
-        <translation>פורמט שמור עם ההגדרות שלו. &quot;מותאם אישית&quot; מוצג כשההגדרות אינן תואמות אף ערכה.</translation>
+        <translation>פורמט שמור עם ההגדרות שלו. "מותאם אישית" מוצג כשההגדרות אינן תואמות אף ערכה.</translation>
     </message>
     <message>
         <source>Save the format and its settings as a preset</source>
         <translation>שמירת הפורמט וההגדרות שלו כערכה</translation>
     </message>
     <message>
-        <source>Sizes are the real encoded files at each format&apos;s own settings and update as you change them.</source>
+        <source>Sizes are the real encoded files at each format's own settings and update as you change them.</source>
         <translation>הגדלים הם של הקבצים המקודדים בפועל בהגדרות של כל פורמט, והם מתעדכנים עם כל שינוי בהגדרות.</translation>
     </message>
     <message>
@@ -16496,8 +16496,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אנימציה</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
-        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame.</source>
+        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבה בשם "all" מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם "all" היא מסגרת משלה.</translation>
     </message>
     <message>
         <source>Fills transparent areas (JPEG has no transparency)</source>
@@ -16529,7 +16529,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>File Info metadata to include. None writes the smallest file.</source>
-        <translation>המטא-נתונים מפרטי הקובץ שייכללו. האפשרות &quot;ללא&quot; כותבת את הקובץ הקטן ביותר.</translation>
+        <translation>המטא-נתונים מפרטי הקובץ שייכללו. האפשרות "ללא" כותבת את הקובץ הקטן ביותר.</translation>
     </message>
     <message>
         <source>Include thumbnail</source>
@@ -16537,7 +16537,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Adds a small preview image (about 5 to 10 KB) that some viewers and file browsers show. Works with every Metadata choice: with None the file holds only the thumbnail.</source>
-        <translation>מוסיף תמונת תצוגה מקדימה קטנה (כ-5 עד 10 KB) שחלק מתוכנות הצפייה ומדפדפני הקבצים מציגים. פועל עם כל בחירה במטא-נתונים: באפשרות &quot;ללא&quot; הקובץ מכיל רק את התמונה הממוזערת.</translation>
+        <translation>מוסיף תמונת תצוגה מקדימה קטנה (כ-5 עד 10 KB) שחלק מתוכנות הצפייה ומדפדפני הקבצים מציגים. פועל עם כל בחירה במטא-נתונים: באפשרות "ללא" הקובץ מכיל רק את התמונה הממוזערת.</translation>
     </message>
     <message>
         <source>Convert to sRGB (from %1)</source>
@@ -16664,7 +16664,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גררו את ידית המרכז או את ידית הרדיוס כדי למקם את המסנן. גרירה במקום אחר מזיזה את התצוגה; גלגל העכבר משנה את הזום.</translation>
     </message>
     <message>
-        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle's PP-OCR models, under the Apache License 2.0.</source>
         <translation>המנוע PP-OCR קורא יפנית, סינית, קוריאנית, אנגלית ושפות רבות אחרות בכל מערכת. תחילה הוא זקוק למודלים שלו, בהורדה חד-פעמית. אלה מודלי PP-OCR של PaddlePaddle, תחת Apache License 2.0.</translation>
     </message>
     <message numerus="yes">
@@ -16683,7 +16683,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>פרופיל צבע</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
+        <source>Don't ask again (change this in Preferences &gt; Application)</source>
         <translation>לא לשאול שוב (ניתן לשנות זאת דרך העדפות &gt; יישום)</translation>
     </message>
     <message>
@@ -16715,7 +16715,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יש לבחור תמונה אחת לפחות.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s), each at its image&apos;s own size.</source>
+        <source>%n document(s), each at its image's own size.</source>
         <translation>
             <numerusform>מסמך אחד, בגודל המקורי של התמונה.</numerusform>
             <numerusform>%n מסמכים, כל אחד בגודל המקורי של התמונה שלו.</numerusform>
@@ -16741,35 +16741,35 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הייבוא נעצר אחרי %1 מתוך %2 תמונות.</translation>
     </message>
     <message>
-        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
+        <source>The PDF's Photoshop layer data mixes byte orders</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-PDF מערבבים סדרי בייטים</translation>
     </message>
     <message>
-        <source>The PDF&apos;s Photoshop layer data is cut short</source>
+        <source>The PDF's Photoshop layer data is cut short</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-PDF קטועים</translation>
     </message>
     <message>
-        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
+        <source>The PDF's Photoshop layer data holds no layers</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-PDF אינם מכילים שכבות</translation>
     </message>
     <message>
-        <source>The PDF&apos;s Photoshop layer data is too large</source>
+        <source>The PDF's Photoshop layer data is too large</source>
         <translation>נתוני השכבות של Photoshop בקובץ ה-PDF גדולים מדי</translation>
     </message>
     <message>
-        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <source>This PDF's saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
         <translation>הערוצים השמורים בקובץ PDF זה מאוחסנים בצורה ש-Patchy אינו יכול לקרוא, ולכן הושמטו. השכבות שלמות.</translation>
     </message>
     <message>
-        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
+        <source>The PDF's Photoshop data does not say how large the document is</source>
         <translation>נתוני ה-Photoshop בקובץ ה-PDF אינם מציינים את גודל המסמך</translation>
     </message>
     <message>
-        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
+        <source>Patchy reads a PDF's Photoshop layers only at 8 or 16 bits</source>
         <translation>Patchy קורא שכבות Photoshop מקובץ PDF רק ב-8 או ב-16 סיביות</translation>
     </message>
     <message>
-        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <source>Patchy reads a PDF's Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
         <translation>Patchy קורא שכבות Photoshop מקובץ PDF רק במסמכי RGB, CMYK, גווני אפור ו-Lab</translation>
     </message>
     <message>
@@ -16781,7 +16781,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>בקובץ ה-PDF אין נתוני שכבות של Photoshop</translation>
     </message>
     <message>
-        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop's last save, which may differ from what the PDF shows now.</source>
         <translation>קובץ PDF זה שונה לאחר ש-Photoshop שמר אותו. Patchy פתח את השכבות מהשמירה האחרונה של Photoshop, והן עשויות להיות שונות ממה שקובץ ה-PDF מציג כעת.</translation>
     </message>
     <message>
@@ -16797,18 +16797,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>תמונה עם שקיפות נפתחת עם מלוא הצבעים שלה ועם מסכת שכבה ניתנת לעריכה שמחזיקה את השקיפות. שמירה כ-PNG כותבת את המסכה בחזרה כשקיפות.</translation>
     </message>
     <message>
-        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
+        <source>'%1' uses the color profile '%2'. Patchy shows and edits RGB colors as sRGB.</source>
         <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
-        <translation>הקובץ &quot;%1&quot; משתמש בפרופיל הצבע &quot;%2&quot;. Patchy מציג ועורך צבעי RGB כ-sRGB.</translation>
+        <translation>הקובץ "%1" משתמש בפרופיל הצבע "%2". Patchy מציג ועורך צבעי RGB כ-sRGB.</translation>
     </message>
     <message>
-        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
-        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
-        <translation>יש ללחוץ על &quot;%1&quot; כדי שהצבעים ייראו נכון כאן; השמירות יכתבו אז sRGB. יש ללחוץ על &quot;%2&quot; כדי להשאיר את ערכי הצבע ואת הפרופיל של הקובץ כפי שהם; הצבעים עשויים אז להיראות דהויים או מוסטים ב-Patchy.</translation>
+        <source>Click '%1' to make the colors look right here; saves then write sRGB. Click '%2' to leave the file's color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog's two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>יש ללחוץ על "%1" כדי שהצבעים ייראו נכון כאן; השמירות יכתבו אז sRGB. יש ללחוץ על "%2" כדי להשאיר את ערכי הצבע ואת הפרופיל של הקובץ כפי שהם; הצבעים עשויים אז להיראות דהויים או מוסטים ב-Patchy.</translation>
     </message>
     <message>
-        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
-        <translation>קובץ Illustrator זה נשמר ללא תוכן PDF, ולכן אין בו דבר ש-Patchy יכול לקרוא. פתחו אותו ב-Illustrator ושמרו אותו שוב כשהאפשרות &quot;Create PDF Compatible File&quot; (יצירת קובץ תואם PDF) מופעלת.</translation>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with "Create PDF Compatible File" turned on.</source>
+        <translation>קובץ Illustrator זה נשמר ללא תוכן PDF, ולכן אין בו דבר ש-Patchy יכול לקרוא. פתחו אותו ב-Illustrator ושמרו אותו שוב כשהאפשרות "Create PDF Compatible File" (יצירת קובץ תואם PDF) מופעלת.</translation>
     </message>
     <message>
         <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
@@ -16827,48 +16827,48 @@ Each item&apos;s own View setting still applies.</source>
         <translation>כל מסגרת מצוירת יחד עם המסגרות שלפניה, כך שהמסגרת האחרונה מציגה את כולן. השכבות שומרות על הסדר שלהן בערימת השכבות.</translation>
     </message>
     <message>
-        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
-        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
-        <translation>קובץ זה מכיל שכבות טקסט, צורה, מילוי או התאמה, או סגנונות שכבה. הצבעים השמורים בהם שומרים על ערכיהם מהקובץ: הלחצן &quot;%1&quot; ממיר רק את הפיקסלים.</translation>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file's values: '%1' converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog's Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>קובץ זה מכיל שכבות טקסט, צורה, מילוי או התאמה, או סגנונות שכבה. הצבעים השמורים בהם שומרים על ערכיהם מהקובץ: הלחצן "%1" ממיר רק את הפיקסלים.</translation>
     </message>
     <message>
-        <source>&apos;%1&apos; opened with notes:
+        <source>'%1' opened with notes:
 
 %2</source>
         <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
-        <translation>הקובץ &quot;%1&quot; נפתח עם הערות:
+        <translation>הקובץ "%1" נפתח עם הערות:
 
 %2</translation>
     </message>
     <message>
         <source>same design, newer release</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
         <translation>אותו עיצוב, גרסה חדשה יותר</translation>
     </message>
     <message>
         <source>Chosen before:</source>
-        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the font the user picked for this missing font earlier follows under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under "Replace with:"; the font the user picked for this missing font earlier follows under the font list.</extracomment>
         <translation>נבחר בעבר:</translation>
     </message>
     <message>
         <source>Symbol font:</source>
-        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;, for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under "Replace with:", for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
         <translation>גופן סמלים:</translation>
     </message>
     <message>
         <source>No installed font has the same symbols</source>
-        <extracomment>Missing Fonts dialog, under the font list of a symbol font&apos;s row (after &quot;Symbol font:&quot;).</extracomment>
+        <extracomment>Missing Fonts dialog, under the font list of a symbol font's row (after "Symbol font:").</extracomment>
         <translation>באף גופן מותקן אין אותם סמלים</translation>
     </message>
     <message>
         <source>Suggested:</source>
-        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the suggested font and why follow under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under "Replace with:"; the suggested font and why follow under the font list.</extracomment>
         <translation>הצעה:</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <comment>suggested font and reason</comment>
-        <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
+        <extracomment>Missing Fonts dialog, under the font list after "Suggested:". %1 is the suggested font, %2 why it is suggested ("similar design", "same character widths").</extracomment>
         <translation>%1 (%2)</translation>
     </message>
     <message>
@@ -17010,8 +17010,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הסורק נמצא בשימוש של תוכנה אחרת או עדיין מסיים עבודה קודמת. יש לסגור את התוכנה האחרת או להמתין רגע, ואז לנסות שוב.</translation>
     </message>
     <message>
-        <source>This user account is not allowed to use the device. Add your account to the scanner group (often &quot;scanner&quot; or &quot;lp&quot;), or install the device rules from your distribution&apos;s SANE or libgphoto2 package, then log in again.</source>
-        <translation>חשבון המשתמש הזה אינו מורשה להשתמש בהתקן. יש להוסיף את החשבון לקבוצת הסורקים (לרוב &quot;scanner&quot; או &quot;lp&quot;), או להתקין את כללי ההתקן מחבילת SANE או libgphoto2 של ההפצה, ואז להתחבר מחדש.</translation>
+        <source>This user account is not allowed to use the device. Add your account to the scanner group (often "scanner" or "lp"), or install the device rules from your distribution's SANE or libgphoto2 package, then log in again.</source>
+        <translation>חשבון המשתמש הזה אינו מורשה להשתמש בהתקן. יש להוסיף את החשבון לקבוצת הסורקים (לרוב "scanner" או "lp"), או להתקין את כללי ההתקן מחבילת SANE או libgphoto2 של ההפצה, ואז להתחבר מחדש.</translation>
     </message>
     <message>
         <source>Paper is jammed in the scanner. Clear the jam and try again.</source>
@@ -17259,28 +17259,28 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>ThemeFile</name>
     <message>
-        <source>&quot;recolorIcons&quot; must be true or false (ignored).</source>
-        <translation>הערך &quot;recolorIcons&quot; חייב להיות true או false (לא הובא בחשבון).</translation>
+        <source>"recolorIcons" must be true or false (ignored).</source>
+        <translation>הערך "recolorIcons" חייב להיות true או false (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>&quot;iconScaling&quot; must be &quot;smooth&quot; or &quot;nearest&quot; (ignored).</source>
-        <translation>הערך &quot;iconScaling&quot; חייב להיות &quot;smooth&quot; או &quot;nearest&quot; (לא הובא בחשבון).</translation>
+        <source>"iconScaling" must be "smooth" or "nearest" (ignored).</source>
+        <translation>הערך "iconScaling" חייב להיות "smooth" או "nearest" (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>&quot;backdrop&quot; is not an object (ignored).</source>
-        <translation>הערך &quot;backdrop&quot; אינו אובייקט (לא הובא בחשבון).</translation>
+        <source>"backdrop" is not an object (ignored).</source>
+        <translation>הערך "backdrop" אינו אובייקט (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Backdrop mode &quot;%1&quot; is not &quot;tile&quot;, &quot;stretch&quot; or &quot;center&quot; (tiling instead).</source>
-        <translation>מצב הרקע &quot;%1&quot; אינו &quot;tile&quot;, &quot;stretch&quot; או &quot;center&quot; (נעשה שימוש בריצוף).</translation>
+        <source>Backdrop mode "%1" is not "tile", "stretch" or "center" (tiling instead).</source>
+        <translation>מצב הרקע "%1" אינו "tile", "stretch" או "center" (נעשה שימוש בריצוף).</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; must be text (ignored).</source>
-        <translation>הערך &quot;%1&quot; חייב להיות טקסט (לא הובא בחשבון).</translation>
+        <source>"%1" must be text (ignored).</source>
+        <translation>הערך "%1" חייב להיות טקסט (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>&quot;minPatchyVersion&quot; must be a version such as &quot;1.20&quot; (ignored).</source>
-        <translation>הערך &quot;minPatchyVersion&quot; חייב להיות גרסה כגון &quot;1.20&quot; (לא הובא בחשבון).</translation>
+        <source>"minPatchyVersion" must be a version such as "1.20" (ignored).</source>
+        <translation>הערך "minPatchyVersion" חייב להיות גרסה כגון "1.20" (לא הובא בחשבון).</translation>
     </message>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -17295,76 +17295,76 @@ Each item&apos;s own View setting still applies.</source>
         <translation>פורמט קובץ ערכת הנושא %1 אינו נתמך בגרסה זו (צפוי: %2).</translation>
     </message>
     <message>
-        <source>Theme file is missing a valid &quot;base&quot; (must be &quot;dark&quot; or &quot;light&quot;).</source>
-        <translation>בקובץ ערכת הנושא חסר ערך &quot;base&quot; תקין (חייב להיות &quot;dark&quot; או &quot;light&quot;).</translation>
+        <source>Theme file is missing a valid "base" (must be "dark" or "light").</source>
+        <translation>בקובץ ערכת הנושא חסר ערך "base" תקין (חייב להיות "dark" או "light").</translation>
     </message>
     <message>
-        <source>Theme file&apos;s &quot;roles&quot; is not an object.</source>
-        <translation>הערך &quot;roles&quot; בקובץ ערכת הנושא אינו אובייקט.</translation>
+        <source>Theme file's "roles" is not an object.</source>
+        <translation>הערך "roles" בקובץ ערכת הנושא אינו אובייקט.</translation>
     </message>
     <message>
-        <source>Unknown color role &quot;%1&quot; (ignored).</source>
-        <translation>תפקיד צבע לא מוכר &quot;%1&quot; (לא הובא בחשבון).</translation>
+        <source>Unknown color role "%1" (ignored).</source>
+        <translation>תפקיד צבע לא מוכר "%1" (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Invalid color &quot;%1&quot; for role &quot;%2&quot; (expected #RRGGBB or #RRGGBBAA).</source>
-        <translation>צבע לא תקין &quot;%1&quot; לתפקיד &quot;%2&quot; (צפוי #RRGGBB או #RRGGBBAA).</translation>
+        <source>Invalid color "%1" for role "%2" (expected #RRGGBB or #RRGGBBAA).</source>
+        <translation>צבע לא תקין "%1" לתפקיד "%2" (צפוי #RRGGBB או #RRGGBBAA).</translation>
     </message>
     <message>
-        <source>Theme file &quot;%1&quot; could not be read.</source>
-        <translation>לא ניתן היה לקרוא את קובץ ערכת הנושא &quot;%1&quot;.</translation>
+        <source>Theme file "%1" could not be read.</source>
+        <translation>לא ניתן היה לקרוא את קובץ ערכת הנושא "%1".</translation>
     </message>
     <message>
-        <source>Event &quot;%1&quot; is not a theme event (ignored).</source>
-        <translation>האירוע &quot;%1&quot; אינו אירוע של ערכת נושא (לא הובא בחשבון).</translation>
+        <source>Event "%1" is not a theme event (ignored).</source>
+        <translation>האירוע "%1" אינו אירוע של ערכת נושא (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Sound &quot;%1&quot; is not a WAV file in the package (ignored).</source>
-        <translation>הצליל &quot;%1&quot; אינו קובץ WAV בחבילה (לא הובא בחשבון).</translation>
+        <source>Sound "%1" is not a WAV file in the package (ignored).</source>
+        <translation>הצליל "%1" אינו קובץ WAV בחבילה (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Effect &quot;%1&quot; is not a theme effect (ignored).</source>
-        <translation>האפקט &quot;%1&quot; אינו אפקט של ערכת נושא (לא הובא בחשבון).</translation>
+        <source>Effect "%1" is not a theme effect (ignored).</source>
+        <translation>האפקט "%1" אינו אפקט של ערכת נושא (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Sprite image &quot;%1&quot; is not in the package (ignored).</source>
-        <translation>תמונת הספרייט &quot;%1&quot; אינה בחבילה (לא הובא בחשבון).</translation>
+        <source>Sprite image "%1" is not in the package (ignored).</source>
+        <translation>תמונת הספרייט "%1" אינה בחבילה (לא הובא בחשבון).</translation>
     </message>
     <message>
         <source>The theme package has no theme.json.</source>
         <translation>בחבילת ערכת הנושא אין קובץ theme.json.</translation>
     </message>
     <message>
-        <source>Icon &quot;%1&quot; matches no built-in icon (ignored).</source>
-        <translation>הסמל &quot;%1&quot; אינו תואם לאף סמל מובנה (לא הובא בחשבון).</translation>
+        <source>Icon "%1" matches no built-in icon (ignored).</source>
+        <translation>הסמל "%1" אינו תואם לאף סמל מובנה (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
-        <translation>הסמל &quot;%1&quot; מפנה לקבצים או לכתובות מחוץ לו (לא הובא בחשבון).</translation>
+        <source>Icon "%1" refers to files or addresses outside itself (ignored).</source>
+        <translation>הסמל "%1" מפנה לקבצים או לכתובות מחוץ לו (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Icon &quot;%1&quot; is not an SVG, PNG or BMP file (ignored).</source>
-        <translation>הסמל &quot;%1&quot; אינו קובץ SVG, PNG או BMP (לא הובא בחשבון).</translation>
+        <source>Icon "%1" is not an SVG, PNG or BMP file (ignored).</source>
+        <translation>הסמל "%1" אינו קובץ SVG, PNG או BMP (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Icon &quot;%1&quot; could not be read (ignored).</source>
-        <translation>לא ניתן היה לקרוא את הסמל &quot;%1&quot; (לא הובא בחשבון).</translation>
+        <source>Icon "%1" could not be read (ignored).</source>
+        <translation>לא ניתן היה לקרוא את הסמל "%1" (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Sound &quot;%1&quot; names no sound event (ignored).</source>
-        <translation>הצליל &quot;%1&quot; אינו שם של אירוע צליל (לא הובא בחשבון).</translation>
+        <source>Sound "%1" names no sound event (ignored).</source>
+        <translation>הצליל "%1" אינו שם של אירוע צליל (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Sound &quot;%1&quot; is not a WAV file (ignored).</source>
-        <translation>הצליל &quot;%1&quot; אינו קובץ WAV (לא הובא בחשבון).</translation>
+        <source>Sound "%1" is not a WAV file (ignored).</source>
+        <translation>הצליל "%1" אינו קובץ WAV (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Backdrop image &quot;%1&quot; is not in the package (ignored).</source>
-        <translation>תמונת הרקע &quot;%1&quot; אינה בחבילה (לא הובא בחשבון).</translation>
+        <source>Backdrop image "%1" is not in the package (ignored).</source>
+        <translation>תמונת הרקע "%1" אינה בחבילה (לא הובא בחשבון).</translation>
     </message>
     <message>
-        <source>Backdrop image &quot;%1&quot; could not be read (ignored).</source>
-        <translation>לא ניתן היה לקרוא את תמונת הרקע &quot;%1&quot; (לא הובא בחשבון).</translation>
+        <source>Backdrop image "%1" could not be read (ignored).</source>
+        <translation>לא ניתן היה לקרוא את תמונת הרקע "%1" (לא הובא בחשבון).</translation>
     </message>
     <message>
         <source>The theme package is larger than the theme package limits.</source>
@@ -17387,28 +17387,28 @@ Each item&apos;s own View setting still applies.</source>
         <translation>חבילת ערכת הנושא מכילה נתיב מחוץ לחבילה: %1</translation>
     </message>
     <message>
-        <source>Theme folder &quot;%1&quot; could not be read.</source>
-        <translation>לא ניתן היה לקרוא את תיקיית ערכת הנושא &quot;%1&quot;.</translation>
+        <source>Theme folder "%1" could not be read.</source>
+        <translation>לא ניתן היה לקרוא את תיקיית ערכת הנושא "%1".</translation>
     </message>
     <message>
-        <source>Theme package &quot;%1&quot; holds a path outside the package: %2</source>
-        <translation>חבילת ערכת הנושא &quot;%1&quot; מכילה נתיב מחוץ לחבילה: %2</translation>
+        <source>Theme package "%1" holds a path outside the package: %2</source>
+        <translation>חבילת ערכת הנושא "%1" מכילה נתיב מחוץ לחבילה: %2</translation>
     </message>
     <message>
-        <source>Theme package &quot;%1&quot; is larger than the theme package limits.</source>
-        <translation>חבילת ערכת הנושא &quot;%1&quot; חורגת מהמגבלות לחבילות ערכת נושא.</translation>
+        <source>Theme package "%1" is larger than the theme package limits.</source>
+        <translation>חבילת ערכת הנושא "%1" חורגת מהמגבלות לחבילות ערכת נושא.</translation>
     </message>
     <message>
-        <source>Theme folder &quot;%1&quot; has no readable theme.json.</source>
-        <translation>בתיקיית ערכת הנושא &quot;%1&quot; אין קובץ theme.json קריא.</translation>
+        <source>Theme folder "%1" has no readable theme.json.</source>
+        <translation>בתיקיית ערכת הנושא "%1" אין קובץ theme.json קריא.</translation>
     </message>
     <message>
-        <source>Could not create the folder &quot;%1&quot;.</source>
-        <translation>לא ניתן היה ליצור את התיקייה &quot;%1&quot;.</translation>
+        <source>Could not create the folder "%1".</source>
+        <translation>לא ניתן היה ליצור את התיקייה "%1".</translation>
     </message>
     <message>
-        <source>Could not write &quot;%1&quot;.</source>
-        <translation>לא ניתן לכתוב את &quot;%1&quot;.</translation>
+        <source>Could not write "%1".</source>
+        <translation>לא ניתן לכתוב את "%1".</translation>
     </message>
 </context>
 <context>
@@ -17418,18 +17418,18 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שגיאה בסקריפט של ערכת הנושא: %1</translation>
     </message>
     <message>
-        <source>the theme&apos;s scripts kept running too long and were turned off</source>
+        <source>the theme's scripts kept running too long and were turned off</source>
         <translation>הסקריפטים של ערכת הנושא רצו שוב ושוב זמן רב מדי וכובו</translation>
     </message>
     <message>
-        <source>the theme&apos;s scripts used too much processor time and were turned off</source>
+        <source>the theme's scripts used too much processor time and were turned off</source>
         <translation>הסקריפטים של ערכת הנושא צרכו יותר מדי זמן מעבד וכובו</translation>
     </message>
 </context>
 <context>
     <name>VectorPreview</name>
     <message>
-        <source>Dynamic Vector Preview: using the document&apos;s pixel view.</source>
+        <source>Dynamic Vector Preview: using the document's pixel view.</source>
         <translation>תצוגה מקדימה וקטורית דינמית: נעשה שימוש בתצוגת הפיקסלים של המסמך.</translation>
     </message>
     <message>
@@ -17488,8 +17488,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לא נבדק</translation>
     </message>
     <message>
-        <source>Some watermarks, such as Google SynthID and Digimarc, can only be read with their owners&apos; tools, so no scan here can find them. Not found means only that none of the kinds above was found.</source>
-        <translation>חלק מסימני המים, כגון Google SynthID ו-Digimarc, ניתנים לקריאה רק בכלים של בעליהם, ולכן שום סריקה כאן אינה יכולה למצוא אותם. &quot;לא נמצא&quot; פירושו רק שלא נמצא אף אחד מהסוגים שלמעלה.</translation>
+        <source>Some watermarks, such as Google SynthID and Digimarc, can only be read with their owners' tools, so no scan here can find them. Not found means only that none of the kinds above was found.</source>
+        <translation>חלק מסימני המים, כגון Google SynthID ו-Digimarc, ניתנים לקריאה רק בכלים של בעליהם, ולכן שום סריקה כאן אינה יכולה למצוא אותם. "לא נמצא" פירושו רק שלא נמצא אף אחד מהסוגים שלמעלה.</translation>
     </message>
 </context>
 <context>
@@ -17650,8 +17650,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>התעלמות מהשהיות בשמות השכבות</translation>
     </message>
     <message>
-        <source>Plays every frame for the frame delay above and skips times like &quot;0.25s&quot; at the end of layer names. Preview only: export still uses the times in the names.</source>
-        <translation>מנגן כל מסגרת למשך השהיית המסגרת שלמעלה ומדלג על זמנים כמו &quot;0.25s&quot; בסוף שמות השכבות. בתצוגה המקדימה בלבד: הייצוא ממשיך להשתמש בזמנים שבשמות.</translation>
+        <source>Plays every frame for the frame delay above and skips times like "0.25s" at the end of layer names. Preview only: export still uses the times in the names.</source>
+        <translation>מנגן כל מסגרת למשך השהיית המסגרת שלמעלה ומדלג על זמנים כמו "0.25s" בסוף שמות השכבות. בתצוגה המקדימה בלבד: הייצוא ממשיך להשתמש בזמנים שבשמות.</translation>
     </message>
     <message>
         <source>Play hidden layers</source>
@@ -17691,7 +17691,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The time Set Time writes at the end of layer names.</source>
-        <translation>הזמן שהפקודה &quot;קביעת זמן&quot; כותבת בסוף שמות השכבות.</translation>
+        <translation>הזמן שהפקודה "קביעת זמן" כותבת בסוף שמות השכבות.</translation>
     </message>
     <message>
         <source>Apply to all layers</source>
@@ -17699,31 +17699,31 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Set Time and Remove Time change every top-level layer instead of only the selected ones.</source>
-        <translation>הפקודות &quot;קביעת זמן&quot; ו&quot;הסרת זמן&quot; משנות את כל השכבות ברמה העליונה במקום את הנבחרות בלבד.</translation>
+        <translation>הפקודות "קביעת זמן" ו"הסרת זמן" משנות את כל השכבות ברמה העליונה במקום את הנבחרות בלבד.</translation>
     </message>
     <message>
         <source>Set Time</source>
         <translation>קביעת זמן</translation>
     </message>
     <message>
-        <source>Renames the selected layers, or every top-level layer with Apply to all layers, to end with this frame time, like &quot;blink 0.25s&quot;.</source>
-        <translation>משנה את שמות השכבות הנבחרות, או, עם &quot;החלה על כל השכבות&quot;, של כל השכבות ברמה העליונה, כך שיסתיימו בזמן המסגרת הזה, כמו &quot;blink 0.25s&quot;.</translation>
+        <source>Renames the selected layers, or every top-level layer with Apply to all layers, to end with this frame time, like "blink 0.25s".</source>
+        <translation>משנה את שמות השכבות הנבחרות, או, עם "החלה על כל השכבות", של כל השכבות ברמה העליונה, כך שיסתיימו בזמן המסגרת הזה, כמו "blink 0.25s".</translation>
     </message>
     <message>
         <source>Remove Time</source>
         <translation>הסרת זמן</translation>
     </message>
     <message>
-        <source>Removes the frame time from the end of the selected layers&apos; names, or of every top-level layer&apos;s name with Apply to all layers.</source>
-        <translation>מסיר את זמן המסגרת מסוף שמות השכבות הנבחרות, או, עם &quot;החלה על כל השכבות&quot;, מסוף שמות כל השכבות ברמה העליונה.</translation>
+        <source>Removes the frame time from the end of the selected layers' names, or of every top-level layer's name with Apply to all layers.</source>
+        <translation>מסיר את זמן המסגרת מסוף שמות השכבות הנבחרות, או, עם "החלה על כל השכבות", מסוף שמות כל השכבות ברמה העליונה.</translation>
     </message>
     <message>
-        <source>Frames are the top-level layers, top layer first, as animated GIF, WebP and PNG export writes them. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, sets that frame&apos;s delay.</source>
-        <translation>המסגרות הן השכבות ברמה העליונה, כשהשכבה העליונה ראשונה, כפי שייצוא של GIF, WebP ו-PNG מונפשים כותב אותן. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה. שם שכבה שמסתיים בזמן, כמו &quot;blink 0.25s&quot;, קובע את ההשהיה של המסגרת הזו.</translation>
+        <source>Frames are the top-level layers, top layer first, as animated GIF, WebP and PNG export writes them. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A layer name ending in a time, like "blink 0.25s", sets that frame's delay.</source>
+        <translation>המסגרות הן השכבות ברמה העליונה, כשהשכבה העליונה ראשונה, כפי שייצוא של GIF, WebP ו-PNG מונפשים כותב אותן. שכבה בשם "all" מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם "all" היא מסגרת משלה. שם שכבה שמסתיים בזמן, כמו "blink 0.25s", קובע את ההשהיה של המסגרת הזו.</translation>
     </message>
     <message>
         <source>Hide this note. The info mark beside Playback shows it again.</source>
-        <translation>הסתרת ההערה הזו. סימן המידע שליד &quot;ניגון&quot; מציג אותה שוב.</translation>
+        <translation>הסתרת ההערה הזו. סימן המידע שליד "ניגון" מציג אותה שוב.</translation>
     </message>
     <message>
         <source>Hide note</source>
@@ -17754,8 +17754,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ניגון השכבות שנבחרו בלבד</translation>
     </message>
     <message>
-        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
-        <translation>מנגן רק את השכבות שנבחרו בחלונית השכבות, גם מוסתרות, ומשאיר את שאר השכבות כפי שהן. בחירה בקבוצה בשם &quot;all&quot; מנגנת את המסגרות שבתוכה. כשנבחרו פחות משתי מסגרות, כל המסגרות מנוגנות. בתצוגה המקדימה בלבד: הייצוא ממשיך להשתמש בשכבות הנראות.</translation>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named "all" plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>מנגן רק את השכבות שנבחרו בחלונית השכבות, גם מוסתרות, ומשאיר את שאר השכבות כפי שהן. בחירה בקבוצה בשם "all" מנגנת את המסגרות שבתוכה. כשנבחרו פחות משתי מסגרות, כל המסגרות מנוגנות. בתצוגה המקדימה בלבד: הייצוא ממשיך להשתמש בשכבות הנראות.</translation>
     </message>
     <message>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
@@ -17763,7 +17763,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
-        <translation>אין לו השפעה כל עוד &quot;ניגון השכבות שנבחרו בלבד&quot; מסומן: שכבות שנבחרו מנוגנות גם כשהן מוסתרות. הוא חל שוב כשנבחרו פחות משתי מסגרות, כי אז כל המסגרות מנוגנות.</translation>
+        <translation>אין לו השפעה כל עוד "ניגון השכבות שנבחרו בלבד" מסומן: שכבות שנבחרו מנוגנות גם כשהן מוסתרות. הוא חל שוב כשנבחרו פחות משתי מסגרות, כי אז כל המסגרות מנוגנות.</translation>
     </message>
 </context>
 <context>
@@ -17832,7 +17832,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>No assets here yet. Select layers, then click Add Selected Layers.</source>
-        <translation>עדיין אין כאן נכסים. יש לבחור שכבות, ואז ללחוץ על &quot;הוספת השכבות הנבחרות&quot;.</translation>
+        <translation>עדיין אין כאן נכסים. יש לבחור שכבות, ואז ללחוץ על "הוספת השכבות הנבחרות".</translation>
     </message>
     <message>
         <source>No asset matches the search.</source>
@@ -17879,8 +17879,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שם:</translation>
     </message>
     <message>
-        <source>Delete the asset &quot;%1&quot;? This cannot be undone.</source>
-        <translation>למחוק את הנכס &quot;%1&quot;? לא ניתן לבטל פעולה זו.</translation>
+        <source>Delete the asset "%1"? This cannot be undone.</source>
+        <translation>למחוק את הנכס "%1"? לא ניתן לבטל פעולה זו.</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n asset(s)? This cannot be undone.</source>
@@ -17906,10 +17906,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחיקת הקטגוריה</translation>
     </message>
     <message numerus="yes">
-        <source>Delete the category &quot;%1&quot; and the %n asset(s) in it? This cannot be undone.</source>
+        <source>Delete the category "%1" and the %n asset(s) in it? This cannot be undone.</source>
         <translation>
-            <numerusform>למחוק את הקטגוריה &quot;%1&quot; ואת הנכס האחד שבה? לא ניתן לבטל פעולה זו.</numerusform>
-            <numerusform>למחוק את הקטגוריה &quot;%1&quot; ואת %n הנכסים שבה? לא ניתן לבטל פעולה זו.</numerusform>
+            <numerusform>למחוק את הקטגוריה "%1" ואת הנכס האחד שבה? לא ניתן לבטל פעולה זו.</numerusform>
+            <numerusform>למחוק את הקטגוריה "%1" ואת %n הנכסים שבה? לא ניתן לבטל פעולה זו.</numerusform>
         </translation>
     </message>
 </context>
@@ -17940,8 +17940,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סגירה</translation>
     </message>
     <message>
-        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
-        <translation>סוגר חלון זה. כל מה שנסרק עד כה נשאר בתיקיית הספר, ו&quot;המשך בספר הזה&quot; בשלב הראשון פותח אותו שוב. סריקה שמתבצעת כעת מבוטלת.</translation>
+        <source>Closes this window. Everything scanned so far stays in the book's folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <translation>סוגר חלון זה. כל מה שנסרק עד כה נשאר בתיקיית הספר, ו"המשך בספר הזה" בשלב הראשון פותח אותו שוב. סריקה שמתבצעת כעת מבוטלת.</translation>
     </message>
     <message>
         <source>Patchy Book Scans</source>
@@ -17952,7 +17952,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ספר</translation>
     </message>
     <message>
-        <source>Shown in the PDF&apos;s document properties</source>
+        <source>Shown in the PDF's document properties</source>
         <translation>מוצג במאפייני המסמך של ה-PDF</translation>
     </message>
     <message>
@@ -18017,18 +18017,18 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>One cover at a time suits a book too large to lie open on the glass.</source>
-        <translation>&quot;כריכה אחת בכל פעם&quot; מתאימה לספר גדול מכדי להיות מונח פתוח על הזכוכית.</translation>
+        <translation>"כריכה אחת בכל פעם" מתאימה לספר גדול מכדי להיות מונח פתוח על הזכוכית.</translation>
     </message>
     <message>
         <source>No cover to scan? Skip Cover measures the book from its first pages instead, and the covers are left out of the PDF.</source>
-        <translation>אין כריכה לסריקה? &quot;דילוג על הכריכה&quot; מודד את הספר לפי העמודים הראשונים שלו, והכריכות אינן נכללות ב-PDF.</translation>
+        <translation>אין כריכה לסריקה? "דילוג על הכריכה" מודד את הספר לפי העמודים הראשונים שלו, והכריכות אינן נכללות ב-PDF.</translation>
     </message>
     <message>
         <source>Start Over...</source>
         <translation>התחלה מחדש...</translation>
     </message>
     <message>
-        <source>Delete this folder&apos;s book scans and scan a new book here</source>
+        <source>Delete this folder's book scans and scan a new book here</source>
         <translation>מחיקת סריקות הספר שבתיקייה הזו וסריקת ספר חדש כאן</translation>
     </message>
     <message>
@@ -18188,7 +18188,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>התחלת סריקת העמודים</translation>
     </message>
     <message>
-        <source>The scanner&apos;s own Scan button starts the scan too.</source>
+        <source>The scanner's own Scan button starts the scan too.</source>
         <translation>גם לחצן הסריקה של הסורק עצמו מתחיל את הסריקה.</translation>
     </message>
     <message>
@@ -18250,16 +18250,16 @@ Each item&apos;s own View setting still applies.</source>
         <translation>איתור העמודים בכל סריקה</translation>
     </message>
     <message>
-        <source>Finds the book&apos;s outline and divider again on every scan. Turn it off once they are right: each new scan then uses the boxes of the scan before it, and a scan that is scanned again keeps its own.</source>
+        <source>Finds the book's outline and divider again on every scan. Turn it off once they are right: each new scan then uses the boxes of the scan before it, and a scan that is scanned again keeps its own.</source>
         <translation>מאתר מחדש את מתאר הספר ואת קו ההפרדה בכל סריקה. כשהם נכונים אפשר לכבות את האפשרות: כל סריקה חדשה תשתמש אז במסגרות של הסריקה שלפניה, וסריקה שנסרקת מחדש שומרת על שלה.</translation>
     </message>
     <message>
-        <source>The scanner&apos;s Scan button starts a scan</source>
+        <source>The scanner's Scan button starts a scan</source>
         <translation>לחצן הסריקה של הסורק מתחיל סריקה</translation>
     </message>
     <message>
         <source>While this step is shown, pressing a scan button on the scanner does what Scan does here. Turn it off if the scanner starts scans by itself.</source>
-        <translation>כל עוד שלב זה מוצג, לחיצה על לחצן סריקה בסורק פועלת כמו &quot;סריקה&quot; כאן. יש לכבות אפשרות זו אם הסורק מתחיל סריקות מעצמו.</translation>
+        <translation>כל עוד שלב זה מוצג, לחיצה על לחצן סריקה בסורק פועלת כמו "סריקה" כאן. יש לכבות אפשרות זו אם הסורק מתחיל סריקות מעצמו.</translation>
     </message>
     <message>
         <source>Beep when a scan finishes</source>
@@ -18271,7 +18271,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
-        <translation>לחיצה על עמוד מאפשרת להתאים את הסריקה שלו או לסרוק אותה מחדש. %CTRL%+לחיצה או Shift+לחיצה מסמנות כמה סריקות, ו-%CTRL%+A את כולן: אז &quot;עמודים&quot; משנה את הסריקות המסומנות, ו&quot;מחיקה&quot; מוחקת אותן.</translation>
+        <translation>לחיצה על עמוד מאפשרת להתאים את הסריקה שלו או לסרוק אותה מחדש. %CTRL%+לחיצה או Shift+לחיצה מסמנות כמה סריקות, ו-%CTRL%+A את כולן: אז "עמודים" משנה את הסריקות המסומנות, ו"מחיקה" מוחקת אותן.</translation>
     </message>
     <message>
         <source>A click on empty space in the strip clears the highlight.</source>
@@ -18291,7 +18291,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Highlights every scan (%CTRL%+A), so that Pages changes them all or Delete deletes them all. The covers are not included.</source>
-        <translation>מסמן את כל הסריקות (%CTRL%+A), כך ש&quot;עמודים&quot; משנה את כולן או &quot;מחיקה&quot; מוחקת את כולן. הכריכות אינן נכללות.</translation>
+        <translation>מסמן את כל הסריקות (%CTRL%+A), כך ש"עמודים" משנה את כולן או "מחיקה" מוחקת את כולן. הכריכות אינן נכללות.</translation>
     </message>
     <message>
         <source>Cancel Scan</source>
@@ -18307,7 +18307,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Clears the highlight, so Pages, Resolution, Mode and Scan area set the next scans again. A click on empty space in the page strip does the same.</source>
-        <translation>מבטל את הסימון, כך ש&quot;עמודים&quot;, &quot;רזולוציה&quot;, &quot;מצב&quot; ו&quot;אזור סריקה&quot; שוב קובעים את הסריקות הבאות. לחיצה על מקום ריק ברצועת העמודים עושה זאת גם כן.</translation>
+        <translation>מבטל את הסימון, כך ש"עמודים", "רזולוציה", "מצב" ו"אזור סריקה" שוב קובעים את הסריקות הבאות. לחיצה על מקום ריק ברצועת העמודים עושה זאת גם כן.</translation>
     </message>
     <message>
         <source>Finished</source>
@@ -18315,7 +18315,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Goes to the review step: page order, page size, output and the PDF. Back there returns to scanning.</source>
-        <translation>עובר לשלב הסקירה: סדר העמודים, גודל העמוד, הפלט וה-PDF. &quot;חזרה&quot; שם מחזירה לסריקה.</translation>
+        <translation>עובר לשלב הסקירה: סדר העמודים, גודל העמוד, הפלט וה-PDF. "חזרה" שם מחזירה לסריקה.</translation>
     </message>
     <message>
         <source>Scan</source>
@@ -18362,7 +18362,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עריכת הסריקה</translation>
     </message>
     <message>
-        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <source>Show this page's scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
         <translation>הצגת הסריקה של עמוד זה עם המסגרות שלה, כדי להתאים אותן או לסרוק אותה שוב. כשנבחרים כמה עמודים, הסריקות שלהם מסומנות יחד.</translation>
     </message>
     <message>
@@ -18530,17 +18530,17 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ללא שם</translation>
     </message>
     <message numerus="yes">
-        <source>This folder holds &quot;%1&quot; (%n scan(s)), ready to export. Continue This Book reviews and exports it; Start Over deletes its scans so a new book can be scanned here.</source>
+        <source>This folder holds "%1" (%n scan(s)), ready to export. Continue This Book reviews and exports it; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>התיקייה הזו מכילה את &quot;%1&quot; (סריקה אחת), מוכן לייצוא. &quot;המשך בספר הזה&quot; מאפשר לסקור ולייצא אותו; &quot;התחלה מחדש&quot; מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
-            <numerusform>התיקייה הזו מכילה את &quot;%1&quot; (%n סריקות), מוכן לייצוא. &quot;המשך בספר הזה&quot; מאפשר לסקור ולייצא אותו; &quot;התחלה מחדש&quot; מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
+            <numerusform>התיקייה הזו מכילה את "%1" (סריקה אחת), מוכן לייצוא. "המשך בספר הזה" מאפשר לסקור ולייצא אותו; "התחלה מחדש" מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
+            <numerusform>התיקייה הזו מכילה את "%1" (%n סריקות), מוכן לייצוא. "המשך בספר הזה" מאפשר לסקור ולייצא אותו; "התחלה מחדש" מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>This folder holds &quot;%1&quot; (%n scan(s) so far). Continue This Book picks up where you stopped; Start Over deletes its scans so a new book can be scanned here.</source>
+        <source>This folder holds "%1" (%n scan(s) so far). Continue This Book picks up where you stopped; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>התיקייה הזו מכילה את &quot;%1&quot; (סריקה אחת עד כה). &quot;המשך בספר הזה&quot; ממשיך מהמקום שבו הפסקתם; &quot;התחלה מחדש&quot; מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
-            <numerusform>התיקייה הזו מכילה את &quot;%1&quot; (%n סריקות עד כה). &quot;המשך בספר הזה&quot; ממשיך מהמקום שבו הפסקתם; &quot;התחלה מחדש&quot; מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
+            <numerusform>התיקייה הזו מכילה את "%1" (סריקה אחת עד כה). "המשך בספר הזה" ממשיך מהמקום שבו הפסקתם; "התחלה מחדש" מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
+            <numerusform>התיקייה הזו מכילה את "%1" (%n סריקות עד כה). "המשך בספר הזה" ממשיך מהמקום שבו הפסקתם; "התחלה מחדש" מוחקת את הסריקות שלו כדי שניתן יהיה לסרוק כאן ספר חדש.</numerusform>
         </translation>
     </message>
     <message>
@@ -18552,10 +18552,10 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ספר חדש יישמר בתיקייה הזו.</translation>
     </message>
     <message numerus="yes">
-        <source>Delete the %n scan(s) of &quot;%1&quot; in %2 and start a new book there? Other files in the folder, such as an exported PDF, are kept. This cannot be undone.</source>
+        <source>Delete the %n scan(s) of "%1" in %2 and start a new book there? Other files in the folder, such as an exported PDF, are kept. This cannot be undone.</source>
         <translation>
-            <numerusform>למחוק את הסריקה האחת של &quot;%1&quot; ב-%2 ולהתחיל שם ספר חדש? קבצים אחרים בתיקייה, כגון PDF שיוצא, נשמרים. לא ניתן לבטל פעולה זו.</numerusform>
-            <numerusform>למחוק את %n הסריקות של &quot;%1&quot; ב-%2 ולהתחיל שם ספר חדש? קבצים אחרים בתיקייה, כגון PDF שיוצא, נשמרים. לא ניתן לבטל פעולה זו.</numerusform>
+            <numerusform>למחוק את הסריקה האחת של "%1" ב-%2 ולהתחיל שם ספר חדש? קבצים אחרים בתיקייה, כגון PDF שיוצא, נשמרים. לא ניתן לבטל פעולה זו.</numerusform>
+            <numerusform>למחוק את %n הסריקות של "%1" ב-%2 ולהתחיל שם ספר חדש? קבצים אחרים בתיקייה, כגון PDF שיוצא, נשמרים. לא ניתן לבטל פעולה זו.</numerusform>
         </translation>
     </message>
     <message>
@@ -18571,8 +18571,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לא ניתן היה לפתוח את הסורק.</translation>
     </message>
     <message>
-        <source>Try &quot;Use the system scan dialog for each scan&quot; in step 1.</source>
-        <translation>כדאי לנסות את &quot;שימוש בתיבת הדו-שיח לסריקה של המערכת בכל סריקה&quot; בשלב 1.</translation>
+        <source>Try "Use the system scan dialog for each scan" in step 1.</source>
+        <translation>כדאי לנסות את "שימוש בתיבת הדו-שיח לסריקה של המערכת בכל סריקה" בשלב 1.</translation>
     </message>
     <message>
         <source>The scanner does not offer %1 dpi now; scanning at %2 dpi.</source>
@@ -18608,7 +18608,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Press Scan Cover to scan the front cover.</source>
-        <translation>יש ללחוץ על &quot;סריקת הכריכה&quot; כדי לסרוק את הכריכה הקדמית.</translation>
+        <translation>יש ללחוץ על "סריקת הכריכה" כדי לסרוק את הכריכה הקדמית.</translation>
     </message>
     <message>
         <source>In the next step, turn the book over and scan the back cover.</source>
@@ -18624,7 +18624,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Press Scan Cover. Patchy measures the book from this scan.</source>
-        <translation>יש ללחוץ על &quot;סריקת הכריכה&quot;. Patchy מודד את הספר לפי הסריקה הזו.</translation>
+        <translation>יש ללחוץ על "סריקת הכריכה". Patchy מודד את הספר לפי הסריקה הזו.</translation>
     </message>
     <message>
         <source>Cancelling...</source>
@@ -18688,7 +18688,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Rescan This Scan scans it again with the settings above.</source>
-        <translation>&quot;סריקה מחדש של הסריקה הזו&quot; סורקת אותה שוב עם ההגדרות שלמעלה.</translation>
+        <translation>"סריקה מחדש של הסריקה הזו" סורקת אותה שוב עם ההגדרות שלמעלה.</translation>
     </message>
     <message>
         <source>The scan changes only when it is scanned again, and the next scans keep their setting.</source>
@@ -18696,7 +18696,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The resolution Rescan This Scan uses for scan %1.</source>
-        <translation>הרזולוציה שבה &quot;סריקה מחדש של הסריקה הזו&quot; משתמשת עבור סריקה %1.</translation>
+        <translation>הרזולוציה שבה "סריקה מחדש של הסריקה הזו" משתמשת עבור סריקה %1.</translation>
     </message>
     <message>
         <source>The resolution of the next scans. Earlier scans keep their own.</source>
@@ -18704,7 +18704,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Color or grayscale for Rescan This Scan on scan %1.</source>
-        <translation>צבע או גווני אפור עבור &quot;סריקה מחדש של הסריקה הזו&quot; בסריקה %1.</translation>
+        <translation>צבע או גווני אפור עבור "סריקה מחדש של הסריקה הזו" בסריקה %1.</translation>
     </message>
     <message>
         <source>Scan the next pages in color or grayscale. Earlier scans keep their own.</source>
@@ -18712,15 +18712,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>How much of the glass Rescan This Scan takes for scan %1.</source>
-        <translation>איזה חלק ממשטח הזכוכית &quot;סריקה מחדש של הסריקה הזו&quot; סורקת עבור סריקה %1.</translation>
+        <translation>איזה חלק ממשטח הזכוכית "סריקה מחדש של הסריקה הזו" סורקת עבור סריקה %1.</translation>
     </message>
     <message>
         <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
-        <translation>איזה חלק ממשטח הזכוכית נסרק בסריקות הבאות. יש לבחור &quot;כל משטח הזכוכית&quot; לעמודים שחורגים מאזור הספר. סריקות קודמות שומרות על האזור שלהן.</translation>
+        <translation>איזה חלק ממשטח הזכוכית נסרק בסריקות הבאות. יש לבחור "כל משטח הזכוכית" לעמודים שחורגים מאזור הספר. סריקות קודמות שומרות על האזור שלהן.</translation>
     </message>
     <message>
         <source>The open book reaches the edges of the glass. If both pages do not fit on the glass, choose One page per scan.</source>
-        <translation>הספר הפתוח מגיע עד קצות משטח הזכוכית. אם שני העמודים אינם נכנסים על הזכוכית, יש לבחור &quot;עמוד אחד בכל סריקה&quot;.</translation>
+        <translation>הספר הפתוח מגיע עד קצות משטח הזכוכית. אם שני העמודים אינם נכנסים על הזכוכית, יש לבחור "עמוד אחד בכל סריקה".</translation>
     </message>
     <message>
         <source>about %1</source>
@@ -18731,16 +18731,16 @@ Each item&apos;s own View setting still applies.</source>
         <translation>נמדד לפי העמודים</translation>
     </message>
     <message>
-        <source>Check the outline of the book and drag the two spine lines onto the spine&apos;s edges.</source>
+        <source>Check the outline of the book and drag the two spine lines onto the spine's edges.</source>
         <translation>יש לבדוק את מתאר הספר ולגרור את שני קווי השדרה אל קצות השדרה.</translation>
     </message>
     <message>
         <source>Check the outline of the front cover. Then turn the book over, lay the back cover face down on the glass and press Scan Back Cover.</source>
-        <translation>יש לבדוק את מתאר הכריכה הקדמית. לאחר מכן יש להפוך את הספר, להניח את הכריכה האחורית כלפי מטה על הזכוכית וללחוץ על &quot;סריקת הכריכה האחורית&quot;.</translation>
+        <translation>יש לבדוק את מתאר הכריכה הקדמית. לאחר מכן יש להפוך את הספר, להניח את הכריכה האחורית כלפי מטה על הזכוכית וללחוץ על "סריקת הכריכה האחורית".</translation>
     </message>
     <message>
         <source>Check the outline of each cover: drag its edges or the whole box. Show picks the cover.</source>
-        <translation>יש לבדוק את המתאר של כל כריכה: ניתן לגרור את הצלעות שלו או את המסגרת כולה. &quot;הצגה&quot; בוחרת את הכריכה.</translation>
+        <translation>יש לבדוק את המתאר של כל כריכה: ניתן לגרור את הצלעות שלו או את המסגרת כולה. "הצגה" בוחרת את הכריכה.</translation>
     </message>
     <message>
         <source>Scanning again...</source>
@@ -18759,7 +18759,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סריקה %1 נסרקה מחדש.</translation>
     </message>
     <message>
-        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
+        <source>Scan %1 done. The book's pages are now %2 to fit it.</source>
         <translation>סריקה %1 הושלמה. גודל עמודי הספר הוא כעת %2, כדי שתיכנס בהם.</translation>
     </message>
     <message>
@@ -18780,22 +18780,22 @@ Each item&apos;s own View setting still applies.</source>
     <message numerus="yes">
         <source>Left page only is now set for %n of the highlighted scans.</source>
         <translation>
-            <numerusform>&quot;העמוד השמאלי בלבד&quot; מוגדר כעת לסריקה מסומנת אחת.</numerusform>
-            <numerusform>&quot;העמוד השמאלי בלבד&quot; מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
+            <numerusform>"העמוד השמאלי בלבד" מוגדר כעת לסריקה מסומנת אחת.</numerusform>
+            <numerusform>"העמוד השמאלי בלבד" מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Right page only is now set for %n of the highlighted scans.</source>
         <translation>
-            <numerusform>&quot;העמוד הימני בלבד&quot; מוגדר כעת לסריקה מסומנת אחת.</numerusform>
-            <numerusform>&quot;העמוד הימני בלבד&quot; מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
+            <numerusform>"העמוד הימני בלבד" מוגדר כעת לסריקה מסומנת אחת.</numerusform>
+            <numerusform>"העמוד הימני בלבד" מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Both pages is now set for %n of the highlighted scans.</source>
         <translation>
-            <numerusform>&quot;שני העמודים&quot; מוגדר כעת לסריקה מסומנת אחת.</numerusform>
-            <numerusform>&quot;שני העמודים&quot; מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
+            <numerusform>"שני העמודים" מוגדר כעת לסריקה מסומנת אחת.</numerusform>
+            <numerusform>"שני העמודים" מוגדר כעת ל-%n מהסריקות המסומנות.</numerusform>
         </translation>
     </message>
     <message>
@@ -18850,50 +18850,50 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Editing scan %1 of %2: adjust its boxes and options, or press Rescan This Scan.</source>
-        <translation>עריכת סריקה %1 מתוך %2: יש להתאים את המסגרות ואת האפשרויות שלה, או ללחוץ על &quot;סריקה מחדש של הסריקה הזו&quot;.</translation>
+        <translation>עריכת סריקה %1 מתוך %2: יש להתאים את המסגרות ואת האפשרויות שלה, או ללחוץ על "סריקה מחדש של הסריקה הזו".</translation>
     </message>
     <message>
-        <source>Editing the cover: drag its outline and the two spine lines onto the spine&apos;s edges, or press Rescan Cover.</source>
-        <translation>עריכת הכריכה: יש לגרור את המתאר שלה ואת שני קווי השדרה אל קצות השדרה, או ללחוץ על &quot;סריקת הכריכה מחדש&quot;.</translation>
+        <source>Editing the cover: drag its outline and the two spine lines onto the spine's edges, or press Rescan Cover.</source>
+        <translation>עריכת הכריכה: יש לגרור את המתאר שלה ואת שני קווי השדרה אל קצות השדרה, או ללחוץ על "סריקת הכריכה מחדש".</translation>
     </message>
     <message>
         <source>Editing the back cover: drag its outline, or press Rescan Cover.</source>
-        <translation>עריכת הכריכה האחורית: יש לגרור את המתאר שלה, או ללחוץ על &quot;סריקת הכריכה מחדש&quot;.</translation>
+        <translation>עריכת הכריכה האחורית: יש לגרור את המתאר שלה, או ללחוץ על "סריקת הכריכה מחדש".</translation>
     </message>
     <message>
         <source>Editing the front cover: drag its outline, or press Rescan Cover.</source>
-        <translation>עריכת הכריכה הקדמית: יש לגרור את המתאר שלה, או ללחוץ על &quot;סריקת הכריכה מחדש&quot;.</translation>
+        <translation>עריכת הכריכה הקדמית: יש לגרור את המתאר שלה, או ללחוץ על "סריקת הכריכה מחדש".</translation>
     </message>
     <message numerus="yes">
         <source>%n scans are highlighted: Pages, Use and the turns change all of them, and Delete deletes all of them. The boxes, Tilt and Rescan act on scan %1, the one shown.</source>
         <translation>
-            <numerusform>סריקה אחת מסומנת: &quot;עמודים&quot;, &quot;שימוש&quot; והסיבובים משנים אותה, ו&quot;מחיקה&quot; מוחקת אותה. המסגרות, &quot;הטיה&quot; והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
-            <numerusform>%n סריקות מסומנות: &quot;עמודים&quot;, &quot;שימוש&quot; והסיבובים משנים את כולן, ו&quot;מחיקה&quot; מוחקת את כולן. המסגרות, &quot;הטיה&quot; והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
+            <numerusform>סריקה אחת מסומנת: "עמודים", "שימוש" והסיבובים משנים אותה, ו"מחיקה" מוחקת אותה. המסגרות, "הטיה" והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
+            <numerusform>%n סריקות מסומנות: "עמודים", "שימוש" והסיבובים משנים את כולן, ו"מחיקה" מוחקת את כולן. המסגרות, "הטיה" והסריקה מחדש פועלות על סריקה %1, זו שמוצגת.</numerusform>
         </translation>
     </message>
     <message>
         <source>Press Back to Next Pages to go on with page %1.</source>
-        <translation>כדי להמשיך בעמוד %1, יש ללחוץ על &quot;חזרה לעמודים הבאים&quot;.</translation>
+        <translation>כדי להמשיך בעמוד %1, יש ללחוץ על "חזרה לעמודים הבאים".</translation>
     </message>
     <message>
         <source>Press Back to Next Pages to go on with pages %1 and %2.</source>
-        <translation>כדי להמשיך בעמודים %1 ו-%2, יש ללחוץ על &quot;חזרה לעמודים הבאים&quot;.</translation>
+        <translation>כדי להמשיך בעמודים %1 ו-%2, יש ללחוץ על "חזרה לעמודים הבאים".</translation>
     </message>
     <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
-        <translation>עמוד אחד בכל סריקה: יש להניח את העמוד הראשון כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על &quot;סריקה&quot; (או על Space).</translation>
+        <translation>עמוד אחד בכל סריקה: יש להניח את העמוד הראשון כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על "סריקה" (או על Space).</translation>
     </message>
     <message>
         <source>Open the book at the first pages, lay it face down on the glass, then press Scan (or Space).</source>
-        <translation>יש לפתוח את הספר בעמודים הראשונים, להניח אותו כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על &quot;סריקה&quot; (או על Space).</translation>
+        <translation>יש לפתוח את הספר בעמודים הראשונים, להניח אותו כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על "סריקה" (או על Space).</translation>
     </message>
     <message>
         <source>One page per scan: lay page %1 face down on the glass, then press Scan. Press Finished after the last page.</source>
-        <translation>עמוד אחד בכל סריקה: יש להניח את עמוד %1 כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על &quot;סריקה&quot;. אחרי העמוד האחרון יש ללחוץ על &quot;סיום&quot;.</translation>
+        <translation>עמוד אחד בכל סריקה: יש להניח את עמוד %1 כשפניו כלפי מטה על הזכוכית, ואז ללחוץ על "סריקה". אחרי העמוד האחרון יש ללחוץ על "סיום".</translation>
     </message>
     <message>
         <source>Turn to pages %1 and %2, lay the book face down, then press Scan. Press Finished after the last pages.</source>
-        <translation>יש לדפדף אל העמודים %1 ו-%2, להניח את הספר כשפניו כלפי מטה, ואז ללחוץ על &quot;סריקה&quot;. אחרי העמודים האחרונים יש ללחוץ על &quot;סיום&quot;.</translation>
+        <translation>יש לדפדף אל העמודים %1 ו-%2, להניח את הספר כשפניו כלפי מטה, ואז ללחוץ על "סריקה". אחרי העמודים האחרונים יש ללחוץ על "סיום".</translation>
     </message>
     <message>
         <source>Rescan This Scan</source>
@@ -18908,15 +18908,15 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The book may reach past the scanned area. Rescan with Whole glass if a page is cut off.</source>
-        <translation>ייתכן שהספר חורג מהאזור שנסרק. אם עמוד נחתך, יש לסרוק מחדש עם &quot;כל משטח הזכוכית&quot;.</translation>
+        <translation>ייתכן שהספר חורג מהאזור שנסרק. אם עמוד נחתך, יש לסרוק מחדש עם "כל משטח הזכוכית".</translation>
     </message>
     <message>
         <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
-        <translation>העמוד מגיע עד קצה הסריקה. אם חלק ממנו חסר, יש לסרוק אותו שוב עם אזור גדול יותר, או להניח אותו בכיוון השני ולסובב את הסריקה באמצעות &quot;סיבוב שמאלה&quot; או &quot;סיבוב ימינה&quot;.</translation>
+        <translation>העמוד מגיע עד קצה הסריקה. אם חלק ממנו חסר, יש לסרוק אותו שוב עם אזור גדול יותר, או להניח אותו בכיוון השני ולסובב את הסריקה באמצעות "סיבוב שמאלה" או "סיבוב ימינה".</translation>
     </message>
     <message>
         <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
-        <translation>העמוד מגיע עד קצה משטח הזכוכית. אם חלק ממנו חסר, הוא ארוך ממשטח הזכוכית בכיוון זה: יש להניח אותו לאורך הצד השני של המשטח, לסרוק אותו שוב, ואז לסובב את הסריקה באמצעות &quot;סיבוב שמאלה&quot; או &quot;סיבוב ימינה&quot;.</translation>
+        <translation>העמוד מגיע עד קצה משטח הזכוכית. אם חלק ממנו חסר, הוא ארוך ממשטח הזכוכית בכיוון זה: יש להניח אותו לאורך הצד השני של המשטח, לסרוק אותו שוב, ואז לסובב את הסריקה באמצעות "סיבוב שמאלה" או "סיבוב ימינה".</translation>
     </message>
     <message>
         <source>Cover</source>
@@ -18931,7 +18931,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>How many pages the highlighted scans hold. A change finds their pages again and resets their Use choice and box edits. The next scans keep their setting.</source>
-        <translation>כמה עמודים מכילות הסריקות המסומנות. שינוי מאתר מחדש את העמודים שלהן ומאפס את הבחירה שלהן ב&quot;שימוש&quot; ואת עריכות המסגרות. הסריקות הבאות שומרות על ההגדרה שלהן.</translation>
+        <translation>כמה עמודים מכילות הסריקות המסומנות. שינוי מאתר מחדש את העמודים שלהן ומאפס את הבחירה שלהן ב"שימוש" ואת עריכות המסגרות. הסריקות הבאות שומרות על ההגדרה שלהן.</translation>
     </message>
     <message>
         <source>How many pages each of the next scans holds. The scans made so far keep their own.</source>
@@ -18977,7 +18977,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>משמיט עמוד מסריקה זו, למשל צד פנימי ריק של הכריכה או הצד הריק של הכפולה האחרונה.</translation>
     </message>
     <message>
-        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
+        <source>The angle of the cover's outline, for a cover that lies at an angle on the glass.</source>
         <translation>זווית המתאר של הכריכה, לכריכה שמונחת בזווית על משטח הזכוכית.</translation>
     </message>
     <message>
@@ -18990,7 +18990,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>It keeps its place in the book, its pages per scan, its Use choice and, on the same scan area, boxes you moved. If the scan fails, the old one stays.</source>
-        <translation>היא שומרת על מקומה בספר, על מספר העמודים לסריקה, על הבחירה ב&quot;שימוש&quot; וכן, באותו אזור סריקה, על מסגרות שהוזזו. אם הסריקה נכשלת, הסריקה הישנה נשארת.</translation>
+        <translation>היא שומרת על מקומה בספר, על מספר העמודים לסריקה, על הבחירה ב"שימוש" וכן, באותו אזור סריקה, על מסגרות שהוזזו. אם הסריקה נכשלת, הסריקה הישנה נשארת.</translation>
     </message>
     <message>
         <source>Scans the cover shown again and replaces it. Its outline is found again. The page scans stay as they are.</source>
@@ -19081,7 +19081,7 @@ Each item&apos;s own View setting still applies.</source>
         </translation>
     </message>
     <message>
-        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <source>The scan files are deleted from the book's folder. This cannot be undone: to get the pages back, scan them again.</source>
         <translation>קובצי הסריקה נמחקים מתיקיית הספר. לא ניתן לבטל פעולה זו: כדי לקבל את העמודים בחזרה, יש לסרוק אותם שוב.</translation>
     </message>
     <message>
@@ -19100,11 +19100,11 @@ Each item&apos;s own View setting still applies.</source>
         </translation>
     </message>
     <message>
-        <source>The book&apos;s pages are now %1.</source>
+        <source>The book's pages are now %1.</source>
         <translation>גודל עמודי הספר הוא כעת %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
+        <source>%n scan file(s) could not be deleted and stay in the book's folder.</source>
         <translation>
             <numerusform>לא ניתן היה למחוק קובץ סריקה אחד, והוא נשאר בתיקיית הספר.</numerusform>
             <numerusform>לא ניתן היה למחוק %n קובצי סריקה, והם נשארים בתיקיית הספר.</numerusform>
@@ -19143,11 +19143,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
-        <translation>עמודים שנחתכים בגודל עמוד זה: %1. האפשרות &quot;העמוד הנמדד הגדול ביותר&quot; שומרת כל עמוד בשלמותו.</translation>
+        <translation>עמודים שנחתכים בגודל עמוד זה: %1. האפשרות "העמוד הנמדד הגדול ביותר" שומרת כל עמוד בשלמותו.</translation>
     </message>
     <message>
-        <source>The PDF cannot be made searchable: no text recognition engine can run with the engine and language chosen. Pick another engine or language, or turn off &quot;Make the PDF searchable&quot;.</source>
-        <translation>לא ניתן ליצור PDF שניתן לחפש בו: אף מנוע זיהוי טקסט אינו יכול לפעול עם המנוע והשפה שנבחרו. יש לבחור מנוע אחר או שפה אחרת, או לכבות את &quot;יצירת PDF שניתן לחפש בו&quot;.</translation>
+        <source>The PDF cannot be made searchable: no text recognition engine can run with the engine and language chosen. Pick another engine or language, or turn off "Make the PDF searchable".</source>
+        <translation>לא ניתן ליצור PDF שניתן לחפש בו: אף מנוע זיהוי טקסט אינו יכול לפעול עם המנוע והשפה שנבחרו. יש לבחור מנוע אחר או שפה אחרת, או לכבות את "יצירת PDF שניתן לחפש בו".</translation>
     </message>
     <message>
         <source>Recognizing text and writing the book PDF...</source>
@@ -19362,7 +19362,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>איפוס המקטע</translation>
     </message>
     <message>
-        <source>Reset this section&apos;s settings to their defaults</source>
+        <source>Reset this section's settings to their defaults</source>
         <translation>איפוס הגדרות המקטע לברירות המחדל</translation>
     </message>
     <message>
@@ -19605,20 +19605,20 @@ Each item&apos;s own View setting still applies.</source>
 <context>
     <name>patchy::ui::BrushTipLibrary</name>
     <message>
-        <source>Could not open &quot;%1&quot;.</source>
-        <translation>לא ניתן לפתוח את &quot;%1&quot;.</translation>
+        <source>Could not open "%1".</source>
+        <translation>לא ניתן לפתוח את "%1".</translation>
     </message>
     <message>
         <source>Brush %1</source>
         <translation>מברשת %1</translation>
     </message>
     <message>
-        <source>Could not save brush &quot;%1&quot;.</source>
-        <translation>לא ניתן לשמור את המברשת &quot;%1&quot;.</translation>
+        <source>Could not save brush "%1".</source>
+        <translation>לא ניתן לשמור את המברשת "%1".</translation>
     </message>
     <message>
-        <source>No brush tips could be imported from &quot;%1&quot;.</source>
-        <translation>לא ניתן לייבא קצוות מברשת מתוך &quot;%1&quot;.</translation>
+        <source>No brush tips could be imported from "%1".</source>
+        <translation>לא ניתן לייבא קצוות מברשת מתוך "%1".</translation>
     </message>
 </context>
 <context>
@@ -20043,23 +20043,23 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יש לבחור שכבת פיקסלים רגילה לפני צביעה על טקסט</translation>
     </message>
     <message>
-        <source>Smart object contents can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Smart object contents can't be painted. Rasterize the layer to edit its pixels.</source>
         <translation>לא ניתן לצבוע על תוכן של אובייקט חכם. יש להמיר את השכבה לרסטר כדי לערוך את הפיקסלים שלה.</translation>
     </message>
     <message>
-        <source>Shape layers can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Shape layers can't be painted. Rasterize the layer to edit its pixels.</source>
         <translation>לא ניתן לצבוע על שכבות צורה. יש להמיר את השכבה לרסטר כדי לערוך את הפיקסלים שלה.</translation>
     </message>
     <message>
-        <source>Drag to move the gradient&apos;s start point. Shift keeps the angle in 15-degree steps.</source>
+        <source>Drag to move the gradient's start point. Shift keeps the angle in 15-degree steps.</source>
         <translation>גרירה מזיזה את נקודת ההתחלה של מעבר הצבע. Shift שומר על הזווית בצעדים של 15 מעלות.</translation>
     </message>
     <message>
-        <source>Drag to move the gradient&apos;s end point. Shift keeps the angle in 15-degree steps.</source>
+        <source>Drag to move the gradient's end point. Shift keeps the angle in 15-degree steps.</source>
         <translation>גרירה מזיזה את נקודת הסיום של מעבר הצבע. Shift שומר על הזווית בצעדים של 15 מעלות.</translation>
     </message>
     <message>
-        <source>Click to add a color stop here (on the opacity stops&apos; side, an opacity stop), or drag to move the gradient.</source>
+        <source>Click to add a color stop here (on the opacity stops' side, an opacity stop), or drag to move the gradient.</source>
         <translation>לחיצה מוסיפה כאן נקודת עצירה של צבע (בצד של נקודות העצירה של האטימות, נקודת עצירה של אטימות), וגרירה מזיזה את מעבר הצבע.</translation>
     </message>
     <message>
@@ -20195,7 +20195,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אטימות כאן...</translation>
     </message>
     <message>
-        <source>Set the gradient&apos;s opacity at this color stop (adds an opacity stop here when there is none)</source>
+        <source>Set the gradient's opacity at this color stop (adds an opacity stop here when there is none)</source>
         <translation>קובע את אטימות מעבר הצבע בנקודת עצירה זו של צבע (מוסיף כאן נקודת עצירה של אטימות אם אין כזו)</translation>
     </message>
     <message>
@@ -20288,7 +20288,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select a layer with visible content, or turn on Sample All Layers</source>
-        <translation>יש לבחור שכבה עם תוכן נראה, או להפעיל את &quot;דגימת כל השכבות&quot;</translation>
+        <translation>יש לבחור שכבה עם תוכן נראה, או להפעיל את "דגימת כל השכבות"</translation>
     </message>
     <message>
         <source>%1 ran out of memory. Close other programs or documents to free some memory, then try again.</source>
@@ -20324,7 +20324,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select Object needs a selection around the object</source>
-        <translation>הפקודה &quot;בחירת אובייקט&quot; דורשת בחירה סביב האובייקט</translation>
+        <translation>הפקודה "בחירת אובייקט" דורשת בחירה סביב האובייקט</translation>
     </message>
     <message>
         <source>Select Object</source>
@@ -20675,11 +20675,11 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יש לבחור שכבת פיקסלים הניתנת לעריכה כדי לשנות את צורתה</translation>
     </message>
     <message>
-        <source>This smart object is preview-only and can&apos;t be transformed. Rasterize the layer first.</source>
+        <source>This smart object is preview-only and can't be transformed. Rasterize the layer first.</source>
         <translation>אובייקט חכם זה זמין כתצוגה מקדימה בלבד ולא ניתן לשנות את צורתו. יש להמיר תחילה את השכבה לרסטר.</translation>
     </message>
     <message>
-        <source>This layer&apos;s vector data is preserved but can&apos;t be edited.</source>
+        <source>This layer's vector data is preserved but can't be edited.</source>
         <translation>הנתונים הווקטוריים של שכבה זו נשמרים, אך לא ניתן לערוך אותם.</translation>
     </message>
     <message>
@@ -20835,23 +20835,23 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יש לבחור שכבת פיקסלים הניתנת לעריכה כדי לעקם אותה</translation>
     </message>
     <message>
-        <source>Text layers use Warp Text (the Type tool&apos;s Warp... button). For a custom mesh, convert to a smart object or rasterize first.</source>
-        <translation>שכבות טקסט משתמשות בעיקום טקסט (הלחצן &quot;עיקום...&quot; של כלי הטקסט). לרשת מותאמת אישית, יש להמיר תחילה לאובייקט חכם או לרסטר.</translation>
+        <source>Text layers use Warp Text (the Type tool's Warp... button). For a custom mesh, convert to a smart object or rasterize first.</source>
+        <translation>שכבות טקסט משתמשות בעיקום טקסט (הלחצן "עיקום..." של כלי הטקסט). לרשת מותאמת אישית, יש להמיר תחילה לאובייקט חכם או לרסטר.</translation>
     </message>
     <message>
-        <source>This smart object is preview-only and can&apos;t be warped. Rasterize the layer first.</source>
+        <source>This smart object is preview-only and can't be warped. Rasterize the layer first.</source>
         <translation>אובייקט חכם זה זמין כתצוגה מקדימה בלבד ולא ניתן לעקם אותו. יש להמיר תחילה את השכבה לרסטר.</translation>
     </message>
     <message>
-        <source>Shape layers and vector masks can&apos;t be warped. Convert to a smart object or rasterize first.</source>
+        <source>Shape layers and vector masks can't be warped. Convert to a smart object or rasterize first.</source>
         <translation>לא ניתן לעקם שכבות צורה ומסכות וקטוריות. יש להמיר תחילה לאובייקט חכם או לרסטר.</translation>
     </message>
     <message>
-        <source>A smart object in perspective can&apos;t be warped. Rasterize the layer first.</source>
+        <source>A smart object in perspective can't be warped. Rasterize the layer first.</source>
         <translation>לא ניתן לעקם אובייקט חכם בפרספקטיבה. יש להמיר תחילה את השכבה לרסטר.</translation>
     </message>
     <message>
-        <source>This smart object&apos;s contents can&apos;t be decoded for warping</source>
+        <source>This smart object's contents can't be decoded for warping</source>
         <translation>לא ניתן לפענח את תוכן האובייקט החכם הזה לצורך עיקום</translation>
     </message>
     <message>
@@ -21226,7 +21226,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Aligned is off: every stroke starts at the source point.</source>
-        <translation>האפשרות &quot;מיושר&quot; כבויה: כל משיכה מתחילה בנקודת המקור.</translation>
+        <translation>האפשרות "מיושר" כבויה: כל משיכה מתחילה בנקודת המקור.</translation>
     </message>
     <message>
         <source>Your next stroke sets the offset.</source>
@@ -21965,7 +21965,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הוספת שכבה ממולאת בתבנית</translation>
     </message>
     <message>
-        <source>Remove the layer&apos;s color label</source>
+        <source>Remove the layer's color label</source>
         <translation>הסרת תווית הצבע של השכבה</translation>
     </message>
     <message>
@@ -22217,7 +22217,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שמירת השכבות שנבחרו בחלונית הנכסים לשימוש חוזר</translation>
     </message>
     <message>
-        <source>Put the layers&apos; position, size, colors and fonts on the clipboard as style sheet text for a web page</source>
+        <source>Put the layers' position, size, colors and fonts on the clipboard as style sheet text for a web page</source>
         <translation>העתקת המיקום, הגודל, הצבעים והגופנים של השכבות ללוח כטקסט של גיליון סגנונות לדף אינטרנט</translation>
     </message>
     <message>
@@ -22297,7 +22297,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אפקט צל המוטל מאחורי השכבה</translation>
     </message>
     <message>
-        <source>Take the layer&apos;s effects to paste elsewhere</source>
+        <source>Take the layer's effects to paste elsewhere</source>
         <translation>העתקת אפקטי השכבה להדבקה במקום אחר</translation>
     </message>
     <message>
@@ -22309,7 +22309,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הסרת כל האפקטים מהשכבות שנבחרו</translation>
     </message>
     <message>
-        <source>Turn the layer&apos;s effects on or off</source>
+        <source>Turn the layer's effects on or off</source>
         <translation>הפעלה או כיבוי של אפקטי השכבה</translation>
     </message>
     <message>
@@ -22405,19 +22405,19 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הפרש רך יותר</translation>
     </message>
     <message>
-        <source>Take only the layer&apos;s hue</source>
+        <source>Take only the layer's hue</source>
         <translation>שימוש בגוון של השכבה בלבד</translation>
     </message>
     <message>
-        <source>Take only the layer&apos;s saturation</source>
+        <source>Take only the layer's saturation</source>
         <translation>שימוש ברוויה של השכבה בלבד</translation>
     </message>
     <message>
-        <source>Take the layer&apos;s hue and saturation</source>
+        <source>Take the layer's hue and saturation</source>
         <translation>שימוש בגוון וברוויה של השכבה</translation>
     </message>
     <message>
-        <source>Take only the layer&apos;s brightness</source>
+        <source>Take only the layer's brightness</source>
         <translation>שימוש בבהירות של השכבה בלבד</translation>
     </message>
     <message>
@@ -22557,7 +22557,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>צורות אות מסולסלות</translation>
     </message>
     <message>
-        <source>The font&apos;s alternate letter designs</source>
+        <source>The font's alternate letter designs</source>
         <translation>עיצובי האותיות החלופיים של הגופן</translation>
     </message>
     <message>
@@ -22661,7 +22661,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>בחירת הכול מלבד הנושא הראשי</translation>
     </message>
     <message>
-        <source>Select the layer&apos;s opaque pixels</source>
+        <source>Select the layer's opaque pixels</source>
         <translation>בחירת הפיקסלים האטומים של השכבה</translation>
     </message>
     <message>
@@ -23061,11 +23061,11 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצגת הקנבס בלבד, או החזרת סרגלי הכלים</translation>
     </message>
     <message>
-        <source>Show the image&apos;s upper-left corner</source>
+        <source>Show the image's upper-left corner</source>
         <translation>הצגת הפינה השמאלית העליונה של התמונה</translation>
     </message>
     <message>
-        <source>Show the image&apos;s lower-right corner</source>
+        <source>Show the image's lower-right corner</source>
         <translation>הצגת הפינה הימנית התחתונה של התמונה</translation>
     </message>
     <message>
@@ -23585,19 +23585,19 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הגדלת המברשת ב-10 פיקסלים</translation>
     </message>
     <message>
-        <source>Lower the tool&apos;s opacity by 1%</source>
+        <source>Lower the tool's opacity by 1%</source>
         <translation>הפחתת אטימות הכלי ב-1%</translation>
     </message>
     <message>
-        <source>Raise the tool&apos;s opacity by 1%</source>
+        <source>Raise the tool's opacity by 1%</source>
         <translation>הגברת אטימות הכלי ב-1%</translation>
     </message>
     <message>
-        <source>Lower the tool&apos;s opacity by 10%</source>
+        <source>Lower the tool's opacity by 10%</source>
         <translation>הפחתת אטימות הכלי ב-10%</translation>
     </message>
     <message>
-        <source>Raise the tool&apos;s opacity by 10%</source>
+        <source>Raise the tool's opacity by 10%</source>
         <translation>הגברת אטימות הכלי ב-10%</translation>
     </message>
     <message>
@@ -23615,6 +23615,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search commands and tools</source>
         <translation>חיפוש פקודות וכלים</translation>
+    </message>
+<message>
+        <source>Search the wording of text layers and change it</source>
+        <translation>חיפוש מילים בשכבות טקסט ושינוין</translation>
     </message>
 </context>
 <context>
@@ -23719,8 +23723,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>קובץ קווי המתאר גדול מדי.</translation>
     </message>
     <message>
-        <source>Could not save the contour &quot;%1&quot;.</source>
-        <translation>לא ניתן לשמור את קו המתאר &quot;%1&quot;.</translation>
+        <source>Could not save the contour "%1".</source>
+        <translation>לא ניתן לשמור את קו המתאר "%1".</translation>
     </message>
     <message>
         <source>Choose at least one contour to save.</source>
@@ -23830,8 +23834,8 @@ Each item&apos;s own View setting still applies.</source>
         <source>More matches with All Styles and All Languages: %n</source>
         <extracomment>Under the font list while searching: fonts that match the search but are hidden by the Style or Language filter next to the search box. Clicking it sets both filters to All.</extracomment>
         <translation>
-            <numerusform>התאמות נוספות עם &quot;כל הסגנונות&quot; ו&quot;כל השפות&quot;: %n</numerusform>
-            <numerusform>התאמות נוספות עם &quot;כל הסגנונות&quot; ו&quot;כל השפות&quot;: %n</numerusform>
+            <numerusform>התאמות נוספות עם "כל הסגנונות" ו"כל השפות": %n</numerusform>
+            <numerusform>התאמות נוספות עם "כל הסגנונות" ו"כל השפות": %n</numerusform>
         </translation>
     </message>
     <message>
@@ -23852,7 +23856,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The quick brown fox jumps over the lazy dog. 0123456789</source>
-        <extracomment>Latin sample text in the font preview; keep it Latin in every language (it demonstrates the font&apos;s Latin glyph coverage).</extracomment>
+        <extracomment>Latin sample text in the font preview; keep it Latin in every language (it demonstrates the font's Latin glyph coverage).</extracomment>
         <translation>The quick brown fox jumps over the lazy dog. 0123456789</translation>
     </message>
     <message>
@@ -23885,14 +23889,14 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Set Style and Language to All</source>
-        <translation>הגדרת הסגנון והשפה ל&quot;הכול&quot;</translation>
+        <translation>הגדרת הסגנון והשפה ל"הכול"</translation>
     </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
     <message>
-        <source>G&apos;MIC Filter Library</source>
-        <translation>ספריית המסננים של G&apos;MIC</translation>
+        <source>G'MIC Filter Library</source>
+        <translation>ספריית המסננים של G'MIC</translation>
     </message>
     <message>
         <source>Search filters...</source>
@@ -23939,43 +23943,43 @@ Each item&apos;s own View setting still applies.</source>
         <translation>תצוגה מקדימה</translation>
     </message>
     <message>
-        <source>About G&apos;MIC...</source>
-        <translation>אודות G&apos;MIC...</translation>
+        <source>About G'MIC...</source>
+        <translation>אודות G'MIC...</translation>
     </message>
     <message>
-        <source>Filters from G&apos;MIC %1 (gmic.eu)</source>
-        <translation>מסננים מתוך G&apos;MIC %1 (gmic.eu)</translation>
+        <source>Filters from G'MIC %1 (gmic.eu)</source>
+        <translation>מסננים מתוך G'MIC %1 (gmic.eu)</translation>
     </message>
     <message>
-        <source>About G&apos;MIC</source>
-        <translation>אודות G&apos;MIC</translation>
+        <source>About G'MIC</source>
+        <translation>אודות G'MIC</translation>
     </message>
     <message>
-        <source>G&apos;MIC %1</source>
-        <translation>G&apos;MIC %1</translation>
+        <source>G'MIC %1</source>
+        <translation>G'MIC %1</translation>
     </message>
     <message numerus="yes">
-        <source>G&apos;MIC (GREYC&apos;s Magic for Image Computing) is a free, open-source framework for image processing. Patchy includes its interpreter and %n of the filters from its standard library, and runs them in this Patchy dialog.</source>
+        <source>G'MIC (GREYC's Magic for Image Computing) is a free, open-source framework for image processing. Patchy includes its interpreter and %n of the filters from its standard library, and runs them in this Patchy dialog.</source>
         <translation>
-            <numerusform>G&apos;MIC (GREYC&apos;s Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ומסנן אחד מהספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
-            <numerusform>G&apos;MIC (GREYC&apos;s Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ו-%n מהמסננים של הספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
+            <numerusform>G'MIC (GREYC's Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ומסנן אחד מהספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
+            <numerusform>G'MIC (GREYC's Magic for Image Computing) היא מסגרת חופשית בקוד פתוח לעיבוד תמונה. ב-Patchy כלולים המפרש שלה ו-%n מהמסננים של הספרייה הסטנדרטית שלה, והם מופעלים בתיבת דו-שיח זו של Patchy.</numerusform>
         </translation>
     </message>
     <message>
-        <source>G&apos;MIC is made by David Tschumperlé and the Image Team of the GREYC laboratory in Caen, France, with filters written by many contributors. Most filters name their authors at the end of their settings.</source>
-        <translation>G&apos;MIC מפותחת בידי David Tschumperlé וצוות Image Team של מעבדת GREYC בקאן, צרפת, והמסננים נכתבו בידי תורמים רבים. רוב המסננים מציינים את שמות יוצריהם בסוף ההגדרות שלהם.</translation>
+        <source>G'MIC is made by David Tschumperlé and the Image Team of the GREYC laboratory in Caen, France, with filters written by many contributors. Most filters name their authors at the end of their settings.</source>
+        <translation>G'MIC מפותחת בידי David Tschumperlé וצוות Image Team של מעבדת GREYC בקאן, צרפת, והמסננים נכתבו בידי תורמים רבים. רוב המסננים מציינים את שמות יוצריהם בסוף ההגדרות שלהם.</translation>
     </message>
     <message>
-        <source>How to say it: its author pronounces it like the English word &quot;gimmick&quot;, a nod to the magic in its name, and says any pronunciation is fine.</source>
-        <translation>איך הוגים את השם: היוצר הוגה אותו כמו המילה האנגלית &quot;gimmick&quot;, קריצה לקסם שבשם, ולדבריו כל הגייה מתקבלת.</translation>
+        <source>How to say it: its author pronounces it like the English word "gimmick", a nod to the magic in its name, and says any pronunciation is fine.</source>
+        <translation>איך הוגים את השם: היוצר הוגה אותו כמו המילה האנגלית "gimmick", קריצה לקסם שבשם, ולדבריו כל הגייה מתקבלת.</translation>
     </message>
     <message>
-        <source>G&apos;MIC is distributed under the CeCILL-C license, and its license text is included with Patchy. Questions about how Patchy runs a filter belong with Patchy, not the G&apos;MIC team.</source>
-        <translation>G&apos;MIC מופצת תחת רישיון CeCILL-C, ונוסח הרישיון מצורף ל-Patchy. שאלות על אופן הרצת מסנן ב-Patchy יש להפנות אל Patchy, לא אל צוות G&apos;MIC.</translation>
+        <source>G'MIC is distributed under the CeCILL-C license, and its license text is included with Patchy. Questions about how Patchy runs a filter belong with Patchy, not the G'MIC team.</source>
+        <translation>G'MIC מופצת תחת רישיון CeCILL-C, ונוסח הרישיון מצורף ל-Patchy. שאלות על אופן הרצת מסנן ב-Patchy יש להפנות אל Patchy, לא אל צוות G'MIC.</translation>
     </message>
     <message>
-        <source>Visit the G&apos;MIC website (gmic.eu)</source>
-        <translation>ביקור באתר G&apos;MIC (gmic.eu)</translation>
+        <source>Visit the G'MIC website (gmic.eu)</source>
+        <translation>ביקור באתר G'MIC (gmic.eu)</translation>
     </message>
     <message>
         <source>Select a filter</source>
@@ -24043,7 +24047,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סטופים</translation>
     </message>
     <message>
-        <source>Scales the color&apos;s light: +1 stop doubles it, -1 halves it. Paint on 32-bit layers takes it; 8 and 16-bit documents use the base color.</source>
+        <source>Scales the color's light: +1 stop doubles it, -1 halves it. Paint on 32-bit layers takes it; 8 and 16-bit documents use the base color.</source>
         <translation>מגדיל או מקטין את אור הצבע: +1 סטופ מכפיל אותו, -1 מחצה אותו. צביעה על שכבות 32 סיביות משתמשת בעוצמה זו; מסמכי 8 ו-16 סיביות משתמשים בצבע הבסיס.</translation>
     </message>
     <message>
@@ -24096,7 +24100,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Click a shortcut to change it. Backspace clears it. Esc cancels. Changes apply when you click OK.</source>
-        <translation>לחיצה על קיצור מקשים מאפשרת לשנות אותו. Backspace מנקה אותו. Esc מבטל. השינויים מוחלים בלחיצה על &quot;אישור&quot;.</translation>
+        <translation>לחיצה על קיצור מקשים מאפשרת לשנות אותו. Backspace מנקה אותו. Esc מבטל. השינויים מוחלים בלחיצה על "אישור".</translation>
     </message>
     <message>
         <source>Shortcut set:</source>
@@ -24104,7 +24108,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Built-in sets never change: changing a key in one puts your keys in the Custom set. Rename it to keep it as a set of your own.</source>
-        <translation>ערכות מובנות אינן משתנות לעולם: שינוי מקש באחת מהן מעביר את המקשים שלכם לערכה &quot;מותאם אישית&quot;. שנו את שמה כדי לשמור אותה כערכה משלכם.</translation>
+        <translation>ערכות מובנות אינן משתנות לעולם: שינוי מקש באחת מהן מעביר את המקשים שלכם לערכה "מותאם אישית". שנו את שמה כדי לשמור אותה כערכה משלכם.</translation>
     </message>
     <message>
         <source>Rename...</source>
@@ -24147,20 +24151,20 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שחזור כל קיצורי המקשים לברירת המחדל</translation>
     </message>
     <message>
-        <source>Exported &quot;%1&quot;.</source>
-        <translation>הייצוא של &quot;%1&quot; הושלם.</translation>
+        <source>Exported "%1".</source>
+        <translation>הייצוא של "%1" הושלם.</translation>
     </message>
     <message>
-        <source>Imported &quot;%1&quot; as the set &quot;%2&quot;. Commands: %3. Skipped commands this Patchy does not have: %4. Skipped keys it cannot use: %5. Click OK to apply.</source>
-        <translation>הקובץ &quot;%1&quot; יובא כערכה &quot;%2&quot;. פקודות: %3. פקודות שדולגו כי אינן קיימות בגרסה זו של Patchy: %4. מקשים שדולגו כי לא ניתן להשתמש בהם: %5. לחיצה על &quot;אישור&quot; מחילה את השינויים.</translation>
+        <source>Imported "%1" as the set "%2". Commands: %3. Skipped commands this Patchy does not have: %4. Skipped keys it cannot use: %5. Click OK to apply.</source>
+        <translation>הקובץ "%1" יובא כערכה "%2". פקודות: %3. פקודות שדולגו כי אינן קיימות בגרסה זו של Patchy: %4. מקשים שדולגו כי לא ניתן להשתמש בהם: %5. לחיצה על "אישור" מחילה את השינויים.</translation>
     </message>
     <message>
         <source>Set name:</source>
         <translation>שם הערכה:</translation>
     </message>
     <message>
-        <source>A shortcut set named &quot;%1&quot; already exists. Choose another name.</source>
-        <translation>כבר קיימת ערכת קיצורי מקשים בשם &quot;%1&quot;. יש לבחור שם אחר.</translation>
+        <source>A shortcut set named "%1" already exists. Choose another name.</source>
+        <translation>כבר קיימת ערכת קיצורי מקשים בשם "%1". יש לבחור שם אחר.</translation>
     </message>
     <message>
         <source>Rename Shortcut Set</source>
@@ -24171,8 +24175,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחיקת ערכת קיצורי המקשים</translation>
     </message>
     <message>
-        <source>Delete the shortcut set &quot;%1&quot;? Patchy&apos;s default shortcuts take its place.</source>
-        <translation>למחוק את ערכת קיצורי המקשים &quot;%1&quot;? קיצורי ברירת המחדל של Patchy יבואו במקומה.</translation>
+        <source>Delete the shortcut set "%1"? Patchy's default shortcuts take its place.</source>
+        <translation>למחוק את ערכת קיצורי המקשים "%1"? קיצורי ברירת המחדל של Patchy יבואו במקומה.</translation>
     </message>
     <message>
         <source>Export Hotkeys</source>
@@ -24216,11 +24220,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>%1 is built in and never changes, so your change goes into the Custom set, which already holds other changes. Replace them? To keep them, click Cancel and rename Custom first.</source>
-        <translation>הערכה %1 מובנית ואינה משתנה לעולם, ולכן השינוי שלכם עובר לערכה &quot;מותאם אישית&quot;, שכבר מכילה שינויים אחרים. להחליף אותם? כדי לשמור אותם, לחצו על &quot;ביטול&quot; ושנו תחילה את שם הערכה &quot;מותאם אישית&quot;.</translation>
+        <translation>הערכה %1 מובנית ואינה משתנה לעולם, ולכן השינוי שלכם עובר לערכה "מותאם אישית", שכבר מכילה שינויים אחרים. להחליף אותם? כדי לשמור אותם, לחצו על "ביטול" ושנו תחילה את שם הערכה "מותאם אישית".</translation>
     </message>
     <message>
         <source>%1 is built in, so your changes are in the Custom set. Rename it to keep it as a set of your own.</source>
-        <translation>הערכה %1 מובנית, ולכן השינויים שלכם נמצאים בערכה &quot;מותאם אישית&quot;. שנו את שמה כדי לשמור אותה כערכה משלכם.</translation>
+        <translation>הערכה %1 מובנית, ולכן השינויים שלכם נמצאים בערכה "מותאם אישית". שנו את שמה כדי לשמור אותה כערכה משלכם.</translation>
     </message>
     <message>
         <source>%1 (built-in)</source>
@@ -24285,27 +24289,27 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>All commands</source>
-        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: every command.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys "Show" box: every command.</extracomment>
         <translation>כל הפקודות</translation>
     </message>
     <message>
         <source>Menu commands</source>
-        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: only the commands found in the menus.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys "Show" box: only the commands found in the menus.</extracomment>
         <translation>פקודות תפריט</translation>
     </message>
     <message>
         <source>Commands with shortcuts</source>
-        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: only the commands that have a key.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys "Show" box: only the commands that have a key.</extracomment>
         <translation>פקודות עם קיצורי מקשים</translation>
     </message>
     <message>
         <source>Other commands</source>
-        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: commands outside the menus that are not tools.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys "Show" box: commands outside the menus that are not tools.</extracomment>
         <translation>פקודות אחרות</translation>
     </message>
     <message>
         <source>Search shortcuts...</source>
-        <extracomment>Preferences &gt; Hotkeys search hint while Show is &quot;Commands with shortcuts&quot;: the search then looks only at the keys.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys search hint while Show is "Commands with shortcuts": the search then looks only at the keys.</extracomment>
         <translation>חיפוש קיצורי מקשים...</translation>
     </message>
     <message>
@@ -24384,7 +24388,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצגת חלון התוסף</translation>
     </message>
     <message>
-        <source>Brings the plug-in&apos;s window back in front of Patchy.</source>
+        <source>Brings the plug-in's window back in front of Patchy.</source>
         <translation>החזרת חלון התוסף לחזית, לפני Patchy.</translation>
     </message>
     <message>
@@ -24396,13 +24400,13 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עצירה כפויה של התוסף</translation>
     </message>
     <message>
-        <source>Ends the plug-in without applying it. Use it only if the plug-in&apos;s window has stopped responding.</source>
+        <source>Ends the plug-in without applying it. Use it only if the plug-in's window has stopped responding.</source>
         <extracomment>Tooltip of the stop button while a plug-in is loading or waits for the user in its own window.</extracomment>
         <translation>סיום פעולת התוסף בלי להחיל אותו. לשימוש רק אם חלון התוסף הפסיק להגיב.</translation>
     </message>
     <message>
         <source>%1 is open in its own window. Adjust its settings there and click its OK button to apply it to this layer.</source>
-        <extracomment>%1 is the plug-in&apos;s name; shown while its own settings window is open.</extracomment>
+        <extracomment>%1 is the plug-in's name; shown while its own settings window is open.</extracomment>
         <translation>התוסף %1 פתוח בחלון משלו. יש לכוונן שם את ההגדרות וללחוץ על לחצן ה-OK שלו כדי להחיל אותו על שכבה זו.</translation>
     </message>
     <message>
@@ -24453,8 +24457,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחיקת ערכה</translation>
     </message>
     <message>
-        <source>The G&apos;MIC Filter Library, nearly 400 filters, is part of the desktop version of Patchy for Windows, macOS and Linux.</source>
-        <translation>ספריית המסננים של G&apos;MIC, כמעט 400 מסננים, היא חלק מגרסת שולחן העבודה של Patchy ל-Windows, macOS ו-Linux.</translation>
+        <source>The G'MIC Filter Library, nearly 400 filters, is part of the desktop version of Patchy for Windows, macOS and Linux.</source>
+        <translation>ספריית המסננים של G'MIC, כמעט 400 מסננים, היא חלק מגרסת שולחן העבודה של Patchy ל-Windows, macOS ו-Linux.</translation>
     </message>
     <message>
         <source>The file is open in another program.</source>
@@ -24660,7 +24664,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מודגש מדומה</translation>
     </message>
     <message>
-        <source>Thicken the current face synthetically instead of switching to the family&apos;s bold face</source>
+        <source>Thicken the current face synthetically instead of switching to the family's bold face</source>
         <translation>עיבוי סינתטי של הסגנון הנוכחי במקום מעבר לסגנון המודגש של משפחת הגופנים</translation>
     </message>
     <message>
@@ -24668,7 +24672,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>נטוי מדומה</translation>
     </message>
     <message>
-        <source>Slant the current face synthetically instead of switching to the family&apos;s italic face</source>
+        <source>Slant the current face synthetically instead of switching to the family's italic face</source>
         <translation>הטיה סינתטית של הסגנון הנוכחי במקום מעבר לסגנון הנטוי של משפחת הגופנים</translation>
     </message>
     <message>
@@ -24708,11 +24712,11 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סיבוב אותיות לטיניות (טקסט אנכי)</translation>
     </message>
     <message>
-        <source>Lay Latin letters on their side along the column instead of upright (Photoshop&apos;s Standard Vertical Roman Alignment)</source>
+        <source>Lay Latin letters on their side along the column instead of upright (Photoshop's Standard Vertical Roman Alignment)</source>
         <translation>הנחת אותיות לטיניות על צידן לאורך העמודה במקום זקופות (האפשרות Standard Vertical Roman Alignment של Photoshop)</translation>
     </message>
     <message>
-        <source>How smooth the text&apos;s edges are (anti-aliasing)</source>
+        <source>How smooth the text's edges are (anti-aliasing)</source>
         <translation>מידת החלקות של קצוות הטקסט (החלקת קצוות)</translation>
     </message>
     <message>
@@ -24820,7 +24824,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הזחת שורה ראשונה:</translation>
     </message>
     <message>
-        <source>Indent of each paragraph&apos;s first line; negative with a left indent makes a hanging indent</source>
+        <source>Indent of each paragraph's first line; negative with a left indent makes a hanging indent</source>
         <translation>ההזחה של השורה הראשונה בכל פסקה; ערך שלילי יחד עם הזחה שמאלית יוצר הזחה תלויה</translation>
     </message>
     <message>
@@ -24828,7 +24832,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הזחה שמאלית:</translation>
     </message>
     <message>
-        <source>Space between the box edge and every line&apos;s start</source>
+        <source>Space between the box edge and every line's start</source>
         <translation>הרווח בין קצה התיבה לתחילת כל שורה</translation>
     </message>
     <message>
@@ -24836,7 +24840,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הזחה ימנית:</translation>
     </message>
     <message>
-        <source>Space between every line&apos;s end and the box edge</source>
+        <source>Space between every line's end and the box edge</source>
         <translation>הרווח בין סוף כל שורה לקצה התיבה</translation>
     </message>
     <message>
@@ -24912,7 +24916,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הוספת עותקי שכבות טקסט</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again</source>
+        <source>Don't ask again</source>
         <translation>לא לשאול שוב</translation>
     </message>
     <message>
@@ -26064,7 +26068,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>החלקה (&amp;M)...</translation>
     </message>
     <message>
-        <source>Round off the selection&apos;s corners and drop small specks and holes</source>
+        <source>Round off the selection's corners and drop small specks and holes</source>
         <translation>עיגול פינות הבחירה והסרת כתמים וחורים קטנים</translation>
     </message>
     <message>
@@ -26072,7 +26076,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ריכוך קצוות (&amp;H)...</translation>
     </message>
     <message>
-        <source>Soften the selection&apos;s edge</source>
+        <source>Soften the selection's edge</source>
         <translation>ריכוך קצה הבחירה</translation>
     </message>
     <message>
@@ -26112,7 +26116,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>פירוק קבוצת שכבות</translation>
     </message>
     <message>
-        <source>Release the selected folder&apos;s layers into their parent</source>
+        <source>Release the selected folder's layers into their parent</source>
         <translation>שחרור שכבות התיקייה שנבחרה אל רמת האב שלהן</translation>
     </message>
     <message>
@@ -26224,7 +26228,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מראה הצורה...</translation>
     </message>
     <message>
-        <source>Edit the active shape layer&apos;s fill, stroke, opacity, and edge</source>
+        <source>Edit the active shape layer's fill, stroke, opacity, and edge</source>
         <translation>עריכת המילוי, קו המתאר, האטימות והקצה של שכבת הצורה הפעילה</translation>
     </message>
     <message>
@@ -26808,7 +26812,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הוספת סימן מים בלתי נראה (&amp;V)...</translation>
     </message>
     <message>
-        <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
+        <source>Hide a short message that anyone can read in the active layer's pixels with Adobe TrustMark</source>
         <translation>הסתרת הודעה קצרה, שכל אחד יכול לקרוא, בפיקסלים של השכבה הפעילה באמצעות Adobe TrustMark</translation>
     </message>
     <message>
@@ -26876,16 +26880,16 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הדבקה, שכפול או צביעה על משטחים שטוחים בפרספקטיבה</translation>
     </message>
     <message>
-        <source>G&apos;&amp;MIC Filter Library...</source>
-        <translation>ספריית המסננים של G&apos;MIC (&amp;M)...</translation>
+        <source>G'&amp;MIC Filter Library...</source>
+        <translation>ספריית המסננים של G'MIC (&amp;M)...</translation>
     </message>
     <message>
-        <source>Browse and apply filters from the G&apos;MIC library</source>
-        <translation>עיון במסננים מספריית G&apos;MIC והחלתם</translation>
+        <source>Browse and apply filters from the G'MIC library</source>
+        <translation>עיון במסננים מספריית G'MIC והחלתם</translation>
     </message>
     <message>
-        <source>Nearly 400 G&apos;MIC filters, in the desktop version of Patchy</source>
-        <translation>כמעט 400 מסנני G&apos;MIC, בגרסת שולחן העבודה של Patchy</translation>
+        <source>Nearly 400 G'MIC filters, in the desktop version of Patchy</source>
+        <translation>כמעט 400 מסנני G'MIC, בגרסת שולחן העבודה של Patchy</translation>
     </message>
     <message>
         <source>Apply %1 to the active layer</source>
@@ -27412,7 +27416,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רוחב:</translation>
     </message>
     <message>
-        <source>Width part of the selection&apos;s aspect ratio</source>
+        <source>Width part of the selection's aspect ratio</source>
         <translation>רכיב הרוחב ביחס הממדים של הבחירה</translation>
     </message>
     <message>
@@ -27424,7 +27428,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גובה:</translation>
     </message>
     <message>
-        <source>Height part of the selection&apos;s aspect ratio</source>
+        <source>Height part of the selection's aspect ratio</source>
         <translation>רכיב הגובה ביחס הממדים של הבחירה</translation>
     </message>
     <message>
@@ -27460,7 +27464,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גובה תיבת החיתוך</translation>
     </message>
     <message>
-        <source>Keep the crop box&apos;s width and height in proportion</source>
+        <source>Keep the crop box's width and height in proportion</source>
         <translation>שמירה על היחס בין רוחב תיבת החיתוך לגובהה</translation>
     </message>
     <message>
@@ -27584,8 +27588,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רזולוציה:</translation>
     </message>
     <message>
-        <source>Resolution of the result in pixels per inch; blank keeps the document&apos;s</source>
-        <translation>רזולוציית התוצאה בפיקסלים לאינץ&apos;; שדה ריק שומר על רזולוציית המסמך</translation>
+        <source>Resolution of the result in pixels per inch; blank keeps the document's</source>
+        <translation>רזולוציית התוצאה בפיקסלים לאינץ'; שדה ריק שומר על רזולוציית המסמך</translation>
     </message>
     <message>
         <source>Front Image</source>
@@ -27684,7 +27688,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מצב מברשת: האופן שבו הצבע משתלב עם הפיקסלים שמתחתיו</translation>
     </message>
     <message>
-        <source>Which part of the foreground color replaces the matching pixels&apos; own: its hue, its saturation, both (Color), or its lightness (Luminosity)</source>
+        <source>Which part of the foreground color replaces the matching pixels' own: its hue, its saturation, both (Color), or its lightness (Luminosity)</source>
         <translation>איזה חלק מצבע הקדמה מחליף את זה של הפיקסלים התואמים: הגוון שלו, הרוויה שלו, שניהם (צבע) או הבהירות שלו (בהיקות)</translation>
     </message>
     <message>
@@ -27889,7 +27893,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Source heals the dragged-from region; Destination copies it onto the drop point</source>
-        <translation>&quot;מקור&quot; מרפא את האזור שממנו גוררים; &quot;יעד&quot; מעתיק אותו לנקודת השחרור</translation>
+        <translation>"מקור" מרפא את האזור שממנו גוררים; "יעד" מעתיק אותו לנקודת השחרור</translation>
     </message>
     <message>
         <source>Keep the region and add only the sampled texture instead of replacing it; clearest when the source has distinct marks over a plain background</source>
@@ -27921,7 +27925,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The color that gets replaced: Continuous takes the color under the pointer as you drag, Once the color where the stroke starts, Background Swatch the background color</source>
-        <translation>הצבע שמוחלף: &quot;מתמשך&quot; דוגם את הצבע שמתחת למצביע במהלך הגרירה, &quot;פעם אחת&quot; את הצבע שבתחילת המשיכה, &quot;דוגמית הרקע&quot; את צבע הרקע</translation>
+        <translation>הצבע שמוחלף: "מתמשך" דוגם את הצבע שמתחת למצביע במהלך הגרירה, "פעם אחת" את הצבע שבתחילת המשיכה, "דוגמית הרקע" את צבע הרקע</translation>
     </message>
     <message>
         <source>Continuous</source>
@@ -27941,7 +27945,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Which matching pixels change: Discontiguous any under the brush, Contiguous only those connected to the pointer, Find Edges connected ones while keeping sharp edges sharp</source>
-        <translation>אילו פיקסלים תואמים משתנים: &quot;לא רציף&quot; משנה כל פיקסל שמתחת למברשת, &quot;רציף&quot; רק את המחוברים למצביע, ו&quot;איתור קצוות&quot; את המחוברים תוך שמירה על חדות הקצוות החדים</translation>
+        <translation>אילו פיקסלים תואמים משתנים: "לא רציף" משנה כל פיקסל שמתחת למברשת, "רציף" רק את המחוברים למצביע, ו"איתור קצוות" את המחוברים תוך שמירה על חדות הקצוות החדים</translation>
     </message>
     <message>
         <source>Discontiguous</source>
@@ -27965,11 +27969,11 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>The color that gets erased: Continuous takes the color under the pointer as you drag, Once the color where the stroke starts, Background Swatch the background color</source>
-        <translation>הצבע שנמחק: &quot;מתמשך&quot; דוגם את הצבע שמתחת למצביע במהלך הגרירה, &quot;פעם אחת&quot; את הצבע שבתחילת המשיכה, &quot;דוגמית הרקע&quot; את צבע הרקע</translation>
+        <translation>הצבע שנמחק: "מתמשך" דוגם את הצבע שמתחת למצביע במהלך הגרירה, "פעם אחת" את הצבע שבתחילת המשיכה, "דוגמית הרקע" את צבע הרקע</translation>
     </message>
     <message>
         <source>Which matching pixels are erased: Discontiguous any under the brush, Contiguous only those connected to the pointer, Find Edges connected ones while keeping sharp edges sharp</source>
-        <translation>אילו פיקסלים תואמים נמחקים: &quot;לא רציף&quot; מוחק כל פיקסל שמתחת למברשת, &quot;רציף&quot; רק את המחוברים למצביע, ו&quot;איתור קצוות&quot; את המחוברים תוך שמירה על חדות הקצוות החדים</translation>
+        <translation>אילו פיקסלים תואמים נמחקים: "לא רציף" מוחק כל פיקסל שמתחת למברשת, "רציף" רק את המחוברים למצביע, ו"איתור קצוות" את המחוברים תוך שמירה על חדות הקצוות החדים</translation>
     </message>
     <message>
         <source>How close a color must be to the sampled color to be erased; 0% erases exact matches only</source>
@@ -27984,7 +27988,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שמירה על פיקסלים הקרובים לצבע הקדמה יותר מאשר לצבע שנמחק. %ALT%+לחיצה דוגמת את צבע הקדמה מהתמונה</translation>
     </message>
     <message>
-        <source>How far a pixel&apos;s color may differ from the clicked color and still be erased</source>
+        <source>How far a pixel's color may differ from the clicked color and still be erased</source>
         <translation>עד כמה צבע של פיקסל יכול להיות שונה מהצבע שבנקודת הלחיצה ועדיין להימחק</translation>
     </message>
     <message>
@@ -28344,7 +28348,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>חיצוני</translation>
     </message>
     <message>
-        <source>Where the stroke sits on the shape&apos;s outline: inside it, centered on it, or outside it</source>
+        <source>Where the stroke sits on the shape's outline: inside it, centered on it, or outside it</source>
         <translation>מיקום קו המתאר ביחס להיקף הצורה: בתוכו, ממורכז עליו או מחוצה לו</translation>
     </message>
     <message>
@@ -28352,7 +28356,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רוחב הצורה הפעילה</translation>
     </message>
     <message>
-        <source>Keep the shape&apos;s width and height in proportion</source>
+        <source>Keep the shape's width and height in proportion</source>
         <translation>שמירה על היחס בין רוחב הצורה לגובהה</translation>
     </message>
     <message>
@@ -28436,11 +28440,11 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רדיוס הפינות המעוגלות לכלי המלבן (0 = פינות חדות)</translation>
     </message>
     <message>
-        <source>Width part of the shape&apos;s aspect ratio</source>
+        <source>Width part of the shape's aspect ratio</source>
         <translation>רכיב הרוחב ביחס הממדים של הצורה</translation>
     </message>
     <message>
-        <source>Height part of the shape&apos;s aspect ratio</source>
+        <source>Height part of the shape's aspect ratio</source>
         <translation>רכיב הגובה ביחס הממדים של הצורה</translation>
     </message>
     <message>
@@ -28452,7 +28456,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ריכוך קצוות לכלי המילוי ולקיצור המקשים של המילוי</translation>
     </message>
     <message>
-        <source>How far a pixel&apos;s color may differ from the clicked color and still be filled</source>
+        <source>How far a pixel's color may differ from the clicked color and still be filled</source>
         <translation>עד כמה צבעו של פיקסל יכול להיות שונה מהצבע שבנקודת הלחיצה ועדיין להתמלא</translation>
     </message>
     <message>
@@ -28488,7 +28492,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>זווית סיבוב:</translation>
     </message>
     <message>
-        <source>The view&apos;s angle, clockwise. Only the view turns; the image does not change</source>
+        <source>The view's angle, clockwise. Only the view turns; the image does not change</source>
         <translation>זווית התצוגה, עם כיוון השעון. רק התצוגה מסתובבת; התמונה אינה משתנה</translation>
     </message>
     <message>
@@ -29508,7 +29512,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>להוסיף את Patchy לתפריט היישומים? כך ניתן יהיה להפעיל אותו מהתפריט, והוא יציג סמל משלו בשורת המשימות. הפעולה כותבת רשומת תפריט וסמלים לתיקיית הבית. ניתן לעשות זאת גם מאוחר יותר דרך עזרה &gt; הוספת Patchy לתפריט היישומים.</translation>
     </message>
     <message>
-        <source>Don&apos;t Ask Again</source>
+        <source>Don't Ask Again</source>
         <translation>לא לשאול שוב</translation>
     </message>
     <message>
@@ -29687,8 +29691,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אין תיקייה לשמירת נכסים</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is too large to keep as an asset</source>
-        <translation>הפריט &quot;%1&quot; גדול מכדי להישמר כנכס</translation>
+        <source>"%1" is too large to keep as an asset</source>
+        <translation>הפריט "%1" גדול מכדי להישמר כנכס</translation>
     </message>
     <message>
         <source>Open a document to place an asset in</source>
@@ -29699,20 +29703,20 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ללא שם</translation>
     </message>
     <message>
-        <source>The asset &quot;%1&quot; could not be read</source>
-        <translation>לא ניתן לקרוא את הנכס &quot;%1&quot;</translation>
+        <source>The asset "%1" could not be read</source>
+        <translation>לא ניתן לקרוא את הנכס "%1"</translation>
     </message>
     <message>
-        <source>The asset &quot;%1&quot; could not be placed</source>
-        <translation>לא ניתן להציב את הנכס &quot;%1&quot;</translation>
+        <source>The asset "%1" could not be placed</source>
+        <translation>לא ניתן להציב את הנכס "%1"</translation>
     </message>
     <message>
         <source>Place asset</source>
         <translation>הצבת נכס</translation>
     </message>
     <message>
-        <source>Placed the asset &quot;%1&quot;</source>
-        <translation>הנכס &quot;%1&quot; הוצב</translation>
+        <source>Placed the asset "%1"</source>
+        <translation>הנכס "%1" הוצב</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n asset(s)</source>
@@ -29747,7 +29751,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Select a saved brush. Update replaces it with the current brush settings. Document Undo does not change saved brushes.</source>
-        <translation>יש לבחור מברשת שמורה. הלחצן &quot;עדכון&quot; מחליף אותה בהגדרות המברשת הנוכחיות. ביטול פעולות במסמך אינו משנה מברשות שמורות.</translation>
+        <translation>יש לבחור מברשת שמורה. הלחצן "עדכון" מחליף אותה בהגדרות המברשת הנוכחיות. ביטול פעולות במסמך אינו משנה מברשות שמורות.</translation>
     </message>
     <message>
         <source>Use</source>
@@ -30504,7 +30508,7 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רוחב השכבה</translation>
     </message>
     <message>
-        <source>Keep the layer&apos;s width and height in proportion</source>
+        <source>Keep the layer's width and height in proportion</source>
         <translation>שמירה על היחס בין רוחב השכבה לגובהה</translation>
     </message>
     <message>
@@ -30690,44 +30694,44 @@ RGB: -
         <translation>הקנבס סובב %1 מעלות נגד כיוון השעון</translation>
     </message>
     <message>
-        <source>text layer &quot;%1&quot;</source>
-        <translation>שכבת טקסט &quot;%1&quot;</translation>
+        <source>text layer "%1"</source>
+        <translation>שכבת טקסט "%1"</translation>
     </message>
     <message>
-        <source>pixel layer &quot;%1&quot;</source>
-        <translation>שכבת פיקסלים &quot;%1&quot;</translation>
+        <source>pixel layer "%1"</source>
+        <translation>שכבת פיקסלים "%1"</translation>
     </message>
     <message>
-        <source>smart object &quot;%1&quot;</source>
-        <translation>אובייקט חכם &quot;%1&quot;</translation>
+        <source>smart object "%1"</source>
+        <translation>אובייקט חכם "%1"</translation>
     </message>
     <message>
-        <source>adjustment layer &quot;%1&quot; and the layers below it</source>
-        <translation>שכבת התאמה &quot;%1&quot; והשכבות שמתחתיה</translation>
+        <source>adjustment layer "%1" and the layers below it</source>
+        <translation>שכבת התאמה "%1" והשכבות שמתחתיה</translation>
     </message>
     <message>
-        <source>the blend mode of &quot;%1&quot; and the layers below it</source>
-        <translation>מצב המיזוג של &quot;%1&quot; והשכבות שמתחתיה</translation>
+        <source>the blend mode of "%1" and the layers below it</source>
+        <translation>מצב המיזוג של "%1" והשכבות שמתחתיה</translation>
     </message>
     <message>
-        <source>shape layer &quot;%1&quot; (its styles or fill options)</source>
-        <translation>שכבת צורה &quot;%1&quot; (הסגנונות או אפשרויות המילוי שלה)</translation>
+        <source>shape layer "%1" (its styles or fill options)</source>
+        <translation>שכבת צורה "%1" (הסגנונות או אפשרויות המילוי שלה)</translation>
     </message>
     <message>
-        <source>group &quot;%1&quot; (its styles or masks)</source>
-        <translation>קבוצה &quot;%1&quot; (הסגנונות או המסכות שלה)</translation>
+        <source>group "%1" (its styles or masks)</source>
+        <translation>קבוצה "%1" (הסגנונות או המסכות שלה)</translation>
     </message>
     <message>
-        <source>clipping mask group &quot;%1&quot;</source>
-        <translation>קבוצת מסכת חיתוך &quot;%1&quot;</translation>
+        <source>clipping mask group "%1"</source>
+        <translation>קבוצת מסכת חיתוך "%1"</translation>
     </message>
     <message>
-        <source>the layer mask on &quot;%1&quot;</source>
-        <translation>מסכת השכבה של &quot;%1&quot;</translation>
+        <source>the layer mask on "%1"</source>
+        <translation>מסכת השכבה של "%1"</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; (merged under an adjustment layer or blend mode)</source>
-        <translation>&quot;%1&quot; (מוזגה מתחת לשכבת התאמה או למצב מיזוג)</translation>
+        <source>"%1" (merged under an adjustment layer or blend mode)</source>
+        <translation>"%1" (מוזגה מתחת לשכבת התאמה או למצב מיזוג)</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -30741,7 +30745,7 @@ RGB: -
         <translation>מצבי מיזוג אינם נתמכים</translation>
     </message>
     <message numerus="yes">
-        <source>%1 files can&apos;t store these blend modes: %2 (%n layer(s)).</source>
+        <source>%1 files can't store these blend modes: %2 (%n layer(s)).</source>
         <translation>
             <numerusform>קובצי %1 אינם יכולים לשמור את מצבי המיזוג האלה: %2 (שכבה אחת).</numerusform>
             <numerusform>קובצי %1 אינם יכולים לשמור את מצבי המיזוג האלה: %2 (%n שכבות).</numerusform>
@@ -30784,20 +30788,20 @@ The open document keeps its blend modes either way.</source>
         <translation>שמירה במצב רגיל</translation>
     </message>
     <message>
-        <source>shape layer &quot;%1&quot;</source>
-        <translation>שכבת הצורה &quot;%1&quot;</translation>
+        <source>shape layer "%1"</source>
+        <translation>שכבת הצורה "%1"</translation>
     </message>
     <message>
-        <source>the blend mode of &quot;%1&quot; (only Krita reads it)</source>
-        <translation>מצב המיזוג של &quot;%1&quot; (רק Krita קורא אותו)</translation>
+        <source>the blend mode of "%1" (only Krita reads it)</source>
+        <translation>מצב המיזוג של "%1" (רק Krita קורא אותו)</translation>
     </message>
     <message>
-        <source>the layer style of &quot;%1&quot;</source>
-        <translation>סגנון השכבה של &quot;%1&quot;</translation>
+        <source>the layer style of "%1"</source>
+        <translation>סגנון השכבה של "%1"</translation>
     </message>
     <message>
-        <source>the blending options of &quot;%1&quot;</source>
-        <translation>אפשרויות המיזוג של &quot;%1&quot;</translation>
+        <source>the blending options of "%1"</source>
+        <translation>אפשרויות המיזוג של "%1"</translation>
     </message>
     <message>
         <source>32-bit channels (saved at 16 bits)</source>
@@ -30996,10 +31000,10 @@ The open document keeps its blend modes either way.</source>
         <translation>שכבות תמונה של Affinity</translation>
     </message>
     <message numerus="yes">
-        <source>This document places %n image file(s) as Affinity &quot;Image&quot; layers.</source>
+        <source>This document places %n image file(s) as Affinity "Image" layers.</source>
         <translation>
-            <numerusform>מסמך זה מציב קובץ תמונה אחד כשכבת &quot;Image&quot; של Affinity.</numerusform>
-            <numerusform>מסמך זה מציב %n קובצי תמונה כשכבות &quot;Image&quot; של Affinity.</numerusform>
+            <numerusform>מסמך זה מציב קובץ תמונה אחד כשכבת "Image" של Affinity.</numerusform>
+            <numerusform>מסמך זה מציב %n קובצי תמונה כשכבות "Image" של Affinity.</numerusform>
         </translation>
     </message>
     <message>
@@ -31528,7 +31532,7 @@ Baked into images: %1.</source>
         <translation>מדפיס טקסט שחור ואזורים אפורים בדיו שחורה בלבד, כך שאותיות קטנות נשארות חדות בדפוס. אזורים צבעוניים מופרדים דרך הפרופיל כרגיל.</translation>
     </message>
     <message>
-        <source>Don&apos;t show this again</source>
+        <source>Don't show this again</source>
         <translation>לא להציג שוב</translation>
     </message>
     <message>
@@ -31560,7 +31564,7 @@ Baked into images: %1.</source>
         <translation>שמירת שכבות PDF</translation>
     </message>
     <message>
-        <source>How should this document&apos;s layers be written to the PDF?</source>
+        <source>How should this document's layers be written to the PDF?</source>
         <translation>כיצד לכתוב את שכבות המסמך ל-PDF?</translation>
     </message>
     <message>
@@ -31604,7 +31608,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>חלק מהתוכן יקובע בפיקסלים</translation>
     </message>
     <message>
-        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
+        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document's content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
 
 Changed: %1.</source>
         <translation>הפורמט OpenRaster שומר שכבות, קבוצות, אטימות ומצבי מיזוג, אך חלק מתוכן המסמך הזה אינו ניתן לשמירה כפי שהוא. להמשיך בשמירה, כשהתוכן הזה מקובע בפיקסלים של השכבות או מושמט? כדי שהכול יישאר ניתן לעריכה, יש לשמור גם מסמך Photoshop (.psd).
@@ -31851,7 +31855,7 @@ Save your work and close Patchy before running the installer.</source>
         <translation>הורדת תוכנית ההתקנה</translation>
     </message>
     <message>
-        <source>Don&apos;t ask again about version %1</source>
+        <source>Don't ask again about version %1</source>
         <translation>לא לשאול שוב על גרסה %1</translation>
     </message>
     <message>
@@ -32052,107 +32056,107 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Add Radial Blur Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;טשטוש רדיאלי&quot;</translation>
+        <translation>הוספת המסנן החכם "טשטוש רדיאלי"</translation>
     </message>
     <message>
         <source>Edit Radial Blur Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;טשטוש רדיאלי&quot;</translation>
+        <translation>עריכת המסנן החכם "טשטוש רדיאלי"</translation>
     </message>
     <message>
         <source>Add Add Noise Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;הוספת רעש&quot;</translation>
+        <translation>הוספת המסנן החכם "הוספת רעש"</translation>
     </message>
     <message>
         <source>Edit Add Noise Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;הוספת רעש&quot;</translation>
+        <translation>עריכת המסנן החכם "הוספת רעש"</translation>
     </message>
     <message>
         <source>Add Box Blur Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;טשטוש תיבה&quot;</translation>
+        <translation>הוספת המסנן החכם "טשטוש תיבה"</translation>
     </message>
     <message>
         <source>Edit Box Blur Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;טשטוש תיבה&quot;</translation>
+        <translation>עריכת המסנן החכם "טשטוש תיבה"</translation>
     </message>
     <message>
         <source>Add Emboss Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;תבליט&quot;</translation>
+        <translation>הוספת המסנן החכם "תבליט"</translation>
     </message>
     <message>
         <source>Edit Emboss Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;תבליט&quot;</translation>
+        <translation>עריכת המסנן החכם "תבליט"</translation>
     </message>
     <message>
         <source>Add Mosaic Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;מוזאיקה&quot;</translation>
+        <translation>הוספת המסנן החכם "מוזאיקה"</translation>
     </message>
     <message>
         <source>Edit Mosaic Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;מוזאיקה&quot;</translation>
+        <translation>עריכת המסנן החכם "מוזאיקה"</translation>
     </message>
     <message>
         <source>Add Plastic Wrap Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;עטיפת פלסטיק&quot;</translation>
+        <translation>הוספת המסנן החכם "עטיפת פלסטיק"</translation>
     </message>
     <message>
         <source>Edit Plastic Wrap Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;עטיפת פלסטיק&quot;</translation>
+        <translation>עריכת המסנן החכם "עטיפת פלסטיק"</translation>
     </message>
     <message>
         <source>Add Unsharp Mask Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;מסכת חידוד&quot;</translation>
+        <translation>הוספת המסנן החכם "מסכת חידוד"</translation>
     </message>
     <message>
         <source>Edit Unsharp Mask Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;מסכת חידוד&quot;</translation>
+        <translation>עריכת המסנן החכם "מסכת חידוד"</translation>
     </message>
     <message>
         <source>Add Motion Blur Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;טשטוש תנועה&quot;</translation>
+        <translation>הוספת המסנן החכם "טשטוש תנועה"</translation>
     </message>
     <message>
         <source>Edit Motion Blur Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;טשטוש תנועה&quot;</translation>
+        <translation>עריכת המסנן החכם "טשטוש תנועה"</translation>
     </message>
     <message>
         <source>Add Surface Blur Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;טשטוש משטח&quot;</translation>
+        <translation>הוספת המסנן החכם "טשטוש משטח"</translation>
     </message>
     <message>
         <source>Edit Surface Blur Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;טשטוש משטח&quot;</translation>
+        <translation>עריכת המסנן החכם "טשטוש משטח"</translation>
     </message>
     <message>
         <source>Add Dust &amp; Scratches Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;אבק ושריטות&quot;</translation>
+        <translation>הוספת המסנן החכם "אבק ושריטות"</translation>
     </message>
     <message>
         <source>Edit Dust &amp; Scratches Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;אבק ושריטות&quot;</translation>
+        <translation>עריכת המסנן החכם "אבק ושריטות"</translation>
     </message>
     <message>
         <source>Add Median Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;חציון&quot;</translation>
+        <translation>הוספת המסנן החכם "חציון"</translation>
     </message>
     <message>
         <source>Edit Median Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;חציון&quot;</translation>
+        <translation>עריכת המסנן החכם "חציון"</translation>
     </message>
     <message>
         <source>Add High Pass Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;מעביר תדרים גבוהים&quot;</translation>
+        <translation>הוספת המסנן החכם "מעביר תדרים גבוהים"</translation>
     </message>
     <message>
         <source>Edit High Pass Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;מעביר תדרים גבוהים&quot;</translation>
+        <translation>עריכת המסנן החכם "מעביר תדרים גבוהים"</translation>
     </message>
     <message>
         <source>Add Gaussian Blur Smart Filter</source>
-        <translation>הוספת המסנן החכם &quot;טשטוש גאוסי&quot;</translation>
+        <translation>הוספת המסנן החכם "טשטוש גאוסי"</translation>
     </message>
     <message>
         <source>Edit Gaussian Blur Smart Filter</source>
-        <translation>עריכת המסנן החכם &quot;טשטוש גאוסי&quot;</translation>
+        <translation>עריכת המסנן החכם "טשטוש גאוסי"</translation>
     </message>
     <message>
         <source>Updated %1 Smart Filter</source>
@@ -32160,159 +32164,159 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Added Radial Blur as a Smart Filter</source>
-        <translation>המסנן &quot;טשטוש רדיאלי&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "טשטוש רדיאלי" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Radial Blur Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;טשטוש רדיאלי&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "טשטוש רדיאלי"</translation>
     </message>
     <message>
         <source>Updated Radial Blur Smart Filter</source>
-        <translation>המסנן החכם &quot;טשטוש רדיאלי&quot; עודכן</translation>
+        <translation>המסנן החכם "טשטוש רדיאלי" עודכן</translation>
     </message>
     <message>
         <source>Added Add Noise as a Smart Filter</source>
-        <translation>המסנן &quot;הוספת רעש&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "הוספת רעש" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Add Noise Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;הוספת רעש&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "הוספת רעש"</translation>
     </message>
     <message>
         <source>Updated Add Noise Smart Filter</source>
-        <translation>המסנן החכם &quot;הוספת רעש&quot; עודכן</translation>
+        <translation>המסנן החכם "הוספת רעש" עודכן</translation>
     </message>
     <message>
         <source>Added Box Blur as a Smart Filter</source>
-        <translation>המסנן &quot;טשטוש תיבה&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "טשטוש תיבה" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Box Blur Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;טשטוש תיבה&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "טשטוש תיבה"</translation>
     </message>
     <message>
         <source>Updated Box Blur Smart Filter</source>
-        <translation>המסנן החכם &quot;טשטוש תיבה&quot; עודכן</translation>
+        <translation>המסנן החכם "טשטוש תיבה" עודכן</translation>
     </message>
     <message>
         <source>Added Emboss as a Smart Filter</source>
-        <translation>המסנן &quot;תבליט&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "תבליט" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Emboss Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;תבליט&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "תבליט"</translation>
     </message>
     <message>
         <source>Updated Emboss Smart Filter</source>
-        <translation>המסנן החכם &quot;תבליט&quot; עודכן</translation>
+        <translation>המסנן החכם "תבליט" עודכן</translation>
     </message>
     <message>
         <source>Added Mosaic as a Smart Filter</source>
-        <translation>המסנן &quot;מוזאיקה&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "מוזאיקה" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Mosaic Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;מוזאיקה&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "מוזאיקה"</translation>
     </message>
     <message>
         <source>Updated Mosaic Smart Filter</source>
-        <translation>המסנן החכם &quot;מוזאיקה&quot; עודכן</translation>
+        <translation>המסנן החכם "מוזאיקה" עודכן</translation>
     </message>
     <message>
         <source>Added Plastic Wrap as a Smart Filter</source>
-        <translation>המסנן &quot;עטיפת פלסטיק&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "עטיפת פלסטיק" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Plastic Wrap Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;עטיפת פלסטיק&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "עטיפת פלסטיק"</translation>
     </message>
     <message>
         <source>Updated Plastic Wrap Smart Filter</source>
-        <translation>המסנן החכם &quot;עטיפת פלסטיק&quot; עודכן</translation>
+        <translation>המסנן החכם "עטיפת פלסטיק" עודכן</translation>
     </message>
     <message>
         <source>Added Unsharp Mask as a Smart Filter</source>
-        <translation>המסנן &quot;מסכת חידוד&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "מסכת חידוד" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Unsharp Mask Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;מסכת חידוד&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "מסכת חידוד"</translation>
     </message>
     <message>
         <source>Updated Unsharp Mask Smart Filter</source>
-        <translation>המסנן החכם &quot;מסכת חידוד&quot; עודכן</translation>
+        <translation>המסנן החכם "מסכת חידוד" עודכן</translation>
     </message>
     <message>
         <source>Added Motion Blur as a Smart Filter</source>
-        <translation>המסנן &quot;טשטוש תנועה&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "טשטוש תנועה" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Motion Blur Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;טשטוש תנועה&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "טשטוש תנועה"</translation>
     </message>
     <message>
         <source>Updated Motion Blur Smart Filter</source>
-        <translation>המסנן החכם &quot;טשטוש תנועה&quot; עודכן</translation>
+        <translation>המסנן החכם "טשטוש תנועה" עודכן</translation>
     </message>
     <message>
         <source>Added Surface Blur as a Smart Filter</source>
-        <translation>המסנן &quot;טשטוש משטח&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "טשטוש משטח" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Surface Blur Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;טשטוש משטח&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "טשטוש משטח"</translation>
     </message>
     <message>
         <source>Updated Surface Blur Smart Filter</source>
-        <translation>המסנן החכם &quot;טשטוש משטח&quot; עודכן</translation>
+        <translation>המסנן החכם "טשטוש משטח" עודכן</translation>
     </message>
     <message>
         <source>Added Dust &amp; Scratches as a Smart Filter</source>
-        <translation>המסנן &quot;אבק ושריטות&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "אבק ושריטות" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Dust &amp; Scratches Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;אבק ושריטות&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "אבק ושריטות"</translation>
     </message>
     <message>
         <source>Updated Dust &amp; Scratches Smart Filter</source>
-        <translation>המסנן החכם &quot;אבק ושריטות&quot; עודכן</translation>
+        <translation>המסנן החכם "אבק ושריטות" עודכן</translation>
     </message>
     <message>
         <source>Added Median as a Smart Filter</source>
-        <translation>המסנן &quot;חציון&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "חציון" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Median Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;חציון&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "חציון"</translation>
     </message>
     <message>
         <source>Updated Median Smart Filter</source>
-        <translation>המסנן החכם &quot;חציון&quot; עודכן</translation>
+        <translation>המסנן החכם "חציון" עודכן</translation>
     </message>
     <message>
         <source>Added High Pass as a Smart Filter</source>
-        <translation>המסנן &quot;מעביר תדרים גבוהים&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "מעביר תדרים גבוהים" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another High Pass Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;מעביר תדרים גבוהים&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "מעביר תדרים גבוהים"</translation>
     </message>
     <message>
         <source>Updated High Pass Smart Filter</source>
-        <translation>המסנן החכם &quot;מעביר תדרים גבוהים&quot; עודכן</translation>
+        <translation>המסנן החכם "מעביר תדרים גבוהים" עודכן</translation>
     </message>
     <message>
         <source>Added Gaussian Blur as a Smart Filter</source>
-        <translation>המסנן &quot;טשטוש גאוסי&quot; נוסף כמסנן חכם</translation>
+        <translation>המסנן "טשטוש גאוסי" נוסף כמסנן חכם</translation>
     </message>
     <message>
         <source>Added another Gaussian Blur Smart Filter</source>
-        <translation>נוסף עוד מסנן חכם מסוג &quot;טשטוש גאוסי&quot;</translation>
+        <translation>נוסף עוד מסנן חכם מסוג "טשטוש גאוסי"</translation>
     </message>
     <message>
         <source>Updated Gaussian Blur Smart Filter</source>
-        <translation>המסנן החכם &quot;טשטוש גאוסי&quot; עודכן</translation>
+        <translation>המסנן החכם "טשטוש גאוסי" עודכן</translation>
     </message>
     <message>
         <source>Patchy edits Filter Gallery entries that hold one effect</source>
@@ -32419,27 +32423,27 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>להמיר את השכבה לרסטר?</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a text layer: its pixels are re-created from the text, so changes made by %2 would be lost on the next text edit.</source>
-        <translation>השכבה &quot;%1&quot; היא שכבת טקסט: הפיקסלים שלה נוצרים מחדש מהטקסט, ולכן שינויים שיבוצעו על ידי %2 יאבדו בעריכת הטקסט הבאה.</translation>
+        <source>"%1" is a text layer: its pixels are re-created from the text, so changes made by %2 would be lost on the next text edit.</source>
+        <translation>השכבה "%1" היא שכבת טקסט: הפיקסלים שלה נוצרים מחדש מהטקסט, ולכן שינויים שיבוצעו על ידי %2 יאבדו בעריכת הטקסט הבאה.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a shape layer: its pixels are re-created from the shape, so changes made by %2 would be lost on the next shape edit.</source>
-        <translation>השכבה &quot;%1&quot; היא שכבת צורה: הפיקסלים שלה נוצרים מחדש מהצורה, ולכן שינויים שיבוצעו על ידי %2 יאבדו בעריכת הצורה הבאה.</translation>
+        <source>"%1" is a shape layer: its pixels are re-created from the shape, so changes made by %2 would be lost on the next shape edit.</source>
+        <translation>השכבה "%1" היא שכבת צורה: הפיקסלים שלה נוצרים מחדש מהצורה, ולכן שינויים שיבוצעו על ידי %2 יאבדו בעריכת הצורה הבאה.</translation>
     </message>
     <message>
-        <source>Convert the layer to a smart object to keep the text editable, or rasterize it into plain pixels. Rasterized text can&apos;t be edited again.</source>
+        <source>Convert the layer to a smart object to keep the text editable, or rasterize it into plain pixels. Rasterized text can't be edited again.</source>
         <translation>ניתן להמיר את השכבה לאובייקט חכם כדי שהטקסט יישאר ניתן לעריכה, או להמיר אותה לרסטר של פיקסלים רגילים. טקסט שהומר לרסטר אינו ניתן עוד לעריכה.</translation>
     </message>
     <message>
-        <source>Convert the layer to a smart object to keep the shape editable, or rasterize it into plain pixels. A rasterized shape can&apos;t be edited as a vector again.</source>
+        <source>Convert the layer to a smart object to keep the shape editable, or rasterize it into plain pixels. A rasterized shape can't be edited as a vector again.</source>
         <translation>ניתן להמיר את השכבה לאובייקט חכם כדי שהצורה תישאר ניתנת לעריכה, או להמיר אותה לרסטר של פיקסלים רגילים. צורה שהומרה לרסטר אינה ניתנת עוד לעריכה כווקטור.</translation>
     </message>
     <message>
-        <source>Rasterize the layer into plain pixels to use %1. Rasterized text can&apos;t be edited again.</source>
+        <source>Rasterize the layer into plain pixels to use %1. Rasterized text can't be edited again.</source>
         <translation>כדי להשתמש ב-%1 יש להמיר את השכבה לרסטר של פיקסלים רגילים. טקסט שהומר לרסטר אינו ניתן עוד לעריכה.</translation>
     </message>
     <message>
-        <source>Rasterize the layer into plain pixels to use %1. A rasterized shape can&apos;t be edited as a vector again.</source>
+        <source>Rasterize the layer into plain pixels to use %1. A rasterized shape can't be edited as a vector again.</source>
         <translation>כדי להשתמש ב-%1 יש להמיר את השכבה לרסטר של פיקסלים רגילים. צורה שהומרה לרסטר אינה ניתנת עוד לעריכה כווקטור.</translation>
     </message>
     <message>
@@ -32476,7 +32480,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Follow Path needs a path. Select one in the Paths panel (or make one with Make Work Path from Selection), then choose Flame again.</source>
-        <translation>האפשרות &quot;לאורך הנתיב&quot; דורשת נתיב. יש לבחור נתיב בחלונית נתיבים (או ליצור נתיב בעזרת &quot;יצירת נתיב עבודה מבחירה&quot;), ואז לבחור שוב ב&quot;להבה&quot;.</translation>
+        <translation>האפשרות "לאורך הנתיב" דורשת נתיב. יש לבחור נתיב בחלונית נתיבים (או ליצור נתיב בעזרת "יצירת נתיב עבודה מבחירה"), ואז לבחור שוב ב"להבה".</translation>
     </message>
     <message>
         <source>Filter preview failed: %1</source>
@@ -32484,7 +32488,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Follow Path needs a selected path</source>
-        <translation>האפשרות &quot;לאורך הנתיב&quot; דורשת נתיב נבחר</translation>
+        <translation>האפשרות "לאורך הנתיב" דורשת נתיב נבחר</translation>
     </message>
     <message>
         <source>Filter: %1</source>
@@ -32645,8 +32649,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>יש להמיר את האובייקט החכם לרסטר לפני השימוש ב-%1</translation>
     </message>
     <message>
-        <source>G&apos;MIC Filter Library</source>
-        <translation>ספריית המסננים של G&apos;MIC</translation>
+        <source>G'MIC Filter Library</source>
+        <translation>ספריית המסננים של G'MIC</translation>
     </message>
     <message>
         <source>%1 could not be applied.
@@ -32679,8 +32683,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>הוחל: %1. גודל השכבה כעת %2 x %3 פיקסלים.</translation>
     </message>
     <message>
-        <source>This G&apos;MIC filter is not available</source>
-        <translation>מסנן G&apos;MIC זה אינו זמין</translation>
+        <source>This G'MIC filter is not available</source>
+        <translation>מסנן G'MIC זה אינו זמין</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -32699,8 +32703,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>מסמך חדש ממצב זה</translation>
     </message>
     <message>
-        <source>Created new document from &quot;%1&quot;</source>
-        <translation>נוצר מסמך חדש מתוך &quot;%1&quot;</translation>
+        <source>Created new document from "%1"</source>
+        <translation>נוצר מסמך חדש מתוך "%1"</translation>
     </message>
     <message>
         <source>Select a layer to copy as SVG</source>
@@ -33158,16 +33162,16 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1: נתוני המיזוג שנשמרו נותרים מוגנים.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; will open as a new image when the Layer Style dialog closes</source>
-        <translation>התבנית &quot;%1&quot; תיפתח כתמונה חדשה עם סגירת תיבת הדו-שיח &quot;סגנון שכבה&quot;</translation>
+        <source>"%1" will open as a new image when the Layer Style dialog closes</source>
+        <translation>התבנית "%1" תיפתח כתמונה חדשה עם סגירת תיבת הדו-שיח "סגנון שכבה"</translation>
     </message>
     <message>
         <source>Open pattern as image</source>
         <translation>פתיחת תבנית כתמונה</translation>
     </message>
     <message>
-        <source>Opened pattern &quot;%1&quot; as a new image</source>
-        <translation>התבנית &quot;%1&quot; נפתחה כתמונה חדשה</translation>
+        <source>Opened pattern "%1" as a new image</source>
+        <translation>התבנית "%1" נפתחה כתמונה חדשה</translation>
     </message>
     <message>
         <source>Layer style</source>
@@ -33610,11 +33614,11 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>אין מה לנקות</translation>
     </message>
     <message>
-        <source>Artboards can&apos;t be cleared. Deselect first, then Delete removes the artboard.</source>
+        <source>Artboards can't be cleared. Deselect first, then Delete removes the artboard.</source>
         <translation>לא ניתן לנקות משטחי יצירה. יש לבטל תחילה את הבחירה, ואז Delete מסיר את משטח היצירה.</translation>
     </message>
     <message>
-        <source>Text and smart object layers can&apos;t be cleared. Deselect first, then Delete removes the layer.</source>
+        <source>Text and smart object layers can't be cleared. Deselect first, then Delete removes the layer.</source>
         <translation>לא ניתן לנקות שכבות טקסט ואובייקט חכם. יש לבטל תחילה את הבחירה, ואז Delete יסיר את השכבה.</translation>
     </message>
     <message>
@@ -33646,7 +33650,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>התאמת טון</translation>
     </message>
     <message>
-        <source>How strongly the fill&apos;s brightness is smoothed to its own edges (0 keeps the raw fill)</source>
+        <source>How strongly the fill's brightness is smoothed to its own edges (0 keeps the raw fill)</source>
         <translation>באיזו עוצמה בהירות המילוי מוחלקת אל הקצוות שלו עצמו (0 משאיר את המילוי הגולמי)</translation>
     </message>
     <message>
@@ -33658,7 +33662,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation> px</translation>
     </message>
     <message>
-        <source>Softens the fill&apos;s edge outward from the selection, on top of its own feather. The filled area grows by the feather, so keep it small when the selection hugs an edge</source>
+        <source>Softens the fill's edge outward from the selection, on top of its own feather. The filled area grows by the feather, so keep it small when the selection hugs an edge</source>
         <translation>מרכך את קצה המילוי כלפי חוץ מהבחירה, בנוסף לריכוך הקצוות של הבחירה עצמה. האזור הממולא גדל בשיעור הריכוך, ולכן כדאי להשאיר אותו קטן כשהבחירה צמודה לקצה</translation>
     </message>
     <message>
@@ -33674,7 +33678,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>שכפול לשכבה חדשה</translation>
     </message>
     <message>
-        <source>Copies this variation&apos;s filled area onto a new hidden layer above this one, so several variations can be kept and compared</source>
+        <source>Copies this variation's filled area onto a new hidden layer above this one, so several variations can be kept and compared</source>
         <translation>מעתיק את האזור הממולא של וריאציה זו לשכבה חדשה ומוסתרת מעל השכבה הזו, כך שאפשר לשמור כמה וריאציות ולהשוות ביניהן</translation>
     </message>
     <message>
@@ -33706,8 +33710,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>הסרת אובייקט - וריאציה %1</translation>
     </message>
     <message>
-        <source>Copied to &quot;%1&quot;</source>
-        <translation>הועתק אל &quot;%1&quot;</translation>
+        <source>Copied to "%1"</source>
+        <translation>הועתק אל "%1"</translation>
     </message>
     <message>
         <source>Cancelled Remove Object</source>
@@ -34533,8 +34537,8 @@ Y: %2
         <translation>להחיל את המסכה על השכבה לפני מחיקת המסכה?</translation>
     </message>
     <message>
-        <source>The following fonts are missing for text layer &quot;%1&quot;: %2. The existing pixels will be transformed instead of re-rendered. Continue?</source>
-        <translation>הגופנים הבאים חסרים לשכבת הטקסט &quot;%1&quot;: %2. הפיקסלים הקיימים יעברו שינוי צורה במקום עיבוד מחדש. להמשיך?</translation>
+        <source>The following fonts are missing for text layer "%1": %2. The existing pixels will be transformed instead of re-rendered. Continue?</source>
+        <translation>הגופנים הבאים חסרים לשכבת הטקסט "%1": %2. הפיקסלים הקיימים יעברו שינוי צורה במקום עיבוד מחדש. להמשיך?</translation>
     </message>
     <message numerus="yes">
         <source>The following fonts are missing for %n text layer(s): %1. The existing pixels will be transformed instead of re-rendered. Continue?</source>
@@ -34666,22 +34670,22 @@ Y: %2
     <message numerus="yes">
         <source>Text was recognized on %n page(s) and added as text layers over each scan, in a Recognized Text group.</source>
         <translation>
-            <numerusform>זוהה טקסט בעמוד אחד, והוא נוסף כשכבות טקסט מעל הסריקה, בקבוצה &quot;טקסט שזוהה&quot;.</numerusform>
-            <numerusform>זוהה טקסט ב-%n עמודים, והוא נוסף כשכבות טקסט מעל כל סריקה, בקבוצה &quot;טקסט שזוהה&quot;.</numerusform>
+            <numerusform>זוהה טקסט בעמוד אחד, והוא נוסף כשכבות טקסט מעל הסריקה, בקבוצה "טקסט שזוהה".</numerusform>
+            <numerusform>זוהה טקסט ב-%n עמודים, והוא נוסף כשכבות טקסט מעל כל סריקה, בקבוצה "טקסט שזוהה".</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Text was recognized on %n page(s). Each scan is hidden under its Recognized Text group; show the scan layer to see it again.</source>
         <translation>
-            <numerusform>זוהה טקסט בעמוד אחד. הסריקה מוסתרת מתחת לקבוצה &quot;טקסט שזוהה&quot; שלה; כדי לראות אותה שוב יש להציג את שכבת הסריקה.</numerusform>
-            <numerusform>זוהה טקסט ב-%n עמודים. כל סריקה מוסתרת מתחת לקבוצה &quot;טקסט שזוהה&quot; שלה; כדי לראות אותה שוב יש להציג את שכבת הסריקה.</numerusform>
+            <numerusform>זוהה טקסט בעמוד אחד. הסריקה מוסתרת מתחת לקבוצה "טקסט שזוהה" שלה; כדי לראות אותה שוב יש להציג את שכבת הסריקה.</numerusform>
+            <numerusform>זוהה טקסט ב-%n עמודים. כל סריקה מוסתרת מתחת לקבוצה "טקסט שזוהה" שלה; כדי לראות אותה שוב יש להציג את שכבת הסריקה.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Text was recognized on %n page(s). It is in each page&apos;s hidden Recognized Text group.</source>
+        <source>Text was recognized on %n page(s). It is in each page's hidden Recognized Text group.</source>
         <translation>
-            <numerusform>זוהה טקסט בעמוד אחד. הוא נמצא בקבוצה המוסתרת &quot;טקסט שזוהה&quot; של העמוד.</numerusform>
-            <numerusform>זוהה טקסט ב-%n עמודים. הוא נמצא בקבוצה המוסתרת &quot;טקסט שזוהה&quot; של כל עמוד.</numerusform>
+            <numerusform>זוהה טקסט בעמוד אחד. הוא נמצא בקבוצה המוסתרת "טקסט שזוהה" של העמוד.</numerusform>
+            <numerusform>זוהה טקסט ב-%n עמודים. הוא נמצא בקבוצה המוסתרת "טקסט שזוהה" של כל עמוד.</numerusform>
         </translation>
     </message>
     <message>
@@ -34752,7 +34756,7 @@ Y: %2
         <translation>השכבה הפעילה אינה שכבת פיקסלים; יש לבחור בשכבה חדשה כיעד.</translation>
     </message>
     <message>
-        <source>The active layer&apos;s pixels are locked; choose New layer as the target.</source>
+        <source>The active layer's pixels are locked; choose New layer as the target.</source>
         <translation>הפיקסלים של השכבה הפעילה נעולים; יש לבחור בשכבה חדשה כיעד.</translation>
     </message>
     <message>
@@ -34882,7 +34886,7 @@ Y: %2
         <translation>חלק מהשכבות מכילות צבעים שמחוץ ללוח הצבעים, ולכן הקנבס מציג אותם מוצמדים אליו (מסננים, התאמות, הדבקה וטקסט עלולים לגרום לכך).</translation>
     </message>
     <message>
-        <source>Keep the palettized look by making those snapped colors permanent, or restore the layers&apos; original colors?</source>
+        <source>Keep the palettized look by making those snapped colors permanent, or restore the layers' original colors?</source>
         <translation>לשמור על מראה לוח הצבעים ולהפוך את הצבעים המוצמדים לקבועים, או לשחזר את הצבעים המקוריים של השכבות?</translation>
     </message>
     <message>
@@ -34949,7 +34953,7 @@ Y: %2
         <translation>לנהוג כך בכל תמונה בצבע באינדקס</translation>
     </message>
     <message>
-        <source>Editing with the image&apos;s palette</source>
+        <source>Editing with the image's palette</source>
         <translation>עריכה עם לוח הצבעים של התמונה</translation>
     </message>
     <message>
@@ -35280,7 +35284,7 @@ Y: %2
         <translation>יש לבחור נתיב למחיקה</translation>
     </message>
     <message>
-        <source>This layer&apos;s vector data is preserved but can&apos;t be edited.</source>
+        <source>This layer's vector data is preserved but can't be edited.</source>
         <translation>הנתונים הווקטוריים של שכבה זו נשמרים, אך לא ניתן לערוך אותם.</translation>
     </message>
     <message>
@@ -35388,7 +35392,7 @@ Y: %2
         <translation>יישור עם השכבה</translation>
     </message>
     <message>
-        <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
+        <source>Anchor the tile grid to the layer's position; unchecked anchors it to the document origin</source>
         <translation>עיגון רשת האריחים למיקום השכבה; ללא סימון היא מעוגנת לראשית המסמך</translation>
     </message>
     <message>
@@ -35587,7 +35591,7 @@ Y: %2
     </message>
     <message>
         <source>%1 via Patchy</source>
-        <extracomment>Title of the movable window a full-screen plug-in interface is shown in; %1 is the plug-in&apos;s name.</extracomment>
+        <extracomment>Title of the movable window a full-screen plug-in interface is shown in; %1 is the plug-in's name.</extracomment>
         <translation>%1 דרך Patchy</translation>
     </message>
     <message>
@@ -35615,7 +35619,7 @@ Y: %2
         <translation>ערכות קנה מידה של הממשק</translation>
     </message>
     <message>
-        <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
+        <source>Size of the tool palette's icons and buttons, relative to the interface scale.</source>
         <translation>גודל הסמלים והלחצנים של לוח הכלים, ביחס לקנה המידה של הממשק.</translation>
     </message>
     <message>
@@ -35627,7 +35631,7 @@ Y: %2
         <translation>קנה מידה של הממשק:</translation>
     </message>
     <message>
-        <source>Size of the interface&apos;s text, from %1 to %2 of the default. The interface scale above sizes everything; this sizes only the text. Takes effect the next time Patchy starts.</source>
+        <source>Size of the interface's text, from %1 to %2 of the default. The interface scale above sizes everything; this sizes only the text. Takes effect the next time Patchy starts.</source>
         <translation>גודל הטקסט של הממשק, מ-%1 עד %2 מברירת המחדל. קנה המידה של הממשק שלמעלה משנה את גודל הכול; ההגדרה הזו משנה רק את גודל הטקסט. השינוי ייכנס לתוקף בהפעלה הבאה של Patchy.</translation>
     </message>
     <message>
@@ -35635,7 +35639,7 @@ Y: %2
         <translation>גודל טקסט:</translation>
     </message>
     <message>
-        <source>How a tool group&apos;s menu opens: press and hold its button, click it, or rest the pointer on it.</source>
+        <source>How a tool group's menu opens: press and hold its button, click it, or rest the pointer on it.</source>
         <translation>אופן פתיחת התפריט של קבוצת כלים: לחיצה ממושכת על הלחצן שלה, לחיצה עליו או השהיית המצביע מעליו.</translation>
     </message>
     <message>
@@ -35647,7 +35651,7 @@ Y: %2
         <translation>שימוש ב-Shift להחלפת כלי</translation>
     </message>
     <message>
-        <source>When on, a tool group&apos;s letter selects the tool the group last used and Shift with the letter moves through the group. When off, pressing the letter again moves to the group&apos;s next tool.</source>
+        <source>When on, a tool group's letter selects the tool the group last used and Shift with the letter moves through the group. When off, pressing the letter again moves to the group's next tool.</source>
         <translation>כשהאפשרות מופעלת, האות של קבוצת כלים בוחרת את הכלי האחרון שהיה בשימוש בקבוצה, ו-Shift יחד עם האות עובר בין כלי הקבוצה. כשהיא כבויה, הקשה נוספת על האות עוברת לכלי הבא בקבוצה.</translation>
     </message>
     <message>
@@ -35655,7 +35659,7 @@ Y: %2
         <translation>שימוש בשורת הכותרת של המערכת</translation>
     </message>
     <message>
-        <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
+        <source>Shows the desktop's own title bar and window frame instead of Patchy's window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
         <translation>מציג את שורת הכותרת ואת מסגרת החלון של שולחן העבודה במקום פקדי החלון של Patchy בשורת התפריטים. מופעל כברירת מחדל כששולחן העבודה מציג את תפריטי היישומים בשורת תפריטים גלובלית. נכנס לתוקף בהפעלה הבאה של Patchy.</translation>
     </message>
     <message>
@@ -35770,7 +35774,7 @@ Y: %2
         <translation>התקרבות של התמונות הממוזערות לתוכן השכבה</translation>
     </message>
     <message>
-        <source>When enabled, layer thumbnails crop to the layer&apos;s visible pixels instead of previewing the whole canvas, so small layers fill their thumbnail.</source>
+        <source>When enabled, layer thumbnails crop to the layer's visible pixels instead of previewing the whole canvas, so small layers fill their thumbnail.</source>
         <translation>כשהאפשרות מופעלת, התמונות הממוזערות של השכבות נחתכות לפיקסלים הנראים של השכבה במקום להציג את הקנבס כולו, כך ששכבות קטנות ממלאות את התמונה הממוזערת שלהן.</translation>
     </message>
     <message>
@@ -35802,8 +35806,8 @@ Y: %2
         <translation>המרה לשכבות פיקסלים</translation>
     </message>
     <message>
-        <source>Affinity documents place image files as &quot;Image&quot; layers. Smart objects keep each placed file&apos;s full-resolution original for re-editing and PSD export; pixel layers keep only the pixels at their placed size.</source>
-        <translation>מסמכי Affinity מציבים קובצי תמונה כשכבות &quot;Image&quot;. אובייקטים חכמים שומרים את קובץ המקור ברזולוציה מלאה של כל קובץ שהוצב, לעריכה חוזרת ולייצוא PSD; שכבות פיקסלים שומרות רק את הפיקסלים בגודל שבו הוצבו.</translation>
+        <source>Affinity documents place image files as "Image" layers. Smart objects keep each placed file's full-resolution original for re-editing and PSD export; pixel layers keep only the pixels at their placed size.</source>
+        <translation>מסמכי Affinity מציבים קובצי תמונה כשכבות "Image". אובייקטים חכמים שומרים את קובץ המקור ברזולוציה מלאה של כל קובץ שהוצב, לעריכה חוזרת ולייצוא PSD; שכבות פיקסלים שומרות רק את הפיקסלים בגודל שבו הוצבו.</translation>
     </message>
     <message>
         <source>Opening Affinity image layers:</source>
@@ -35874,7 +35878,7 @@ Y: %2
         <translation>הצבה כאובייקט חכם</translation>
     </message>
     <message>
-        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <source>What happens to an image dropped on a document's canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
         <translation>מה קורה לתמונה שנגררת אל הקנבס של מסמך. הצבה כאובייקט חכם מטמיעה אותה במסמך הזה, כמו קובץ &gt; הצבה &gt; הצבה כמוטמע; לשאול בכל פעם מציעה את שתי האפשרויות. קובץ שנגרר אל לשוניות המסמכים עדיין נפתח בלשונית חדשה, וכך גם קובצי PDF וקובצי Raw של מצלמה.</translation>
     </message>
     <message>
@@ -35946,8 +35950,8 @@ Y: %2
         <translation>פרופיל CMYK</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is not a CMYK profile Patchy can use.</source>
-        <translation>הקובץ &quot;%1&quot; אינו פרופיל CMYK ש-Patchy יכול להשתמש בו.</translation>
+        <source>"%1" is not a CMYK profile Patchy can use.</source>
+        <translation>הקובץ "%1" אינו פרופיל CMYK ש-Patchy יכול להשתמש בו.</translation>
     </message>
     <message>
         <source>CMYK profile:</source>
@@ -36022,7 +36026,7 @@ Y: %2
         <translation>הצגת ערכי שינוי הצורה בזמן גרירה</translation>
     </message>
     <message>
-        <source>Shows a small readout beside the pointer while moving, scaling, or rotating: the reference point&apos;s position and the offset, the width and height with the scale percentages, or the angle and how far it turned.</source>
+        <source>Shows a small readout beside the pointer while moving, scaling, or rotating: the reference point's position and the offset, the width and height with the scale percentages, or the angle and how far it turned.</source>
         <translation>מציג חיווי קטן ליד המצביע בזמן הזזה, שינוי גודל או סיבוב: מיקום נקודת הייחוס וההיסט, הרוחב והגובה עם אחוזי שינוי הגודל, או הזווית ומידת הסיבוב.</translation>
     </message>
     <message>
@@ -36030,15 +36034,15 @@ Y: %2
         <translation>הצמדת שינויי צורה לרשת הפיקסלים</translation>
     </message>
     <message>
-        <source>Positions and sizes typed into the Free Transform bar land on whole pixels, like Photoshop&apos;s &quot;Snap Vector Tools and Transforms to Pixel Grid&quot;. Rotated transforms are not snapped. When off, a typed fraction such as 3.4 px is kept and the pixels are resampled.</source>
-        <translation>מיקומים וגדלים שמוקלדים בסרגל של שינוי צורה חופשי מוצמדים לפיקסלים שלמים, כמו האפשרות &quot;Snap Vector Tools and Transforms to Pixel Grid&quot; של Photoshop. שינויי צורה מסובבים אינם מוצמדים. כשהאפשרות כבויה, שבר מוקלד כגון 3.4 px נשמר והפיקסלים נדגמים מחדש.</translation>
+        <source>Positions and sizes typed into the Free Transform bar land on whole pixels, like Photoshop's "Snap Vector Tools and Transforms to Pixel Grid". Rotated transforms are not snapped. When off, a typed fraction such as 3.4 px is kept and the pixels are resampled.</source>
+        <translation>מיקומים וגדלים שמוקלדים בסרגל של שינוי צורה חופשי מוצמדים לפיקסלים שלמים, כמו האפשרות "Snap Vector Tools and Transforms to Pixel Grid" של Photoshop. שינויי צורה מסובבים אינם מוצמדים. כשהאפשרות כבויה, שבר מוקלד כגון 3.4 px נשמר והפיקסלים נדגמים מחדש.</translation>
     </message>
     <message>
         <source>Use Esc to commit text</source>
         <translation>שימוש ב-Esc לאישור טקסט</translation>
     </message>
     <message>
-        <source>When on, Esc applies the text you are typing, like %CTRL%+Enter, and the options bar&apos;s Cancel button discards the edit. When off, Esc cancels the edit.</source>
+        <source>When on, Esc applies the text you are typing, like %CTRL%+Enter, and the options bar's Cancel button discards the edit. When off, Esc cancels the edit.</source>
         <translation>כשהאפשרות מופעלת, Esc מחיל את הטקסט המוקלד, כמו %CTRL%+Enter, ולחצן הביטול בסרגל האפשרויות מבטל את העריכה. כשהיא כבויה, Esc מבטל את העריכה.</translation>
     </message>
     <message>
@@ -36046,7 +36050,7 @@ Y: %2
         <translation>מוריד את מודל האיכות הגבוהה (%1 MB מ-%2). בעזרתו בחירת אובייקט מאתרת אובייקטים בדיוק רב יותר.</translation>
     </message>
     <message>
-        <source>Deletes the downloaded High Quality model. Object Selection then uses the built-in model; you can download it again from the tool&apos;s options bar.</source>
+        <source>Deletes the downloaded High Quality model. Object Selection then uses the built-in model; you can download it again from the tool's options bar.</source>
         <translation>מוחק את מודל האיכות הגבוהה שהורד. בחירת אובייקט תשתמש אז במודל המובנה; ניתן להוריד שוב את מודל האיכות הגבוהה מסרגל האפשרויות של הכלי.</translation>
     </message>
     <message>
@@ -36070,7 +36074,7 @@ Y: %2
         <translation>זיהוי טקסט</translation>
     </message>
     <message>
-        <source>Downloads the PP-OCR text recognition models (PaddlePaddle&apos;s, Apache License 2.0; %1). Text recognition then reads Japanese, Chinese, Korean, English and many other languages on any system.</source>
+        <source>Downloads the PP-OCR text recognition models (PaddlePaddle's, Apache License 2.0; %1). Text recognition then reads Japanese, Chinese, Korean, English and many other languages on any system.</source>
         <translation>הורדת מודלי זיהוי הטקסט PP-OCR (של PaddlePaddle, רישיון Apache 2.0; %1). לאחר מכן זיהוי הטקסט קורא יפנית, סינית, קוריאנית, אנגלית ושפות רבות נוספות בכל מערכת.</translation>
     </message>
     <message>
@@ -36131,7 +36135,7 @@ Y: %2
     </message>
     <message>
         <source>Email:</source>
-        <translation>דוא&quot;ל:</translation>
+        <translation>דוא"ל:</translation>
     </message>
     <message>
         <source>Website:</source>
@@ -36155,7 +36159,7 @@ Y: %2
     </message>
     <message>
         <source>Use “%1”</source>
-        <translation>שימוש ב-&quot;%1&quot;</translation>
+        <translation>שימוש ב-"%1"</translation>
     </message>
     <message>
         <source>Watermarks</source>
@@ -36190,7 +36194,7 @@ Y: %2
         <translation>הוספת סימן מים בלתי נראה בעת שמירה:</translation>
     </message>
     <message>
-        <source>Only the saved file&apos;s pixels are marked; the open document and its history do not change. PNG, JPEG, WebP, BMP, JPEG XL, AVIF and TIFF without layers are marked, and so are exports. Layered files (PSD, PSB, TIFF with layers) are not, since that would change layer pixels without you seeing it. Images under 128 pixels and images that already carry your text are skipped.</source>
+        <source>Only the saved file's pixels are marked; the open document and its history do not change. PNG, JPEG, WebP, BMP, JPEG XL, AVIF and TIFF without layers are marked, and so are exports. Layered files (PSD, PSB, TIFF with layers) are not, since that would change layer pixels without you seeing it. Images under 128 pixels and images that already carry your text are skipped.</source>
         <translation>רק הפיקסלים של הקובץ השמור מסומנים; המסמך הפתוח וההיסטוריה שלו אינם משתנים. קובצי PNG, JPEG, WebP, BMP, JPEG XL, AVIF ו-TIFF ללא שכבות מסומנים, וכך גם ייצואים. קבצים עם שכבות (PSD, PSB, TIFF עם שכבות) אינם מסומנים, כי הדבר היה משנה פיקסלים של שכבות בלי שתראו זאת. תמונות קטנות מ-128 פיקסלים ותמונות שכבר נושאות את הטקסט שלכם אינן מסומנות.</translation>
     </message>
     <message>
@@ -36202,7 +36206,7 @@ Y: %2
         <translation>הבדיקה פועלת ברקע לאחר פתיחת קובץ ומציגה הודעה כשנמצא סימן מים של Stable Diffusion, או סימן מים של Adobe TrustMark לאחר שהמודלים הורדו.</translation>
     </message>
     <message>
-        <source>Downloads the Adobe TrustMark watermark models (Adobe&apos;s, MIT License; %1 MB from %2). File Info&apos;s Scan for Watermarks then reads TrustMark watermarks, and Image &gt; Add Invisible Watermark can add one.</source>
+        <source>Downloads the Adobe TrustMark watermark models (Adobe's, MIT License; %1 MB from %2). File Info's Scan for Watermarks then reads TrustMark watermarks, and Image &gt; Add Invisible Watermark can add one.</source>
         <translation>מוריד את מודלי סימני המים של Adobe TrustMark (של Adobe, רישיון MIT; %1 MB מ-%2). לאחר מכן הסריקה לאיתור סימני מים שבפרטי קובץ קוראת סימני מים של TrustMark, והפקודה תמונה &gt; הוספת סימן מים בלתי נראה יכולה להוסיף סימן כזה.</translation>
     </message>
     <message>
@@ -36574,20 +36578,20 @@ Y: %2
         <translation>יש להזין שם לערכה.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a built-in preset. Choose another name.</source>
-        <translation>הערכה &quot;%1&quot; היא ערכה מובנית. יש לבחור שם אחר.</translation>
+        <source>"%1" is a built-in preset. Choose another name.</source>
+        <translation>הערכה "%1" היא ערכה מובנית. יש לבחור שם אחר.</translation>
     </message>
     <message>
-        <source>Replace the preset &quot;%1&quot;?</source>
-        <translation>להחליף את הערכה &quot;%1&quot;?</translation>
+        <source>Replace the preset "%1"?</source>
+        <translation>להחליף את הערכה "%1"?</translation>
     </message>
     <message>
         <source>Delete Guide Layout Preset</source>
         <translation>מחיקת ערכת פריסת קווי עזר</translation>
     </message>
     <message>
-        <source>Delete the preset &quot;%1&quot;?</source>
-        <translation>למחוק את הערכה &quot;%1&quot;?</translation>
+        <source>Delete the preset "%1"?</source>
+        <translation>למחוק את הערכה "%1"?</translation>
     </message>
     <message>
         <source>Canvas Background Color</source>
@@ -36622,15 +36626,15 @@ Y: %2
         <translation>צבע RGB: השמירות נכתבות שוב ב-RGB.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of the theme may not show or work as intended.</source>
-        <translation>ערכת הנושא &quot;%1&quot; מיועדת ל-Patchy %2 ואילך. זהו Patchy %3, ולכן ייתכן שחלקים מערכת הנושא לא יוצגו או לא יפעלו כמתוכנן.</translation>
+        <source>"%1" is made for Patchy %2 or later. This is Patchy %3, so parts of the theme may not show or work as intended.</source>
+        <translation>ערכת הנושא "%1" מיועדת ל-Patchy %2 ואילך. זהו Patchy %3, ולכן ייתכן שחלקים מערכת הנושא לא יוצגו או לא יפעלו כמתוכנן.</translation>
     </message>
     <message>
         <source>Problems found:</source>
         <translation>בעיות שנמצאו:</translation>
     </message>
     <message>
-        <source>Run this theme&apos;s scripts</source>
+        <source>Run this theme's scripts</source>
         <translation>הרצת הסקריפטים של ערכת הנושא הזו</translation>
     </message>
     <message>
@@ -36678,7 +36682,7 @@ Y: %2
         <translation>ייצוא תבנית סמלים...</translation>
     </message>
     <message>
-        <source>Write every built-in icon as an SVG file into a folder, to start a theme&apos;s icons/ folder from.</source>
+        <source>Write every built-in icon as an SVG file into a folder, to start a theme's icons/ folder from.</source>
         <translation>כתיבת כל הסמלים המובנים כקובצי SVG לתיקייה, כנקודת התחלה לתיקיית icons/ של ערכת נושא.</translation>
     </message>
     <message>
@@ -36773,7 +36777,7 @@ Y: %2
         <translation>כהה ובהיר</translation>
     </message>
     <message>
-        <source>Matches the system&apos;s light or dark setting</source>
+        <source>Matches the system's light or dark setting</source>
         <translation>תואמת להגדרת המערכת, בהיר או כהה</translation>
     </message>
     <message>
@@ -36848,16 +36852,16 @@ Y: %2
         <translation>מחיקת ערכת נושא</translation>
     </message>
     <message>
-        <source>Delete the theme &quot;%1&quot;? Its folder is moved to the trash.</source>
-        <translation>למחוק את ערכת הנושא &quot;%1&quot;? התיקייה שלה תועבר לאשפה.</translation>
+        <source>Delete the theme "%1"? Its folder is moved to the trash.</source>
+        <translation>למחוק את ערכת הנושא "%1"? התיקייה שלה תועבר לאשפה.</translation>
     </message>
     <message>
-        <source>Delete the theme &quot;%1&quot;? Its file is removed from the themes folder.</source>
-        <translation>למחוק את ערכת הנושא &quot;%1&quot;? הקובץ שלה יוסר מתיקיית ערכות הנושא.</translation>
+        <source>Delete the theme "%1"? Its file is removed from the themes folder.</source>
+        <translation>למחוק את ערכת הנושא "%1"? הקובץ שלה יוסר מתיקיית ערכות הנושא.</translation>
     </message>
     <message>
-        <source>Could not delete &quot;%1&quot;.</source>
-        <translation>לא ניתן למחוק את &quot;%1&quot;.</translation>
+        <source>Could not delete "%1".</source>
+        <translation>לא ניתן למחוק את "%1".</translation>
     </message>
     <message>
         <source>Import Theme</source>
@@ -36868,8 +36872,8 @@ Y: %2
         <translation>ערכות נושא של Patchy (*.patchytheme *.zip)</translation>
     </message>
     <message>
-        <source>Could not open &quot;%1&quot;.</source>
-        <translation>לא ניתן לפתוח את &quot;%1&quot;.</translation>
+        <source>Could not open "%1".</source>
+        <translation>לא ניתן לפתוח את "%1".</translation>
     </message>
     <message>
         <source>Import it anyway?</source>
@@ -36927,7 +36931,7 @@ Y: %2
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n recovered document(s) could not be moved to this session&apos;s recovery folder; the copies stay in %1</source>
+        <source>%n recovered document(s) could not be moved to this session's recovery folder; the copies stay in %1</source>
         <translation>
             <numerusform>לא ניתן היה להעביר מסמך משוחזר אחד לתיקיית השחזור של ההפעלה הזו; העותק נשאר ב-%1</numerusform>
             <numerusform>לא ניתן היה להעביר %n מסמכים משוחזרים לתיקיית השחזור של ההפעלה הזו; העותקים נשארים ב-%1</numerusform>
@@ -37090,8 +37094,8 @@ Y: %2
         <translation>לשמור את השינויים?</translation>
     </message>
     <message>
-        <source>Save changes to &quot;%1&quot; before closing?</source>
-        <translation>לשמור את השינויים ב-&quot;%1&quot; לפני הסגירה?</translation>
+        <source>Save changes to "%1" before closing?</source>
+        <translation>לשמור את השינויים ב-"%1" לפני הסגירה?</translation>
     </message>
     <message>
         <source>Smart Object in %1</source>
@@ -37111,15 +37115,15 @@ Y: %2
     </message>
     <message>
         <source>%1: select a layer first</source>
-        <extracomment>%1 is the command or tool that needs a target layer, for example &quot;Stroke Selection&quot;.</extracomment>
+        <extracomment>%1 is the command or tool that needs a target layer, for example "Stroke Selection".</extracomment>
         <translation>%1: יש לבחור שכבה תחילה</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t re-encode %1 contents; use Export Smart Object Contents or rasterize the layer</source>
-        <translation>אין באפשרות Patchy לקודד מחדש תוכן מסוג %1; יש להשתמש בפקודה &quot;ייצוא תוכן האובייקט החכם&quot; או להמיר את השכבה לרסטר</translation>
+        <source>Patchy can't re-encode %1 contents; use Export Smart Object Contents or rasterize the layer</source>
+        <translation>אין באפשרות Patchy לקודד מחדש תוכן מסוג %1; יש להשתמש בפקודה "ייצוא תוכן האובייקט החכם" או להמיר את השכבה לרסטר</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t edit %1 contents itself.</source>
+        <source>Patchy can't edit %1 contents itself.</source>
         <translation>Patchy אינו יכול לערוך בעצמו תוכן מסוג %1.</translation>
     </message>
     <message>
@@ -37135,7 +37139,7 @@ Y: %2
         <translation>ייצוא...</translation>
     </message>
     <message>
-        <source>This smart object&apos;s contents are not embedded in the document</source>
+        <source>This smart object's contents are not embedded in the document</source>
         <translation>התוכן של אובייקט חכם זה אינו מוטמע במסמך</translation>
     </message>
     <message>
@@ -37191,11 +37195,11 @@ Y: %2
         <translation>ייצוא תוכן האובייקט החכם אל %1 הושלם</translation>
     </message>
     <message>
-        <source>This smart object has Smart Filters; Patchy keeps Photoshop&apos;s preview (rasterize to edit pixels)</source>
+        <source>This smart object has Smart Filters; Patchy keeps Photoshop's preview (rasterize to edit pixels)</source>
         <translation>לאובייקט חכם זה יש מסננים חכמים; Patchy שומר את התצוגה המקדימה של Photoshop (לעריכת הפיקסלים יש להמיר לרסטר)</translation>
     </message>
     <message>
-        <source>This smart object has a warp or perspective transform; Patchy keeps Photoshop&apos;s preview</source>
+        <source>This smart object has a warp or perspective transform; Patchy keeps Photoshop's preview</source>
         <translation>לאובייקט חכם זה יש שינוי צורה מסוג עיקום או פרספקטיבה; Patchy שומר את התצוגה המקדימה של Photoshop</translation>
     </message>
     <message>
@@ -37204,7 +37208,7 @@ Y: %2
     </message>
     <message>
         <source>Linked file %1 was not found. Use Relink to File... to point it at a new location</source>
-        <translation>הקובץ המקושר %1 לא נמצא. הפקודה &quot;קישור מחדש לקובץ...&quot; מאפשרת להפנות אותו למיקום חדש</translation>
+        <translation>הקובץ המקושר %1 לא נמצא. הפקודה "קישור מחדש לקובץ..." מאפשרת להפנות אותו למיקום חדש</translation>
     </message>
     <message>
         <source>Editing linked file. Save (%CTRL%+S) writes %1 and updates %2</source>
@@ -37223,7 +37227,7 @@ Y: %2
         <translation>עריכת תוכן האובייקט החכם. שמירה (%CTRL%+S) מחילה אותו בחזרה על %1</translation>
     </message>
     <message>
-        <source>Smart object contents can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Smart object contents can't be painted. Rasterize the layer to edit its pixels.</source>
         <translation>לא ניתן לצבוע על תוכן של אובייקט חכם. יש להמיר את השכבה לרסטר כדי לערוך את הפיקסלים שלה.</translation>
     </message>
     <message>
@@ -37231,15 +37235,15 @@ Y: %2
         <translation>לצבוע על אובייקט חכם?</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is a smart object, so its pixels can&apos;t be painted directly.</source>
-        <translation>השכבה &quot;%1&quot; היא אובייקט חכם, ולכן לא ניתן לצבוע ישירות על הפיקסלים שלה.</translation>
+        <source>"%1" is a smart object, so its pixels can't be painted directly.</source>
+        <translation>השכבה "%1" היא אובייקט חכם, ולכן לא ניתן לצבוע ישירות על הפיקסלים שלה.</translation>
     </message>
     <message>
-        <source>Rasterize the layer to paint on its pixels, or open the smart object&apos;s contents in their own tab and draw there.</source>
+        <source>Rasterize the layer to paint on its pixels, or open the smart object's contents in their own tab and draw there.</source>
         <translation>ניתן להמיר את השכבה לרסטר כדי לצבוע על הפיקסלים שלה, או לפתוח את תוכן האובייקט החכם בלשונית משלו ולצייר שם.</translation>
     </message>
     <message>
-        <source>Rasterize the layer to paint on its pixels. This smart object&apos;s contents can&apos;t be edited in Patchy.</source>
+        <source>Rasterize the layer to paint on its pixels. This smart object's contents can't be edited in Patchy.</source>
         <translation>יש להמיר את השכבה לרסטר כדי לצבוע על הפיקסלים שלה. לא ניתן לערוך ב-Patchy את התוכן של אובייקט חכם זה.</translation>
     </message>
     <message>
@@ -37259,7 +37263,7 @@ Y: %2
         <translation>לא ניתן לקודד מחדש את התוכן כ-%1</translation>
     </message>
     <message>
-        <source>These contents can&apos;t be re-encoded</source>
+        <source>These contents can't be re-encoded</source>
         <translation>לא ניתן לקודד מחדש תוכן זה</translation>
     </message>
     <message>
@@ -37390,15 +37394,15 @@ Y: %2
         <translation>יש למחוק את המסננים החכמים לפני המרת האובייקט החכם הזה לשכבות</translation>
     </message>
     <message>
-        <source>A warped or perspective Smart Object can&apos;t be converted to layers; rasterize it instead</source>
+        <source>A warped or perspective Smart Object can't be converted to layers; rasterize it instead</source>
         <translation>לא ניתן להמיר לשכבות אובייקט חכם שעבר עיקום או פרספקטיבה; יש להמיר אותו לרסטר במקום זאת</translation>
     </message>
     <message>
-        <source>The smart object&apos;s contents have no layers to convert</source>
+        <source>The smart object's contents have no layers to convert</source>
         <translation>בתוכן האובייקט החכם אין שכבות להמרה</translation>
     </message>
     <message>
-        <source>The contents contain Smart Filters, which can&apos;t be moved out of the Smart Object yet</source>
+        <source>The contents contain Smart Filters, which can't be moved out of the Smart Object yet</source>
         <translation>התוכן מכיל מסננים חכמים, שעדיין לא ניתן להוציא מהאובייקט החכם</translation>
     </message>
     <message>
@@ -37509,8 +37513,8 @@ Y: %2
         <translation>יש לבחור תחילה שכבת טקסט.</translation>
     </message>
     <message>
-        <source>Could not convert &quot;%1&quot; to a shape.</source>
-        <translation>לא ניתן להמיר את &quot;%1&quot; לצורה.</translation>
+        <source>Could not convert "%1" to a shape.</source>
+        <translation>לא ניתן להמיר את "%1" לצורה.</translation>
     </message>
     <message>
         <source>Convert to Shapes</source>
@@ -37530,11 +37534,11 @@ Y: %2
     </message>
     <message>
         <source>Color emoji have no outlines and were left out.</source>
-        <translation>לאמוג&apos;י צבעוניים אין מתארים, ולכן הם הושמטו.</translation>
+        <translation>לאמוג'י צבעוניים אין מתארים, ולכן הם הושמטו.</translation>
     </message>
     <message>
-        <source>Could not outline &quot;%1&quot;.</source>
-        <translation>לא ניתן ליצור מתאר עבור &quot;%1&quot;.</translation>
+        <source>Could not outline "%1".</source>
+        <translation>לא ניתן ליצור מתאר עבור "%1".</translation>
     </message>
     <message>
         <source>The text has no outlines.</source>
@@ -37557,15 +37561,15 @@ Y: %2
         <translation>סקריפטים של ערכת נושא</translation>
     </message>
     <message>
-        <source>The theme &quot;%1&quot; includes scripts. Allow them to run?</source>
-        <translation>ערכת הנושא &quot;%1&quot; כוללת סקריפטים. לאפשר להם לפעול?</translation>
+        <source>The theme "%1" includes scripts. Allow them to run?</source>
+        <translation>ערכת הנושא "%1" כוללת סקריפטים. לאפשר להם לפעול?</translation>
     </message>
     <message>
         <source>Allow</source>
         <translation>לאפשר</translation>
     </message>
     <message>
-        <source>Don&apos;t Allow</source>
+        <source>Don't Allow</source>
         <translation>לא לאפשר</translation>
     </message>
     <message>
@@ -38132,11 +38136,11 @@ Y: %2
         <translation>מאפייני מסכת שכבה</translation>
     </message>
     <message>
-        <source>Changed the vector mask&apos;s density and feather</source>
+        <source>Changed the vector mask's density and feather</source>
         <translation>הצפיפות וריכוך הקצוות של המסכה הווקטורית שונו</translation>
     </message>
     <message>
-        <source>Changed the layer mask&apos;s density and feather</source>
+        <source>Changed the layer mask's density and feather</source>
         <translation>הצפיפות וריכוך הקצוות של מסכת השכבה שונו</translation>
     </message>
     <message>
@@ -38208,7 +38212,7 @@ Y: %2
         <translation>ערכת קו מתאר: %1</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
+        <source>Inside keeps this stroke within the line's Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
         <translation>האפשרות פנימי שומרת את קו המתאר הזה בתוך העובי של הקו. כדי לעבות את הקו יש לבחור מרכז או חיצוני תחת יישור במראה הצורה.</translation>
     </message>
     <message>
@@ -38367,7 +38371,7 @@ Y: %2
     </message>
     <message>
         <source>Add your invisible watermark “%1” to this file?</source>
-        <translation>להוסיף לקובץ הזה את סימן המים הבלתי נראה שלך &quot;%1&quot;?</translation>
+        <translation>להוסיף לקובץ הזה את סימן המים הבלתי נראה שלך "%1"?</translation>
     </message>
     <message>
         <source>Anyone with a TrustMark reader can read it. Only the saved file is marked; the open document does not change.</source>
@@ -38395,7 +38399,7 @@ Y: %2
     </message>
     <message>
         <source>“%1” carries an invisible watermark.</source>
-        <translation>המסמך &quot;%1&quot; נושא סימן מים בלתי נראה.</translation>
+        <translation>המסמך "%1" נושא סימן מים בלתי נראה.</translation>
     </message>
     <message>
         <source>Show in File Info</source>
@@ -38447,7 +38451,7 @@ Y: %2
     </message>
     <message>
         <source>Added an invisible watermark carrying “%1”</source>
-        <translation>נוסף סימן מים בלתי נראה שנושא את &quot;%1&quot;</translation>
+        <translation>נוסף סימן מים בלתי נראה שנושא את "%1"</translation>
     </message>
     <message>
         <source>Smallest</source>
@@ -38513,7 +38517,7 @@ Y: %2
         </translation>
     </message>
     <message>
-        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <source>Don't show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>לא להציג שוב (ניתן להפעיל שוב דרך העדפות &gt; יישום &gt; CMYK)</translation>
     </message>
     <message>
@@ -38521,12 +38525,12 @@ Y: %2
         <translation>המרה ל-sRGB</translation>
     </message>
     <message>
-        <source>Keep the file&apos;s profile</source>
+        <source>Keep the file's profile</source>
         <translation>השארת הפרופיל של הקובץ</translation>
     </message>
     <message>
         <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
-        <translation>Patchy מציג ועורך צבעי RGB כ-sRGB. קבצים ב-Display P3, ב-Adobe RGB או בפרופיל RGB אחר נראים נכון רק לאחר המרה. השארת הפרופיל פותחת אותם עם הערכים שלהם ועם הפרופיל שלהם. &quot;לשאול בכל פעם&quot; מציע את שתי האפשרויות לכל קובץ.</translation>
+        <translation>Patchy מציג ועורך צבעי RGB כ-sRGB. קבצים ב-Display P3, ב-Adobe RGB או בפרופיל RGB אחר נראים נכון רק לאחר המרה. השארת הפרופיל פותחת אותם עם הערכים שלהם ועם הפרופיל שלהם. "לשאול בכל פעם" מציע את שתי האפשרויות לכל קובץ.</translation>
     </message>
     <message>
         <source>Opening files in another RGB profile:</source>
@@ -38545,7 +38549,7 @@ Y: %2
         <translation>Patchy עורך ב-RGB, ולכן הוא פותח קובץ CMYK באמולציה של מצב CMYK: תמונה &gt; מצב &gt; הגהת CMYK. הצבעים וערכי הדיו עשויים להיות שונים במעט מאלה של עורך CMYK אמיתי כגון Photoshop.</translation>
     </message>
     <message>
-        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <source>Opening converts the file's inks to RGB through the file's own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
         <translation>בעת הפתיחה, צבעי הדיו של הקובץ מומרים ל-RGB דרך פרופיל ה-CMYK של הקובץ עצמו, או דרך פרופיל משוער כשלקובץ אין פרופיל. לאחר מכן הקנבס מציג את הצבעים דרך פרופיל העבודה של CMYK.</translation>
     </message>
     <message>
@@ -38569,12 +38573,12 @@ Y: %2
         <translation>קובץ:</translation>
     </message>
     <message>
-        <source>File&apos;s CMYK profile:</source>
+        <source>File's CMYK profile:</source>
         <translation>פרופיל ה-CMYK של הקובץ:</translation>
     </message>
     <message>
-        <source>None (converted through &apos;%1&apos;)</source>
-        <translation>ללא (הומר דרך &quot;%1&quot;)</translation>
+        <source>None (converted through '%1')</source>
+        <translation>ללא (הומר דרך "%1")</translation>
     </message>
     <message>
         <source>Working CMYK profile:</source>
@@ -38582,12 +38586,12 @@ Y: %2
     </message>
     <message>
         <source>%1: %2</source>
-        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file's import note.</extracomment>
         <translation>%1: %2</translation>
     </message>
     <message numerus="yes">
         <source> (+%n more file(s) with import notes)</source>
-        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <extracomment>Follows a file's import note in the status bar: how many more of the files opened with it have notes.</extracomment>
         <translation>
             <numerusform> (ועוד קובץ אחד עם הערות ייבוא)</numerusform>
             <numerusform> (ועוד %n קבצים עם הערות ייבוא)</numerusform>
@@ -38607,6 +38611,55 @@ Y: %2
     <message>
         <source>Rounds every corner by the same radius (0 = sharp corners)</source>
         <translation>מעגל את כל הפינות באותו רדיוס (0 = פינות חדות)</translation>
+    </message>
+<message>
+        <source>Find and Replace Text...</source>
+        <translation>חיפוש והחלפת טקסט...</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>החלפת טקסט</translation>
+    </message>
+    <message>
+        <source>No text layer is selected.</source>
+        <translation>לא נבחרה שכבת טקסט.</translation>
+    </message>
+    <message>
+        <source>This document has no text layers.</source>
+        <translation>במסמך זה אין שכבות טקסט.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n locked layer(s) with matches skipped.</source>
+        <translation>
+            <numerusform>שכבה נעולה אחת עם התאמות דולגה.</numerusform>
+            <numerusform>%n שכבות נעולות עם התאמות דולגו.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Match %1 of %2 in layer "%3".</source>
+        <translation>התאמה %1 מתוך %2 בשכבה "%3".</translation>
+    </message>
+    <message>
+        <source>No matches found.</source>
+        <translation>לא נמצאו התאמות.</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches.</source>
+        <translation>הוחלף. אין התאמות נוספות.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n match(es).</source>
+        <translation>
+            <numerusform>הוחלפה התאמה אחת.</numerusform>
+            <numerusform>הוחלפו %n התאמות.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text layer(s) changed.</source>
+        <translation>
+            <numerusform>שכבת טקסט אחת שונתה.</numerusform>
+            <numerusform>%n שכבות טקסט שונו.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -38792,7 +38845,7 @@ Y: %2
         <translation>OpenAI סירבה לתאר את התמונה: %1</translation>
     </message>
     <message>
-        <source>OpenAI&apos;s reply held no image.</source>
+        <source>OpenAI's reply held no image.</source>
         <translation>התשובה של OpenAI לא הכילה תמונה.</translation>
     </message>
     <message>
@@ -38812,7 +38865,7 @@ Y: %2
         <translation>OpenAI מגבילה כרגע בקשות מהמפתח הזה. יש להמתין רגע ולנסות שוב.</translation>
     </message>
     <message>
-        <source>OpenAI&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <source>OpenAI's safety system declined this request. Try rewording the prompt or using other images.</source>
         <translation>מערכת הבטיחות של OpenAI דחתה את הבקשה הזו. כדאי לנסח מחדש את הפרומפט או להשתמש בתמונות אחרות.</translation>
     </message>
     <message>
@@ -38820,7 +38873,7 @@ Y: %2
         <translation>המודל הזה דורש ארגון OpenAI מאומת. יש לאמת אותו ואז לנסות שוב.</translation>
     </message>
     <message>
-        <source>This API key cannot use the chosen model. Pick the other model, or check the key&apos;s project permissions.</source>
+        <source>This API key cannot use the chosen model. Pick the other model, or check the key's project permissions.</source>
         <translation>מפתח ה-API הזה אינו יכול להשתמש במודל שנבחר. יש לבחור במודל האחר, או לבדוק את הרשאות הפרויקט של המפתח.</translation>
     </message>
     <message>
@@ -38848,7 +38901,7 @@ Y: %2
         <translation>אימות הארגון</translation>
     </message>
     <message>
-        <source>OpenAI&apos;s reply held no animation.</source>
+        <source>OpenAI's reply held no animation.</source>
         <translation>התשובה של OpenAI לא הכילה אנימציה.</translation>
     </message>
     <message>
@@ -38980,7 +39033,7 @@ Y: %2
         <translation>לפי בחירת המודל</translation>
     </message>
     <message>
-        <source>Match the canvas requests the canvas&apos;s shape and scales the result to fit it</source>
+        <source>Match the canvas requests the canvas's shape and scales the result to fit it</source>
         <translation>התאמה לקנבס מבקשת את צורת הקנבס ומשנה את גודל התוצאה כך שתתאים לו</translation>
     </message>
     <message>
@@ -39052,7 +39105,7 @@ Y: %2
         <translation>מיזוג:</translation>
     </message>
     <message>
-        <source>How much of the original next to the new area takes OpenAI&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses OpenAI&apos;s whole picture</source>
+        <source>How much of the original next to the new area takes OpenAI's version before fading into the original: 0% keeps the original up to its edge, 100% uses OpenAI's whole picture</source>
         <translation>כמה מהמקור שליד האזור החדש מקבל את הגרסה של OpenAI לפני המעבר ההדרגתי אל המקור: 0% שומר על המקור עד הקצה שלו, 100% משתמש בתמונה המלאה של OpenAI</translation>
     </message>
     <message>
@@ -39100,7 +39153,7 @@ Y: %2
         <translation>צבע מלא (ניסיוני)</translation>
     </message>
     <message>
-        <source>GIF uses OpenAI&apos;s animation mode, with 256 colors shared by all frames. Full color asks for the frames as one full-color picture and cuts it into layers, with soft transparency; the frame count rounds up to fill its grid.</source>
+        <source>GIF uses OpenAI's animation mode, with 256 colors shared by all frames. Full color asks for the frames as one full-color picture and cuts it into layers, with soft transparency; the frame count rounds up to fill its grid.</source>
         <translation>GIF משתמש במצב האנימציה של OpenAI, עם 256 צבעים משותפים לכל המסגרות. צבע מלא מבקש את המסגרות כתמונה אחת בצבע מלא וחותך אותה לשכבות, עם שקיפות רכה; מספר המסגרות מעוגל כלפי מעלה כדי למלא את הרשת שלו.</translation>
     </message>
     <message>
@@ -39148,7 +39201,7 @@ Y: %2
         <translation>הנפשה</translation>
     </message>
     <message>
-        <source>The image below goes to OpenAI&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <source>The image below goes to OpenAI's %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
         <translation>התמונה שלמטה נשלחת אל המודל %1 של OpenAI, שכותב כאן תיאור מפורט שלה. דבר לא נוסף למסמך.</translation>
     </message>
     <message>
@@ -39237,7 +39290,7 @@ Y: %2
     </message>
     <message>
         <source>Active layer writes the result into the active pixel layer, inside the selection</source>
-        <translation>&quot;השכבה הפעילה&quot; כותבת את התוצאה אל שכבת הפיקסלים הפעילה, בתוך הבחירה</translation>
+        <translation>"השכבה הפעילה" כותבת את התוצאה אל שכבת הפיקסלים הפעילה, בתוך הבחירה</translation>
     </message>
     <message>
         <source>Target:</source>
@@ -39477,20 +39530,20 @@ Y: %2
         <translation>לוח</translation>
     </message>
     <message>
-        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to OpenAI.</source>
+        <source>The key is never written to Patchy's settings file, and Patchy sends it only to OpenAI.</source>
         <translation>המפתח לעולם אינו נכתב לקובץ ההגדרות של Patchy, ו-Patchy שולח אותו רק אל OpenAI.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy שומר את המפתח במנהל האישורים של Windows, תחת אישורי Windows, כאישור הכללי &quot;com.rtsoft.patchy.openai&quot;. רק חשבון Windows שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential "com.rtsoft.patchy.openai". Only your Windows account can read it. Untick "Remember the key on this computer" to delete it.</source>
+        <translation>Patchy שומר את המפתח במנהל האישורים של Windows, תחת אישורי Windows, כאישור הכללי "com.rtsoft.patchy.openai". רק חשבון Windows שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של "לזכור את המפתח במחשב זה".</translation>
     </message>
     <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy שומר את המפתח בצרור המפתחות של ההתחברות כפריט הסיסמה &quot;com.rtsoft.patchy.openai&quot; (חשבון &quot;api-key&quot;), שהיישום גישה לצרור מפתחות מציג. רק חשבון macOS שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+        <source>Patchy saves the key in your login keychain as the password item "com.rtsoft.patchy.openai" (account "api-key"), which the Keychain Access app shows. Only your macOS account can read it. Untick "Remember the key on this computer" to delete it.</source>
+        <translation>Patchy שומר את המפתח בצרור המפתחות של ההתחברות כפריט הסיסמה "com.rtsoft.patchy.openai" (חשבון "api-key"), שהיישום גישה לצרור מפתחות מציג. רק חשבון macOS שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של "לזכור את המפתח במחשב זה".</translation>
     </message>
     <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy שומר את המפתח בקובץ %1. הקובץ אינו מוצפן: רק חשבון המשתמש שלך יכול לפתוח אותו, אך כל תוכנה שפועלת בשמך יכולה לקרוא אותו. כדי למחוק את הקובץ יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;. לחלופין ניתן להגדיר את משתנה הסביבה OPENAI_API_KEY, שתיבת הדו-שיח קוראת בעת פתיחתה.</translation>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick "Remember the key on this computer" to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy שומר את המפתח בקובץ %1. הקובץ אינו מוצפן: רק חשבון המשתמש שלך יכול לפתוח אותו, אך כל תוכנה שפועלת בשמך יכולה לקרוא אותו. כדי למחוק את הקובץ יש לבטל את הסימון של "לזכור את המפתח במחשב זה". לחלופין ניתן להגדיר את משתנה הסביבה OPENAI_API_KEY, שתיבת הדו-שיח קוראת בעת פתיחתה.</translation>
     </message>
 </context>
 <context>
@@ -39535,7 +39588,7 @@ Y: %2
         <translation>חילוץ</translation>
     </message>
     <message>
-        <source>Build the palette from the image&apos;s colors</source>
+        <source>Build the palette from the image's colors</source>
         <translation>בניית לוח הצבעים מצבעי התמונה</translation>
     </message>
     <message>
@@ -39551,7 +39604,7 @@ Y: %2
         <translation>העתקה</translation>
     </message>
     <message>
-        <source>Copy the selected color&apos;s hex code to the clipboard</source>
+        <source>Copy the selected color's hex code to the clipboard</source>
         <translation>העתקת קוד ה-hex של הצבע שנבחר ללוח</translation>
     </message>
     <message>
@@ -39792,7 +39845,7 @@ Y: %2
         <translation>לחיצה עם %CTRL% או הקשה על %CTRL%+Enter טוענת את הנתיב כבחירה; גרירה משנה את הסדר.</translation>
     </message>
     <message>
-        <source>This is the document&apos;s clipping path.</source>
+        <source>This is the document's clipping path.</source>
         <translation>זהו נתיב החיתוך של המסמך.</translation>
     </message>
     <message>
@@ -39800,7 +39853,7 @@ Y: %2
         <translation>נתיב העבודה הזמני. לחיצה כפולה שומרת אותו כנתיב בעל שם.</translation>
     </message>
     <message>
-        <source>The active layer&apos;s path (shape or vector mask).</source>
+        <source>The active layer's path (shape or vector mask).</source>
         <translation>הנתיב של השכבה הפעילה (צורה או מסכה וקטורית).</translation>
     </message>
 </context>
@@ -39811,20 +39864,20 @@ Y: %2
         <translation>תבנית ללא שם</translation>
     </message>
     <message>
-        <source>Could not open &quot;%1&quot;.</source>
-        <translation>לא ניתן לפתוח את &quot;%1&quot;.</translation>
+        <source>Could not open "%1".</source>
+        <translation>לא ניתן לפתוח את "%1".</translation>
     </message>
     <message>
-        <source>Could not read &quot;%1&quot;.</source>
-        <translation>לא ניתן לקרוא את &quot;%1&quot;.</translation>
+        <source>Could not read "%1".</source>
+        <translation>לא ניתן לקרוא את "%1".</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is too large to import safely.</source>
-        <translation>הקובץ &quot;%1&quot; גדול מכדי לייבא אותו בבטחה.</translation>
+        <source>"%1" is too large to import safely.</source>
+        <translation>הקובץ "%1" גדול מכדי לייבא אותו בבטחה.</translation>
     </message>
     <message>
-        <source>Could not import patterns from &quot;%1&quot;. The file is not a supported Photoshop PAT file or is damaged.</source>
-        <translation>לא ניתן לייבא תבניות מ-&quot;%1&quot;. הקובץ אינו קובץ PAT נתמך של Photoshop או שהוא פגום.</translation>
+        <source>Could not import patterns from "%1". The file is not a supported Photoshop PAT file or is damaged.</source>
+        <translation>לא ניתן לייבא תבניות מ-"%1". הקובץ אינו קובץ PAT נתמך של Photoshop או שהוא פגום.</translation>
     </message>
     <message>
         <source>Some pattern data was skipped or repaired because it is unsupported or damaged.</source>
@@ -39839,36 +39892,36 @@ Y: %2
         <translation>תבנית %1</translation>
     </message>
     <message>
-        <source>Skipped pattern &quot;%1&quot; because its pixels could not be decoded.</source>
-        <translation>בוצע דילוג על התבנית &quot;%1&quot; מפני שלא ניתן לפענח את הפיקסלים שלה.</translation>
+        <source>Skipped pattern "%1" because its pixels could not be decoded.</source>
+        <translation>בוצע דילוג על התבנית "%1" מפני שלא ניתן לפענח את הפיקסלים שלה.</translation>
     </message>
     <message>
-        <source>Pattern &quot;%1&quot; used an id already assigned to different pixels; it was imported with a new id.</source>
-        <translation>התבנית &quot;%1&quot; השתמשה במזהה שכבר הוקצה לפיקסלים אחרים; היא יובאה עם מזהה חדש.</translation>
+        <source>Pattern "%1" used an id already assigned to different pixels; it was imported with a new id.</source>
+        <translation>התבנית "%1" השתמשה במזהה שכבר הוקצה לפיקסלים אחרים; היא יובאה עם מזהה חדש.</translation>
     </message>
     <message>
-        <source>Could not save pattern &quot;%1&quot;.</source>
-        <translation>לא ניתן לשמור את התבנית &quot;%1&quot;.</translation>
+        <source>Could not save pattern "%1".</source>
+        <translation>לא ניתן לשמור את התבנית "%1".</translation>
     </message>
     <message>
-        <source>No patterns could be imported from &quot;%1&quot;.</source>
-        <translation>לא ניתן לייבא אף תבנית מ-&quot;%1&quot;.</translation>
+        <source>No patterns could be imported from "%1".</source>
+        <translation>לא ניתן לייבא אף תבנית מ-"%1".</translation>
     </message>
     <message>
-        <source>Could not read &quot;%1&quot; as an image.</source>
-        <translation>לא ניתן לקרוא את &quot;%1&quot; כתמונה.</translation>
+        <source>Could not read "%1" as an image.</source>
+        <translation>לא ניתן לקרוא את "%1" כתמונה.</translation>
     </message>
     <message>
-        <source>Animated image &quot;%1&quot;: imported the first frame only.</source>
-        <translation>התמונה המונפשת &quot;%1&quot;: יובאה המסגרת הראשונה בלבד.</translation>
+        <source>Animated image "%1": imported the first frame only.</source>
+        <translation>התמונה המונפשת "%1": יובאה המסגרת הראשונה בלבד.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is too large to use as a pattern (over 30,000 pixels wide or tall).</source>
-        <translation>הקובץ &quot;%1&quot; גדול מכדי לשמש כתבנית (רוחב או גובה של יותר מ-30,000 פיקסלים).</translation>
+        <source>"%1" is too large to use as a pattern (over 30,000 pixels wide or tall).</source>
+        <translation>הקובץ "%1" גדול מכדי לשמש כתבנית (רוחב או גובה של יותר מ-30,000 פיקסלים).</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is too large to use as a pattern (over 8 million pixels).</source>
-        <translation>הקובץ &quot;%1&quot; גדול מכדי לשמש כתבנית (יותר מ-8 מיליון פיקסלים).</translation>
+        <source>"%1" is too large to use as a pattern (over 8 million pixels).</source>
+        <translation>הקובץ "%1" גדול מכדי לשמש כתבנית (יותר מ-8 מיליון פיקסלים).</translation>
     </message>
     <message>
         <source>%1 Copy</source>
@@ -39935,7 +39988,7 @@ Y: %2
     </message>
     <message>
         <source>Back to where you were before the last jump (%1)</source>
-        <extracomment>PDF viewer toolbar. %1 is a key, as in &quot;Back to where you were before the last jump (Alt+Left)&quot;.</extracomment>
+        <extracomment>PDF viewer toolbar. %1 is a key, as in "Back to where you were before the last jump (Alt+Left)".</extracomment>
         <translation>חזרה למיקום שלפני הקפיצה האחרונה (%1)</translation>
     </message>
     <message>
@@ -39944,7 +39997,7 @@ Y: %2
     </message>
     <message>
         <source>Forward again (%1)</source>
-        <extracomment>PDF viewer toolbar. %1 is a key, as in &quot;Forward again (Alt+Right)&quot;.</extracomment>
+        <extracomment>PDF viewer toolbar. %1 is a key, as in "Forward again (Alt+Right)".</extracomment>
         <translation>שוב קדימה (%1)</translation>
     </message>
     <message>
@@ -40096,12 +40149,12 @@ Y: %2
     </message>
     <message>
         <source>Previous match (%1, %2)</source>
-        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in &quot;Previous match (Shift+Enter, Shift+F3)&quot;.</extracomment>
+        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in "Previous match (Shift+Enter, Shift+F3)".</extracomment>
         <translation>ההתאמה הקודמת (%1, %2)</translation>
     </message>
     <message>
         <source>Next match (%1, %2)</source>
-        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in &quot;Next match (Enter, F3)&quot;.</extracomment>
+        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in "Next match (Enter, F3)".</extracomment>
         <translation>ההתאמה הבאה (%1, %2)</translation>
     </message>
     <message>
@@ -40138,7 +40191,7 @@ Y: %2
     </message>
     <message>
         <source>%1 of %2</source>
-        <extracomment>Find in the PDF viewer: which match is shown and how many there are, as in &quot;3 of 17&quot;.</extracomment>
+        <extracomment>Find in the PDF viewer: which match is shown and how many there are, as in "3 of 17".</extracomment>
         <translation>%1 מתוך %2</translation>
     </message>
     <message>
@@ -40195,7 +40248,7 @@ Y: %2
     <name>patchy::ui::RecentFileDelegate</name>
     <message>
         <source>open</source>
-        <extracomment>A small tag after a file&apos;s name in File &gt; Open Recent File and the Home Screen&apos;s Recent Files: that file is open in Patchy now (choosing it switches to its document).</extracomment>
+        <extracomment>A small tag after a file's name in File &gt; Open Recent File and the Home Screen's Recent Files: that file is open in Patchy now (choosing it switches to its document).</extracomment>
         <translation>פתוח</translation>
     </message>
 </context>
@@ -40329,7 +40382,7 @@ Y: %2
         <translation>הקצאת קיצור מקשים...</translation>
     </message>
     <message>
-        <source>Opens Preferences &gt; Hotkeys at this script&apos;s row.</source>
+        <source>Opens Preferences &gt; Hotkeys at this script's row.</source>
         <translation>פתיחת העדפות &gt; קיצורי מקשים בשורה של הסקריפט הזה.</translation>
     </message>
     <message>
@@ -40337,7 +40390,7 @@ Y: %2
         <translation>קביעת סמל מהחלון הנוכחי</translation>
     </message>
     <message>
-        <source>Captures the running script&apos;s window (or the active image) as this script&apos;s icon.</source>
+        <source>Captures the running script's window (or the active image) as this script's icon.</source>
         <translation>לכידת החלון של הסקריפט הפועל (או התמונה הפעילה) כסמל של הסקריפט הזה.</translation>
     </message>
     <message>
@@ -40504,32 +40557,32 @@ Y: %2
         <translation>לא ניתן להוריד את מודלי סימני המים: %1</translation>
     </message>
     <message>
-        <source>setWatermarkPreferences takes an object such as {addOnSave: &quot;ask&quot;}.</source>
-        <translation>setWatermarkPreferences מקבל אובייקט כגון {addOnSave: &quot;ask&quot;}.</translation>
+        <source>setWatermarkPreferences takes an object such as {addOnSave: "ask"}.</source>
+        <translation>setWatermarkPreferences מקבל אובייקט כגון {addOnSave: "ask"}.</translation>
     </message>
     <message>
         <source>setWatermarkPreferences: text must be printable ASCII of at most %1 characters.</source>
         <translation>setWatermarkPreferences: text חייב להיות תווי ASCII הניתנים להדפסה, %1 תווים לכל היותר.</translation>
     </message>
     <message>
-        <source>setWatermarkPreferences: addOnSave must be &quot;never&quot;, &quot;ask&quot; or &quot;always&quot;.</source>
-        <translation>setWatermarkPreferences: addOnSave חייב להיות &quot;never&quot;, &quot;ask&quot; או &quot;always&quot;.</translation>
+        <source>setWatermarkPreferences: addOnSave must be "never", "ask" or "always".</source>
+        <translation>setWatermarkPreferences: addOnSave חייב להיות "never", "ask" או "always".</translation>
     </message>
     <message>
         <source>setWatermarkPreferences: unknown option %1.</source>
         <translation>setWatermarkPreferences: אפשרות לא מוכרת %1.</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences takes an object such as {mode: &quot;basic&quot;}.</source>
-        <translation>setSaveMetadataPreferences מקבל אובייקט כגון {mode: &quot;basic&quot;}.</translation>
+        <source>setSaveMetadataPreferences takes an object such as {mode: "basic"}.</source>
+        <translation>setSaveMetadataPreferences מקבל אובייקט כגון {mode: "basic"}.</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences: mode must be &quot;none&quot;, &quot;basic&quot; or &quot;personal&quot;.</source>
-        <translation>setSaveMetadataPreferences: mode חייב להיות &quot;none&quot;, &quot;basic&quot; או &quot;personal&quot;.</translation>
+        <source>setSaveMetadataPreferences: mode must be "none", "basic" or "personal".</source>
+        <translation>setSaveMetadataPreferences: mode חייב להיות "none", "basic" או "personal".</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences: dataMining must be &quot;&quot; or a PLUS Data Mining URI.</source>
-        <translation>setSaveMetadataPreferences: dataMining חייב להיות &quot;&quot; או URI של PLUS Data Mining.</translation>
+        <source>setSaveMetadataPreferences: dataMining must be "" or a PLUS Data Mining URI.</source>
+        <translation>setSaveMetadataPreferences: dataMining חייב להיות "" או URI של PLUS Data Mining.</translation>
     </message>
     <message>
         <source>setSaveMetadataPreferences: unknown option %1.</source>
@@ -40548,8 +40601,8 @@ Y: %2
         <translation>אפשרות objectSelect לא חוקית: %1.</translation>
     </message>
     <message>
-        <source>Invalid color: %1 (use &quot;#rrggbb&quot; or a named color)</source>
-        <translation>צבע לא חוקי: %1 (יש להשתמש ב-&quot;#rrggbb&quot; או בשם צבע)</translation>
+        <source>Invalid color: %1 (use "#rrggbb" or a named color)</source>
+        <translation>צבע לא חוקי: %1 (יש להשתמש ב-"#rrggbb" או בשם צבע)</translation>
     </message>
     <message>
         <source>%1: paragraph must be an object with firstLineIndent, startIndent, endIndent, spaceBefore and spaceAfter numbers (document pixels).</source>
@@ -40572,8 +40625,8 @@ Y: %2
         <translation>%1: למקטע %2 יש גודל שאינו חיובי.</translation>
     </message>
     <message>
-        <source>%1: run %2 %3 must be &apos;%4&apos;, &apos;%5&apos; or &apos;none&apos;.</source>
-        <translation>%1: במקטע %2, %3 חייב להיות &apos;%4&apos;, &apos;%5&apos; או &apos;none&apos;.</translation>
+        <source>%1: run %2 %3 must be '%4', '%5' or 'none'.</source>
+        <translation>%1: במקטע %2, %3 חייב להיות '%4', '%5' או 'none'.</translation>
     </message>
     <message>
         <source>%1: run %2 must be a string or an object.</source>
@@ -40640,16 +40693,16 @@ Y: %2
         <translation>לא ניתן לערוך את שכבת הטקסט.</translation>
     </message>
     <message>
-        <source>textOrientation must be &apos;horizontal&apos; or &apos;vertical&apos;.</source>
-        <translation>textOrientation חייב להיות &apos;horizontal&apos; או &apos;vertical&apos;.</translation>
+        <source>textOrientation must be 'horizontal' or 'vertical'.</source>
+        <translation>textOrientation חייב להיות 'horizontal' או 'vertical'.</translation>
     </message>
     <message>
-        <source>textAlign must be &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; or &apos;justifyAll&apos;.</source>
-        <translation>textAlign חייב להיות &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; או &apos;justifyAll&apos;.</translation>
+        <source>textAlign must be 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' or 'justifyAll'.</source>
+        <translation>textAlign חייב להיות 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' או 'justifyAll'.</translation>
     </message>
     <message>
-        <source>textDirection must be &apos;auto&apos;, &apos;ltr&apos; or &apos;rtl&apos;.</source>
-        <translation>textDirection חייב להיות &apos;auto&apos;, &apos;ltr&apos; או &apos;rtl&apos;.</translation>
+        <source>textDirection must be 'auto', 'ltr' or 'rtl'.</source>
+        <translation>textDirection חייב להיות 'auto', 'ltr' או 'rtl'.</translation>
     </message>
     <message>
         <source>duplicate needs an open document as its target.</source>
@@ -40744,8 +40797,8 @@ Y: %2
         <translation>replaceColor: אפשרות לא מוכרת %1.</translation>
     </message>
     <message>
-        <source>replaceColor: sampling &quot;background&quot; needs backgroundColor.</source>
-        <translation>replaceColor: sampling &quot;background&quot; דורש backgroundColor.</translation>
+        <source>replaceColor: sampling "background" needs backgroundColor.</source>
+        <translation>replaceColor: sampling "background" דורש backgroundColor.</translation>
     </message>
     <message>
         <source>%1: %2 must be a number from %3 to %4.</source>
@@ -40776,8 +40829,8 @@ Y: %2
         <translation>%1: points חייב להיות מערך של 1 עד 100000 נקודות {x, y}.</translation>
     </message>
     <message>
-        <source>%1: sampling &quot;background&quot; needs backgroundColor.</source>
-        <translation>%1: sampling &quot;background&quot; דורש backgroundColor.</translation>
+        <source>%1: sampling "background" needs backgroundColor.</source>
+        <translation>%1: sampling "background" דורש backgroundColor.</translation>
     </message>
     <message>
         <source>traceToShapes: mode must be color, grayscale, or blackAndWhite.</source>
@@ -40904,8 +40957,8 @@ Y: %2
         <translation>לא ניתן לשמור את לוח הצבעים: %1</translation>
     </message>
     <message>
-        <source>setFileInfo needs an object such as {title: &quot;Harbor&quot;}.</source>
-        <translation>setFileInfo דורש אובייקט כגון {title: &quot;Harbor&quot;}.</translation>
+        <source>setFileInfo needs an object such as {title: "Harbor"}.</source>
+        <translation>setFileInfo דורש אובייקט כגון {title: "Harbor"}.</translation>
     </message>
     <message>
         <source>setFileInfo: %1 must be %2.</source>
@@ -40920,8 +40973,8 @@ Y: %2
         <translation>מערך של מחרוזות</translation>
     </message>
     <message>
-        <source>&quot;&quot; or a PLUS Data Mining URI such as &quot;http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING&quot;</source>
-        <translation>&quot;&quot; או URI של PLUS Data Mining כגון &quot;http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING&quot;</translation>
+        <source>"" or a PLUS Data Mining URI such as "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING"</source>
+        <translation>"" או URI של PLUS Data Mining כגון "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING"</translation>
     </message>
     <message>
         <source>a whole number from -1 to 5</source>
@@ -40944,8 +40997,8 @@ Y: %2
         <translation>לא ניתן להפעיל את TrustMark: %1</translation>
     </message>
     <message>
-        <source>addInvisibleWatermark options must be an object such as {text: &quot;Patchy&quot;}.</source>
-        <translation>האפשרויות של addInvisibleWatermark חייבות להיות אובייקט כגון {text: &quot;Patchy&quot;}.</translation>
+        <source>addInvisibleWatermark options must be an object such as {text: "Patchy"}.</source>
+        <translation>האפשרויות של addInvisibleWatermark חייבות להיות אובייקט כגון {text: "Patchy"}.</translation>
     </message>
     <message>
         <source>addInvisibleWatermark: unknown schema %1.</source>
@@ -41084,12 +41137,12 @@ Y: %2
         <translation>addTextLayer: text חייב להיות מחרוזת או מערך של מקטעים.</translation>
     </message>
     <message>
-        <source>orientation must be &apos;horizontal&apos; or &apos;vertical&apos;.</source>
-        <translation>orientation חייב להיות &apos;horizontal&apos; או &apos;vertical&apos;.</translation>
+        <source>orientation must be 'horizontal' or 'vertical'.</source>
+        <translation>orientation חייב להיות 'horizontal' או 'vertical'.</translation>
     </message>
     <message>
-        <source>direction must be &apos;auto&apos;, &apos;ltr&apos; or &apos;rtl&apos;.</source>
-        <translation>direction חייב להיות &apos;auto&apos;, &apos;ltr&apos; או &apos;rtl&apos;.</translation>
+        <source>direction must be 'auto', 'ltr' or 'rtl'.</source>
+        <translation>direction חייב להיות 'auto', 'ltr' או 'rtl'.</translation>
     </message>
     <message>
         <source>box must be {width, height} of at least 16 document pixels each.</source>
@@ -41100,8 +41153,8 @@ Y: %2
         <translation>אפשרות וקטורית או יעד לא חוקיים: %1.</translation>
     </message>
     <message>
-        <source>align must be &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; or &apos;justifyAll&apos;.</source>
-        <translation>align חייב להיות &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; או &apos;justifyAll&apos;.</translation>
+        <source>align must be 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' or 'justifyAll'.</source>
+        <translation>align חייב להיות 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' או 'justifyAll'.</translation>
     </message>
     <message>
         <source>Could not create the text layer.</source>
@@ -41116,8 +41169,8 @@ Y: %2
         <translation>%1: layers חייב להיות מערך לא ריק של שכבות מהמסמך הזה.</translation>
     </message>
     <message>
-        <source>%1: alignTo must be &quot;selection&quot; or &quot;canvas&quot;.</source>
-        <translation>%1: alignTo חייב להיות &quot;selection&quot; או &quot;canvas&quot;.</translation>
+        <source>%1: alignTo must be "selection" or "canvas".</source>
+        <translation>%1: alignTo חייב להיות "selection" או "canvas".</translation>
     </message>
     <message>
         <source>alignLayers: unknown edge %1 (left, hcenter, right, top, vcenter, bottom)</source>
@@ -41184,16 +41237,16 @@ Y: %2
         <translation>האפשרויות של convertToProfile חייבות להיות אובייקט.</translation>
     </message>
     <message>
-        <source>intent must be &quot;perceptual&quot;, &quot;relative-colorimetric&quot;, &quot;saturation&quot; or &quot;absolute-colorimetric&quot;.</source>
-        <translation>intent חייב להיות &quot;perceptual&quot;, &quot;relative-colorimetric&quot;, &quot;saturation&quot; או &quot;absolute-colorimetric&quot;.</translation>
+        <source>intent must be "perceptual", "relative-colorimetric", "saturation" or "absolute-colorimetric".</source>
+        <translation>intent חייב להיות "perceptual", "relative-colorimetric", "saturation" או "absolute-colorimetric".</translation>
     </message>
     <message>
         <source>blackPointCompensation must be true or false.</source>
         <translation>blackPointCompensation חייב להיות true או false.</translation>
     </message>
     <message>
-        <source>convertToProfile takes &quot;sRGB&quot; or the path of an RGB profile file: %1</source>
-        <translation>convertToProfile מקבל &quot;sRGB&quot; או נתיב של קובץ פרופיל RGB: %1</translation>
+        <source>convertToProfile takes "sRGB" or the path of an RGB profile file: %1</source>
+        <translation>convertToProfile מקבל "sRGB" או נתיב של קובץ פרופיל RGB: %1</translation>
     </message>
     <message>
         <source>Convert an Indexed document to RGB Color first.</source>
@@ -41236,8 +41289,8 @@ Y: %2
         <translation>האפשרויות של trim חייבות להיות אובייקט.</translation>
     </message>
     <message>
-        <source>trim basedOn must be one of &quot;transparent&quot;, &quot;topLeft&quot;, &quot;bottomRight&quot;.</source>
-        <translation>הערך basedOn של trim חייב להיות אחד מ-&quot;transparent&quot;, &quot;topLeft&quot;, &quot;bottomRight&quot;.</translation>
+        <source>trim basedOn must be one of "transparent", "topLeft", "bottomRight".</source>
+        <translation>הערך basedOn של trim חייב להיות אחד מ-"transparent", "topLeft", "bottomRight".</translation>
     </message>
     <message>
         <source>trim tolerance must be a number from 0 to 255.</source>
@@ -41296,8 +41349,8 @@ Y: %2
         <translation>הערך name של newDocument חייב להכיל תו ששם קובץ יכול להשתמש בו.</translation>
     </message>
     <message>
-        <source>newDocument colorMode must be &quot;rgb&quot; or &quot;cmykProof&quot;.</source>
-        <translation>הערך colorMode של newDocument חייב להיות &quot;rgb&quot; או &quot;cmykProof&quot;.</translation>
+        <source>newDocument colorMode must be "rgb" or "cmykProof".</source>
+        <translation>הערך colorMode של newDocument חייב להיות "rgb" או "cmykProof".</translation>
     </message>
     <message>
         <source>CMYK Proof needs a CMYK profile. Choose one in Preferences.</source>
@@ -41316,12 +41369,12 @@ Y: %2
         <translation>exportPdf דורש נתיב פלט.</translation>
     </message>
     <message>
-        <source>exportPdf pages must be &quot;artboards&quot;, &quot;groups&quot; or &quot;canvas&quot;.</source>
-        <translation>הערך pages של exportPdf חייב להיות &quot;artboards&quot;, &quot;groups&quot; או &quot;canvas&quot;.</translation>
+        <source>exportPdf pages must be "artboards", "groups" or "canvas".</source>
+        <translation>הערך pages של exportPdf חייב להיות "artboards", "groups" או "canvas".</translation>
     </message>
     <message>
-        <source>exportPdf imageQuality must be &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, or &quot;low&quot;.</source>
-        <translation>הערך imageQuality של exportPdf חייב להיות &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot; או &quot;low&quot;.</translation>
+        <source>exportPdf imageQuality must be "lossless", "high", "medium", or "low".</source>
+        <translation>הערך imageQuality של exportPdf חייב להיות "lossless", "high", "medium" או "low".</translation>
     </message>
     <message>
         <source>Could not export %1: %2</source>
@@ -41336,16 +41389,16 @@ Y: %2
         <translation>buildBookPdf לא הצליח לפתוח את %1: %2</translation>
     </message>
     <message>
-        <source>buildBookPdf mode must be &quot;color&quot;, &quot;gray&quot; or &quot;bw&quot;.</source>
-        <translation>הערך mode של buildBookPdf חייב להיות &quot;color&quot;, &quot;gray&quot; או &quot;bw&quot;.</translation>
+        <source>buildBookPdf mode must be "color", "gray" or "bw".</source>
+        <translation>הערך mode של buildBookPdf חייב להיות "color", "gray" או "bw".</translation>
     </message>
     <message>
-        <source>buildBookPdf imageQuality must be &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, or &quot;low&quot;.</source>
-        <translation>הערך imageQuality של buildBookPdf חייב להיות &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot; או &quot;low&quot;.</translation>
+        <source>buildBookPdf imageQuality must be "lossless", "high", "medium", or "low".</source>
+        <translation>הערך imageQuality של buildBookPdf חייב להיות "lossless", "high", "medium" או "low".</translation>
     </message>
     <message>
-        <source>buildBookPdf pageSize must be &quot;median&quot;, &quot;largest&quot;, &quot;cover&quot; or [width, height] in inches.</source>
-        <translation>הערך pageSize של buildBookPdf חייב להיות &quot;median&quot;, &quot;largest&quot;, &quot;cover&quot; או [width, height] באינצ&apos;ים.</translation>
+        <source>buildBookPdf pageSize must be "median", "largest", "cover" or [width, height] in inches.</source>
+        <translation>הערך pageSize של buildBookPdf חייב להיות "median", "largest", "cover" או [width, height] באינצ'ים.</translation>
     </message>
     <message>
         <source>buildBookPdf cannot make the PDF searchable: %1</source>
@@ -41372,12 +41425,12 @@ Y: %2
         <translation>listFiles: אין תיקייה כזו: %1</translation>
     </message>
     <message>
-        <source>patchy.scripts.install: options must be an object such as {hotkey: &quot;Ctrl+Alt+D&quot;}.</source>
-        <translation>patchy.scripts.install: options חייב להיות אובייקט כגון {hotkey: &quot;Ctrl+Alt+D&quot;}.</translation>
+        <source>patchy.scripts.install: options must be an object such as {hotkey: "Ctrl+Alt+D"}.</source>
+        <translation>patchy.scripts.install: options חייב להיות אובייקט כגון {hotkey: "Ctrl+Alt+D"}.</translation>
     </message>
     <message>
-        <source>patchy.scripts.install: hotkey must be a string such as &quot;Ctrl+Alt+D&quot;.</source>
-        <translation>patchy.scripts.install: hotkey חייב להיות מחרוזת כגון &quot;Ctrl+Alt+D&quot;.</translation>
+        <source>patchy.scripts.install: hotkey must be a string such as "Ctrl+Alt+D".</source>
+        <translation>patchy.scripts.install: hotkey חייב להיות מחרוזת כגון "Ctrl+Alt+D".</translation>
     </message>
     <message>
         <source>intervalMinutes must be 5, 10, 15, 30, or 60</source>
@@ -41588,8 +41641,8 @@ Y: %2
         <translation>עצירת הסקריפט</translation>
     </message>
     <message>
-        <source>Stop &quot;%1&quot;?</source>
-        <translation>לעצור את &quot;%1&quot;?</translation>
+        <source>Stop "%1"?</source>
+        <translation>לעצור את "%1"?</translation>
     </message>
     <message>
         <source>Undo the changes it made</source>
@@ -41620,16 +41673,16 @@ Y: %2
         <translation>ללא שם</translation>
     </message>
     <message>
-        <source>patchy.scripts: no script at &quot;%1&quot; (install it or call rescan() first).</source>
-        <translation>patchy.scripts: אין סקריפט ב-&quot;%1&quot; (יש להתקין אותו או לקרוא תחילה ל-rescan()).</translation>
+        <source>patchy.scripts: no script at "%1" (install it or call rescan() first).</source>
+        <translation>patchy.scripts: אין סקריפט ב-"%1" (יש להתקין אותו או לקרוא תחילה ל-rescan()).</translation>
     </message>
     <message>
-        <source>patchy.scripts: &quot;%1&quot; is not a shortcut Patchy can bind (use Qt&apos;s portable spelling, such as &quot;Ctrl+Alt+D&quot;).</source>
-        <translation>patchy.scripts: &quot;%1&quot; אינו קיצור מקשים ש-Patchy יכול להקצות (יש להשתמש בכתיב הבלתי תלוי בפלטפורמה של Qt, כגון &quot;Ctrl+Alt+D&quot;).</translation>
+        <source>patchy.scripts: "%1" is not a shortcut Patchy can bind (use Qt's portable spelling, such as "Ctrl+Alt+D").</source>
+        <translation>patchy.scripts: "%1" אינו קיצור מקשים ש-Patchy יכול להקצות (יש להשתמש בכתיב הבלתי תלוי בפלטפורמה של Qt, כגון "Ctrl+Alt+D").</translation>
     </message>
     <message>
-        <source>patchy.scripts: the script path must be a .js file path inside the user scripts folder (&quot;Mine/export.js&quot;), not &quot;%1&quot;.</source>
-        <translation>patchy.scripts: נתיב הסקריפט חייב להיות נתיב לקובץ .js בתוך תיקיית הסקריפטים של המשתמש (&quot;Mine/export.js&quot;), לא &quot;%1&quot;.</translation>
+        <source>patchy.scripts: the script path must be a .js file path inside the user scripts folder ("Mine/export.js"), not "%1".</source>
+        <translation>patchy.scripts: נתיב הסקריפט חייב להיות נתיב לקובץ .js בתוך תיקיית הסקריפטים של המשתמש ("Mine/export.js"), לא "%1".</translation>
     </message>
     <message>
         <source>patchy.scripts: could not create the folder for %1.</source>
@@ -41672,7 +41725,7 @@ Y: %2
         <translation>המצב האיטי דורש סביבת עבודה גלויה של Patchy.</translation>
     </message>
     <message>
-        <source>removeObject needs the document&apos;s active layer (set doc.activeLayer first).</source>
+        <source>removeObject needs the document's active layer (set doc.activeLayer first).</source>
         <translation>removeObject דורש את השכבה הפעילה של המסמך (יש להגדיר תחילה את doc.activeLayer).</translation>
     </message>
     <message>
@@ -41680,7 +41733,7 @@ Y: %2
         <translation>removeObject דורש בחירה.</translation>
     </message>
     <message>
-        <source>redEye needs the document&apos;s active layer (set doc.activeLayer first).</source>
+        <source>redEye needs the document's active layer (set doc.activeLayer first).</source>
         <translation>redEye דורש את השכבה הפעילה של המסמך (יש להגדיר תחילה את doc.activeLayer).</translation>
     </message>
     <message>
@@ -41688,7 +41741,7 @@ Y: %2
         <translation>redEye לא מצא פיקסלים אדומים.</translation>
     </message>
     <message>
-        <source>%1 needs the document&apos;s active layer (set doc.activeLayer first).</source>
+        <source>%1 needs the document's active layer (set doc.activeLayer first).</source>
         <translation>%1 דורש את השכבה הפעילה של המסמך (יש להגדיר תחילה את doc.activeLayer).</translation>
     </message>
     <message>
@@ -41696,7 +41749,7 @@ Y: %2
         <translation>%1 דורש שכבת פיקסלים שניתן לערוך.</translation>
     </message>
     <message>
-        <source>replaceColor needs the document&apos;s active layer (set doc.activeLayer first).</source>
+        <source>replaceColor needs the document's active layer (set doc.activeLayer first).</source>
         <translation>replaceColor דורש את השכבה הפעילה של המסמך (יש להגדיר תחילה את doc.activeLayer).</translation>
     </message>
     <message>
@@ -41784,12 +41837,12 @@ Y: %2
         <translation>התוסף %1 נכשל: %2</translation>
     </message>
     <message>
-        <source>G&apos;MIC filters are not available in this build.</source>
-        <translation>מסנני G&apos;MIC אינם זמינים בגרסה הזו.</translation>
+        <source>G'MIC filters are not available in this build.</source>
+        <translation>מסנני G'MIC אינם זמינים בגרסה הזו.</translation>
     </message>
     <message>
-        <source>Unknown G&apos;MIC filter: %1</source>
-        <translation>מסנן G&apos;MIC לא מוכר: %1</translation>
+        <source>Unknown G'MIC filter: %1</source>
+        <translation>מסנן G'MIC לא מוכר: %1</translation>
     </message>
     <message>
         <source>applyGmic: %1 is not a valid value for %2.</source>
@@ -41812,12 +41865,12 @@ Y: %2
         <translation>applyGmic: ערך inputLayers לא מוכר %1.</translation>
     </message>
     <message>
-        <source>G&apos;MIC filter %1 was cancelled.</source>
-        <translation>מסנן G&apos;MIC %1 בוטל.</translation>
+        <source>G'MIC filter %1 was cancelled.</source>
+        <translation>מסנן G'MIC %1 בוטל.</translation>
     </message>
     <message>
-        <source>G&apos;MIC filter %1 failed: %2</source>
-        <translation>מסנן G&apos;MIC %1 נכשל: %2</translation>
+        <source>G'MIC filter %1 failed: %2</source>
+        <translation>מסנן G'MIC %1 נכשל: %2</translation>
     </message>
     <message>
         <source>[alert] %1</source>
@@ -41844,12 +41897,12 @@ Y: %2
         <translation>showDialog: spec.fields חייב להיות מערך</translation>
     </message>
     <message>
-        <source>showDialog: every field needs a non-empty &quot;key&quot;</source>
-        <translation>showDialog: כל שדה דורש &quot;key&quot; לא ריק</translation>
+        <source>showDialog: every field needs a non-empty "key"</source>
+        <translation>showDialog: כל שדה דורש "key" לא ריק</translation>
     </message>
     <message>
-        <source>showDialog: unknown field type &quot;%1&quot; (use number, slider, checkbox, choice, text, color, folder, or file)</source>
-        <translation>showDialog: סוג שדה לא מוכר &quot;%1&quot; (יש להשתמש ב-number, slider, checkbox, choice, text, color, folder או file)</translation>
+        <source>showDialog: unknown field type "%1" (use number, slider, checkbox, choice, text, color, folder, or file)</source>
+        <translation>showDialog: סוג שדה לא מוכר "%1" (יש להשתמש ב-number, slider, checkbox, choice, text, color, folder או file)</translation>
     </message>
     <message>
         <source>Choose Color</source>
@@ -41864,16 +41917,16 @@ Y: %2
         <translation>פקודות תפריט אינן זמינות במחבר הפועל ברקע. יש להשתמש ב-API של הסקריפטים.</translation>
     </message>
     <message>
-        <source>Unknown panel &quot;%1&quot;. Panels: %2.</source>
-        <translation>חלונית לא מוכרת &quot;%1&quot;. חלוניות: %2.</translation>
+        <source>Unknown panel "%1". Panels: %2.</source>
+        <translation>חלונית לא מוכרת "%1". חלוניות: %2.</translation>
     </message>
     <message>
         <source>No document is open to rotate the view of.</source>
         <translation>אין מסמך פתוח שאפשר לסובב את התצוגה שלו.</translation>
     </message>
     <message>
-        <source>toolPalette: unknown value &quot;%1&quot;.</source>
-        <translation>toolPalette: ערך לא מוכר &quot;%1&quot;.</translation>
+        <source>toolPalette: unknown value "%1".</source>
+        <translation>toolPalette: ערך לא מוכר "%1".</translation>
     </message>
     <message>
         <source>The preview exposure applies only to an open 32-bit document.</source>
@@ -41920,8 +41973,8 @@ Y: %2
         <translation>perspective.paste: plane חייב להיות ארבע פינות [x, y] או אינדקס של מישור, ו-source שכבה מהמסמך הזה.</translation>
     </message>
     <message>
-        <source>perspective.paste: placement is &quot;fill&quot;, &quot;fit&quot; or {x, y, scale, rotation}.</source>
-        <translation>perspective.paste: placement הוא &quot;fill&quot;, &quot;fit&quot; או {x, y, scale, rotation}.</translation>
+        <source>perspective.paste: placement is "fill", "fit" or {x, y, scale, rotation}.</source>
+        <translation>perspective.paste: placement הוא "fill", "fit" או {x, y, scale, rotation}.</translation>
     </message>
     <message>
         <source>perspective.paste: placement needs finite x and y and a positive scale.</source>
@@ -41944,8 +41997,8 @@ Y: %2
         <translation>perspective.placeLayer: placement דורש x ו-y סופיים ו-scale חיובי.</translation>
     </message>
     <message>
-        <source>perspective.placeLayer: placement is &quot;fill&quot;, &quot;fit&quot; or {x, y, scale, rotation}.</source>
-        <translation>perspective.placeLayer: placement הוא &quot;fill&quot;, &quot;fit&quot; או {x, y, scale, rotation}.</translation>
+        <source>perspective.placeLayer: placement is "fill", "fit" or {x, y, scale, rotation}.</source>
+        <translation>perspective.placeLayer: placement הוא "fill", "fit" או {x, y, scale, rotation}.</translation>
     </message>
     <message>
         <source>perspective.placeLayer needs an 8-bit layer with transparency.</source>
@@ -41976,15 +42029,15 @@ Y: %2
         <translation>perspective.clone: from חייב להיות נקודת [x, y] על sourcePlane (ברירת מחדל: plane).</translation>
     </message>
     <message>
-        <source>perspective.paint: color is &quot;#rrggbb&quot; or [r, g, b].</source>
-        <translation>perspective.paint: color הוא &quot;#rrggbb&quot; או [r, g, b].</translation>
+        <source>perspective.paint: color is "#rrggbb" or [r, g, b].</source>
+        <translation>perspective.paint: color הוא "#rrggbb" או [r, g, b].</translation>
     </message>
     <message>
-        <source>perspective.clone: sample is &quot;current&quot;, &quot;currentAndBelow&quot; or &quot;all&quot;.</source>
-        <translation>perspective.clone: sample הוא &quot;current&quot;, &quot;currentAndBelow&quot; או &quot;all&quot;.</translation>
+        <source>perspective.clone: sample is "current", "currentAndBelow" or "all".</source>
+        <translation>perspective.clone: sample הוא "current", "currentAndBelow" או "all".</translation>
     </message>
     <message>
-        <source>%1: the first point is past the plane&apos;s horizon.</source>
+        <source>%1: the first point is past the plane's horizon.</source>
         <translation>%1: הנקודה הראשונה נמצאת מעבר לאופק של המישור.</translation>
     </message>
     <message>
@@ -41996,7 +42049,7 @@ Y: %2
         <translation>patchy.perspective עורך את המסמך הפעיל (יש לקרוא תחילה ל-doc.activate()).</translation>
     </message>
     <message>
-        <source>patchy.perspective: the plane&apos;s corners cannot be a plane (%1).</source>
+        <source>patchy.perspective: the plane's corners cannot be a plane (%1).</source>
         <translation>patchy.perspective: הפינות של המישור אינן יכולות ליצור מישור (%1).</translation>
     </message>
     <message>
@@ -42012,8 +42065,8 @@ Y: %2
         <translation>מישורי פרספקטיבה</translation>
     </message>
     <message>
-        <source>%1: unknown option &quot;%2&quot;.</source>
-        <translation>%1: אפשרות לא מוכרת &quot;%2&quot;.</translation>
+        <source>%1: unknown option "%2".</source>
+        <translation>%1: אפשרות לא מוכרת "%2".</translation>
     </message>
     <message>
         <source>%1 needs a {x, y, width, height} rectangle.</source>
@@ -42044,8 +42097,8 @@ Y: %2
         <translation>האפשרויות של %1 חייבות להיות אובייקט.</translation>
     </message>
     <message>
-        <source>setMask: operation must be &quot;replace&quot;, &quot;add&quot;, &quot;subtract&quot; or &quot;intersect&quot;.</source>
-        <translation>setMask: operation חייב להיות &quot;replace&quot;, &quot;add&quot;, &quot;subtract&quot; או &quot;intersect&quot;.</translation>
+        <source>setMask: operation must be "replace", "add", "subtract" or "intersect".</source>
+        <translation>setMask: operation חייב להיות "replace", "add", "subtract" או "intersect".</translation>
     </message>
     <message>
         <source>setLayerMask needs a mask object.</source>
@@ -42076,8 +42129,8 @@ Y: %2
         <translation>readImage: לא ניתן לקרוא את %1 (%2).</translation>
     </message>
     <message>
-        <source>writeImage: unsupported image format &quot;%1&quot;.</source>
-        <translation>writeImage: פורמט תמונה לא נתמך &quot;%1&quot;.</translation>
+        <source>writeImage: unsupported image format "%1".</source>
+        <translation>writeImage: פורמט תמונה לא נתמך "%1".</translation>
     </message>
     <message>
         <source>writeImage: could not allocate the image.</source>
@@ -42135,56 +42188,60 @@ Y: %2
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>המספרים של openPdfImages חייבים להיות מספרים שלמים החל מ-1.</translation>
     </message>
+<message>
+        <source>%1: the text to find must not be empty.</source>
+        <translation>%1: הטקסט לחיפוש אינו יכול להיות ריק.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
     <message>
-        <source>%1: option &quot;%2&quot; must be an integer from %3 to %4.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות מספר שלם מ-%3 עד %4.</translation>
+        <source>%1: option "%2" must be an integer from %3 to %4.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות מספר שלם מ-%3 עד %4.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; must be true or false.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות true או false.</translation>
+        <source>%1: option "%2" must be true or false.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות true או false.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; must be a string.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות מחרוזת.</translation>
+        <source>%1: option "%2" must be a string.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות מחרוזת.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; must be one of %3.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות אחת מ-%3.</translation>
+        <source>%1: option "%2" must be one of %3.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות אחת מ-%3.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; does not apply to a .%3 file.</source>
-        <translation>%1: האפשרות &quot;%2&quot; אינה חלה על קובץ .%3.</translation>
+        <source>%1: option "%2" does not apply to a .%3 file.</source>
+        <translation>%1: האפשרות "%2" אינה חלה על קובץ .%3.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; must be a non-empty array of sizes from %3.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות מערך לא ריק של גדלים מתוך %3.</translation>
+        <source>%1: option "%2" must be a non-empty array of sizes from %3.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות מערך לא ריק של גדלים מתוך %3.</translation>
     </message>
     <message>
-        <source>%1: option &quot;%2&quot; must be an object {x, y} of integers from 0 to 255.</source>
-        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות אובייקט {x, y} של מספרים שלמים מ-0 עד 255.</translation>
+        <source>%1: option "%2" must be an object {x, y} of integers from 0 to 255.</source>
+        <translation>%1: האפשרות "%2" חייבת להיות אובייקט {x, y} של מספרים שלמים מ-0 עד 255.</translation>
     </message>
     <message>
         <source>%1: options must be an object such as {quality: 85}.</source>
         <translation>%1: options חייב להיות אובייקט כגון {quality: 85}.</translation>
     </message>
     <message>
-        <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
-        <translation>%1: layers דורש colorMode: &quot;rgb&quot;; קובץ TIFF עם שכבות נשמר ב-RGB.</translation>
+        <source>%1: layers needs colorMode: "rgb"; a TIFF with layers is saved in RGB.</source>
+        <translation>%1: layers דורש colorMode: "rgb"; קובץ TIFF עם שכבות נשמר ב-RGB.</translation>
     </message>
     <message>
-        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
-        <translation>%1: קובץ PNG מונפש הוא בצבע מלא, ולכן לא ניתן לשלב את animate עם pngColors: &quot;palette&quot;.</translation>
+        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: "palette".</source>
+        <translation>%1: קובץ PNG מונפש הוא בצבע מלא, ולכן לא ניתן לשלב את animate עם pngColors: "palette".</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: colors, dither ו-ditherAmount דורשים pngColors: &quot;palette&quot; עבור PNG.</translation>
+        <source>%1: colors, dither and ditherAmount need pngColors: "palette" for PNG.</source>
+        <translation>%1: colors, dither ו-ditherAmount דורשים pngColors: "palette" עבור PNG.</translation>
     </message>
     <message>
-        <source>%1: blackInkOnly needs colorMode: &quot;cmyk&quot;.</source>
-        <translation>%1: blackInkOnly דורש colorMode: &quot;cmyk&quot;.</translation>
+        <source>%1: blackInkOnly needs colorMode: "cmyk".</source>
+        <translation>%1: blackInkOnly דורש colorMode: "cmyk".</translation>
     </message>
 </context>
 <context>
@@ -42230,8 +42287,8 @@ Y: %2
         <translation>יותר עוצמה בגרסת המחשב</translation>
     </message>
     <message>
-        <source>More features, nearly 400 G&apos;MIC filters, faster editing, and full access to your system fonts.</source>
-        <translation>יותר תכונות, כמעט 400 מסנני G&apos;MIC, עריכה מהירה יותר וגישה מלאה לגופני המערכת שלך.</translation>
+        <source>More features, nearly 400 G'MIC filters, faster editing, and full access to your system fonts.</source>
+        <translation>יותר תכונות, כמעט 400 מסנני G'MIC, עריכה מהירה יותר וגישה מלאה לגופני המערכת שלך.</translation>
     </message>
     <message>
         <source>Download Patchy for Desktop</source>
@@ -42473,10 +42530,10 @@ Y: %2
         <translation>סגנונות Photoshop (*.asl)</translation>
     </message>
     <message numerus="yes">
-        <source>Exported %n style(s) to &quot;%1&quot;.</source>
+        <source>Exported %n style(s) to "%1".</source>
         <translation>
-            <numerusform>סגנון אחד יוצא אל &quot;%1&quot;.</numerusform>
-            <numerusform>%n סגנונות יוצאו אל &quot;%1&quot;.</numerusform>
+            <numerusform>סגנון אחד יוצא אל "%1".</numerusform>
+            <numerusform>%n סגנונות יוצאו אל "%1".</numerusform>
         </translation>
     </message>
     <message>
@@ -42495,20 +42552,20 @@ Y: %2
         <translation>סגנון ללא שם</translation>
     </message>
     <message>
-        <source>Could not open &quot;%1&quot;.</source>
-        <translation>לא ניתן לפתוח את &quot;%1&quot;.</translation>
+        <source>Could not open "%1".</source>
+        <translation>לא ניתן לפתוח את "%1".</translation>
     </message>
     <message>
-        <source>Could not read &quot;%1&quot;.</source>
-        <translation>לא ניתן לקרוא את &quot;%1&quot;.</translation>
+        <source>Could not read "%1".</source>
+        <translation>לא ניתן לקרוא את "%1".</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is too large to import safely.</source>
-        <translation>הקובץ &quot;%1&quot; גדול מכדי לייבא אותו בבטחה.</translation>
+        <source>"%1" is too large to import safely.</source>
+        <translation>הקובץ "%1" גדול מכדי לייבא אותו בבטחה.</translation>
     </message>
     <message>
-        <source>Could not import styles from &quot;%1&quot;. The file is not a supported Photoshop ASL file or is damaged.</source>
-        <translation>לא ניתן לייבא סגנונות מ-&quot;%1&quot;. הקובץ אינו קובץ ASL נתמך של Photoshop או שהוא פגום.</translation>
+        <source>Could not import styles from "%1". The file is not a supported Photoshop ASL file or is damaged.</source>
+        <translation>לא ניתן לייבא סגנונות מ-"%1". הקובץ אינו קובץ ASL נתמך של Photoshop או שהוא פגום.</translation>
     </message>
     <message>
         <source>Imported Styles</source>
@@ -42519,24 +42576,24 @@ Y: %2
         <translation>סגנון %1</translation>
     </message>
     <message>
-        <source>Style &quot;%1&quot; used an id already assigned to a different style; it was imported with a new id.</source>
-        <translation>הסגנון &quot;%1&quot; השתמש במזהה שכבר הוקצה לסגנון אחר; הוא יובא עם מזהה חדש.</translation>
+        <source>Style "%1" used an id already assigned to a different style; it was imported with a new id.</source>
+        <translation>הסגנון "%1" השתמש במזהה שכבר הוקצה לסגנון אחר; הוא יובא עם מזהה חדש.</translation>
     </message>
     <message>
-        <source>Could not save style &quot;%1&quot;.</source>
-        <translation>לא ניתן לשמור את הסגנון &quot;%1&quot;.</translation>
+        <source>Could not save style "%1".</source>
+        <translation>לא ניתן לשמור את הסגנון "%1".</translation>
     </message>
     <message>
-        <source>No styles could be imported from &quot;%1&quot;.</source>
-        <translation>לא ניתן לייבא אף סגנון מ-&quot;%1&quot;.</translation>
+        <source>No styles could be imported from "%1".</source>
+        <translation>לא ניתן לייבא אף סגנון מ-"%1".</translation>
     </message>
     <message>
         <source>There are no styles to export.</source>
         <translation>אין סגנונות לייצוא.</translation>
     </message>
     <message>
-        <source>Could not write &quot;%1&quot;.</source>
-        <translation>לא ניתן לכתוב את &quot;%1&quot;.</translation>
+        <source>Could not write "%1".</source>
+        <translation>לא ניתן לכתוב את "%1".</translation>
     </message>
     <message>
         <source>%1 Copy</source>
@@ -42605,7 +42662,7 @@ Y: %2
         <translation>עדכון זמין</translation>
     </message>
     <message>
-        <source>What&apos;s New</source>
+        <source>What's New</source>
         <translation>מה חדש</translation>
     </message>
     <message>
@@ -42619,6 +42676,73 @@ Y: %2
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>לא ניתן לטעון את הערות הגרסה.</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>חיפוש והחלפת טקסט</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>חיפוש:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>החלפה ב:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>התאמת רישיות</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>מילים שלמות</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>דילוג על התאמות שהן חלק ממילה ארוכה יותר</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>כל שכבות הטקסט</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>השכבות שנבחרו</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>שכבות הטקסט שבהן מתבצע החיפוש. שכבות נעולות אינן משתנות לעולם.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>חיפוש ב:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>חיפוש הקודם</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>חיפוש הבא</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>החלפה</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>החלפת ההתאמה שנבחרה וחיפוש הבאה</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>החלפת הכול</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>החלפת כל ההתאמות בצעד ביטול אחד</translation>
     </message>
 </context>
 </TS>

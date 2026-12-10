@@ -940,6 +940,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   remove_object_action->setIcon(simple_icon(QStringLiteral("RO")));
   register_hotkey(remove_object_action, "edit.remove_object");
   connect(remove_object_action, &QAction::triggered, this, [this] { remove_object_dialog(); });
+  // Edit > Find and Replace Text... (GitHub issue 804; docs/text-find-replace.md): searches the
+  // text of the document's type layers. The hotkey id is permanent.
+  edit_menu->addSeparator();
+  auto* find_replace_text_action = edit_menu->addAction(tr("Find and Replace Text..."));
+  bind_action_text(find_replace_text_action, QT_TR_NOOP("Find and Replace Text..."));
+  find_replace_text_action->setObjectName(QStringLiteral("editFindReplaceTextAction"));
+  find_replace_text_action->setMenuRole(QAction::NoRole);
+  find_replace_text_action->setIcon(simple_icon(QStringLiteral("search")));
+  register_hotkey(find_replace_text_action, "edit.find_replace_text");
+  connect(find_replace_text_action, &QAction::triggered, this, [this] { open_find_replace_text_dialog(); });
+  register_document_action(find_replace_text_action);
   // Edit > Define New Preset (Seth, October 28, 2026: the Edit menu was too long): the
   // three Define commands in one submenu beside Presets. The actions keep their full
   // names because the shape context menu and the Hotkeys page show the same QActions;
