@@ -17,6 +17,7 @@
 #include "core/text_area.hpp"
 #include "render/compositor.hpp"
 #include "ui/canvas_alt_space_filter.hpp"
+#include "ui/touchpad_manipulation.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/curves_clipping_preview.hpp"
@@ -341,6 +342,8 @@ CanvasWidget::CanvasWidget(QWidget* parent) : QWidget(parent) {
   install_alt_space_drag_filter();
   // Windows and the web build: learn which device a wheel event came from (issue 805).
   install_wheel_source_hints();
+  // Windows: a precision touchpad's pan and pinch over the canvas, through Direct Manipulation.
+  install_touchpad_direct_manipulation();
   setAutoFillBackground(false);
   setMouseTracking(true);
   setTabletTracking(true);

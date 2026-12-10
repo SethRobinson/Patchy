@@ -35,13 +35,18 @@ the device to choose between panning and wheel zoom (GitHub issue 805), so
 `install_wheel_source_hints()` (wheel_input.cpp, called from the `CanvasWidget`
 constructor) registers a capture-phase, passive `wheel` listener on `window`. It runs
 before Qt's handler in the same dispatch, never prevents or stops the event, and keeps
-the newest event's kind and exact deltas in `window.__patchyWheelSource`, which the
-canvas reads when the `QWheelEvent` arrives. A queued event (busy main thread) reads the
-newest DOM event's kind, which within one gesture is the same device; the exact deltas
+the newest event's fields (`deltaMode`, the deltas, the legacy `wheelDelta` pair,
+`ctrlKey`) in `window.__patchyWheelSource`, which the canvas reads when the
+`QWheelEvent` arrives and classifies in C++ (`classify_browser_wheel_event`). A queued
+event (busy main thread) reads the newest DOM event's fields, which within one gesture
+come from the same device; the exact deltas
 are used once, and only when they round to the event's own (Qt 6.10 delivers a second
-`QWheelEvent` with no deltas for a DOM event that moved on both axes or rounded to nothing). The classification rules, their limits
-(a mouse on macOS reads as a trackpad) and what was not measured in a browser are in
-[view-navigation.md](view-navigation.md#wheel-and-trackpad-scrolling).
+`QWheelEvent` with no deltas for a DOM event that moved on both axes or rounded to nothing). Safari sends no
+wheel event for a pinch: the same hook listens for `gesturestart`, `gesturechange` and
+`gestureend`, prevents their default (the page zoom) and dispatches each scale step to
+the element under the gesture as the Ctrl wheel event Chromium would send. The
+classification rules, the per-engine table and their limits are in
+[view-navigation-wheel.md](view-navigation-wheel.md#telling-a-trackpad-from-a-mouse-wheel).
 
 ## Keyboard focus: how hotkeys die and how they heal
 

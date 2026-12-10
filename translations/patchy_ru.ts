@@ -38992,12 +38992,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Трекпад</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>Как понимать прокрутку там, где система не сообщает, с какого устройства она пришла: Windows, X11 и веб-версия. Трекпад перемещает холст в любом направлении и изменяет масштаб сведением и разведением пальцев. Колесо мыши подчиняется параметру выше. Выберите своё устройство, если автоматическое определение ошибается.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>Устройство прокрутки:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>Как понимать прокрутку там, где система не сообщает, с какого устройства она пришла: Windows, X11 и веб-версия. Трекпад перемещает холст в любом направлении и изменяет масштаб сведением и разведением пальцев. Колесо мыши подчиняется параметру выше. Выберите своё устройство, если автоматическое определение ошибается. Если выбран трекпад, щелчки колеса мыши по-прежнему работают как колесо.</translation>
     </message>
 </context>
 <context>

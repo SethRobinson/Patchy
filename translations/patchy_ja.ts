@@ -38700,12 +38700,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>トラックパッド</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>スクロールデバイス:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します。</translation>
     </message>
 </context>
 <context>

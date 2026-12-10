@@ -38846,12 +38846,12 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <translation>Trackpad</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>Dispositivo de desplazamiento:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca. Con Trackpad elegido, los pasos de la rueda del ratón siguen funcionando como rueda.</translation>
     </message>
 </context>
 <context>

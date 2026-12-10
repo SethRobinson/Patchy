@@ -38846,12 +38846,12 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>Trackpad</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>Scrollgerät:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt. Auch wenn Trackpad gewählt ist, arbeiten die Rasterschritte eines Mausrads weiter als Mausrad.</translation>
     </message>
 </context>
 <context>

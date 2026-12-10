@@ -39430,12 +39430,12 @@ Y: %2
         <translation>لوحة اللمس</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>جهاز التمرير:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة.</translation>
     </message>
 </context>
 <context>

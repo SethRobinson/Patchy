@@ -276,6 +276,25 @@ public:
   void set_tiling_preview_enabled(bool enabled);
   [[nodiscard]] bool tiling_preview_enabled() const noexcept;
   void zoom_at_widget_point(QPointF widget_position, double factor);
+  // Smooth wheel zoom (docs/view-navigation-wheel.md, "Smooth wheel zoom"): the same step as
+  // zoom_at_widget_point, reached over kZoomAnimationMs. A step asked for while one is on
+  // its way starts from the view shown and ends where both steps end without animation.
+  // Every other view command finishes the running step first (finish_zoom_animation).
+  // Offscreen (the test suites) the step lands at once unless a test pins a duration.
+  static constexpr int kZoomAnimationMs = 120;
+  static constexpr int kZoomAnimationTickMs = 8;
+  void zoom_at_widget_point_animated(QPointF widget_position, double factor);
+  void finish_zoom_animation();
+  [[nodiscard]] bool zoom_animation_active() const noexcept;
+  static void set_zoom_animation_duration_for_testing(std::optional<int> milliseconds);
+  // Shows the frame at `progress` (0 to 1) of the running step, as a timer tick would.
+  void step_zoom_animation_for_testing(double progress);
+  // A precision touchpad's pan or pinch step from Direct Manipulation on Windows
+  // (touchpad_manipulation.hpp): pans by `pan_delta` widget pixels, or zooms by
+  // `zoom_factor` about `anchor_widget` when the factor is not 1. Dropped, like a
+  // two-finger scroll, while a pointer gesture or a processing wait is live.
+  void apply_touchpad_manipulation(QPointF pan_delta, double zoom_factor, QPointF anchor_widget);
+  [[nodiscard]] bool accepts_touchpad_manipulation() const noexcept;
   void set_wheel_zooms(bool enabled) noexcept;
   [[nodiscard]] bool wheel_zooms() const noexcept;
   // Wheel input comes in two kinds (docs/view-navigation.md): a continuous two-finger
@@ -4256,6 +4275,23 @@ private:
   QSize view_size_;
   bool wheel_zooms_{true};
   ScrollDevicePreference scroll_device_{kScrollDeviceDefault};
+  struct ZoomAnimation {
+    bool active{false};
+    double start_zoom{1.0};
+    double target_zoom{1.0};
+    QPointF start_pan;
+    QPointF target_pan;
+    // The view the last frame set: a difference means something else moved the view.
+    double shown_zoom{1.0};
+    QPointF shown_pan;
+    int duration_ms{0};
+    QElapsedTimer clock;
+  };
+  ZoomAnimation zoom_animation_;
+  QBasicTimer zoom_animation_timer_;
+  [[nodiscard]] static int zoom_animation_duration_ms();
+  void advance_zoom_animation();
+  void apply_zoom_animation_progress(double progress);
   // Set by a press, cleared by the next ScrollBegin: drops leftover flick momentum.
   bool swallow_scroll_momentum_{false};
   bool zoom_scrubby_{false};

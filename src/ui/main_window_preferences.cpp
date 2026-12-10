@@ -1352,7 +1352,8 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   scroll_device_combo->setToolTip(
       tr("How scrolling is read where the system does not say which device it came from: Windows, "
          "X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse "
-         "wheel follows the option above. Choose your device if automatic detection gets it wrong."));
+         "wheel follows the option above. Choose your device if automatic detection gets it wrong. "
+         "With Trackpad chosen, a mouse wheel's notches still work as a wheel."));
   tools_form->addRow(tr("Scrolling device:"), scroll_device_combo);
   auto* transform_shift_aspect_check =
       new WrappingCheckBox(tr("Hold Shift to keep the aspect ratio when transforming"), tools_group);

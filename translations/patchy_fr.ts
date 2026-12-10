@@ -38846,12 +38846,12 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <translation>Trackpad</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>Périphérique de défilement :</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe. Avec Trackpad choisi, les crans d&apos;une molette de souris fonctionnent toujours comme une molette.</translation>
     </message>
 </context>
 <context>

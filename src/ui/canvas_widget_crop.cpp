@@ -407,6 +407,7 @@ QPointF CanvasWidget::crop_box_center_document() const noexcept {
 // the zoom, or tested whether a canvas edge shows inside the box, is outside the limits
 // in docs/legal-constraints.md ("Crop interaction").
 bool CanvasWidget::sync_crop_view_turn(QPointF anchor_document, QPointF anchor_widget) {
+  finish_zoom_animation();
   crop_view_turn_degrees_ = crop_view_follows_box() && crop_angle_ != 0.0 ? -crop_angle_ : 0.0;
   view_rotation_degrees_ =
       crop_view_turn_degrees_ == 0.0
@@ -419,6 +420,7 @@ bool CanvasWidget::sync_crop_view_turn(QPointF anchor_document, QPointF anchor_w
 }
 
 bool CanvasWidget::place_crop_box(QRect rect, double angle, QPointF center_widget) {
+  finish_zoom_animation();
   const auto old_rect = crop_rect_;
   const auto old_angle = crop_angle_;
   const auto old_pan = pan_;
@@ -452,6 +454,7 @@ void CanvasWidget::set_crop_handle_cursor(TransformHandle handle, bool dragging)
 }
 
 void CanvasWidget::center_crop_box_in_view() {
+  finish_zoom_animation();
   if (!crop_session_active_ || crop_rect_.isEmpty() || document_ == nullptr || width() <= 0 || height() <= 0) {
     return;
   }

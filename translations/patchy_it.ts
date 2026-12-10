@@ -38846,12 +38846,12 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <translation>Trackpad</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
-        <translation>Come viene interpretato lo scorrimento quando il sistema non indica da quale dispositivo proviene: Windows, X11 e la versione web. Un trackpad sposta la vista in qualsiasi direzione ed esegue lo zoom con un pizzico. La rotellina del mouse segue l&apos;opzione qui sopra. Scegli il tuo dispositivo se il rilevamento automatico sbaglia.</translation>
-    </message>
-    <message>
         <source>Scrolling device:</source>
         <translation>Dispositivo di scorrimento:</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation>Come viene interpretato lo scorrimento quando il sistema non indica da quale dispositivo proviene: Windows, X11 e la versione web. Un trackpad sposta la vista in qualsiasi direzione ed esegue lo zoom con un pizzico. La rotellina del mouse segue l&apos;opzione qui sopra. Scegli il tuo dispositivo se il rilevamento automatico sbaglia. Con Trackpad selezionato, gli scatti della rotellina del mouse continuano a funzionare come rotellina.</translation>
     </message>
 </context>
 <context>

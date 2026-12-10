@@ -26,6 +26,7 @@
 #include "ui/modifier_names.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/tool_cursors.hpp"
+#include "ui/touchpad_manipulation.hpp"
 #include "ui/wheel_input.hpp"
 
 #include <QApplication>
@@ -470,6 +471,10 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
 }
 
 bool CanvasWidget::event(QEvent* event) {
+  if (event->type() == QEvent::Show) {
+    // Windows: the window this canvas is shown in takes touchpad contacts from now on.
+    ensure_touchpad_direct_manipulation(this);
+  }
   if (event->type() == QEvent::DevicePixelRatioChange) {
     // The logical scale stays put when the window lands on a differently
     // scaled screen, so the view zoom (per device pixel) changes: refresh the
@@ -643,10 +648,18 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     }
     if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
       // Where no phase arrives a pinch comes as Ctrl plus the scroll, so this reads the
-      // event's own Ctrl, whatever the modifier style.
-      zoom_at_widget_point(event->position(), unphased_pinch_zoom_factor(*event, delta));
+      // event's own Ctrl, whatever the modifier style. Windows sends it as whole wheel
+      // notches, which glide like wheel steps; a browser's small deltas zoom as they come.
+      const auto factor = unphased_pinch_zoom_factor(*event, delta);
+      if (event->pixelDelta().isNull() && WheelBurstClassifier::whole_notches(event->angleDelta())) {
+        zoom_at_widget_point_animated(event->position(), factor);
+      } else {
+        zoom_at_widget_point(event->position(), factor);
+      }
       return;
     }
+    // A scroll continues from where a wheel step still on its way ends.
+    finish_zoom_animation();
     if ((wheel_modifiers & Qt::AltModifier) != 0) {
       const auto travel = delta.y() != 0.0 ? delta.y() : delta.x();
       zoom_at_widget_point(event->position(),
@@ -654,7 +667,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
       return;
     }
     const auto old_pan = pan_;
-    pan_ += delta;
+    pan_ += unphased_scroll ? delta * unphased_scroll_pan_scale() : delta;
     constrain_pan();
     if (pan_ != old_pan) {
       update();
@@ -674,11 +687,19 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     return;
   }
 
-  // Alt+wheel always zooms, in either mode.
+  // Alt+wheel always zooms, in either mode. A wheel step glides to its zoom
+  // (zoom_at_widget_point_animated) and lands where the plain step does.
   if ((wheel_modifiers & Qt::AltModifier) != 0) {
-    zoom_at_widget_point(event->position(), wheel_zoom_factor(*event));
+    zoom_at_widget_point_animated(event->position(), wheel_zoom_factor(*event));
     event->accept();
     return;
+  }
+
+  // Every pan below starts from where a step still on its way ends.
+  const auto zoom_step_wanted = wheel_delta.y() != 0 && wheel_zooms_ &&
+                                (wheel_modifiers & (Qt::ControlModifier | Qt::ShiftModifier)) == 0;
+  if (!zoom_step_wanted) {
+    finish_zoom_animation();
   }
 
   // A sideways-only step (a tilt wheel, or macOS turning Shift+wheel into a horizontal
@@ -704,7 +725,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
   if (wheel_zooms_) {
     const auto modifiers = wheel_modifiers;
     if ((modifiers & Qt::ControlModifier) == 0 && (modifiers & Qt::ShiftModifier) == 0) {
-      zoom_at_widget_point(event->position(), primary_delta > 0 ? 1.1 : 0.9);
+      zoom_at_widget_point_animated(event->position(), primary_delta > 0 ? 1.1 : 0.9);
       event->accept();
       return;
     }
@@ -732,6 +753,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
 
 void CanvasWidget::resizeEvent(QResizeEvent* event) {
   QWidget::resizeEvent(event);
+  finish_zoom_animation();
   // A maximized window, a dock opening or closing and a resized float window all re-anchor
   // the view (GitHub issue 241). Hidden tabs too, so they show centered when chosen. Only
   // a view something placed (view_size_ is set): a canvas no command has placed keeps its
@@ -763,6 +785,8 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     return;
   }
   flush_pending_drag_move();
+  // A press acts on the view the wheel step is heading for, not a frame on the way.
+  finish_zoom_animation();
   if (gradient_pending_commit_.has_value() &&
       (gradient_pending_commit_->new_layer || event->button() != Qt::LeftButton)) {
     // A Gradient Fill layer still on its way (GitHub #714 follow-up) lands before the press
@@ -5858,6 +5882,11 @@ bool CanvasWidget::run_airbrush_tick() {
 }
 
 void CanvasWidget::timerEvent(QTimerEvent* event) {
+  if (event->timerId() == zoom_animation_timer_.timerId()) {
+    advance_zoom_animation();
+    event->accept();
+    return;
+  }
   if (event->timerId() == toning_tail_timer_.timerId()) {
     toning_tail_timer_.stop();
     paint_toning_tail();

@@ -1949,6 +1949,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/first_window_gpu_warmup.cpp
       src/ui/status_document_info.hpp
       src/ui/status_document_info.cpp
+      src/ui/touchpad_manipulation.hpp
+      src/ui/touchpad_manipulation.cpp
       src/ui/wheel_input.hpp
       src/ui/wheel_input.cpp
       src/ui/zoom_status_bar.hpp
@@ -2171,7 +2173,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       # wintrust, crypt32: the one-click update checks the installer's Authenticode signer
     # (update_installer.cpp).
     # shlwapi: SHCreateStreamOnFileEx for the WIA book-scan transfers (scanner_session_win.cpp).
-    target_link_libraries(patchy_ui PUBLIC wiaguid shlwapi winmm ws2_32 wintrust crypt32 dxgi)
+    # hid: the precision touchpad's contact count from its raw input reports (wheel_input.cpp).
+    target_link_libraries(patchy_ui PUBLIC wiaguid shlwapi winmm ws2_32 wintrust crypt32 dxgi hid)
     endif()
     patchy_configure_target(patchy_ui)
 
