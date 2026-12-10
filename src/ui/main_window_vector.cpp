@@ -43,6 +43,7 @@
 #include "ui/edit_conversions.hpp"
 #include "ui/gradient_library.hpp"
 #include "ui/gradient_manager_dialog.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/pattern_library.hpp"
 #include "ui/pattern_manager_dialog.hpp"
@@ -2164,9 +2165,13 @@ void MainWindow::populate_new_fill_layer_menu(QMenu* menu, const QString& object
   if (menu == nullptr) {
     return;
   }
-  const auto add_fill = [this, menu, &object_name_prefix](const char* source,
-                                                          const QString& object_key, auto callback) {
-    auto* action = menu->addAction(tr(source));
+  // Each entry shows a tile filled the way its layer will be, in the menu bar too (GitHub
+  // issue 803).
+  center_menu_icons(menu);
+  const auto add_fill = [this, menu, &object_name_prefix](const char* source, const QString& object_key,
+                                                          FillLayerMenuIcon icon, auto callback) {
+    auto* action = menu->addAction(fill_layer_menu_icon(icon), tr(source));
+    keep_menu_action_icon(action);
     bind_action_text(action, source);
     if (!object_name_prefix.isEmpty()) {
       action->setObjectName(object_name_prefix + object_key + QStringLiteral("Action"));
@@ -2175,11 +2180,11 @@ void MainWindow::populate_new_fill_layer_menu(QMenu* menu, const QString& object
     connect(action, &QAction::triggered, this, callback);
     return action;
   };
-  add_fill(QT_TR_NOOP("&Solid Color..."), QStringLiteral("SolidColorFill"),
+  add_fill(QT_TR_NOOP("&Solid Color..."), QStringLiteral("SolidColorFill"), FillLayerMenuIcon::SolidColor,
            [this] { new_solid_color_fill_layer(); });
-  add_fill(QT_TR_NOOP("&Gradient..."), QStringLiteral("GradientFill"),
+  add_fill(QT_TR_NOOP("&Gradient..."), QStringLiteral("GradientFill"), FillLayerMenuIcon::Gradient,
            [this] { new_gradient_fill_layer(); });
-  add_fill(QT_TR_NOOP("&Pattern..."), QStringLiteral("PatternFill"),
+  add_fill(QT_TR_NOOP("&Pattern..."), QStringLiteral("PatternFill"), FillLayerMenuIcon::Pattern,
            [this] { new_pattern_fill_layer(); });
 }
 
