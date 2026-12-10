@@ -3,8 +3,6 @@
 #include "core/adjustment_layer.hpp"
 #include "ui/layer_style_dialog.hpp"
 
-#include "ui/theme_palette.hpp"
-
 #include <QIcon>
 #include <QWidget>
 
@@ -34,38 +32,25 @@ enum class FillLayerMenuIcon { SolidColor, Gradient, Pattern };
 // Style Presets...: four small chips, a tray of saved styles.
 [[nodiscard]] QIcon layer_style_presets_menu_icon();
 
-// A small picture beside a row's name: an effect's mark in the Layer Style dialog's list and
-// in the Layers panel's effect rows. It paints its icon when the widget is painted, at the
-// widget's size and pixel ratio, so a themed icon follows a theme change with no setIcon call
-// and stays sharp on a scaled screen. A disabled mark draws the icon's disabled look. Mouse
-// input passes through to the row under it.
+// A small picture beside a name: an effect's mark before its page heading in the Layer Style
+// dialog and in the Layers panel's effect rows. It paints its icon when the widget is painted,
+// at the widget's size and pixel ratio, so a themed icon follows a theme change with no setIcon
+// call and stays sharp on a scaled screen. A disabled mark draws the icon's disabled look.
+// Mouse input passes through to the widget under it.
 class IconMark final : public QWidget {
   Q_OBJECT
 
 public:
-  // `icon_size` is the size the icon is drawn at, centered in a widget `padding` larger on
-  // every side (room for the plate, see set_surface_roles).
-  IconMark(QIcon icon, QSize icon_size, int padding = 0, QWidget* parent = nullptr);
+  // The widget is `size` large and draws the icon over all of it.
+  IconMark(QIcon icon, QSize size, QWidget* parent = nullptr);
 
   [[nodiscard]] const QIcon& icon() const { return icon_; }
-  [[nodiscard]] QSize icon_size() const { return icon_size_; }
-
-  // The role of the color the mark sits on (null: the row's ordinary surface), and of a plate
-  // to paint under the icon when the theme's icon ink or accent would not read on that color:
-  // a selected row whose highlight is close to the icon's own blue, as in Light.
-  void set_surface_roles(QColor ThemePalette::* surface, QColor ThemePalette::* plate);
-  // True when the next paint draws the plate. Decided from the active theme, so it changes
-  // with the theme.
-  [[nodiscard]] bool plate_shown() const;
 
 protected:
   void paintEvent(QPaintEvent* event) override;
 
 private:
   QIcon icon_;
-  QSize icon_size_;
-  QColor ThemePalette::* surface_role_ = nullptr;
-  QColor ThemePalette::* plate_role_ = nullptr;
 };
 
 }  // namespace patchy::ui

@@ -32,6 +32,7 @@
 #include <QComboBox>
 #include <QColor>
 #include <QDialog>
+#include <QGroupBox>
 #include <QImage>
 #include <QLabel>
 #include <QListWidget>
@@ -539,12 +540,13 @@ void shoot_layer_style_dialog(patchy::ui::MainWindow& window, StyleDialogShot& s
   process_events_for(100);
 }
 
-// GitHub issue 803 follow-up: the marks of the Layer Styles menu also show before each effect's
-// name in the Layer Style dialog's list and between the eye and the name of each effect row in
-// the Layers panel, with the fx art on the "Layer Styles" header. They are painted from theme
-// roles when the mark is painted, so they follow the theme with no icon set anew, and dim with
-// the name beside them.
-void ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows() {
+// GitHub issue 803 follow-ups: the marks of the Layer Styles menu also show before each effect
+// page's heading in the Layer Style dialog and between the eye and the name of each effect row
+// in the Layers panel, with the fx art on the "Layer Styles" header. The dialog's list on the
+// left stays names only (Seth, December 10, 2026: icons there were too busy). The marks are
+// painted from theme roles when painted, so they follow the theme with no icon set anew, and
+// in the panel they dim with the name beside them.
+void ui_layer_style_effect_icons_show_on_dialog_headings_and_layer_rows() {
   ColorSchemeRestorer restore_scheme;
   ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
   patchy::ui::MainWindow window;
@@ -584,8 +586,8 @@ void ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows() {
       {"Drop Shadow", LayerStyleEffect::DropShadow},
   }};
 
-  // The dialog's list, in both themes. Every problem is collected and checked after the
-  // modal dialog has closed.
+  // The dialog, in both themes. Every problem is collected and checked after the modal
+  // dialog has closed.
   for (const auto preference : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
     ColorSchemeRestorer::apply(preference);
     const bool light = preference == patchy::ui::ColorSchemePreference::Light;
@@ -601,28 +603,36 @@ void ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows() {
         problems << QStringLiteral("no category list");
         return;
       }
+      // The page heading's mark that shows now: a page's mark is hidden with its page.
+      const auto shown_page_marks = [&dialog] {
+        QList<IconMark*> shown;
+        for (auto* mark : dialog.findChildren<IconMark*>(QStringLiteral("layerStylePageIcon"))) {
+          if (mark->isVisible()) {
+            shown.push_back(mark);
+          }
+        }
+        return shown;
+      };
       for (int row = 0; row < categories->count(); ++row) {
         auto* item = categories->item(row);
         auto* row_widget = categories->itemWidget(item);
         const auto name = item->text();
-        auto* mark = row_widget != nullptr
-                         ? row_widget->findChild<IconMark*>(QStringLiteral("layerStyleCategoryIcon"))
-                         : nullptr;
-        if (name == QStringLiteral("Contour") || name == QStringLiteral("Texture")) {
-          // Bevel & Emboss's sub-options have no art of their own.
-          if (mark != nullptr) {
-            problems << name + QStringLiteral(": unexpected mark");
-          }
-          continue;
+        // The list on the left shows names only: no mark on any row, and the row as tall as
+        // it was.
+        if (row_widget == nullptr || !row_widget->findChildren<IconMark*>().isEmpty()) {
+          problems << name + QStringLiteral(": a mark in the list");
         }
-        if (mark == nullptr || mark->icon().isNull()) {
-          problems << name + QStringLiteral(": no mark");
-          continue;
+        if (row_widget != nullptr && row_widget->height() != 30) {
+          problems << name + QStringLiteral(": row height changed");
+        }
+
+        // The page it opens shows the effect's mark before its heading.
+        categories->setCurrentRow(row);
+        for (int pass = 0; pass < 4; ++pass) {
+          QApplication::processEvents();
         }
         QIcon expected;
-        if (name == QStringLiteral("Style Presets")) {
-          expected = patchy::ui::layer_style_presets_menu_icon();
-        } else if (name == QStringLiteral("Blending Options")) {
+        if (name == QStringLiteral("Blending Options")) {
           expected = patchy::ui::simple_icon(QStringLiteral("badge-blending"));
         } else {
           for (const auto& [effect_name, effect] : effect_names) {
@@ -632,30 +642,43 @@ void ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows() {
             }
           }
         }
-        if (expected.isNull() || rendered(mark->icon()) != rendered(expected)) {
+        const auto marks = shown_page_marks();
+        if (expected.isNull()) {
+          // Style Presets has no heading; Contour and Texture have no art of their own.
+          if (!marks.isEmpty()) {
+            problems << name + QStringLiteral(": unexpected heading mark");
+          }
+          continue;
+        }
+        if (marks.size() != 1) {
+          problems << name + QStringLiteral(": %1 heading marks").arg(marks.size());
+          continue;
+        }
+        auto* mark = marks.front();
+        auto* group = qobject_cast<QGroupBox*>(mark->parentWidget());
+        if (rendered(mark->icon()) != rendered(expected)) {
           problems << name + QStringLiteral(": not its own mark");
         }
-        if (mark->icon_size() != QSize(16, 16) || !mark->isVisible()) {
-          problems << name + QStringLiteral(": mark size or visibility");
+        if (group == nullptr || QString(group->title()).replace(QStringLiteral("&&"), QStringLiteral("&")) != name) {
+          problems << name + QStringLiteral(": mark not on its heading");
+          continue;
         }
-        // The mark sits before the name, after the checkbox of a row that has one.
-        auto* text = row_widget->findChild<QLabel*>();
-        auto* check = row_widget->findChild<QCheckBox*>();
-        if (text == nullptr || mark->geometry().right() >= text->geometry().left() ||
-            (check != nullptr && check->geometry().right() >= mark->geometry().left())) {
-          problems << name + QStringLiteral(": mark out of place");
-        }
-        if (row_widget->height() != 30) {
-          problems << name + QStringLiteral(": row height changed");
-        }
-        // Only the selected row needs a plate, and only where the highlight would swallow
-        // the mark's colors: Light's blue, not Dark's.
-        const bool wants_plate = item->isSelected() && light;
-        if (mark->plate_shown() != wants_plate) {
-          problems << name + (mark->plate_shown() ? QStringLiteral(": plate shown") : QStringLiteral(": plate missing"));
+        // On the heading's line, before its text: at the group's top left corner, 16 px.
+        if (mark->size() != QSize(16, 16) || mark->x() < 0 || mark->x() > 24 || mark->y() < 0 || mark->y() > 12) {
+          problems << name + QStringLiteral(": mark at %1,%2").arg(mark->x()).arg(mark->y());
         }
         if (inked_pixels(mark->grab().toImage()) < 30) {
           problems << name + QStringLiteral(": mark paints nothing");
+        }
+        // The same mark repaints from the other theme's roles: nothing is rebuilt for it.
+        if (!light && name == QStringLiteral("Stroke")) {
+          const QPointer<IconMark> same(mark);
+          const auto dark_image = mark->grab().toImage();
+          ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+          if (same.isNull() || !same->isVisible() || same->grab().toImage() == dark_image) {
+            problems << name + QStringLiteral(": mark did not follow the theme");
+          }
+          ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
         }
       }
     };
@@ -2225,8 +2248,8 @@ std::vector<patchy::test::TestCase> layer_effect_rows_tests() {
       {"ui_layer_effect_rows_start_collapsed_and_remember_state", ui_layer_effect_rows_start_collapsed_and_remember_state},
       {"ui_layer_effect_rows_grey_eyes_under_master_off", ui_layer_effect_rows_grey_eyes_under_master_off},
       {"ui_layer_effect_rows_align_under_the_layer_styles_eye", ui_layer_effect_rows_align_under_the_layer_styles_eye},
-      {"ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows",
-       ui_layer_style_effect_icons_show_in_dialog_list_and_layer_rows},
+      {"ui_layer_style_effect_icons_show_on_dialog_headings_and_layer_rows",
+       ui_layer_style_effect_icons_show_on_dialog_headings_and_layer_rows},
       {"ui_layer_smart_filter_eyes_align_with_layer_style_eyes", ui_layer_smart_filter_eyes_align_with_layer_style_eyes},
       {"ui_layer_smart_filter_rows_collapse_and_save_state", ui_layer_smart_filter_rows_collapse_and_save_state},
       {"ui_layer_effect_row_context_menu_edits_hides_and_deletes",

@@ -1365,34 +1365,6 @@ const LayerStyleEffectVectorOps* effect_vector_ops_for_kind(LayerStyleEffectKind
   return nullptr;
 }
 
-// The mark shown before a category row's name (GitHub issue 803): the effect's own, the tray
-// of chips for Style Presets, the Layers panel's blending badge for Blending Options. Contour
-// and Texture, Bevel & Emboss's sub-options, have none.
-QIcon layer_style_category_icon(LayerStyleCategoryPage page, LayerStyleEffectKind kind) {
-  switch (kind) {
-    case LayerStyleEffectKind::BevelEmboss: return layer_style_effect_menu_icon(LayerStyleEffect::BevelEmboss);
-    case LayerStyleEffectKind::Stroke: return layer_style_effect_menu_icon(LayerStyleEffect::Stroke);
-    case LayerStyleEffectKind::InnerShadow: return layer_style_effect_menu_icon(LayerStyleEffect::InnerShadow);
-    case LayerStyleEffectKind::InnerGlow: return layer_style_effect_menu_icon(LayerStyleEffect::InnerGlow);
-    case LayerStyleEffectKind::Satin: return layer_style_effect_menu_icon(LayerStyleEffect::Satin);
-    case LayerStyleEffectKind::ColorOverlay: return layer_style_effect_menu_icon(LayerStyleEffect::ColorOverlay);
-    case LayerStyleEffectKind::GradientOverlay:
-      return layer_style_effect_menu_icon(LayerStyleEffect::GradientOverlay);
-    case LayerStyleEffectKind::PatternOverlay: return layer_style_effect_menu_icon(LayerStyleEffect::PatternOverlay);
-    case LayerStyleEffectKind::OuterGlow: return layer_style_effect_menu_icon(LayerStyleEffect::OuterGlow);
-    case LayerStyleEffectKind::DropShadow: return layer_style_effect_menu_icon(LayerStyleEffect::DropShadow);
-    case LayerStyleEffectKind::BevelContour:
-    case LayerStyleEffectKind::BevelTexture:
-      return {};
-    case LayerStyleEffectKind::None:
-      break;
-  }
-  if (page == LayerStyleCategoryPage::Styles) {
-    return layer_style_presets_menu_icon();
-  }
-  return page == LayerStyleCategoryPage::Blending ? simple_icon(QStringLiteral("badge-blending")) : QIcon();
-}
-
 QListWidgetItem* add_layer_style_category(QListWidget* list, const QString& text, bool checkable, bool checked,
                                            LayerStyleCategoryPage page,
                                            LayerStyleEffectKind kind = LayerStyleEffectKind::None,
@@ -2091,6 +2063,8 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   };
 
   auto* blending_group = new QGroupBox(QObject::tr("Blending Options"), controls);
+  // The badge a layer row shows for custom blending (GitHub issue 803).
+  set_page_title_icon(blending_group, simple_icon(QStringLiteral("badge-blending")));
   auto* blending_form = new QFormLayout(blending_group);
   auto* blend = new QComboBox(blending_group);
   blend->setObjectName(QStringLiteral("layerStyleBlendModeCombo"));
@@ -3407,12 +3381,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
       // The QLabel/QCheckBox backgrounds must be explicitly transparent: once
       // the row's stylesheet applies to them, they would otherwise fill with
       // the inherited palette.
-      // The mark keeps its own colors; on a highlight they would not read on, it gets a
-      // plate in the unselected rows' color (IconMark::set_surface_roles).
-      if (auto* mark = row_widget->findChild<IconMark*>(QStringLiteral("layerStyleCategoryIcon")); mark != nullptr) {
-        mark->set_surface_roles(item->isSelected() ? &ThemePalette::category_selected_bg : nullptr,
-                                &ThemePalette::field_bg_large);
-      }
       set_themed_style(*row_widget, 
           item->isSelected()
               ? QStringLiteral("QWidget#layerStyleCategoryRow { background: "
@@ -3483,19 +3451,11 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
         check->setMinimumHeight(24);
         layout->addWidget(check, 0, Qt::AlignVCenter);
       }
-      const auto kind = item_kind(item);
-      if (const auto icon = layer_style_category_icon(
-              static_cast<LayerStyleCategoryPage>(item->data(kLayerStylePageRole).toInt()), kind);
-          !icon.isNull()) {
-        // The effect's mark, between the checkbox and the name (GitHub issue 803).
-        auto* mark = new IconMark(icon, QSize(16, 16), 2, row);
-        mark->setObjectName(QStringLiteral("layerStyleCategoryIcon"));
-        layout->addWidget(mark, 0, Qt::AlignVCenter);
-      }
       auto* label = new QLabel(item->text(), row);
       label->setMinimumHeight(24);
       label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
       layout->addWidget(label, 1, Qt::AlignVCenter);
+      const auto kind = item_kind(item);
       if (is_stackable_kind(kind)) {
         auto* add_instance = new QPushButton(QStringLiteral("+"), row);
         add_instance->setObjectName(add_button_object_name(kind, item_effect_index(item)));

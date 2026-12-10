@@ -6,6 +6,8 @@
 #include <limits>
 class QAbstractButton;
 class QFormLayout;
+class QGroupBox;
+class QIcon;
 class QLabel;
 class QRadioButton;
 class QSpinBox;
@@ -27,6 +29,11 @@ struct RgbColorRowWidgets {
 // A page title for a QGroupBox, which reads "&" as a mnemonic marker: "Bevel &
 // Emboss" would otherwise underline the space (GitHub issue 606).
 [[nodiscard]] QString page_title(QString text);
+// Shows `icon` just before a page heading's text (GitHub issue 803): the effect's mark on its
+// page, where the Layer Styles menu and the Layers panel's effect rows show it too. The mark is
+// an IconMark named layerStylePageIcon, a child of `group` kept on the title; it paints from
+// theme roles when painted. The title's text moves right by the mark; its line does not move.
+void set_page_title_icon(QGroupBox* group, const QIcon& icon);
 void update_color_preview_label(QWidget* widget, int red, int green, int blue);
 QString slider_object_name(QString spin_object_name);
 QSpinBox* add_slider_spin_row(QFormLayout* form, QWidget* parent, const QString& label,

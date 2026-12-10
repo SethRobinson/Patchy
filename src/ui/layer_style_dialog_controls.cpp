@@ -1,18 +1,27 @@
 #include "ui/layer_style_dialog_controls.hpp"
 #include "ui/angle_dial.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/theme_qss.hpp"
 #include <QAbstractButton>
 #include <QButtonGroup>
+#include <QEvent>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
+#include <QStyle>
+#include <QStyleOptionGroupBox>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
+
+#include <algorithm>
 
 namespace patchy::ui::layer_style_detail {
 void update_color_preview_label(QWidget* widget, int red, int green, int blue) {
@@ -25,6 +34,90 @@ void update_color_preview_label(QWidget* widget, int red, int green, int blue) {
 
 QString page_title(QString text) {
   return text.replace(QLatin1Char('&'), QStringLiteral("&&"));
+}
+
+namespace {
+
+constexpr int kPageTitleIconSize = 16;
+constexpr int kPageTitleIconGap = 4;
+// The left padding the app sheet gives QGroupBox::title (main_window_theme.cpp).
+constexpr int kGroupTitlePadding = 3;
+constexpr char kPageTitleIconProperty[] = "patchyTitleIcon";
+
+// Keeps a page heading's mark on the heading: before the text, centered on its height, also
+// after the group is resized or its font or style changes.
+class PageTitleIconPlacer final : public QObject {
+public:
+  PageTitleIconPlacer(QGroupBox* group, IconMark* mark) : QObject(group), group_(group), mark_(mark) {
+    group->installEventFilter(this);
+    place();
+  }
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::Resize:
+      case QEvent::Show:
+        place();
+        break;
+      case QEvent::Polish:
+      case QEvent::StyleChange:
+      case QEvent::FontChange:
+      case QEvent::LayoutDirectionChange:
+      case QEvent::LanguageChange:
+        // The group handles the event after this filter: measure once it has.
+        QTimer::singleShot(0, this, [this] { place(); });
+        break;
+      default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  void place() {
+    QStyleOptionGroupBox option;
+    option.initFrom(group_);
+    option.text = group_->title();
+    option.lineWidth = 1;
+    option.midLineWidth = 0;
+    option.textAlignment = Qt::Alignment(group_->alignment());
+    option.subControls = QStyle::SC_GroupBoxFrame | QStyle::SC_GroupBoxLabel;
+    const auto title =
+        group_->style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, group_);
+    if (!title.isValid()) {
+      return;
+    }
+    // A style reports the title with its padding or without: either way the mark takes the
+    // slot the sheet's extra left padding opened before the text.
+    const int text_width =
+        group_->fontMetrics().horizontalAdvance(QString(group_->title()).replace(QStringLiteral("&&"), QStringLiteral("&")));
+    const bool padded = title.width() >= text_width + kPageTitleIconSize + kPageTitleIconGap;
+    const int left =
+        padded ? title.left() + kGroupTitlePadding : title.left() - kPageTitleIconGap - kPageTitleIconSize;
+    const int top = title.top() + (title.height() - kPageTitleIconSize) / 2;
+    mark_->move(std::max(0, left), std::max(0, top));
+    mark_->raise();
+  }
+
+  QGroupBox* group_;
+  IconMark* mark_;
+};
+
+}  // namespace
+
+void set_page_title_icon(QGroupBox* group, const QIcon& icon) {
+  if (group == nullptr || icon.isNull()) {
+    return;
+  }
+  // Room for the mark before the title's text. The property keeps the rule off the groups
+  // nested in this one (a page's Gradient box).
+  group->setProperty(kPageTitleIconProperty, true);
+  group->setStyleSheet(QStringLiteral("QGroupBox[%1=\"true\"]::title { padding-left: %2px; }")
+                           .arg(QLatin1String(kPageTitleIconProperty))
+                           .arg(kGroupTitlePadding + kPageTitleIconSize + kPageTitleIconGap));
+  auto* mark = new IconMark(icon, QSize(kPageTitleIconSize, kPageTitleIconSize), group);
+  mark->setObjectName(QStringLiteral("layerStylePageIcon"));
+  new PageTitleIconPlacer(group, mark);
 }
 
 RgbColor RgbColorRowWidgets::value() const {

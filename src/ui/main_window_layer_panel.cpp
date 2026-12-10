@@ -3252,7 +3252,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     effects_header_layout->addWidget(effects_visibility, 0, Qt::AlignVCenter);
     // The fx art of the row badge and the footer button, in the slot the effect rows give
     // their marks (GitHub issue 803), so each effect's name stays under "Layer Styles".
-    auto* effects_mark = new IconMark(simple_icon(QStringLiteral("badge-fx")), kEffectMarkSize, 0, effects_header);
+    auto* effects_mark = new IconMark(simple_icon(QStringLiteral("badge-fx")), kEffectMarkSize, effects_header);
     effects_mark->setObjectName(QStringLiteral("layerEffectsIcon"));
     effects_mark->setEnabled(layer_shown && master_on);
     effects_header_layout->addWidget(effects_mark, 0, Qt::AlignVCenter);
@@ -3312,7 +3312,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
       // The effect's mark, the one the Layer Styles menu and the dialog show (GitHub issue
       // 803), dimmed with the name. It paints from theme roles, so the rows need no rebuild
       // on a theme change.
-      auto* entry_mark = new IconMark(layer_style_effect_menu_icon(effect_row.effect), kEffectMarkSize, 0, entry_row);
+      auto* entry_mark = new IconMark(layer_style_effect_menu_icon(effect_row.effect), kEffectMarkSize, entry_row);
       entry_mark->setObjectName(QStringLiteral("layerEffectEntryIcon"));
       entry_mark->setEnabled(layer_shown && effect_row.enabled && master_on);
       entry_layout->addWidget(entry_mark, 0, Qt::AlignVCenter);

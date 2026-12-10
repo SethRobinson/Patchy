@@ -1,6 +1,7 @@
 #include "ui/layer_style_effect_pages.hpp"
 #include "ui/blend_mode_ui.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/theme_qss.hpp"
 #include <QAbstractButton>
 #include <QCheckBox>
@@ -76,6 +77,7 @@ BevelPageControls build_bevel_page(LayerStylePageContext& context, QVBoxLayout* 
   auto& controls = context.controls;
   auto& make_contour_combo = context.make_contour_combo;
   auto* bevel_group = new QGroupBox(page_title(QObject::tr("Bevel & Emboss")), controls);
+  set_page_title_icon(bevel_group, layer_style_effect_menu_icon(LayerStyleEffect::BevelEmboss));
   auto* bevel_form = new QFormLayout(bevel_group);
   auto* bevel_style = new QComboBox(bevel_group);
   bevel_style->setObjectName(QStringLiteral("layerStyleBevelStyleCombo"));
@@ -259,6 +261,7 @@ PatternOverlayPageControls build_pattern_overlay_page(LayerStylePageContext& con
   auto& controls = context.controls;
   auto& make_pattern_combo = context.make_pattern_combo;
   auto* pattern_overlay_group = new QGroupBox(page_title(QObject::tr("Pattern Overlay")), controls);
+  set_page_title_icon(pattern_overlay_group, layer_style_effect_menu_icon(LayerStyleEffect::PatternOverlay));
   auto* pattern_overlay_form = new QFormLayout(pattern_overlay_group);
   auto* pattern_overlay_blend = new QComboBox(pattern_overlay_group);
   pattern_overlay_blend->setObjectName(QStringLiteral("layerStylePatternOverlayBlendModeCombo"));
@@ -320,6 +323,7 @@ StrokePageControls build_stroke_page(LayerStylePageContext& context, QVBoxLayout
   auto& dialog = context.dialog;
   auto& controls = context.controls;
   auto* stroke_group = new QGroupBox(page_title(QObject::tr("Stroke")), controls);
+  set_page_title_icon(stroke_group, layer_style_effect_menu_icon(LayerStyleEffect::Stroke));
   auto* stroke_form = new QFormLayout(stroke_group);
   auto* stroke_size = add_slider_spin_row(stroke_form, stroke_group, QObject::tr("Size:"),
                                           QStringLiteral("layerStyleStrokeSizeSpin"), 1, 250,
@@ -412,6 +416,7 @@ StrokePageControls build_stroke_page(LayerStylePageContext& context, QVBoxLayout
 InnerShadowPageControls build_inner_shadow_page(LayerStylePageContext& context, QVBoxLayout* inner_shadow_layout, const LayerInnerShadow& inner_shadow) {
   auto& controls = context.controls;
   auto* inner_shadow_group = new QGroupBox(page_title(QObject::tr("Inner Shadow")), controls);
+  set_page_title_icon(inner_shadow_group, layer_style_effect_menu_icon(LayerStyleEffect::InnerShadow));
   auto* inner_shadow_form = new QFormLayout(inner_shadow_group);
   auto* inner_shadow_blend = new QComboBox(inner_shadow_group);
   inner_shadow_blend->setObjectName(QStringLiteral("layerStyleInnerShadowBlendModeCombo"));
@@ -576,6 +581,7 @@ InnerGlowPageControls build_inner_glow_page(LayerStylePageContext& context, QVBo
   auto& dialog = context.dialog;
   auto& controls = context.controls;
   auto* inner_glow_group = new QGroupBox(page_title(QObject::tr("Inner Glow")), controls);
+  set_page_title_icon(inner_glow_group, layer_style_effect_menu_icon(LayerStyleEffect::InnerGlow));
   auto* inner_glow_form = new QFormLayout(inner_glow_group);
   auto* inner_glow_blend = new QComboBox(inner_glow_group);
   inner_glow_blend->setObjectName(QStringLiteral("layerStyleInnerGlowBlendModeCombo"));
@@ -643,6 +649,7 @@ InnerGlowPageControls build_inner_glow_page(LayerStylePageContext& context, QVBo
 SatinPageControls build_satin_page(LayerStylePageContext& context, QVBoxLayout* satin_layout, const LayerSatin& satin) {
   auto& controls = context.controls;
   auto* satin_group = new QGroupBox(page_title(QObject::tr("Satin")), controls);
+  set_page_title_icon(satin_group, layer_style_effect_menu_icon(LayerStyleEffect::Satin));
   auto* satin_form = new QFormLayout(satin_group);
   auto* satin_blend = new QComboBox(satin_group);
   satin_blend->setObjectName(QStringLiteral("layerStyleSatinBlendModeCombo"));
@@ -684,6 +691,7 @@ SatinPageControls build_satin_page(LayerStylePageContext& context, QVBoxLayout* 
 ColorOverlayPageControls build_color_overlay_page(LayerStylePageContext& context, QVBoxLayout* color_overlay_layout, const LayerColorOverlay& color_overlay) {
   auto& controls = context.controls;
   auto* color_overlay_group = new QGroupBox(page_title(QObject::tr("Color Overlay")), controls);
+  set_page_title_icon(color_overlay_group, layer_style_effect_menu_icon(LayerStyleEffect::ColorOverlay));
   auto* color_overlay_form = new QFormLayout(color_overlay_group);
   auto* color_overlay_blend = new QComboBox(color_overlay_group);
   color_overlay_blend->setObjectName(QStringLiteral("layerStyleColorOverlayBlendModeCombo"));
@@ -709,6 +717,7 @@ ColorOverlayPageControls build_color_overlay_page(LayerStylePageContext& context
 GradientPageControls build_gradient_page(LayerStylePageContext& context, QVBoxLayout* gradient_layout, const LayerGradientFill& gradient) {
   auto& controls = context.controls;
   auto* gradient_group = new QGroupBox(page_title(QObject::tr("Gradient Overlay")), controls);
+  set_page_title_icon(gradient_group, layer_style_effect_menu_icon(LayerStyleEffect::GradientOverlay));
   auto* gradient_form = new QFormLayout(gradient_group);
   auto* gradient_blend = new QComboBox(gradient_group);
   gradient_blend->setObjectName(QStringLiteral("layerStyleGradientBlendModeCombo"));
@@ -732,6 +741,7 @@ OuterGlowPageControls build_outer_glow_page(LayerStylePageContext& context, QVBo
   auto& dialog = context.dialog;
   auto& controls = context.controls;
   auto* outer_glow_group = new QGroupBox(page_title(QObject::tr("Outer Glow")), controls);
+  set_page_title_icon(outer_glow_group, layer_style_effect_menu_icon(LayerStyleEffect::OuterGlow));
   auto* outer_glow_form = new QFormLayout(outer_glow_group);
   auto* outer_glow_blend = new QComboBox(outer_glow_group);
   outer_glow_blend->setObjectName(QStringLiteral("layerStyleOuterGlowBlendModeCombo"));
@@ -782,6 +792,7 @@ ShadowPageControls build_shadow_page(LayerStylePageContext& context, QVBoxLayout
   auto& patchy_only_banner = context.patchy_only_banner;
   auto& continuous_shadow_explanation = context.continuous_shadow_explanation;
   auto* shadow_group = new QGroupBox(page_title(QObject::tr("Drop Shadow")), controls);
+  set_page_title_icon(shadow_group, layer_style_effect_menu_icon(LayerStyleEffect::DropShadow));
   auto* shadow_form = new QFormLayout(shadow_group);
   auto* shadow_blend = new QComboBox(shadow_group);
   shadow_blend->setObjectName(QStringLiteral("layerStyleDropShadowBlendModeCombo"));
