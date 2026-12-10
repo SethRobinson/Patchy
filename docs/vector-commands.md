@@ -196,17 +196,31 @@ right button never pans); a release within `startDragDistance` opens
 `canvasPathContextMenu` (`show_path_context_menu`, public for tests, reached
 through `show_canvas_context_menu`, which falls back to the shared canvas menu
 when the path menu has no target), otherwise the gesture opened nothing.
-Every entry is listed and enabled by context (object names
-`pathMenu*Action`): Add Anchor Point (over a segment), Delete Anchor Point
-and Convert Point (over an anchor), Break, Join, Merge and Delete Segment
-([vector-path-edits.md](vector-path-edits.md)), Delete Selected Points and Deselect
-Points (with a selection; Delete Selected Shapes and Deselect Shapes under Path
-Select, whose selection is whole shapes; it is the Delete key's
-`delete_selected_path_anchors`, so a shape layer it empties is deleted too, see
-[Deleting the last shape](vector-commands-selection.md#deleting-the-last-shape)), then Free Transform Points (Direct Select with a
-selection) or Free Transform Path, enabled for Path/Direct Select only (the
-Pen family sees it disabled and keeps falling through to the layer
-transform). Then the component commands and the Paths panel's QActions
+The canvas's own entries (object names `pathMenu*Action`) are left out when
+they cannot apply to the click (GitHub #800: with all of them listed the menu
+was taller than a 768 px screen and Qt wrapped it into a second column;
+`ui_path_context_menu_lists_only_what_applies`):
+
+- The seven point entries show only over a point or a segment, or with points
+  selected under Direct Select or the Pen family. Path Select's whole-shape
+  selection does not count: no point entry acts on it. When they show, all
+  seven are listed, enabled by context: Add Anchor Point (over a segment),
+  Delete Anchor Point and Convert Point (over an anchor), Break, Join, Merge
+  and Delete Segment ([vector-path-edits.md](vector-path-edits.md)).
+- Delete Selected Points and Deselect Points show only with a selection
+  (Delete Selected Shapes and Deselect Shapes under Path Select, whose
+  selection is whole shapes; it is the Delete key's
+  `delete_selected_path_anchors`, so a shape layer it empties is deleted too,
+  see [Deleting the last shape](vector-commands-selection.md#deleting-the-last-shape)).
+- Free Transform Points (Direct Select with a selection) or Free Transform
+  Path always shows, enabled for Path/Direct Select only (the Pen family sees
+  it disabled and keeps falling through to the layer transform).
+
+Each section is preceded by one separator only when an entry is already above
+it (`begin_section`), so a section left out never leaves a leading, trailing
+or doubled separator. A new entry of the canvas's own follows the same rule:
+leave it out when it cannot apply rather than grey it out. Then the component
+commands and the Paths panel's QActions, always listed
 (`set_path_context_actions_callback`, issue 396): Make Selection | Fill, Stroke | Simplify | Duplicate, Delete Path.
 They act on the panel's row, so the callback first runs
 `target_canvas_path_in_paths_panel` (no row targeted: target the edited path's
