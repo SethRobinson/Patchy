@@ -1050,7 +1050,9 @@ std::vector<std::uint8_t> photoshop_black_white_payload(const BlackWhiteAdjustme
 // holding only its non-zero keys: the 'temperature' and 'tint' longs Photoshop 27 added, the
 // 'vibrance' long (stringID) and the 'Strt' long (charID), each -100..100. Photoshop's newer
 // Color and Vibrance algorithm is useLegacy false (legacy is the default when the key is
-// absent); Patchy does not apply that one.
+// absent). Patchy does not have that algorithm: it applies such a block only while Vibrance
+// and Saturation are both 0, where the algorithm changes nothing and Temperature and Tint
+// render as on a legacy block (docs/adjustment-kinds-photoshop-27.md, "In Patchy").
 std::optional<DescriptorObject> read_vibrance_descriptor(std::span<const std::uint8_t> payload) {
   try {
     BigEndianReader reader(payload);
@@ -1079,9 +1081,16 @@ std::optional<AdjustmentSettings> parse_photoshop_vibrance_adjustment(std::span<
       settings.vibrance.temperature = value.integer_value;
     } else if (value.type == DescriptorValue::Type::Integer && key == "tint") {
       settings.vibrance.tint = value.integer_value;
-    } else if (!(key == "useLegacy" && value.type == DescriptorValue::Type::Bool && value.bool_value)) {
+    } else if (key == "useLegacy" && value.type == DescriptorValue::Type::Bool) {
+      settings.vibrance.newer_algorithm_mark = !value.bool_value;
+    } else {
       return std::nullopt;
     }
+  }
+  // The newer Vibrance or Saturation at work: a placeholder.
+  const auto& read = settings.vibrance;
+  if (read.newer_algorithm_mark && (read.vibrance != 0 || read.saturation != 0)) {
+    return std::nullopt;
   }
   settings.vibrance = clamp_vibrance(settings.vibrance);
   return settings;
@@ -1148,9 +1157,10 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
     }
   }
   // Photoshop's layout: version, the one-character empty name, class 'null', then the
-  // non-zero sliders in its own order (temperature, tint, vibrance, Strt), padded to four
-  // bytes. An all-zero block is a fresh legacy layer. 'tint' is a four-character key that
-  // Photoshop stores in the long form (length 4), not as a charID.
+  // non-zero sliders in its own order (temperature, tint, useLegacy, vibrance, Strt), padded
+  // to four bytes. An all-zero block is a fresh legacy layer. 'tint' is a four-character key
+  // that Photoshop stores in the long form (length 4), not as a charID. useLegacy false is
+  // written only for a layer that came with it and still has Vibrance and Saturation at 0.
   BigEndianWriter writer;
   writer.write_u32(16);
   writer.write_u32(1);
@@ -1163,7 +1173,8 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
   };
   write_text("null");
   writer.write_u32((clamped.temperature != 0 ? 1U : 0U) + (clamped.tint != 0 ? 1U : 0U) +
-                   (clamped.vibrance != 0 ? 1U : 0U) + (clamped.saturation != 0 ? 1U : 0U));
+                   (clamped.newer_algorithm_mark ? 1U : 0U) + (clamped.vibrance != 0 ? 1U : 0U) +
+                   (clamped.saturation != 0 ? 1U : 0U));
   if (clamped.temperature != 0) {
     writer.write_u32(11);
     write_text("temperaturelong");
@@ -1173,6 +1184,11 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
     writer.write_u32(4);
     write_text("tintlong");
     writer.write_u32(static_cast<std::uint32_t>(clamped.tint));
+  }
+  if (clamped.newer_algorithm_mark) {
+    writer.write_u32(9);
+    write_text("useLegacybool");
+    writer.write_u8(0);
   }
   if (clamped.vibrance != 0) {
     writer.write_u32(8);

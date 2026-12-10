@@ -4798,13 +4798,15 @@ void psd_vibrance_reads_and_writes_viba() {
   const auto legacy = patchy::adjustment_settings_from_layer(read_document(explicit_legacy).layers().front());
   CHECK(legacy.has_value() && legacy->kind == patchy::AdjustmentKind::Vibrance);
 
-  // Photoshop's newer Color and Vibrance algorithm: its new-layer default block (useLegacy
-  // false). A legacy block with Temperature or Tint is a real layer
-  // (psd_vibrance_reads_and_writes_temperature_and_tint).
+  // Photoshop's newer Color and Vibrance algorithm at work: useLegacy false with Vibrance 50.
+  // A legacy block with Temperature or Tint is a real layer
+  // (psd_vibrance_reads_and_writes_temperature_and_tint), and so is a marked one that leaves
+  // Vibrance and Saturation at 0 (psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint).
   const std::vector<std::vector<std::uint8_t>> color_and_vibrance{
-      {0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-       0x6E, 0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x09, 0x75, 0x73,
-       0x65, 0x4C, 0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00}};
+      {0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x6E,
+       0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x09, 0x75, 0x73, 0x65, 0x4C,
+       0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00, 0x00, 0x00, 0x00, 0x08, 0x76,
+       0x69, 0x62, 0x72, 0x61, 0x6E, 0x63, 0x65, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00, 0x32}};
   for (const auto& block : color_and_vibrance) {
     std::vector<std::string> notices;
     const auto placeholder = read_document(block, &notices);
@@ -5192,10 +5194,11 @@ void psd_vibrance_reads_and_writes_temperature_and_tint() {
   CHECK(clamped.has_value() && clamped->vibrance.temperature == -100);
   CHECK(written_block(clamped_document) == beyond);
 
-  // Photoshop's newer algorithm with a Temperature: still the Color and Vibrance placeholder.
+  // Photoshop's newer algorithm with a Temperature and its own Vibrance 40: still the Color
+  // and Vibrance placeholder.
   const auto newer = bytes_of(
-      "00000010000000010000000000006e756c6c000000020000000b74656d70657261747572656c6f6e67ffffffc4"
-      "000000097573654c6567616379626f6f6c0000");
+      "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e67ffffffc4"
+      "000000097573654c6567616379626f6f6c000000000876696272616e63656c6f6e670000002800");
   notices.clear();
   const auto placeholder = read_document(newer, &notices);
   CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
@@ -5241,6 +5244,151 @@ void psd_vibrance_reads_and_writes_temperature_and_tint() {
   patchy::Document render(kWidth, kHeight, patchy::PixelFormat::rgb8());
   render.add_pixel_layer("Patchy", patchy::Compositor{}.flatten_rgb8(sweep));
   patchy::test::write_bmp_artifact("temperature_tint_sweep_patchy", render);
+}
+
+// A Color and Vibrance layer as Photoshop 27 makes it carries 'useLegacy' false, the mark of
+// its newer Vibrance and Saturation algorithm (GitHub issue 802). While Vibrance and
+// Saturation are both 0 that algorithm changes nothing, so such a block is a real Vibrance
+// layer that applies Temperature and Tint as a legacy one does. The block keeps its mark:
+// untouched it re-emits byte for byte, and an edit of Temperature or Tint writes the bytes
+// Photoshop 2027 writes for those values with the mark. Setting Vibrance or Saturation in
+// Patchy drops the mark (the layer becomes legacy), and a marked block that sets either
+// stays the Color and Vibrance placeholder.
+void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
+  const auto bytes_of = [](std::string_view hex) {
+    const auto nibble = [](char c) { return static_cast<std::uint8_t>(c <= '9' ? c - '0' : c - 'a' + 10); };
+    std::vector<std::uint8_t> bytes;
+    for (std::size_t index = 0; index + 1U < hex.size(); index += 2U) {
+      bytes.push_back(static_cast<std::uint8_t>(nibble(hex[index]) << 4U | nibble(hex[index + 1U])));
+    }
+    return bytes;
+  };
+  // Photoshop 2027's blocks, all with useLegacy false: Temperature 35 with Tint -15,
+  // Temperature -40, Tint 50, and a new layer with nothing set.
+  const auto warm = bytes_of(
+      "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e6700000023"
+      "0000000474696e746c6f6e67fffffff1000000097573654c6567616379626f6f6c0000");
+  const auto cool = bytes_of(
+      "00000010000000010000000000006e756c6c000000020000000b74656d70657261747572656c6f6e67ffffffd8"
+      "000000097573654c6567616379626f6f6c0000");
+  const auto tint = bytes_of(
+      "00000010000000010000000000006e756c6c000000020000000474696e746c6f6e6700000032"
+      "000000097573654c6567616379626f6f6c00");
+  const auto untouched = bytes_of("00000010000000010000000000006e756c6c00000001000000097573654c6567616379626f6f6c00");
+  CHECK(warm.size() == 80U && cool.size() == 64U && tint.size() == 56U && untouched.size() == 40U);
+  const auto read_document = [](const std::vector<std::uint8_t>& block, std::vector<std::string>* notices = nullptr) {
+    patchy::psd::ReadOptions options;
+    options.notices = notices;
+    return patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{{'v', 'i', 'b', 'A'}, block}}), options);
+  };
+  const auto written_block = [](const patchy::Document& document) {
+    return psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(document), 0),
+                                   "vibA")
+        .value_or(std::vector<std::uint8_t>{});
+  };
+  const auto set_vibrance = [](patchy::Document& document, patchy::VibranceAdjustment vibrance) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Vibrance;
+    settings.vibrance = patchy::clamp_vibrance(vibrance);
+    patchy::configure_adjustment_layer(document.layers().front(), settings);
+  };
+  const auto vibrance_of = [](const patchy::Document& document) {
+    const auto settings = patchy::adjustment_settings_from_layer(document.layers().front());
+    CHECK(settings.has_value() && settings->kind == patchy::AdjustmentKind::Vibrance);
+    return settings.has_value() ? settings->vibrance : patchy::VibranceAdjustment{};
+  };
+
+  // A real layer, marked, with no notice; untouched it goes back out byte for byte, twice.
+  struct Case {
+    const std::vector<std::uint8_t>* block;
+    patchy::VibranceAdjustment expected;
+  };
+  const std::array<Case, 4> cases{{{&warm, {0, 0, 35, -15, true}},
+                                   {&cool, {0, 0, -40, 0, true}},
+                                   {&tint, {0, 0, 0, 50, true}},
+                                   {&untouched, {0, 0, 0, 0, true}}}};
+  for (const auto& entry : cases) {
+    std::vector<std::string> notices;
+    const auto document = read_document(*entry.block, &notices);
+    CHECK(notices.empty());
+    CHECK(document.layers().front().kind() == patchy::LayerKind::Adjustment);
+    CHECK(patchy::adjustment_placeholder_kind(document.layers().front()).empty());
+    CHECK(vibrance_of(document) == entry.expected);
+    const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), "vibA") == *entry.block);
+    const auto reread = patchy::psd::DocumentIo::read(resaved);
+    CHECK(vibrance_of(reread) == entry.expected);
+    CHECK(written_block(reread) == *entry.block);
+  }
+
+  // The mark changes nothing in the render: the same colors as the legacy layer.
+  patchy::AdjustmentSettings marked;
+  marked.kind = patchy::AdjustmentKind::Vibrance;
+  marked.vibrance = patchy::VibranceAdjustment{0, 0, 35, -15, true};
+  auto legacy = marked;
+  legacy.vibrance.newer_algorithm_mark = false;
+  CHECK(patchy::adjustment_has_effect(marked));
+  for (const patchy::RgbColor color : {patchy::RgbColor{128, 128, 128}, patchy::RgbColor{200, 60, 50},
+                                       patchy::RgbColor{12, 200, 255}, patchy::RgbColor{250, 128, 4}}) {
+    const auto with_mark = patchy::apply_adjustment_to_color(color, marked);
+    const auto without = patchy::apply_adjustment_to_color(color, legacy);
+    CHECK(with_mark.red == without.red && with_mark.green == without.green && with_mark.blue == without.blue);
+  }
+  patchy::AdjustmentSettings nothing_set;
+  nothing_set.kind = patchy::AdjustmentKind::Vibrance;
+  nothing_set.vibrance.newer_algorithm_mark = true;
+  CHECK(!patchy::adjustment_has_effect(nothing_set));
+
+  // Editing only Temperature or Tint keeps the mark and writes Photoshop's own bytes.
+  auto document = read_document(untouched);
+  set_vibrance(document, {0, 0, -40, 0, true});
+  CHECK(written_block(document) == cool);
+  set_vibrance(document, {0, 0, 0, 50, true});
+  CHECK(written_block(document) == tint);
+  set_vibrance(document, {0, 0, 35, -15, true});
+  CHECK(written_block(document) == warm);
+  set_vibrance(document, {0, 0, 0, 0, true});
+  CHECK(written_block(document) == untouched);
+
+  // Setting Vibrance or Saturation makes the layer legacy: the mark goes, in the settings,
+  // in the layer's metadata and in the file, which is then the block a legacy layer writes.
+  CHECK(!patchy::clamp_vibrance(patchy::VibranceAdjustment{30, 0, 35, -15, true}).newer_algorithm_mark);
+  CHECK(!patchy::clamp_vibrance(patchy::VibranceAdjustment{0, -5, 35, -15, true}).newer_algorithm_mark);
+  CHECK(patchy::clamp_vibrance(patchy::VibranceAdjustment{0, 0, 35, -15, true}).newer_algorithm_mark);
+  auto switched = read_document(warm);
+  CHECK(switched.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "0;0;35;-15;1");
+  set_vibrance(switched, {30, 0, 35, -15, true});
+  CHECK(switched.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "30;0;35;-15");
+  CHECK((vibrance_of(switched) == patchy::VibranceAdjustment{30, 0, 35, -15}));
+  auto legacy_document = read_document(untouched);
+  set_vibrance(legacy_document, {30, 0, 35, -15});
+  const auto legacy_block = written_block(legacy_document);
+  CHECK(written_block(switched) == legacy_block);
+  const std::string_view mark_key = "useLegacy";
+  CHECK(std::search(legacy_block.begin(), legacy_block.end(), mark_key.begin(), mark_key.end()) == legacy_block.end());
+  CHECK((vibrance_of(read_document(legacy_block)) == patchy::VibranceAdjustment{30, 0, 35, -15}));
+  // A layer with nothing set keeps its mark in the metadata too.
+  auto plain_marked = read_document(untouched);
+  CHECK(plain_marked.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "0;0;0;0;1");
+
+  // The newer algorithm at work (Vibrance or Saturation set under the mark): still the Color
+  // and Vibrance placeholder, kept byte for byte, its sliders readable for the tooltip.
+  const auto newer_vibrance = bytes_of(
+      "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e6700000023"
+      "000000097573654c6567616379626f6f6c000000000876696272616e63656c6f6e670000002800");
+  const auto newer_saturation =
+      bytes_of("00000010000000010000000000006e756c6c00000002000000097573654c6567616379626f6f6c00"
+               "00000000537472746c6f6e670000000a");
+  for (const auto& block : {newer_vibrance, newer_saturation}) {
+    std::vector<std::string> notices;
+    const auto placeholder = read_document(block, &notices);
+    CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
+    CHECK(!patchy::adjustment_settings_from_layer(placeholder.layers().front()).has_value());
+    CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
+    CHECK(notices.size() == 1U && notices.front().find("Color and Vibrance") != std::string::npos);
+    CHECK(patchy::psd::adjustment_placeholder_values(placeholder.layers().front()).size() == 4U);
+    CHECK(written_block(placeholder) == block);
+  }
 }
 
 // Channel Mixer reads and writes Photoshop's 'mixr' block: the rows land on the right
@@ -5489,5 +5637,7 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
       {"temperature_tint_transfer_matches_reference_model", temperature_tint_transfer_matches_reference_model},
       {"temperature_tint_matches_photoshop_2027_calibration", temperature_tint_matches_photoshop_2027_calibration},
       {"psd_vibrance_reads_and_writes_temperature_and_tint", psd_vibrance_reads_and_writes_temperature_and_tint},
+      {"psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint",
+       psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint},
   };
 }

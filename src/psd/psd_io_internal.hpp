@@ -739,15 +739,17 @@ std::optional<AdjustmentSettings> parse_photoshop_selective_color_adjustment(std
 // (a fresh layer starts from Photoshop's all-zero Relative block).
 std::vector<std::uint8_t> photoshop_selective_color_payload(const SelectiveColorAdjustment& settings,
                                                             const UnknownPsdBlock* original);
-// A legacy Vibrance 'vibA' block, with or without Temperature and Tint; nullopt for anything
-// else, including the readable blocks photoshop_vibrance_block_is_color_and_vibrance accepts.
+// A legacy Vibrance 'vibA' block, with or without Temperature and Tint, or a newer-algorithm
+// one (useLegacy false) whose Vibrance and Saturation are both 0; nullopt for anything else,
+// including the readable blocks photoshop_vibrance_block_is_color_and_vibrance accepts.
 std::optional<AdjustmentSettings> parse_photoshop_vibrance_adjustment(std::span<const std::uint8_t> payload);
-// True for a readable 'vibA' descriptor carrying Photoshop's newer Color and Vibrance
-// algorithm (useLegacy false) or a key Patchy does not know, which Patchy keeps as a
-// placeholder.
+// True for a readable 'vibA' descriptor that sets Vibrance or Saturation under Photoshop's
+// newer Color and Vibrance algorithm (useLegacy false), or holds a key Patchy does not know:
+// Patchy keeps it as a placeholder.
 bool photoshop_vibrance_block_is_color_and_vibrance(std::span<const std::uint8_t> payload);
 // The original payload when the settings are unchanged; otherwise the legacy descriptor
-// Photoshop writes, holding only the non-zero sliders (temperature, tint, vibrance, Strt).
+// Photoshop writes, holding only the non-zero sliders (temperature, tint, vibrance, Strt)
+// and useLegacy false while the layer keeps its newer-algorithm mark.
 std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& settings,
                                                      const UnknownPsdBlock* original);
 std::optional<AdjustmentSettings> parse_photoshop_exposure_adjustment(std::span<const std::uint8_t> payload);

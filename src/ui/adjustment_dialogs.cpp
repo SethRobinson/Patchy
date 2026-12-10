@@ -2847,8 +2847,11 @@ std::optional<VibranceSettings> request_vibrance_settings(
        {QObject::tr("Saturation"), QStringLiteral("vibranceSaturation"), -100, 100, initial.saturation, {}},
        {QObject::tr("Temperature"), QStringLiteral("vibranceTemperature"), -100, 100, initial.temperature, {}},
        {QObject::tr("Tint", "white balance"), QStringLiteral("vibranceTint"), -100, 100, initial.tint, {}}},
-      [](const std::vector<QSpinBox*>& spins) {
-        return VibranceSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(), spins[3]->value()};
+      // A layer from Photoshop 27 keeps its newer-algorithm mark until Vibrance or Saturation
+      // is set here, which makes it a legacy layer (clamp_vibrance).
+      [mark = initial.newer_algorithm_mark](const std::vector<QSpinBox*>& spins) {
+        return clamp_vibrance(VibranceSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(),
+                                               spins[3]->value(), mark});
       },
       std::move(preview_changed));
 }

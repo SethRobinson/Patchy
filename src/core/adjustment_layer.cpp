@@ -1624,6 +1624,8 @@ VibranceAdjustment clamp_vibrance(VibranceAdjustment settings) noexcept {
   settings.saturation = std::clamp(settings.saturation, -100, 100);
   settings.temperature = std::clamp(settings.temperature, -100, 100);
   settings.tint = std::clamp(settings.tint, -100, 100);
+  // Vibrance and Saturation are the legacy algorithm in Patchy: setting either ends the mark.
+  settings.newer_algorithm_mark = settings.newer_algorithm_mark && settings.vibrance == 0 && settings.saturation == 0;
   return settings;
 }
 
@@ -3160,12 +3162,15 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
     }
   }
   {
-    // Two values, or four once Temperature or Tint is set.
+    // Two values, four once Temperature or Tint is set, five with the newer-algorithm mark.
     const auto encoded = metadata_string_or(layer, kLayerMetadataAdjustmentVibrance, {});
     if (const auto vibrance = parse_int_list(encoded, 2); vibrance.has_value()) {
       settings.vibrance = clamp_vibrance(VibranceAdjustment{(*vibrance)[0], (*vibrance)[1]});
     } else if (const auto all = parse_int_list(encoded, 4); all.has_value()) {
       settings.vibrance = clamp_vibrance(VibranceAdjustment{(*all)[0], (*all)[1], (*all)[2], (*all)[3]});
+    } else if (const auto marked = parse_int_list(encoded, 5); marked.has_value()) {
+      settings.vibrance = clamp_vibrance(
+          VibranceAdjustment{(*marked)[0], (*marked)[1], (*marked)[2], (*marked)[3], (*marked)[4] != 0});
     }
   }
   settings.color_lookup.table =
@@ -3344,8 +3349,11 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
     {
       const auto vibrance = clamp_vibrance(settings.vibrance);
       auto encoded = std::to_string(vibrance.vibrance) + ';' + std::to_string(vibrance.saturation);
-      if (vibrance.temperature != 0 || vibrance.tint != 0) {
+      if (vibrance.temperature != 0 || vibrance.tint != 0 || vibrance.newer_algorithm_mark) {
         encoded += ';' + std::to_string(vibrance.temperature) + ';' + std::to_string(vibrance.tint);
+      }
+      if (vibrance.newer_algorithm_mark) {
+        encoded += ";1";
       }
       set_metadata_string(layer, kLayerMetadataAdjustmentVibrance, encoded);
     }

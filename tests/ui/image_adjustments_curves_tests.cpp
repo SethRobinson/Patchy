@@ -4832,6 +4832,65 @@ void ui_vibrance_dialog_sets_temperature_and_tint() {
   CHECK(reopened);
 }
 
+// A Vibrance layer that came from Photoshop 27 with its newer-algorithm mark (GitHub issue
+// 802) keeps the mark while only Temperature or Tint is edited in the dialog, and becomes a
+// legacy layer once Vibrance or Saturation is set there.
+void ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set() {
+  patchy::Document source(32, 24, patchy::PixelFormat::rgba8());
+  source.add_pixel_layer("Paint", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  patchy::Layer adjustment(source.allocate_layer_id(), "Color and vibrance 1", patchy::LayerKind::Adjustment);
+  adjustment.set_bounds(patchy::Rect::from_size(32, 24));
+  patchy::AdjustmentSettings marked;
+  marked.kind = patchy::AdjustmentKind::Vibrance;
+  marked.vibrance = patchy::VibranceAdjustment{0, 0, 35, -15, true};
+  patchy::configure_adjustment_layer(adjustment, marked);
+  const auto adjustment_id = adjustment.id();
+  source.add_layer(std::move(adjustment));
+  source.set_active_layer(adjustment_id);
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("Vibrance"));
+  show_window(window);
+
+  const auto edit = [&window](const char* spin_name, int value) {
+    bool edited = false;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      auto* spin = dialog->findChild<QSpinBox*>(QString::fromLatin1(spin_name));
+      CHECK(spin != nullptr);
+      if (spin != nullptr) {
+        spin->setValue(value);
+        edited = true;
+      }
+      dialog->accept();
+    }));
+    require_action(window, "layerEditAdjustmentAction")->trigger();
+    QApplication::processEvents();
+    CHECK(edited);
+  };
+  const auto current = [&window, adjustment_id] {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    const auto* layer = document.find_layer(adjustment_id);
+    CHECK(layer != nullptr);
+    const auto settings = layer != nullptr ? patchy::adjustment_settings_from_layer(*layer) : std::nullopt;
+    CHECK(settings.has_value());
+    return settings.has_value() ? settings->vibrance : patchy::VibranceAdjustment{};
+  };
+  CHECK((current() == patchy::VibranceAdjustment{0, 0, 35, -15, true}));
+  edit("vibranceTemperatureSpin", 20);
+  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, -15, true}));
+  edit("vibranceTintSpin", 0);
+  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, 0, true}));
+  edit("vibranceAmountSpin", 30);
+  CHECK((current() == patchy::VibranceAdjustment{30, 0, 20, 0, false}));
+  // Back at zero the layer stays legacy: the mark does not return.
+  edit("vibranceAmountSpin", 0);
+  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, 0, false}));
+}
+
 // The Photo Filter dialog starts on Photoshop's warming color at 25 % with Preserve
 // Luminosity on; its swatch opens Patchy's own picker, and the picked color, density and
 // checkbox all land on the new adjustment layer as Photoshop's Lab (#250).
@@ -5905,6 +5964,8 @@ std::vector<patchy::test::TestCase> image_adjustments_curves_tests() {
       {"ui_selective_color_dialog_edits_each_range", ui_selective_color_dialog_edits_each_range},
       {"ui_vibrance_dialog_sets_both_sliders", ui_vibrance_dialog_sets_both_sliders},
       {"ui_vibrance_dialog_sets_temperature_and_tint", ui_vibrance_dialog_sets_temperature_and_tint},
+      {"ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set",
+       ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set},
       {"ui_adjustment_placeholders_name_their_kind_in_layers_panel",
        ui_adjustment_placeholders_name_their_kind_in_layers_panel},
       {"ui_af_colour_balance_matches_affinity_render_if_available",

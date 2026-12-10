@@ -136,7 +136,8 @@ inline constexpr const char* kLayerMetadataAdjustmentColorLookupName = "patchy.a
 // Selective Color: "relative|absolute" then nine "c,m,y,k" corrections separated by ';'.
 inline constexpr const char* kLayerMetadataAdjustmentSelectiveColor = "patchy.adjustment.selective_color";
 // Vibrance: "vibrance;saturation", each -100..100, or "vibrance;saturation;temperature;tint"
-// when Temperature or Tint is not zero.
+// when Temperature or Tint is not zero, with a fifth value 1 when the layer carries
+// Photoshop's newer-algorithm mark.
 inline constexpr const char* kLayerMetadataAdjustmentVibrance = "patchy.adjustment.vibrance";
 inline constexpr const char* kLayerMetadataAdjustmentThresholdLevel = "patchy.adjustment.threshold.level";
 inline constexpr const char* kLayerMetadataAdjustmentExposureValue = "patchy.adjustment.exposure.value";
@@ -587,6 +588,11 @@ struct VibranceAdjustment {
   int saturation{0};
   int temperature{0};
   int tint{0};
+  // The file marks the layer for Photoshop 27's newer Vibrance and Saturation algorithm
+  // ('useLegacy' false, its default for a new layer). Patchy does not have that algorithm, so
+  // the mark is kept only while Vibrance and Saturation are both 0, where it changes nothing;
+  // clamp_vibrance drops it once either is set, which makes the layer legacy.
+  bool newer_algorithm_mark{false};
   [[nodiscard]] bool has_effect() const noexcept {
     return vibrance != 0 || saturation != 0 || temperature != 0 || tint != 0;
   }
