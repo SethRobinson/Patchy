@@ -1,6 +1,8 @@
 # Drives a virtual KWin through org_kde_kwin_fake_input (needs KWIN_WAYLAND_NO_PERMISSION_CHECKS=1).
 # A raw Wayland client: no libraries. Commands on stdin, one per line:
 #   move X Y | rel DX DY | press | release | rpress | rrelease | kcdown CODE | kcup CODE | sleep MS
+#   glide X0 Y0 X1 Y1 MS | wig X Y MS    a pointer that never rests: one move a millisecond, along a
+#                                         line or in small steps around a point (GitHub issue 799)
 # Everything held is released when the client disconnects, so keep one run per gesture.
 import os, socket, struct, sys, time
 
@@ -77,6 +79,18 @@ for line in sys.stdin:
         send(4, 2, struct.pack("<II", button, 1 if cmd in ("press", "rpress") else 0))
     elif cmd in ("kcdown", "kcup"):
         send(4, 10, struct.pack("<II", int(parts[1], 0), 1 if cmd == "kcdown" else 0))  # keyboard_key
+    elif cmd in ("glide", "wig"):
+        # No round trip between these moves: the client under test must see them a millisecond apart.
+        if cmd == "glide":
+            x0, y0, x1, y1 = (float(p) for p in parts[1:5])
+            steps = max(1, int(parts[5]))
+            points = [(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps) for i in range(1, steps + 1)]
+        else:
+            x, y = float(parts[1]), float(parts[2])
+            points = [(x + (i % 5) - 2, y + (i // 5) % 5 - 2) for i in range(int(parts[3]))]
+        for x, y in points:
+            send(4, 9, fixed(x) + fixed(y))  # pointer_motion_absolute
+            time.sleep(0.001)
     elif cmd == "sleep":
         time.sleep(int(parts[1]) / 1000.0)
         continue
