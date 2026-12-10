@@ -610,7 +610,24 @@ enum class FilterNameDetails { Shown, Hidden };
 // which the user cannot see, so this hands the file to the browser as a
 // download; desktop builds write real files and this is a no-op.
 void offer_browser_download_for_saved_file(const QString& path);
+// Hides the icon of every action in `menu` and its submenus: the menu bar and the row menus
+// list their commands without icons. An action marked with keep_menu_action_icon is left alone.
 void hide_menu_action_icons(QMenu* menu);
+// Marks an action whose icon tells its entry apart from its neighbours (the fill and adjustment
+// kinds, GitHub issue 803): it shows in every menu the action is in, hide_menu_action_icons
+// included. Not on macOS, where the menu bar is the system's and stays without icons: there the
+// mark does nothing, and a menu of Patchy's own asks for its icons with show_menu_action_icons.
+void keep_menu_action_icon(QAction* action);
+[[nodiscard]] bool menu_action_icon_is_kept(const QAction* action);
+// For a popup menu Patchy draws itself (a Layers panel button's menu): shows the icon of every
+// action in it that has one. An action the menu owns shows it from now on; an action shared
+// with the menu bar shows it only while this menu is open and gets its old setting back when
+// the menu closes. The icons are centered (center_menu_icons).
+void show_menu_action_icons(QMenu* menu);
+// Centers a menu's icons between its left edge and its text, as the tool flyouts do; the app
+// sheet alone draws them against the menu's border. For a menu whose icons are meant to be
+// read (the fill and adjustment kinds, the layer style effects).
+void center_menu_icons(QMenu* menu);
 // Qt reserves the check-and-icon column only in a menu where some action has an
 // icon or a check mark, so a menu with neither draws its text further left than
 // its neighbours (GitHub issue 131). This gives such a menu's first action a

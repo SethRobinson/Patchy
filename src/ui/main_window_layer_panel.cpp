@@ -52,6 +52,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/layer_thumbnail_size.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/paths_panel.hpp"
@@ -864,12 +865,12 @@ QPixmap layer_vector_mask_thumbnail(const LayerVectorMask& mask, int document_wi
   return pixmap;
 }
 
-QColor adjustment_thumbnail_accent(const Layer& layer) {
-  const auto settings = adjustment_settings_from_layer(layer);
-  if (!settings.has_value()) {
+// The accent of an adjustment kind's thumbnail tile and of its menu icon (adjustment_kind_menu_icon).
+QColor adjustment_kind_thumbnail_accent(std::optional<AdjustmentKind> kind) {
+  if (!kind.has_value()) {
     return QColor(145, 175, 215);
   }
-  switch (settings->kind) {
+  switch (*kind) {
     case AdjustmentKind::Levels:
       return QColor(115, 180, 255);
     case AdjustmentKind::Curves:
@@ -904,6 +905,11 @@ QColor adjustment_thumbnail_accent(const Layer& layer) {
       return QColor(255, 115, 150);
   }
   return QColor(145, 175, 215);
+}
+
+QColor adjustment_thumbnail_accent(const Layer& layer) {
+  const auto settings = adjustment_settings_from_layer(layer);
+  return adjustment_kind_thumbnail_accent(settings.has_value() ? std::optional(settings->kind) : std::nullopt);
 }
 
 QString layer_kind_name(LayerKind kind) {
@@ -1176,11 +1182,16 @@ QColor readable_text_thumbnail_color(const QColor& preferred, const QColor& back
   return fallback;
 }
 
-void draw_adjustment_thumbnail_frame(QPainter& painter, int size, const QColor& accent) {
+// The dark tile every adjustment symbol is drawn for: the thumbnail's, and the menu icon's.
+void draw_adjustment_thumbnail_background(QPainter& painter, int size) {
   QLinearGradient background(QPointF(0.0, 0.0), QPointF(0.0, static_cast<double>(size)));
   background.setColorAt(0.0, QColor(68, 76, 87));
   background.setColorAt(1.0, QColor(35, 41, 50));
   painter.fillRect(QRect(0, 0, size, size), background);
+}
+
+void draw_adjustment_thumbnail_frame(QPainter& painter, int size, const QColor& accent) {
+  draw_adjustment_thumbnail_background(painter, size);
   painter.fillRect(QRect(0, 0, size, 4), accent);
   painter.fillRect(QRect(0, 4, 4, size - 4), accent.darker(118));
 }
@@ -1491,6 +1502,62 @@ void draw_invert_adjustment_thumbnail_symbol(QPainter& painter, const QColor& ac
   painter.drawLine(square.topRight(), square.bottomLeft());
 }
 
+// The symbol of an adjustment kind in the 28 px glyph area: the Layers panel thumbnail draws it
+// from the layer's settings, the menu icon from the kind's defaults (GitHub issue 803).
+void draw_adjustment_kind_thumbnail_symbol(QPainter& painter, const AdjustmentSettings& settings,
+                                           const QColor& accent) {
+  switch (settings.kind) {
+    case AdjustmentKind::Levels:
+      draw_levels_adjustment_thumbnail_symbol(painter, settings.levels, accent);
+      break;
+    case AdjustmentKind::Curves:
+      draw_curves_adjustment_thumbnail_symbol(painter, settings.curves, accent);
+      break;
+    case AdjustmentKind::HueSaturation:
+      draw_hue_saturation_adjustment_thumbnail_symbol(painter, settings.hue_saturation, accent);
+      break;
+    case AdjustmentKind::ColorBalance:
+      draw_color_balance_adjustment_thumbnail_symbol(painter, settings.color_balance);
+      break;
+    case AdjustmentKind::Invert:
+      draw_invert_adjustment_thumbnail_symbol(painter, accent);
+      break;
+    case AdjustmentKind::Posterize:
+      draw_posterize_adjustment_thumbnail_symbol(painter, accent);
+      break;
+    case AdjustmentKind::Threshold:
+      draw_threshold_adjustment_thumbnail_symbol(painter, accent);
+      break;
+    case AdjustmentKind::Exposure:
+      draw_exposure_adjustment_thumbnail_symbol(painter, accent);
+      break;
+    case AdjustmentKind::BrightnessContrast:
+      draw_brightness_contrast_adjustment_thumbnail_symbol(painter, accent);
+      break;
+    case AdjustmentKind::ChannelMixer:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "channel_mixer");
+      break;
+    case AdjustmentKind::PhotoFilter:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "photo_filter");
+      break;
+    case AdjustmentKind::GradientMap:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "gradient_map");
+      break;
+    case AdjustmentKind::BlackWhite:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "black_white");
+      break;
+    case AdjustmentKind::ColorLookup:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "color_lookup");
+      break;
+    case AdjustmentKind::SelectiveColor:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "selective_color");
+      break;
+    case AdjustmentKind::Vibrance:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "vibrance");
+      break;
+  }
+}
+
 // Photoshop's missing-font marker on a type layer's thumbnail: a warning triangle in the corner
 // of the "T" tile. The layer still renders (something has to draw the glyphs), so the badge is
 // the only thing telling the user the typeface on screen is not the one the file asked for.
@@ -1718,56 +1785,7 @@ QPixmap layer_content_thumbnail(const Layer& layer, int document_width, int docu
     if (!settings.has_value()) {
       draw_generic_adjustment_thumbnail_symbol(painter, accent);
     } else {
-      switch (settings->kind) {
-        case AdjustmentKind::Levels:
-          draw_levels_adjustment_thumbnail_symbol(painter, settings->levels, accent);
-          break;
-        case AdjustmentKind::Curves:
-          draw_curves_adjustment_thumbnail_symbol(painter, settings->curves, accent);
-          break;
-        case AdjustmentKind::HueSaturation:
-          draw_hue_saturation_adjustment_thumbnail_symbol(painter, settings->hue_saturation, accent);
-          break;
-        case AdjustmentKind::ColorBalance:
-          draw_color_balance_adjustment_thumbnail_symbol(painter, settings->color_balance);
-          break;
-        case AdjustmentKind::Invert:
-          draw_invert_adjustment_thumbnail_symbol(painter, accent);
-          break;
-        case AdjustmentKind::Posterize:
-          draw_posterize_adjustment_thumbnail_symbol(painter, accent);
-          break;
-        case AdjustmentKind::Threshold:
-          draw_threshold_adjustment_thumbnail_symbol(painter, accent);
-          break;
-        case AdjustmentKind::Exposure:
-          draw_exposure_adjustment_thumbnail_symbol(painter, accent);
-          break;
-        case AdjustmentKind::BrightnessContrast:
-          draw_brightness_contrast_adjustment_thumbnail_symbol(painter, accent);
-          break;
-        case AdjustmentKind::ChannelMixer:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "channel_mixer");
-          break;
-        case AdjustmentKind::PhotoFilter:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "photo_filter");
-          break;
-        case AdjustmentKind::GradientMap:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "gradient_map");
-          break;
-        case AdjustmentKind::BlackWhite:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "black_white");
-          break;
-        case AdjustmentKind::ColorLookup:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "color_lookup");
-          break;
-        case AdjustmentKind::SelectiveColor:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "selective_color");
-          break;
-        case AdjustmentKind::Vibrance:
-          draw_placeholder_adjustment_thumbnail_symbol(painter, "vibrance");
-          break;
-      }
+      draw_adjustment_kind_thumbnail_symbol(painter, *settings, accent);
     }
     painter.restore();
     painter.setBrush(Qt::NoBrush);
@@ -3317,6 +3335,28 @@ private:
 };
 
 }  // namespace
+
+QIcon adjustment_kind_menu_icon(AdjustmentKind kind) {
+  // The part of the thumbnail's 28 px glyph area that holds the symbol, so the symbol is drawn
+  // larger than a whole tile scaled down to a menu icon would show it.
+  constexpr QRectF kShown(3.0, 3.5, 22.0, 22.0);
+  return themed_glyph_icon(QStringLiteral("adjustment-layer-%1").arg(static_cast<int>(kind)), kShown.width(),
+                           &ThemePalette::icon_ink, [kind, kShown](QPainter& painter, const QColor&) {
+                             AdjustmentSettings settings;
+                             settings.kind = kind;
+                             if (kind == AdjustmentKind::Curves) {
+                               // A straight default line says little at this size.
+                               settings.curves.rgb = {{0, 0}, {72, 44}, {184, 212}, {255, 255}};
+                             }
+                             QPainterPath tile;
+                             tile.addRoundedRect(QRectF(QPointF(0.0, 0.0), kShown.size()), 3.0, 3.0);
+                             painter.setClipPath(tile, Qt::IntersectClip);
+                             painter.translate(-kShown.topLeft());
+                             draw_adjustment_thumbnail_background(painter, 28);
+                             draw_adjustment_kind_thumbnail_symbol(painter, settings,
+                                                                   adjustment_kind_thumbnail_accent(kind));
+                           });
+}
 
 void MainWindow::show_layer_drop_hint(QWidget* button) {
   auto* host = button != nullptr ? button->window() : nullptr;

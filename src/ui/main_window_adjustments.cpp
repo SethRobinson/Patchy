@@ -20,6 +20,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/qt_geometry.hpp"
 
 #include <QAction>
@@ -127,9 +128,13 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
     return;
   }
 
+  // The icon is the kind's thumbnail symbol, the one its layer shows in the Layers panel, and it
+  // stays visible in the menu bar and the row menu (GitHub issue 803).
+  center_menu_icons(menu);
   const auto add_adjustment = [this, menu, &object_name_prefix](const char* source, const QString& object_key,
-                                                               const QString& icon_label, auto callback) {
-    auto* action = menu->addAction(simple_icon(icon_label), tr(source));
+                                                               AdjustmentKind kind, auto callback) {
+    auto* action = menu->addAction(adjustment_kind_menu_icon(kind), tr(source));
+    keep_menu_action_icon(action);
     bind_action_text(action, source);
     if (!object_name_prefix.isEmpty()) {
       action->setObjectName(object_name_prefix + object_key + QStringLiteral("Action"));
@@ -141,38 +146,38 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
   // Photoshop's New Adjustment Layer ordering puts Brightness/Contrast first.
   // No mnemonic: B and C are taken by Color Balance and Curves.
   add_adjustment(QT_TR_NOOP("Brightness/Contrast..."), QStringLiteral("BrightnessContrastAdjustment"),
-                 QStringLiteral("BC"), [this] { new_brightness_contrast_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Levels..."), QStringLiteral("LevelsAdjustment"), QStringLiteral("LVL"),
+                 AdjustmentKind::BrightnessContrast, [this] { new_brightness_contrast_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("&Levels..."), QStringLiteral("LevelsAdjustment"), AdjustmentKind::Levels,
                  [this] { new_levels_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Curves..."), QStringLiteral("CurvesAdjustment"), QStringLiteral("CRV"),
+  add_adjustment(QT_TR_NOOP("&Curves..."), QStringLiteral("CurvesAdjustment"), AdjustmentKind::Curves,
                  [this] { new_curves_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Hue/Saturation..."), QStringLiteral("HueSaturationAdjustment"), QStringLiteral("HSL"),
-                 [this] { new_hue_saturation_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Color &Balance..."), QStringLiteral("ColorBalanceAdjustment"), QStringLiteral("CB"),
-                 [this] { new_color_balance_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("&Hue/Saturation..."), QStringLiteral("HueSaturationAdjustment"),
+                 AdjustmentKind::HueSaturation, [this] { new_hue_saturation_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("Color &Balance..."), QStringLiteral("ColorBalanceAdjustment"),
+                 AdjustmentKind::ColorBalance, [this] { new_color_balance_adjustment_layer(); });
   // No ellipsis: Invert has no settings, so no dialog opens.
-  add_adjustment(QT_TR_NOOP("&Invert"), QStringLiteral("InvertAdjustment"), QStringLiteral("INV"),
+  add_adjustment(QT_TR_NOOP("&Invert"), QStringLiteral("InvertAdjustment"), AdjustmentKind::Invert,
                  [this] { new_invert_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Posterize..."), QStringLiteral("PosterizeAdjustment"), QStringLiteral("PST"),
+  add_adjustment(QT_TR_NOOP("&Posterize..."), QStringLiteral("PosterizeAdjustment"), AdjustmentKind::Posterize,
                  [this] { new_posterize_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Threshold..."), QStringLiteral("ThresholdAdjustment"), QStringLiteral("THR"),
+  add_adjustment(QT_TR_NOOP("&Threshold..."), QStringLiteral("ThresholdAdjustment"), AdjustmentKind::Threshold,
                  [this] { new_threshold_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Exposure..."), QStringLiteral("ExposureAdjustment"), QStringLiteral("EXP"),
+  add_adjustment(QT_TR_NOOP("&Exposure..."), QStringLiteral("ExposureAdjustment"), AdjustmentKind::Exposure,
                  [this] { new_exposure_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Vibrance..."), QStringLiteral("VibranceAdjustment"), QStringLiteral("VIB"),
+  add_adjustment(QT_TR_NOOP("&Vibrance..."), QStringLiteral("VibranceAdjustment"), AdjustmentKind::Vibrance,
                  [this] { new_vibrance_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Channel &Mixer..."), QStringLiteral("ChannelMixerAdjustment"), QStringLiteral("MIX"),
-                 [this] { new_channel_mixer_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Photo &Filter..."), QStringLiteral("PhotoFilterAdjustment"), QStringLiteral("PHF"),
+  add_adjustment(QT_TR_NOOP("Channel &Mixer..."), QStringLiteral("ChannelMixerAdjustment"),
+                 AdjustmentKind::ChannelMixer, [this] { new_channel_mixer_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("Photo &Filter..."), QStringLiteral("PhotoFilterAdjustment"), AdjustmentKind::PhotoFilter,
                  [this] { new_photo_filter_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Gradient Map..."), QStringLiteral("GradientMapAdjustment"), QStringLiteral("GRM"),
+  add_adjustment(QT_TR_NOOP("&Gradient Map..."), QStringLiteral("GradientMapAdjustment"), AdjustmentKind::GradientMap,
                  [this] { new_gradient_map_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Blac&k && White..."), QStringLiteral("BlackWhiteAdjustment"), QStringLiteral("BW"),
+  add_adjustment(QT_TR_NOOP("Blac&k && White..."), QStringLiteral("BlackWhiteAdjustment"), AdjustmentKind::BlackWhite,
                  [this] { new_black_white_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Color L&ookup..."), QStringLiteral("ColorLookupAdjustment"), QStringLiteral("LUT"),
+  add_adjustment(QT_TR_NOOP("Color L&ookup..."), QStringLiteral("ColorLookupAdjustment"), AdjustmentKind::ColorLookup,
                  [this] { new_color_lookup_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Selective Color..."), QStringLiteral("SelectiveColorAdjustment"), QStringLiteral("SC"),
-                 [this] { new_selective_color_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("&Selective Color..."), QStringLiteral("SelectiveColorAdjustment"),
+                 AdjustmentKind::SelectiveColor, [this] { new_selective_color_adjustment_layer(); });
 }
 
 void MainWindow::new_levels_adjustment_layer() {

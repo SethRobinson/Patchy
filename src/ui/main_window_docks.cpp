@@ -43,6 +43,7 @@
 #include "ui/tool_palette_footer.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_list_widget.hpp"
+#include "ui/layer_menu_icons.hpp"
 #include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/palette_panel.hpp"
@@ -2311,7 +2312,9 @@ void MainWindow::create_docks() {
   populate_new_fill_layer_menu(adjustment_button_menu);
   adjustment_button_menu->addSeparator();
   populate_new_adjustment_layer_menu(adjustment_button_menu);
-  hide_menu_action_icons(adjustment_button_menu);
+  // Each entry shows its icon (GitHub issue 803): a fill tile, or the symbol the new adjustment
+  // layer's thumbnail will show.
+  show_menu_action_icons(adjustment_button_menu);
   adjustment_button->setMenu(adjustment_button_menu);
   // GitHub issue 94: the effects are reachable from the footer, not only from a
   // row's double-click or context menu. Every entry opens the one Layer Style
@@ -2328,7 +2331,7 @@ void MainWindow::create_docks() {
     styles_button_menu->addSeparator();
   }
   const auto add_effect_entry = [&](const char* text, const char* object_name, LayerStyleEffect effect) {
-    auto* action = styles_button_menu->addAction(QString());
+    auto* action = styles_button_menu->addAction(layer_style_effect_menu_icon(effect), QString());
     action->setObjectName(QLatin1String(object_name));
     bind_action_text(action, text);
     connect(action, &QAction::triggered, this, [this, effect] { edit_active_layer_style(effect); });
@@ -2345,6 +2348,9 @@ void MainWindow::create_docks() {
                    LayerStyleEffect::PatternOverlay);
   add_effect_entry(QT_TR_NOOP("Outer Glow..."), "layerStylesOuterGlowAction", LayerStyleEffect::OuterGlow);
   add_effect_entry(QT_TR_NOOP("Drop Shadow..."), "layerStylesDropShadowAction", LayerStyleEffect::DropShadow);
+  // Every entry shows its icon (GitHub issue 803). Style Presets... and Edit Layer Styles... are
+  // the Layer menu's actions, so theirs show only while this menu is open.
+  show_menu_action_icons(styles_button_menu);
   // The shared Edit Layer Styles... action is also gated by the layer context
   // menu; give it this button's state while this menu is open.
   connect(styles_button_menu, &QMenu::aboutToShow, this, [this] {
@@ -2362,7 +2368,7 @@ void MainWindow::create_docks() {
   // and enabled state follow the Layer menu. Trace Image to Shapes goes the other way (pixels to
   // shapes) and stays in Layer > New and the row menu (Seth, October 31, 2026). The menu bar and
   // the row menu hide those actions' icons (hide_menu_action_icons); this menu shows them while
-  // it is open.
+  // it is open (show_menu_action_icons).
   auto* rasterize_button_menu = new QMenu(rasterize_button);
   rasterize_button_menu->setObjectName(QStringLiteral("layerRasterizeButtonMenu"));
   const QList<QAction*> rasterize_actions{layer_rasterize_action_, layer_rasterize_layer_style_action_};
@@ -2371,22 +2377,7 @@ void MainWindow::create_docks() {
       rasterize_button_menu->addAction(action);
     }
   }
-  connect(rasterize_button_menu, &QMenu::aboutToShow, this, [rasterize_actions] {
-    for (auto* action : rasterize_actions) {
-      if (action != nullptr) {
-        action->setProperty("patchyIconWasVisibleInMenu", action->isIconVisibleInMenu());
-        action->setIconVisibleInMenu(true);
-      }
-    }
-  });
-  connect(rasterize_button_menu, &QMenu::aboutToHide, this, [rasterize_actions] {
-    for (auto* action : rasterize_actions) {
-      if (action != nullptr && action->property("patchyIconWasVisibleInMenu").isValid()) {
-        action->setIconVisibleInMenu(action->property("patchyIconWasVisibleInMenu").toBool());
-        action->setProperty("patchyIconWasVisibleInMenu", {});
-      }
-    }
-  });
+  show_menu_action_icons(rasterize_button_menu);
   rasterize_button->setMenu(rasterize_button_menu);
   layer_buttons->addWidget(add_button);
   layer_buttons->addWidget(add_folder_button);
