@@ -729,7 +729,9 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 [[nodiscard]] bool layer_is_adjustment(const Layer& layer);
 // The placeholder kind token ("vibrance", "black_white", "photo_filter", "channel_mixer",
 // "color_lookup", "gradient_map", "selective_color") for a Photoshop adjustment block key
-// whose block Patchy keeps but could not read, or nullptr. The PSD reader also sets
+// whose block Patchy keeps but could not read, or nullptr. Photoshop 27's Clarity and
+// Dehaze ('clrd') and Grain ('grnA') blocks, which Patchy never applies, give
+// "clarity_dehaze" and "grain" (GitHub issue 802). The PSD reader also sets
 // "color_vibrance" for a readable 'vibA' block holding Photoshop's newer Color and
 // Vibrance settings, which Patchy does not apply.
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;

@@ -1084,6 +1084,53 @@ bool photoshop_vibrance_block_is_color_and_vibrance(std::span<const std::uint8_t
   return read_vibrance_descriptor(payload).has_value() && !parse_photoshop_vibrance_adjustment(payload).has_value();
 }
 
+std::vector<AdjustmentPlaceholderValue> adjustment_placeholder_values(const Layer& layer) {
+  // Photoshop leaves a slider at its default out of the descriptor (docs/adjustment-kinds.md,
+  // "Placeholders"); every one of these blocks is u32 version 16 plus a descriptor of longs.
+  struct Slider {
+    std::string_view key;
+    std::int32_t fallback;
+  };
+  struct Kind {
+    std::string_view kind;
+    std::string_view block;
+    std::array<Slider, 4> sliders;
+    std::size_t count;
+  };
+  static constexpr std::array<Kind, 3> kKinds{{
+      {"color_vibrance", "vibA", {{{"temperature", 0}, {"tint", 0}, {"vibrance", 0}, {"Strt", 0}}}, 4},
+      {"clarity_dehaze", "clrd", {{{"clarity", 0}, {"dehaze", 0}, {}, {}}}, 2},
+      {"grain", "grnA", {{{"grainAmount", 0}, {"grainSize", 25}, {"grainRoughness", 50}, {}}}, 3},
+  }};
+  const auto placeholder = adjustment_placeholder_kind(layer);
+  const auto kind = std::find_if(kKinds.begin(), kKinds.end(),
+                                 [placeholder](const Kind& candidate) { return candidate.kind == placeholder; });
+  if (kind == kKinds.end()) {
+    return {};
+  }
+  const auto& blocks = layer.unknown_psd_blocks();
+  const auto block = std::find_if(blocks.begin(), blocks.end(),
+                                  [kind](const UnknownPsdBlock& candidate) { return candidate.key == kind->block; });
+  if (block == blocks.end()) {
+    return {};
+  }
+  const auto descriptor = read_vibrance_descriptor(block->payload);
+  if (!descriptor.has_value()) {
+    return {};
+  }
+  std::vector<AdjustmentPlaceholderValue> values;
+  values.reserve(kind->count);
+  for (std::size_t index = 0; index < kind->count; ++index) {
+    const auto& slider = kind->sliders[index];
+    const auto found = descriptor->values.find(std::string(slider.key));
+    values.push_back({slider.key, found != descriptor->values.end() &&
+                                          found->second.type == DescriptorValue::Type::Integer
+                                      ? found->second.integer_value
+                                      : slider.fallback});
+  }
+  return values;
+}
+
 std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& settings,
                                                      const UnknownPsdBlock* original) {
   const auto clamped = clamp_vibrance(settings);

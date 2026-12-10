@@ -39,7 +39,7 @@
         <translation>이 AppImage에는 Patchy .desktop 파일이 없습니다</translation>
     </message>
     <message>
-        <source>This AppImage's desktop file has no Exec line</source>
+        <source>This AppImage&apos;s desktop file has no Exec line</source>
         <translation>이 AppImage의 .desktop 파일에 Exec 줄이 없습니다</translation>
     </message>
     <message>
@@ -59,7 +59,7 @@
         <translation>%1을(를) 제거할 수 없습니다</translation>
     </message>
     <message>
-        <source>The AppImage's file name cannot be used in a menu entry</source>
+        <source>The AppImage&apos;s file name cannot be used in a menu entry</source>
         <translation>AppImage 파일 이름은 메뉴 항목에 사용할 수 없습니다</translation>
     </message>
 </context>
@@ -93,11 +93,11 @@
         <translation>이 책 스캔은 더 새로운 버전의 Patchy로 저장되었습니다.</translation>
     </message>
     <message>
-        <source>The book scan's manifest names a scan outside its folder.</source>
+        <source>The book scan&apos;s manifest names a scan outside its folder.</source>
         <translation>책 스캔의 매니페스트가 폴더 밖의 스캔을 가리킵니다.</translation>
     </message>
     <message>
-        <source>The book scan's manifest could not be written to %1.</source>
+        <source>The book scan&apos;s manifest could not be written to %1.</source>
         <translation>책 스캔의 매니페스트를 %1에 쓸 수 없습니다.</translation>
     </message>
 </context>
@@ -319,7 +319,7 @@
         <translation>불투명도:</translation>
     </message>
     <message>
-        <source>Mode and Opacity set the new layer's blend mode and opacity</source>
+        <source>Mode and Opacity set the new layer&apos;s blend mode and opacity</source>
         <translation>모드와 불투명도는 새 레이어의 혼합 모드와 불투명도로 설정됩니다</translation>
     </message>
     <message>
@@ -339,7 +339,7 @@
         <translation>패턴</translation>
     </message>
     <message>
-        <source>A pattern fills a layer's pixels, not a mask or a channel</source>
+        <source>A pattern fills a layer&apos;s pixels, not a mask or a channel</source>
         <translation>패턴은 레이어의 픽셀을 채웁니다. 마스크나 채널은 채울 수 없습니다.</translation>
     </message>
     <message>
@@ -377,16 +377,16 @@
         <translation>GEGL 필터는 RGB 레이어에서만 실행됩니다.</translation>
     </message>
     <message>
-        <source>Patchy's GEGL helper could not be started.</source>
+        <source>Patchy&apos;s GEGL helper could not be started.</source>
         <translation>Patchy의 GEGL 도우미를 시작할 수 없습니다.</translation>
     </message>
     <message>
         <source>The GEGL filter %1 failed. %2</source>
-        <extracomment>%1 is GEGL's operation name, %2 what the helper reported.</extracomment>
+        <extracomment>%1 is GEGL&apos;s operation name, %2 what the helper reported.</extracomment>
         <translation>GEGL 필터 %1이(가) 실패했습니다. %2</translation>
     </message>
     <message>
-        <source>Patchy's GEGL helper is missing from its program folder.</source>
+        <source>Patchy&apos;s GEGL helper is missing from its program folder.</source>
         <translation>Patchy의 GEGL 도우미가 프로그램 폴더에 없습니다.</translation>
     </message>
     <message>
@@ -462,18 +462,18 @@
         <translation>톤 매핑</translation>
     </message>
     <message>
-        <source>Patchy's GEGL could not be loaded. %1</source>
+        <source>Patchy&apos;s GEGL could not be loaded. %1</source>
         <extracomment>%1 is what the helper reported.</extracomment>
         <translation>Patchy의 GEGL을 불러올 수 없습니다. %1</translation>
     </message>
     <message>
         <source>Filter from GEGL%1 (gegl.org), GPL-3</source>
-        <extracomment>%1 is GEGL's version with a leading space (" 0.4.72"), or nothing when it is not known.</extracomment>
+        <extracomment>%1 is GEGL&apos;s version with a leading space (&quot; 0.4.72&quot;), or nothing when it is not known.</extracomment>
         <translation>GEGL%1의 필터 (gegl.org), GPL-3</translation>
     </message>
     <message>
         <source>Filter from GEGL%1 (gegl.org)</source>
-        <extracomment>%1 is GEGL's version with a leading space (" 0.4.72"), or nothing when it is not known.</extracomment>
+        <extracomment>%1 is GEGL&apos;s version with a leading space (&quot; 0.4.72&quot;), or nothing when it is not known.</extracomment>
         <translation>GEGL%1의 필터 (gegl.org)</translation>
     </message>
     <message>
@@ -481,11 +481,11 @@
         <translation>GEGL 정보</translation>
     </message>
     <message>
-        <source>GEGL (Generic Graphics Library) is a free, open-source image processing engine, with babl handling its pixel formats. It is the engine behind GIMP's filters.</source>
+        <source>GEGL (Generic Graphics Library) is a free, open-source image processing engine, with babl handling its pixel formats. It is the engine behind GIMP&apos;s filters.</source>
         <translation>GEGL(Generic Graphics Library)은 무료 오픈 소스 이미지 처리 엔진이며, 픽셀 형식은 babl이 처리합니다. GIMP 필터의 바탕이 되는 엔진입니다.</translation>
     </message>
     <message numerus="yes">
-        <source>Patchy includes its own build of GEGL and offers %n of its operations under Filter &gt; GEGL Filters, run in Patchy's own dialogs. GIMP is not needed.</source>
+        <source>Patchy includes its own build of GEGL and offers %n of its operations under Filter &gt; GEGL Filters, run in Patchy&apos;s own dialogs. GIMP is not needed.</source>
         <translation>
             <numerusform>Patchy에는 자체 빌드한 GEGL이 포함되어 있으며, 그 처리 %n개를 필터 &gt; GEGL 필터에서 제공합니다. 처리는 Patchy 자체 대화 상자에서 실행되며 GIMP는 필요하지 않습니다.</numerusform>
         </translation>
@@ -495,7 +495,7 @@
         <translation>GEGL과 babl은 Øyvind Kolås와 GEGL 및 GIMP 기여자들이 만듭니다.</translation>
     </message>
     <message>
-        <source>GEGL and babl are distributed under the GNU LGPL version 3 or later. The filters marked GPL-3 come from GEGL's GPL-3 module and are under the GNU GPL version 3 or later. Their license texts are included with Patchy, and the complete source of Patchy's GEGL is PatchyGeglSources.zip, published with every Patchy release.</source>
+        <source>GEGL and babl are distributed under the GNU LGPL version 3 or later. The filters marked GPL-3 come from GEGL&apos;s GPL-3 module and are under the GNU GPL version 3 or later. Their license texts are included with Patchy, and the complete source of Patchy&apos;s GEGL is PatchyGeglSources.zip, published with every Patchy release.</source>
         <translation>GEGL과 babl은 GNU LGPL 버전 3 이상으로 배포됩니다. GPL-3으로 표시된 필터는 GEGL의 GPL-3 모듈에서 온 것으로 GNU GPL 버전 3 이상이 적용됩니다. 라이선스 문서는 Patchy에 포함되어 있으며, Patchy GEGL의 전체 소스는 Patchy의 모든 릴리스와 함께 게시되는 PatchyGeglSources.zip입니다.</translation>
     </message>
     <message>
@@ -538,15 +538,15 @@
         <translation>보이지 않는 워터마크 추가</translation>
     </message>
     <message>
-        <source>Hides a short message in the active layer's pixels with Adobe TrustMark. It survives most resizing, JPEG compression and sharing, and the change is too small to see.</source>
+        <source>Hides a short message in the active layer&apos;s pixels with Adobe TrustMark. It survives most resizing, JPEG compression and sharing, and the change is too small to see.</source>
         <translation>Adobe TrustMark로 활성 레이어의 픽셀에 짧은 메시지를 숨깁니다. 대부분의 크기 조정, JPEG 압축, 공유를 견디며 변화는 눈에 보이지 않을 만큼 작습니다.</translation>
     </message>
     <message>
-        <source>TrustMark has no key: anyone with a free TrustMark reader, Patchy's File Info included, can read the message. Use it to label an image or point to a record of it, not to hide anything or to prove ownership on its own.</source>
+        <source>TrustMark has no key: anyone with a free TrustMark reader, Patchy&apos;s File Info included, can read the message. Use it to label an image or point to a record of it, not to hide anything or to prove ownership on its own.</source>
         <translation>TrustMark에는 키가 없습니다. Patchy의 파일 정보를 포함해 무료 TrustMark 판독기만 있으면 누구나 메시지를 읽을 수 있습니다. 이미지에 표시를 하거나 그 기록을 가리키는 데 쓰고, 무언가를 숨기거나 그것만으로 소유권을 증명하는 데는 쓰지 마세요.</translation>
     </message>
     <message>
-        <source>How much error correction protects the message. Standard is TrustMark's default.</source>
+        <source>How much error correction protects the message. Standard is TrustMark&apos;s default.</source>
         <translation>메시지를 보호하는 오류 정정의 양입니다. 표준이 TrustMark의 기본값입니다.</translation>
     </message>
     <message>
@@ -570,7 +570,7 @@
         <translation>강도:</translation>
     </message>
     <message>
-        <source>100% is TrustMark's default. Lower is less visible but easier to lose; Adobe uses 150% for prints.</source>
+        <source>100% is TrustMark&apos;s default. Lower is less visible but easier to lose; Adobe uses 150% for prints.</source>
         <translation>100%가 TrustMark의 기본값입니다. 낮을수록 덜 보이지만 잃기 쉽습니다. Adobe는 인쇄물에 150%를 사용합니다.</translation>
     </message>
     <message>
@@ -586,7 +586,7 @@
         <translation>%2자 중 %1자 남음</translation>
     </message>
     <message>
-        <source>Needs the watermark models (Adobe's, MIT License): a %1 MB download from %2.</source>
+        <source>Needs the watermark models (Adobe&apos;s, MIT License): a %1 MB download from %2.</source>
         <translation>워터마크 모델(Adobe 제작, MIT 라이선스)이 필요합니다: %2에서 %1MB 다운로드.</translation>
     </message>
 </context>
@@ -625,7 +625,7 @@
         <translation>이미지 픽셀</translation>
     </message>
     <message>
-        <source>Keep the layer's pixels from being painted or edited</source>
+        <source>Keep the layer&apos;s pixels from being painted or edited</source>
         <translation>레이어 픽셀을 칠하기와 편집으로부터 보호</translation>
     </message>
     <message>
@@ -736,8 +736,8 @@
         <translation>벡터 레이어를 편집 가능한 상태로 유지</translation>
     </message>
     <message>
-        <source>These layers keep their own effects and stay separate in a vector merge. Turning off "Keep vector layers editable" rasterizes merged artwork.</source>
-        <translation>이 레이어들은 각자의 효과를 유지하므로 벡터 병합 시 별도로 남습니다. "벡터 레이어를 편집 가능한 상태로 유지"를 끄면 병합되는 아트워크가 래스터화됩니다.</translation>
+        <source>These layers keep their own effects and stay separate in a vector merge. Turning off &quot;Keep vector layers editable&quot; rasterizes merged artwork.</source>
+        <translation>이 레이어들은 각자의 효과를 유지하므로 벡터 병합 시 별도로 남습니다. &quot;벡터 레이어를 편집 가능한 상태로 유지&quot;를 끄면 병합되는 아트워크가 래스터화됩니다.</translation>
     </message>
     <message>
         <source>Select at least two editable vector layers.</source>
@@ -776,11 +776,11 @@
         <translation>보존된 벡터 데이터는 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>This compound vector's opacity requires it to stay separate.</source>
+        <source>This compound vector&apos;s opacity requires it to stay separate.</source>
         <translation>이 복합 벡터의 불투명도를 유지하려면 별도로 두어야 합니다.</translation>
     </message>
     <message>
-        <source>This group's appearance prevents moving shapes across its boundary.</source>
+        <source>This group&apos;s appearance prevents moving shapes across its boundary.</source>
         <translation>이 그룹의 모양을 유지해야 하므로 그룹 경계를 넘어 도형을 이동할 수 없습니다.</translation>
     </message>
     <message>
@@ -985,7 +985,7 @@
 <context>
     <name>QCocoaTheme</name>
     <message>
-        <source>Don't Save</source>
+        <source>Don&apos;t Save</source>
         <translation>저장하지 않음</translation>
     </message>
 </context>
@@ -1093,7 +1093,7 @@
         <translation>주어진 파일을 열고 &lt;path&gt;(형식은 확장자를 따릅니다)에 저장하고 종료합니다. 무인 실행: 프롬프트가 표시되지 않고 실행 중인 인스턴스가 재사용되지 않습니다.</translation>
     </message>
     <message>
-        <source>With --export: append this text to every text layer, re-rendering each through Patchy's text engine, before saving.</source>
+        <source>With --export: append this text to every text layer, re-rendering each through Patchy&apos;s text engine, before saving.</source>
         <translation>--export 사용: 이 텍스트를 모든 텍스트 레이어에 추가하고 저장하기 전에 Patchy의 텍스트 엔진을 통해 각 레이어를 다시 렌더링합니다.</translation>
     </message>
     <message>
@@ -2101,7 +2101,7 @@
         <translation>Aseprite 셀 데이터의 압축을 풀지 못했습니다.</translation>
     </message>
     <message>
-        <source>This is an Adobe swatch palette (.ase), not an Aseprite image. Load it from the Palette panel's Load Palette File instead.</source>
+        <source>This is an Adobe swatch palette (.ase), not an Aseprite image. Load it from the Palette panel&apos;s Load Palette File instead.</source>
         <translation>이것은 Aseprite 이미지가 아닌 Adobe 견본 팔레트(.ase)입니다. 대신 팔레트 패널의 팔레트 파일 로드에서 로드하세요.</translation>
     </message>
     <message>
@@ -2333,7 +2333,7 @@
         <translation>HEIF 디코딩 옵션을 초기화할 수 없습니다.</translation>
     </message>
     <message>
-        <source>This HEIF image's dimensions are not supported</source>
+        <source>This HEIF image&apos;s dimensions are not supported</source>
         <translation>이 HEIF 이미지의 크기는 지원되지 않습니다.</translation>
     </message>
     <message>
@@ -2453,7 +2453,7 @@
         <translation>JPEG XR 부동 소수점 행이 코덱 버퍼 제한을 초과합니다.</translation>
     </message>
     <message>
-        <source>This JPEG XR image's dimensions are not supported</source>
+        <source>This JPEG XR image&apos;s dimensions are not supported</source>
         <translation>이 JPEG XR 이미지의 크기는 지원되지 않습니다.</translation>
     </message>
     <message>
@@ -2653,7 +2653,7 @@
         <translation>PDF 이미지의 투명도 마스크가 너무 커서 이미지를 불투명하게 가져왔습니다.</translation>
     </message>
     <message>
-        <source>A PDF image's transparency mask used a codec Patchy could not decode; the image imported opaque.</source>
+        <source>A PDF image&apos;s transparency mask used a codec Patchy could not decode; the image imported opaque.</source>
         <translation>PDF 이미지의 투명도 마스크가 Patchy에서 디코딩할 수 없는 코덱을 사용하여, 이미지를 불투명하게 가져왔습니다.</translation>
     </message>
     <message>
@@ -2745,7 +2745,7 @@
         <translation>Proton 텍스처가 알 수 없는 RTPACK 압축 유형을 사용합니다.</translation>
     </message>
     <message>
-        <source>Proton texture's zlib payload is damaged</source>
+        <source>Proton texture&apos;s zlib payload is damaged</source>
         <translation>Proton 텍스처의 zlib 페이로드가 손상되었습니다.</translation>
     </message>
     <message>
@@ -2757,15 +2757,15 @@
         <translation>PVRTC 압축 Proton 텍스처는 열 수 없습니다. 먼저 RTPack -8888을 사용하여 소스 이미지를 다시 내보냅니다.</translation>
     </message>
     <message>
-        <source>Proton texture's embedded payload is neither a JPEG nor raw RGB pixels</source>
+        <source>Proton texture&apos;s embedded payload is neither a JPEG nor raw RGB pixels</source>
         <translation>Proton 텍스처에 내장된 페이로드는 JPEG도 아니고 원시 RGB 픽셀도 아닙니다.</translation>
     </message>
     <message>
-        <source>Proton texture's embedded JPEG could not be read</source>
+        <source>Proton texture&apos;s embedded JPEG could not be read</source>
         <translation>Proton 텍스처에 포함된 JPEG를 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>Proton texture's embedded JPEG could not be decoded</source>
+        <source>Proton texture&apos;s embedded JPEG could not be decoded</source>
         <translation>Proton 텍스처에 포함된 JPEG를 디코딩할 수 없습니다.</translation>
     </message>
     <message>
@@ -2789,7 +2789,7 @@
         <translation>기록된 원본 높이가 잘못되어 텍스처 높이를 사용합니다.</translation>
     </message>
     <message>
-        <source>Proton texture's first mip level does not match the texture size</source>
+        <source>Proton texture&apos;s first mip level does not match the texture size</source>
         <translation>Proton 텍스처의 첫 번째 밉 수준이 텍스처 크기와 일치하지 않습니다.</translation>
     </message>
     <message>
@@ -2801,7 +2801,7 @@
         <translation>빈 문서를 Proton 텍스처로 작성할 수 없습니다.</translation>
     </message>
     <message>
-        <source>JPEG-encoded Proton textures need the application's JPEG encoder, which is not installed</source>
+        <source>JPEG-encoded Proton textures need the application&apos;s JPEG encoder, which is not installed</source>
         <translation>JPEG으로 인코딩된 Proton 텍스처에는 설치되지 않은 애플리케이션의 JPEG 인코더가 필요합니다.</translation>
     </message>
     <message>
@@ -2961,7 +2961,7 @@
         <translation>SVG에는 사용 가능한 너비/높이 또는 viewBox가 없습니다. 300x150으로 열림</translation>
     </message>
     <message>
-        <source>SVG canvas was scaled down to Patchy's 30000 px document limit</source>
+        <source>SVG canvas was scaled down to Patchy&apos;s 30000 px document limit</source>
         <translation>SVG 캔버스가 Patchy의 30000px 문서 제한으로 축소되었습니다.</translation>
     </message>
     <message>
@@ -2993,7 +2993,7 @@
         <translation>SVG 내보내기를 위해 포함된 PNG를 인코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <source>A pattern fill's tile was missing and exported as gray</source>
+        <source>A pattern fill&apos;s tile was missing and exported as gray</source>
         <translation>패턴 채우기 타일이 누락되어 회색으로 내보내졌습니다.</translation>
     </message>
     <message>
@@ -4009,8 +4009,8 @@
         </translation>
     </message>
     <message>
-        <source>Delete brush tip "%1"?</source>
-        <translation>브러시 팁 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete brush tip &quot;%1&quot;?</source>
+        <translation>브러시 팁 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n brush tip(s)?</source>
@@ -4111,7 +4111,7 @@
         <translation>Patchy는 자신이 이해하는 편집 가능한 데이터를 보존하고 Photoshop이나 다른 PSD 편집기와 다를 수 있는 영역에 플래그를 지정했습니다.</translation>
     </message>
     <message>
-        <source>Don't show this again</source>
+        <source>Don&apos;t show this again</source>
         <translation>다시 표시하지 않음</translation>
     </message>
     <message>
@@ -4555,8 +4555,8 @@
         <translation>사진 나누기</translation>
     </message>
     <message>
-        <source>The folder "%1" could not be created.</source>
-        <translation>"%1" 폴더를 생성할 수 없습니다.</translation>
+        <source>The folder &quot;%1&quot; could not be created.</source>
+        <translation>&quot;%1&quot; 폴더를 생성할 수 없습니다.</translation>
     </message>
     <message>
         <source>Photos found: %1</source>
@@ -5393,7 +5393,7 @@
         <translation>압축(RTPACK zlib 컨테이너)</translation>
     </message>
     <message>
-        <source>The texture is padded to a power of two and its true size is recorded in the header, so it opens again at the true size. JPEG applies only to images without transparency (RTPack's rule): a transparent image is written lossless instead.</source>
+        <source>The texture is padded to a power of two and its true size is recorded in the header, so it opens again at the true size. JPEG applies only to images without transparency (RTPack&apos;s rule): a transparent image is written lossless instead.</source>
         <translation>텍스처는 2의 거듭제곱으로 채워지고 실제 크기가 헤더에 기록되므로 실제 크기로 다시 열립니다. JPEG는 투명도가 없는 이미지에만 적용됩니다(RTPack의 규칙). 대신 투명한 이미지가 무손실로 기록됩니다.</translation>
     </message>
     <message>
@@ -5509,11 +5509,11 @@
         <translation>글꼴이 누락된 경우 글꼴을 대체하는 대신 해당 텍스트를 이미지로 내보냅니다.</translation>
     </message>
     <message>
-        <source>Unchecked, text in a font that is not installed is written as editable text in a substitute font, so it can look different from the canvas. Checked, that text is written as an image of the layer's pixels instead.</source>
+        <source>Unchecked, text in a font that is not installed is written as editable text in a substitute font, so it can look different from the canvas. Checked, that text is written as an image of the layer&apos;s pixels instead.</source>
         <translation>체크를 해제하면 설치되지 않은 글꼴의 텍스트가 대체 글꼴로 편집 가능한 텍스트로 작성되므로 캔버스와 다르게 보일 수 있습니다. 선택하면 해당 텍스트가 레이어 픽셀의 이미지로 대신 작성됩니다.</translation>
     </message>
     <message>
-        <source>The page is sized from the document's resolution, so it prints at the image's own size.</source>
+        <source>The page is sized from the document&apos;s resolution, so it prints at the image&apos;s own size.</source>
         <translation>페이지 크기는 문서의 해상도에 따라 결정되므로 이미지 자체 크기로 인쇄됩니다.</translation>
     </message>
     <message>
@@ -5818,28 +5818,28 @@
         <translation>사전 설정의 이름을 입력합니다.</translation>
     </message>
     <message>
-        <source>"%1" is a built-in preset. Choose another name.</source>
-        <translation>"%1"은(는) 내장된 사전 설정입니다. 다른 이름을 선택하세요.</translation>
+        <source>&quot;%1&quot; is a built-in preset. Choose another name.</source>
+        <translation>&quot;%1&quot;은(는) 내장된 사전 설정입니다. 다른 이름을 선택하세요.</translation>
     </message>
     <message>
-        <source>Replace the preset "%1"?</source>
-        <translation>사전 설정 "%1"을(를) 바꾸시겠습니까?</translation>
+        <source>Replace the preset &quot;%1&quot;?</source>
+        <translation>사전 설정 &quot;%1&quot;을(를) 바꾸시겠습니까?</translation>
     </message>
     <message>
         <source>Delete Trace Preset</source>
         <translation>트레이스 프리셋 삭제</translation>
     </message>
     <message>
-        <source>Delete the preset "%1"?</source>
-        <translation>사전 설정 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete the preset &quot;%1&quot;?</source>
+        <translation>사전 설정 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>Layer Style</source>
         <translation>레이어 스타일</translation>
     </message>
     <message>
-        <source>Pattern "%1" is not embedded in this document, so the effect that references it cannot render until you choose another pattern.</source>
-        <translation>패턴 "%1"은(는) 이 문서에 포함되어 있지 않으므로 이를 참조하는 효과는 다른 패턴을 선택할 때까지 렌더링할 수 없습니다.</translation>
+        <source>Pattern &quot;%1&quot; is not embedded in this document, so the effect that references it cannot render until you choose another pattern.</source>
+        <translation>패턴 &quot;%1&quot;은(는) 이 문서에 포함되어 있지 않으므로 이를 참조하는 효과는 다른 패턴을 선택할 때까지 렌더링할 수 없습니다.</translation>
     </message>
     <message>
         <source>renders a regular drop shadow at the Distance value</source>
@@ -5854,7 +5854,7 @@
         <translation>편집 가능한 기본값으로 바꾸기</translation>
     </message>
     <message>
-        <source>This folder's closing PSD record contains separate Blend If data. Patchy preserves that boundary data unchanged; the controls below edit only the visible folder record.</source>
+        <source>This folder&apos;s closing PSD record contains separate Blend If data. Patchy preserves that boundary data unchanged; the controls below edit only the visible folder record.</source>
         <translation>이 폴더의 닫는 PSD 레코드에는 별도의 Blend If 데이터가 포함되어 있습니다. Patchy는 해당 경계 데이터를 변경하지 않고 유지합니다. 아래 컨트롤은 보이는 폴더 기록만 편집합니다.</translation>
     </message>
     <message>
@@ -6000,7 +6000,7 @@
         <translation>선택하지 않은 채널은 합성하는 대신 아래 레이어를 유지합니다.</translation>
     </message>
     <message>
-        <source>This layer preserves Photoshop channel restrictions Patchy cannot edit for this file's color mode</source>
+        <source>This layer preserves Photoshop channel restrictions Patchy cannot edit for this file&apos;s color mode</source>
         <translation>이 레이어에는 Photoshop 채널 제한이 보존되어 있으며, Patchy는 이 파일의 색상 모드에서 해당 제한을 편집할 수 없습니다</translation>
     </message>
     <message>
@@ -6024,7 +6024,7 @@
         <translation>내부 효과를 그룹으로 혼합</translation>
     </message>
     <message>
-        <source>Put the layer's blend mode over its overlays, satin, and inner glow instead of letting them blend with their own modes</source>
+        <source>Put the layer&apos;s blend mode over its overlays, satin, and inner glow instead of letting them blend with their own modes</source>
         <translation>오버레이, 새틴, 내부 광선이 각자 혼합 모드를 사용하지 않고 레이어의 혼합 모드를 따르도록 합니다.</translation>
     </message>
     <message>
@@ -6033,7 +6033,7 @@
     </message>
     <message>
         <source>Keep the layers clipped to this one under its interior effects; turn this off together with Blend Interior Effects as Group to draw them over the overlays instead</source>
-        <translation>이 레이어에 클리핑된 레이어를 내부 효과 아래에 표시합니다. 오버레이 위에 표시하려면 이 옵션과 '내부 효과를 그룹으로 혼합'을 모두 해제하세요.</translation>
+        <translation>이 레이어에 클리핑된 레이어를 내부 효과 아래에 표시합니다. 오버레이 위에 표시하려면 이 옵션과 &apos;내부 효과를 그룹으로 혼합&apos;을 모두 해제하세요.</translation>
     </message>
     <message>
         <source>Blend If</source>
@@ -6192,7 +6192,7 @@
         <translation>중복 인쇄</translation>
     </message>
     <message>
-        <source>Blend the stroke against the layer's own content. When off, the stroke knocks the content out of its band and blends with the layers below, like Photoshop</source>
+        <source>Blend the stroke against the layer&apos;s own content. When off, the stroke knocks the content out of its band and blends with the layers below, like Photoshop</source>
         <translation>획을 레이어 자체 내용과 혼합합니다. 해제하면 Photoshop처럼 획이 차지하는 영역의 레이어 내용을 제거하고 아래 레이어와 혼합합니다.</translation>
     </message>
     <message>
@@ -6280,7 +6280,7 @@
         <translation>레이어가 그림자를 가림</translation>
     </message>
     <message>
-        <source>Hide the shadow under the layer's own shape so it never shows through knocked-out or semi-transparent content, like Photoshop</source>
+        <source>Hide the shadow under the layer&apos;s own shape so it never shows through knocked-out or semi-transparent content, like Photoshop</source>
         <translation>Photoshop과 같이 녹아웃되거나 반투명한 콘텐츠를 통해 표시되지 않도록 레이어 자체 모양 아래에 그림자를 숨깁니다.</translation>
     </message>
     <message>
@@ -6432,23 +6432,23 @@
         <translation>누락된 글꼴</translation>
     </message>
     <message>
-        <source>Patchy can't locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
+        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %2. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
     </message>
     <message>
-        <source>The font "%1" has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>"%1" 글꼴에는 이 텍스트에 대한 문자 모양이 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
+        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
+        <translation>&quot;%1&quot; 글꼴에는 이 텍스트에 대한 문자 모양이 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
     </message>
     <message>
         <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %1. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
     </message>
     <message>
-        <source>Patchy can't locate the font "%1". Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy가 "%1" 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
+        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
+        <translation>Patchy가 &quot;%1&quot; 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
     </message>
     <message>
-        <source>Patchy can't locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
+        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
         <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
     </message>
     <message>
@@ -6780,12 +6780,12 @@
         <translation>Patchy가 지원하지 않는 Photoshop 혼합 조건 데이터를 렌더링하지 않고 보존했습니다(레이어 데이터 %1개, 그룹 경계 레코드 %2개).</translation>
     </message>
     <message>
-        <source>Layer '%1': invalid Gaussian blur radius; effect skipped</source>
-        <translation>레이어 '%1': 가우시안 흐림 반경이 잘못되었습니다. 효과를 건너뛰었습니다.</translation>
+        <source>Layer &apos;%1&apos;: invalid Gaussian blur radius; effect skipped</source>
+        <translation>레이어 &apos;%1&apos;: 가우시안 흐림 반경이 잘못되었습니다. 효과를 건너뛰었습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1': Gaussian blur could not be applied; original pixels kept</source>
-        <translation>레이어 '%1': 가우시안 흐림을 적용할 수 없습니다. 원래 픽셀이 유지됨</translation>
+        <source>Layer &apos;%1&apos;: Gaussian blur could not be applied; original pixels kept</source>
+        <translation>레이어 &apos;%1&apos;: 가우시안 흐림을 적용할 수 없습니다. 원래 픽셀이 유지됨</translation>
     </message>
     <message>
         <source>Animated GIF: imported %1 frames as layers</source>
@@ -7658,7 +7658,7 @@ RGB: %2, %3, %4</translation>
         <translation>이미지로 열기</translation>
     </message>
     <message>
-        <source>Open the selected pattern's texture as a new image</source>
+        <source>Open the selected pattern&apos;s texture as a new image</source>
         <translation>선택한 패턴의 텍스처를 새 이미지로 엽니다.</translation>
     </message>
     <message>
@@ -7688,8 +7688,8 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Delete pattern "%1"?</source>
-        <translation>패턴 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete pattern &quot;%1&quot;?</source>
+        <translation>패턴 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n pattern(s)?</source>
@@ -7708,7 +7708,7 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Could not load the selected pattern's texture.</source>
+        <source>Could not load the selected pattern&apos;s texture.</source>
         <translation>선택한 패턴의 텍스처를 로드할 수 없습니다.</translation>
     </message>
     <message>
@@ -7904,7 +7904,7 @@ RGB: %2, %3, %4</translation>
         <translation>%1 레이어, 첫 번째 페이지 %2 x %3px</translation>
     </message>
     <message>
-        <source>About %1 GB of memory, more than half of this computer's %2 GB. Fewer pages or a lower resolution will open faster.</source>
+        <source>About %1 GB of memory, more than half of this computer&apos;s %2 GB. Fewer pages or a lower resolution will open faster.</source>
         <translation>약 %1GB의 메모리로 이 컴퓨터 %2GB의 절반 이상입니다. 페이지 수가 적거나 해상도가 낮을수록 더 빨리 열립니다.</translation>
     </message>
     <message>
@@ -7920,8 +7920,8 @@ RGB: %2, %3, %4</translation>
         <translation>%1페이지를 편집 가능한 상태로 가져올 수 없어(%2) 병합된 이미지로 가져왔습니다.</translation>
     </message>
     <message>
-        <source>Some artwork could not be kept editable; reimport with "Flattened image per page" for an exact copy.</source>
-        <translation>일부 작품은 편집 가능한 상태로 유지할 수 없습니다. 정확한 사본을 얻으려면 "페이지당 병합된 이미지"를 사용하여 다시 가져오세요.</translation>
+        <source>Some artwork could not be kept editable; reimport with &quot;Flattened image per page&quot; for an exact copy.</source>
+        <translation>일부 작품은 편집 가능한 상태로 유지할 수 없습니다. 정확한 사본을 얻으려면 &quot;페이지당 병합된 이미지&quot;를 사용하여 다시 가져오세요.</translation>
     </message>
     <message>
         <source>Editable import was not possible (%1); the page was flattened instead.</source>
@@ -7956,8 +7956,8 @@ RGB: %2, %3, %4</translation>
         <translation>프린터를 사용할 수 없음</translation>
     </message>
     <message>
-        <source>Windows cannot read the settings for "%1". The printer driver may need to be repaired or reinstalled.</source>
-        <translation>Windows에서 "%1"에 대한 설정을 읽을 수 없습니다. 프린터 드라이버를 수리하거나 다시 설치해야 할 수도 있습니다.</translation>
+        <source>Windows cannot read the settings for &quot;%1&quot;. The printer driver may need to be repaired or reinstalled.</source>
+        <translation>Windows에서 &quot;%1&quot;에 대한 설정을 읽을 수 없습니다. 프린터 드라이버를 수리하거나 다시 설치해야 할 수도 있습니다.</translation>
     </message>
     <message>
         <source>%1 x %2 %3</source>
@@ -8524,11 +8524,11 @@ RGB: %2, %3, %4</translation>
         <translation>레이어에 맞춰 정렬</translation>
     </message>
     <message>
-        <source>Anchor the tile grid to the layer's position; unchecked anchors it to the document origin</source>
+        <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
         <translation>타일 격자를 레이어 위치에 고정합니다. 해제하면 문서의 원점에 고정됩니다</translation>
     </message>
     <message>
-        <source>Softens the whole shape, stroke included, like Photoshop's vector mask feather</source>
+        <source>Softens the whole shape, stroke included, like Photoshop&apos;s vector mask feather</source>
         <translation>Photoshop의 벡터 마스크 페더처럼 획을 포함한 전체 모양을 부드럽게 합니다.</translation>
     </message>
     <message>
@@ -8787,8 +8787,8 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Delete style "%1"?</source>
-        <translation>스타일 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete style &quot;%1&quot;?</source>
+        <translation>스타일 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n style(s)?</source>
@@ -9069,8 +9069,8 @@ RGB: %2, %3, %4</translation>
         <translation>룩 삭제</translation>
     </message>
     <message>
-        <source>Delete Look "%1"?</source>
-        <translation>룩 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete Look &quot;%1&quot;?</source>
+        <translation>룩 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>delete</source>
@@ -9375,7 +9375,7 @@ RGB: %2, %3, %4</translation>
         <translation>32비트 이미지를 채널당 16비트로 변환했습니다. 웹 버전은 16비트까지 편집합니다.</translation>
     </message>
     <message>
-        <source>This document's preserved text engine cannot store new area text.</source>
+        <source>This document&apos;s preserved text engine cannot store new area text.</source>
         <translation>이 문서에 보존된 텍스트 엔진은 새로운 도형 안의 텍스트를 저장할 수 없습니다.</translation>
     </message>
     <message>
@@ -9399,8 +9399,8 @@ RGB: %2, %3, %4</translation>
         <translation>DDS 픽셀 형식의 비트 마스크가 픽셀 크기에 맞지 않습니다</translation>
     </message>
     <message>
-        <source>Not a DDS texture: the 'DDS ' signature is missing</source>
-        <translation>DDS 텍스처가 아닙니다: 'DDS ' 시그니처가 없습니다</translation>
+        <source>Not a DDS texture: the &apos;DDS &apos; signature is missing</source>
+        <translation>DDS 텍스처가 아닙니다: &apos;DDS &apos; 시그니처가 없습니다</translation>
     </message>
     <message>
         <source>DDS texture is truncated: the header is incomplete</source>
@@ -9620,7 +9620,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>This document carries information you may not want to share: %1. Strip All Metadata removes it.</source>
-        <translation>이 문서에는 공유하고 싶지 않을 수 있는 정보가 포함되어 있습니다: %1. '모든 메타데이터 제거'로 제거할 수 있습니다.</translation>
+        <translation>이 문서에는 공유하고 싶지 않을 수 있는 정보가 포함되어 있습니다: %1. &apos;모든 메타데이터 제거&apos;로 제거할 수 있습니다.</translation>
     </message>
     <message>
         <source>GPS location</source>
@@ -9999,7 +9999,7 @@ RGB: %2, %3, %4</translation>
         <translation>소프트웨어:</translation>
     </message>
     <message>
-        <source>The file also carries a maker note: the camera maker's private data, which often includes serial numbers.</source>
+        <source>The file also carries a maker note: the camera maker&apos;s private data, which often includes serial numbers.</source>
         <translation>이 파일에는 제조업체 노트도 포함되어 있습니다. 이는 카메라 제조업체의 비공개 데이터로, 일련번호가 포함된 경우가 많습니다.</translation>
     </message>
     <message>
@@ -10331,7 +10331,7 @@ RGB: %2, %3, %4</translation>
         <translation>노력:</translation>
     </message>
     <message>
-        <source>Patchy does not use JPEG XL's patch and dot coding tools, so images with repeated text or small dots can be somewhat larger than with other encoders.</source>
+        <source>Patchy does not use JPEG XL&apos;s patch and dot coding tools, so images with repeated text or small dots can be somewhat larger than with other encoders.</source>
         <translation>Patchy는 JPEG XL의 패치 및 점 코딩 도구를 사용하지 않으므로 반복되는 텍스트나 작은 점이 있는 이미지는 다른 인코더보다 다소 커질 수 있습니다.</translation>
     </message>
     <message>
@@ -10347,7 +10347,7 @@ RGB: %2, %3, %4</translation>
         <translation>CMYK 이미지: 프로파일 %1(으)로 RGB로 변환했습니다</translation>
     </message>
     <message>
-        <source>The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use</source>
+        <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK saves use</source>
         <translation>파일의 CMYK 프로파일 %1이(가) CMYK 저장에 사용되는 작업 CMYK 프로파일 %2과(와) 다릅니다</translation>
     </message>
     <message>
@@ -10603,7 +10603,7 @@ RGB: %2, %3, %4</translation>
         <translation>이 Patchy 빌드는 HEIC 이미지를 디코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <source>This build of Patchy cannot decode HEIC images because the system's libheif library is not installed. Install it and try again.
+        <source>This build of Patchy cannot decode HEIC images because the system&apos;s libheif library is not installed. Install it and try again.
 Debian/Ubuntu: sudo apt install libheif1
 Fedora: sudo dnf install libheif</source>
         <translation>시스템의 libheif 라이브러리가 설치되어 있지 않아 이 Patchy 빌드는 HEIC 이미지를 디코딩할 수 없습니다. 설치한 다음 다시 시도하세요.
@@ -10615,7 +10615,7 @@ Fedora: sudo dnf install libheif</translation>
         <translation>설치된 libheif 라이브러리가 너무 오래되어 이 Patchy 빌드는 HEIC 이미지를 디코딩할 수 없습니다. Patchy에는 libheif 1.12 이상이 필요합니다.</translation>
     </message>
     <message>
-        <source>The system's libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
+        <source>The system&apos;s libheif library has no HEVC decoder plug-in, so Patchy cannot decode HEIC images. Install it and try again.
 Debian/Ubuntu: sudo apt install libheif-plugin-libde265
 Fedora (RPM Fusion): sudo dnf install libheif-freeworld</source>
         <translation>시스템의 libheif 라이브러리에 HEVC 디코더 플러그인이 없어 Patchy가 HEIC 이미지를 디코딩할 수 없습니다. 설치한 다음 다시 시도하세요.
@@ -10623,7 +10623,7 @@ Debian/Ubuntu: sudo apt install libheif-plugin-libde265
 Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
-        <source>This HEIC image's bit depth is not supported by the installed libheif library.</source>
+        <source>This HEIC image&apos;s bit depth is not supported by the installed libheif library.</source>
         <translation>설치된 libheif 라이브러리는 이 HEIC 이미지의 비트 심도를 지원하지 않습니다.</translation>
     </message>
     <message>
@@ -10671,8 +10671,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>%1~%2 ppi 사이의 해상도를 입력하세요.</translation>
     </message>
     <message>
-        <source>Indexed color needs "Flattened image per page": shapes, text and images cannot be converted to a palette.</source>
-        <translation>인덱스 색상에는 "페이지당 병합된 이미지"가 필요합니다. 모양, 텍스트, 이미지는 팔레트로 변환할 수 없습니다.</translation>
+        <source>Indexed color needs &quot;Flattened image per page&quot;: shapes, text and images cannot be converted to a palette.</source>
+        <translation>인덱스 색상에는 &quot;페이지당 병합된 이미지&quot;가 필요합니다. 모양, 텍스트, 이미지는 팔레트로 변환할 수 없습니다.</translation>
     </message>
     <message>
         <source>Export Artboards to Files</source>
@@ -10783,7 +10783,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>깊게</translation>
     </message>
     <message>
-        <source>Shallow cuts through the layers below to the bottom of this layer's group; Deep cuts through to the Background, or to transparency without one</source>
+        <source>Shallow cuts through the layers below to the bottom of this layer&apos;s group; Deep cuts through to the Background, or to transparency without one</source>
         <translation>얕게는 이 레이어 그룹의 맨 아래까지 아래 레이어를 뚫고, 깊게는 배경까지(배경이 없으면 투명까지) 뚫습니다</translation>
     </message>
     <message>
@@ -10829,7 +10829,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>대체할 글꼴:</translation>
     </message>
     <message>
-        <source>Don't show when opening documents</source>
+        <source>Don&apos;t show when opening documents</source>
         <translation>문서를 열 때 표시 안 함</translation>
     </message>
     <message>
@@ -10849,15 +10849,15 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>텍스트 레이어. 이 컴퓨터에 없는 글꼴: %1.</translation>
     </message>
     <message>
-        <source>The TIFF's Photoshop layer records are damaged</source>
+        <source>The TIFF&apos;s Photoshop layer records are damaged</source>
         <translation>TIFF의 Photoshop 레이어 레코드가 손상되었습니다</translation>
     </message>
     <message>
-        <source>The TIFF's Photoshop layer data mixes byte orders</source>
+        <source>The TIFF&apos;s Photoshop layer data mixes byte orders</source>
         <translation>TIFF의 Photoshop 레이어 데이터에 바이트 순서가 섞여 있습니다</translation>
     </message>
     <message>
-        <source>The TIFF's Photoshop layer data is cut short</source>
+        <source>The TIFF&apos;s Photoshop layer data is cut short</source>
         <translation>TIFF의 Photoshop 레이어 데이터가 중간에 잘려 있습니다</translation>
     </message>
     <message>
@@ -10869,7 +10869,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Patchy가 레이어를 읽을 수 있는 TIFF 파일이 아닙니다</translation>
     </message>
     <message>
-        <source>The TIFF's first directory is damaged</source>
+        <source>The TIFF&apos;s first directory is damaged</source>
         <translation>TIFF의 첫 번째 디렉터리가 손상되었습니다</translation>
     </message>
     <message>
@@ -10877,7 +10877,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>TIFF에 Photoshop 레이어 데이터가 없습니다</translation>
     </message>
     <message>
-        <source>The TIFF's first directory lacks its image size or color layout</source>
+        <source>The TIFF&apos;s first directory lacks its image size or color layout</source>
         <translation>TIFF의 첫 번째 디렉터리에 이미지 크기나 색상 구성이 없습니다</translation>
     </message>
     <message>
@@ -10885,7 +10885,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Patchy는 8비트, 16비트 또는 32비트 부동소수점 TIFF 레이어만 읽습니다</translation>
     </message>
     <message>
-        <source>The TIFF's Photoshop layer data holds no layers</source>
+        <source>The TIFF&apos;s Photoshop layer data holds no layers</source>
         <translation>TIFF의 Photoshop 레이어 데이터에 레이어가 없습니다</translation>
     </message>
     <message>
@@ -10893,7 +10893,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>이 TIFF는 레이어를 IBM PC 바이트 순서로 저장하며, 그 레이어 데이터 일부는 Patchy가 아직 변환할 수 없는 형식입니다. Patchy가 그 부분을 제외했으므로 일부 레이어는 Photoshop과 다르게 보일 수 있습니다.</translation>
     </message>
     <message>
-        <source>The TIFF's Photoshop layer data is too large</source>
+        <source>The TIFF&apos;s Photoshop layer data is too large</source>
         <translation>TIFF의 Photoshop 레이어 데이터가 너무 큽니다</translation>
     </message>
     <message>
@@ -10945,7 +10945,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Photoshop과 Patchy는 레이어를 열고, 다른 앱은 병합된 이미지를 표시합니다. 레이어 없이 저장하면 Patchy는 병합된 사본을 저장하며 이 문서는 레이어를 유지합니다.</translation>
     </message>
     <message>
-        <source>The file's CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof and CMYK JPEG, TIFF and PDF saves use</source>
+        <source>The file&apos;s CMYK profile %1 differs from the working CMYK profile %2, which CMYK Proof and CMYK JPEG, TIFF and PDF saves use</source>
         <translation>파일의 CMYK 프로파일 %1이(가) CMYK 교정과 JPEG, TIFF, PDF CMYK 저장에 사용되는 작업 CMYK 프로파일 %2과(와) 다릅니다</translation>
     </message>
     <message>
@@ -11288,23 +11288,23 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>모든 스마트 필터 삭제</translation>
     </message>
     <message>
-        <source>Patchy can't render every Smart Filter that would then run. Photoshop renders them when the file is opened there.</source>
+        <source>Patchy can&apos;t render every Smart Filter that would then run. Photoshop renders them when the file is opened there.</source>
         <translation>실행될 스마트 필터 중 Patchy가 렌더링할 수 없는 것이 있습니다. 파일을 Photoshop에서 열면 Photoshop이 렌더링합니다.</translation>
     </message>
     <message>
-        <source>Hiding this filter would leave Smart Filters running that Patchy can't render. Hide or delete those first, or hide all Smart Filters.</source>
+        <source>Hiding this filter would leave Smart Filters running that Patchy can&apos;t render. Hide or delete those first, or hide all Smart Filters.</source>
         <translation>이 필터를 숨기면 Patchy가 렌더링할 수 없는 스마트 필터가 계속 실행됩니다. 먼저 해당 필터를 숨기거나 삭제하거나, 모든 스마트 필터를 숨기세요.</translation>
     </message>
     <message>
-        <source>Deleting this filter would leave Smart Filters running that Patchy can't render. Hide or delete those first, or delete all Smart Filters.</source>
+        <source>Deleting this filter would leave Smart Filters running that Patchy can&apos;t render. Hide or delete those first, or delete all Smart Filters.</source>
         <translation>이 필터를 삭제하면 Patchy가 렌더링할 수 없는 스마트 필터가 계속 실행됩니다. 먼저 해당 필터를 숨기거나 삭제하거나, 모든 스마트 필터를 삭제하세요.</translation>
     </message>
     <message>
-        <source>Patchy can't edit this filter's settings. It is preserved unchanged.</source>
+        <source>Patchy can&apos;t edit this filter&apos;s settings. It is preserved unchanged.</source>
         <translation>Patchy는 이 필터의 설정을 편집할 수 없습니다. 변경 없이 보존됩니다.</translation>
     </message>
     <message>
-        <source>This stack runs Smart Filters that Patchy can't render, so their settings can't change here. Hide or delete those filters first.</source>
+        <source>This stack runs Smart Filters that Patchy can&apos;t render, so their settings can&apos;t change here. Hide or delete those filters first.</source>
         <translation>이 스택은 Patchy가 렌더링할 수 없는 스마트 필터를 실행하므로 여기서 설정을 변경할 수 없습니다. 먼저 해당 필터를 숨기거나 삭제하세요.</translation>
     </message>
     <message>
@@ -11576,7 +11576,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>%1 %2</source>
-        <extracomment>Layer-row tooltip detail of a Smart Filter setting: "Radius 3 px".</extracomment>
+        <extracomment>Layer-row tooltip detail of a Smart Filter setting: &quot;Radius 3 px&quot;.</extracomment>
         <translation>%1 %2</translation>
     </message>
     <message>
@@ -11760,10 +11760,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>대지 안팎으로의 자동 중첩 방지됨</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Color and Vibrance). They have no effect here and are saved unchanged.</source>
-        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 색상 및 활기 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Vibrance: vibrance %1, saturation %2</source>
         <translation>활기: 활기 %1, 채도 %2</translation>
     </message>
@@ -11834,8 +11830,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>다시 연결...</translation>
     </message>
     <message>
-        <source>Used by layer "%1"</source>
-        <translation>레이어 "%1"에서 사용</translation>
+        <source>Used by layer &quot;%1&quot;</source>
+        <translation>레이어 &quot;%1&quot;에서 사용</translation>
     </message>
     <message numerus="yes">
         <source>Used by %n layers: %1</source>
@@ -12221,7 +12217,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>콘텐츠 자격 증명:</translation>
     </message>
     <message>
-        <source>The file's metadata declares no watermark.</source>
+        <source>The file&apos;s metadata declares no watermark.</source>
         <translation>파일 메타데이터에 선언된 워터마크가 없습니다.</translation>
     </message>
     <message>
@@ -12277,7 +12273,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>스마트 필터 행 펼치기</translation>
     </message>
     <message>
-        <source>Adobe TrustMark, the open watermark behind durable Content Credentials, needs the watermark models (Adobe's, MIT License): a %1 MB download from %2, made only when you ask.</source>
+        <source>Adobe TrustMark, the open watermark behind durable Content Credentials, needs the watermark models (Adobe&apos;s, MIT License): a %1 MB download from %2, made only when you ask.</source>
         <translation>지속적인 Content Credentials를 뒷받침하는 공개 워터마크 Adobe TrustMark에는 워터마크 모델(Adobe 제작, MIT 라이선스)이 필요합니다: %2에서 %1MB 다운로드하며, 요청할 때만 받습니다.</translation>
     </message>
     <message>
@@ -12313,8 +12309,8 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>ICC 프로파일(*.icc *.icm)</translation>
     </message>
     <message>
-        <source>"%1" is not an RGB profile Patchy can use.</source>
-        <translation>"%1"은(는) Patchy에서 사용할 수 있는 RGB 프로파일이 아닙니다.</translation>
+        <source>&quot;%1&quot; is not an RGB profile Patchy can use.</source>
+        <translation>&quot;%1&quot;은(는) Patchy에서 사용할 수 있는 RGB 프로파일이 아닙니다.</translation>
     </message>
     <message>
         <source>Destination profile:</source>
@@ -12358,11 +12354,11 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>sRGB is built into Patchy. No other RGB profiles are installed on this computer; use Choose Profile File... to pick a profile file.</source>
-        <translation>sRGB는 Patchy에 내장되어 있습니다. 이 컴퓨터에는 다른 RGB 프로파일이 설치되어 있지 않습니다. 프로파일 파일을 고르려면 '프로파일 파일 선택...'을 사용하세요.</translation>
+        <translation>sRGB는 Patchy에 내장되어 있습니다. 이 컴퓨터에는 다른 RGB 프로파일이 설치되어 있지 않습니다. 프로파일 파일을 고르려면 &apos;프로파일 파일 선택...&apos;을 사용하세요.</translation>
     </message>
     <message>
         <source>sRGB is built into Patchy. The other profiles are the RGB profiles installed on this computer; use Choose Profile File... for one that is not listed.</source>
-        <translation>sRGB는 Patchy에 내장되어 있습니다. 다른 프로파일은 이 컴퓨터에 설치된 RGB 프로파일입니다. 목록에 없는 프로파일은 '프로파일 파일 선택...'을 사용하세요.</translation>
+        <translation>sRGB는 Patchy에 내장되어 있습니다. 다른 프로파일은 이 컴퓨터에 설치된 RGB 프로파일입니다. 목록에 없는 프로파일은 &apos;프로파일 파일 선택...&apos;을 사용하세요.</translation>
     </message>
     <message>
         <source>Could not encode animated PNG frame.</source>
@@ -12390,7 +12386,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Saved</source>
-        <comment>new document template group of the user's own presets</comment>
+        <comment>new document template group of the user&apos;s own presets</comment>
         <translation>저장됨</translation>
     </message>
     <message>
@@ -12398,7 +12394,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>제목없음-1</translation>
     </message>
     <message>
-        <source>The document's tab title and the file name Save As suggests</source>
+        <source>The document&apos;s tab title and the file name Save As suggests</source>
         <translation>문서 탭 제목이자 다른 이름으로 저장에서 제안하는 파일 이름</translation>
     </message>
     <message>
@@ -12571,7 +12567,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>왼쪽이나 오른쪽으로 드래그하여 확대/축소합니다. 클릭하면 확대, %ALT%-클릭하면 축소합니다. Space 키를 누르고 있거나 가운데 버튼으로 이동합니다.</translation>
     </message>
     <message>
-        <source>Don't Show Again</source>
+        <source>Don&apos;t Show Again</source>
         <translation>다시 표시하지 않음</translation>
     </message>
     <message>
@@ -12651,7 +12647,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>일부 레이어는 GIMP의 합성 방식대로 아래 레이어가 있는 곳에만 보입니다. 그 레이어에 대한 클리핑 마스크로 열렸습니다.</translation>
     </message>
     <message>
-        <source>Layers in GIMP's Erase or Split mode became masks: the layers below each one are in a group named after it, masked where it erased.</source>
+        <source>Layers in GIMP&apos;s Erase or Split mode became masks: the layers below each one are in a group named after it, masked where it erased.</source>
         <translation>GIMP의 지우기 또는 분할 모드 레이어는 마스크가 되었습니다. 각 레이어 아래의 레이어들은 그 이름의 그룹에 들어 있고, 지우던 곳이 마스크됩니다.</translation>
     </message>
     <message>
@@ -12787,7 +12783,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Camera Raw 필터</translation>
     </message>
     <message>
-        <source>Neutralize the layer's average color</source>
+        <source>Neutralize the layer&apos;s average color</source>
         <translation>레이어의 평균 색상을 중립으로 맞춥니다</translation>
     </message>
     <message>
@@ -12912,7 +12908,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>View &gt; Extras shows and hides the items ticked here.
-Each item's own View setting still applies.</source>
+Each item&apos;s own View setting still applies.</source>
         <translation>보기 &gt; 표시자는 여기에서 선택한 항목을 표시하거나 숨깁니다.
 각 항목의 보기 설정도 그대로 적용됩니다.</translation>
     </message>
@@ -12969,7 +12965,7 @@ Each item's own View setting still applies.</source>
         </translation>
     </message>
     <message>
-        <source>Don't show when opening documents (Preferences &gt; Application turns it back on)</source>
+        <source>Don&apos;t show when opening documents (Preferences &gt; Application turns it back on)</source>
         <translation>문서를 열 때 표시 안 함 (환경설정 &gt; 애플리케이션에서 다시 켤 수 있음)</translation>
     </message>
     <message>
@@ -12997,7 +12993,7 @@ Each item's own View setting still applies.</source>
         <translation>웹용으로 내보내기</translation>
     </message>
     <message>
-        <source>Sizes are the real encoded files at each format's own settings and update as you change them.</source>
+        <source>Sizes are the real encoded files at each format&apos;s own settings and update as you change them.</source>
         <translation>크기는 각 형식의 설정으로 실제 인코딩한 파일의 크기이며 설정을 바꾸면 업데이트됩니다.</translation>
     </message>
     <message>
@@ -13117,7 +13113,7 @@ Each item's own View setting still applies.</source>
         <translation>마스크로 숨겨진 영역의 불투명도입니다. 100% 미만이면 그 영역에서도 레이어가 비쳐 보입니다.</translation>
     </message>
     <message>
-        <source>Softens the mask's edges by this many pixels</source>
+        <source>Softens the mask&apos;s edges by this many pixels</source>
         <translation>마스크 가장자리를 이 픽셀 수만큼 부드럽게 합니다</translation>
     </message>
     <message numerus="yes">
@@ -13309,7 +13305,7 @@ Each item's own View setting still applies.</source>
         <translation>일부 뷰어와 파일 브라우저가 표시하는 작은 미리 보기 이미지(약 5~10KB)를 추가합니다. 모든 메타데이터 선택과 함께 사용할 수 있으며, 없음을 선택하면 파일에 썸네일만 들어갑니다.</translation>
     </message>
     <message>
-        <source>Patchy as the creating application, the export dates and a history entry, as Basic in Preferences writes them. Nothing from the document's File Info.</source>
+        <source>Patchy as the creating application, the export dates and a history entry, as Basic in Preferences writes them. Nothing from the document&apos;s File Info.</source>
         <translation>만든 응용 프로그램으로 Patchy, 내보내기 날짜, 기록 항목 (환경 설정의 기본과 같음). 문서의 파일 정보는 포함하지 않습니다.</translation>
     </message>
     <message>
@@ -13353,7 +13349,7 @@ Each item's own View setting still applies.</source>
         <translation>이미지를 드래그해 평면에서 이동하고, 모서리를 드래그해 크기를 바꾸고, 둥근 핸들을 드래그해 회전합니다. Enter로 배치하고 Esc로 제거합니다.</translation>
     </message>
     <message>
-        <source>Drag the image onto a plane. It takes on that plane's perspective.</source>
+        <source>Drag the image onto a plane. It takes on that plane&apos;s perspective.</source>
         <translation>이미지를 평면으로 드래그하세요. 그 평면의 원근을 따릅니다.</translation>
     </message>
     <message>
@@ -13529,7 +13525,7 @@ Each item's own View setting still applies.</source>
         <translation>칠하기 색</translation>
     </message>
     <message>
-        <source>Tick the buttons the Layers panel shows, and drag them or use Move Up and Move Down to set their order. Hidden buttons' commands stay in the menus.</source>
+        <source>Tick the buttons the Layers panel shows, and drag them or use Move Up and Move Down to set their order. Hidden buttons&apos; commands stay in the menus.</source>
         <translation>레이어 패널에 표시할 버튼을 선택하고, 끌어 놓거나 위로 이동과 아래로 이동으로 순서를 정하세요. 숨긴 버튼의 명령은 메뉴에 남습니다.</translation>
     </message>
     <message>
@@ -13557,7 +13553,7 @@ Each item's own View setting still applies.</source>
         <translation>다른 레이어 표시</translation>
     </message>
     <message>
-        <source>Show the document's other layers behind this one; edits still go only to this layer</source>
+        <source>Show the document&apos;s other layers behind this one; edits still go only to this layer</source>
         <translation>문서의 다른 레이어를 이 레이어 뒤에 표시합니다. 편집은 여전히 이 레이어에만 적용됩니다</translation>
     </message>
     <message>
@@ -13594,12 +13590,12 @@ Each item's own View setting still applies.</source>
     </message>
     <message>
         <source>Patchy</source>
-        <comment>Layers buttons preset: Patchy's own default</comment>
+        <comment>Layers buttons preset: Patchy&apos;s own default</comment>
         <translation>Patchy</translation>
     </message>
     <message>
         <source>Custom</source>
-        <comment>Layers buttons preset: the user's own arrangement</comment>
+        <comment>Layers buttons preset: the user&apos;s own arrangement</comment>
         <translation>사용자 지정</translation>
     </message>
     <message>
@@ -13697,8 +13693,8 @@ Each item's own View setting still applies.</source>
         </translation>
     </message>
     <message>
-        <source>Delete shape "%1"?</source>
-        <translation>모양 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete shape &quot;%1&quot;?</source>
+        <translation>모양 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n shape(s)?</source>
@@ -13795,7 +13791,7 @@ Each item's own View setting still applies.</source>
         <translation>아이콘 크기:</translation>
     </message>
     <message>
-        <source>Size of the Layers panel's buttons, relative to the interface scale.</source>
+        <source>Size of the Layers panel&apos;s buttons, relative to the interface scale.</source>
         <translation>레이어 패널 버튼의 크기입니다. 인터페이스 배율을 기준으로 합니다.</translation>
     </message>
     <message>
@@ -14003,7 +13999,7 @@ Each item's own View setting still applies.</source>
         <translation>도구 그룹 없음: 모든 도구에 고유한 버튼</translation>
     </message>
     <message>
-        <source>Some text layers have a GIMP outline. They stay editable with the outline as a Stroke effect, and Patchy drew their text itself, so it can differ slightly from GIMP's.</source>
+        <source>Some text layers have a GIMP outline. They stay editable with the outline as a Stroke effect, and Patchy drew their text itself, so it can differ slightly from GIMP&apos;s.</source>
         <translation>일부 텍스트 레이어에 GIMP 윤곽선이 있습니다. 윤곽선을 획 효과로 바꿔 편집 가능한 상태로 열었으며, 텍스트는 Patchy가 직접 그렸으므로 GIMP와 약간 다를 수 있습니다.</translation>
     </message>
     <message>
@@ -14267,12 +14263,12 @@ Each item's own View setting still applies.</source>
         <translation>획 사전 설정 삭제</translation>
     </message>
     <message>
-        <source>Delete stroke preset "%1"?</source>
-        <translation>획 사전 설정 "%1"을(를) 삭제할까요?</translation>
+        <source>Delete stroke preset &quot;%1&quot;?</source>
+        <translation>획 사전 설정 &quot;%1&quot;을(를) 삭제할까요?</translation>
     </message>
     <message>
-        <source>A stroke preset named "%1" already exists.</source>
-        <translation>"%1"(이)라는 획 사전 설정이 이미 있습니다.</translation>
+        <source>A stroke preset named &quot;%1&quot; already exists.</source>
+        <translation>&quot;%1&quot;(이)라는 획 사전 설정이 이미 있습니다.</translation>
     </message>
     <message>
         <source>No saved stroke presets yet. In Shape Appearance, set up the stroke and click Save... beside Dashes.</source>
@@ -14573,8 +14569,8 @@ Each item's own View setting still applies.</source>
         <translation>현재 설정을 사전 설정 파일로 씁니다</translation>
     </message>
     <message>
-        <source>A preset named "%1" already exists. Replace it?</source>
-        <translation>"%1" 사전 설정이 이미 있습니다. 바꾸시겠습니까?</translation>
+        <source>A preset named &quot;%1&quot; already exists. Replace it?</source>
+        <translation>&quot;%1&quot; 사전 설정이 이미 있습니다. 바꾸시겠습니까?</translation>
     </message>
     <message>
         <source>The preset could not be saved.</source>
@@ -14817,7 +14813,7 @@ Each item's own View setting still applies.</source>
         <translation>선택 영역 페더</translation>
     </message>
     <message>
-        <source>GIMP layer effects Patchy can reproduce (Gaussian Blur, color filters such as Levels and Hue-Saturation, and the GEGL filters Patchy includes, such as Unsharp Mask, Bloom and Noise) were applied to their layers' pixels.</source>
+        <source>GIMP layer effects Patchy can reproduce (Gaussian Blur, color filters such as Levels and Hue-Saturation, and the GEGL filters Patchy includes, such as Unsharp Mask, Bloom and Noise) were applied to their layers&apos; pixels.</source>
         <translation>Patchy가 재현할 수 있는 GIMP 레이어 효과(가우시안 흐림, 레벨과 색조-채도 같은 색상 필터, 그리고 언샤프 마스크, 블룸, 노이즈 같은 Patchy에 포함된 GEGL 필터)를 해당 레이어의 픽셀에 적용했습니다.</translation>
     </message>
     <message>
@@ -14894,19 +14890,19 @@ Each item's own View setting still applies.</source>
         <translation>페더 반경:</translation>
     </message>
     <message>
-        <source>The TIFF's image data is damaged</source>
+        <source>The TIFF&apos;s image data is damaged</source>
         <translation>TIFF의 이미지 데이터가 손상되었습니다</translation>
     </message>
     <message>
-        <source>Patchy cannot read this TIFF's sample layout</source>
+        <source>Patchy cannot read this TIFF&apos;s sample layout</source>
         <translation>Patchy는 이 TIFF의 샘플 구성을 읽을 수 없습니다</translation>
     </message>
     <message>
-        <source>The TIFF's image data is cut short or damaged; the missing part opened empty.</source>
+        <source>The TIFF&apos;s image data is cut short or damaged; the missing part opened empty.</source>
         <translation>TIFF의 이미지 데이터가 잘렸거나 손상되었습니다. 누락된 부분은 빈 상태로 열렸습니다.</translation>
     </message>
     <message>
-        <source>Some of the TIFF's extra channels were left out: a document keeps at most 56 channels.</source>
+        <source>Some of the TIFF&apos;s extra channels were left out: a document keeps at most 56 channels.</source>
         <translation>TIFF의 추가 채널 일부를 제외했습니다. 문서에는 채널을 최대 56개까지 둘 수 있습니다.</translation>
     </message>
     <message>
@@ -14914,7 +14910,7 @@ Each item's own View setting still applies.</source>
         <translation>TIFF에 열 페이지가 없습니다</translation>
     </message>
     <message>
-        <source>The pages' extra channels were left out: they belong to single pages, not the layered document.</source>
+        <source>The pages&apos; extra channels were left out: they belong to single pages, not the layered document.</source>
         <translation>페이지의 추가 채널은 제외되었습니다. 이 채널은 레이어 문서가 아니라 개별 페이지에 속합니다.</translation>
     </message>
     <message>
@@ -14927,7 +14923,7 @@ Each item's own View setting still applies.</source>
     </message>
     <message>
         <source>Pages as Layers puts every page on its own layer in one document, page 1 on top. Separate Documents opens every page in its own tab.</source>
-        <translation>'페이지를 레이어로'는 모든 페이지를 한 문서의 각 레이어에 넣고 1페이지를 맨 위에 둡니다. '별도 문서'는 모든 페이지를 각각의 탭에서 엽니다.</translation>
+        <translation>&apos;페이지를 레이어로&apos;는 모든 페이지를 한 문서의 각 레이어에 넣고 1페이지를 맨 위에 둡니다. &apos;별도 문서&apos;는 모든 페이지를 각각의 탭에서 엽니다.</translation>
     </message>
     <message>
         <source>Pages as Layers</source>
@@ -14951,7 +14947,7 @@ Each item's own View setting still applies.</source>
     </message>
     <message>
         <source>Pages Patchy could not read were left out: %1</source>
-        <extracomment>%1 lists page numbers, such as "3, 5".</extracomment>
+        <extracomment>%1 lists page numbers, such as &quot;3, 5&quot;.</extracomment>
         <translation>Patchy가 읽을 수 없는 페이지는 제외되었습니다: %1</translation>
     </message>
     <message>
@@ -15029,16 +15025,16 @@ Each item's own View setting still applies.</source>
         <translation>스캐너가 불완전한 이미지를 보냈습니다</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A layer name ending in a time, like "blink 0.25s", overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다. 숨겨진 레이어는 건너뜁니다. 이름이 "all"인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 "all"인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. "blink 0.25s"와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다. 애니메이션이 영원히 반복됩니다.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
+        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다. 숨겨진 레이어는 건너뜁니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. &quot;blink 0.25s&quot;와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다. 애니메이션이 영원히 반복됩니다.</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A name ending in a time, like "blink 0.033s", sets that frame's delay. Play count includes the first play.</source>
-        <translation>표시된 최상위 레이어를 위에서부터 각각 한 프레임으로 만듭니다. 이름이 "all"인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 "all"인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 이름 끝에 "blink 0.033s"처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다. 재생 횟수에는 첫 재생도 포함됩니다.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
+        <translation>표시된 최상위 레이어를 위에서부터 각각 한 프레임으로 만듭니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 이름 끝에 &quot;blink 0.033s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다. 재생 횟수에는 첫 재생도 포함됩니다.</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame.</source>
-        <translation>보이는 각 최상위 레이어가 한 프레임이 되며 맨 위 레이어가 처음입니다. 이름이 "all"인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 "all"인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
+        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>보이는 각 최상위 레이어가 한 프레임이 되며 맨 위 레이어가 처음입니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
     </message>
     <message>
         <source>This document has no palette yet. Set one in the Palette panel, or open an indexed image.</source>
@@ -15047,7 +15043,7 @@ Each item's own View setting still applies.</source>
     <message>
         <source>%1 already exists.
 Do you want to replace it?</source>
-        <extracomment>Save dialog: the typed name got the picked file type's extension and that file exists</extracomment>
+        <extracomment>Save dialog: the typed name got the picked file type&apos;s extension and that file exists</extracomment>
         <translation>%1이(가) 이미 있습니다.
 바꾸시겠습니까?</translation>
     </message>
@@ -15132,7 +15128,7 @@ Do you want to replace it?</source>
         <translation>다중 페이지 TIFF의 첫 페이지만 열었습니다(환경설정에서 변경)</translation>
     </message>
     <message>
-        <source>Don't ask again</source>
+        <source>Don&apos;t ask again</source>
         <translation>다시 묻지 않음</translation>
     </message>
     <message>
@@ -15144,8 +15140,8 @@ Do you want to replace it?</source>
         <translation>단위</translation>
     </message>
     <message>
-        <source>Needs "Mouse wheel scrolls the palette" on: otherwise these are the only way to reach tools that do not fit.</source>
-        <translation>"넘칠 때 마우스 휠로 팔레트 스크롤"을 켜야 합니다. 끄면 이것이 들어가지 않는 도구에 닿는 유일한 방법입니다.</translation>
+        <source>Needs &quot;Mouse wheel scrolls the palette&quot; on: otherwise these are the only way to reach tools that do not fit.</source>
+        <translation>&quot;넘칠 때 마우스 휠로 팔레트 스크롤&quot;을 켜야 합니다. 끄면 이것이 들어가지 않는 도구에 닿는 유일한 방법입니다.</translation>
     </message>
     <message>
         <source>Show the up and down scroll arrows</source>
@@ -15189,7 +15185,7 @@ Do you want to replace it?</source>
         <translation>포인터를 행 위에 두면 레이어 이름, 불투명도, 잠금을 알려 주는 설명입니다.</translation>
     </message>
     <message>
-        <source>How a layer's color label shows: a strip at the row's left edge, or a tint over the whole row.</source>
+        <source>How a layer&apos;s color label shows: a strip at the row&apos;s left edge, or a tint over the whole row.</source>
         <translation>레이어 색상 레이블 표시 방식: 행 왼쪽 가장자리의 띠 또는 행 전체에 입히는 색조.</translation>
     </message>
     <message>
@@ -15361,7 +15357,7 @@ Do you want to replace it?</source>
         <translation>용지 두께만큼 안쪽 용지 이동</translation>
     </message>
     <message>
-        <source>Nested sheets push the inner pages outward when folded (creep). Each inner sheet's pages move toward the fold by one paper thickness.</source>
+        <source>Nested sheets push the inner pages outward when folded (creep). Each inner sheet&apos;s pages move toward the fold by one paper thickness.</source>
         <translation>겹친 용지를 접으면 안쪽 페이지가 바깥쪽으로 밀려납니다(크리프). 안쪽 용지마다 페이지를 용지 두께 하나만큼 접힌 곳 쪽으로 옮깁니다.</translation>
     </message>
     <message>
@@ -15501,8 +15497,8 @@ Do you want to replace it?</source>
         <translation>Patchy가 프린터에 짧은 변 기준으로 뒤집도록 요청합니다.</translation>
     </message>
     <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called "flip up").</source>
-        <translation>인쇄 대화상자에 양면 인쇄 설정이 있으면 짧은 변 제본("위로 넘김"이라고도 함)을 선택하세요.</translation>
+        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
+        <translation>인쇄 대화상자에 양면 인쇄 설정이 있으면 짧은 변 제본(&quot;위로 넘김&quot;이라고도 함)을 선택하세요.</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -15517,8 +15513,8 @@ Do you want to replace it?</source>
         <translation>다른 면에는 %1과(와) %2이(가) 있습니다.</translation>
     </message>
     <message>
-        <source>Second side upside down? Turn on "Backs print upside down" and print again.</source>
-        <translation>뒷면이 거꾸로 나왔나요? "뒷면을 거꾸로 인쇄"를 켜고 다시 인쇄하세요.</translation>
+        <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
+        <translation>뒷면이 거꾸로 나왔나요? &quot;뒷면을 거꾸로 인쇄&quot;를 켜고 다시 인쇄하세요.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on one side only</source>
@@ -15580,7 +15576,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>일반 용지로는 소책자를 약 12장(48페이지)까지 잘 접을 수 있습니다. 더 두꺼운 책은 "실제본 책"을 선택하세요.</translation>
+        <translation>일반 용지로는 소책자를 약 12장(48페이지)까지 잘 접을 수 있습니다. 더 두꺼운 책은 &quot;실제본 책&quot;을 선택하세요.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15737,7 +15733,7 @@ Do you want to replace it?</source>
         <translation>모든 페이지</translation>
     </message>
     <message>
-        <source>Prints each page's number in the book under it. Blank pages added to fill the last sheet get no number.</source>
+        <source>Prints each page&apos;s number in the book under it. Blank pages added to fill the last sheet get no number.</source>
         <translation>각 페이지 아래에 책에서의 페이지 번호를 인쇄합니다. 마지막 용지를 채우려고 추가한 빈 페이지에는 번호가 붙지 않습니다.</translation>
     </message>
     <message>
@@ -15797,55 +15793,55 @@ Do you want to replace it?</source>
         <translation>레이어 목록 위, 불투명도 옆의 칠 필드입니다. 숨기면 좁은 패널에서도 혼합 모드와 불투명도가 한 줄에 들어갑니다.</translation>
     </message>
     <message>
-        <source>One canvas of %1 x %2 px, which is very large: it will be slow to open and edit. Fewer pages, a lower resolution or "Separate documents" will be faster.</source>
-        <translation>캔버스 하나가 %1 x %2 px로 매우 큽니다. 열기와 편집이 느려집니다. 페이지 수를 줄이거나 해상도를 낮추거나 "개별 문서"를 선택하면 더 빠릅니다.</translation>
+        <source>One canvas of %1 x %2 px, which is very large: it will be slow to open and edit. Fewer pages, a lower resolution or &quot;Separate documents&quot; will be faster.</source>
+        <translation>캔버스 하나가 %1 x %2 px로 매우 큽니다. 열기와 편집이 느려집니다. 페이지 수를 줄이거나 해상도를 낮추거나 &quot;개별 문서&quot;를 선택하면 더 빠릅니다.</translation>
     </message>
     <message>
         <source>One canvas of %1 x %2 px.</source>
         <translation>캔버스 하나, %1 x %2 px.</translation>
     </message>
     <message>
-        <source>Inside keeps the stroke within the line's Weight. Choose Center or Outside to make the line thicker.</source>
+        <source>Inside keeps the stroke within the line&apos;s Weight. Choose Center or Outside to make the line thicker.</source>
         <translation>안쪽은 획을 선 두께 안에 유지합니다. 선을 더 두껍게 하려면 중앙 또는 바깥쪽을 선택하세요.</translation>
     </message>
     <message>
         <source>same character widths</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
         <translation>같은 문자 폭</translation>
     </message>
     <message>
         <source>similar design</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
         <translation>비슷한 디자인</translation>
     </message>
     <message>
         <source>also a serif font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
         <translation>같은 세리프 글꼴</translation>
     </message>
     <message>
         <source>also a sans-serif font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
         <translation>같은 산세리프 글꼴</translation>
     </message>
     <message>
         <source>also a monospaced font</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested.</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested.</extracomment>
         <translation>같은 고정폭 글꼴</translation>
     </message>
     <message>
         <source>Chosen before</source>
-        <extracomment>Heading in the Missing Fonts dialog's font list: fonts the user picked for this missing font earlier.</extracomment>
+        <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts the user picked for this missing font earlier.</extracomment>
         <translation>이전에 선택한 글꼴</translation>
     </message>
     <message>
         <source>Remove from Chosen before</source>
-        <extracomment>Tooltip of the x on a row of the Missing Fonts dialog's Chosen before font list section.</extracomment>
+        <extracomment>Tooltip of the x on a row of the Missing Fonts dialog&apos;s Chosen before font list section.</extracomment>
         <translation>이전에 선택한 글꼴에서 제거</translation>
     </message>
     <message>
         <source>Suggested</source>
-        <extracomment>Heading in the Missing Fonts dialog's font list: fonts Patchy suggests for this missing font.</extracomment>
+        <extracomment>Heading in the Missing Fonts dialog&apos;s font list: fonts Patchy suggests for this missing font.</extracomment>
         <translation>추천</translation>
     </message>
     <message>
@@ -15861,64 +15857,64 @@ Do you want to replace it?</source>
         <translation>%1 기능은 Patchy 웹 버전에서 작동하지 않습니다. 사용하려면 Windows, macOS, Linux용 무료 데스크톱 버전을 다운로드하세요.</translation>
     </message>
     <message>
-        <source>Below 100% the fill, or the stroke's color when the shape has a stroke, shows over the whole canvas, like Photoshop's vector mask density</source>
+        <source>Below 100% the fill, or the stroke&apos;s color when the shape has a stroke, shows over the whole canvas, like Photoshop&apos;s vector mask density</source>
         <translation>100% 미만에서는 Photoshop의 벡터 마스크 밀도와 같이 채우기가, 모양에 획이 있으면 획 색상이 캔버스 전체에 보입니다</translation>
     </message>
     <message>
-        <source>Below 100% the stroke's color also shows over the whole canvas and over the fill, as in Photoshop.</source>
+        <source>Below 100% the stroke&apos;s color also shows over the whole canvas and over the fill, as in Photoshop.</source>
         <translation>100% 미만에서는 Photoshop과 같이 획 색상이 캔버스 전체와 채우기 위에도 보입니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' is a smart object linked to an external file; Patchy preserves it and can update it from disk when the source file is available.</source>
-        <translation>레이어 '%1'은(는) 외부 파일에 연결된 스마트 개체입니다. Patchy는 이를 보존하고 소스 파일을 사용할 수 있을 때 디스크에서 업데이트할 수 있습니다.</translation>
+        <source>Layer &apos;%1&apos; is a smart object linked to an external file; Patchy preserves it and can update it from disk when the source file is available.</source>
+        <translation>레이어 &apos;%1&apos;은(는) 외부 파일에 연결된 스마트 개체입니다. Patchy는 이를 보존하고 소스 파일을 사용할 수 있을 때 디스크에서 업데이트할 수 있습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' is a smart object with Smart Filters; Patchy preserves them and shows Photoshop's preview (rasterize the layer to edit it here).</source>
-        <translation>레이어 '%1'은(는) 스마트 필터가 있는 스마트 개체입니다. Patchy는 이를 보존하고 Photoshop의 미리 보기를 표시합니다(여기에서 편집하려면 레이어를 래스터화하세요).</translation>
+        <source>Layer &apos;%1&apos; is a smart object with Smart Filters; Patchy preserves them and shows Photoshop&apos;s preview (rasterize the layer to edit it here).</source>
+        <translation>레이어 &apos;%1&apos;은(는) 스마트 필터가 있는 스마트 개체입니다. Patchy는 이를 보존하고 Photoshop의 미리 보기를 표시합니다(여기에서 편집하려면 레이어를 래스터화하세요).</translation>
     </message>
     <message>
-        <source>Layer '%1' is a smart object with a warp or perspective transform; Patchy preserves it and shows Photoshop's preview (rasterize the layer to edit it here).</source>
-        <translation>레이어 '%1'은(는) 뒤틀기 또는 원근 변환이 적용된 스마트 개체입니다. Patchy는 이를 보존하고 Photoshop의 미리 보기를 표시합니다(여기에서 편집하려면 레이어를 래스터화하세요).</translation>
+        <source>Layer &apos;%1&apos; is a smart object with a warp or perspective transform; Patchy preserves it and shows Photoshop&apos;s preview (rasterize the layer to edit it here).</source>
+        <translation>레이어 &apos;%1&apos;은(는) 뒤틀기 또는 원근 변환이 적용된 스마트 개체입니다. Patchy는 이를 보존하고 Photoshop의 미리 보기를 표시합니다(여기에서 편집하려면 레이어를 래스터화하세요).</translation>
     </message>
     <message>
-        <source>Layer '%1' is a smart object Patchy can only preserve, not edit (%2).</source>
-        <translation>레이어 '%1'은(는) 스마트 개체입니다. Patchy는 보존만 할 수 있고 편집할 수는 없습니다(%2).</translation>
+        <source>Layer &apos;%1&apos; is a smart object Patchy can only preserve, not edit (%2).</source>
+        <translation>레이어 &apos;%1&apos;은(는) 스마트 개체입니다. Patchy는 보존만 할 수 있고 편집할 수는 없습니다(%2).</translation>
     </message>
     <message>
-        <source>Layer '%1' contains Photoshop Blend If data for an unsupported color mode or payload shape. Patchy preserves it for PSD round-trip but does not render or edit it.</source>
-        <translation>레이어 '%1'에 지원되지 않는 색상 모드 또는 데이터 구조의 Photoshop 혼합 조건 데이터가 있습니다. Patchy는 PSD로 다시 저장할 때 이 데이터를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
+        <source>Layer &apos;%1&apos; contains Photoshop Blend If data for an unsupported color mode or payload shape. Patchy preserves it for PSD round-trip but does not render or edit it.</source>
+        <translation>레이어 &apos;%1&apos;에 지원되지 않는 색상 모드 또는 데이터 구조의 Photoshop 혼합 조건 데이터가 있습니다. Patchy는 PSD로 다시 저장할 때 이 데이터를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' contains Blend If data on a Photoshop group-boundary record. Patchy preserves that boundary data but does not render or edit it.</source>
-        <translation>레이어 '%1'에 Photoshop 그룹 경계 레코드의 혼합 조건 데이터가 있습니다. Patchy는 이 경계 데이터를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
+        <source>Layer &apos;%1&apos; contains Blend If data on a Photoshop group-boundary record. Patchy preserves that boundary data but does not render or edit it.</source>
+        <translation>레이어 &apos;%1&apos;에 Photoshop 그룹 경계 레코드의 혼합 조건 데이터가 있습니다. Patchy는 이 경계 데이터를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' contains Photoshop channel blending restrictions for an unsupported color mode or payload shape. Patchy preserves them for PSD round-trip but does not render or edit them.</source>
-        <translation>레이어 '%1'에 지원되지 않는 색상 모드 또는 데이터 구조의 Photoshop 채널 혼합 제한이 있습니다. Patchy는 PSD로 다시 저장할 때 이를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
+        <source>Layer &apos;%1&apos; contains Photoshop channel blending restrictions for an unsupported color mode or payload shape. Patchy preserves them for PSD round-trip but does not render or edit them.</source>
+        <translation>레이어 &apos;%1&apos;에 지원되지 않는 색상 모드 또는 데이터 구조의 Photoshop 채널 혼합 제한이 있습니다. Patchy는 PSD로 다시 저장할 때 이를 보존하지만 렌더링하거나 편집하지는 않습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' preserves %2 unknown PSD layer block(s).</source>
-        <translation>레이어 '%1'은(는) %2 알 수 없는 PSD 레이어 블록을 보존합니다.</translation>
+        <source>Layer &apos;%1&apos; preserves %2 unknown PSD layer block(s).</source>
+        <translation>레이어 &apos;%1&apos;은(는) %2 알 수 없는 PSD 레이어 블록을 보존합니다.</translation>
     </message>
     <message>
-        <source>Layer '%1': extracted editable PSD text from %2, but Patchy generated a placeholder raster preview because the PSD text pixels were not visible.</source>
-        <translation>레이어 '%1': %2에서 편집 가능한 PSD 텍스트를 추출했지만 PSD 텍스트 픽셀이 표시되지 않았기 때문에 Patchy가 자리 표시자 래스터 미리 보기를 생성했습니다.</translation>
+        <source>Layer &apos;%1&apos;: extracted editable PSD text from %2, but Patchy generated a placeholder raster preview because the PSD text pixels were not visible.</source>
+        <translation>레이어 &apos;%1&apos;: %2에서 편집 가능한 PSD 텍스트를 추출했지만 PSD 텍스트 픽셀이 표시되지 않았기 때문에 Patchy가 자리 표시자 래스터 미리 보기를 생성했습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' is a Patchy-native adjustment layer; it round-trips in Patchy PSDs but may appear as an unsupported adjustment in other editors.</source>
-        <translation>레이어 '%1'은(는) Patchy 고유 조정 레이어입니다. Patchy PSD로 저장하고 다시 열어도 유지되지만, 다른 편집기에서는 지원되지 않는 조정으로 표시될 수 있습니다.</translation>
+        <source>Layer &apos;%1&apos; is a Patchy-native adjustment layer; it round-trips in Patchy PSDs but may appear as an unsupported adjustment in other editors.</source>
+        <translation>레이어 &apos;%1&apos;은(는) Patchy 고유 조정 레이어입니다. Patchy PSD로 저장하고 다시 열어도 유지되지만, 다른 편집기에서는 지원되지 않는 조정으로 표시될 수 있습니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' came from a grayscale document and adjusts its gray channel here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its tones will look different.</source>
-        <translation>레이어 '%1'은(는) 회색 음영 문서에서 가져온 것으로, 여기서는 회색 채널에 적용됩니다. Patchy는 RGB 파일로 저장하므로 저장된 파일에서는 Photoshop과 Patchy 모두 RGB에 적용하여 색조가 달라집니다.</translation>
+        <source>Layer &apos;%1&apos; came from a grayscale document and adjusts its gray channel here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its tones will look different.</source>
+        <translation>레이어 &apos;%1&apos;은(는) 회색 음영 문서에서 가져온 것으로, 여기서는 회색 채널에 적용됩니다. Patchy는 RGB 파일로 저장하므로 저장된 파일에서는 Photoshop과 Patchy 모두 RGB에 적용하여 색조가 달라집니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' came from a CMYK document and adjusts its CMYK inks here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its colors will look different.</source>
-        <translation>레이어 '%1'은(는) CMYK 문서에서 가져온 것으로, 여기서는 CMYK 잉크에 적용됩니다. Patchy는 RGB 파일로 저장하므로 저장된 파일에서는 Photoshop과 Patchy 모두 RGB에 적용하여 색상이 달라집니다.</translation>
+        <source>Layer &apos;%1&apos; came from a CMYK document and adjusts its CMYK inks here. Patchy saves RGB files, so in the saved file Photoshop and Patchy apply it to RGB and its colors will look different.</source>
+        <translation>레이어 &apos;%1&apos;은(는) CMYK 문서에서 가져온 것으로, 여기서는 CMYK 잉크에 적용됩니다. Patchy는 RGB 파일로 저장하므로 저장된 파일에서는 Photoshop과 Patchy 모두 RGB에 적용하여 색상이 달라집니다.</translation>
     </message>
     <message>
-        <source>Layer '%1' uses an unsupported layer kind and may not export as editable PSD data.</source>
-        <translation>레이어 '%1'은(는) 지원되지 않는 레이어 종류를 사용하므로 편집 가능한 PSD 데이터로 내보낼 수 없습니다.</translation>
+        <source>Layer &apos;%1&apos; uses an unsupported layer kind and may not export as editable PSD data.</source>
+        <translation>레이어 &apos;%1&apos;은(는) 지원되지 않는 레이어 종류를 사용하므로 편집 가능한 PSD 데이터로 내보낼 수 없습니다.</translation>
     </message>
     <message>
         <source>%1 layer(s) use a pixel format that can render but is not fully editable in this build.</source>
@@ -15933,11 +15929,11 @@ Do you want to replace it?</source>
         <translation>핸들 표시</translation>
     </message>
     <message>
-        <source>Show this gradient's handles on the canvas with any tool while this window is open. Drag them to move the gradient and its stops. One gradient shows its handles at a time.</source>
+        <source>Show this gradient&apos;s handles on the canvas with any tool while this window is open. Drag them to move the gradient and its stops. One gradient shows its handles at a time.</source>
         <translation>이 창이 열려 있는 동안 어떤 도구에서도 이 그레이디언트의 핸들을 캔버스에 표시합니다. 핸들을 드래그하여 그레이디언트와 정지점을 옮길 수 있습니다. 한 번에 하나의 그레이디언트만 핸들을 표시합니다.</translation>
     </message>
     <message>
-        <source>This document's preserved text engine cannot store new text on a path.</source>
+        <source>This document&apos;s preserved text engine cannot store new text on a path.</source>
         <translation>이 문서에 보존된 텍스트 엔진은 새로운 패스 위의 텍스트를 저장할 수 없습니다.</translation>
     </message>
     <message>
@@ -15977,11 +15973,11 @@ Do you want to replace it?</source>
         <translation>윤곽선 편집</translation>
     </message>
     <message>
-        <source>The selected point's input level, left to right on the graph</source>
+        <source>The selected point&apos;s input level, left to right on the graph</source>
         <translation>선택한 점의 입력 레벨 (그래프의 왼쪽에서 오른쪽)</translation>
     </message>
     <message>
-        <source>The selected point's output level, bottom to top on the graph</source>
+        <source>The selected point&apos;s output level, bottom to top on the graph</source>
         <translation>선택한 점의 출력 레벨 (그래프의 아래에서 위)</translation>
     </message>
     <message>
@@ -16029,7 +16025,7 @@ Do you want to replace it?</source>
         <translation>편집…</translation>
     </message>
     <message>
-        <source>Edit this contour's curve</source>
+        <source>Edit this contour&apos;s curve</source>
         <translation>이 윤곽선의 곡선을 편집합니다</translation>
     </message>
     <message>
@@ -16101,7 +16097,7 @@ Do you want to replace it?</source>
         <translation>기본값 불러오기</translation>
     </message>
     <message>
-        <source>Put back your saved default for this effect, or Patchy's own settings when you have not saved one</source>
+        <source>Put back your saved default for this effect, or Patchy&apos;s own settings when you have not saved one</source>
         <translation>이 효과에 저장한 기본값으로 되돌립니다. 저장한 기본값이 없으면 Patchy 고유의 설정으로 되돌립니다</translation>
     </message>
     <message>
@@ -16109,7 +16105,7 @@ Do you want to replace it?</source>
         <translation>기본 제공 값으로 복원</translation>
     </message>
     <message>
-        <source>Forget your saved default for this effect and put back Patchy's own settings</source>
+        <source>Forget your saved default for this effect and put back Patchy&apos;s own settings</source>
         <translation>이 효과에 저장한 기본값을 지우고 Patchy 고유의 설정으로 되돌립니다</translation>
     </message>
     <message>
@@ -16133,8 +16129,8 @@ Do you want to replace it?</source>
         <translation>해당 영역에는 텍스트를 읽을 내용이 없습니다.</translation>
     </message>
     <message>
-        <source>There is no text recognition engine named "%1".</source>
-        <translation>"%1"이라는 텍스트 인식 엔진이 없습니다.</translation>
+        <source>There is no text recognition engine named &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;이라는 텍스트 인식 엔진이 없습니다.</translation>
     </message>
     <message>
         <source>No text recognition engine is available on this system.</source>
@@ -16145,8 +16141,8 @@ Do you want to replace it?</source>
         <translation>텍스트 인식을 사용할 수 없습니다: %1.</translation>
     </message>
     <message>
-        <source>The text recognition engine has no language "%1".</source>
-        <translation>텍스트 인식 엔진에 "%1" 언어가 없습니다.</translation>
+        <source>The text recognition engine has no language &quot;%1&quot;.</source>
+        <translation>텍스트 인식 엔진에 &quot;%1&quot; 언어가 없습니다.</translation>
     </message>
     <message>
         <source>The text recognition engine has no language to read with.</source>
@@ -16261,8 +16257,8 @@ Do you want to replace it?</source>
         <translation>인식된 텍스트:</translation>
     </message>
     <message>
-        <source>Reads the text on every page that has no editable text of its own (scanned pages, and every page with "Flattened image per page") and adds it as text layers.</source>
-        <translation>편집 가능한 텍스트가 없는 모든 페이지(스캔한 페이지 및 "페이지당 병합된 이미지"를 선택한 경우 모든 페이지)의 텍스트를 읽어 텍스트 레이어로 추가합니다.</translation>
+        <source>Reads the text on every page that has no editable text of its own (scanned pages, and every page with &quot;Flattened image per page&quot;) and adds it as text layers.</source>
+        <translation>편집 가능한 텍스트가 없는 모든 페이지(스캔한 페이지 및 &quot;페이지당 병합된 이미지&quot;를 선택한 경우 모든 페이지)의 텍스트를 읽어 텍스트 레이어로 추가합니다.</translation>
     </message>
     <message>
         <source>English</source>
@@ -16345,7 +16341,7 @@ Do you want to replace it?</source>
         <translation>또는 위에서 PP-OCR을 선택하십시오. 자체 언어를 제공합니다.</translation>
     </message>
     <message>
-        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download: %1. They are PaddlePaddle's PP-OCR models, under the Apache License 2.0.</source>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download: %1. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
         <translation>PP-OCR은 모든 시스템에서 일본어, 중국어, 한국어, 영어 및 기타 여러 언어를 읽습니다. 먼저 모델이 필요합니다(한 번만 다운로드: %1). PaddlePaddle의 PP-OCR 모델이며 Apache License 2.0이 적용됩니다.</translation>
     </message>
     <message>
@@ -16361,8 +16357,8 @@ Do you want to replace it?</source>
         <translation>PDF를 검색할 수 있도록 인식된 텍스트 포함</translation>
     </message>
     <message>
-        <source>The text in the document's Recognized Text groups, shown or hidden, is written invisibly over each page image, one line at a time, so a PDF reader can find, select and copy it. A match inside a long line is highlighted approximately.</source>
-        <translation>문서의 '인식된 텍스트' 그룹에 있는 텍스트는 표시 여부와 관계없이 각 페이지 이미지 위에 한 줄씩 보이지 않게 기록되므로 PDF 리더에서 찾고 선택하고 복사할 수 있습니다. 긴 줄 안의 일치 항목은 대략적인 위치로 강조 표시됩니다.</translation>
+        <source>The text in the document&apos;s Recognized Text groups, shown or hidden, is written invisibly over each page image, one line at a time, so a PDF reader can find, select and copy it. A match inside a long line is highlighted approximately.</source>
+        <translation>문서의 &apos;인식된 텍스트&apos; 그룹에 있는 텍스트는 표시 여부와 관계없이 각 페이지 이미지 위에 한 줄씩 보이지 않게 기록되므로 PDF 리더에서 찾고 선택하고 복사할 수 있습니다. 긴 줄 안의 일치 항목은 대략적인 위치로 강조 표시됩니다.</translation>
     </message>
     <message>
         <source>Show separators between tool groups</source>
@@ -16393,8 +16389,8 @@ Do you want to replace it?</source>
         <translation>곡선 편집…</translation>
     </message>
     <message>
-        <source>Delete contour "%1"?</source>
-        <translation>윤곽선 "%1"을(를) 삭제할까요?</translation>
+        <source>Delete contour &quot;%1&quot;?</source>
+        <translation>윤곽선 &quot;%1&quot;을(를) 삭제할까요?</translation>
     </message>
     <message>
         <source>Saved Contours (%1)</source>
@@ -16470,8 +16466,8 @@ Do you want to replace it?</source>
         <translation>파일의 패턴 픽셀 수가 한 번에 가져올 수 있는 한도를 넘어 일부 패턴을 제외했습니다</translation>
     </message>
     <message>
-        <source>Reading "%1"...</source>
-        <translation>"%1"을(를) 읽는 중...</translation>
+        <source>Reading &quot;%1&quot;...</source>
+        <translation>&quot;%1&quot;을(를) 읽는 중...</translation>
     </message>
     <message>
         <source>Importing pattern %1 of %2...</source>
@@ -16509,7 +16505,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Created by %1</source>
-        <extracomment>%1 is the creator's name, shown as a link to his GitHub profile.</extracomment>
+        <extracomment>%1 is the creator&apos;s name, shown as a link to his GitHub profile.</extracomment>
         <translation>제작: %1</translation>
     </message>
     <message>
@@ -16528,7 +16524,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Place as Smart Object embeds the file in the document, as File &gt; Place &gt; Place Embedded does.</source>
-        <translation>'스마트 개체로 배치'는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 파일을 문서에 포함합니다.</translation>
+        <translation>&apos;스마트 개체로 배치&apos;는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 파일을 문서에 포함합니다.</translation>
     </message>
     <message>
         <source>Open in New Tab</source>
@@ -16607,7 +16603,7 @@ Do you want to replace it?</source>
         <translation>이번 실행에만 적용할 UI 언어(저장되지 않음): %1.</translation>
     </message>
     <message>
-        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle's PP-OCR models, under the Apache License 2.0.</source>
+        <source>PP-OCR reads Japanese, Chinese, Korean, English and many other languages on any system. It needs its models first, a one-time download. They are PaddlePaddle&apos;s PP-OCR models, under the Apache License 2.0.</source>
         <translation>PP-OCR은 모든 시스템에서 일본어, 중국어, 한국어, 영어 및 기타 여러 언어를 읽습니다. 먼저 모델이 필요합니다(한 번만 다운로드). PaddlePaddle의 PP-OCR 모델이며 Apache License 2.0이 적용됩니다.</translation>
     </message>
     <message numerus="yes">
@@ -16625,7 +16621,7 @@ Do you want to replace it?</source>
         <translation>색상 프로파일</translation>
     </message>
     <message>
-        <source>Don't ask again (change this in Preferences &gt; Application)</source>
+        <source>Don&apos;t ask again (change this in Preferences &gt; Application)</source>
         <translation>다시 묻지 않음(환경설정 &gt; 애플리케이션에서 변경)</translation>
     </message>
     <message>
@@ -16657,7 +16653,7 @@ Do you want to replace it?</source>
         <translation>이미지를 하나 이상 선택하세요.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s), each at its image's own size.</source>
+        <source>%n document(s), each at its image&apos;s own size.</source>
         <translation>
             <numerusform>문서 %n개, 각각 이미지의 원래 크기입니다.</numerusform>
         </translation>
@@ -16681,35 +16677,35 @@ Do you want to replace it?</source>
         <translation>이미지 %2개 중 %1개 이후 가져오기가 중지되었습니다.</translation>
     </message>
     <message>
-        <source>The PDF's Photoshop layer data mixes byte orders</source>
+        <source>The PDF&apos;s Photoshop layer data mixes byte orders</source>
         <translation>PDF의 Photoshop 레이어 데이터에 바이트 순서가 섞여 있습니다</translation>
     </message>
     <message>
-        <source>The PDF's Photoshop layer data is cut short</source>
+        <source>The PDF&apos;s Photoshop layer data is cut short</source>
         <translation>PDF의 Photoshop 레이어 데이터가 중간에 잘려 있습니다</translation>
     </message>
     <message>
-        <source>The PDF's Photoshop layer data holds no layers</source>
+        <source>The PDF&apos;s Photoshop layer data holds no layers</source>
         <translation>PDF의 Photoshop 레이어 데이터에 레이어가 없습니다</translation>
     </message>
     <message>
-        <source>The PDF's Photoshop layer data is too large</source>
+        <source>The PDF&apos;s Photoshop layer data is too large</source>
         <translation>PDF의 Photoshop 레이어 데이터가 너무 큽니다</translation>
     </message>
     <message>
-        <source>This PDF's saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
+        <source>This PDF&apos;s saved channels are stored in a form Patchy cannot read, so they were left out. The layers are complete.</source>
         <translation>이 PDF의 저장된 채널은 Patchy가 읽을 수 없는 형식으로 저장되어 있어 제외했습니다. 레이어는 모두 열렸습니다.</translation>
     </message>
     <message>
-        <source>The PDF's Photoshop data does not say how large the document is</source>
+        <source>The PDF&apos;s Photoshop data does not say how large the document is</source>
         <translation>PDF의 Photoshop 데이터에 문서 크기가 없습니다</translation>
     </message>
     <message>
-        <source>Patchy reads a PDF's Photoshop layers only at 8 or 16 bits</source>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only at 8 or 16 bits</source>
         <translation>Patchy는 8비트 또는 16비트 PDF의 Photoshop 레이어만 읽습니다</translation>
     </message>
     <message>
-        <source>Patchy reads a PDF's Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
+        <source>Patchy reads a PDF&apos;s Photoshop layers only in RGB, CMYK, grayscale and Lab documents</source>
         <translation>Patchy는 RGB, CMYK, 회색조, Lab 문서에서만 PDF의 Photoshop 레이어를 읽습니다</translation>
     </message>
     <message>
@@ -16721,7 +16717,7 @@ Do you want to replace it?</source>
         <translation>PDF에 Photoshop 레이어 데이터가 없습니다</translation>
     </message>
     <message>
-        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop's last save, which may differ from what the PDF shows now.</source>
+        <source>This PDF was changed after Photoshop saved it. Patchy opened the layers from Photoshop&apos;s last save, which may differ from what the PDF shows now.</source>
         <translation>이 PDF는 Photoshop에서 저장한 뒤에 변경되었습니다. Patchy는 Photoshop이 마지막으로 저장한 레이어를 열었으며, PDF가 지금 보여 주는 내용과 다를 수 있습니다.</translation>
     </message>
     <message>
@@ -16737,18 +16733,18 @@ Do you want to replace it?</source>
         <translation>투명도가 있는 이미지는 전체 색상과 투명도를 담은 편집 가능한 레이어 마스크로 열립니다. PNG로 저장하면 마스크가 다시 투명도로 기록됩니다.</translation>
     </message>
     <message>
-        <source>'%1' uses the color profile '%2'. Patchy shows and edits RGB colors as sRGB.</source>
+        <source>&apos;%1&apos; uses the color profile &apos;%2&apos;. Patchy shows and edits RGB colors as sRGB.</source>
         <extracomment>%1 is a file name, %2 the name of its color profile, such as Adobe RGB (1998). Keep both in quotes.</extracomment>
-        <translation>'%1'은(는) 색상 프로파일 '%2'을(를) 사용합니다. Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다.</translation>
+        <translation>&apos;%1&apos;은(는) 색상 프로파일 &apos;%2&apos;을(를) 사용합니다. Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다.</translation>
     </message>
     <message>
-        <source>Click '%1' to make the colors look right here; saves then write sRGB. Click '%2' to leave the file's color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
-        <extracomment>%1 and %2 are the names of the dialog's two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
-        <translation>'%1'을(를) 클릭하면 여기에서 색상이 올바르게 보이고, 이후 저장할 때 sRGB로 기록됩니다. '%2'을(를) 클릭하면 파일의 색상 값과 프로파일이 그대로 유지되지만, Patchy에서 색상이 탁하거나 다르게 보일 수 있습니다.</translation>
+        <source>Click &apos;%1&apos; to make the colors look right here; saves then write sRGB. Click &apos;%2&apos; to leave the file&apos;s color values and profile as they are; the colors can then look dull or shifted in Patchy.</source>
+        <extracomment>%1 and %2 are the names of the dialog&apos;s two buttons (Convert to sRGB, Keep Profile). Keep both in quotes.</extracomment>
+        <translation>&apos;%1&apos;을(를) 클릭하면 여기에서 색상이 올바르게 보이고, 이후 저장할 때 sRGB로 기록됩니다. &apos;%2&apos;을(를) 클릭하면 파일의 색상 값과 프로파일이 그대로 유지되지만, Patchy에서 색상이 탁하거나 다르게 보일 수 있습니다.</translation>
     </message>
     <message>
-        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with "Create PDF Compatible File" turned on.</source>
-        <translation>이 Illustrator 파일은 PDF 콘텐츠 없이 저장되어 Patchy가 읽을 수 있는 내용이 없습니다. Illustrator에서 열어 "PDF 호환 파일 만들기"(Create PDF Compatible File)를 켠 상태로 다시 저장하세요.</translation>
+        <source>This Illustrator file was saved without PDF content, so it holds nothing Patchy can read. Open it in Illustrator and save it again with &quot;Create PDF Compatible File&quot; turned on.</source>
+        <translation>이 Illustrator 파일은 PDF 콘텐츠 없이 저장되어 Patchy가 읽을 수 있는 내용이 없습니다. Illustrator에서 열어 &quot;PDF 호환 파일 만들기&quot;(Create PDF Compatible File)를 켠 상태로 다시 저장하세요.</translation>
     </message>
     <message>
         <source>This file was saved by Illustrator 8 or older, in a PostScript format that Patchy does not open. Save it again from Illustrator 9 or later, or as a PDF.</source>
@@ -16767,54 +16763,82 @@ Do you want to replace it?</source>
         <translation>각 프레임을 그 앞의 프레임들과 함께 그리므로 마지막 프레임에는 모든 프레임이 표시됩니다. 레이어 순서는 그대로 유지됩니다.</translation>
     </message>
     <message>
-        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file's values: '%1' converts only the pixels.</source>
-        <extracomment>%1 is the name of the dialog's Convert to sRGB button. Keep it in quotes.</extracomment>
-        <translation>이 파일에는 텍스트, 모양, 칠, 조정 레이어 또는 레이어 스타일이 있습니다. 여기에 저장된 색상은 파일의 값을 유지하며, '%1'은(는) 픽셀만 변환합니다.</translation>
+        <source>This file has text, shape, fill or adjustment layers or layer styles. Their stored colors keep the file&apos;s values: &apos;%1&apos; converts only the pixels.</source>
+        <extracomment>%1 is the name of the dialog&apos;s Convert to sRGB button. Keep it in quotes.</extracomment>
+        <translation>이 파일에는 텍스트, 모양, 칠, 조정 레이어 또는 레이어 스타일이 있습니다. 여기에 저장된 색상은 파일의 값을 유지하며, &apos;%1&apos;은(는) 픽셀만 변환합니다.</translation>
     </message>
     <message>
-        <source>'%1' opened with notes:
+        <source>&apos;%1&apos; opened with notes:
 
 %2</source>
         <extracomment>%1 is a file name; keep it in quotes. %2 is the list of notes.</extracomment>
-        <translation>'%1'이(가) 메모와 함께 열렸습니다:
+        <translation>&apos;%1&apos;이(가) 메모와 함께 열렸습니다:
 
 %2</translation>
     </message>
     <message>
         <source>same design, newer release</source>
-        <extracomment>Beside a suggested font in the Missing Fonts dialog's font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
+        <extracomment>Beside a suggested font in the Missing Fonts dialog&apos;s font list: why it is suggested. The font is a later release of the missing font, by the same maker (Myriad Pro for Myriad).</extracomment>
         <translation>같은 디자인의 새 버전</translation>
     </message>
     <message>
         <source>Chosen before:</source>
-        <extracomment>Missing Fonts dialog, under "Replace with:"; the font the user picked for this missing font earlier follows under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the font the user picked for this missing font earlier follows under the font list.</extracomment>
         <translation>이전 선택:</translation>
     </message>
     <message>
         <source>Symbol font:</source>
-        <extracomment>Missing Fonts dialog, under "Replace with:", for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;, for a symbol font such as Wingdings; the reason follows under the font list.</extracomment>
         <translation>기호 글꼴:</translation>
     </message>
     <message>
         <source>No installed font has the same symbols</source>
-        <extracomment>Missing Fonts dialog, under the font list of a symbol font's row (after "Symbol font:").</extracomment>
+        <extracomment>Missing Fonts dialog, under the font list of a symbol font&apos;s row (after &quot;Symbol font:&quot;).</extracomment>
         <translation>같은 기호가 있는 설치된 글꼴이 없습니다</translation>
     </message>
     <message>
         <source>Suggested:</source>
-        <extracomment>Missing Fonts dialog, under "Replace with:"; the suggested font and why follow under the font list.</extracomment>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;; the suggested font and why follow under the font list.</extracomment>
         <translation>추천:</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <comment>suggested font and reason</comment>
-        <extracomment>Missing Fonts dialog, under the font list after "Suggested:". %1 is the suggested font, %2 why it is suggested ("similar design", "same character widths").</extracomment>
+        <extracomment>Missing Fonts dialog, under the font list after &quot;Suggested:&quot;. %1 is the suggested font, %2 why it is suggested (&quot;similar design&quot;, &quot;same character widths&quot;).</extracomment>
         <translation>%1(%2)</translation>
     </message>
     <message>
         <source>Some PDF text used a font with no Unicode mapping and could not be recovered as text (%1).</source>
         <extracomment>%1 lists the names of the fonts as the PDF file gives them, separated by commas.</extracomment>
         <translation>일부 PDF 텍스트는 유니코드 매핑이 없는 글꼴을 사용하여 텍스트로 복구할 수 없습니다(%1).</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 색상 및 활기, 명료도 및 디헤이즈, 그레인 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Clarity and Dehaze</source>
+        <translation>명료도 및 디헤이즈</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>그레인</translation>
+    </message>
+    <message>
+        <source>Clarity %1, Dehaze %2</source>
+        <translation>명료도 %1, 디헤이즈 %2</translation>
+    </message>
+    <message>
+        <source>Amount %1, Size %2, Roughness %3</source>
+        <translation>양 %1, 크기 %2, 거칠기 %3</translation>
+    </message>
+    <message>
+        <source>Temperature %1, Tint %2, Vibrance %3, Saturation %4</source>
+        <translation>온도 %1, 색조 %2, 활기 %3, 채도 %4</translation>
+    </message>
+    <message>
+        <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
+        <translation>Photoshop의 %1 조정(%2)입니다. Patchy는 아직 적용할 수 없습니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
     </message>
 </context>
 <context>
@@ -17062,8 +17086,8 @@ Do you want to replace it?</source>
         <translation>다른 프로그램이 스캐너를 사용 중이거나 이전 작업을 마무리하는 중입니다. 다른 프로그램을 닫거나 잠시 기다린 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>This user account is not allowed to use the device. Add your account to the scanner group (often "scanner" or "lp"), or install the device rules from your distribution's SANE or libgphoto2 package, then log in again.</source>
-        <translation>이 사용자 계정은 장치를 사용할 권한이 없습니다. 계정을 스캐너 그룹(보통 "scanner" 또는 "lp")에 추가하거나 배포판의 SANE 또는 libgphoto2 패키지에서 장치 규칙을 설치한 후 다시 로그인하세요.</translation>
+        <source>This user account is not allowed to use the device. Add your account to the scanner group (often &quot;scanner&quot; or &quot;lp&quot;), or install the device rules from your distribution&apos;s SANE or libgphoto2 package, then log in again.</source>
+        <translation>이 사용자 계정은 장치를 사용할 권한이 없습니다. 계정을 스캐너 그룹(보통 &quot;scanner&quot; 또는 &quot;lp&quot;)에 추가하거나 배포판의 SANE 또는 libgphoto2 패키지에서 장치 규칙을 설치한 후 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Paper is jammed in the scanner. Clear the jam and try again.</source>
@@ -17211,88 +17235,88 @@ Do you want to replace it?</source>
         <translation>테마 파일 형식 %1은(는) 이 빌드에서 지원되지 않습니다(%2 예상).</translation>
     </message>
     <message>
-        <source>Theme file is missing a valid "base" (must be "dark" or "light").</source>
-        <translation>테마 파일에 유효한 "base"가 없습니다("dark" 또는 "light"여야 함).</translation>
+        <source>Theme file is missing a valid &quot;base&quot; (must be &quot;dark&quot; or &quot;light&quot;).</source>
+        <translation>테마 파일에 유효한 &quot;base&quot;가 없습니다(&quot;dark&quot; 또는 &quot;light&quot;여야 함).</translation>
     </message>
     <message>
-        <source>Theme file's "roles" is not an object.</source>
-        <translation>테마 파일의 "roles"가 객체가 아닙니다.</translation>
+        <source>Theme file&apos;s &quot;roles&quot; is not an object.</source>
+        <translation>테마 파일의 &quot;roles&quot;가 객체가 아닙니다.</translation>
     </message>
     <message>
-        <source>Unknown color role "%1" (ignored).</source>
-        <translation>알 수 없는 색상 역할 "%1"(무시됨)</translation>
+        <source>Unknown color role &quot;%1&quot; (ignored).</source>
+        <translation>알 수 없는 색상 역할 &quot;%1&quot;(무시됨)</translation>
     </message>
     <message>
-        <source>Invalid color "%1" for role "%2" (expected #RRGGBB or #RRGGBBAA).</source>
-        <translation>"%2" 역할의 "%1" 색상이 잘못되었습니다(#RRGGBB 또는 #RRGGBBAA 필요).</translation>
+        <source>Invalid color &quot;%1&quot; for role &quot;%2&quot; (expected #RRGGBB or #RRGGBBAA).</source>
+        <translation>&quot;%2&quot; 역할의 &quot;%1&quot; 색상이 잘못되었습니다(#RRGGBB 또는 #RRGGBBAA 필요).</translation>
     </message>
     <message>
-        <source>Theme file "%1" could not be read.</source>
-        <translation>테마 파일 "%1"을(를) 읽을 수 없습니다.</translation>
+        <source>Theme file &quot;%1&quot; could not be read.</source>
+        <translation>테마 파일 &quot;%1&quot;을(를) 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>"recolorIcons" must be true or false (ignored).</source>
-        <translation>"recolorIcons"는 true 또는 false여야 합니다(무시됨).</translation>
+        <source>&quot;recolorIcons&quot; must be true or false (ignored).</source>
+        <translation>&quot;recolorIcons&quot;는 true 또는 false여야 합니다(무시됨).</translation>
     </message>
     <message>
-        <source>"iconScaling" must be "smooth" or "nearest" (ignored).</source>
-        <translation>"iconScaling"은 "smooth" 또는 "nearest"여야 합니다(무시됨).</translation>
+        <source>&quot;iconScaling&quot; must be &quot;smooth&quot; or &quot;nearest&quot; (ignored).</source>
+        <translation>&quot;iconScaling&quot;은 &quot;smooth&quot; 또는 &quot;nearest&quot;여야 합니다(무시됨).</translation>
     </message>
     <message>
-        <source>"backdrop" is not an object (ignored).</source>
-        <translation>"backdrop"이 객체가 아닙니다(무시됨).</translation>
+        <source>&quot;backdrop&quot; is not an object (ignored).</source>
+        <translation>&quot;backdrop&quot;이 객체가 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Backdrop mode "%1" is not "tile", "stretch" or "center" (tiling instead).</source>
-        <translation>배경 모드 "%1"은(는) "tile", "stretch", "center"가 아닙니다(대신 바둑판식으로 배치).</translation>
+        <source>Backdrop mode &quot;%1&quot; is not &quot;tile&quot;, &quot;stretch&quot; or &quot;center&quot; (tiling instead).</source>
+        <translation>배경 모드 &quot;%1&quot;은(는) &quot;tile&quot;, &quot;stretch&quot;, &quot;center&quot;가 아닙니다(대신 바둑판식으로 배치).</translation>
     </message>
     <message>
         <source>The theme package has no theme.json.</source>
         <translation>테마 패키지에 theme.json이 없습니다.</translation>
     </message>
     <message>
-        <source>Icon "%1" matches no built-in icon (ignored).</source>
-        <translation>아이콘 "%1"과(와) 일치하는 기본 제공 아이콘이 없습니다(무시됨).</translation>
+        <source>Icon &quot;%1&quot; matches no built-in icon (ignored).</source>
+        <translation>아이콘 &quot;%1&quot;과(와) 일치하는 기본 제공 아이콘이 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>Icon "%1" is not an SVG, PNG or BMP file (ignored).</source>
-        <translation>아이콘 "%1"은(는) SVG, PNG, BMP 파일이 아닙니다(무시됨).</translation>
+        <source>Icon &quot;%1&quot; is not an SVG, PNG or BMP file (ignored).</source>
+        <translation>아이콘 &quot;%1&quot;은(는) SVG, PNG, BMP 파일이 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Icon "%1" could not be read (ignored).</source>
-        <translation>아이콘 "%1"을(를) 읽을 수 없습니다(무시됨).</translation>
+        <source>Icon &quot;%1&quot; could not be read (ignored).</source>
+        <translation>아이콘 &quot;%1&quot;을(를) 읽을 수 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>Sound "%1" names no sound event (ignored).</source>
-        <translation>사운드 "%1"이(가) 가리키는 사운드 이벤트가 없습니다(무시됨).</translation>
+        <source>Sound &quot;%1&quot; names no sound event (ignored).</source>
+        <translation>사운드 &quot;%1&quot;이(가) 가리키는 사운드 이벤트가 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>Sound "%1" is not a WAV file (ignored).</source>
-        <translation>사운드 "%1"은(는) WAV 파일이 아닙니다(무시됨).</translation>
+        <source>Sound &quot;%1&quot; is not a WAV file (ignored).</source>
+        <translation>사운드 &quot;%1&quot;은(는) WAV 파일이 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Backdrop image "%1" is not in the package (ignored).</source>
-        <translation>배경 이미지 "%1"이(가) 패키지에 없습니다(무시됨).</translation>
+        <source>Backdrop image &quot;%1&quot; is not in the package (ignored).</source>
+        <translation>배경 이미지 &quot;%1&quot;이(가) 패키지에 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>Backdrop image "%1" could not be read (ignored).</source>
-        <translation>배경 이미지 "%1"을(를) 읽을 수 없습니다(무시됨).</translation>
+        <source>Backdrop image &quot;%1&quot; could not be read (ignored).</source>
+        <translation>배경 이미지 &quot;%1&quot;을(를) 읽을 수 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>Theme folder "%1" could not be read.</source>
-        <translation>테마 폴더 "%1"을(를) 읽을 수 없습니다.</translation>
+        <source>Theme folder &quot;%1&quot; could not be read.</source>
+        <translation>테마 폴더 &quot;%1&quot;을(를) 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>Theme package "%1" holds a path outside the package: %2</source>
-        <translation>테마 패키지 "%1"에 패키지 밖을 가리키는 경로가 있습니다: %2</translation>
+        <source>Theme package &quot;%1&quot; holds a path outside the package: %2</source>
+        <translation>테마 패키지 &quot;%1&quot;에 패키지 밖을 가리키는 경로가 있습니다: %2</translation>
     </message>
     <message>
-        <source>Theme package "%1" is larger than the theme package limits.</source>
-        <translation>테마 패키지 "%1"이(가) 테마 패키지 한도를 넘습니다.</translation>
+        <source>Theme package &quot;%1&quot; is larger than the theme package limits.</source>
+        <translation>테마 패키지 &quot;%1&quot;이(가) 테마 패키지 한도를 넘습니다.</translation>
     </message>
     <message>
-        <source>Theme folder "%1" has no readable theme.json.</source>
-        <translation>테마 폴더 "%1"에 읽을 수 있는 theme.json이 없습니다.</translation>
+        <source>Theme folder &quot;%1&quot; has no readable theme.json.</source>
+        <translation>테마 폴더 &quot;%1&quot;에 읽을 수 있는 theme.json이 없습니다.</translation>
     </message>
     <message>
         <source>The theme package is larger than the theme package limits.</source>
@@ -17315,40 +17339,40 @@ Do you want to replace it?</source>
         <translation>테마 패키지에 패키지 밖을 가리키는 경로가 있습니다: %1</translation>
     </message>
     <message>
-        <source>Could not create the folder "%1".</source>
-        <translation>폴더 "%1"을(를) 만들 수 없습니다.</translation>
+        <source>Could not create the folder &quot;%1&quot;.</source>
+        <translation>폴더 &quot;%1&quot;을(를) 만들 수 없습니다.</translation>
     </message>
     <message>
-        <source>Could not write "%1".</source>
-        <translation>"%1"을(를) 쓸 수 없습니다.</translation>
+        <source>Could not write &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 쓸 수 없습니다.</translation>
     </message>
     <message>
-        <source>Event "%1" is not a theme event (ignored).</source>
-        <translation>이벤트 "%1"은(는) 테마 이벤트가 아닙니다(무시됨).</translation>
+        <source>Event &quot;%1&quot; is not a theme event (ignored).</source>
+        <translation>이벤트 &quot;%1&quot;은(는) 테마 이벤트가 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Sound "%1" is not a WAV file in the package (ignored).</source>
-        <translation>사운드 "%1"은(는) 패키지의 WAV 파일이 아닙니다(무시됨).</translation>
+        <source>Sound &quot;%1&quot; is not a WAV file in the package (ignored).</source>
+        <translation>사운드 &quot;%1&quot;은(는) 패키지의 WAV 파일이 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Effect "%1" is not a theme effect (ignored).</source>
-        <translation>효과 "%1"은(는) 테마 효과가 아닙니다(무시됨).</translation>
+        <source>Effect &quot;%1&quot; is not a theme effect (ignored).</source>
+        <translation>효과 &quot;%1&quot;은(는) 테마 효과가 아닙니다(무시됨).</translation>
     </message>
     <message>
-        <source>Sprite image "%1" is not in the package (ignored).</source>
-        <translation>스프라이트 이미지 "%1"이(가) 패키지에 없습니다(무시됨).</translation>
+        <source>Sprite image &quot;%1&quot; is not in the package (ignored).</source>
+        <translation>스프라이트 이미지 &quot;%1&quot;이(가) 패키지에 없습니다(무시됨).</translation>
     </message>
     <message>
-        <source>"%1" must be text (ignored).</source>
-        <translation>"%1"은(는) 텍스트여야 합니다(무시됨).</translation>
+        <source>&quot;%1&quot; must be text (ignored).</source>
+        <translation>&quot;%1&quot;은(는) 텍스트여야 합니다(무시됨).</translation>
     </message>
     <message>
-        <source>"minPatchyVersion" must be a version such as "1.20" (ignored).</source>
-        <translation>"minPatchyVersion"은 "1.20"과 같은 버전이어야 합니다(무시됨).</translation>
+        <source>&quot;minPatchyVersion&quot; must be a version such as &quot;1.20&quot; (ignored).</source>
+        <translation>&quot;minPatchyVersion&quot;은 &quot;1.20&quot;과 같은 버전이어야 합니다(무시됨).</translation>
     </message>
     <message>
-        <source>Icon "%1" refers to files or addresses outside itself (ignored).</source>
-        <translation>아이콘 "%1"이(가) 외부 파일이나 주소를 참조합니다(무시됨).</translation>
+        <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
+        <translation>아이콘 &quot;%1&quot;이(가) 외부 파일이나 주소를 참조합니다(무시됨).</translation>
     </message>
 </context>
 <context>
@@ -17358,18 +17382,18 @@ Do you want to replace it?</source>
         <translation>테마 스크립트 오류: %1</translation>
     </message>
     <message>
-        <source>the theme's scripts kept running too long and were turned off</source>
+        <source>the theme&apos;s scripts kept running too long and were turned off</source>
         <translation>테마 스크립트가 계속 너무 오래 실행되어 꺼졌습니다</translation>
     </message>
     <message>
-        <source>the theme's scripts used too much processor time and were turned off</source>
+        <source>the theme&apos;s scripts used too much processor time and were turned off</source>
         <translation>테마 스크립트가 프로세서 시간을 너무 많이 사용하여 꺼졌습니다</translation>
     </message>
 </context>
 <context>
     <name>VectorPreview</name>
     <message>
-        <source>Dynamic Vector Preview: using the document's pixel view.</source>
+        <source>Dynamic Vector Preview: using the document&apos;s pixel view.</source>
         <translation>동적 벡터 미리 보기: 문서의 픽셀 보기를 사용합니다.</translation>
     </message>
     <message>
@@ -17428,7 +17452,7 @@ Do you want to replace it?</source>
         <translation>확인 안 함</translation>
     </message>
     <message>
-        <source>Some watermarks, such as Google SynthID and Digimarc, can only be read with their owners' tools, so no scan here can find them. Not found means only that none of the kinds above was found.</source>
+        <source>Some watermarks, such as Google SynthID and Digimarc, can only be read with their owners&apos; tools, so no scan here can find them. Not found means only that none of the kinds above was found.</source>
         <translation>Google SynthID, Digimarc 같은 워터마크는 소유자의 도구로만 읽을 수 있어 여기서는 어떤 검사로도 찾을 수 없습니다. 찾지 못함은 위의 종류 중 어느 것도 찾지 못했다는 뜻일 뿐입니다.</translation>
     </message>
 </context>
@@ -17598,8 +17622,8 @@ Do you want to replace it?</source>
         <translation>레이어 이름의 시간 무시</translation>
     </message>
     <message>
-        <source>Plays every frame for the frame delay above and skips times like "0.25s" at the end of layer names. Preview only: export still uses the times in the names.</source>
-        <translation>모든 프레임을 위의 프레임 지연으로 재생하고 레이어 이름 끝의 "0.25s" 같은 시간을 건너뜁니다. 미리 보기 전용: 내보내기는 계속 이름의 시간을 사용합니다.</translation>
+        <source>Plays every frame for the frame delay above and skips times like &quot;0.25s&quot; at the end of layer names. Preview only: export still uses the times in the names.</source>
+        <translation>모든 프레임을 위의 프레임 지연으로 재생하고 레이어 이름 끝의 &quot;0.25s&quot; 같은 시간을 건너뜁니다. 미리 보기 전용: 내보내기는 계속 이름의 시간을 사용합니다.</translation>
     </message>
     <message>
         <source>Play hidden layers</source>
@@ -17614,15 +17638,15 @@ Do you want to replace it?</source>
         <translation>시간 설정이 레이어 이름 끝에 쓰는 시간입니다.</translation>
     </message>
     <message>
-        <source>Renames the selected layers, or every top-level layer with Apply to all layers, to end with this frame time, like "blink 0.25s".</source>
-        <translation>선택한 레이어(모든 레이어에 적용을 켜면 모든 최상위 레이어)의 이름이 "blink 0.25s"처럼 이 프레임 시간으로 끝나도록 바꿉니다.</translation>
+        <source>Renames the selected layers, or every top-level layer with Apply to all layers, to end with this frame time, like &quot;blink 0.25s&quot;.</source>
+        <translation>선택한 레이어(모든 레이어에 적용을 켜면 모든 최상위 레이어)의 이름이 &quot;blink 0.25s&quot;처럼 이 프레임 시간으로 끝나도록 바꿉니다.</translation>
     </message>
     <message>
         <source>Remove Time</source>
         <translation>시간 제거</translation>
     </message>
     <message>
-        <source>Removes the frame time from the end of the selected layers' names, or of every top-level layer's name with Apply to all layers.</source>
+        <source>Removes the frame time from the end of the selected layers&apos; names, or of every top-level layer&apos;s name with Apply to all layers.</source>
         <translation>선택한 레이어(모든 레이어에 적용을 켜면 모든 최상위 레이어)의 이름 끝에서 프레임 시간을 제거합니다.</translation>
     </message>
     <message>
@@ -17658,8 +17682,8 @@ Do you want to replace it?</source>
         <translation>프레임 지연:</translation>
     </message>
     <message>
-        <source>Frames are the top-level layers, top layer first, as animated GIF, WebP and PNG export writes them. A layer named "all" is drawn in every frame instead of being one, and each layer inside a group named "all" is its own frame. A layer name ending in a time, like "blink 0.25s", sets that frame's delay.</source>
-        <translation>애니메이션 GIF, WebP, PNG 내보내기와 같이 최상위 레이어가 위에서부터 프레임이 됩니다. 이름이 "all"인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 "all"인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 레이어 이름 끝에 "blink 0.25s"처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다.</translation>
+        <source>Frames are the top-level layers, top layer first, as animated GIF, WebP and PNG export writes them. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, sets that frame&apos;s delay.</source>
+        <translation>애니메이션 GIF, WebP, PNG 내보내기와 같이 최상위 레이어가 위에서부터 프레임이 됩니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 레이어 이름 끝에 &quot;blink 0.25s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다.</translation>
     </message>
     <message>
         <source>Reverse Selected Layers</source>
@@ -17679,7 +17703,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Hide this note. The info mark beside Playback shows it again.</source>
-        <translation>이 안내를 숨깁니다. '재생' 옆의 정보 표시를 누르면 다시 표시됩니다.</translation>
+        <translation>이 안내를 숨깁니다. &apos;재생&apos; 옆의 정보 표시를 누르면 다시 표시됩니다.</translation>
     </message>
     <message>
         <source>Hide note</source>
@@ -17694,8 +17718,8 @@ Do you want to replace it?</source>
         <translation>선택한 레이어만 재생</translation>
     </message>
     <message>
-        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named "all" plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
-        <translation>레이어 패널에서 선택한 레이어만 숨긴 레이어까지 포함해 재생하고, 나머지 레이어는 그대로 둡니다. 이름이 "all"인 그룹을 선택하면 그 안의 프레임을 재생합니다. 선택한 프레임이 두 개 미만이면 모든 프레임을 재생합니다. 미리 보기 전용: 내보내기는 계속 보이는 레이어를 사용합니다.</translation>
+        <source>Plays only the layers selected in the Layers panel, hidden ones too, and leaves the other layers as they are. Selecting a group named &quot;all&quot; plays the frames inside it. With fewer than two frames selected, every frame plays. Preview only: export still uses the visible layers.</source>
+        <translation>레이어 패널에서 선택한 레이어만 숨긴 레이어까지 포함해 재생하고, 나머지 레이어는 그대로 둡니다. 이름이 &quot;all&quot;인 그룹을 선택하면 그 안의 프레임을 재생합니다. 선택한 프레임이 두 개 미만이면 모든 프레임을 재생합니다. 미리 보기 전용: 내보내기는 계속 보이는 레이어를 사용합니다.</translation>
     </message>
     <message>
         <source>Each frame stays on screen while the later ones play, so the last frame shows them all. The layers keep their order in the stack. Animated GIF, WebP and PNG export have the same option and share this setting.</source>
@@ -17703,7 +17727,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Has no effect while Play selected layers only is ticked: selected layers play even when hidden. It applies again when fewer than two frames are selected, because every frame plays then.</source>
-        <translation>"선택한 레이어만 재생"이 켜져 있는 동안에는 효과가 없습니다. 선택한 레이어는 숨겨져 있어도 재생됩니다. 선택한 프레임이 두 개 미만이면 모든 프레임을 재생하므로 이 설정이 다시 적용됩니다.</translation>
+        <translation>&quot;선택한 레이어만 재생&quot;이 켜져 있는 동안에는 효과가 없습니다. 선택한 레이어는 숨겨져 있어도 재생됩니다. 선택한 프레임이 두 개 미만이면 모든 프레임을 재생하므로 이 설정이 다시 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -17819,8 +17843,8 @@ Do you want to replace it?</source>
         <translation>이름:</translation>
     </message>
     <message>
-        <source>Delete the asset "%1"? This cannot be undone.</source>
-        <translation>에셋 "%1"을(를) 삭제할까요? 이 작업은 실행 취소할 수 없습니다.</translation>
+        <source>Delete the asset &quot;%1&quot;? This cannot be undone.</source>
+        <translation>에셋 &quot;%1&quot;을(를) 삭제할까요? 이 작업은 실행 취소할 수 없습니다.</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n asset(s)? This cannot be undone.</source>
@@ -17845,9 +17869,9 @@ Do you want to replace it?</source>
         <translation>카테고리 삭제</translation>
     </message>
     <message numerus="yes">
-        <source>Delete the category "%1" and the %n asset(s) in it? This cannot be undone.</source>
+        <source>Delete the category &quot;%1&quot; and the %n asset(s) in it? This cannot be undone.</source>
         <translation>
-            <numerusform>카테고리 "%1"과(와) 그 안의 에셋 %n개를 삭제할까요? 이 작업은 실행 취소할 수 없습니다.</numerusform>
+            <numerusform>카테고리 &quot;%1&quot;과(와) 그 안의 에셋 %n개를 삭제할까요? 이 작업은 실행 취소할 수 없습니다.</numerusform>
         </translation>
     </message>
 </context>
@@ -17898,7 +17922,7 @@ Do you want to replace it?</source>
         <translation>다시 시작...</translation>
     </message>
     <message>
-        <source>Delete this folder's book scans and scan a new book here</source>
+        <source>Delete this folder&apos;s book scans and scan a new book here</source>
         <translation>이 폴더의 책 스캔을 삭제하고 여기에서 새 책을 스캔합니다</translation>
     </message>
     <message>
@@ -17926,7 +17950,7 @@ Do you want to replace it?</source>
         <translation>디스크 공간 부족: %1GB 남음. 300 dpi 컬러 책은 스캔에 약 2~4GB가 필요합니다.</translation>
     </message>
     <message>
-        <source>Check the outline of the book and drag the two spine lines onto the spine's edges.</source>
+        <source>Check the outline of the book and drag the two spine lines onto the spine&apos;s edges.</source>
         <translation>책의 윤곽을 확인하고 두 책등 선을 책등의 양쪽 가장자리로 끌어 놓으세요.</translation>
     </message>
     <message>
@@ -18035,11 +18059,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The book may reach past the scanned area. Rescan with Whole glass if a page is cut off.</source>
-        <translation>책이 스캔 영역을 벗어날 수 있습니다. 페이지가 잘리면 '유리면 전체'로 다시 스캔하세요.</translation>
+        <translation>책이 스캔 영역을 벗어날 수 있습니다. 페이지가 잘리면 &apos;유리면 전체&apos;로 다시 스캔하세요.</translation>
     </message>
     <message>
         <source>These pages look grayscale. Scanning in Grayscale is faster and makes a smaller PDF.</source>
-        <translation>이 페이지는 회색조로 보입니다. '회색조'로 스캔하면 더 빠르고 PDF도 더 작아집니다.</translation>
+        <translation>이 페이지는 회색조로 보입니다. &apos;회색조&apos;로 스캔하면 더 빠르고 PDF도 더 작아집니다.</translation>
     </message>
     <message>
         <source>Switch to Grayscale</source>
@@ -18230,15 +18254,15 @@ Do you want to replace it?</source>
         <translation>제목 없음</translation>
     </message>
     <message numerus="yes">
-        <source>This folder holds "%1" (%n scan(s)), ready to export. Continue This Book reviews and exports it; Start Over deletes its scans so a new book can be scanned here.</source>
+        <source>This folder holds &quot;%1&quot; (%n scan(s)), ready to export. Continue This Book reviews and exports it; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>이 폴더에는 '%1'(스캔 %n개)이 있으며 내보낼 준비가 되었습니다. '이 책 계속하기'로 검토하고 내보낼 수 있고, '다시 시작'은 스캔을 삭제하여 여기에서 새 책을 스캔할 수 있게 합니다.</numerusform>
+            <numerusform>이 폴더에는 &apos;%1&apos;(스캔 %n개)이 있으며 내보낼 준비가 되었습니다. &apos;이 책 계속하기&apos;로 검토하고 내보낼 수 있고, &apos;다시 시작&apos;은 스캔을 삭제하여 여기에서 새 책을 스캔할 수 있게 합니다.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>This folder holds "%1" (%n scan(s) so far). Continue This Book picks up where you stopped; Start Over deletes its scans so a new book can be scanned here.</source>
+        <source>This folder holds &quot;%1&quot; (%n scan(s) so far). Continue This Book picks up where you stopped; Start Over deletes its scans so a new book can be scanned here.</source>
         <translation>
-            <numerusform>이 폴더에는 '%1'(지금까지 스캔 %n개)이 있습니다. '이 책 계속하기'는 멈춘 곳부터 이어서 진행하고, '다시 시작'은 스캔을 삭제하여 여기에서 새 책을 스캔할 수 있게 합니다.</numerusform>
+            <numerusform>이 폴더에는 &apos;%1&apos;(지금까지 스캔 %n개)이 있습니다. &apos;이 책 계속하기&apos;는 멈춘 곳부터 이어서 진행하고, &apos;다시 시작&apos;은 스캔을 삭제하여 여기에서 새 책을 스캔할 수 있게 합니다.</numerusform>
         </translation>
     </message>
     <message>
@@ -18250,9 +18274,9 @@ Do you want to replace it?</source>
         <translation>새 책은 이 폴더에 저장됩니다.</translation>
     </message>
     <message numerus="yes">
-        <source>Delete the %n scan(s) of "%1" in %2 and start a new book there? Other files in the folder, such as an exported PDF, are kept. This cannot be undone.</source>
+        <source>Delete the %n scan(s) of &quot;%1&quot; in %2 and start a new book there? Other files in the folder, such as an exported PDF, are kept. This cannot be undone.</source>
         <translation>
-            <numerusform>%2에 있는 '%1'의 스캔 %n개를 삭제하고 그곳에서 새 책을 시작할까요? 내보낸 PDF 같은 폴더의 다른 파일은 유지됩니다. 이 작업은 되돌릴 수 없습니다.</numerusform>
+            <numerusform>%2에 있는 &apos;%1&apos;의 스캔 %n개를 삭제하고 그곳에서 새 책을 시작할까요? 내보낸 PDF 같은 폴더의 다른 파일은 유지됩니다. 이 작업은 되돌릴 수 없습니다.</numerusform>
         </translation>
     </message>
     <message>
@@ -18268,8 +18292,8 @@ Do you want to replace it?</source>
         <translation>스캐너를 열 수 없습니다.</translation>
     </message>
     <message>
-        <source>Try "Use the system scan dialog for each scan" in step 1.</source>
-        <translation>1단계에서 '스캔할 때마다 시스템 스캔 대화 상자 사용'을 시도해 보세요.</translation>
+        <source>Try &quot;Use the system scan dialog for each scan&quot; in step 1.</source>
+        <translation>1단계에서 &apos;스캔할 때마다 시스템 스캔 대화 상자 사용&apos;을 시도해 보세요.</translation>
     </message>
     <message>
         <source>Scanning the cover...</source>
@@ -18297,7 +18321,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The open book reaches the edges of the glass. If both pages do not fit on the glass, choose One page per scan.</source>
-        <translation>펼친 책이 유리면 가장자리까지 닿습니다. 두 페이지가 유리면에 모두 들어가지 않으면 '스캔당 1페이지'를 선택하세요.</translation>
+        <translation>펼친 책이 유리면 가장자리까지 닿습니다. 두 페이지가 유리면에 모두 들어가지 않으면 &apos;스캔당 1페이지&apos;를 선택하세요.</translation>
     </message>
     <message>
         <source>Front cover</source>
@@ -18333,19 +18357,19 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>One page per scan: lay the first page face down on the glass, then press Scan (or Space).</source>
-        <translation>스캔당 1페이지: 첫 페이지를 유리면에 엎어 놓은 다음 '스캔'(또는 Space)을 누르세요.</translation>
+        <translation>스캔당 1페이지: 첫 페이지를 유리면에 엎어 놓은 다음 &apos;스캔&apos;(또는 Space)을 누르세요.</translation>
     </message>
     <message>
         <source>Open the book at the first pages, lay it face down on the glass, then press Scan (or Space).</source>
-        <translation>책의 첫 페이지를 펼쳐 유리면에 엎어 놓은 다음 '스캔'(또는 Space)을 누르세요.</translation>
+        <translation>책의 첫 페이지를 펼쳐 유리면에 엎어 놓은 다음 &apos;스캔&apos;(또는 Space)을 누르세요.</translation>
     </message>
     <message>
         <source>One page per scan: lay page %1 face down on the glass, then press Scan. Press Finished after the last page.</source>
-        <translation>스캔당 1페이지: %1페이지를 유리면에 엎어 놓은 다음 '스캔'을 누르세요. 마지막 페이지 후에는 '완료'를 누르세요.</translation>
+        <translation>스캔당 1페이지: %1페이지를 유리면에 엎어 놓은 다음 &apos;스캔&apos;을 누르세요. 마지막 페이지 후에는 &apos;완료&apos;를 누르세요.</translation>
     </message>
     <message>
         <source>Turn to pages %1 and %2, lay the book face down, then press Scan. Press Finished after the last pages.</source>
-        <translation>%1페이지와 %2페이지를 펼쳐 책을 엎어 놓은 다음 '스캔'을 누르세요. 마지막 페이지 후에는 '완료'를 누르세요.</translation>
+        <translation>%1페이지와 %2페이지를 펼쳐 책을 엎어 놓은 다음 &apos;스캔&apos;을 누르세요. 마지막 페이지 후에는 &apos;완료&apos;를 누르세요.</translation>
     </message>
     <message numerus="yes">
         <source>Finished (%n page(s))</source>
@@ -18410,7 +18434,7 @@ Do you want to replace it?</source>
         <translation>스캔 %1을(를) 다시 스캔했습니다.</translation>
     </message>
     <message>
-        <source>Editing the cover: drag its outline and the two spine lines onto the spine's edges, or press Rescan Cover.</source>
+        <source>Editing the cover: drag its outline and the two spine lines onto the spine&apos;s edges, or press Rescan Cover.</source>
         <translation>표지 편집 중: 윤곽선과 두 책등 선을 책등 가장자리로 끌거나 표지 다시 스캔을 누르세요.</translation>
     </message>
     <message>
@@ -18558,7 +18582,7 @@ Do you want to replace it?</source>
         <translation>검토 및 내보내기</translation>
     </message>
     <message>
-        <source>Shown in the PDF's document properties</source>
+        <source>Shown in the PDF&apos;s document properties</source>
         <translation>PDF 문서 속성에 표시됩니다</translation>
     </message>
     <message>
@@ -18674,8 +18698,8 @@ Do you want to replace it?</source>
         <translation>PDF를 내보낼 때 각 페이지의 텍스트를 읽어 페이지 이미지 위에 보이지 않게 기록하므로 PDF 리더에서 찾고 선택하고 복사할 수 있습니다. 페이지 모양은 그대로이며 내보내기에 시간이 더 걸립니다.</translation>
     </message>
     <message>
-        <source>The PDF cannot be made searchable: no text recognition engine can run with the engine and language chosen. Pick another engine or language, or turn off "Make the PDF searchable".</source>
-        <translation>PDF를 검색 가능하게 만들 수 없습니다. 선택한 엔진과 언어로는 텍스트 인식 엔진을 실행할 수 없습니다. 다른 엔진이나 언어를 선택하거나 'PDF를 검색 가능하게 만들기'를 끄십시오.</translation>
+        <source>The PDF cannot be made searchable: no text recognition engine can run with the engine and language chosen. Pick another engine or language, or turn off &quot;Make the PDF searchable&quot;.</source>
+        <translation>PDF를 검색 가능하게 만들 수 없습니다. 선택한 엔진과 언어로는 텍스트 인식 엔진을 실행할 수 없습니다. 다른 엔진이나 언어를 선택하거나 &apos;PDF를 검색 가능하게 만들기&apos;를 끄십시오.</translation>
     </message>
     <message>
         <source>Recognizing text and writing the book PDF...</source>
@@ -18694,7 +18718,7 @@ Do you want to replace it?</source>
         <translation>스캔할 때마다 페이지 감지</translation>
     </message>
     <message>
-        <source>Finds the book's outline and divider again on every scan. Turn it off once they are right: each new scan then uses the boxes of the scan before it, and a scan that is scanned again keeps its own.</source>
+        <source>Finds the book&apos;s outline and divider again on every scan. Turn it off once they are right: each new scan then uses the boxes of the scan before it, and a scan that is scanned again keeps its own.</source>
         <translation>스캔할 때마다 책의 윤곽선과 구분선을 다시 찾습니다. 올바르게 맞춘 뒤에는 끄세요. 그러면 새 스캔은 바로 앞 스캔의 상자를 그대로 사용하고, 다시 스캔한 스캔은 자신의 상자를 유지합니다.</translation>
     </message>
     <message>
@@ -18710,15 +18734,15 @@ Do you want to replace it?</source>
         <translation>새 스캔은 바로 앞 스캔의 상자를 사용합니다.</translation>
     </message>
     <message>
-        <source>The scanner's Scan button starts a scan</source>
+        <source>The scanner&apos;s Scan button starts a scan</source>
         <translation>스캐너의 스캔 버튼으로 스캔 시작</translation>
     </message>
     <message>
         <source>While this step is shown, pressing a scan button on the scanner does what Scan does here. Turn it off if the scanner starts scans by itself.</source>
-        <translation>이 단계가 표시되는 동안 스캐너의 스캔 버튼을 누르면 여기의 '스캔'과 같은 동작을 합니다. 스캐너가 저절로 스캔을 시작하면 끄세요.</translation>
+        <translation>이 단계가 표시되는 동안 스캐너의 스캔 버튼을 누르면 여기의 &apos;스캔&apos;과 같은 동작을 합니다. 스캐너가 저절로 스캔을 시작하면 끄세요.</translation>
     </message>
     <message>
-        <source>The scanner's own Scan button starts the scan too.</source>
+        <source>The scanner&apos;s own Scan button starts the scan too.</source>
         <translation>스캐너 자체의 스캔 버튼으로도 스캔을 시작할 수 있습니다.</translation>
     </message>
     <message>
@@ -18774,7 +18798,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>How much of the glass the next scans take. Choose Whole glass for pages that reach past the book area. Earlier scans keep their own.</source>
-        <translation>다음 스캔이 유리면의 어느 정도를 스캔할지 정합니다. 책 영역을 벗어나는 페이지에는 '유리면 전체'를 선택하세요. 이전 스캔은 각자의 영역을 유지합니다.</translation>
+        <translation>다음 스캔이 유리면의 어느 정도를 스캔할지 정합니다. 책 영역을 벗어나는 페이지에는 &apos;유리면 전체&apos;를 선택하세요. 이전 스캔은 각자의 영역을 유지합니다.</translation>
     </message>
     <message>
         <source>Turn Left</source>
@@ -18793,7 +18817,7 @@ Do you want to replace it?</source>
         <translation>측정값: 스캔한 페이지의 일반적인 크기입니다. 확실히 더 큰 페이지가 있으면 그 페이지가 들어가도록 PDF의 모든 페이지가 커지고, 작은 페이지 주위는 흰색이 됩니다. 다른 크기는 들어가지 않는 부분을 잘라냅니다.</translation>
     </message>
     <message>
-        <source>Scan %1 done. The book's pages are now %2 to fit it.</source>
+        <source>Scan %1 done. The book&apos;s pages are now %2 to fit it.</source>
         <translation>스캔 %1 완료. 이 스캔이 들어가도록 책의 페이지가 이제 %2입니다.</translation>
     </message>
     <message>
@@ -18802,15 +18826,15 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The page reaches the edge of the scan. If part of it is missing, scan it again with a larger area, or lay it the other way and turn that scan with Turn Left or Turn Right.</source>
-        <translation>페이지가 스캔 가장자리에 닿아 있습니다. 일부가 빠졌다면 더 넓은 영역으로 다시 스캔하거나, 방향을 바꿔 놓고 '왼쪽으로 회전' 또는 '오른쪽으로 회전'으로 그 스캔을 회전하세요.</translation>
+        <translation>페이지가 스캔 가장자리에 닿아 있습니다. 일부가 빠졌다면 더 넓은 영역으로 다시 스캔하거나, 방향을 바꿔 놓고 &apos;왼쪽으로 회전&apos; 또는 &apos;오른쪽으로 회전&apos;으로 그 스캔을 회전하세요.</translation>
     </message>
     <message>
         <source>The page reaches the edge of the glass. If part of it is missing, it is longer than the glass that way: lay it along the other side of the glass, scan it again, then turn that scan with Turn Left or Turn Right.</source>
-        <translation>페이지가 유리면 가장자리에 닿아 있습니다. 일부가 빠졌다면 그 방향으로 페이지가 유리면보다 깁니다. 유리면의 다른 변을 따라 놓고 다시 스캔한 다음 '왼쪽으로 회전' 또는 '오른쪽으로 회전'으로 그 스캔을 회전하세요.</translation>
+        <translation>페이지가 유리면 가장자리에 닿아 있습니다. 일부가 빠졌다면 그 방향으로 페이지가 유리면보다 깁니다. 유리면의 다른 변을 따라 놓고 다시 스캔한 다음 &apos;왼쪽으로 회전&apos; 또는 &apos;오른쪽으로 회전&apos;으로 그 스캔을 회전하세요.</translation>
     </message>
     <message>
         <source>Pages cut off by this page size: %1. Largest measured page keeps every page whole.</source>
-        <translation>이 페이지 크기로 잘리는 페이지: %1. '측정된 가장 큰 페이지'를 선택하면 모든 페이지가 온전히 유지됩니다.</translation>
+        <translation>이 페이지 크기로 잘리는 페이지: %1. &apos;측정된 가장 큰 페이지&apos;를 선택하면 모든 페이지가 온전히 유지됩니다.</translation>
     </message>
     <message>
         <source>Click a page to adjust or rescan its scan. %CTRL%+click or Shift+click highlights several scans, and %CTRL%+A all of them: Pages then changes the highlighted scans, and Delete deletes them.</source>
@@ -18867,7 +18891,7 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>The scan files are deleted from the book's folder. This cannot be undone: to get the pages back, scan them again.</source>
+        <source>The scan files are deleted from the book&apos;s folder. This cannot be undone: to get the pages back, scan them again.</source>
         <translation>스캔 파일이 책 폴더에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다. 페이지를 되찾으려면 다시 스캔하세요.</translation>
     </message>
     <message>
@@ -18885,11 +18909,11 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>The book's pages are now %1.</source>
+        <source>The book&apos;s pages are now %1.</source>
         <translation>책의 페이지가 이제 %1입니다.</translation>
     </message>
     <message numerus="yes">
-        <source>%n scan file(s) could not be deleted and stay in the book's folder.</source>
+        <source>%n scan file(s) could not be deleted and stay in the book&apos;s folder.</source>
         <translation>
             <numerusform>스캔 파일 %n개를 삭제할 수 없어 책 폴더에 남아 있습니다.</numerusform>
         </translation>
@@ -18903,7 +18927,7 @@ Do you want to replace it?</source>
         <translation>2페이지가 담긴 모든 스캔에서 구분선 양쪽으로 이 너비의 띠를 제외하여, 제본 부분의 어두운 영역이 페이지에 들어가지 않게 합니다. 한 번에 스캔한 표지에는 별도의 여백이 있으며, 표지가 표시되어 있을 때 설정합니다.</translation>
     </message>
     <message>
-        <source>Closes this window. Everything scanned so far stays in the book's folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
+        <source>Closes this window. Everything scanned so far stays in the book&apos;s folder, and Continue This Book in the first step opens it again. A scan that is running is cancelled.</source>
         <translation>이 창을 닫습니다. 지금까지 스캔한 것은 모두 책 폴더에 남으며, 첫 단계의 이 책 계속하기로 다시 열 수 있습니다. 진행 중인 스캔은 취소됩니다.</translation>
     </message>
     <message>
@@ -18971,7 +18995,7 @@ Do you want to replace it?</source>
         <translation>빈 속표지나 마지막 펼침면의 빈 쪽처럼 이 스캔의 한 페이지를 제외합니다.</translation>
     </message>
     <message>
-        <source>The angle of the cover's outline, for a cover that lies at an angle on the glass.</source>
+        <source>The angle of the cover&apos;s outline, for a cover that lies at an angle on the glass.</source>
         <translation>표지 윤곽선의 각도입니다. 유리면에 비스듬히 놓인 표지에 맞춥니다.</translation>
     </message>
     <message>
@@ -19040,7 +19064,7 @@ Do you want to replace it?</source>
         <translation>혼합</translation>
     </message>
     <message>
-        <source>Show this page's scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
+        <source>Show this page&apos;s scan with its boxes, to adjust them or scan it again. With several pages selected, their scans are highlighted together.</source>
         <translation>이 페이지의 스캔을 상자와 함께 표시하여 조정하거나 다시 스캔합니다. 여러 페이지를 선택한 경우 해당 스캔이 함께 강조 표시됩니다.</translation>
     </message>
     <message numerus="yes">
@@ -19495,7 +19519,7 @@ Do you want to replace it?</source>
         <translation>섹션 재설정</translation>
     </message>
     <message>
-        <source>Reset this section's settings to their defaults</source>
+        <source>Reset this section&apos;s settings to their defaults</source>
         <translation>이 섹션의 설정을 기본값으로 되돌립니다</translation>
     </message>
     <message>
@@ -19522,20 +19546,20 @@ Do you want to replace it?</source>
 <context>
     <name>patchy::ui::BrushTipLibrary</name>
     <message>
-        <source>Could not open "%1".</source>
-        <translation>"%1"을(를) 열 수 없습니다.</translation>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 열 수 없습니다.</translation>
     </message>
     <message>
         <source>Brush %1</source>
         <translation>브러시 %1</translation>
     </message>
     <message>
-        <source>Could not save brush "%1".</source>
-        <translation>브러시 "%1"을(를) 저장할 수 없습니다.</translation>
+        <source>Could not save brush &quot;%1&quot;.</source>
+        <translation>브러시 &quot;%1&quot;을(를) 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <source>No brush tips could be imported from "%1".</source>
-        <translation>"%1"에서 브러시 팁을 가져올 수 없습니다.</translation>
+        <source>No brush tips could be imported from &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;에서 브러시 팁을 가져올 수 없습니다.</translation>
     </message>
 </context>
 <context>
@@ -19868,11 +19892,11 @@ Do you want to replace it?</source>
         <translation>텍스트를 칠하기 전에 일반 픽셀 레이어를 선택하세요</translation>
     </message>
     <message>
-        <source>Smart object contents can't be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Smart object contents can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
         <translation>스마트 개체 콘텐츠를 그릴 수 없습니다. 레이어를 래스터화하여 픽셀을 편집합니다.</translation>
     </message>
     <message>
-        <source>Shape layers can't be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Shape layers can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
         <translation>모양 레이어는 칠할 수 없습니다. 레이어를 래스터화하여 픽셀을 편집합니다.</translation>
     </message>
     <message>
@@ -20128,11 +20152,11 @@ Do you want to replace it?</source>
         <translation>변형할 편집 가능한 픽셀 레이어를 선택하세요.</translation>
     </message>
     <message>
-        <source>This smart object is preview-only and can't be transformed. Rasterize the layer first.</source>
+        <source>This smart object is preview-only and can&apos;t be transformed. Rasterize the layer first.</source>
         <translation>이 스마트 개체는 미리 보기 전용이므로 변환할 수 없습니다. 먼저 레이어를 래스터화하세요.</translation>
     </message>
     <message>
-        <source>This layer's vector data is preserved but can't be edited.</source>
+        <source>This layer&apos;s vector data is preserved but can&apos;t be edited.</source>
         <translation>이 레이어의 벡터 데이터는 보존되지만 편집할 수는 없습니다.</translation>
     </message>
     <message>
@@ -20228,19 +20252,19 @@ Do you want to replace it?</source>
         <translation>워핑할 편집 가능한 픽셀 레이어를 선택하세요.</translation>
     </message>
     <message>
-        <source>Text layers use Warp Text (the Type tool's Warp... button). For a custom mesh, convert to a smart object or rasterize first.</source>
+        <source>Text layers use Warp Text (the Type tool&apos;s Warp... button). For a custom mesh, convert to a smart object or rasterize first.</source>
         <translation>텍스트 레이어는 뒤틀기 텍스트(문자 도구의 뒤틀기... 버튼)를 사용합니다. 사용자 지정 메시의 경우 먼저 스마트 개체로 변환하거나 래스터화하세요.</translation>
     </message>
     <message>
-        <source>This smart object is preview-only and can't be warped. Rasterize the layer first.</source>
+        <source>This smart object is preview-only and can&apos;t be warped. Rasterize the layer first.</source>
         <translation>이 스마트 개체는 미리 보기 전용이며 뒤틀 수 없습니다. 먼저 레이어를 래스터화하세요.</translation>
     </message>
     <message>
-        <source>Shape layers and vector masks can't be warped. Convert to a smart object or rasterize first.</source>
+        <source>Shape layers and vector masks can&apos;t be warped. Convert to a smart object or rasterize first.</source>
         <translation>모양 레이어와 벡터 마스크는 뒤틀 수 없습니다. 스마트 개체로 변환하거나 먼저 래스터화하세요.</translation>
     </message>
     <message>
-        <source>This smart object's contents can't be decoded for warping</source>
+        <source>This smart object&apos;s contents can&apos;t be decoded for warping</source>
         <translation>이 스마트 개체의 콘텐츠는 워핑을 위해 디코딩될 수 없습니다.</translation>
     </message>
     <message>
@@ -20468,7 +20492,7 @@ Do you want to replace it?</source>
         <translation>왜곡하려면 레이어를 래스터화하세요</translation>
     </message>
     <message>
-        <source>A smart object in perspective can't be warped. Rasterize the layer first.</source>
+        <source>A smart object in perspective can&apos;t be warped. Rasterize the layer first.</source>
         <translation>원근이 적용된 고급 개체는 뒤틀 수 없습니다. 먼저 레이어를 래스터화하세요.</translation>
     </message>
     <message>
@@ -20740,11 +20764,11 @@ Do you want to replace it?</source>
         <translation>개체 선택이 윤곽선 안에서 개체를 찾지 못했습니다. 윤곽선은 그대로 유지됩니다</translation>
     </message>
     <message>
-        <source>Drag to move the gradient's start point. Shift keeps the angle in 15-degree steps.</source>
+        <source>Drag to move the gradient&apos;s start point. Shift keeps the angle in 15-degree steps.</source>
         <translation>드래그하여 그레이디언트의 시작점을 이동합니다. Shift를 누르면 각도가 15도 단위로 유지됩니다.</translation>
     </message>
     <message>
-        <source>Drag to move the gradient's end point. Shift keeps the angle in 15-degree steps.</source>
+        <source>Drag to move the gradient&apos;s end point. Shift keeps the angle in 15-degree steps.</source>
         <translation>드래그하여 그레이디언트의 끝점을 이동합니다. Shift를 누르면 각도가 15도 단위로 유지됩니다.</translation>
     </message>
     <message>
@@ -20860,7 +20884,7 @@ Do you want to replace it?</source>
         <translation>불투명도 중간점: %1%</translation>
     </message>
     <message>
-        <source>Click to add a color stop here (on the opacity stops' side, an opacity stop), or drag to move the gradient.</source>
+        <source>Click to add a color stop here (on the opacity stops&apos; side, an opacity stop), or drag to move the gradient.</source>
         <translation>클릭하면 여기에 색상 정지점을 추가하고(불투명도 정지점 쪽에서는 불투명도 정지점), 드래그하면 그레이디언트를 이동합니다.</translation>
     </message>
     <message>
@@ -20888,7 +20912,7 @@ Do you want to replace it?</source>
         <translation>여기의 불투명도...</translation>
     </message>
     <message>
-        <source>Set the gradient's opacity at this color stop (adds an opacity stop here when there is none)</source>
+        <source>Set the gradient&apos;s opacity at this color stop (adds an opacity stop here when there is none)</source>
         <translation>이 색상 정지점에서 그레이디언트의 불투명도를 설정합니다(여기에 불투명도 정지점이 없으면 추가합니다)</translation>
     </message>
     <message>
@@ -22102,7 +22126,7 @@ Do you want to replace it?</source>
         <translation>패턴으로 채운 레이어 추가</translation>
     </message>
     <message>
-        <source>Remove the layer's color label</source>
+        <source>Remove the layer&apos;s color label</source>
         <translation>레이어의 색상 레이블 제거</translation>
     </message>
     <message>
@@ -22430,19 +22454,19 @@ Do you want to replace it?</source>
         <translation>더 부드러운 차이</translation>
     </message>
     <message>
-        <source>Take only the layer's hue</source>
+        <source>Take only the layer&apos;s hue</source>
         <translation>레이어의 색조만 사용</translation>
     </message>
     <message>
-        <source>Take only the layer's saturation</source>
+        <source>Take only the layer&apos;s saturation</source>
         <translation>레이어의 채도만 사용</translation>
     </message>
     <message>
-        <source>Take the layer's hue and saturation</source>
+        <source>Take the layer&apos;s hue and saturation</source>
         <translation>레이어의 색조와 채도 사용</translation>
     </message>
     <message>
-        <source>Take only the layer's brightness</source>
+        <source>Take only the layer&apos;s brightness</source>
         <translation>레이어의 밝기만 사용</translation>
     </message>
     <message>
@@ -22470,7 +22494,7 @@ Do you want to replace it?</source>
         <translation>주 피사체를 제외한 모든 것 선택</translation>
     </message>
     <message>
-        <source>Select the layer's opaque pixels</source>
+        <source>Select the layer&apos;s opaque pixels</source>
         <translation>레이어의 불투명 픽셀 선택</translation>
     </message>
     <message>
@@ -23026,11 +23050,11 @@ Do you want to replace it?</source>
         <translation>캔버스만 표시하거나 막대를 다시 표시합니다</translation>
     </message>
     <message>
-        <source>Show the image's upper-left corner</source>
+        <source>Show the image&apos;s upper-left corner</source>
         <translation>이미지의 왼쪽 위 모서리를 표시합니다</translation>
     </message>
     <message>
-        <source>Show the image's lower-right corner</source>
+        <source>Show the image&apos;s lower-right corner</source>
         <translation>이미지의 오른쪽 아래 모서리를 표시합니다</translation>
     </message>
     <message>
@@ -23166,7 +23190,7 @@ Do you want to replace it?</source>
         <translation>레이어 뒤로 드리우는 그림자 효과</translation>
     </message>
     <message>
-        <source>Take the layer's effects to paste elsewhere</source>
+        <source>Take the layer&apos;s effects to paste elsewhere</source>
         <translation>레이어의 효과를 가져와 다른 곳에 붙여넣기</translation>
     </message>
     <message>
@@ -23178,7 +23202,7 @@ Do you want to replace it?</source>
         <translation>선택한 레이어에서 모든 효과 제거</translation>
     </message>
     <message>
-        <source>Turn the layer's effects on or off</source>
+        <source>Turn the layer&apos;s effects on or off</source>
         <translation>레이어의 효과 켜기 또는 끄기</translation>
     </message>
     <message>
@@ -23302,7 +23326,7 @@ Do you want to replace it?</source>
         <translation>장식 획이 있는 글자 모양</translation>
     </message>
     <message>
-        <source>The font's alternate letter designs</source>
+        <source>The font&apos;s alternate letter designs</source>
         <translation>글꼴의 대체 글자 디자인</translation>
     </message>
     <message>
@@ -23410,19 +23434,19 @@ Do you want to replace it?</source>
         <translation>브러시를 10픽셀 크게</translation>
     </message>
     <message>
-        <source>Lower the tool's opacity by 1%</source>
+        <source>Lower the tool&apos;s opacity by 1%</source>
         <translation>도구 불투명도를 1% 낮추기</translation>
     </message>
     <message>
-        <source>Raise the tool's opacity by 1%</source>
+        <source>Raise the tool&apos;s opacity by 1%</source>
         <translation>도구 불투명도를 1% 높이기</translation>
     </message>
     <message>
-        <source>Lower the tool's opacity by 10%</source>
+        <source>Lower the tool&apos;s opacity by 10%</source>
         <translation>도구 불투명도를 10% 낮추기</translation>
     </message>
     <message>
-        <source>Raise the tool's opacity by 10%</source>
+        <source>Raise the tool&apos;s opacity by 10%</source>
         <translation>도구 불투명도를 10% 높이기</translation>
     </message>
     <message>
@@ -23438,7 +23462,7 @@ Do you want to replace it?</source>
         <translation>임시 채우기 텍스트 삽입</translation>
     </message>
     <message>
-        <source>Put the layers' position, size, colors and fonts on the clipboard as style sheet text for a web page</source>
+        <source>Put the layers&apos; position, size, colors and fonts on the clipboard as style sheet text for a web page</source>
         <translation>레이어의 위치, 크기, 색상, 글꼴을 웹 페이지용 스타일 시트 텍스트로 클립보드에 넣기</translation>
     </message>
     <message>
@@ -23533,7 +23557,7 @@ Do you want to replace it?</source>
         <source>Clone the file into a new tab to try changes on a spare</source>
         <translation>파일을 새 탭에 복제하여 여벌에서 변경 사항 시험하기</translation>
     </message>
-<message>
+    <message>
         <source>Search the wording of text layers and change it</source>
         <translation>텍스트 레이어의 문구를 찾아 바꾸기</translation>
     </message>
@@ -23640,8 +23664,8 @@ Do you want to replace it?</source>
         <translation>윤곽선 파일이 너무 큽니다.</translation>
     </message>
     <message>
-        <source>Could not save the contour "%1".</source>
-        <translation>윤곽선 "%1"을(를) 저장할 수 없습니다.</translation>
+        <source>Could not save the contour &quot;%1&quot;.</source>
+        <translation>윤곽선 &quot;%1&quot;을(를) 저장할 수 없습니다.</translation>
     </message>
     <message>
         <source>Choose at least one contour to save.</source>
@@ -23684,10 +23708,77 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>patchy::ui::FindReplaceTextDialog</name>
+    <message>
+        <source>Find and Replace Text</source>
+        <translation>텍스트 찾기 및 바꾸기</translation>
+    </message>
+    <message>
+        <source>Find:</source>
+        <translation>찾기:</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>바꿀 내용:</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>대/소문자 구분</translation>
+    </message>
+    <message>
+        <source>Whole words</source>
+        <translation>단어 단위</translation>
+    </message>
+    <message>
+        <source>Skip matches that are part of a longer word</source>
+        <translation>더 긴 단어의 일부인 일치 항목 건너뛰기</translation>
+    </message>
+    <message>
+        <source>All text layers</source>
+        <translation>모든 텍스트 레이어</translation>
+    </message>
+    <message>
+        <source>Selected layers</source>
+        <translation>선택한 레이어</translation>
+    </message>
+    <message>
+        <source>Which text layers are searched. Locked layers are never changed.</source>
+        <translation>검색할 텍스트 레이어입니다. 잠긴 레이어는 변경되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Search in:</source>
+        <translation>검색 대상:</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>이전 찾기</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>다음 찾기</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <source>Replace the selected match and find the next one</source>
+        <translation>선택한 일치 항목을 바꾸고 다음 항목 찾기</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>모두 바꾸기</translation>
+    </message>
+    <message>
+        <source>Replace every match in one undo step</source>
+        <translation>모든 일치 항목을 한 번의 실행 취소 단계로 바꾸기</translation>
+    </message>
+</context>
+<context>
     <name>patchy::ui::FontPickerCombo</name>
     <message>
         <source>The quick brown fox jumps over the lazy dog. 0123456789</source>
-        <extracomment>Latin sample text in the font preview; keep it Latin in every language (it demonstrates the font's Latin glyph coverage).</extracomment>
+        <extracomment>Latin sample text in the font preview; keep it Latin in every language (it demonstrates the font&apos;s Latin glyph coverage).</extracomment>
         <translation>날렵한 갈색여우가 게으른 개를 뛰어넘습니다. 0123456789</translation>
     </message>
     <message>
@@ -23811,8 +23902,8 @@ Do you want to replace it?</source>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>
     <message>
-        <source>G'MIC Filter Library</source>
-        <translation>G'MIC 필터 라이브러리</translation>
+        <source>G&apos;MIC Filter Library</source>
+        <translation>G&apos;MIC 필터 라이브러리</translation>
     </message>
     <message>
         <source>Search filters...</source>
@@ -23823,8 +23914,8 @@ Do you want to replace it?</source>
         <translation>초기화</translation>
     </message>
     <message>
-        <source>Filters from G'MIC %1 (gmic.eu)</source>
-        <translation>G'MIC %1의 필터 (gmic.eu)</translation>
+        <source>Filters from G&apos;MIC %1 (gmic.eu)</source>
+        <translation>G&apos;MIC %1의 필터 (gmic.eu)</translation>
     </message>
     <message>
         <source>Select a filter</source>
@@ -23867,38 +23958,38 @@ Do you want to replace it?</source>
         <translation>필터가 작업할 레이어입니다. 이미지 하나용 필터는 선택한 각 레이어에 차례로 적용되고, Blend 필터처럼 여러 레이어용 필터는 레이어를 합칩니다. 잠긴 레이어와 텍스트, 모양, 스마트 개체 레이어는 읽기만 하고 변경하지 않습니다.</translation>
     </message>
     <message>
-        <source>About G'MIC...</source>
-        <translation>G'MIC 정보...</translation>
+        <source>About G&apos;MIC...</source>
+        <translation>G&apos;MIC 정보...</translation>
     </message>
     <message>
-        <source>About G'MIC</source>
-        <translation>G'MIC 정보</translation>
+        <source>About G&apos;MIC</source>
+        <translation>G&apos;MIC 정보</translation>
     </message>
     <message>
-        <source>G'MIC %1</source>
-        <translation>G'MIC %1</translation>
+        <source>G&apos;MIC %1</source>
+        <translation>G&apos;MIC %1</translation>
     </message>
     <message numerus="yes">
-        <source>G'MIC (GREYC's Magic for Image Computing) is a free, open-source framework for image processing. Patchy includes its interpreter and %n of the filters from its standard library, and runs them in this Patchy dialog.</source>
+        <source>G&apos;MIC (GREYC&apos;s Magic for Image Computing) is a free, open-source framework for image processing. Patchy includes its interpreter and %n of the filters from its standard library, and runs them in this Patchy dialog.</source>
         <translation>
-            <numerusform>G'MIC(GREYC's Magic for Image Computing)은 무료 오픈 소스 이미지 처리 프레임워크입니다. Patchy는 G'MIC 인터프리터와 표준 라이브러리의 필터 %n개를 포함하며, 이 Patchy 대화 상자에서 실행합니다.</numerusform>
+            <numerusform>G&apos;MIC(GREYC&apos;s Magic for Image Computing)은 무료 오픈 소스 이미지 처리 프레임워크입니다. Patchy는 G&apos;MIC 인터프리터와 표준 라이브러리의 필터 %n개를 포함하며, 이 Patchy 대화 상자에서 실행합니다.</numerusform>
         </translation>
     </message>
     <message>
-        <source>G'MIC is made by David Tschumperlé and the Image Team of the GREYC laboratory in Caen, France, with filters written by many contributors. Most filters name their authors at the end of their settings.</source>
-        <translation>G'MIC은 프랑스 캉에 있는 GREYC 연구소의 Image Team과 David Tschumperlé가 만들며, 필터는 많은 기여자가 작성했습니다. 대부분의 필터는 설정 맨 끝에 작성자를 밝힙니다.</translation>
+        <source>G&apos;MIC is made by David Tschumperlé and the Image Team of the GREYC laboratory in Caen, France, with filters written by many contributors. Most filters name their authors at the end of their settings.</source>
+        <translation>G&apos;MIC은 프랑스 캉에 있는 GREYC 연구소의 Image Team과 David Tschumperlé가 만들며, 필터는 많은 기여자가 작성했습니다. 대부분의 필터는 설정 맨 끝에 작성자를 밝힙니다.</translation>
     </message>
     <message>
-        <source>How to say it: its author pronounces it like the English word "gimmick", a nod to the magic in its name, and says any pronunciation is fine.</source>
-        <translation>읽는 법: 작성자는 이름 속 마법을 살려 영어 단어 "gimmick"(기믹)처럼 발음하며, 어떻게 발음해도 괜찮다고 합니다.</translation>
+        <source>How to say it: its author pronounces it like the English word &quot;gimmick&quot;, a nod to the magic in its name, and says any pronunciation is fine.</source>
+        <translation>읽는 법: 작성자는 이름 속 마법을 살려 영어 단어 &quot;gimmick&quot;(기믹)처럼 발음하며, 어떻게 발음해도 괜찮다고 합니다.</translation>
     </message>
     <message>
-        <source>G'MIC is distributed under the CeCILL-C license, and its license text is included with Patchy. Questions about how Patchy runs a filter belong with Patchy, not the G'MIC team.</source>
-        <translation>G'MIC은 CeCILL-C 라이선스로 배포되며, 라이선스 전문은 Patchy에 포함되어 있습니다. Patchy가 필터를 실행하는 방식에 관한 질문은 G'MIC 팀이 아니라 Patchy에 문의해 주세요.</translation>
+        <source>G&apos;MIC is distributed under the CeCILL-C license, and its license text is included with Patchy. Questions about how Patchy runs a filter belong with Patchy, not the G&apos;MIC team.</source>
+        <translation>G&apos;MIC은 CeCILL-C 라이선스로 배포되며, 라이선스 전문은 Patchy에 포함되어 있습니다. Patchy가 필터를 실행하는 방식에 관한 질문은 G&apos;MIC 팀이 아니라 Patchy에 문의해 주세요.</translation>
     </message>
     <message>
-        <source>Visit the G'MIC website (gmic.eu)</source>
-        <translation>G'MIC 웹사이트 방문 (gmic.eu)</translation>
+        <source>Visit the G&apos;MIC website (gmic.eu)</source>
+        <translation>G&apos;MIC 웹사이트 방문 (gmic.eu)</translation>
     </message>
 </context>
 <context>
@@ -23962,7 +24053,7 @@ Do you want to replace it?</source>
         <translation>스톱</translation>
     </message>
     <message>
-        <source>Scales the color's light: +1 stop doubles it, -1 halves it. Paint on 32-bit layers takes it; 8 and 16-bit documents use the base color.</source>
+        <source>Scales the color&apos;s light: +1 stop doubles it, -1 halves it. Paint on 32-bit layers takes it; 8 and 16-bit documents use the base color.</source>
         <translation>색상의 빛을 조절합니다. +1 스톱은 두 배, -1 스톱은 절반입니다. 32비트 레이어에 칠할 때 적용되며, 8비트와 16비트 문서는 기본 색상을 사용합니다.</translation>
     </message>
     <message>
@@ -24109,8 +24200,8 @@ Do you want to replace it?</source>
         <translation>내보내기...</translation>
     </message>
     <message>
-        <source>Exported "%1".</source>
-        <translation>"%1"을(를) 내보냈습니다.</translation>
+        <source>Exported &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 내보냈습니다.</translation>
     </message>
     <message>
         <source>Export Hotkeys</source>
@@ -24206,16 +24297,16 @@ Do you want to replace it?</source>
         <translation>표시된 단축키를 보관하거나 공유할 수 있는 파일로 저장</translation>
     </message>
     <message>
-        <source>Imported "%1" as the set "%2". Commands: %3. Skipped commands this Patchy does not have: %4. Skipped keys it cannot use: %5. Click OK to apply.</source>
-        <translation>"%1"을(를) "%2" 세트로 가져왔습니다. 명령: %3. 이 Patchy에 없어 건너뛴 명령: %4. 사용할 수 없어 건너뛴 키: %5. 적용하려면 확인을 클릭하세요.</translation>
+        <source>Imported &quot;%1&quot; as the set &quot;%2&quot;. Commands: %3. Skipped commands this Patchy does not have: %4. Skipped keys it cannot use: %5. Click OK to apply.</source>
+        <translation>&quot;%1&quot;을(를) &quot;%2&quot; 세트로 가져왔습니다. 명령: %3. 이 Patchy에 없어 건너뛴 명령: %4. 사용할 수 없어 건너뛴 키: %5. 적용하려면 확인을 클릭하세요.</translation>
     </message>
     <message>
         <source>Set name:</source>
         <translation>세트 이름:</translation>
     </message>
     <message>
-        <source>A shortcut set named "%1" already exists. Choose another name.</source>
-        <translation>"%1"(이)라는 단축키 세트가 이미 있습니다. 다른 이름을 선택하세요.</translation>
+        <source>A shortcut set named &quot;%1&quot; already exists. Choose another name.</source>
+        <translation>&quot;%1&quot;(이)라는 단축키 세트가 이미 있습니다. 다른 이름을 선택하세요.</translation>
     </message>
     <message>
         <source>Rename Shortcut Set</source>
@@ -24226,8 +24317,8 @@ Do you want to replace it?</source>
         <translation>단축키 세트 삭제</translation>
     </message>
     <message>
-        <source>Delete the shortcut set "%1"? Patchy's default shortcuts take its place.</source>
-        <translation>단축키 세트 "%1"을(를) 삭제할까요? Patchy 기본 단축키가 대신 사용됩니다.</translation>
+        <source>Delete the shortcut set &quot;%1&quot;? Patchy&apos;s default shortcuts take its place.</source>
+        <translation>단축키 세트 &quot;%1&quot;을(를) 삭제할까요? Patchy 기본 단축키가 대신 사용됩니다.</translation>
     </message>
     <message>
         <source>Imported shortcuts</source>
@@ -24252,22 +24343,22 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>All commands</source>
-        <extracomment>Preferences &gt; Hotkeys "Show" box: every command.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: every command.</extracomment>
         <translation>모든 명령</translation>
     </message>
     <message>
         <source>Menu commands</source>
-        <extracomment>Preferences &gt; Hotkeys "Show" box: only the commands found in the menus.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: only the commands found in the menus.</extracomment>
         <translation>메뉴 명령</translation>
     </message>
     <message>
         <source>Commands with shortcuts</source>
-        <extracomment>Preferences &gt; Hotkeys "Show" box: only the commands that have a key.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: only the commands that have a key.</extracomment>
         <translation>단축키가 있는 명령</translation>
     </message>
     <message>
         <source>Other commands</source>
-        <extracomment>Preferences &gt; Hotkeys "Show" box: commands outside the menus that are not tools.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys &quot;Show&quot; box: commands outside the menus that are not tools.</extracomment>
         <translation>기타 명령</translation>
     </message>
     <message>
@@ -24280,7 +24371,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Search shortcuts...</source>
-        <extracomment>Preferences &gt; Hotkeys search hint while Show is "Commands with shortcuts": the search then looks only at the keys.</extracomment>
+        <extracomment>Preferences &gt; Hotkeys search hint while Show is &quot;Commands with shortcuts&quot;: the search then looks only at the keys.</extracomment>
         <translation>단축키 검색...</translation>
     </message>
     <message>
@@ -24303,7 +24394,7 @@ Do you want to replace it?</source>
         <translation>플러그인 창 표시</translation>
     </message>
     <message>
-        <source>Brings the plug-in's window back in front of Patchy.</source>
+        <source>Brings the plug-in&apos;s window back in front of Patchy.</source>
         <translation>플러그인 창을 다시 Patchy 앞으로 가져옵니다.</translation>
     </message>
     <message>
@@ -24315,13 +24406,13 @@ Do you want to replace it?</source>
         <translation>플러그인 강제 종료</translation>
     </message>
     <message>
-        <source>Ends the plug-in without applying it. Use it only if the plug-in's window has stopped responding.</source>
+        <source>Ends the plug-in without applying it. Use it only if the plug-in&apos;s window has stopped responding.</source>
         <extracomment>Tooltip of the stop button while a plug-in is loading or waits for the user in its own window.</extracomment>
         <translation>플러그인을 적용하지 않고 종료합니다. 플러그인 창이 응답을 멈춘 경우에만 사용하십시오.</translation>
     </message>
     <message>
         <source>%1 is open in its own window. Adjust its settings there and click its OK button to apply it to this layer.</source>
-        <extracomment>%1 is the plug-in's name; shown while its own settings window is open.</extracomment>
+        <extracomment>%1 is the plug-in&apos;s name; shown while its own settings window is open.</extracomment>
         <translation>%1이(가) 자체 창에 열려 있습니다. 여기에서 설정을 조정하고 확인 버튼을 클릭하여 이 레이어에 적용합니다.</translation>
     </message>
     <message>
@@ -24392,7 +24483,7 @@ Do you want to replace it?</source>
         <translation>가상 볼드체</translation>
     </message>
     <message>
-        <source>Thicken the current face synthetically instead of switching to the family's bold face</source>
+        <source>Thicken the current face synthetically instead of switching to the family&apos;s bold face</source>
         <translation>글꼴의 볼드체로 전환하지 않고 현재 글꼴을 인위적으로 굵게 만듭니다</translation>
     </message>
     <message>
@@ -24400,7 +24491,7 @@ Do you want to replace it?</source>
         <translation>가상 이탤릭체</translation>
     </message>
     <message>
-        <source>Slant the current face synthetically instead of switching to the family's italic face</source>
+        <source>Slant the current face synthetically instead of switching to the family&apos;s italic face</source>
         <translation>글꼴의 이탤릭체로 전환하지 않고 현재 글꼴을 인위적으로 기울입니다</translation>
     </message>
     <message>
@@ -24408,7 +24499,7 @@ Do you want to replace it?</source>
         <translation>로마자 회전(세로 텍스트)</translation>
     </message>
     <message>
-        <source>Lay Latin letters on their side along the column instead of upright (Photoshop's Standard Vertical Roman Alignment)</source>
+        <source>Lay Latin letters on their side along the column instead of upright (Photoshop&apos;s Standard Vertical Roman Alignment)</source>
         <translation>로마자를 똑바로 세우지 않고 세로줄 방향으로 눕힙니다(Photoshop의 표준 세로 로마자 정렬)</translation>
     </message>
     <message>
@@ -24468,7 +24559,7 @@ Do you want to replace it?</source>
         <translation>첫 줄 들여쓰기:</translation>
     </message>
     <message>
-        <source>Indent of each paragraph's first line; negative with a left indent makes a hanging indent</source>
+        <source>Indent of each paragraph&apos;s first line; negative with a left indent makes a hanging indent</source>
         <translation>각 단락의 첫 번째 줄을 들여씁니다. 왼쪽 들여쓰기가 있는 음수는 내어쓰기를 만듭니다.</translation>
     </message>
     <message>
@@ -24476,7 +24567,7 @@ Do you want to replace it?</source>
         <translation>왼쪽 들여쓰기:</translation>
     </message>
     <message>
-        <source>Space between the box edge and every line's start</source>
+        <source>Space between the box edge and every line&apos;s start</source>
         <translation>상자 가장자리와 모든 줄의 시작 사이의 공간</translation>
     </message>
     <message>
@@ -24484,7 +24575,7 @@ Do you want to replace it?</source>
         <translation>오른쪽 들여쓰기:</translation>
     </message>
     <message>
-        <source>Space between every line's end and the box edge</source>
+        <source>Space between every line&apos;s end and the box edge</source>
         <translation>모든 줄의 끝과 상자 가장자리 사이의 공간</translation>
     </message>
     <message>
@@ -25400,7 +25491,7 @@ Do you want to replace it?</source>
         <translation>레이어 그룹 해제</translation>
     </message>
     <message>
-        <source>Release the selected folder's layers into their parent</source>
+        <source>Release the selected folder&apos;s layers into their parent</source>
         <translation>선택한 폴더의 레이어를 상위 폴더로 꺼냅니다</translation>
     </message>
     <message>
@@ -25464,7 +25555,7 @@ Do you want to replace it?</source>
         <translation>모양 외형...</translation>
     </message>
     <message>
-        <source>Edit the active shape layer's fill, stroke, opacity, and edge</source>
+        <source>Edit the active shape layer&apos;s fill, stroke, opacity, and edge</source>
         <translation>활성 모양 레이어의 칠, 획, 불투명도 및 가장자리 편집</translation>
     </message>
     <message>
@@ -26368,7 +26459,7 @@ Do you want to replace it?</source>
         <translation>활성 모양의 너비</translation>
     </message>
     <message>
-        <source>Keep the shape's width and height in proportion</source>
+        <source>Keep the shape&apos;s width and height in proportion</source>
         <translation>도형의 너비와 높이를 비율로 유지</translation>
     </message>
     <message>
@@ -26456,7 +26547,7 @@ Do you want to replace it?</source>
         <translation>채우기 도구 및 채우기 바로가기를 위한 부드러운 가장자리 페더</translation>
     </message>
     <message>
-        <source>How far a pixel's color may differ from the clicked color and still be filled</source>
+        <source>How far a pixel&apos;s color may differ from the clicked color and still be filled</source>
         <translation>클릭한 색상과 다른 색의 픽셀을 어디까지 채울지 정하는 허용 범위</translation>
     </message>
     <message>
@@ -27528,44 +27619,44 @@ RGB: -
         <translation>캔버스를 시계 반대 방향으로 %1도 회전시켰습니다</translation>
     </message>
     <message>
-        <source>text layer "%1"</source>
-        <translation>텍스트 레이어 "%1"</translation>
+        <source>text layer &quot;%1&quot;</source>
+        <translation>텍스트 레이어 &quot;%1&quot;</translation>
     </message>
     <message>
-        <source>pixel layer "%1"</source>
-        <translation>픽셀 레이어 "%1"</translation>
+        <source>pixel layer &quot;%1&quot;</source>
+        <translation>픽셀 레이어 &quot;%1&quot;</translation>
     </message>
     <message>
-        <source>smart object "%1"</source>
-        <translation>스마트 개체 "%1"</translation>
+        <source>smart object &quot;%1&quot;</source>
+        <translation>스마트 개체 &quot;%1&quot;</translation>
     </message>
     <message>
-        <source>adjustment layer "%1" and the layers below it</source>
-        <translation>조정 레이어 "%1" 및 그 아래 레이어</translation>
+        <source>adjustment layer &quot;%1&quot; and the layers below it</source>
+        <translation>조정 레이어 &quot;%1&quot; 및 그 아래 레이어</translation>
     </message>
     <message>
-        <source>the blend mode of "%1" and the layers below it</source>
-        <translation>"%1"의 혼합 모드와 그 아래 레이어</translation>
+        <source>the blend mode of &quot;%1&quot; and the layers below it</source>
+        <translation>&quot;%1&quot;의 혼합 모드와 그 아래 레이어</translation>
     </message>
     <message>
-        <source>shape layer "%1" (its styles or fill options)</source>
-        <translation>모양 레이어 "%1"(해당 스타일 또는 채우기 옵션)</translation>
+        <source>shape layer &quot;%1&quot; (its styles or fill options)</source>
+        <translation>모양 레이어 &quot;%1&quot;(해당 스타일 또는 채우기 옵션)</translation>
     </message>
     <message>
-        <source>group "%1" (its styles or masks)</source>
-        <translation>그룹 "%1"(해당 스타일 또는 마스크)</translation>
+        <source>group &quot;%1&quot; (its styles or masks)</source>
+        <translation>그룹 &quot;%1&quot;(해당 스타일 또는 마스크)</translation>
     </message>
     <message>
-        <source>clipping mask group "%1"</source>
-        <translation>클리핑 마스크 그룹 "%1"</translation>
+        <source>clipping mask group &quot;%1&quot;</source>
+        <translation>클리핑 마스크 그룹 &quot;%1&quot;</translation>
     </message>
     <message>
-        <source>the layer mask on "%1"</source>
-        <translation>"%1"의 레이어 마스크</translation>
+        <source>the layer mask on &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;의 레이어 마스크</translation>
     </message>
     <message>
-        <source>"%1" (merged under an adjustment layer or blend mode)</source>
-        <translation>"%1"(조정 레이어 또는 혼합 모드 아래에 병합됨)</translation>
+        <source>&quot;%1&quot; (merged under an adjustment layer or blend mode)</source>
+        <translation>&quot;%1&quot;(조정 레이어 또는 혼합 모드 아래에 병합됨)</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -27697,9 +27788,9 @@ RGB: -
         <translation>Affinity 이미지 레이어</translation>
     </message>
     <message numerus="yes">
-        <source>This document places %n image file(s) as Affinity "Image" layers.</source>
+        <source>This document places %n image file(s) as Affinity &quot;Image&quot; layers.</source>
         <translation>
-            <numerusform>이 문서는 %n개의 이미지 파일을 Affinity "이미지" 레이어로 배치합니다.</numerusform>
+            <numerusform>이 문서는 %n개의 이미지 파일을 Affinity &quot;이미지&quot; 레이어로 배치합니다.</numerusform>
         </translation>
     </message>
     <message>
@@ -28007,7 +28098,7 @@ Baked into images: %1.</source>
         <translation>PDF 레이어 저장</translation>
     </message>
     <message>
-        <source>How should this document's layers be written to the PDF?</source>
+        <source>How should this document&apos;s layers be written to the PDF?</source>
         <translation>이 문서의 레이어를 PDF에 어떻게 작성해야 합니까?</translation>
     </message>
     <message>
@@ -28649,27 +28740,27 @@ Save your work and close Patchy before running the installer.</source>
         <translation>레이어를 래스터화하시겠습니까?</translation>
     </message>
     <message>
-        <source>"%1" is a text layer: its pixels are re-created from the text, so changes made by %2 would be lost on the next text edit.</source>
-        <translation>"%1"은(는) 텍스트 레이어입니다. 해당 픽셀은 텍스트에서 다시 생성되므로 %2의 변경 사항은 다음 텍스트 편집 시 손실됩니다.</translation>
+        <source>&quot;%1&quot; is a text layer: its pixels are re-created from the text, so changes made by %2 would be lost on the next text edit.</source>
+        <translation>&quot;%1&quot;은(는) 텍스트 레이어입니다. 해당 픽셀은 텍스트에서 다시 생성되므로 %2의 변경 사항은 다음 텍스트 편집 시 손실됩니다.</translation>
     </message>
     <message>
-        <source>"%1" is a shape layer: its pixels are re-created from the shape, so changes made by %2 would be lost on the next shape edit.</source>
-        <translation>"%1"은(는) 모양 레이어입니다. 해당 픽셀은 모양에서 다시 생성되므로 %2의 변경 사항은 다음 모양 편집 시 손실됩니다.</translation>
+        <source>&quot;%1&quot; is a shape layer: its pixels are re-created from the shape, so changes made by %2 would be lost on the next shape edit.</source>
+        <translation>&quot;%1&quot;은(는) 모양 레이어입니다. 해당 픽셀은 모양에서 다시 생성되므로 %2의 변경 사항은 다음 모양 편집 시 손실됩니다.</translation>
     </message>
     <message>
-        <source>Convert the layer to a smart object to keep the text editable, or rasterize it into plain pixels. Rasterized text can't be edited again.</source>
+        <source>Convert the layer to a smart object to keep the text editable, or rasterize it into plain pixels. Rasterized text can&apos;t be edited again.</source>
         <translation>텍스트를 계속 편집할 수 있도록 레이어를 스마트 개체로 변환하거나, 일반 픽셀로 래스터화하세요. 래스터화한 텍스트는 더 이상 텍스트로 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Convert the layer to a smart object to keep the shape editable, or rasterize it into plain pixels. A rasterized shape can't be edited as a vector again.</source>
+        <source>Convert the layer to a smart object to keep the shape editable, or rasterize it into plain pixels. A rasterized shape can&apos;t be edited as a vector again.</source>
         <translation>레이어를 스마트 개체로 변환하여 모양을 편집 가능한 상태로 유지하거나 일반 픽셀로 래스터화합니다. 래스터화된 모양은 다시 벡터로 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Rasterize the layer into plain pixels to use %1. Rasterized text can't be edited again.</source>
+        <source>Rasterize the layer into plain pixels to use %1. Rasterized text can&apos;t be edited again.</source>
         <translation>%1을(를) 사용하려면 레이어를 일반 픽셀로 래스터화하세요. 래스터화된 텍스트는 다시 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Rasterize the layer into plain pixels to use %1. A rasterized shape can't be edited as a vector again.</source>
+        <source>Rasterize the layer into plain pixels to use %1. A rasterized shape can&apos;t be edited as a vector again.</source>
         <translation>%1을(를) 사용하려면 레이어를 일반 픽셀로 래스터화하세요. 래스터화된 모양은 다시 벡터로 편집할 수 없습니다.</translation>
     </message>
     <message>
@@ -28797,8 +28888,8 @@ Save your work and close Patchy before running the installer.</source>
         <translation>이 상태의 새 문서</translation>
     </message>
     <message>
-        <source>Created new document from "%1"</source>
-        <translation>"%1"에서 새 문서를 만들었습니다.</translation>
+        <source>Created new document from &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;에서 새 문서를 만들었습니다.</translation>
     </message>
     <message>
         <source>Select a layer to copy as SVG</source>
@@ -29143,16 +29234,16 @@ Save your work and close Patchy before running the installer.</source>
         <translation>프레임 시간 삭제</translation>
     </message>
     <message>
-        <source>"%1" will open as a new image when the Layer Style dialog closes</source>
-        <translation>레이어 스타일 대화 상자가 닫히면 "%1"이(가) 새 이미지로 열립니다.</translation>
+        <source>&quot;%1&quot; will open as a new image when the Layer Style dialog closes</source>
+        <translation>레이어 스타일 대화 상자가 닫히면 &quot;%1&quot;이(가) 새 이미지로 열립니다.</translation>
     </message>
     <message>
         <source>Open pattern as image</source>
         <translation>이미지로 패턴 열기</translation>
     </message>
     <message>
-        <source>Opened pattern "%1" as a new image</source>
-        <translation>"%1" 패턴을 새 이미지로 열었습니다.</translation>
+        <source>Opened pattern &quot;%1&quot; as a new image</source>
+        <translation>&quot;%1&quot; 패턴을 새 이미지로 열었습니다.</translation>
     </message>
     <message>
         <source>Layer style</source>
@@ -29359,7 +29450,7 @@ Save your work and close Patchy before running the installer.</source>
         <translation>삭제할 항목이 없습니다.</translation>
     </message>
     <message>
-        <source>Text and smart object layers can't be cleared. Deselect first, then Delete removes the layer.</source>
+        <source>Text and smart object layers can&apos;t be cleared. Deselect first, then Delete removes the layer.</source>
         <translation>텍스트 및 스마트 개체 레이어는 지울 수 없습니다. 먼저 선택 영역을 해제한 뒤 Delete를 누르면 레이어가 삭제됩니다.</translation>
     </message>
     <message>
@@ -29383,7 +29474,7 @@ Save your work and close Patchy before running the installer.</source>
         <translation>톤 매치</translation>
     </message>
     <message>
-        <source>How strongly the fill's brightness is smoothed to its own edges (0 keeps the raw fill)</source>
+        <source>How strongly the fill&apos;s brightness is smoothed to its own edges (0 keeps the raw fill)</source>
         <translation>채우기의 밝기가 가장자리까지 부드러워지는 정도(0은 원시 채우기를 유지함)</translation>
     </message>
     <message>
@@ -29395,7 +29486,7 @@ Save your work and close Patchy before running the installer.</source>
         <translation> px</translation>
     </message>
     <message>
-        <source>Softens the fill's edge outward from the selection, on top of its own feather. The filled area grows by the feather, so keep it small when the selection hugs an edge</source>
+        <source>Softens the fill&apos;s edge outward from the selection, on top of its own feather. The filled area grows by the feather, so keep it small when the selection hugs an edge</source>
         <translation>페더 위에 있는 선택 영역 바깥쪽 채우기 가장자리를 부드럽게 합니다. 채워진 영역은 페더에 의해 커지므로 선택 영역이 가장자리에 닿을 때 작게 유지하십시오.</translation>
     </message>
     <message>
@@ -29411,7 +29502,7 @@ Save your work and close Patchy before running the installer.</source>
         <translation>새 레이어에 복제</translation>
     </message>
     <message>
-        <source>Copies this variation's filled area onto a new hidden layer above this one, so several variations can be kept and compared</source>
+        <source>Copies this variation&apos;s filled area onto a new hidden layer above this one, so several variations can be kept and compared</source>
         <translation>이 변형의 채워진 영역을 이 레이어 위의 새 숨겨진 레이어에 복사하므로 여러 변형을 유지하고 비교할 수 있습니다.</translation>
     </message>
     <message>
@@ -30031,7 +30122,7 @@ Y: %2
         <translation>일부 레이어에는 팔레트 외부의 색상이 포함되어 있으므로 캔버스에서는 색상이 해당 색상에 맞춰 표시됩니다(필터, 조정, 붙여넣기 및 텍스트로 인해 이러한 현상이 발생할 수 있음).</translation>
     </message>
     <message>
-        <source>Keep the palettized look by making those snapped colors permanent, or restore the layers' original colors?</source>
+        <source>Keep the palettized look by making those snapped colors permanent, or restore the layers&apos; original colors?</source>
         <translation>스냅된 색상을 영구적으로 만들어 팔레트화된 모양을 유지하시겠습니까, 아니면 레이어의 원래 색상을 복원하시겠습니까?</translation>
     </message>
     <message>
@@ -30093,7 +30184,7 @@ Y: %2
         <translation>모든 인덱스 이미지에 대해 이 작업을 수행합니다.</translation>
     </message>
     <message>
-        <source>Editing with the image's palette</source>
+        <source>Editing with the image&apos;s palette</source>
         <translation>이미지 팔레트를 사용하여 편집</translation>
     </message>
     <message numerus="yes">
@@ -30239,7 +30330,7 @@ Y: %2
         <translation>레이어에 맞춰 정렬</translation>
     </message>
     <message>
-        <source>Anchor the tile grid to the layer's position; unchecked anchors it to the document origin</source>
+        <source>Anchor the tile grid to the layer&apos;s position; unchecked anchors it to the document origin</source>
         <translation>타일 격자를 레이어 위치에 고정합니다. 해제하면 문서의 원점에 고정됩니다</translation>
     </message>
     <message>
@@ -30418,7 +30509,7 @@ Y: %2
     </message>
     <message>
         <source>%1 via Patchy</source>
-        <extracomment>Title of the movable window a full-screen plug-in interface is shown in; %1 is the plug-in's name.</extracomment>
+        <extracomment>Title of the movable window a full-screen plug-in interface is shown in; %1 is the plug-in&apos;s name.</extracomment>
         <translation>Patchy를 통한 %1</translation>
     </message>
     <message>
@@ -30478,12 +30569,12 @@ Y: %2
         <translation>테마 삭제</translation>
     </message>
     <message>
-        <source>Delete the theme "%1"? Its file is removed from the themes folder.</source>
-        <translation>"%1" 테마를 삭제하시겠습니까? 해당 파일이 테마 폴더에서 제거됩니다.</translation>
+        <source>Delete the theme &quot;%1&quot;? Its file is removed from the themes folder.</source>
+        <translation>&quot;%1&quot; 테마를 삭제하시겠습니까? 해당 파일이 테마 폴더에서 제거됩니다.</translation>
     </message>
     <message>
-        <source>Could not delete "%1".</source>
-        <translation>"%1"을(를) 삭제할 수 없습니다.</translation>
+        <source>Could not delete &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 삭제할 수 없습니다.</translation>
     </message>
     <message>
         <source>Import Theme</source>
@@ -30494,8 +30585,8 @@ Y: %2
         <translation>Patchy 테마(*.patchytheme)</translation>
     </message>
     <message>
-        <source>Could not open "%1".</source>
-        <translation>"%1"을(를) 열 수 없습니다.</translation>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 열 수 없습니다.</translation>
     </message>
     <message>
         <source>Could not create the themes folder.</source>
@@ -30553,7 +30644,7 @@ Y: %2
         <translation>레이어 축소판을 레이어 콘텐츠로 확대/축소</translation>
     </message>
     <message>
-        <source>When enabled, layer thumbnails crop to the layer's visible pixels instead of previewing the whole canvas, so small layers fill their thumbnail.</source>
+        <source>When enabled, layer thumbnails crop to the layer&apos;s visible pixels instead of previewing the whole canvas, so small layers fill their thumbnail.</source>
         <translation>활성화하면 레이어 축소판이 전체 캔버스를 미리 보는 대신 레이어의 표시 픽셀로 잘려지므로 작은 레이어가 축소판을 채웁니다.</translation>
     </message>
     <message>
@@ -30585,8 +30676,8 @@ Y: %2
         <translation>픽셀 레이어로 변환</translation>
     </message>
     <message>
-        <source>Affinity documents place image files as "Image" layers. Smart objects keep each placed file's full-resolution original for re-editing and PSD export; pixel layers keep only the pixels at their placed size.</source>
-        <translation>Affinity 문서는 이미지 파일을 "이미지" 레이어로 배치합니다. 스마트 개체는 재편집 및 PSD 내보내기를 위해 배치된 각 파일의 전체 해상도 원본을 유지합니다. 픽셀 레이어는 배치된 크기의 픽셀만 유지합니다.</translation>
+        <source>Affinity documents place image files as &quot;Image&quot; layers. Smart objects keep each placed file&apos;s full-resolution original for re-editing and PSD export; pixel layers keep only the pixels at their placed size.</source>
+        <translation>Affinity 문서는 이미지 파일을 &quot;이미지&quot; 레이어로 배치합니다. 스마트 개체는 재편집 및 PSD 내보내기를 위해 배치된 각 파일의 전체 해상도 원본을 유지합니다. 픽셀 레이어는 배치된 크기의 픽셀만 유지합니다.</translation>
     </message>
     <message>
         <source>Opening Affinity image layers:</source>
@@ -30685,7 +30776,7 @@ Y: %2
         <translation>드래그하는 동안 변환 값 표시</translation>
     </message>
     <message>
-        <source>Shows a small readout beside the pointer while moving, scaling, or rotating: the reference point's position and the offset, the width and height with the scale percentages, or the angle and how far it turned.</source>
+        <source>Shows a small readout beside the pointer while moving, scaling, or rotating: the reference point&apos;s position and the offset, the width and height with the scale percentages, or the angle and how far it turned.</source>
         <translation>이동, 크기 조절 또는 회전하는 동안 포인터 옆에 참조점의 위치와 오프셋, 크기 비율이 포함된 너비와 높이, 각도와 회전 정도에 대한 작은 판독값이 표시됩니다.</translation>
     </message>
     <message>
@@ -30693,8 +30784,8 @@ Y: %2
         <translation>변형을 픽셀 격자에 맞추기</translation>
     </message>
     <message>
-        <source>Positions and sizes typed into the Free Transform bar land on whole pixels, like Photoshop's "Snap Vector Tools and Transforms to Pixel Grid". Rotated transforms are not snapped. When off, a typed fraction such as 3.4 px is kept and the pixels are resampled.</source>
-        <translation>자유 변형 막대에 입력한 위치와 크기를 Photoshop의 "벡터 도구 및 변형을 픽셀 격자에 맞추기"처럼 정수 픽셀에 맞춥니다. 회전된 변형에는 적용되지 않습니다. 해제하면 3.4px 같은 소수 입력을 유지하고 픽셀을 리샘플링합니다.</translation>
+        <source>Positions and sizes typed into the Free Transform bar land on whole pixels, like Photoshop&apos;s &quot;Snap Vector Tools and Transforms to Pixel Grid&quot;. Rotated transforms are not snapped. When off, a typed fraction such as 3.4 px is kept and the pixels are resampled.</source>
+        <translation>자유 변형 막대에 입력한 위치와 크기를 Photoshop의 &quot;벡터 도구 및 변형을 픽셀 격자에 맞추기&quot;처럼 정수 픽셀에 맞춥니다. 회전된 변형에는 적용되지 않습니다. 해제하면 3.4px 같은 소수 입력을 유지하고 픽셀을 리샘플링합니다.</translation>
     </message>
     <message>
         <source>Tools</source>
@@ -31053,8 +31144,8 @@ Y: %2
         <translation>변경사항을 저장하시겠습니까?</translation>
     </message>
     <message>
-        <source>Save changes to "%1" before closing?</source>
-        <translation>닫기 전에 "%1"의 변경 사항을 저장하시겠습니까?</translation>
+        <source>Save changes to &quot;%1&quot; before closing?</source>
+        <translation>닫기 전에 &quot;%1&quot;의 변경 사항을 저장하시겠습니까?</translation>
     </message>
     <message>
         <source>Rasterize Smart Filters before changing document geometry</source>
@@ -31089,11 +31180,11 @@ Y: %2
         <translation>스마트 개체 콘텐츠를 %1(으)로 내보냈습니다</translation>
     </message>
     <message>
-        <source>This smart object has Smart Filters; Patchy keeps Photoshop's preview (rasterize to edit pixels)</source>
+        <source>This smart object has Smart Filters; Patchy keeps Photoshop&apos;s preview (rasterize to edit pixels)</source>
         <translation>이 스마트 개체에는 스마트 필터가 있습니다. Patchy는 Photoshop의 미리 보기를 유지합니다(픽셀 편집을 위해 래스터화).</translation>
     </message>
     <message>
-        <source>This smart object has a warp or perspective transform; Patchy keeps Photoshop's preview</source>
+        <source>This smart object has a warp or perspective transform; Patchy keeps Photoshop&apos;s preview</source>
         <translation>이 스마트 개체에는 뒤틀기 또는 원근 변환이 있습니다. Patchy는 Photoshop의 미리 보기를 유지합니다.</translation>
     </message>
     <message>
@@ -31101,7 +31192,7 @@ Y: %2
         <translation>이 스마트 개체는 보존만 가능하고 편집할 수는 없습니다.</translation>
     </message>
     <message>
-        <source>This smart object's contents are not embedded in the document</source>
+        <source>This smart object&apos;s contents are not embedded in the document</source>
         <translation>이 스마트 개체의 내용은 문서에 포함되지 않습니다.</translation>
     </message>
     <message>
@@ -31113,7 +31204,7 @@ Y: %2
         <translation>링크된 파일을 편집하는 중입니다. 저장(%CTRL%+S)하면 %1을(를) 쓰고 %2를 업데이트합니다.</translation>
     </message>
     <message>
-        <source>Patchy can't re-encode %1 contents; use Export Smart Object Contents or rasterize the layer</source>
+        <source>Patchy can&apos;t re-encode %1 contents; use Export Smart Object Contents or rasterize the layer</source>
         <translation>Patchy는 %1 콘텐츠를 다시 인코딩할 수 없습니다. 스마트 개체 콘텐츠 내보내기를 사용하거나 레이어를 래스터화하세요.</translation>
     </message>
     <message>
@@ -31129,7 +31220,7 @@ Y: %2
         <translation>스마트 개체 콘텐츠 편집. 저장(%CTRL%+S)하여 %1에 다시 적용</translation>
     </message>
     <message>
-        <source>Smart object contents can't be painted. Rasterize the layer to edit its pixels.</source>
+        <source>Smart object contents can&apos;t be painted. Rasterize the layer to edit its pixels.</source>
         <translation>스마트 개체 콘텐츠를 그릴 수 없습니다. 레이어를 래스터화하여 픽셀을 편집합니다.</translation>
     </message>
     <message>
@@ -31137,15 +31228,15 @@ Y: %2
         <translation>스마트 개체에 그림을 그리시겠습니까?</translation>
     </message>
     <message>
-        <source>"%1" is a smart object, so its pixels can't be painted directly.</source>
-        <translation>"%1"은(는) 스마트 개체이므로 해당 픽셀을 직접 칠할 수 없습니다.</translation>
+        <source>&quot;%1&quot; is a smart object, so its pixels can&apos;t be painted directly.</source>
+        <translation>&quot;%1&quot;은(는) 스마트 개체이므로 해당 픽셀을 직접 칠할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Rasterize the layer to paint on its pixels, or open the smart object's contents in their own tab and draw there.</source>
+        <source>Rasterize the layer to paint on its pixels, or open the smart object&apos;s contents in their own tab and draw there.</source>
         <translation>레이어를 래스터화하여 픽셀에 페인팅하거나 자체 탭에서 스마트 개체의 내용을 열고 거기에 그립니다.</translation>
     </message>
     <message>
-        <source>Rasterize the layer to paint on its pixels. This smart object's contents can't be edited in Patchy.</source>
+        <source>Rasterize the layer to paint on its pixels. This smart object&apos;s contents can&apos;t be edited in Patchy.</source>
         <translation>레이어를 래스터화하여 픽셀에 칠합니다. 이 스마트 개체의 내용은 Patchy에서 편집할 수 없습니다.</translation>
     </message>
     <message>
@@ -31169,7 +31260,7 @@ Y: %2
         <translation>내용을 %1(으)로 다시 인코딩할 수 없습니다</translation>
     </message>
     <message>
-        <source>These contents can't be re-encoded</source>
+        <source>These contents can&apos;t be re-encoded</source>
         <translation>이 콘텐츠는 다시 인코딩할 수 없습니다.</translation>
     </message>
     <message>
@@ -31277,15 +31368,15 @@ Y: %2
         <translation>이 스마트 개체를 레이어로 변환하기 전에 스마트 필터를 삭제하세요.</translation>
     </message>
     <message>
-        <source>A warped or perspective Smart Object can't be converted to layers; rasterize it instead</source>
+        <source>A warped or perspective Smart Object can&apos;t be converted to layers; rasterize it instead</source>
         <translation>뒤틀린 또는 원근감 있는 스마트 개체는 레이어로 변환할 수 없습니다. 대신 래스터화하세요</translation>
     </message>
     <message>
-        <source>The smart object's contents have no layers to convert</source>
+        <source>The smart object&apos;s contents have no layers to convert</source>
         <translation>스마트 개체의 콘텐츠에 변환할 레이어가 없습니다.</translation>
     </message>
     <message>
-        <source>The contents contain Smart Filters, which can't be moved out of the Smart Object yet</source>
+        <source>The contents contain Smart Filters, which can&apos;t be moved out of the Smart Object yet</source>
         <translation>콘텐츠에는 아직 스마트 개체 밖으로 이동할 수 없는 스마트 필터가 포함되어 있습니다.</translation>
     </message>
     <message>
@@ -31681,7 +31772,7 @@ Y: %2
         <translation>모양 레이어를 그룹에 넣고 해당 그룹에 벡터 마스크를 적용합니다.</translation>
     </message>
     <message>
-        <source>This layer's vector data is preserved but can't be edited.</source>
+        <source>This layer&apos;s vector data is preserved but can&apos;t be edited.</source>
         <translation>이 레이어의 벡터 데이터는 보존되지만 편집할 수는 없습니다.</translation>
     </message>
     <message>
@@ -32021,7 +32112,7 @@ Y: %2
         <translation>자르기 상자 너비</translation>
     </message>
     <message>
-        <source>Keep the crop box's width and height in proportion</source>
+        <source>Keep the crop box&apos;s width and height in proportion</source>
         <translation>자르기 상자의 너비와 높이 비율 유지</translation>
     </message>
     <message>
@@ -32165,7 +32256,7 @@ Y: %2
         <translation>아이콘을 %1에 저장했습니다</translation>
     </message>
     <message numerus="yes">
-        <source>%n recovered document(s) could not be moved to this session's recovery folder; the copies stay in %1</source>
+        <source>%n recovered document(s) could not be moved to this session&apos;s recovery folder; the copies stay in %1</source>
         <translation>
             <numerusform>복구된 문서 %n개를 이 세션의 복구 폴더로 이동할 수 없습니다. 복사본은 %1에 남아 있습니다</numerusform>
         </translation>
@@ -32343,7 +32434,7 @@ Y: %2
         <translation>다운로드한 파일이 Patchy가 찾는 위치에 없습니다</translation>
     </message>
     <message>
-        <source>Deletes the downloaded High Quality model. Object Selection then uses the built-in model; you can download it again from the tool's options bar.</source>
+        <source>Deletes the downloaded High Quality model. Object Selection then uses the built-in model; you can download it again from the tool&apos;s options bar.</source>
         <translation>다운로드한 고품질 모델을 삭제합니다. 이후 개체 선택은 기본 제공 모델을 사용하며, 도구의 옵션 막대에서 다시 다운로드할 수 있습니다.</translation>
     </message>
     <message>
@@ -32431,16 +32522,16 @@ You can still download it in your browser.</source>
 브라우저에서 계속 다운로드할 수 있습니다.</translation>
     </message>
     <message>
-        <source>G'&amp;MIC Filter Library...</source>
-        <translation>G'MIC 필터 라이브러리(&amp;M)...</translation>
+        <source>G&apos;&amp;MIC Filter Library...</source>
+        <translation>G&apos;MIC 필터 라이브러리(&amp;M)...</translation>
     </message>
     <message>
-        <source>Browse and apply filters from the G'MIC library</source>
-        <translation>G'MIC 라이브러리의 필터 찾아보기 및 적용</translation>
+        <source>Browse and apply filters from the G&apos;MIC library</source>
+        <translation>G&apos;MIC 라이브러리의 필터 찾아보기 및 적용</translation>
     </message>
     <message>
-        <source>This G'MIC filter is not available</source>
-        <translation>이 G'MIC 필터는 사용할 수 없습니다</translation>
+        <source>This G&apos;MIC filter is not available</source>
+        <translation>이 G&apos;MIC 필터는 사용할 수 없습니다</translation>
     </message>
     <message>
         <source>Rasterize the Smart Object before using %1</source>
@@ -32451,8 +32542,8 @@ You can still download it in your browser.</source>
         <translation>필터가 이미지를 반환하지 않았습니다.</translation>
     </message>
     <message>
-        <source>G'MIC Filter Library</source>
-        <translation>G'MIC 필터 라이브러리</translation>
+        <source>G&apos;MIC Filter Library</source>
+        <translation>G&apos;MIC 필터 라이브러리</translation>
     </message>
     <message>
         <source>%1 could not be applied.
@@ -32475,7 +32566,7 @@ You can still download it in your browser.</source>
         <translation>%1에는 이 레이어들에 약 %2MB의 메모리가 필요하며, 이 컴퓨터가 제공할 수 있는 양보다 많습니다. 입력 레이어를 줄이거나 더 작은 이미지를 사용하세요.</translation>
     </message>
     <message>
-        <source>Don't ask again about version %1</source>
+        <source>Don&apos;t ask again about version %1</source>
         <translation>버전 %1에 대해 다시 묻지 않기</translation>
     </message>
     <message>
@@ -32581,8 +32672,8 @@ You can still download it in your browser.</source>
         <translation>CMYK 프로파일</translation>
     </message>
     <message>
-        <source>"%1" is not a CMYK profile Patchy can use.</source>
-        <translation>"%1"은(는) Patchy에서 사용할 수 있는 CMYK 프로파일이 아닙니다.</translation>
+        <source>&quot;%1&quot; is not a CMYK profile Patchy can use.</source>
+        <translation>&quot;%1&quot;은(는) Patchy에서 사용할 수 있는 CMYK 프로파일이 아닙니다.</translation>
     </message>
     <message>
         <source>CMYK profile:</source>
@@ -32793,7 +32884,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>검정 텍스트와 회색 영역을 검정 잉크만으로 인쇄하여 작은 글자가 인쇄에서도 선명하게 유지됩니다. 색상 영역은 평소처럼 프로파일로 분리됩니다.</translation>
     </message>
     <message>
-        <source>Don't show this again</source>
+        <source>Don&apos;t show this again</source>
         <translation>다시 표시하지 않음</translation>
     </message>
     <message>
@@ -32870,12 +32961,12 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>마지막 필터: %1</translation>
     </message>
     <message>
-        <source>The G'MIC Filter Library, nearly 400 filters, is part of the desktop version of Patchy for Windows, macOS and Linux.</source>
-        <translation>약 400개의 필터가 있는 G'MIC 필터 라이브러리는 Windows, macOS, Linux용 Patchy 데스크톱 버전에 포함되어 있습니다.</translation>
+        <source>The G&apos;MIC Filter Library, nearly 400 filters, is part of the desktop version of Patchy for Windows, macOS and Linux.</source>
+        <translation>약 400개의 필터가 있는 G&apos;MIC 필터 라이브러리는 Windows, macOS, Linux용 Patchy 데스크톱 버전에 포함되어 있습니다.</translation>
     </message>
     <message>
-        <source>Nearly 400 G'MIC filters, in the desktop version of Patchy</source>
-        <translation>약 400개의 G'MIC 필터, Patchy 데스크톱 버전에서 제공</translation>
+        <source>Nearly 400 G&apos;MIC filters, in the desktop version of Patchy</source>
+        <translation>약 400개의 G&apos;MIC 필터, Patchy 데스크톱 버전에서 제공</translation>
     </message>
     <message>
         <source>Rotate Layer &amp;Right</source>
@@ -33370,7 +33461,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>회전 및 뒤집기(&amp;T)</translation>
     </message>
     <message>
-        <source>Shows the desktop's own title bar and window frame instead of Patchy's window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
+        <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
         <translation>메뉴 모음의 Patchy 창 컨트롤 대신 데스크톱 자체의 제목 표시줄과 창 테두리를 표시합니다. 데스크톱이 애플리케이션 메뉴를 전역 메뉴 모음에 표시하는 경우 기본으로 켜집니다. 다음에 Patchy를 시작할 때 적용됩니다.</translation>
     </message>
     <message>
@@ -33402,7 +33493,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>Esc 키로 텍스트 확정</translation>
     </message>
     <message>
-        <source>When on, Esc applies the text you are typing, like %CTRL%+Enter, and the options bar's Cancel button discards the edit. When off, Esc cancels the edit.</source>
+        <source>When on, Esc applies the text you are typing, like %CTRL%+Enter, and the options bar&apos;s Cancel button discards the edit. When off, Esc cancels the edit.</source>
         <translation>켜면 Esc 키가 %CTRL%+Enter처럼 입력 중인 텍스트를 적용하고, 옵션 막대의 취소 버튼이 편집을 버립니다. 끄면 Esc 키가 편집을 취소합니다.</translation>
     </message>
     <message>
@@ -33454,8 +33545,8 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>문자 &gt; 누락된 글꼴 해결에서 언제든지 같은 대화 상자를 열 수 있습니다.</translation>
     </message>
     <message>
-        <source>The following fonts are missing for text layer "%1": %2. The existing pixels will be transformed instead of re-rendered. Continue?</source>
-        <translation>텍스트 레이어 "%1"에 다음 글꼴이 없습니다: %2. 다시 렌더링하지 않고 기존 픽셀을 변형합니다. 계속하시겠습니까?</translation>
+        <source>The following fonts are missing for text layer &quot;%1&quot;: %2. The existing pixels will be transformed instead of re-rendered. Continue?</source>
+        <translation>텍스트 레이어 &quot;%1&quot;에 다음 글꼴이 없습니다: %2. 다시 렌더링하지 않고 기존 픽셀을 변형합니다. 계속하시겠습니까?</translation>
     </message>
     <message numerus="yes">
         <source>The following fonts are missing for %n text layer(s): %1. The existing pixels will be transformed instead of re-rendered. Continue?</source>
@@ -33492,11 +33583,11 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>매일</translation>
     </message>
     <message>
-        <source>Width part of the selection's aspect ratio</source>
+        <source>Width part of the selection&apos;s aspect ratio</source>
         <translation>선택 영역 종횡비의 너비 값</translation>
     </message>
     <message>
-        <source>Height part of the selection's aspect ratio</source>
+        <source>Height part of the selection&apos;s aspect ratio</source>
         <translation>선택 영역 종횡비의 높이 값</translation>
     </message>
     <message>
@@ -33612,7 +33703,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>애플리케이션 메뉴에서 Patchy를 제거했습니다</translation>
     </message>
     <message>
-        <source>Don't Ask Again</source>
+        <source>Don&apos;t Ask Again</source>
         <translation>다시 묻지 않음</translation>
     </message>
     <message>
@@ -33878,7 +33969,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>변환 컨트롤</translation>
     </message>
     <message>
-        <source>Artboards can't be cleared. Deselect first, then Delete removes the artboard.</source>
+        <source>Artboards can&apos;t be cleared. Deselect first, then Delete removes the artboard.</source>
         <translation>대지는 지울 수 없습니다. 먼저 선택 영역을 해제한 뒤 Delete를 누르면 대지가 삭제됩니다.</translation>
     </message>
     <message>
@@ -34174,7 +34265,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>해상도:</translation>
     </message>
     <message>
-        <source>Resolution of the result in pixels per inch; blank keeps the document's</source>
+        <source>Resolution of the result in pixels per inch; blank keeps the document&apos;s</source>
         <translation>결과의 해상도(인치당 픽셀). 비워 두면 문서 해상도를 유지합니다</translation>
     </message>
     <message>
@@ -34246,7 +34337,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>원근 자르기: 상자를 드래그하거나 모서리 네 개를 클릭한 다음 모서리나 변을 영역 가장자리에 맞춰 드래그하세요. 안쪽을 드래그하면 이동하고, 모서리 바로 바깥을 드래그하면 회전합니다(Shift 키는 15도 단위로 맞춤). 화살표는 결과의 위쪽을 표시합니다. Enter 키는 자르고 바로잡으며, Esc 키는 모서리를 지웁니다.</translation>
     </message>
     <message>
-        <source>Size of the tool palette's icons and buttons, relative to the interface scale.</source>
+        <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
         <translation>도구 팔레트의 아이콘과 버튼 크기입니다. 인터페이스 배율을 기준으로 합니다.</translation>
     </message>
     <message>
@@ -34283,7 +34374,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>보이지 않는 워터마크 추가(&amp;V)...</translation>
     </message>
     <message>
-        <source>Hide a short message that anyone can read in the active layer's pixels with Adobe TrustMark</source>
+        <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
         <translation>Adobe TrustMark로 누구나 읽을 수 있는 짧은 메시지를 활성 레이어의 픽셀에 숨기기</translation>
     </message>
     <message>
@@ -34387,7 +34478,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>저장할 때 보이지 않는 워터마크 추가:</translation>
     </message>
     <message>
-        <source>Only the saved file's pixels are marked; the open document and its history do not change. PNG, JPEG, WebP, BMP, JPEG XL, AVIF and TIFF without layers are marked, and so are exports. Layered files (PSD, PSB, TIFF with layers) are not, since that would change layer pixels without you seeing it. Images under 128 pixels and images that already carry your text are skipped.</source>
+        <source>Only the saved file&apos;s pixels are marked; the open document and its history do not change. PNG, JPEG, WebP, BMP, JPEG XL, AVIF and TIFF without layers are marked, and so are exports. Layered files (PSD, PSB, TIFF with layers) are not, since that would change layer pixels without you seeing it. Images under 128 pixels and images that already carry your text are skipped.</source>
         <translation>표시는 저장된 파일의 픽셀에만 들어가며, 열려 있는 문서와 그 기록은 바뀌지 않습니다. PNG, JPEG, WebP, BMP, JPEG XL, AVIF, 레이어 없는 TIFF에 들어가고 내보내기에도 들어갑니다. 레이어가 있는 파일(PSD, PSB, 레이어 있는 TIFF)에는 들어가지 않습니다. 모르는 사이에 레이어 픽셀이 바뀌기 때문입니다. 128픽셀 미만의 이미지와 이미 내 텍스트가 들어 있는 이미지는 건너뜁니다.</translation>
     </message>
     <message>
@@ -34539,7 +34630,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>개체 선택 고품질 모델: 다운로드되지 않음 (%2에서 %1MB)</translation>
     </message>
     <message>
-        <source>Downloads the Adobe TrustMark watermark models (Adobe's, MIT License; %1 MB from %2). File Info's Scan for Watermarks then reads TrustMark watermarks, and Image &gt; Add Invisible Watermark can add one.</source>
+        <source>Downloads the Adobe TrustMark watermark models (Adobe&apos;s, MIT License; %1 MB from %2). File Info&apos;s Scan for Watermarks then reads TrustMark watermarks, and Image &gt; Add Invisible Watermark can add one.</source>
         <translation>Adobe TrustMark 워터마크 모델을 다운로드합니다(Adobe 제작, MIT 라이선스, %2에서 %1MB). 그러면 파일 정보의 워터마크 검사가 TrustMark 워터마크를 읽고, 이미지 &gt; 보이지 않는 워터마크 추가로 워터마크를 넣을 수 있습니다.</translation>
     </message>
     <message>
@@ -34671,20 +34762,20 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>보정한 눈동자를 얼마나 어둡게 할지</translation>
     </message>
     <message>
-        <source>shape layer "%1"</source>
-        <translation>모양 레이어 "%1"</translation>
+        <source>shape layer &quot;%1&quot;</source>
+        <translation>모양 레이어 &quot;%1&quot;</translation>
     </message>
     <message>
-        <source>the blend mode of "%1" (only Krita reads it)</source>
-        <translation>"%1"의 혼합 모드(Krita만 읽음)</translation>
+        <source>the blend mode of &quot;%1&quot; (only Krita reads it)</source>
+        <translation>&quot;%1&quot;의 혼합 모드(Krita만 읽음)</translation>
     </message>
     <message>
-        <source>the layer style of "%1"</source>
-        <translation>"%1"의 레이어 스타일</translation>
+        <source>the layer style of &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;의 레이어 스타일</translation>
     </message>
     <message>
-        <source>the blending options of "%1"</source>
-        <translation>"%1"의 혼합 옵션</translation>
+        <source>the blending options of &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;의 혼합 옵션</translation>
     </message>
     <message>
         <source>32-bit channels (saved at 16 bits)</source>
@@ -34715,7 +34806,7 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>일부 콘텐츠가 병합됩니다</translation>
     </message>
     <message>
-        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document's content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
+        <source>OpenRaster keeps layers, groups, opacity and blend modes, but some of this document&apos;s content cannot be stored as it is. Continue saving with it baked into layer pixels or left out? To keep everything editable, also save a Photoshop document (.psd).
 
 Changed: %1.</source>
         <translation>OpenRaster는 레이어, 그룹, 불투명도와 혼합 모드를 유지하지만, 이 문서의 일부 콘텐츠는 그대로 저장할 수 없습니다. 해당 콘텐츠를 레이어 픽셀에 병합하거나 제외하고 계속 저장하시겠습니까? 모든 항목을 편집 가능한 상태로 유지하려면 Photoshop 문서(.psd)도 저장하십시오.
@@ -34727,7 +34818,7 @@ Changed: %1.</source>
         <translation>지원되지 않는 혼합 모드</translation>
     </message>
     <message numerus="yes">
-        <source>%1 files can't store these blend modes: %2 (%n layer(s)).</source>
+        <source>%1 files can&apos;t store these blend modes: %2 (%n layer(s)).</source>
         <translation>
             <numerusform>%1 파일에는 다음 혼합 모드를 저장할 수 없습니다: %2 (레이어 %n개).</numerusform>
         </translation>
@@ -34921,20 +35012,20 @@ The open document keeps its blend modes either way.</source>
         <translation>사전 설정의 이름을 입력합니다.</translation>
     </message>
     <message>
-        <source>"%1" is a built-in preset. Choose another name.</source>
-        <translation>"%1"은(는) 내장된 사전 설정입니다. 다른 이름을 선택하세요.</translation>
+        <source>&quot;%1&quot; is a built-in preset. Choose another name.</source>
+        <translation>&quot;%1&quot;은(는) 내장된 사전 설정입니다. 다른 이름을 선택하세요.</translation>
     </message>
     <message>
-        <source>Replace the preset "%1"?</source>
-        <translation>사전 설정 "%1"을(를) 바꾸시겠습니까?</translation>
+        <source>Replace the preset &quot;%1&quot;?</source>
+        <translation>사전 설정 &quot;%1&quot;을(를) 바꾸시겠습니까?</translation>
     </message>
     <message>
         <source>Delete Guide Layout Preset</source>
         <translation>안내선 레이아웃 사전 설정 삭제</translation>
     </message>
     <message>
-        <source>Delete the preset "%1"?</source>
-        <translation>사전 설정 "%1"을(를) 삭제하시겠습니까?</translation>
+        <source>Delete the preset &quot;%1&quot;?</source>
+        <translation>사전 설정 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>Compare against the average color of a square around the click instead of one pixel</source>
@@ -35253,11 +35344,11 @@ The open document keeps its blend modes either way.</source>
         <translation>레이어 마스크 속성</translation>
     </message>
     <message>
-        <source>Changed the vector mask's density and feather</source>
+        <source>Changed the vector mask&apos;s density and feather</source>
         <translation>벡터 마스크의 밀도와 페더를 변경했습니다</translation>
     </message>
     <message>
-        <source>Changed the layer mask's density and feather</source>
+        <source>Changed the layer mask&apos;s density and feather</source>
         <translation>레이어 마스크의 밀도와 페더를 변경했습니다</translation>
     </message>
     <message>
@@ -35273,7 +35364,7 @@ The open document keeps its blend modes either way.</source>
         <translation>아이콘 템플릿 내보내기...</translation>
     </message>
     <message>
-        <source>Write every built-in icon as an SVG file into a folder, to start a theme's icons/ folder from.</source>
+        <source>Write every built-in icon as an SVG file into a folder, to start a theme&apos;s icons/ folder from.</source>
         <translation>모든 기본 제공 아이콘을 SVG 파일로 폴더에 씁니다. 테마의 icons/ 폴더를 시작할 때 사용하세요.</translation>
     </message>
     <message>
@@ -35285,8 +35376,8 @@ The open document keeps its blend modes either way.</source>
         <translation>테마 패키지에 포함된 사운드를 재생합니다(예: 저장이 끝났을 때). 사운드가 없는 테마는 소리가 나지 않습니다.</translation>
     </message>
     <message>
-        <source>Delete the theme "%1"? Its folder is moved to the trash.</source>
-        <translation>테마 "%1"을(를) 삭제할까요? 폴더는 휴지통으로 이동합니다.</translation>
+        <source>Delete the theme &quot;%1&quot;? Its folder is moved to the trash.</source>
+        <translation>테마 &quot;%1&quot;을(를) 삭제할까요? 폴더는 휴지통으로 이동합니다.</translation>
     </message>
     <message>
         <source>Patchy themes (*.patchytheme *.zip)</source>
@@ -35395,7 +35486,7 @@ The open document keeps its blend modes either way.</source>
         <translation>허용</translation>
     </message>
     <message>
-        <source>Don't Allow</source>
+        <source>Don&apos;t Allow</source>
         <translation>허용 안 함</translation>
     </message>
     <message>
@@ -35403,7 +35494,7 @@ The open document keeps its blend modes either way.</source>
         <translation>테마</translation>
     </message>
     <message>
-        <source>Run this theme's scripts</source>
+        <source>Run this theme&apos;s scripts</source>
         <translation>이 테마의 스크립트 실행</translation>
     </message>
     <message>
@@ -35415,8 +35506,8 @@ The open document keeps its blend modes either way.</source>
         <translation>색상 및 테마</translation>
     </message>
     <message>
-        <source>"%1" is made for Patchy %2 or later. This is Patchy %3, so parts of the theme may not show or work as intended.</source>
-        <translation>"%1"은(는) Patchy %2 이상용입니다. 현재 Patchy %3을(를) 사용 중이므로 테마 일부가 의도대로 표시되거나 작동하지 않을 수 있습니다.</translation>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of the theme may not show or work as intended.</source>
+        <translation>&quot;%1&quot;은(는) Patchy %2 이상용입니다. 현재 Patchy %3을(를) 사용 중이므로 테마 일부가 의도대로 표시되거나 작동하지 않을 수 있습니다.</translation>
     </message>
     <message>
         <source>Could not be loaded</source>
@@ -35451,7 +35542,7 @@ The open document keeps its blend modes either way.</source>
         <translation>어둡게 및 밝게</translation>
     </message>
     <message>
-        <source>Matches the system's light or dark setting</source>
+        <source>Matches the system&apos;s light or dark setting</source>
         <translation>시스템의 밝게 또는 어둡게 설정을 따름</translation>
     </message>
     <message>
@@ -35519,15 +35610,15 @@ The open document keeps its blend modes either way.</source>
         <translation>그래도 신뢰하는 사람이 만든 테마에서만 스크립트를 허용하세요.</translation>
     </message>
     <message>
-        <source>The theme "%1" includes scripts. Allow them to run?</source>
-        <translation>테마 "%1"에 스크립트가 포함되어 있습니다. 실행을 허용할까요?</translation>
+        <source>The theme &quot;%1&quot; includes scripts. Allow them to run?</source>
+        <translation>테마 &quot;%1&quot;에 스크립트가 포함되어 있습니다. 실행을 허용할까요?</translation>
     </message>
     <message>
         <source>Theme scripts cannot open your files or documents or use the internet. But to be safe, only allow them in themes from people you trust.</source>
         <translation>테마 스크립트는 파일이나 문서를 열거나 인터넷을 사용할 수 없습니다. 하지만 안전을 위해 신뢰하는 사람이 만든 테마에서만 허용하세요.</translation>
     </message>
     <message>
-        <source>How a tool group's menu opens: press and hold its button, click it, or rest the pointer on it.</source>
+        <source>How a tool group&apos;s menu opens: press and hold its button, click it, or rest the pointer on it.</source>
         <translation>도구 그룹 메뉴를 여는 방법: 버튼을 길게 누르기, 클릭하기 또는 포인터를 올려 두기.</translation>
     </message>
     <message>
@@ -35935,7 +36026,7 @@ Locked: %1</source>
         <translation>설치 프로그램 다운로드</translation>
     </message>
     <message>
-        <source>Size of the interface's text, from %1 to %2 of the default. The interface scale above sizes everything; this sizes only the text. Takes effect the next time Patchy starts.</source>
+        <source>Size of the interface&apos;s text, from %1 to %2 of the default. The interface scale above sizes everything; this sizes only the text. Takes effect the next time Patchy starts.</source>
         <translation>인터페이스 텍스트의 크기로, 기본 크기의 %1에서 %2까지 지정합니다. 위의 인터페이스 배율은 모든 것의 크기를 바꾸고, 이 설정은 텍스트만 바꿉니다. 다음에 Patchy를 시작할 때 적용됩니다.</translation>
     </message>
     <message>
@@ -36251,7 +36342,7 @@ Locked: %1</source>
         <translation>텍스트 레이어 사본 추가</translation>
     </message>
     <message>
-        <source>Don't ask again</source>
+        <source>Don&apos;t ask again</source>
         <translation>다시 묻지 않음</translation>
     </message>
     <message>
@@ -36695,8 +36786,8 @@ Locked: %1</source>
         <translation>먼저 텍스트 레이어를 선택하세요.</translation>
     </message>
     <message>
-        <source>Could not convert "%1" to a shape.</source>
-        <translation>"%1"을(를) 모양으로 변환할 수 없습니다.</translation>
+        <source>Could not convert &quot;%1&quot; to a shape.</source>
+        <translation>&quot;%1&quot;을(를) 모양으로 변환할 수 없습니다.</translation>
     </message>
     <message>
         <source>Convert to Shapes</source>
@@ -36719,8 +36810,8 @@ Locked: %1</source>
         <translation>컬러 이모지는 윤곽선이 없어 제외했습니다.</translation>
     </message>
     <message>
-        <source>Could not outline "%1".</source>
-        <translation>"%1"의 윤곽선을 만들 수 없습니다.</translation>
+        <source>Could not outline &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;의 윤곽선을 만들 수 없습니다.</translation>
     </message>
     <message>
         <source>The text has no outlines.</source>
@@ -36807,8 +36898,8 @@ Locked: %1</source>
         <translation>픽셀을 옮기지 않고 선택 영역 윤곽을 크기 조절, 회전 또는 왜곡합니다</translation>
     </message>
     <message>
-        <source>Copied to "%1"</source>
-        <translation>"%1"에 복사했습니다</translation>
+        <source>Copied to &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;에 복사했습니다</translation>
     </message>
     <message>
         <source>Current Layer edits the active layer; New Layer leaves it untouched and puts the filled spot and the moved object on a new layer above it</source>
@@ -36819,11 +36910,11 @@ Locked: %1</source>
         <translation>매끄럽게(&amp;M)...</translation>
     </message>
     <message>
-        <source>Round off the selection's corners and drop small specks and holes</source>
+        <source>Round off the selection&apos;s corners and drop small specks and holes</source>
         <translation>선택 영역의 모서리를 둥글게 하고 작은 점과 구멍을 제거합니다</translation>
     </message>
     <message>
-        <source>Soften the selection's edge</source>
+        <source>Soften the selection&apos;s edge</source>
         <translation>선택 영역의 가장자리를 부드럽게 합니다</translation>
     </message>
     <message>
@@ -36847,7 +36938,7 @@ Locked: %1</source>
         <translation>페더(&amp;H)...</translation>
     </message>
     <message>
-        <source>Patchy can't edit %1 contents itself.</source>
+        <source>Patchy can&apos;t edit %1 contents itself.</source>
         <translation>Patchy에서는 %1 콘텐츠를 직접 편집할 수 없습니다.</translation>
     </message>
     <message>
@@ -36911,7 +37002,7 @@ Locked: %1</source>
         <translation>Shift 키로 도구 전환</translation>
     </message>
     <message>
-        <source>When on, a tool group's letter selects the tool the group last used and Shift with the letter moves through the group. When off, pressing the letter again moves to the group's next tool.</source>
+        <source>When on, a tool group&apos;s letter selects the tool the group last used and Shift with the letter moves through the group. When off, pressing the letter again moves to the group&apos;s next tool.</source>
         <translation>켜면 도구 그룹의 문자 키는 그룹에서 마지막으로 사용한 도구를 선택하고, Shift와 문자 키로 그룹 안을 차례로 전환합니다. 끄면 문자 키를 다시 누를 때 그룹의 다음 도구로 넘어갑니다.</translation>
     </message>
     <message>
@@ -36971,7 +37062,7 @@ Locked: %1</source>
         <translation>회전 각도:</translation>
     </message>
     <message>
-        <source>The view's angle, clockwise. Only the view turns; the image does not change</source>
+        <source>The view&apos;s angle, clockwise. Only the view turns; the image does not change</source>
         <translation>보기의 각도(시계 방향)입니다. 보기만 회전하며 이미지는 바뀌지 않습니다</translation>
     </message>
     <message>
@@ -37122,15 +37213,15 @@ Locked: %1</source>
     </message>
     <message>
         <source>Writing into the active layer works in 8-bit documents; choose New layer as the target.</source>
-        <translation>활성 레이어에 쓰기는 8비트 문서에서 작동합니다. 대상으로 '새 레이어'를 선택하세요.</translation>
+        <translation>활성 레이어에 쓰기는 8비트 문서에서 작동합니다. 대상으로 &apos;새 레이어&apos;를 선택하세요.</translation>
     </message>
     <message>
         <source>The active layer is not a pixel layer; choose New layer as the target.</source>
-        <translation>활성 레이어가 픽셀 레이어가 아닙니다. 대상으로 '새 레이어'를 선택하세요.</translation>
+        <translation>활성 레이어가 픽셀 레이어가 아닙니다. 대상으로 &apos;새 레이어&apos;를 선택하세요.</translation>
     </message>
     <message>
-        <source>The active layer's pixels are locked; choose New layer as the target.</source>
-        <translation>활성 레이어의 픽셀이 잠겨 있습니다. 대상으로 '새 레이어'를 선택하세요.</translation>
+        <source>The active layer&apos;s pixels are locked; choose New layer as the target.</source>
+        <translation>활성 레이어의 픽셀이 잠겨 있습니다. 대상으로 &apos;새 레이어&apos;를 선택하세요.</translation>
     </message>
     <message>
         <source>OpenAI Image Tools via API Key (built-in)...</source>
@@ -37242,7 +37333,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>Pages as layers puts every page on its own layer in one document, page 1 on top. Separate documents opens every page in its own tab.</source>
-        <translation>'페이지를 레이어로'는 모든 페이지를 한 문서의 각 레이어에 넣고 1페이지를 맨 위에 둡니다. '별도 문서'는 모든 페이지를 각각의 탭에서 엽니다.</translation>
+        <translation>&apos;페이지를 레이어로&apos;는 모든 페이지를 한 문서의 각 레이어에 넣고 1페이지를 맨 위에 둡니다. &apos;별도 문서&apos;는 모든 페이지를 각각의 탭에서 엽니다.</translation>
     </message>
     <message>
         <source>Opening multi-page TIFFs:</source>
@@ -37345,7 +37436,7 @@ Locked: %1</source>
         <translation>필터 해제</translation>
     </message>
     <message>
-        <source>How smooth the text's edges are (anti-aliasing)</source>
+        <source>How smooth the text&apos;s edges are (anti-aliasing)</source>
         <translation>텍스트 가장자리의 매끄러움(앤티앨리어싱)</translation>
     </message>
     <message>
@@ -37410,7 +37501,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>%1: select a layer first</source>
-        <extracomment>%1 is the command or tool that needs a target layer, for example "Stroke Selection".</extracomment>
+        <extracomment>%1 is the command or tool that needs a target layer, for example &quot;Stroke Selection&quot;.</extracomment>
         <translation>%1: 먼저 레이어를 선택하세요</translation>
     </message>
     <message>
@@ -37570,7 +37661,7 @@ Locked: %1</source>
         <translation>페이지 %1/%2 마무리 중...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line's Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
+        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
         <translation>안쪽은 이 획을 선 두께 안에 유지합니다. 선을 더 두껍게 하려면 모양 외형의 정렬에서 중앙 또는 바깥쪽을 선택하세요.</translation>
     </message>
     <message>
@@ -37578,7 +37669,7 @@ Locked: %1</source>
         <translation>레이어의 너비</translation>
     </message>
     <message>
-        <source>Keep the layer's width and height in proportion</source>
+        <source>Keep the layer&apos;s width and height in proportion</source>
         <translation>레이어의 너비와 높이를 비율로 유지</translation>
     </message>
     <message>
@@ -37722,15 +37813,15 @@ Locked: %1</source>
         <translation>바깥쪽</translation>
     </message>
     <message>
-        <source>Where the stroke sits on the shape's outline: inside it, centered on it, or outside it</source>
+        <source>Where the stroke sits on the shape&apos;s outline: inside it, centered on it, or outside it</source>
         <translation>도형 윤곽선에서 획이 놓이는 위치: 안쪽, 중앙 또는 바깥쪽</translation>
     </message>
     <message>
-        <source>Width part of the shape's aspect ratio</source>
+        <source>Width part of the shape&apos;s aspect ratio</source>
         <translation>도형 종횡비의 너비 값</translation>
     </message>
     <message>
-        <source>Height part of the shape's aspect ratio</source>
+        <source>Height part of the shape&apos;s aspect ratio</source>
         <translation>도형 종횡비의 높이 값</translation>
     </message>
     <message>
@@ -37746,7 +37837,7 @@ Locked: %1</source>
         <translation>원통</translation>
     </message>
     <message>
-        <source>Which part of the foreground color replaces the matching pixels' own: its hue, its saturation, both (Color), or its lightness (Luminosity)</source>
+        <source>Which part of the foreground color replaces the matching pixels&apos; own: its hue, its saturation, both (Color), or its lightness (Luminosity)</source>
         <translation>일치하는 픽셀에서 전경색으로 대체할 부분: 색조, 채도, 둘 다(색상) 또는 밝기(광도)</translation>
     </message>
     <message>
@@ -37856,7 +37947,7 @@ Locked: %1</source>
         <translation>샘플링한 색상과 얼마나 가까운 색상을 지울지 정합니다. 0%는 정확히 일치하는 색상만 지웁니다</translation>
     </message>
     <message>
-        <source>How far a pixel's color may differ from the clicked color and still be erased</source>
+        <source>How far a pixel&apos;s color may differ from the clicked color and still be erased</source>
         <translation>클릭한 색상과 다른 색의 픽셀을 어디까지 지울지 정하는 허용 범위</translation>
     </message>
     <message>
@@ -37972,7 +38063,7 @@ Locked: %1</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Text was recognized on %n page(s). It is in each page's hidden Recognized Text group.</source>
+        <source>Text was recognized on %n page(s). It is in each page&apos;s hidden Recognized Text group.</source>
         <translation>
             <numerusform>%n개 페이지에서 텍스트를 인식했습니다. 각 페이지의 숨겨진 인식된 텍스트 그룹에 있습니다.</numerusform>
         </translation>
@@ -38018,7 +38109,7 @@ Locked: %1</source>
         <translation>텍스트 인식 모델</translation>
     </message>
     <message>
-        <source>Downloads the PP-OCR text recognition models (PaddlePaddle's, Apache License 2.0; %1). Text recognition then reads Japanese, Chinese, Korean, English and many other languages on any system.</source>
+        <source>Downloads the PP-OCR text recognition models (PaddlePaddle&apos;s, Apache License 2.0; %1). Text recognition then reads Japanese, Chinese, Korean, English and many other languages on any system.</source>
         <translation>PP-OCR 텍스트 인식 모델(PaddlePaddle 제공, Apache License 2.0, %1)을 다운로드합니다. 그러면 모든 시스템에서 일본어, 중국어, 한국어, 영어 및 기타 여러 언어를 읽을 수 있습니다.</translation>
     </message>
     <message>
@@ -38216,8 +38307,8 @@ Locked: %1</source>
         <translation>에셋을 보관할 폴더가 없습니다</translation>
     </message>
     <message>
-        <source>"%1" is too large to keep as an asset</source>
-        <translation>"%1"은(는) 너무 커서 에셋으로 보관할 수 없습니다</translation>
+        <source>&quot;%1&quot; is too large to keep as an asset</source>
+        <translation>&quot;%1&quot;은(는) 너무 커서 에셋으로 보관할 수 없습니다</translation>
     </message>
     <message numerus="yes">
         <source>Added %n asset(s)</source>
@@ -38230,20 +38321,20 @@ Locked: %1</source>
         <translation>에셋을 배치할 문서를 여세요</translation>
     </message>
     <message>
-        <source>The asset "%1" could not be read</source>
-        <translation>에셋 "%1"을(를) 읽을 수 없습니다</translation>
+        <source>The asset &quot;%1&quot; could not be read</source>
+        <translation>에셋 &quot;%1&quot;을(를) 읽을 수 없습니다</translation>
     </message>
     <message>
-        <source>The asset "%1" could not be placed</source>
-        <translation>에셋 "%1"을(를) 배치할 수 없습니다</translation>
+        <source>The asset &quot;%1&quot; could not be placed</source>
+        <translation>에셋 &quot;%1&quot;을(를) 배치할 수 없습니다</translation>
     </message>
     <message>
         <source>Place asset</source>
         <translation>에셋 배치</translation>
     </message>
     <message>
-        <source>Placed the asset "%1"</source>
-        <translation>에셋 "%1"을(를) 배치했습니다</translation>
+        <source>Placed the asset &quot;%1&quot;</source>
+        <translation>에셋 &quot;%1&quot;을(를) 배치했습니다</translation>
     </message>
     <message numerus="yes">
         <source>Placed %n asset(s)</source>
@@ -38266,8 +38357,8 @@ Locked: %1</source>
         </translation>
     </message>
     <message>
-        <source>What happens to an image dropped on a document's canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
-        <translation>문서의 캔버스에 놓은 이미지를 처리하는 방법입니다. '스마트 개체로 배치'는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 해당 문서에 포함하고, '매번 물어보세요'는 둘 중 하나를 묻습니다. 문서 탭에 놓은 파일은 계속 새 탭에서 열리며, PDF와 Camera Raw 파일도 마찬가지입니다.</translation>
+        <source>What happens to an image dropped on a document&apos;s canvas. Place as Smart Object embeds it in that document, as File &gt; Place &gt; Place Embedded does; Ask every time offers both. A file dropped on the document tabs still opens in a new tab, and so do PDFs and camera raw files.</source>
+        <translation>문서의 캔버스에 놓은 이미지를 처리하는 방법입니다. &apos;스마트 개체로 배치&apos;는 파일 &gt; 배치 &gt; 포함하여 가져오기와 같은 방식으로 해당 문서에 포함하고, &apos;매번 물어보세요&apos;는 둘 중 하나를 묻습니다. 문서 탭에 놓은 파일은 계속 새 탭에서 열리며, PDF와 Camera Raw 파일도 마찬가지입니다.</translation>
     </message>
     <message>
         <source>Remove every file from the Recent Files list?
@@ -38291,11 +38382,11 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>This document has unsaved changes. Reload shows the version on disk, and your unsaved changes will be lost. Keep leaves the open document as it is.</source>
-        <translation>이 문서에 저장하지 않은 변경 내용이 있습니다. "새로고침"을 선택하면 디스크에 있는 버전이 표시되고 저장하지 않은 변경 내용은 사라집니다. "유지"를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
+        <translation>이 문서에 저장하지 않은 변경 내용이 있습니다. &quot;새로고침&quot;을 선택하면 디스크에 있는 버전이 표시되고 저장하지 않은 변경 내용은 사라집니다. &quot;유지&quot;를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
     </message>
     <message>
         <source>Reload shows the version on disk. Keep leaves the open document as it is.</source>
-        <translation>"새로고침"을 선택하면 디스크에 있는 버전이 표시됩니다. "유지"를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
+        <translation>&quot;새로고침&quot;을 선택하면 디스크에 있는 버전이 표시됩니다. &quot;유지&quot;를 선택하면 열려 있는 문서가 그대로 유지됩니다.</translation>
     </message>
     <message>
         <source>Reload</source>
@@ -38376,7 +38467,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
-        <source>Don't show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
+        <source>Don&apos;t show this again (turn it back on in Preferences &gt; Application &gt; CMYK)</source>
         <translation>다시 표시하지 않음(환경설정 &gt; 애플리케이션 &gt; CMYK에서 다시 켤 수 있음)</translation>
     </message>
     <message>
@@ -38384,12 +38475,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>sRGB로 변환</translation>
     </message>
     <message>
-        <source>Keep the file's profile</source>
+        <source>Keep the file&apos;s profile</source>
         <translation>파일의 프로파일 유지</translation>
     </message>
     <message>
         <source>Patchy shows and edits RGB colors as sRGB. Files in Display P3, Adobe RGB or another RGB profile look right only after converting. Keeping opens them with their own values and their profile. Ask every time offers both for each file.</source>
-        <translation>Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다. Display P3, Adobe RGB 또는 다른 RGB 프로파일의 파일은 변환해야만 올바르게 보입니다. 유지를 선택하면 원래 값과 프로파일 그대로 엽니다. '매번 물어보세요'는 파일마다 둘 중 하나를 묻습니다.</translation>
+        <translation>Patchy는 RGB 색상을 sRGB로 표시하고 편집합니다. Display P3, Adobe RGB 또는 다른 RGB 프로파일의 파일은 변환해야만 올바르게 보입니다. 유지를 선택하면 원래 값과 프로파일 그대로 엽니다. &apos;매번 물어보세요&apos;는 파일마다 둘 중 하나를 묻습니다.</translation>
     </message>
     <message>
         <source>Opening files in another RGB profile:</source>
@@ -38408,7 +38499,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Patchy는 RGB로 편집하므로 CMYK 파일을 CMYK 모드의 에뮬레이션인 이미지 &gt; 모드 &gt; CMYK 교정으로 엽니다. 색상과 잉크 값이 Photoshop 같은 실제 CMYK 편집기와 조금 다를 수 있습니다.</translation>
     </message>
     <message>
-        <source>Opening converts the file's inks to RGB through the file's own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
+        <source>Opening converts the file&apos;s inks to RGB through the file&apos;s own CMYK profile, or through an assumed profile when the file has none. The canvas then shows the colors through the working CMYK profile.</source>
         <translation>파일을 열 때 파일의 잉크는 파일 자체의 CMYK 프로파일을 거쳐 RGB로 변환되며, 파일에 프로파일이 없으면 가정한 프로파일을 거쳐 변환됩니다. 그런 다음 캔버스에 작업 CMYK 프로파일을 거친 색상이 표시됩니다.</translation>
     </message>
     <message>
@@ -38432,12 +38523,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>파일:</translation>
     </message>
     <message>
-        <source>File's CMYK profile:</source>
+        <source>File&apos;s CMYK profile:</source>
         <translation>파일의 CMYK 프로파일:</translation>
     </message>
     <message>
-        <source>None (converted through '%1')</source>
-        <translation>없음 ('%1'을(를) 거쳐 변환됨)</translation>
+        <source>None (converted through &apos;%1&apos;)</source>
+        <translation>없음 (&apos;%1&apos;을(를) 거쳐 변환됨)</translation>
     </message>
     <message>
         <source>Working CMYK profile:</source>
@@ -38445,12 +38536,12 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>%1: %2</source>
-        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file's import note.</extracomment>
+        <extracomment>Status bar, after several files opened together: %1 is a file name, %2 that file&apos;s import note.</extracomment>
         <translation>%1: %2</translation>
     </message>
     <message numerus="yes">
         <source> (+%n more file(s) with import notes)</source>
-        <extracomment>Follows a file's import note in the status bar: how many more of the files opened with it have notes.</extracomment>
+        <extracomment>Follows a file&apos;s import note in the status bar: how many more of the files opened with it have notes.</extracomment>
         <translation>
             <numerusform> (가져오기 참고 사항이 있는 파일 %n개 더)</numerusform>
         </translation>
@@ -38469,7 +38560,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Rounds every corner by the same radius (0 = sharp corners)</source>
         <translation>모든 모서리를 같은 반경으로 둥글게 합니다(0 = 날카로운 모서리)</translation>
     </message>
-<message>
+    <message>
         <source>Find and Replace Text...</source>
         <translation>텍스트 찾기 및 바꾸기...</translation>
     </message>
@@ -38492,8 +38583,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         </translation>
     </message>
     <message>
-        <source>Match %1 of %2 in layer "%3".</source>
-        <translation>"%3" 레이어의 일치 항목 %1/%2.</translation>
+        <source>Match %1 of %2 in layer &quot;%3&quot;.</source>
+        <translation>&quot;%3&quot; 레이어의 일치 항목 %1/%2.</translation>
     </message>
     <message>
         <source>No matches found.</source>
@@ -38751,7 +38842,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>모델이 선택</translation>
     </message>
     <message>
-        <source>Match the canvas requests the canvas's shape and scales the result to fit it</source>
+        <source>Match the canvas requests the canvas&apos;s shape and scales the result to fit it</source>
         <translation>캔버스에 맞춤은 캔버스 비율로 요청하고 결과를 캔버스에 맞게 크기 조정합니다</translation>
     </message>
     <message>
@@ -38935,16 +39026,16 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>클립보드</translation>
     </message>
     <message>
-        <source>The key is never written to Patchy's settings file, and Patchy sends it only to OpenAI.</source>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to OpenAI.</source>
         <translation>키는 Patchy 설정 파일에 기록되지 않으며, Patchy는 OpenAI에만 키를 보냅니다.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential "com.rtsoft.patchy.openai". Only your Windows account can read it. Untick "Remember the key on this computer" to delete it.</source>
-        <translation>Patchy는 키를 Windows 자격 증명 관리자의 Windows 자격 증명에 일반 자격 증명 "com.rtsoft.patchy.openai"로 저장합니다. 사용자의 Windows 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy는 키를 Windows 자격 증명 관리자의 Windows 자격 증명에 일반 자격 증명 &quot;com.rtsoft.patchy.openai&quot;로 저장합니다. 사용자의 Windows 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in your login keychain as the password item "com.rtsoft.patchy.openai" (account "api-key"), which the Keychain Access app shows. Only your macOS account can read it. Untick "Remember the key on this computer" to delete it.</source>
-        <translation>Patchy는 키를 로그인 키체인에 암호 항목 "com.rtsoft.patchy.openai"(계정 "api-key")로 저장하며, 키체인 접근 앱에서 볼 수 있습니다. 사용자의 macOS 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
+        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy는 키를 로그인 키체인에 암호 항목 &quot;com.rtsoft.patchy.openai&quot;(계정 &quot;api-key&quot;)로 저장하며, 키체인 접근 앱에서 볼 수 있습니다. 사용자의 macOS 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
     </message>
     <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
@@ -38971,7 +39062,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>이미지를 받았지만, 대상 문서가 닫혀 있습니다.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick "Remember the key on this computer" to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
         <translation>Patchy는 키를 파일 %1에 저장합니다. 이 파일은 암호화되지 않습니다. 사용자 계정만 열 수 있지만, 사용자 권한으로 실행되는 모든 프로그램이 읽을 수 있습니다. 파일을 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요. 대신 OPENAI_API_KEY 환경 변수를 설정할 수도 있으며, 대화 상자가 열릴 때 이 값을 읽습니다.</translation>
     </message>
     <message>
@@ -39075,7 +39166,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>GIF 투명도는 픽셀마다 켜짐 또는 꺼짐이므로 부드러운 가장자리가 딱딱해집니다</translation>
     </message>
     <message>
-        <source>OpenAI's reply held no animation.</source>
+        <source>OpenAI&apos;s reply held no animation.</source>
         <translation>OpenAI 응답에 애니메이션이 없습니다.</translation>
     </message>
     <message numerus="yes">
@@ -39165,7 +39256,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>OpenAI가 Patchy가 읽을 수 없는 응답을 보냈습니다.</translation>
     </message>
     <message>
-        <source>OpenAI's reply held no image.</source>
+        <source>OpenAI&apos;s reply held no image.</source>
         <translation>OpenAI 응답에 이미지가 없습니다.</translation>
     </message>
     <message>
@@ -39185,7 +39276,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>OpenAI가 지금 이 키의 요청을 제한하고 있습니다. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>OpenAI's safety system declined this request. Try rewording the prompt or using other images.</source>
+        <source>OpenAI&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
         <translation>OpenAI 안전 시스템이 이 요청을 거부했습니다. 프롬프트를 바꾸거나 다른 이미지를 사용해 보세요.</translation>
     </message>
     <message>
@@ -39193,7 +39284,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>이 모델은 인증된 OpenAI 조직이 필요합니다. 인증한 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>This API key cannot use the chosen model. Pick the other model, or check the key's project permissions.</source>
+        <source>This API key cannot use the chosen model. Pick the other model, or check the key&apos;s project permissions.</source>
         <translation>이 API 키로는 선택한 모델을 사용할 수 없습니다. 다른 모델을 고르거나 키의 프로젝트 권한을 확인하세요.</translation>
     </message>
     <message>
@@ -39273,7 +39364,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>OpenAI가 이미지 설명을 거절했습니다: %1</translation>
     </message>
     <message>
-        <source>The image below goes to OpenAI's %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <source>The image below goes to OpenAI&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
         <translation>아래 이미지가 OpenAI의 %1 모델로 전송되며, 모델이 여기에 자세한 설명을 작성합니다. 문서에는 아무것도 추가되지 않습니다.</translation>
     </message>
     <message>
@@ -39365,7 +39456,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>혼합:</translation>
     </message>
     <message>
-        <source>How much of the original next to the new area takes OpenAI's version before fading into the original: 0% keeps the original up to its edge, 100% uses OpenAI's whole picture</source>
+        <source>How much of the original next to the new area takes OpenAI&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses OpenAI&apos;s whole picture</source>
         <translation>새 영역 옆의 원본 중 얼마만큼을 OpenAI 버전으로 바꾼 뒤 원본에 섞을지 정합니다. 0%는 원본을 가장자리까지 유지하고, 100%는 OpenAI의 그림 전체를 사용합니다</translation>
     </message>
     <message>
@@ -39381,7 +39472,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>GIF (256색)</translation>
     </message>
     <message>
-        <source>GIF uses OpenAI's animation mode, with 256 colors shared by all frames. Full color asks for the frames as one full-color picture and cuts it into layers, with soft transparency; the frame count rounds up to fill its grid.</source>
+        <source>GIF uses OpenAI&apos;s animation mode, with 256 colors shared by all frames. Full color asks for the frames as one full-color picture and cuts it into layers, with soft transparency; the frame count rounds up to fill its grid.</source>
         <translation>GIF는 OpenAI의 애니메이션 모드를 사용하며 모든 프레임이 256색을 공유합니다. 풀 컬러는 프레임을 한 장의 풀 컬러 그림으로 받아 레이어로 자르며, 부드러운 투명도를 유지합니다. 프레임 수는 격자를 채우도록 올림됩니다.</translation>
     </message>
     <message>
@@ -39439,7 +39530,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>추출</translation>
     </message>
     <message>
-        <source>Build the palette from the image's colors</source>
+        <source>Build the palette from the image&apos;s colors</source>
         <translation>이미지 색상으로 팔레트 만들기</translation>
     </message>
     <message>
@@ -39455,7 +39546,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>복사</translation>
     </message>
     <message>
-        <source>Copy the selected color's hex code to the clipboard</source>
+        <source>Copy the selected color&apos;s hex code to the clipboard</source>
         <translation>선택한 색상의 16진수 코드를 클립보드에 복사합니다.</translation>
     </message>
     <message>
@@ -39695,7 +39786,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%CTRL%-클릭 또는 %CTRL%+Enter로 패스를 선택 영역으로 불러옵니다. 드래그하여 순서를 바꿉니다.</translation>
     </message>
     <message>
-        <source>This is the document's clipping path.</source>
+        <source>This is the document&apos;s clipping path.</source>
         <translation>이는 문서의 클리핑 패스입니다.</translation>
     </message>
     <message>
@@ -39703,7 +39794,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>임시 작업 패스입니다. 이름이 지정된 패스로 저장하려면 두 번 클릭하세요.</translation>
     </message>
     <message>
-        <source>The active layer's path (shape or vector mask).</source>
+        <source>The active layer&apos;s path (shape or vector mask).</source>
         <translation>활성 레이어의 패스(모양 또는 벡터 마스크)입니다.</translation>
     </message>
 </context>
@@ -39714,20 +39805,20 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>제목 없는 패턴</translation>
     </message>
     <message>
-        <source>Could not open "%1".</source>
-        <translation>"%1"을(를) 열 수 없습니다.</translation>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 열 수 없습니다.</translation>
     </message>
     <message>
-        <source>Could not read "%1".</source>
-        <translation>"%1"을(를) 읽을 수 없습니다.</translation>
+        <source>Could not read &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>"%1" is too large to import safely.</source>
-        <translation>"%1"은(는) 너무 커서 안전하게 가져올 수 없습니다.</translation>
+        <source>&quot;%1&quot; is too large to import safely.</source>
+        <translation>&quot;%1&quot;은(는) 너무 커서 안전하게 가져올 수 없습니다.</translation>
     </message>
     <message>
-        <source>Could not import patterns from "%1". The file is not a supported Photoshop PAT file or is damaged.</source>
-        <translation>"%1"에서 패턴을 가져올 수 없습니다. 파일이 지원되는 Photoshop PAT 파일이 아니거나 손상되었습니다.</translation>
+        <source>Could not import patterns from &quot;%1&quot;. The file is not a supported Photoshop PAT file or is damaged.</source>
+        <translation>&quot;%1&quot;에서 패턴을 가져올 수 없습니다. 파일이 지원되는 Photoshop PAT 파일이 아니거나 손상되었습니다.</translation>
     </message>
     <message>
         <source>Some pattern data was skipped or repaired because it is unsupported or damaged.</source>
@@ -39742,36 +39833,36 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>패턴 %1</translation>
     </message>
     <message>
-        <source>Skipped pattern "%1" because its pixels could not be decoded.</source>
-        <translation>해당 픽셀을 디코딩할 수 없기 때문에 패턴 "%1"을(를) 건너뛰었습니다.</translation>
+        <source>Skipped pattern &quot;%1&quot; because its pixels could not be decoded.</source>
+        <translation>해당 픽셀을 디코딩할 수 없기 때문에 패턴 &quot;%1&quot;을(를) 건너뛰었습니다.</translation>
     </message>
     <message>
-        <source>Pattern "%1" used an id already assigned to different pixels; it was imported with a new id.</source>
-        <translation>패턴 "%1"은(는) 다른 픽셀에 이미 할당된 ID를 사용했습니다. 새로운 ID로 가져왔습니다.</translation>
+        <source>Pattern &quot;%1&quot; used an id already assigned to different pixels; it was imported with a new id.</source>
+        <translation>패턴 &quot;%1&quot;은(는) 다른 픽셀에 이미 할당된 ID를 사용했습니다. 새로운 ID로 가져왔습니다.</translation>
     </message>
     <message>
-        <source>Could not save pattern "%1".</source>
-        <translation>패턴 "%1"을(를) 저장할 수 없습니다.</translation>
+        <source>Could not save pattern &quot;%1&quot;.</source>
+        <translation>패턴 &quot;%1&quot;을(를) 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <source>No patterns could be imported from "%1".</source>
-        <translation>"%1"에서 패턴을 가져올 수 없습니다.</translation>
+        <source>No patterns could be imported from &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;에서 패턴을 가져올 수 없습니다.</translation>
     </message>
     <message>
-        <source>"%1" is too large to use as a pattern (over 30,000 pixels wide or tall).</source>
-        <translation>"%1"은(는) 패턴으로 사용하기에는 너무 큽니다(너비 또는 높이가 30,000픽셀 이상).</translation>
+        <source>&quot;%1&quot; is too large to use as a pattern (over 30,000 pixels wide or tall).</source>
+        <translation>&quot;%1&quot;은(는) 패턴으로 사용하기에는 너무 큽니다(너비 또는 높이가 30,000픽셀 이상).</translation>
     </message>
     <message>
-        <source>"%1" is too large to use as a pattern (over 8 million pixels).</source>
-        <translation>"%1"은(는) 패턴으로 사용하기에는 너무 큽니다(800만 픽셀 이상).</translation>
+        <source>&quot;%1&quot; is too large to use as a pattern (over 8 million pixels).</source>
+        <translation>&quot;%1&quot;은(는) 패턴으로 사용하기에는 너무 큽니다(800만 픽셀 이상).</translation>
     </message>
     <message>
-        <source>Could not read "%1" as an image.</source>
-        <translation>"%1"을(를) 이미지로 읽을 수 없습니다.</translation>
+        <source>Could not read &quot;%1&quot; as an image.</source>
+        <translation>&quot;%1&quot;을(를) 이미지로 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>Animated image "%1": imported the first frame only.</source>
-        <translation>애니메이션 이미지 "%1": 첫 번째 프레임만 가져왔습니다.</translation>
+        <source>Animated image &quot;%1&quot;: imported the first frame only.</source>
+        <translation>애니메이션 이미지 &quot;%1&quot;: 첫 번째 프레임만 가져왔습니다.</translation>
     </message>
     <message>
         <source>%1 Copy</source>
@@ -39986,7 +40077,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>%1 of %2</source>
-        <extracomment>Find in the PDF viewer: which match is shown and how many there are, as in "3 of 17".</extracomment>
+        <extracomment>Find in the PDF viewer: which match is shown and how many there are, as in &quot;3 of 17&quot;.</extracomment>
         <translation>%1 / %2</translation>
     </message>
     <message>
@@ -40003,12 +40094,12 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Previous match (%1, %2)</source>
-        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in "Previous match (Shift+Enter, Shift+F3)".</extracomment>
+        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in &quot;Previous match (Shift+Enter, Shift+F3)&quot;.</extracomment>
         <translation>이전 일치 항목(%1, %2)</translation>
     </message>
     <message>
         <source>Next match (%1, %2)</source>
-        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in "Next match (Enter, F3)".</extracomment>
+        <extracomment>Find in the PDF viewer. %1 and %2 are keys, as in &quot;Next match (Enter, F3)&quot;.</extracomment>
         <translation>다음 일치 항목(%1, %2)</translation>
     </message>
     <message>
@@ -40017,7 +40108,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Back to where you were before the last jump (%1)</source>
-        <extracomment>PDF viewer toolbar. %1 is a key, as in "Back to where you were before the last jump (Alt+Left)".</extracomment>
+        <extracomment>PDF viewer toolbar. %1 is a key, as in &quot;Back to where you were before the last jump (Alt+Left)&quot;.</extracomment>
         <translation>마지막으로 이동하기 전의 위치로 돌아가기 (%1)</translation>
     </message>
     <message>
@@ -40026,7 +40117,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Forward again (%1)</source>
-        <extracomment>PDF viewer toolbar. %1 is a key, as in "Forward again (Alt+Right)".</extracomment>
+        <extracomment>PDF viewer toolbar. %1 is a key, as in &quot;Forward again (Alt+Right)&quot;.</extracomment>
         <translation>다시 앞으로 (%1)</translation>
     </message>
     <message>
@@ -40097,7 +40188,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     <name>patchy::ui::RecentFileDelegate</name>
     <message>
         <source>open</source>
-        <extracomment>A small tag after a file's name in File &gt; Open Recent File and the Home Screen's Recent Files: that file is open in Patchy now (choosing it switches to its document).</extracomment>
+        <extracomment>A small tag after a file&apos;s name in File &gt; Open Recent File and the Home Screen&apos;s Recent Files: that file is open in Patchy now (choosing it switches to its document).</extracomment>
         <translation>열림</translation>
     </message>
 </context>
@@ -40231,7 +40322,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>현재 창에서 아이콘 설정</translation>
     </message>
     <message>
-        <source>Captures the running script's window (or the active image) as this script's icon.</source>
+        <source>Captures the running script&apos;s window (or the active image) as this script&apos;s icon.</source>
         <translation>실행 중인 스크립트의 창(또는 활성 이미지)을 이 스크립트의 아이콘으로 캡처합니다.</translation>
     </message>
     <message>
@@ -40327,7 +40418,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>단축키 지정...</translation>
     </message>
     <message>
-        <source>Opens Preferences &gt; Hotkeys at this script's row.</source>
+        <source>Opens Preferences &gt; Hotkeys at this script&apos;s row.</source>
         <translation>환경 설정 &gt; 단축키를 이 스크립트의 행에서 엽니다.</translation>
     </message>
     <message>
@@ -40338,8 +40429,8 @@ This cannot be undone. The files themselves are not deleted.</source>
 <context>
     <name>patchy::ui::ScriptEngineHost</name>
     <message>
-        <source>Invalid color: %1 (use "#rrggbb" or a named color)</source>
-        <translation>잘못된 색상: %1("#rrggbb" 또는 명명된 색상 사용)</translation>
+        <source>Invalid color: %1 (use &quot;#rrggbb&quot; or a named color)</source>
+        <translation>잘못된 색상: %1(&quot;#rrggbb&quot; 또는 명명된 색상 사용)</translation>
     </message>
     <message>
         <source>%1: paragraph must be an object with firstLineIndent, startIndent, endIndent, spaceBefore and spaceAfter numbers (document pixels).</source>
@@ -40394,12 +40485,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>텍스트 레이어를 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>textOrientation must be 'horizontal' or 'vertical'.</source>
-        <translation>textOrientation은 'horizontal' 또는 'vertical'이어야 합니다.</translation>
+        <source>textOrientation must be &apos;horizontal&apos; or &apos;vertical&apos;.</source>
+        <translation>textOrientation은 &apos;horizontal&apos; 또는 &apos;vertical&apos;이어야 합니다.</translation>
     </message>
     <message>
-        <source>textDirection must be 'auto', 'ltr' or 'rtl'.</source>
-        <translation>textDirection은 'auto', 'ltr' 또는 'rtl'이어야 합니다.</translation>
+        <source>textDirection must be &apos;auto&apos;, &apos;ltr&apos; or &apos;rtl&apos;.</source>
+        <translation>textDirection은 &apos;auto&apos;, &apos;ltr&apos; 또는 &apos;rtl&apos;이어야 합니다.</translation>
     </message>
     <message>
         <source>duplicate needs an open document as its target.</source>
@@ -40614,12 +40705,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>addTextLayer: text는 문자열 또는 텍스트 구간 배열이어야 합니다.</translation>
     </message>
     <message>
-        <source>orientation must be 'horizontal' or 'vertical'.</source>
-        <translation>orientation은 'horizontal' 또는 'vertical'이어야 합니다.</translation>
+        <source>orientation must be &apos;horizontal&apos; or &apos;vertical&apos;.</source>
+        <translation>orientation은 &apos;horizontal&apos; 또는 &apos;vertical&apos;이어야 합니다.</translation>
     </message>
     <message>
-        <source>direction must be 'auto', 'ltr' or 'rtl'.</source>
-        <translation>direction은 'auto', 'ltr', 'rtl' 중 하나여야 합니다.</translation>
+        <source>direction must be &apos;auto&apos;, &apos;ltr&apos; or &apos;rtl&apos;.</source>
+        <translation>direction은 &apos;auto&apos;, &apos;ltr&apos;, &apos;rtl&apos; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>box must be {width, height} of at least 16 document pixels each.</source>
@@ -40638,8 +40729,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1: layers는 이 문서의 레이어를 담은 비어 있지 않은 배열이어야 합니다.</translation>
     </message>
     <message>
-        <source>%1: alignTo must be "selection" or "canvas".</source>
-        <translation>%1: alignTo는 "selection" 또는 "canvas"여야 합니다.</translation>
+        <source>%1: alignTo must be &quot;selection&quot; or &quot;canvas&quot;.</source>
+        <translation>%1: alignTo는 &quot;selection&quot; 또는 &quot;canvas&quot;여야 합니다.</translation>
     </message>
     <message>
         <source>alignLayers: unknown edge %1 (left, hcenter, right, top, vcenter, bottom)</source>
@@ -40690,8 +40781,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>exportPdf에는 출력 경로가 필요합니다.</translation>
     </message>
     <message>
-        <source>exportPdf imageQuality must be "lossless", "high", "medium", or "low".</source>
-        <translation>exportPdf의 imageQuality는 "lossless", "high", "medium", "low" 중 하나여야 합니다.</translation>
+        <source>exportPdf imageQuality must be &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, or &quot;low&quot;.</source>
+        <translation>exportPdf의 imageQuality는 &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, &quot;low&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>Could not export %1: %2</source>
@@ -40874,8 +40965,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>스크립트 중지</translation>
     </message>
     <message>
-        <source>Stop "%1"?</source>
-        <translation>"%1"을(를) 중지하시겠습니까?</translation>
+        <source>Stop &quot;%1&quot;?</source>
+        <translation>&quot;%1&quot;을(를) 중지하시겠습니까?</translation>
     </message>
     <message>
         <source>Undo the changes it made</source>
@@ -40934,7 +41025,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>느린 모드에는 눈에 보이는 Patchy 작업 공간이 필요합니다.</translation>
     </message>
     <message>
-        <source>removeObject needs the document's active layer (set doc.activeLayer first).</source>
+        <source>removeObject needs the document&apos;s active layer (set doc.activeLayer first).</source>
         <translation>removeObject에는 문서의 활성 레이어가 필요합니다(doc.activeLayer를 먼저 설정).</translation>
     </message>
     <message>
@@ -41026,12 +41117,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>showDialog: spec.fields는 배열이어야 합니다.</translation>
     </message>
     <message>
-        <source>showDialog: every field needs a non-empty "key"</source>
-        <translation>showDialog: 모든 필드에는 비어 있지 않은 "key"가 필요합니다</translation>
+        <source>showDialog: every field needs a non-empty &quot;key&quot;</source>
+        <translation>showDialog: 모든 필드에는 비어 있지 않은 &quot;key&quot;가 필요합니다</translation>
     </message>
     <message>
-        <source>showDialog: unknown field type "%1" (use number, slider, checkbox, choice, text, color, folder, or file)</source>
-        <translation>showDialog: 알 수 없는 필드 종류 "%1"(number, slider, checkbox, choice, text, color, folder, file 사용)</translation>
+        <source>showDialog: unknown field type &quot;%1&quot; (use number, slider, checkbox, choice, text, color, folder, or file)</source>
+        <translation>showDialog: 알 수 없는 필드 종류 &quot;%1&quot;(number, slider, checkbox, choice, text, color, folder, file 사용)</translation>
     </message>
     <message>
         <source>Choose Color</source>
@@ -41122,24 +41213,24 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1에는 출력 경로가 필요합니다.</translation>
     </message>
     <message>
-        <source>patchy.scripts.install: options must be an object such as {hotkey: "Ctrl+Alt+D"}.</source>
-        <translation>patchy.scripts.install: 옵션은 {hotkey: "Ctrl+Alt+D"}와 같은 객체여야 합니다.</translation>
+        <source>patchy.scripts.install: options must be an object such as {hotkey: &quot;Ctrl+Alt+D&quot;}.</source>
+        <translation>patchy.scripts.install: 옵션은 {hotkey: &quot;Ctrl+Alt+D&quot;}와 같은 객체여야 합니다.</translation>
     </message>
     <message>
-        <source>patchy.scripts.install: hotkey must be a string such as "Ctrl+Alt+D".</source>
-        <translation>patchy.scripts.install: hotkey는 "Ctrl+Alt+D"와 같은 문자열이어야 합니다.</translation>
+        <source>patchy.scripts.install: hotkey must be a string such as &quot;Ctrl+Alt+D&quot;.</source>
+        <translation>patchy.scripts.install: hotkey는 &quot;Ctrl+Alt+D&quot;와 같은 문자열이어야 합니다.</translation>
     </message>
     <message>
-        <source>patchy.scripts: no script at "%1" (install it or call rescan() first).</source>
-        <translation>patchy.scripts: "%1"에 스크립트가 없습니다 (먼저 설치하거나 rescan()을 호출하세요).</translation>
+        <source>patchy.scripts: no script at &quot;%1&quot; (install it or call rescan() first).</source>
+        <translation>patchy.scripts: &quot;%1&quot;에 스크립트가 없습니다 (먼저 설치하거나 rescan()을 호출하세요).</translation>
     </message>
     <message>
-        <source>patchy.scripts: "%1" is not a shortcut Patchy can bind (use Qt's portable spelling, such as "Ctrl+Alt+D").</source>
-        <translation>patchy.scripts: "%1"은(는) Patchy가 지정할 수 있는 단축키가 아닙니다 ("Ctrl+Alt+D"와 같은 Qt 이식 표기를 사용하세요).</translation>
+        <source>patchy.scripts: &quot;%1&quot; is not a shortcut Patchy can bind (use Qt&apos;s portable spelling, such as &quot;Ctrl+Alt+D&quot;).</source>
+        <translation>patchy.scripts: &quot;%1&quot;은(는) Patchy가 지정할 수 있는 단축키가 아닙니다 (&quot;Ctrl+Alt+D&quot;와 같은 Qt 이식 표기를 사용하세요).</translation>
     </message>
     <message>
-        <source>patchy.scripts: the script path must be a .js file path inside the user scripts folder ("Mine/export.js"), not "%1".</source>
-        <translation>patchy.scripts: 스크립트 경로는 사용자 스크립트 폴더 안의 .js 파일 경로("Mine/export.js")여야 하며, "%1"은(는) 안 됩니다.</translation>
+        <source>patchy.scripts: the script path must be a .js file path inside the user scripts folder (&quot;Mine/export.js&quot;), not &quot;%1&quot;.</source>
+        <translation>patchy.scripts: 스크립트 경로는 사용자 스크립트 폴더 안의 .js 파일 경로(&quot;Mine/export.js&quot;)여야 하며, &quot;%1&quot;은(는) 안 됩니다.</translation>
     </message>
     <message>
         <source>patchy.scripts: could not create the folder for %1.</source>
@@ -41202,8 +41293,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>잘못된 removeBackground 옵션: %1.</translation>
     </message>
     <message>
-        <source>setFileInfo needs an object such as {title: "Harbor"}.</source>
-        <translation>setFileInfo에는 {title: "Harbor"} 같은 객체가 필요합니다.</translation>
+        <source>setFileInfo needs an object such as {title: &quot;Harbor&quot;}.</source>
+        <translation>setFileInfo에는 {title: &quot;Harbor&quot;} 같은 객체가 필요합니다.</translation>
     </message>
     <message>
         <source>setFileInfo: %1 must be %2.</source>
@@ -41239,7 +41330,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Select Subject is not included in this build of Patchy; check doc.selection.subjectSelectionAvailable.</source>
-        <translation>이 Patchy 빌드에는 '피사체 선택'이 포함되어 있지 않습니다. doc.selection.subjectSelectionAvailable를 확인하세요.</translation>
+        <translation>이 Patchy 빌드에는 &apos;피사체 선택&apos;이 포함되어 있지 않습니다. doc.selection.subjectSelectionAvailable를 확인하세요.</translation>
     </message>
     <message>
         <source>The document changed during automatic selection.</source>
@@ -41254,12 +41345,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>고품질 모델을 다운로드할 수 없습니다: %1</translation>
     </message>
     <message>
-        <source>G'MIC filters are not available in this build.</source>
-        <translation>이 빌드에서는 G'MIC 필터를 사용할 수 없습니다.</translation>
+        <source>G&apos;MIC filters are not available in this build.</source>
+        <translation>이 빌드에서는 G&apos;MIC 필터를 사용할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Unknown G'MIC filter: %1</source>
-        <translation>알 수 없는 G'MIC 필터: %1</translation>
+        <source>Unknown G&apos;MIC filter: %1</source>
+        <translation>알 수 없는 G&apos;MIC 필터: %1</translation>
     </message>
     <message>
         <source>applyGmic: %1 is not a valid value for %2.</source>
@@ -41282,12 +41373,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>applyGmic: 알 수 없는 inputLayers 값 %1.</translation>
     </message>
     <message>
-        <source>G'MIC filter %1 was cancelled.</source>
-        <translation>G'MIC 필터 %1이(가) 취소되었습니다.</translation>
+        <source>G&apos;MIC filter %1 was cancelled.</source>
+        <translation>G&apos;MIC 필터 %1이(가) 취소되었습니다.</translation>
     </message>
     <message>
-        <source>G'MIC filter %1 failed: %2</source>
-        <translation>G'MIC 필터 %1 실패: %2</translation>
+        <source>G&apos;MIC filter %1 failed: %2</source>
+        <translation>G&apos;MIC 필터 %1 실패: %2</translation>
     </message>
     <message>
         <source>CMYK values are percentages from 0 to 100</source>
@@ -41310,12 +41401,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>대지로 캔버스를 %1 x %1 px보다 크게 만들 수 없습니다.</translation>
     </message>
     <message>
-        <source>exportPdf pages must be "artboards", "groups" or "canvas".</source>
-        <translation>exportPdf pages는 "artboards", "groups", "canvas" 중 하나여야 합니다.</translation>
+        <source>exportPdf pages must be &quot;artboards&quot;, &quot;groups&quot; or &quot;canvas&quot;.</source>
+        <translation>exportPdf pages는 &quot;artboards&quot;, &quot;groups&quot;, &quot;canvas&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
-        <source>Unknown panel "%1". Panels: %2.</source>
-        <translation>알 수 없는 패널 "%1"입니다. 패널: %2.</translation>
+        <source>Unknown panel &quot;%1&quot;. Panels: %2.</source>
+        <translation>알 수 없는 패널 &quot;%1&quot;입니다. 패널: %2.</translation>
     </message>
     <message>
         <source>Unknown layer color label: %1</source>
@@ -41358,8 +41449,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>trim 옵션은 객체여야 합니다.</translation>
     </message>
     <message>
-        <source>trim basedOn must be one of "transparent", "topLeft", "bottomRight".</source>
-        <translation>trim basedOn은 "transparent", "topLeft", "bottomRight" 중 하나여야 합니다.</translation>
+        <source>trim basedOn must be one of &quot;transparent&quot;, &quot;topLeft&quot;, &quot;bottomRight&quot;.</source>
+        <translation>trim basedOn은 &quot;transparent&quot;, &quot;topLeft&quot;, &quot;bottomRight&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>trim does not apply to a document with artboards.</source>
@@ -41386,8 +41477,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>TrustMark를 실행할 수 없습니다: %1</translation>
     </message>
     <message>
-        <source>addInvisibleWatermark options must be an object such as {text: "Patchy"}.</source>
-        <translation>addInvisibleWatermark 옵션은 {text: "Patchy"} 같은 객체여야 합니다.</translation>
+        <source>addInvisibleWatermark options must be an object such as {text: &quot;Patchy&quot;}.</source>
+        <translation>addInvisibleWatermark 옵션은 {text: &quot;Patchy&quot;} 같은 객체여야 합니다.</translation>
     </message>
     <message>
         <source>addInvisibleWatermark: unknown schema %1.</source>
@@ -41442,28 +41533,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>워터마크를 추가할 수 없습니다: %1</translation>
     </message>
     <message>
-        <source>setWatermarkPreferences takes an object such as {addOnSave: "ask"}.</source>
-        <translation>setWatermarkPreferences에는 {addOnSave: "ask"} 같은 객체를 전달하세요.</translation>
+        <source>setWatermarkPreferences takes an object such as {addOnSave: &quot;ask&quot;}.</source>
+        <translation>setWatermarkPreferences에는 {addOnSave: &quot;ask&quot;} 같은 객체를 전달하세요.</translation>
     </message>
     <message>
         <source>setWatermarkPreferences: text must be printable ASCII of at most %1 characters.</source>
         <translation>setWatermarkPreferences: text는 최대 %1자의 인쇄 가능한 ASCII여야 합니다.</translation>
     </message>
     <message>
-        <source>setWatermarkPreferences: addOnSave must be "never", "ask" or "always".</source>
-        <translation>setWatermarkPreferences: addOnSave는 "never", "ask", "always" 중 하나여야 합니다.</translation>
+        <source>setWatermarkPreferences: addOnSave must be &quot;never&quot;, &quot;ask&quot; or &quot;always&quot;.</source>
+        <translation>setWatermarkPreferences: addOnSave는 &quot;never&quot;, &quot;ask&quot;, &quot;always&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>setWatermarkPreferences: unknown option %1.</source>
         <translation>setWatermarkPreferences: 알 수 없는 옵션 %1.</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences takes an object such as {mode: "basic"}.</source>
-        <translation>setSaveMetadataPreferences에는 {mode: "basic"} 같은 객체를 전달하세요.</translation>
+        <source>setSaveMetadataPreferences takes an object such as {mode: &quot;basic&quot;}.</source>
+        <translation>setSaveMetadataPreferences에는 {mode: &quot;basic&quot;} 같은 객체를 전달하세요.</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences: mode must be "none", "basic" or "personal".</source>
-        <translation>setSaveMetadataPreferences: mode는 "none", "basic", "personal" 중 하나여야 합니다.</translation>
+        <source>setSaveMetadataPreferences: mode must be &quot;none&quot;, &quot;basic&quot; or &quot;personal&quot;.</source>
+        <translation>setSaveMetadataPreferences: mode는 &quot;none&quot;, &quot;basic&quot;, &quot;personal&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>setSaveMetadataPreferences: unknown option %1.</source>
@@ -41474,16 +41565,16 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>convertToProfile 옵션은 객체여야 합니다.</translation>
     </message>
     <message>
-        <source>intent must be "perceptual", "relative-colorimetric", "saturation" or "absolute-colorimetric".</source>
-        <translation>intent는 "perceptual", "relative-colorimetric", "saturation" 또는 "absolute-colorimetric"이어야 합니다.</translation>
+        <source>intent must be &quot;perceptual&quot;, &quot;relative-colorimetric&quot;, &quot;saturation&quot; or &quot;absolute-colorimetric&quot;.</source>
+        <translation>intent는 &quot;perceptual&quot;, &quot;relative-colorimetric&quot;, &quot;saturation&quot; 또는 &quot;absolute-colorimetric&quot;이어야 합니다.</translation>
     </message>
     <message>
         <source>blackPointCompensation must be true or false.</source>
         <translation>blackPointCompensation는 true 또는 false여야 합니다.</translation>
     </message>
     <message>
-        <source>convertToProfile takes "sRGB" or the path of an RGB profile file: %1</source>
-        <translation>convertToProfile에는 "sRGB" 또는 RGB 프로파일 파일의 경로를 지정합니다: %1</translation>
+        <source>convertToProfile takes &quot;sRGB&quot; or the path of an RGB profile file: %1</source>
+        <translation>convertToProfile에는 &quot;sRGB&quot; 또는 RGB 프로파일 파일의 경로를 지정합니다: %1</translation>
     </message>
     <message>
         <source>Convert an Indexed document to RGB Color first.</source>
@@ -41518,15 +41609,15 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>newDocument name에는 파일 이름에 쓸 수 있는 문자가 하나 이상 있어야 합니다.</translation>
     </message>
     <message>
-        <source>newDocument colorMode must be "rgb" or "cmykProof".</source>
-        <translation>newDocument colorMode는 "rgb" 또는 "cmykProof"여야 합니다.</translation>
+        <source>newDocument colorMode must be &quot;rgb&quot; or &quot;cmykProof&quot;.</source>
+        <translation>newDocument colorMode는 &quot;rgb&quot; 또는 &quot;cmykProof&quot;여야 합니다.</translation>
     </message>
     <message>
         <source>CMYK Proof needs a CMYK profile. Choose one in Preferences.</source>
         <translation>CMYK 교정에는 CMYK 프로파일이 필요합니다. 환경설정에서 선택하세요.</translation>
     </message>
     <message>
-        <source>redEye needs the document's active layer (set doc.activeLayer first).</source>
+        <source>redEye needs the document&apos;s active layer (set doc.activeLayer first).</source>
         <translation>redEye에는 문서의 활성 레이어가 필요합니다(먼저 doc.activeLayer를 설정하세요).</translation>
     </message>
     <message>
@@ -41570,8 +41661,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>trim tolerance는 0부터 255까지의 숫자여야 합니다.</translation>
     </message>
     <message>
-        <source>toolPalette: unknown value "%1".</source>
-        <translation>toolPalette: 알 수 없는 값 "%1"입니다.</translation>
+        <source>toolPalette: unknown value &quot;%1&quot;.</source>
+        <translation>toolPalette: 알 수 없는 값 &quot;%1&quot;입니다.</translation>
     </message>
     <message>
         <source>encodeForWeb: format must be one of %1.</source>
@@ -41582,8 +41673,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>encodeForWeb에서 인코딩하지 못했습니다: %1</translation>
     </message>
     <message>
-        <source>%1: run %2 %3 must be '%4', '%5' or 'none'.</source>
-        <translation>%1: 텍스트 구간 %2의 %3은(는) '%4', '%5' 또는 'none'이어야 합니다.</translation>
+        <source>%1: run %2 %3 must be &apos;%4&apos;, &apos;%5&apos; or &apos;none&apos;.</source>
+        <translation>%1: 텍스트 구간 %2의 %3은(는) &apos;%4&apos;, &apos;%5&apos; 또는 &apos;none&apos;이어야 합니다.</translation>
     </message>
     <message>
         <source>checkPlane: pass four [x, y] corners.</source>
@@ -41614,8 +41705,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>perspective.paste: plane은 [x, y] 모서리 네 개 또는 평면 번호, source는 이 문서의 레이어여야 합니다.</translation>
     </message>
     <message>
-        <source>perspective.paste: placement is "fill", "fit" or {x, y, scale, rotation}.</source>
-        <translation>perspective.paste: placement는 "fill", "fit" 또는 {x, y, scale, rotation}입니다.</translation>
+        <source>perspective.paste: placement is &quot;fill&quot;, &quot;fit&quot; or {x, y, scale, rotation}.</source>
+        <translation>perspective.paste: placement는 &quot;fill&quot;, &quot;fit&quot; 또는 {x, y, scale, rotation}입니다.</translation>
     </message>
     <message>
         <source>perspective.paste: placement needs finite x and y and a positive scale.</source>
@@ -41646,11 +41737,11 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>perspective.clone: from은 sourcePlane(기본값: plane) 위의 [x, y] 점이어야 합니다.</translation>
     </message>
     <message>
-        <source>perspective.paint: color is "#rrggbb" or [r, g, b].</source>
-        <translation>perspective.paint: color는 "#rrggbb" 또는 [r, g, b]입니다.</translation>
+        <source>perspective.paint: color is &quot;#rrggbb&quot; or [r, g, b].</source>
+        <translation>perspective.paint: color는 &quot;#rrggbb&quot; 또는 [r, g, b]입니다.</translation>
     </message>
     <message>
-        <source>%1: the first point is past the plane's horizon.</source>
+        <source>%1: the first point is past the plane&apos;s horizon.</source>
         <translation>%1: 첫 점이 평면의 지평선 너머에 있습니다.</translation>
     </message>
     <message>
@@ -41662,7 +41753,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>patchy.perspective는 활성 문서를 편집합니다(먼저 doc.activate()를 호출하세요).</translation>
     </message>
     <message>
-        <source>patchy.perspective: the plane's corners cannot be a plane (%1).</source>
+        <source>patchy.perspective: the plane&apos;s corners cannot be a plane (%1).</source>
         <translation>patchy.perspective: 평면의 모서리로 평면을 만들 수 없습니다(%1).</translation>
     </message>
     <message>
@@ -41694,8 +41785,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>perspective.placeLayer: placement에는 유한한 x, y와 양수 scale이 필요합니다.</translation>
     </message>
     <message>
-        <source>perspective.placeLayer: placement is "fill", "fit" or {x, y, scale, rotation}.</source>
-        <translation>perspective.placeLayer: placement는 "fill", "fit" 또는 {x, y, scale, rotation}입니다.</translation>
+        <source>perspective.placeLayer: placement is &quot;fill&quot;, &quot;fit&quot; or {x, y, scale, rotation}.</source>
+        <translation>perspective.placeLayer: placement는 &quot;fill&quot;, &quot;fit&quot; 또는 {x, y, scale, rotation}입니다.</translation>
     </message>
     <message>
         <source>perspective.placeLayer needs an 8-bit layer with transparency.</source>
@@ -41706,8 +41797,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>perspective.placeLayer: 레이어가 비어 있습니다.</translation>
     </message>
     <message>
-        <source>perspective.clone: sample is "current", "currentAndBelow" or "all".</source>
-        <translation>perspective.clone: sample는 "current", "currentAndBelow" 또는 "all"입니다.</translation>
+        <source>perspective.clone: sample is &quot;current&quot;, &quot;currentAndBelow&quot; or &quot;all&quot;.</source>
+        <translation>perspective.clone: sample는 &quot;current&quot;, &quot;currentAndBelow&quot; 또는 &quot;all&quot;입니다.</translation>
     </message>
     <message>
         <source>resizeCanvas anchor must be one of %1.</source>
@@ -41730,8 +41821,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>기준점이나 오프셋으로 캔버스 크기를 변경하기 전에 스마트 필터와 스마트 개체를 래스터화하세요.</translation>
     </message>
     <message>
-        <source>%1: unknown option "%2".</source>
-        <translation>%1: 알 수 없는 옵션 "%2"입니다.</translation>
+        <source>%1: unknown option &quot;%2&quot;.</source>
+        <translation>%1: 알 수 없는 옵션 &quot;%2&quot;입니다.</translation>
     </message>
     <message>
         <source>%1 needs a {x, y, width, height} rectangle.</source>
@@ -41762,8 +41853,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1 옵션은 객체여야 합니다.</translation>
     </message>
     <message>
-        <source>setMask: operation must be "replace", "add", "subtract" or "intersect".</source>
-        <translation>setMask: operation은 "replace", "add", "subtract", "intersect" 중 하나여야 합니다.</translation>
+        <source>setMask: operation must be &quot;replace&quot;, &quot;add&quot;, &quot;subtract&quot; or &quot;intersect&quot;.</source>
+        <translation>setMask: operation은 &quot;replace&quot;, &quot;add&quot;, &quot;subtract&quot;, &quot;intersect&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
         <source>setLayerMask needs a mask object.</source>
@@ -41794,8 +41885,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>readImage: %1을(를) 읽을 수 없습니다(%2).</translation>
     </message>
     <message>
-        <source>writeImage: unsupported image format "%1".</source>
-        <translation>writeImage: 지원되지 않는 이미지 형식 "%1"입니다.</translation>
+        <source>writeImage: unsupported image format &quot;%1&quot;.</source>
+        <translation>writeImage: 지원되지 않는 이미지 형식 &quot;%1&quot;입니다.</translation>
     </message>
     <message>
         <source>writeImage: could not allocate the image.</source>
@@ -41834,24 +41925,24 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>보기를 회전할 문서가 열려 있지 않습니다.</translation>
     </message>
     <message>
-        <source>setSaveMetadataPreferences: dataMining must be "" or a PLUS Data Mining URI.</source>
-        <translation>setSaveMetadataPreferences: dataMining은 "" 또는 PLUS Data Mining URI여야 합니다.</translation>
+        <source>setSaveMetadataPreferences: dataMining must be &quot;&quot; or a PLUS Data Mining URI.</source>
+        <translation>setSaveMetadataPreferences: dataMining은 &quot;&quot; 또는 PLUS Data Mining URI여야 합니다.</translation>
     </message>
     <message>
-        <source>"" or a PLUS Data Mining URI such as "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING"</source>
-        <translation>"" 또는 "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING" 같은 PLUS Data Mining URI</translation>
+        <source>&quot;&quot; or a PLUS Data Mining URI such as &quot;http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING&quot;</source>
+        <translation>&quot;&quot; 또는 &quot;http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING&quot; 같은 PLUS Data Mining URI</translation>
     </message>
     <message>
         <source>linkGroup must be 0 or a positive whole number</source>
         <translation>linkGroup은 0 또는 양의 정수여야 합니다</translation>
     </message>
     <message>
-        <source>textAlign must be 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' or 'justifyAll'.</source>
-        <translation>textAlign은 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' 또는 'justifyAll'여야 합니다.</translation>
+        <source>textAlign must be &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; or &apos;justifyAll&apos;.</source>
+        <translation>textAlign은 &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; 또는 &apos;justifyAll&apos;여야 합니다.</translation>
     </message>
     <message>
-        <source>align must be 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' or 'justifyAll'.</source>
-        <translation>align은 'left', 'center', 'right', 'justify', 'justifyCenter', 'justifyRight' 또는 'justifyAll'여야 합니다.</translation>
+        <source>align must be &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; or &apos;justifyAll&apos;.</source>
+        <translation>align은 &apos;left&apos;, &apos;center&apos;, &apos;right&apos;, &apos;justify&apos;, &apos;justifyCenter&apos;, &apos;justifyRight&apos; 또는 &apos;justifyAll&apos;여야 합니다.</translation>
     </message>
     <message>
         <source>buildBookPdf needs a book scan folder and an output path.</source>
@@ -41862,16 +41953,16 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>buildBookPdf에서 %1을(를) 열 수 없습니다: %2</translation>
     </message>
     <message>
-        <source>buildBookPdf mode must be "color", "gray" or "bw".</source>
-        <translation>buildBookPdf mode는 "color", "gray", "bw" 중 하나여야 합니다.</translation>
+        <source>buildBookPdf mode must be &quot;color&quot;, &quot;gray&quot; or &quot;bw&quot;.</source>
+        <translation>buildBookPdf mode는 &quot;color&quot;, &quot;gray&quot;, &quot;bw&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
-        <source>buildBookPdf imageQuality must be "lossless", "high", "medium", or "low".</source>
-        <translation>buildBookPdf imageQuality는 "lossless", "high", "medium", "low" 중 하나여야 합니다.</translation>
+        <source>buildBookPdf imageQuality must be &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, or &quot;low&quot;.</source>
+        <translation>buildBookPdf imageQuality는 &quot;lossless&quot;, &quot;high&quot;, &quot;medium&quot;, &quot;low&quot; 중 하나여야 합니다.</translation>
     </message>
     <message>
-        <source>buildBookPdf pageSize must be "median", "largest", "cover" or [width, height] in inches.</source>
-        <translation>buildBookPdf pageSize는 "median", "largest", "cover" 또는 인치 단위의 [width, height]여야 합니다.</translation>
+        <source>buildBookPdf pageSize must be &quot;median&quot;, &quot;largest&quot;, &quot;cover&quot; or [width, height] in inches.</source>
+        <translation>buildBookPdf pageSize는 &quot;median&quot;, &quot;largest&quot;, &quot;cover&quot; 또는 인치 단위의 [width, height]여야 합니다.</translation>
     </message>
     <message>
         <source>viewCenter needs an object with finite x and y numbers.</source>
@@ -41982,11 +42073,11 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>replaceColor: 알 수 없는 옵션 %1입니다.</translation>
     </message>
     <message>
-        <source>replaceColor: sampling "background" needs backgroundColor.</source>
-        <translation>replaceColor: sampling "background"에는 backgroundColor가 필요합니다.</translation>
+        <source>replaceColor: sampling &quot;background&quot; needs backgroundColor.</source>
+        <translation>replaceColor: sampling &quot;background&quot;에는 backgroundColor가 필요합니다.</translation>
     </message>
     <message>
-        <source>replaceColor needs the document's active layer (set doc.activeLayer first).</source>
+        <source>replaceColor needs the document&apos;s active layer (set doc.activeLayer first).</source>
         <translation>replaceColor에는 문서의 활성 레이어가 필요합니다(먼저 doc.activeLayer를 설정하세요).</translation>
     </message>
     <message>
@@ -42014,11 +42105,11 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>%1: points는 1개에서 100000개의 {x, y} 점으로 된 배열이어야 합니다.</translation>
     </message>
     <message>
-        <source>%1: sampling "background" needs backgroundColor.</source>
-        <translation>%1: sampling "background"에는 backgroundColor가 필요합니다.</translation>
+        <source>%1: sampling &quot;background&quot; needs backgroundColor.</source>
+        <translation>%1: sampling &quot;background&quot;에는 backgroundColor가 필요합니다.</translation>
     </message>
     <message>
-        <source>%1 needs the document's active layer (set doc.activeLayer first).</source>
+        <source>%1 needs the document&apos;s active layer (set doc.activeLayer first).</source>
         <translation>%1에는 문서의 활성 레이어가 필요합니다(먼저 doc.activeLayer를 설정하세요).</translation>
     </message>
     <message>
@@ -42037,7 +42128,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>openPdfImages numbers must be whole numbers from 1.</source>
         <translation>openPdfImages의 번호는 1 이상의 정수여야 합니다.</translation>
     </message>
-<message>
+    <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: 찾을 텍스트는 비워 둘 수 없습니다.</translation>
     </message>
@@ -42045,52 +42136,52 @@ This cannot be undone. The files themselves are not deleted.</source>
 <context>
     <name>patchy::ui::ScriptSaveOptions</name>
     <message>
-        <source>%1: option "%2" must be an integer from %3 to %4.</source>
-        <translation>%1: 옵션 "%2"은(는) %3에서 %4 사이의 정수여야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be an integer from %3 to %4.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) %3에서 %4 사이의 정수여야 합니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" must be true or false.</source>
-        <translation>%1: 옵션 "%2"은(는) true 또는 false여야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be true or false.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) true 또는 false여야 합니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" must be a string.</source>
-        <translation>%1: 옵션 "%2"은(는) 문자열이어야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be a string.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) 문자열이어야 합니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" must be one of %3.</source>
-        <translation>%1: 옵션 "%2"은(는) %3 중 하나여야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be one of %3.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) %3 중 하나여야 합니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" does not apply to a .%3 file.</source>
-        <translation>%1: 옵션 "%2"은(는) .%3 파일에 적용되지 않습니다.</translation>
+        <source>%1: option &quot;%2&quot; does not apply to a .%3 file.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) .%3 파일에 적용되지 않습니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" must be a non-empty array of sizes from %3.</source>
-        <translation>%1: 옵션 "%2"은(는) %3 중의 크기로 이루어진 비어 있지 않은 배열이어야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be a non-empty array of sizes from %3.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) %3 중의 크기로 이루어진 비어 있지 않은 배열이어야 합니다.</translation>
     </message>
     <message>
-        <source>%1: option "%2" must be an object {x, y} of integers from 0 to 255.</source>
-        <translation>%1: 옵션 "%2"은(는) 0에서 255 사이의 정수로 된 {x, y} 객체여야 합니다.</translation>
+        <source>%1: option &quot;%2&quot; must be an object {x, y} of integers from 0 to 255.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) 0에서 255 사이의 정수로 된 {x, y} 객체여야 합니다.</translation>
     </message>
     <message>
         <source>%1: options must be an object such as {quality: 85}.</source>
         <translation>%1: 옵션은 {quality: 85}와 같은 객체여야 합니다.</translation>
     </message>
     <message>
-        <source>%1: blackInkOnly needs colorMode: "cmyk".</source>
-        <translation>%1: blackInkOnly에는 colorMode: "cmyk"가 필요합니다.</translation>
+        <source>%1: blackInkOnly needs colorMode: &quot;cmyk&quot;.</source>
+        <translation>%1: blackInkOnly에는 colorMode: &quot;cmyk&quot;가 필요합니다.</translation>
     </message>
     <message>
-        <source>%1: layers needs colorMode: "rgb"; a TIFF with layers is saved in RGB.</source>
-        <translation>%1: layers에는 colorMode: "rgb"가 필요합니다. 레이어가 있는 TIFF는 RGB로 저장됩니다.</translation>
+        <source>%1: layers needs colorMode: &quot;rgb&quot;; a TIFF with layers is saved in RGB.</source>
+        <translation>%1: layers에는 colorMode: &quot;rgb&quot;가 필요합니다. 레이어가 있는 TIFF는 RGB로 저장됩니다.</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: "palette" for PNG.</source>
-        <translation>%1: PNG에서 colors, dither, ditherAmount에는 pngColors: "palette"가 필요합니다.</translation>
+        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: PNG에서 colors, dither, ditherAmount에는 pngColors: &quot;palette&quot;가 필요합니다.</translation>
     </message>
     <message>
-        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: "palette".</source>
-        <translation>%1: 애니메이션 PNG는 풀 컬러이므로 animate를 pngColors: "palette"와 함께 쓸 수 없습니다.</translation>
+        <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
+        <translation>%1: 애니메이션 PNG는 풀 컬러이므로 animate를 pngColors: &quot;palette&quot;와 함께 쓸 수 없습니다.</translation>
     </message>
 </context>
 <context>
@@ -42152,8 +42243,8 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>일치하는 최근 파일이 없습니다.</translation>
     </message>
     <message>
-        <source>More features, nearly 400 G'MIC filters, faster editing, and full access to your system fonts.</source>
-        <translation>더 많은 기능, 약 400개의 G'MIC 필터, 더 빠른 편집, 시스템 글꼴 전체 사용.</translation>
+        <source>More features, nearly 400 G&apos;MIC filters, faster editing, and full access to your system fonts.</source>
+        <translation>더 많은 기능, 약 400개의 G&apos;MIC 필터, 더 빠른 편집, 시스템 글꼴 전체 사용.</translation>
     </message>
     <message>
         <source>Remove from Recent Files</source>
@@ -42379,9 +42470,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Photoshop 스타일(*.asl)</translation>
     </message>
     <message numerus="yes">
-        <source>Exported %n style(s) to "%1".</source>
+        <source>Exported %n style(s) to &quot;%1&quot;.</source>
         <translation>
-            <numerusform>%n개 스타일을 "%1"(으)로 내보냈습니다.</numerusform>
+            <numerusform>%n개 스타일을 &quot;%1&quot;(으)로 내보냈습니다.</numerusform>
         </translation>
     </message>
     <message>
@@ -42400,20 +42491,20 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>제목 없는 스타일</translation>
     </message>
     <message>
-        <source>Could not open "%1".</source>
-        <translation>"%1"을(를) 열 수 없습니다.</translation>
+        <source>Could not open &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 열 수 없습니다.</translation>
     </message>
     <message>
-        <source>Could not read "%1".</source>
-        <translation>"%1"을(를) 읽을 수 없습니다.</translation>
+        <source>Could not read &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 읽을 수 없습니다.</translation>
     </message>
     <message>
-        <source>"%1" is too large to import safely.</source>
-        <translation>"%1"은(는) 너무 커서 안전하게 가져올 수 없습니다.</translation>
+        <source>&quot;%1&quot; is too large to import safely.</source>
+        <translation>&quot;%1&quot;은(는) 너무 커서 안전하게 가져올 수 없습니다.</translation>
     </message>
     <message>
-        <source>Could not import styles from "%1". The file is not a supported Photoshop ASL file or is damaged.</source>
-        <translation>"%1"에서 스타일을 가져올 수 없습니다. 파일이 지원되는 Photoshop ASL 파일이 아니거나 손상되었습니다.</translation>
+        <source>Could not import styles from &quot;%1&quot;. The file is not a supported Photoshop ASL file or is damaged.</source>
+        <translation>&quot;%1&quot;에서 스타일을 가져올 수 없습니다. 파일이 지원되는 Photoshop ASL 파일이 아니거나 손상되었습니다.</translation>
     </message>
     <message>
         <source>Imported Styles</source>
@@ -42424,24 +42515,24 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>스타일 %1</translation>
     </message>
     <message>
-        <source>Style "%1" used an id already assigned to a different style; it was imported with a new id.</source>
-        <translation>스타일 "%1"이(가) 이미 다른 스타일에 할당된 ID를 사용했습니다. 새로운 ID로 가져왔습니다.</translation>
+        <source>Style &quot;%1&quot; used an id already assigned to a different style; it was imported with a new id.</source>
+        <translation>스타일 &quot;%1&quot;이(가) 이미 다른 스타일에 할당된 ID를 사용했습니다. 새로운 ID로 가져왔습니다.</translation>
     </message>
     <message>
-        <source>Could not save style "%1".</source>
-        <translation>스타일 "%1"을(를) 저장할 수 없습니다.</translation>
+        <source>Could not save style &quot;%1&quot;.</source>
+        <translation>스타일 &quot;%1&quot;을(를) 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <source>No styles could be imported from "%1".</source>
-        <translation>"%1"에서 스타일을 가져올 수 없습니다.</translation>
+        <source>No styles could be imported from &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;에서 스타일을 가져올 수 없습니다.</translation>
     </message>
     <message>
         <source>There are no styles to export.</source>
         <translation>내보낼 스타일이 없습니다.</translation>
     </message>
     <message>
-        <source>Could not write "%1".</source>
-        <translation>"%1"을(를) 쓸 수 없습니다.</translation>
+        <source>Could not write &quot;%1&quot;.</source>
+        <translation>&quot;%1&quot;을(를) 쓸 수 없습니다.</translation>
     </message>
     <message>
         <source>%1 Copy</source>
@@ -42510,7 +42601,7 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>업데이트 가능</translation>
     </message>
     <message>
-        <source>What's New</source>
+        <source>What&apos;s New</source>
         <translation>새로운 기능</translation>
     </message>
     <message>
@@ -42524,73 +42615,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>릴리스 노트를 불러올 수 없습니다.</translation>
-    </message>
-</context>
-<context>
-    <name>patchy::ui::FindReplaceTextDialog</name>
-    <message>
-        <source>Find and Replace Text</source>
-        <translation>텍스트 찾기 및 바꾸기</translation>
-    </message>
-    <message>
-        <source>Find:</source>
-        <translation>찾기:</translation>
-    </message>
-    <message>
-        <source>Replace with:</source>
-        <translation>바꿀 내용:</translation>
-    </message>
-    <message>
-        <source>Match case</source>
-        <translation>대/소문자 구분</translation>
-    </message>
-    <message>
-        <source>Whole words</source>
-        <translation>단어 단위</translation>
-    </message>
-    <message>
-        <source>Skip matches that are part of a longer word</source>
-        <translation>더 긴 단어의 일부인 일치 항목 건너뛰기</translation>
-    </message>
-    <message>
-        <source>All text layers</source>
-        <translation>모든 텍스트 레이어</translation>
-    </message>
-    <message>
-        <source>Selected layers</source>
-        <translation>선택한 레이어</translation>
-    </message>
-    <message>
-        <source>Which text layers are searched. Locked layers are never changed.</source>
-        <translation>검색할 텍스트 레이어입니다. 잠긴 레이어는 변경되지 않습니다.</translation>
-    </message>
-    <message>
-        <source>Search in:</source>
-        <translation>검색 대상:</translation>
-    </message>
-    <message>
-        <source>Find Previous</source>
-        <translation>이전 찾기</translation>
-    </message>
-    <message>
-        <source>Find Next</source>
-        <translation>다음 찾기</translation>
-    </message>
-    <message>
-        <source>Replace</source>
-        <translation>바꾸기</translation>
-    </message>
-    <message>
-        <source>Replace the selected match and find the next one</source>
-        <translation>선택한 일치 항목을 바꾸고 다음 항목 찾기</translation>
-    </message>
-    <message>
-        <source>Replace All</source>
-        <translation>모두 바꾸기</translation>
-    </message>
-    <message>
-        <source>Replace every match in one undo step</source>
-        <translation>모든 일치 항목을 한 번의 실행 취소 단계로 바꾸기</translation>
     </message>
 </context>
 </TS>

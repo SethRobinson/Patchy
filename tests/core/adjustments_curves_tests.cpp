@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <fstream>
 #include <functional>
+#include <initializer_list>
 #include <iomanip>
 #include <iostream>
 #include <iterator>
@@ -3221,9 +3222,12 @@ void color_balance_tones_round_trip_metadata_and_blnc() {
 // name their kind, raise one import notice, render nothing, and write their native block
 // back byte for byte (#250).
 void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
-  // Every kind has a real implementation now, but a block its parser does not read (this
-  // 8-byte stub) still imports as a placeholder.
-  const std::array<std::pair<std::array<char, 4>, const char*>, 7> kinds{{
+  // Every #250 kind has a real implementation now, but a block its parser does not read
+  // (this 8-byte stub) still imports as a placeholder. Photoshop 27's Clarity and Dehaze and
+  // Grain blocks are placeholders whatever they hold (GitHub issue 802).
+  const std::array<std::pair<std::array<char, 4>, const char*>, 9> kinds{{
+      {{'c', 'l', 'r', 'd'}, "clarity_dehaze"},
+      {{'g', 'r', 'n', 'A'}, "grain"},
       {{'v', 'i', 'b', 'A'}, "vibrance"},
       {{'b', 'l', 'w', 'h'}, "black_white"},
       {{'p', 'h', 'f', 'l'}, "photo_filter"},
@@ -3263,6 +3267,109 @@ void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
   CHECK(std::none_of(notices.begin(), notices.end(), [](const std::string& notice) {
     return notice.find("cannot apply yet") != std::string::npos;
   }));
+}
+
+// Photoshop 27's Clarity and Dehaze ('clrd') and Grain ('grnA') adjustment layers (GitHub
+// issue 802) open as named placeholders: not applied, one notice, their sliders readable
+// for the Layers panel (a key left out is at its default), the block written back byte for
+// byte. The blocks are the documented layout written out by hand: u32 version 16, an empty
+// name, class 'null', then one long per slider that is off its default.
+void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
+  const auto descriptor_block = [](std::initializer_list<std::pair<std::string_view, std::int32_t>> longs) {
+    std::vector<std::uint8_t> bytes{0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+                                    0x00, 0x00, 0x00, 0x00, 'n',  'u',  'l',  'l'};
+    const auto put_u32 = [&bytes](std::uint32_t value) {
+      for (int shift = 24; shift >= 0; shift -= 8) {
+        bytes.push_back(static_cast<std::uint8_t>(value >> shift));
+      }
+    };
+    put_u32(static_cast<std::uint32_t>(longs.size()));
+    for (const auto& [key, value] : longs) {
+      put_u32(static_cast<std::uint32_t>(key.size()));
+      bytes.insert(bytes.end(), key.begin(), key.end());
+      bytes.insert(bytes.end(), {'l', 'o', 'n', 'g'});
+      put_u32(static_cast<std::uint32_t>(value));
+    }
+    while (bytes.size() % 4U != 0U) {
+      bytes.push_back(0);
+    }
+    return bytes;
+  };
+  struct Case {
+    std::array<char, 4> key;
+    const char* kind;
+    std::vector<std::uint8_t> payload;
+    std::vector<std::pair<std::string_view, std::int32_t>> expected;
+  };
+  const std::vector<Case> cases{
+      {{'c', 'l', 'r', 'd'}, "clarity_dehaze", descriptor_block({}), {{"clarity", 0}, {"dehaze", 0}}},
+      {{'c', 'l', 'r', 'd'},
+       "clarity_dehaze",
+       descriptor_block({{"clarity", 40}, {"dehaze", -30}}),
+       {{"clarity", 40}, {"dehaze", -30}}},
+      {{'g', 'r', 'n', 'A'},
+       "grain",
+       descriptor_block({}),
+       {{"grainAmount", 0}, {"grainSize", 25}, {"grainRoughness", 50}}},
+      {{'g', 'r', 'n', 'A'},
+       "grain",
+       descriptor_block({{"grainAmount", 40}, {"grainRoughness", 20}, {"grainSeed", 802}}),
+       {{"grainAmount", 40}, {"grainSize", 25}, {"grainRoughness", 20}}},
+  };
+  // The empty descriptor is Photoshop's own new-layer block for both kinds, 24 bytes.
+  CHECK(cases.front().payload.size() == 24U);
+  for (const auto& entry : cases) {
+    std::vector<std::string> notices;
+    patchy::psd::ReadOptions options;
+    options.notices = &notices;
+    const auto document =
+        patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{entry.key, entry.payload}}), options);
+    CHECK(document.layers().size() == 1);
+    const auto& layer = document.layers().front();
+    CHECK(layer.kind() == patchy::LayerKind::Pixel);
+    CHECK(!patchy::adjustment_settings_from_layer(layer).has_value());
+    CHECK(patchy::adjustment_placeholder_kind(layer) == entry.kind);
+    CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos &&
+          notices.front().find("Clarity and Dehaze") != std::string::npos &&
+          notices.front().find("Grain") != std::string::npos);
+    const auto values = patchy::psd::adjustment_placeholder_values(layer);
+    CHECK(values.size() == entry.expected.size());
+    for (std::size_t index = 0; index < values.size() && index < entry.expected.size(); ++index) {
+      CHECK(values[index].key == entry.expected[index].first);
+      CHECK(values[index].value == entry.expected[index].second);
+    }
+    const char key_text[5]{entry.key[0], entry.key[1], entry.key[2], entry.key[3], '\0'};
+    CHECK(patchy::psd::is_understood_layer_block_key(key_text));
+    const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), key_text) == entry.payload);
+    // A second open and save still holds the same bytes and the same kind.
+    const auto reread = patchy::psd::DocumentIo::read(resaved);
+    CHECK(patchy::adjustment_placeholder_kind(reread.layers().front()) == entry.kind);
+    CHECK(psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(reread), 0),
+                                  key_text) == entry.payload);
+  }
+
+  // A block that is not a version 16 descriptor is still a named placeholder, with no sliders
+  // to show; a layer that is not a placeholder has none either.
+  const std::vector<std::uint8_t> stub{0x00, 0x01, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60};
+  const auto unreadable = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{{'g', 'r', 'n', 'A'}, stub}}));
+  CHECK(patchy::adjustment_placeholder_kind(unreadable.layers().front()) == "grain");
+  CHECK(patchy::psd::adjustment_placeholder_values(unreadable.layers().front()).empty());
+  const auto plain = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({}));
+  CHECK(patchy::psd::adjustment_placeholder_values(plain.layers().front()).empty());
+
+  // The Color and Vibrance placeholder shows its four sliders the same way.
+  const auto color_vibrance = patchy::psd::DocumentIo::read(single_adjustment_layer_psd(
+      {{{'v', 'i', 'b', 'A'}, descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}})}}));
+  CHECK(patchy::adjustment_placeholder_kind(color_vibrance.layers().front()) == "color_vibrance");
+  const auto sliders = patchy::psd::adjustment_placeholder_values(color_vibrance.layers().front());
+  CHECK(sliders.size() == 4U);
+  if (sliders.size() == 4U) {
+    CHECK(sliders[0].key == "temperature" && sliders[0].value == 35);
+    CHECK(sliders[1].key == "tint" && sliders[1].value == -15);
+    CHECK(sliders[2].key == "vibrance" && sliders[2].value == 40);
+    CHECK(sliders[3].key == "Strt" && sliders[3].value == 0);
+  }
 }
 
 // Channel Mixer output pinned to Photoshop 2026 (#250): weights and the constant sit on a
@@ -5035,6 +5142,8 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
       {"color_balance_tones_round_trip_metadata_and_blnc", color_balance_tones_round_trip_metadata_and_blnc},
       {"psd_unsupported_adjustments_import_as_placeholders_and_round_trip",
        psd_unsupported_adjustments_import_as_placeholders_and_round_trip},
+      {"psd_clarity_dehaze_and_grain_open_as_named_placeholders",
+       psd_clarity_dehaze_and_grain_open_as_named_placeholders},
       {"psd_channel_mixer_reads_and_writes_mixr", psd_channel_mixer_reads_and_writes_mixr},
       {"channel_mixer_matches_photoshop_2026_calibration", channel_mixer_matches_photoshop_2026_calibration},
       {"psd_photo_filter_reads_and_writes_phfl", psd_photo_filter_reads_and_writes_phfl},

@@ -1617,7 +1617,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
     notices->push_back(PATCHY_TRANSLATE_NOOP(
         "QObject",
         "Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Color and "
-        "Vibrance). They have no effect here and are saved unchanged."));
+        "Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged."));
   }
   return build_group_hierarchy(std::move(decoded_layers));
 }
@@ -3419,7 +3419,10 @@ bool is_understood_layer_block_key(std::string_view key) noexcept {
   if (is_native_adjustment_block_key(key) || is_vector_content_block_key(key) || is_artboard_block_key(key)) {
     return true;
   }
-  static constexpr std::array<std::string_view, 38> kKeys{
+  static constexpr std::array<std::string_view, 40> kKeys{
+      // Photoshop 27's Clarity and Dehaze and Grain adjustments: named placeholders kept byte
+      // for byte (photoshop_placeholder_adjustment_kind; GitHub issue 802).
+      "clrd", "grnA",
       // Parsed into the layer model (psd_layer_records.cpp, the read loop above, render/layer_knockout.hpp).
       "luni", "iOpa", "lspf", "lclr", "lmgm", "vmgm", "infx", "clbl", "knko", "tsly", "brst", "lsct", "lsdk",
       "lfx2", "lfxs", "lmfx", "lrFX", "TySh", "tySh", "SoLd", "SoLE", "PlLd", "plLd", "vowv", "CgEd", "sn2P",
