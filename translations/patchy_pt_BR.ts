@@ -38833,6 +38833,26 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>Pincel de seleção: pinte para selecionar. Shift+arrastar adiciona, %SUBTRACT_KEY%+arrastar subtrai.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>Detectar automaticamente</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>Roda do mouse</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>Trackpad</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>Como a rolagem é interpretada quando o sistema não informa de qual dispositivo ela veio: Windows, X11 e a versão web. Um trackpad desloca a visualização em qualquer direção e ajusta o zoom com o gesto de pinça. A roda do mouse segue a opção acima. Escolha seu dispositivo se a detecção automática errar.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>Dispositivo de rolagem:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

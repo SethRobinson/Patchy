@@ -38833,6 +38833,26 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>Pinceau de sélection : peignez pour sélectionner. Maj+glisser ajoute, %SUBTRACT_KEY%+glisser soustrait.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>Détecter automatiquement</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>Molette de la souris</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>Trackpad</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>Périphérique de défilement :</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

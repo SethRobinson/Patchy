@@ -4069,6 +4069,286 @@ void ui_canvas_trackpad_scroll_ignored_during_pointer_gesture() {
   CHECK(origin() == before + QPoint(16, 0));
 }
 
+// A wheel event as Windows, X11 and a browser deliver it: no scroll phase.
+void send_unphased_wheel(patchy::ui::CanvasWidget& canvas, QPoint at, QPoint angle_delta,
+                         Qt::KeyboardModifiers modifiers = Qt::NoModifier, QPoint pixel_delta = {}) {
+  QWheelEvent event(QPointF(at), QPointF(canvas.mapToGlobal(at)), pixel_delta, angle_delta, Qt::NoButton, modifiers,
+                    Qt::NoScrollPhase, false);
+  QApplication::sendEvent(&canvas, &event);
+  QApplication::processEvents();
+}
+
+// The burst rule is app-wide state: start clean and leave no touchpad burst behind for
+// the next test's wheel notches.
+struct WheelBurstReset {
+  WheelBurstReset() { patchy::ui::reset_wheel_burst_for_testing(); }
+  ~WheelBurstReset() { patchy::ui::reset_wheel_burst_for_testing(); }
+};
+
+void ui_canvas_unphased_trackpad_scroll_pans_both_axes() {
+  // GitHub issue 805: where no scroll phase arrives, wheel events that are not whole
+  // 120-unit notches are a touchpad's two-finger scroll. They pan on both axes at once at
+  // 100 px per 120 units and never zoom, whatever the wheel-zoom preference says.
+  const WheelBurstReset burst_reset;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->setFocus();
+  CHECK(canvas->scroll_device() == patchy::ui::ScrollDevicePreference::Automatic);
+  const QPoint at(300, 240);
+  canvas->zoom_at_widget_point(QPointF(at), 8.0);
+  const auto origin = [canvas] { return canvas->widget_position_for_document_point(QPoint(0, 0)); };
+
+  for (const bool wheel_zooms : {true, false}) {
+    patchy::ui::reset_wheel_burst_for_testing();
+    canvas->set_wheel_zooms(wheel_zooms);
+    const auto zoom = canvas->zoom();
+    const auto before = origin();
+    send_unphased_wheel(*canvas, at, QPoint(-24, -36));
+    CHECK(origin() == before + QPoint(-20, -30));
+    send_unphased_wheel(*canvas, at, QPoint(12, 0));
+    CHECK(origin() == before + QPoint(-10, -30));
+    // A fast flick that lands on a whole 120 inside the burst is still the touchpad.
+    send_unphased_wheel(*canvas, at, QPoint(0, 120));
+    CHECK(origin() == before + QPoint(-10, 70));
+    send_unphased_wheel(*canvas, at, QPoint(0, -84));
+    CHECK(origin() == before + QPoint(-10, 0));
+    CHECK(canvas->zoom() == zoom);
+    // A browser's pixel deltas pan one to one.
+    send_unphased_wheel(*canvas, at, QPoint(7, -9), Qt::NoModifier, QPoint(7, -9));
+    CHECK(origin() == before + QPoint(-3, -9));
+    CHECK(canvas->zoom() == zoom);
+  }
+
+  // Alt zooms in proportion to travel, as it does for a phased scroll.
+  {
+    patchy::ui::reset_wheel_burst_for_testing();
+    const auto zoom = canvas->zoom();
+    send_unphased_wheel(*canvas, at, QPoint(0, 12), Qt::AltModifier);
+    CHECK(std::abs(canvas->zoom() - zoom * std::pow(1.004, 10.0)) < zoom * 1e-9);
+    send_unphased_wheel(*canvas, at, QPoint(0, -12), Qt::AltModifier);
+    CHECK(std::abs(canvas->zoom() - zoom) < zoom * 1e-9);
+  }
+
+  // A palm on the touchpad mid-stroke must not slide the document under the brush.
+  {
+    patchy::ui::reset_wheel_burst_for_testing();
+    canvas->set_tool(patchy::ui::CanvasTool::Brush);
+    const auto before = origin();
+    send_mouse(*canvas, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, at + QPoint(6, 0), Qt::NoButton, Qt::LeftButton);
+    send_unphased_wheel(*canvas, at, QPoint(24, 24));
+    CHECK(origin() == before);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, at + QPoint(6, 0), Qt::LeftButton, Qt::NoButton);
+    send_unphased_wheel(*canvas, at, QPoint(24, 24));
+    CHECK(origin() == before + QPoint(20, 20));
+  }
+}
+
+void ui_canvas_unphased_pinch_zooms_at_pointer() {
+  // GitHub issue 805: Windows precision touchpads and browsers deliver a pinch as Ctrl plus
+  // a touchpad scroll. It zooms about the pointer in proportion to the travel, not in 10%
+  // steps, in either wheel mode and in either modifier style.
+  const WheelBurstReset burst_reset;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->setFocus();
+  const QPoint at(300, 240);
+  canvas->zoom_at_widget_point(QPointF(at), 4.0);
+
+  for (const bool wheel_zooms : {true, false}) {
+    patchy::ui::reset_wheel_burst_for_testing();
+    canvas->set_wheel_zooms(wheel_zooms);
+    const auto zoom = canvas->zoom();
+    const auto anchor = canvas->document_point_for_widget_position(QPointF(at));
+    // Wheel units: 120 zoom by a quarter, so 12 is 1.25 ^ 0.1.
+    send_unphased_wheel(*canvas, at, QPoint(0, 12), Qt::ControlModifier);
+    CHECK(std::abs(canvas->zoom() - zoom * std::pow(1.25, 0.1)) < zoom * 1e-9);
+    CHECK(canvas->zoom() < zoom * 1.05);
+    auto anchor_after = canvas->document_point_for_widget_position(QPointF(at));
+    CHECK(std::abs(anchor_after.x() - anchor.x()) < 0.01);
+    CHECK(std::abs(anchor_after.y() - anchor.y()) < 0.01);
+    // Twice the travel zooms proportionally further, and the way back returns exactly.
+    send_unphased_wheel(*canvas, at, QPoint(0, 24), Qt::ControlModifier);
+    CHECK(std::abs(canvas->zoom() - zoom * std::pow(1.25, 0.3)) < zoom * 1e-9);
+    send_unphased_wheel(*canvas, at, QPoint(0, -36), Qt::ControlModifier);
+    CHECK(std::abs(canvas->zoom() - zoom) < zoom * 1e-9);
+    anchor_after = canvas->document_point_for_widget_position(QPointF(at));
+    CHECK(std::abs(anchor_after.x() - anchor.x()) < 0.01);
+    CHECK(std::abs(anchor_after.y() - anchor.y()) < 0.01);
+    // A browser's pixel deltas: the delta is 100 * ln(scale).
+    send_unphased_wheel(*canvas, at, QPoint(0, 5), Qt::ControlModifier, QPoint(0, 5));
+    CHECK(std::abs(canvas->zoom() - zoom * std::exp(0.05)) < zoom * 1e-9);
+    send_unphased_wheel(*canvas, at, QPoint(0, -5), Qt::ControlModifier, QPoint(0, -5));
+    CHECK(std::abs(canvas->zoom() - zoom) < zoom * 1e-9);
+  }
+}
+
+void ui_canvas_unphased_wheel_notches_stay_a_mouse_wheel() {
+  // GitHub issue 805: whole notches keep the mouse wheel behavior and its preference, a
+  // burst that starts with one is not reclassified by a partial step, and the Scrolling
+  // device preference overrides the guess in both directions.
+  const WheelBurstReset burst_reset;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->setFocus();
+  const QPoint at(300, 240);
+  canvas->zoom_at_widget_point(QPointF(at), 4.0);
+  const auto origin = [canvas] { return canvas->widget_position_for_document_point(QPoint(0, 0)); };
+
+  // Wheel zoom on: every step of a notch burst zooms 10%, the partial one too.
+  canvas->set_wheel_zooms(true);
+  auto zoom = canvas->zoom();
+  auto before = origin();
+  for (const int delta : {120, 240, 60, 120}) {
+    send_unphased_wheel(*canvas, at, QPoint(0, delta));
+    zoom *= 1.1;
+    CHECK(std::abs(canvas->zoom() - zoom) < zoom * 1e-9);
+  }
+  // Ctrl plus a notch pans vertically as before: it is not a pinch.
+  zoom = canvas->zoom();
+  before = origin();
+  send_unphased_wheel(*canvas, at, QPoint(0, 120), Qt::ControlModifier);
+  CHECK(canvas->zoom() == zoom);
+  CHECK(origin() == before + QPoint(0, 60));
+
+  // Wheel zoom off: a notch pans vertically only.
+  patchy::ui::reset_wheel_burst_for_testing();
+  canvas->set_wheel_zooms(false);
+  before = origin();
+  send_unphased_wheel(*canvas, at, QPoint(0, -120));
+  CHECK(canvas->zoom() == zoom);
+  CHECK(origin() == before + QPoint(0, -60));
+
+  // Scrolling device: Mouse wheel. A partial step that starts a burst is a wheel step.
+  patchy::ui::reset_wheel_burst_for_testing();
+  canvas->set_wheel_zooms(true);
+  canvas->set_scroll_device(patchy::ui::ScrollDevicePreference::MouseWheel);
+  zoom = canvas->zoom();
+  send_unphased_wheel(*canvas, at, QPoint(0, 30));
+  CHECK(std::abs(canvas->zoom() - zoom * 1.1) < zoom * 1e-9);
+  canvas->zoom_at_widget_point(QPointF(at), 1.0 / 1.1);
+
+  // Scrolling device: Trackpad. A whole notch pans at 100 px and never zooms.
+  patchy::ui::reset_wheel_burst_for_testing();
+  canvas->set_scroll_device(patchy::ui::ScrollDevicePreference::Trackpad);
+  zoom = canvas->zoom();
+  before = origin();
+  send_unphased_wheel(*canvas, at, QPoint(0, -120));
+  CHECK(canvas->zoom() == zoom);
+  CHECK(origin() == before + QPoint(0, -100));
+}
+
+void ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event() {
+  using patchy::ui::WheelBurstClassifier;
+  using patchy::ui::WheelSourceHint;
+  using namespace std::chrono_literals;
+  WheelBurstClassifier classifier;
+  auto now = WheelBurstClassifier::Clock::time_point{} + 10s;
+  const auto unknown = WheelSourceHint::Unknown;
+
+  // A burst that starts with a whole notch is a wheel, partial steps included.
+  CHECK(!classifier.is_trackpad(QPoint(0, 120), now, unknown));
+  CHECK(!classifier.is_trackpad(QPoint(0, 30), now += 100ms, unknown));
+  CHECK(!classifier.is_trackpad(QPoint(0, -7), now += WheelBurstClassifier::kBurstGap, unknown));
+  // Past the gap a new burst starts: a partial step makes it a touchpad, whole 120s included.
+  CHECK(classifier.is_trackpad(QPoint(0, 30), now += WheelBurstClassifier::kBurstGap + 1ms, unknown));
+  CHECK(classifier.is_trackpad(QPoint(0, 120), now += 50ms, unknown));
+  CHECK(classifier.is_trackpad(QPoint(-240, 0), now += 50ms, unknown));
+  // An event with no delta keeps the burst alive without changing its kind.
+  CHECK(classifier.is_trackpad(QPoint(), now += 300ms, unknown));
+  CHECK(classifier.is_trackpad(QPoint(0, 120), now += 300ms, unknown));
+  CHECK(!classifier.is_trackpad(QPoint(0, 120), now += 500ms, unknown));
+  // A sideways notch and a diagonal partial step.
+  classifier.reset();
+  CHECK(!classifier.is_trackpad(QPoint(-120, 0), now, unknown));
+  classifier.reset();
+  CHECK(classifier.is_trackpad(QPoint(120, 5), now, unknown));
+  // No delta and no burst: nothing to call a touchpad.
+  classifier.reset();
+  CHECK(!classifier.is_trackpad(QPoint(), now, unknown));
+
+  // The platform's word decides the burst outright, both ways.
+  classifier.reset();
+  CHECK(classifier.is_trackpad(QPoint(0, 120), now, WheelSourceHint::Trackpad));
+  CHECK(classifier.is_trackpad(QPoint(0, 120), now += 50ms, unknown));
+  CHECK(!classifier.is_trackpad(QPoint(0, 7), now += 50ms, WheelSourceHint::MouseWheel));
+  CHECK(!classifier.is_trackpad(QPoint(0, 7), now += 50ms, unknown));
+
+  CHECK(WheelBurstClassifier::whole_notches(QPoint(0, -360)));
+  CHECK(!WheelBurstClassifier::whole_notches(QPoint(0, 0)));
+  CHECK(!WheelBurstClassifier::whole_notches(QPoint(120, 1)));
+
+  // The stored tokens are permanent.
+  using patchy::ui::ScrollDevicePreference;
+  CHECK(patchy::ui::scroll_device_settings_token(ScrollDevicePreference::Automatic) == QStringLiteral("auto"));
+  CHECK(patchy::ui::scroll_device_settings_token(ScrollDevicePreference::MouseWheel) == QStringLiteral("wheel"));
+  CHECK(patchy::ui::scroll_device_settings_token(ScrollDevicePreference::Trackpad) == QStringLiteral("trackpad"));
+  for (const auto preference :
+       {ScrollDevicePreference::Automatic, ScrollDevicePreference::MouseWheel, ScrollDevicePreference::Trackpad}) {
+    CHECK(patchy::ui::scroll_device_from_settings_token(patchy::ui::scroll_device_settings_token(preference)) ==
+          preference);
+  }
+  CHECK(patchy::ui::scroll_device_from_settings_token(QStringLiteral("nonsense")) ==
+        ScrollDevicePreference::Automatic);
+  CHECK(patchy::ui::scroll_device_from_settings_token(QString()) == ScrollDevicePreference::Automatic);
+}
+
+void ui_scroll_device_preference_persists_and_reaches_canvas() {
+  SettingsValueRestorer restore_device(QStringLiteral("input/scrollDevice"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.remove(QStringLiteral("input/scrollDevice"));
+    settings.sync();
+  }
+  {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    auto* canvas = require_canvas(window);
+    CHECK(canvas->scroll_device() == patchy::ui::ScrollDevicePreference::Automatic);
+
+    bool saw_preferences = false;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyPreferencesDialog"));
+      CHECK(dialog != nullptr);
+      CHECK(select_preferences_page(*dialog, QStringLiteral("Tools")));
+      auto* tools_group = dialog->findChild<QWidget*>(QStringLiteral("preferencesToolsGroup"));
+      CHECK(tools_group != nullptr);
+      auto* combo = tools_group->findChild<QComboBox*>(QStringLiteral("preferencesScrollDeviceCombo"));
+      CHECK(combo != nullptr);
+      CHECK(combo->count() == 3);
+      CHECK(combo->currentData().toString() == QStringLiteral("auto"));
+      CHECK(!combo->toolTip().isEmpty());
+      save_widget_artifact("ui_scroll_device_preference", *dialog);
+      combo->setCurrentIndex(combo->findData(QStringLiteral("trackpad")));
+      saw_preferences = true;
+      dialog->accept();
+    }));
+    require_action(window, "filePreferencesAction")->trigger();
+    QApplication::processEvents();
+    CHECK(saw_preferences);
+    CHECK(patchy::ui::app_settings().value(QStringLiteral("input/scrollDevice")).toString() ==
+          QStringLiteral("trackpad"));
+    CHECK(canvas->scroll_device() == patchy::ui::ScrollDevicePreference::Trackpad);
+  }
+  // A new window reads it back, and the dialog shows it.
+  patchy::ui::MainWindow window;
+  show_window(window);
+  CHECK(require_canvas(window)->scroll_device() == patchy::ui::ScrollDevicePreference::Trackpad);
+  bool saw_preferences = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("patchyPreferencesDialog"));
+    CHECK(dialog != nullptr);
+    auto* combo = dialog->findChild<QComboBox*>(QStringLiteral("preferencesScrollDeviceCombo"));
+    CHECK(combo != nullptr);
+    CHECK(combo->currentData().toString() == QStringLiteral("trackpad"));
+    combo->setCurrentIndex(combo->findData(QStringLiteral("wheel")));
+    saw_preferences = true;
+    dialog->accept();
+  }));
+  require_action(window, "filePreferencesAction")->trigger();
+  QApplication::processEvents();
+  CHECK(saw_preferences);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("input/scrollDevice")).toString() == QStringLiteral("wheel"));
+  CHECK(require_canvas(window)->scroll_device() == patchy::ui::ScrollDevicePreference::MouseWheel);
+}
+
 #if PATCHY_HAVE_QT_DBUS
 // GitHub issue 128: the Wayland "Pick Screen Color" subscribes to the portal
 // request's Response before calling PickColor, at the path the portal derives
@@ -14262,6 +14542,13 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
        ui_own_window_color_sample_reads_widget_without_screen_grab},
       {"ui_canvas_trackpad_scroll_ignored_during_pointer_gesture",
        ui_canvas_trackpad_scroll_ignored_during_pointer_gesture},
+      {"ui_canvas_unphased_trackpad_scroll_pans_both_axes", ui_canvas_unphased_trackpad_scroll_pans_both_axes},
+      {"ui_canvas_unphased_pinch_zooms_at_pointer", ui_canvas_unphased_pinch_zooms_at_pointer},
+      {"ui_canvas_unphased_wheel_notches_stay_a_mouse_wheel", ui_canvas_unphased_wheel_notches_stay_a_mouse_wheel},
+      {"ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event",
+       ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event},
+      {"ui_scroll_device_preference_persists_and_reaches_canvas",
+       ui_scroll_device_preference_persists_and_reaches_canvas},
       {"ui_status_bar_zoom_percent_box_edits_zoom", ui_status_bar_zoom_percent_box_edits_zoom},
       {"ui_status_bar_zoom_box_wheel_scrub_and_buttons", ui_status_bar_zoom_box_wheel_scrub_and_buttons},
       {"ui_status_bar_zoom_box_fits_large_values", ui_status_bar_zoom_box_fits_large_values},

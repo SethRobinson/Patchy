@@ -339,6 +339,8 @@ bool expand_mask_to_include_rect(LayerMask& mask, QRect document_rect, QSize can
 CanvasWidget::CanvasWidget(QWidget* parent) : QWidget(parent) {
   // Windows: keep Alt+Space mid-gesture away from Qt's system-menu path.
   install_alt_space_drag_filter();
+  // Windows and the web build: learn which device a wheel event came from (issue 805).
+  install_wheel_source_hints();
   setAutoFillBackground(false);
   setMouseTracking(true);
   setTabletTracking(true);

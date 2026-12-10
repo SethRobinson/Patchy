@@ -39417,6 +39417,26 @@ Y: %2
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>فرشاة التحديد: ارسم للتحديد. Shift+سحب يضيف، %SUBTRACT_KEY%+سحب يطرح.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>اكتشاف تلقائي</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>عجلة الفأرة</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>لوحة اللمس</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>جهاز التمرير:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

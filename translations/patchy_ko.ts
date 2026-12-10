@@ -38687,6 +38687,26 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>선택 브러시: 칠해서 선택합니다. Shift+드래그로 추가, %SUBTRACT_KEY%+드래그로 뺍니다.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>자동 감지</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>마우스 휠</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>트랙패드</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>스크롤 장치:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

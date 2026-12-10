@@ -38833,6 +38833,26 @@ Y: %2
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>מברשת בחירה: צביעה בוחרת. Shift+גרירה מוסיפה, %SUBTRACT_KEY%+גרירה מחסירה.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>זיהוי אוטומטי</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>גלגל העכבר</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>משטח מגע</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>כיצד מתפרשת גלילה כשהמערכת אינה מציינת מאיזה התקן היא הגיעה: Windows, X11 וגרסת האינטרנט. משטח מגע מזיז את התצוגה לכל כיוון ומשנה את הזום בצביטה. גלגל העכבר פועל לפי האפשרות שמעל. בחרו את ההתקן שלכם אם הזיהוי האוטומטי טועה.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>התקן גלילה:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

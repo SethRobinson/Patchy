@@ -36,6 +36,7 @@
 #include "ui/stroke_pixel_map.hpp"
 #include "ui/vector_preview_renderer.hpp"
 #include "ui/view_extras.hpp"
+#include "ui/wheel_input.hpp"
 
 #include <QBasicTimer>
 #include <QBrush>
@@ -278,10 +279,15 @@ public:
   void set_wheel_zooms(bool enabled) noexcept;
   [[nodiscard]] bool wheel_zooms() const noexcept;
   // Wheel input comes in two kinds (docs/view-navigation.md): a continuous two-finger
-  // scroll (it carries a scroll phase) always pans in 2D, a stepped wheel follows
-  // wheel_zooms(). wheel_zoom_factor is the zoom step for one event of either kind.
+  // scroll always pans in 2D, a stepped wheel follows wheel_zooms().
+  // wheel_event_is_continuous_scroll knows a scroll by its phase (macOS, Wayland); where
+  // none arrives (Windows, X11, browsers) the canvas asks wheel_input.hpp, steered by
+  // scroll_device(). wheel_zoom_factor is the zoom step for one event of either kind.
   [[nodiscard]] static bool wheel_event_is_continuous_scroll(const QWheelEvent& event) noexcept;
   [[nodiscard]] static double wheel_zoom_factor(const QWheelEvent& event) noexcept;
+  [[nodiscard]] static double continuous_scroll_zoom_factor(double pixels) noexcept;
+  void set_scroll_device(ScrollDevicePreference preference) noexcept;
+  [[nodiscard]] ScrollDevicePreference scroll_device() const noexcept;
   // Scrubby Zoom (docs/view-navigation-zoom-tool.md): a Zoom tool drag zooms live about
   // the press point instead of drawing a marquee. Persisted by MainWindow as
   // tools/zoomScrubby; default off.
@@ -4249,6 +4255,7 @@ private:
   // the re-anchor reads this instead.
   QSize view_size_;
   bool wheel_zooms_{true};
+  ScrollDevicePreference scroll_device_{kScrollDeviceDefault};
   // Set by a press, cleared by the next ScrollBegin: drops leftover flick momentum.
   bool swallow_scroll_momentum_{false};
   bool zoom_scrubby_{false};

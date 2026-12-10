@@ -1339,6 +1339,21 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
           tr("Also applies to a pen button set to Scroll. Hold %CTRL% or Shift while scrolling to pan. "
              "Two-finger scrolling on a trackpad always pans; pinch to zoom.")));
   tools_form->addRow(wheel_zoom_check);
+  // Windows, X11 and browsers send a trackpad's scroll as plain wheel events (GitHub
+  // issue 805); this overrides the automatic guess (wheel_input.hpp).
+  auto* scroll_device_combo = new QComboBox(tools_group);
+  scroll_device_combo->setObjectName(QStringLiteral("preferencesScrollDeviceCombo"));
+  scroll_device_combo->addItem(tr("Detect automatically"),
+                               scroll_device_settings_token(ScrollDevicePreference::Automatic));
+  scroll_device_combo->addItem(tr("Mouse wheel"), scroll_device_settings_token(ScrollDevicePreference::MouseWheel));
+  scroll_device_combo->addItem(tr("Trackpad"), scroll_device_settings_token(ScrollDevicePreference::Trackpad));
+  scroll_device_combo->setCurrentIndex(
+      std::max(0, scroll_device_combo->findData(scroll_device_settings_token(scroll_device_))));
+  scroll_device_combo->setToolTip(
+      tr("How scrolling is read where the system does not say which device it came from: Windows, "
+         "X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse "
+         "wheel follows the option above. Choose your device if automatic detection gets it wrong."));
+  tools_form->addRow(tr("Scrolling device:"), scroll_device_combo);
   auto* transform_shift_aspect_check =
       new WrappingCheckBox(tr("Hold Shift to keep the aspect ratio when transforming"), tools_group);
   transform_shift_aspect_check->setObjectName(QStringLiteral("preferencesTransformShiftAspectCheck"));
@@ -2695,6 +2710,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     pen_input_settings_.tilt_shape = pen_tilt_shape_check->isChecked();
     pen_input_settings_.tilt_min_roundness_percent = pen_tilt_roundness_spin->value();
     wheel_zooms_ = wheel_zoom_check->isChecked();
+    scroll_device_ = scroll_device_from_settings_token(scroll_device_combo->currentData().toString());
     shift_keeps_transform_aspect_ = transform_shift_aspect_check->isChecked();
     show_transform_drag_values_ = transform_values_check->isChecked();
     snap_transforms_to_pixel_grid_ = transform_snap_check->isChecked();
@@ -3581,6 +3597,7 @@ void MainWindow::apply_pen_input_settings(CanvasWidget* canvas) const {
   }
   canvas->set_pen_input_settings(pen_input_settings_);
   canvas->set_wheel_zooms(wheel_zooms_);
+  canvas->set_scroll_device(scroll_device_);
   canvas->set_shift_keeps_transform_aspect(shift_keeps_transform_aspect_);
   canvas->set_show_transform_drag_values(show_transform_drag_values_);
   canvas->set_snap_transforms_to_pixel_grid(snap_transforms_to_pixel_grid_);
@@ -3651,6 +3668,7 @@ void MainWindow::load_pen_input_settings() {
   pen_input_settings_.tilt_min_roundness_percent =
       std::clamp(settings.value(QStringLiteral("input/pen/tiltMinRoundnessPercent"), 35).toInt(), 1, 100);
   wheel_zooms_ = settings.value(QStringLiteral("input/wheelZooms"), kWheelZoomsDefault).toBool();
+  scroll_device_ = scroll_device_from_settings_token(settings.value(QStringLiteral("input/scrollDevice")).toString());
   shift_keeps_transform_aspect_ =
       settings.value(QStringLiteral("input/shiftKeepsTransformAspect"), false).toBool();
   show_transform_drag_values_ = settings.value(QStringLiteral("view/showTransformValues"), true).toBool();
@@ -3678,6 +3696,7 @@ void MainWindow::save_pen_input_settings() const {
   settings.setValue(QStringLiteral("input/pen/tiltMinRoundnessPercent"),
                     pen_input_settings_.tilt_min_roundness_percent);
   settings.setValue(QStringLiteral("input/wheelZooms"), wheel_zooms_);
+  settings.setValue(QStringLiteral("input/scrollDevice"), scroll_device_settings_token(scroll_device_));
   settings.setValue(QStringLiteral("input/shiftKeepsTransformAspect"), shift_keeps_transform_aspect_);
   settings.setValue(QStringLiteral("view/showTransformValues"), show_transform_drag_values_);
   settings.setValue(QStringLiteral("input/snapTransformsToPixelGrid"), snap_transforms_to_pixel_grid_);
