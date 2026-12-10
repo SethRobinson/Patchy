@@ -948,9 +948,12 @@ private:
     return nullptr;
   }
 
-  void open_by_hover() {
+  // A hand-over from the flyout that just closed skips the active window check: that flyout
+  // was Patchy's own, and on macOS (seen under the offscreen platform) no window counts as
+  // active right after a popup closes, which stopped every hand-over there.
+  void open_by_hover(bool handed_over = false) {
     if (mode_ != ToolFlyoutOpenMode::Hover || button_ == nullptr || menu_ == nullptr || !button_->isEnabled() ||
-        !button_->isVisible() || QApplication::activeWindow() == nullptr ||
+        !button_->isVisible() || (!handed_over && QApplication::activeWindow() == nullptr) ||
         QApplication::activePopupWidget() != nullptr || QGuiApplication::mouseButtons() != Qt::NoButton ||
         !pointer_on_button()) {
       return;
@@ -992,7 +995,7 @@ private:
       // After this menu's loop has unwound, so flyouts never nest.
       QTimer::singleShot(0, hand_over_to_.data(), [next = hand_over_to_] {
         if (next != nullptr) {
-          next->open_by_hover();
+          next->open_by_hover(true);
         }
       });
     }

@@ -2479,10 +2479,30 @@ void ui_tool_flyout_leaves_hover_only_under_the_pointer() {
       // As Escape does: the flyout closes with the pointer still on its button.
       menu->close();
     });
+    // Which flyouts opened and closed, for a sweep that stops (on macOS a hand-over once
+    // stopped at the first flyout: no window was active after it closed).
+    QStringList shown_and_hidden;
+    std::vector<QMetaObject::Connection> trace_connections;
+    for (auto* button : sweep) {
+      const QString name = button->objectName();
+      trace_connections.push_back(QObject::connect(button->menu(), &QMenu::aboutToShow, button->menu(),
+                                                   [&, name] { shown_and_hidden.push_back(QStringLiteral("show ") + name); }));
+      trace_connections.push_back(QObject::connect(button->menu(), &QMenu::aboutToHide, button->menu(),
+                                                   [&, name] { shown_and_hidden.push_back(QStringLiteral("hide ") + name); }));
+    }
     driver.start();
     QCursor::setPos(center(sweep.front()));
-    CHECK(process_events_until(
-        [&] { return awaited == sweep.size() && QApplication::activePopupWidget() == nullptr; }, 10000));
+    const bool swept = process_events_until(
+        [&] { return awaited == sweep.size() && QApplication::activePopupWidget() == nullptr; }, 10000);
+    for (const auto& connection : trace_connections) {
+      QObject::disconnect(connection);
+    }
+    if (!swept) {
+      std::cerr << "hover sweep stopped after " << awaited << " of " << sweep.size()
+                << " flyouts, active window: " << (QApplication::activeWindow() != nullptr ? "yes" : "none")
+                << ", flyouts: " << shown_and_hidden.join(QStringLiteral(", ")).toStdString() << '\n';
+    }
+    CHECK(swept);
     driver.stop();
     settle();
     // The pictures first, so a failing run still shows what was lit.
