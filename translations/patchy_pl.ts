@@ -38979,6 +38979,26 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>Pędzel zaznaczania: maluj, aby zaznaczyć. Shift+przeciąganie dodaje, %SUBTRACT_KEY%+przeciąganie odejmuje.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>Wykryj automatycznie</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>Kółko myszy</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>Gładzik</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>Określa, jak odczytywane jest przewijanie, gdy system nie podaje, z jakiego urządzenia pochodzi: w systemie Windows, w X11 i w wersji internetowej. Gładzik przesuwa widok w dowolnym kierunku i powiększa po uszczypnięciu. Kółko myszy działa zgodnie z opcją powyżej. Wybierz swoje urządzenie, jeśli automatyczne wykrywanie się myli.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>Urządzenie do przewijania:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

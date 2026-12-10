@@ -38687,6 +38687,26 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>选区画笔：涂抹即可选择。Shift+拖动添加，%SUBTRACT_KEY%+拖动减去。</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>自动检测</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>鼠标滚轮</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>触控板</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>滚动设备:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

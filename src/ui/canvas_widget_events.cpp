@@ -26,6 +26,7 @@
 #include "ui/modifier_names.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/tool_cursors.hpp"
+#include "ui/wheel_input.hpp"
 
 #include <QApplication>
 #include <QMenu>
@@ -572,12 +573,16 @@ double CanvasWidget::wheel_zoom_factor(const QWheelEvent& event) noexcept {
     return 1.0;
   }
   if (wheel_event_is_continuous_scroll(event)) {
-    // A finger scroll is a stream of small deltas: zoom in proportion to travel
-    // (about 175 px doubles) instead of one wheel step per event.
-    constexpr double kContinuousZoomFactorPerPixel = 1.004;
-    return std::pow(kContinuousZoomFactorPerPixel, static_cast<double>(primary_delta));
+    return continuous_scroll_zoom_factor(static_cast<double>(primary_delta));
   }
   return primary_delta > 0 ? 1.1 : 0.9;
+}
+
+double CanvasWidget::continuous_scroll_zoom_factor(double pixels) noexcept {
+  // A finger scroll is a stream of small deltas: zoom in proportion to travel
+  // (about 175 px doubles) instead of one wheel step per event.
+  constexpr double kContinuousZoomFactorPerPixel = 1.004;
+  return std::pow(kContinuousZoomFactorPerPixel, pixels);
 }
 
 bool CanvasWidget::view_gesture_blocked_by_pointer() const noexcept {
@@ -587,11 +592,12 @@ bool CanvasWidget::view_gesture_blocked_by_pointer() const noexcept {
 
 void CanvasWidget::wheelEvent(QWheelEvent* event) {
   if (wheel_trace_enabled()) {
-    std::fprintf(stderr, "[wheel] pixel=(%d,%d) angle=(%d,%d) phase=%d inverted=%d device=%d mods=0x%x\n",
+    // source: what the platform says about the device (0 unknown, 1 mouse wheel, 2 touchpad).
+    std::fprintf(stderr, "[wheel] pixel=(%d,%d) angle=(%d,%d) phase=%d inverted=%d device=%d mods=0x%x source=%d\n",
                  event->pixelDelta().x(), event->pixelDelta().y(), event->angleDelta().x(), event->angleDelta().y(),
                  static_cast<int>(event->phase()), event->inverted() ? 1 : 0,
                  event->pointingDevice() != nullptr ? static_cast<int>(event->pointingDevice()->type()) : -1,
-                 static_cast<unsigned>(event->modifiers()));
+                 static_cast<unsigned>(event->modifiers()), static_cast<int>(current_wheel_source_hint()));
   }
   if (processing_render_wait_active_) {
     // Re-entrant input during a processing wait (see mousePressEvent): a
@@ -610,7 +616,12 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     wheel_modifiers.setFlag(Qt::AltModifier, ctrl);
   }
 
-  if (wheel_event_is_continuous_scroll(*event)) {
+  // Windows, X11 and browsers send a touchpad's scroll with no phase, as plain wheel
+  // events (GitHub issue 805): wheel_input.hpp tells those from a mouse wheel's steps.
+  const bool phased_scroll = wheel_event_is_continuous_scroll(*event);
+  const bool unphased_scroll = !phased_scroll && event->phase() == Qt::NoScrollPhase &&
+                               unphased_wheel_event_is_trackpad(*event, scroll_device_);
+  if (phased_scroll || unphased_scroll) {
     // Two-finger scrolling pans freely on both axes at finger speed, whatever the
     // wheel-zoom preference says (pinch is the trackpad's zoom); Alt zooms.
     event->accept();
@@ -624,13 +635,22 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
         (swallow_scroll_momentum_ && event->phase() == Qt::ScrollMomentum)) {
       return;
     }
-    const auto delta = !event->pixelDelta().isNull() ? QPointF(event->pixelDelta())
-                                                     : QPointF(event->angleDelta()) / 8.0;
+    const auto delta = unphased_scroll                ? unphased_scroll_pixel_delta(*event)
+                       : !event->pixelDelta().isNull() ? QPointF(event->pixelDelta())
+                                                       : QPointF(event->angleDelta()) / 8.0;
     if (delta.isNull()) {
       return;
     }
+    if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
+      // Where no phase arrives a pinch comes as Ctrl plus the scroll, so this reads the
+      // event's own Ctrl, whatever the modifier style.
+      zoom_at_widget_point(event->position(), unphased_pinch_zoom_factor(*event));
+      return;
+    }
     if ((wheel_modifiers & Qt::AltModifier) != 0) {
-      zoom_at_widget_point(event->position(), wheel_zoom_factor(*event));
+      const auto travel = delta.y() != 0.0 ? delta.y() : delta.x();
+      zoom_at_widget_point(event->position(),
+                           unphased_scroll ? continuous_scroll_zoom_factor(travel) : wheel_zoom_factor(*event));
       return;
     }
     const auto old_pan = pan_;

@@ -1949,6 +1949,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/first_window_gpu_warmup.cpp
       src/ui/status_document_info.hpp
       src/ui/status_document_info.cpp
+      src/ui/wheel_input.hpp
+      src/ui/wheel_input.cpp
       src/ui/zoom_status_bar.hpp
       src/ui/zoom_status_bar.cpp
       src/ui/icons.qrc

@@ -746,6 +746,14 @@ bool CanvasWidget::wheel_zooms() const noexcept {
   return wheel_zooms_;
 }
 
+void CanvasWidget::set_scroll_device(ScrollDevicePreference preference) noexcept {
+  scroll_device_ = preference;
+}
+
+ScrollDevicePreference CanvasWidget::scroll_device() const noexcept {
+  return scroll_device_;
+}
+
 void CanvasWidget::set_zoom_scrubby(bool enabled) noexcept {
   zoom_scrubby_ = enabled;
 }

@@ -26,6 +26,22 @@ the wasm build. Verified against Qt 6.10.3
   `QEventDispatcherWasm::sendNativeEvents`); input reaches widgets even
   inside a nested `exec`.
 
+## Wheel events: trackpad or mouse wheel
+
+Qt's wasm plugin turns every DOM `wheel` event into a `QWheelEvent` with no scroll
+phase, deltas rounded to whole pixels (line deltas times 12), and nothing about the
+device; a trackpad pinch arrives as a wheel event with `ctrlKey` set. The canvas needs
+the device to choose between panning and wheel zoom (GitHub issue 805), so
+`install_wheel_source_hints()` (wheel_input.cpp, called from the `CanvasWidget`
+constructor) registers a capture-phase, passive `wheel` listener on `window`. It runs
+before Qt's handler in the same dispatch, never prevents or stops the event, and keeps
+the newest event's kind and exact deltas in `window.__patchyWheelSource`, which the
+canvas reads when the `QWheelEvent` arrives. A queued event (busy main thread) reads the
+newest DOM event's kind, which within one gesture is the same device; the exact deltas
+are used only when they round to the event's own. The classification rules, their limits
+(a mouse on macOS reads as a trackpad) and what was not measured in a browser are in
+[view-navigation.md](view-navigation.md#wheel-and-trackpad-scrolling).
+
 ## Keyboard focus: how hotkeys die and how they heal
 
 Qt receives keydown only while one of its DOM elements owns browser focus

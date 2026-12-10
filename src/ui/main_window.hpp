@@ -36,6 +36,7 @@
 #include "ui/script_stroke.hpp"
 #include "ui/painted_pixel_outline.hpp"
 #include "ui/view_extras.hpp"
+#include "ui/wheel_input.hpp"
 #include "ui/stress_test.hpp"
 #include "ui/text_find_replace.hpp"
 #include "ui/text_paragraph_metrics.hpp"
@@ -5379,6 +5380,7 @@ private:
   QColor view_guide_color_{255, 70, 180, 230};
   PenInputSettings pen_input_settings_{};
   bool wheel_zooms_{kWheelZoomsDefault};
+  ScrollDevicePreference scroll_device_{kScrollDeviceDefault};
   bool shift_keeps_transform_aspect_{false};
   // view/showTransformValues: the on-canvas readout beside the pointer during
   // Move and Free Transform drags. Persisted identifier.

@@ -38833,6 +38833,26 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Selection Brush: paint to select. Shift+drag adds, %SUBTRACT_KEY%+drag subtracts.</source>
         <translation>Pennello selezione: dipingi per selezionare. Maiusc+trascina aggiunge, %SUBTRACT_KEY%+trascina sottrae.</translation>
     </message>
+    <message>
+        <source>Detect automatically</source>
+        <translation>Rileva automaticamente</translation>
+    </message>
+    <message>
+        <source>Mouse wheel</source>
+        <translation>Rotellina del mouse</translation>
+    </message>
+    <message>
+        <source>Trackpad</source>
+        <translation>Trackpad</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong.</source>
+        <translation>Come viene interpretato lo scorrimento quando il sistema non indica da quale dispositivo proviene: Windows, X11 e la versione web. Un trackpad sposta la vista in qualsiasi direzione ed esegue lo zoom con un pizzico. La rotellina del mouse segue l&apos;opzione qui sopra. Scegli il tuo dispositivo se il rilevamento automatico sbaglia.</translation>
+    </message>
+    <message>
+        <source>Scrolling device:</source>
+        <translation>Dispositivo di scorrimento:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
