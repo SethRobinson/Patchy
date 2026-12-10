@@ -2108,11 +2108,21 @@ public:
   // Move outline of the active layer that is not a shape or a group (Free
   // Transform); same contract.
   void set_layer_context_actions_callback(std::function<QList<QAction*>()> callback);
+  // One row of the host's part of the path tools' right-click menu: an action, a
+  // separator (everything empty), or a submenu (a title, with `submenu_actions` as its
+  // rows; nullptr in there is a separator).
+  struct PathContextEntry {
+    QAction* action{nullptr};
+    QString submenu_title;
+    QString submenu_object_name;
+    QList<QAction*> submenu_actions;
+  };
   // The path commands the host appends to the path tools' right-click menu
-  // (Fill Path, Stroke Path, Make Selection, ...; GitHub issue 396); same
-  // contract. Called while the menu is built, so the host may target the
-  // menu's path in the Paths panel first.
-  void set_path_context_actions_callback(std::function<QList<QAction*>()> callback);
+  // (Fill Path, Stroke Path, Make Selection, ...; GitHub issue 396). Called
+  // while the menu is built, so the host may target the menu's path in the
+  // Paths panel first. The actions are the host's own, so enable state and
+  // hotkeys stay in step.
+  void set_path_context_actions_callback(std::function<QList<PathContextEntry>()> callback);
   // Blocking refusals (the tool action did NOT happen) report through this
   // callback so the host can present them as errors; unset, they fall back to
   // the plain status callback.
@@ -6009,7 +6019,7 @@ private:
   std::function<bool(int)> brush_rotate_callback_;
   std::function<QList<QAction*>()> shape_context_actions_callback_;
   std::function<QList<QAction*>()> layer_context_actions_callback_;
-  std::function<QList<QAction*>()> path_context_actions_callback_;
+  std::function<QList<PathContextEntry>()> path_context_actions_callback_;
   bool vector_preview_enabled_{false};
   std::optional<std::pair<LayerId, QTransform>> vector_preview_transform_key_;
   // The transform scene's document, kept for the pixel grid's tones: the render cache still

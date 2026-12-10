@@ -38743,6 +38743,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
             <numerusform>Umieszczono %n plików jako połączone obiekty inteligentne</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Wybrane kształty</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

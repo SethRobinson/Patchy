@@ -38600,6 +38600,10 @@ Y: %2
             <numerusform>%n קבצים הוצבו כאובייקטים חכמים מקושרים</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>הצורות הנבחרות</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

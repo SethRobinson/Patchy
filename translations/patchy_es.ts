@@ -38600,6 +38600,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
             <numerusform>%n archivos colocados como objetos inteligentes vinculados</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Formas seleccionadas</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

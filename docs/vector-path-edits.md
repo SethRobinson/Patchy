@@ -98,7 +98,8 @@ every group with a selected anchor):
 A new layer whose first component subtracts would paint the canvas around it, so its first
 component becomes Add (`make_first_component_paint`); the rest keep their ops. The path context
 menu lists the six component entries under Path Select and Direct Select
-(`pathShapesCutAction` ... `pathShapesCopyToNewLayerAction`), before the Paths panel commands.
+(`pathShapesCutAction` ... `pathShapesCopyToNewLayerAction`) in its Selected Shapes submenu,
+before the Paths panel commands.
 
 ## Direct Select click on a segment
 
@@ -238,7 +239,7 @@ A near-reversal can produce a wedge under Photoshop's miter limit of 100. The or
 | Collapse an edge to one point | Right-click the edge > Merge into One Point | 1 | `ui_path_point_commands_edit_menus_and_undo` |
 | Duplicate one shape | Path Select Alt-drag | 1 | `ui_path_select_alt_drag_duplicates_*` |
 | Align shapes inside one layer | Path Select click, Shift+click, Layer > Arrange > Align | 3 | `ui_path_align_shapes_inside_a_layer` |
-| Recolor one shape | Path Select click, Color Selected Shapes (menu or right-click) | 2 | `ui_path_components_color_and_move_to_new_layer` |
+| Recolor one shape | Path Select click, Color Selected Shapes (Layer > Shape, or right-click > Selected Shapes) | 2 | `ui_path_components_color_and_move_to_new_layer` |
 | Move a shape to another layer | Path Select click, Ctrl+X, pick the layer, Ctrl+V (or Move Selected Shapes to New Layer) | 4 (2) | `ui_path_components_cut_copy_paste_round_trip` |
 | Turn a path into a selection and back | Right-click > Make Selection (Ctrl+Enter); Paths panel > Make Work Path | 1 each | `ui_paths_panel_fill_stroke_and_make_selection` |
 | Stroke a path with a brush | Right-click > Stroke Path | 1 | `ui_paths_panel_fill_stroke_and_make_selection` |

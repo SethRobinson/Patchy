@@ -38743,6 +38743,10 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>Размещено %n файлов как связанные смарт-объекты</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Выбранные фигуры</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

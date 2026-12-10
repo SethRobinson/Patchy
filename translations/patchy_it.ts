@@ -38600,6 +38600,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
             <numerusform>%n file inseriti come oggetti avanzati collegati</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Forme selezionate</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

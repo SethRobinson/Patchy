@@ -38457,6 +38457,10 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>%n 個のファイルをリンクされたスマートオブジェクトとして配置しました</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>選択したシェイプ</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -38514,6 +38514,10 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform></numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

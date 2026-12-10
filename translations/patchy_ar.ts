@@ -39172,6 +39172,10 @@ Y: %2
             <numerusform>تم وضع %n ملف ككائنات ذكية مرتبطة</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>الأشكال المحددة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

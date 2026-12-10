@@ -7666,34 +7666,45 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
   // A path-tool right-click on a path: the Paths panel's commands for that path
   // (GitHub issue 396; docs/vector-commands.md, "Path context menu").
   canvas->set_path_context_actions_callback([this, canvas] {
+    using Entry = CanvasWidget::PathContextEntry;
     if (canvas != canvas_) {
-      return QList<QAction*>{};
+      return QList<Entry>{};
     }
     target_canvas_path_in_paths_panel();
-    QList<QAction*> actions;
-    // Combine Shapes for two or more selected shape layers or components (GitHub #521).
+    QList<Entry> entries;
+    const auto append_actions = [&entries](std::initializer_list<QAction*> actions) {
+      for (auto* action : actions) {
+        entries.append(Entry{action, {}, {}, {}});  // nullptr: a separator
+      }
+    };
+    // The shape commands, one section, in two submenus so the menu fits a 768 px screen with
+    // points selected too (GitHub #800).
     const auto tool = canvas_->tool();
     if (tool == CanvasTool::PathSelect || tool == CanvasTool::DirectSelect) {
+      // Combine Shapes for two or more selected shape layers or components (GitHub #521),
+      // the submenu the Layers panel menu has.
       refresh_combine_shapes_action_states();
       if (layer_combine_actions_[0] != nullptr && layer_combine_actions_[0]->isEnabled()) {
+        Entry combine{nullptr, tr("Combine Shapes"), QStringLiteral("canvasPathCombineShapesMenu"), {}};
         for (auto* action : layer_combine_actions_) {
-          actions.append(action);
+          combine.submenu_actions.append(action);
         }
-        actions.append(nullptr);
+        entries.append(combine);
       }
-    }
-    // The selected shapes' clipboard, color and new-layer commands (GitHub #555).
-    if (tool == CanvasTool::PathSelect || tool == CanvasTool::DirectSelect) {
       refresh_path_edit_action_states();
-      actions.append({path_merge_shapes_action_, path_split_shapes_action_, nullptr, path_shapes_cut_action_,
-                      path_shapes_copy_action_,
-                      path_shapes_paste_action_, nullptr,
-                      path_shapes_color_action_, path_shapes_to_new_layer_action_,
-                      path_shapes_copy_to_new_layer_action_, nullptr});
+      append_actions({path_merge_shapes_action_, path_split_shapes_action_});
+      // The selected shapes' clipboard, color and new-layer commands (GitHub #555).
+      entries.append(Entry{nullptr,
+                           tr("Selected Shapes"),
+                           QStringLiteral("canvasPathSelectedShapesMenu"),
+                           {path_shapes_cut_action_, path_shapes_copy_action_, path_shapes_paste_action_, nullptr,
+                            path_shapes_color_action_, path_shapes_to_new_layer_action_,
+                            path_shapes_copy_to_new_layer_action_}});
+      append_actions({nullptr});
     }
-    actions.append({path_make_selection_action_, nullptr, path_fill_action_, path_stroke_action_,
-                    nullptr, path_simplify_action_, nullptr, path_duplicate_action_, path_delete_action_});
-    return actions;
+    append_actions({path_make_selection_action_, nullptr, path_fill_action_, path_stroke_action_, nullptr,
+                    path_simplify_action_, nullptr, path_duplicate_action_, path_delete_action_});
+    return entries;
   });
   canvas->set_vector_preview_status_callback([this, canvas](QString message, bool notice) {
     if (canvas == canvas_) {

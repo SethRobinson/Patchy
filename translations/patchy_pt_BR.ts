@@ -38600,6 +38600,10 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
             <numerusform>%n arquivos inseridos como objetos inteligentes ligados</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Formas selecionadas</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

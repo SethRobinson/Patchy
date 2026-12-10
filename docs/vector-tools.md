@@ -115,8 +115,8 @@ Paths panel row (`set_path_retarget_callback`); a shape pick drops a work-path t
 when its layer was already active (`ui_path_select_picks_work_path_among_shape_layers`).
 
 Combine Shapes: the Layers panel menu has a Combine Shapes submenu for two or more
-combinable layers, and the canvas path menu lists the four commands under Path/Direct Select
-while they are enabled. With fewer than two layers but two or more selected components of
+combinable layers, and the canvas path menu has the same submenu under Path/Direct Select
+while the four commands are enabled. With fewer than two layers but two or more selected components of
 the target path (shape layer, work path, saved path or vector mask) they combine those
 (`combine_selected_path_components`): the first in path order keeps its op, the rest take
 the command's, one undo step; no geometry merge

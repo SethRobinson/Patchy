@@ -38600,6 +38600,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
             <numerusform>%n fichiers importés comme objets dynamiques liés</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Formes sélectionnées</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

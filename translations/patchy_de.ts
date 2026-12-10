@@ -38600,6 +38600,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
             <numerusform>%n Dateien als verknüpfte Smartobjekte platziert</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>Ausgewählte Formen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

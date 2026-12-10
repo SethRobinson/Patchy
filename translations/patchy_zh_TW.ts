@@ -38457,6 +38457,10 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>已將 %n 個檔案置入為連結的智慧型物件</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Selected Shapes</source>
+        <translation>選取的形狀</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

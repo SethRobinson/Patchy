@@ -602,7 +602,8 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
   QApplication::processEvents();
   CHECK(layer_menu_listed);
 
-  // The canvas path menu under Path Select offers the same actions; Subtract runs from it.
+  // The canvas path menu under Path Select offers the same actions in its own Combine Shapes
+  // submenu (GitHub #800); Subtract runs from it.
   canvas->set_view_zoom_centered(1.0);
   canvas->set_tool(patchy::ui::CanvasTool::PathSelect);
   QApplication::processEvents();
@@ -612,12 +613,18 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
       if (menu == nullptr || menu->objectName() != QStringLiteral("canvasPathContextMenu")) {
         continue;
       }
-      for (auto* action : menu->actions()) {
+      auto* combine = menu->findChild<QMenu*>(QStringLiteral("canvasPathCombineShapesMenu"));
+      CHECK(combine != nullptr && combine->menuAction()->isEnabled());
+      CHECK(menu->actions().contains(combine->menuAction()));
+      bool ran = false;
+      for (auto* action : combine->actions()) {
         if (action->objectName() == QStringLiteral("layerCombineSubtractAction")) {
           CHECK(action->isEnabled());
           action->trigger();
+          ran = true;
         }
       }
+      CHECK(ran);
       menu->close();
       return;
     }
