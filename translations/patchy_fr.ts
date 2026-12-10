@@ -16900,6 +16900,19 @@ Voulez-vous le remplacer ?</translation>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>Réglage %1 issu de Photoshop (%2). Patchy ne sait pas encore l&apos;appliquer : il n&apos;a aucun effet ici et est enregistré tel quel.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>Température</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>Teinte</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>Vibrance : vibrance %1, saturation %2, température %3, teinte %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21593,10 +21606,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Passer l&apos;image en niveaux de gris</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>Renforcer les couleurs ternes</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>Éclaircir ou assombrir l&apos;image</translation>
     </message>
@@ -22183,10 +22192,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>Éclaircissement ou assombrissement modifiable</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>Renforcement modifiable des couleurs ternes</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23663,6 +23668,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Peindre une sélection avec un pinceau rond, dur ou doux</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>Renforcer les couleurs ternes ou décaler la température et la teinte</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>Renforcement modifiable des couleurs ternes, avec température et teinte</translation>
     </message>
 </context>
 <context>

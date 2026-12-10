@@ -16882,6 +16882,19 @@ Do you want to replace it?</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21575,10 +21588,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22164,10 +22173,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Editable brightening or darkening</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -23644,6 +23649,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

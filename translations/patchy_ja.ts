@@ -16840,6 +16840,19 @@ Do you want to replace it?</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>Photoshop の%1調整（%2）。Patchy はまだ適用できません。ここでは効果がなく、変更されずに保存されます。</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>色温度</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>色かぶり補正</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>自然な彩度: 自然な彩度 %1、彩度 %2、色温度 %3、色かぶり補正 %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21510,10 +21523,6 @@ Do you want to replace it?</source>
         <translation>画像をグレースケールにする</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>くすんだ色を鮮やかにする</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>画像を明るくまたは暗くする</translation>
     </message>
@@ -22100,10 +22109,6 @@ Do you want to replace it?</source>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>編集可能な明るさの増減</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>編集可能なくすんだ色の強調</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23580,6 +23585,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>硬いまたは柔らかい円形ブラシで選択範囲を描く</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>くすんだ色を鮮やかにする、または色温度と色かぶり補正を変える</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>編集可能なくすんだ色の強調、色温度と色かぶり補正付き</translation>
     </message>
 </context>
 <context>

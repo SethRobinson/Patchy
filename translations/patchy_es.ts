@@ -16900,6 +16900,19 @@ Do you want to replace it?</source>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>Ajuste %1 de Photoshop (%2). Patchy aún no puede aplicarlo: aquí no tiene efecto y se guarda sin cambios.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>Matiz</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>Intensidad: intensidad %1, saturación %2, temperatura %3, matiz %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21593,10 +21606,6 @@ Do you want to replace it?</source>
         <translation>Pasar la imagen a escala de grises</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>Intensificar los colores apagados</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>Aclarar u oscurecer la imagen</translation>
     </message>
@@ -22183,10 +22192,6 @@ Do you want to replace it?</source>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>Aclarado u oscurecimiento editable</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>Refuerzo editable de colores apagados</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23663,6 +23668,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Pintar una selección con un pincel redondo, duro o suave</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>Intensificar los colores apagados o cambiar la temperatura y el matiz</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>Refuerzo editable de colores apagados, con temperatura y matiz</translation>
     </message>
 </context>
 <context>

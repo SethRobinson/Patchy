@@ -1622,6 +1622,8 @@ std::array<double, 3> selective_color_transfer(const SelectiveColorAdjustment& s
 VibranceAdjustment clamp_vibrance(VibranceAdjustment settings) noexcept {
   settings.vibrance = std::clamp(settings.vibrance, -100, 100);
   settings.saturation = std::clamp(settings.saturation, -100, 100);
+  settings.temperature = std::clamp(settings.temperature, -100, 100);
+  settings.tint = std::clamp(settings.tint, -100, 100);
   return settings;
 }
 
@@ -1678,11 +1680,26 @@ double vibrance_red_weight(const std::array<double, 3>& in, double high, double 
 }  // namespace
 
 std::array<double, 3> vibrance_transfer(const VibranceAdjustment& settings, double red, double green,
-                                        double blue) {
+                                        double blue, bool linear_values) {
   const auto clamped = clamp_vibrance(settings);
+  // Temperature and Tint come first (measured on Photoshop 2027: the other order is 3 to 24
+  // levels off). With both at zero nothing below changes for the legacy sliders.
+  const bool white_balance = clamped.temperature != 0 || clamped.tint != 0;
+  if (white_balance && linear_values) {
+    const auto balanced = temperature_tint_transfer(
+        clamped.temperature, clamped.tint,
+        {std::clamp(red, 0.0, 255.0) / 255.0, std::clamp(green, 0.0, 255.0) / 255.0,
+         std::clamp(blue, 0.0, 255.0) / 255.0});
+    red = balanced[0] * 255.0;
+    green = balanced[1] * 255.0;
+    blue = balanced[2] * 255.0;
+  }
   std::array<double, 3> in{srgb_byte_to_linear(std::clamp(red, 0.0, 255.0)),
                            srgb_byte_to_linear(std::clamp(green, 0.0, 255.0)),
                            srgb_byte_to_linear(std::clamp(blue, 0.0, 255.0))};
+  if (white_balance && !linear_values) {
+    in = temperature_tint_transfer(clamped.temperature, clamped.tint, in);
+  }
   const double high = std::max({in[0], in[1], in[2]});
   const double low = std::min({in[0], in[1], in[2]});
   if (clamped.vibrance != 0 && high > 0.0 && high > low) {
@@ -3142,9 +3159,14 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
       }
     }
   }
-  if (const auto vibrance = parse_int_list(metadata_string_or(layer, kLayerMetadataAdjustmentVibrance, {}), 2);
-      vibrance.has_value()) {
-    settings.vibrance = clamp_vibrance(VibranceAdjustment{(*vibrance)[0], (*vibrance)[1]});
+  {
+    // Two values, or four once Temperature or Tint is set.
+    const auto encoded = metadata_string_or(layer, kLayerMetadataAdjustmentVibrance, {});
+    if (const auto vibrance = parse_int_list(encoded, 2); vibrance.has_value()) {
+      settings.vibrance = clamp_vibrance(VibranceAdjustment{(*vibrance)[0], (*vibrance)[1]});
+    } else if (const auto all = parse_int_list(encoded, 4); all.has_value()) {
+      settings.vibrance = clamp_vibrance(VibranceAdjustment{(*all)[0], (*all)[1], (*all)[2], (*all)[3]});
+    }
   }
   settings.color_lookup.table =
       find_color_lookup_table(metadata_string_or(layer, kLayerMetadataAdjustmentColorLookupTable, {}));
@@ -3321,8 +3343,11 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
     }
     {
       const auto vibrance = clamp_vibrance(settings.vibrance);
-      set_metadata_string(layer, kLayerMetadataAdjustmentVibrance,
-                          std::to_string(vibrance.vibrance) + ';' + std::to_string(vibrance.saturation));
+      auto encoded = std::to_string(vibrance.vibrance) + ';' + std::to_string(vibrance.saturation);
+      if (vibrance.temperature != 0 || vibrance.tint != 0) {
+        encoded += ';' + std::to_string(vibrance.temperature) + ';' + std::to_string(vibrance.tint);
+      }
+      set_metadata_string(layer, kLayerMetadataAdjustmentVibrance, encoded);
     }
     set_metadata_string(layer, kLayerMetadataAdjustmentBlackWhiteTintColor,
                         std::to_string(bw.tint_color.red) + ';' + std::to_string(bw.tint_color.green) + ';' +

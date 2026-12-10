@@ -166,6 +166,7 @@ add_library(patchy_core
   src/core/gradient_presets.cpp
   src/core/adjustment_deep.cpp
   src/core/adjustment_layer.cpp
+  src/core/adjustment_temperature_tint.cpp
   src/core/ink_space.cpp
   src/core/invisible_watermark.cpp
   src/core/trustmark_payload.cpp

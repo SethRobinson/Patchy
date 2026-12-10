@@ -3275,7 +3275,9 @@ void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
 // byte. The blocks are the documented layout written out by hand: u32 version 16, an empty
 // name, class 'null', then one long per slider that is off its default.
 void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
-  const auto descriptor_block = [](std::initializer_list<std::pair<std::string_view, std::int32_t>> longs) {
+  // `newer_algorithm` adds Color and Vibrance's useLegacy false.
+  const auto descriptor_block = [](std::initializer_list<std::pair<std::string_view, std::int32_t>> longs,
+                                   bool newer_algorithm = false) {
     std::vector<std::uint8_t> bytes{0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
                                     0x00, 0x00, 0x00, 0x00, 'n',  'u',  'l',  'l'};
     const auto put_u32 = [&bytes](std::uint32_t value) {
@@ -3283,12 +3285,18 @@ void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
         bytes.push_back(static_cast<std::uint8_t>(value >> shift));
       }
     };
-    put_u32(static_cast<std::uint32_t>(longs.size()));
+    put_u32(static_cast<std::uint32_t>(longs.size() + (newer_algorithm ? 1U : 0U)));
     for (const auto& [key, value] : longs) {
       put_u32(static_cast<std::uint32_t>(key.size()));
       bytes.insert(bytes.end(), key.begin(), key.end());
       bytes.insert(bytes.end(), {'l', 'o', 'n', 'g'});
       put_u32(static_cast<std::uint32_t>(value));
+    }
+    if (newer_algorithm) {
+      const std::string_view key = "useLegacy";
+      put_u32(static_cast<std::uint32_t>(key.size()));
+      bytes.insert(bytes.end(), key.begin(), key.end());
+      bytes.insert(bytes.end(), {'b', 'o', 'o', 'l', 0x00});
     }
     while (bytes.size() % 4U != 0U) {
       bytes.push_back(0);
@@ -3358,9 +3366,10 @@ void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
   const auto plain = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({}));
   CHECK(patchy::psd::adjustment_placeholder_values(plain.layers().front()).empty());
 
-  // The Color and Vibrance placeholder shows its four sliders the same way.
+  // The Color and Vibrance placeholder (the newer algorithm, useLegacy false) shows its four
+  // sliders the same way.
   const auto color_vibrance = patchy::psd::DocumentIo::read(single_adjustment_layer_psd(
-      {{{'v', 'i', 'b', 'A'}, descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}})}}));
+      {{{'v', 'i', 'b', 'A'}, descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}}, true)}}));
   CHECK(patchy::adjustment_placeholder_kind(color_vibrance.layers().front()) == "color_vibrance");
   const auto sliders = patchy::psd::adjustment_placeholder_values(color_vibrance.layers().front());
   CHECK(sliders.size() == 4U);
@@ -4789,15 +4798,13 @@ void psd_vibrance_reads_and_writes_viba() {
   const auto legacy = patchy::adjustment_settings_from_layer(read_document(explicit_legacy).layers().front());
   CHECK(legacy.has_value() && legacy->kind == patchy::AdjustmentKind::Vibrance);
 
-  // Photoshop's newer Color and Vibrance blocks: its new-layer default (useLegacy false) and
-  // a Temperature setting.
+  // Photoshop's newer Color and Vibrance algorithm: its new-layer default block (useLegacy
+  // false). A legacy block with Temperature or Tint is a real layer
+  // (psd_vibrance_reads_and_writes_temperature_and_tint).
   const std::vector<std::vector<std::uint8_t>> color_and_vibrance{
       {0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
        0x6E, 0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x09, 0x75, 0x73,
-       0x65, 0x4C, 0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00},
-      {0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x6E, 0x75,
-       0x6C, 0x6C, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0B, 0x74, 0x65, 0x6D, 0x70, 0x65, 0x72,
-       0x61, 0x74, 0x75, 0x72, 0x65, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00}};
+       0x65, 0x4C, 0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00}};
   for (const auto& block : color_and_vibrance) {
     std::vector<std::string> notices;
     const auto placeholder = read_document(block, &notices);
@@ -4917,6 +4924,323 @@ void vibrance_matches_photoshop_2026_calibration() {
   const patchy::RgbColor sample{204, 102, 34};
   const auto unchanged = patchy::apply_adjustment_to_color(sample, none);
   CHECK(unchanged.red == 204 && unchanged.green == 102 && unchanged.blue == 34);
+}
+
+// Legacy Vibrance and Saturation with Temperature and Tint at zero render what they rendered
+// before those two sliders existed (GitHub issue 802): a digest of the 8-bit output over an
+// 18-level color cube at eight settings, taken on the commit before that change.
+void vibrance_legacy_output_is_unchanged_without_temperature_and_tint() {
+  constexpr std::array<std::array<int, 2>, 8> pairs{
+      {{100, 0}, {50, 0}, {-50, 0}, {-100, 0}, {0, 100}, {0, -50}, {50, 50}, {70, -60}}};
+  std::uint64_t digest = 14695981039346656037ULL;
+  for (const auto& pair : pairs) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Vibrance;
+    settings.vibrance.vibrance = pair[0];
+    settings.vibrance.saturation = pair[1];
+    for (int red = 0; red <= 255; red += 15) {
+      for (int green = 0; green <= 255; green += 15) {
+        for (int blue = 0; blue <= 255; blue += 15) {
+          const auto adjusted = patchy::apply_adjustment_to_color(
+              patchy::RgbColor{static_cast<std::uint8_t>(red), static_cast<std::uint8_t>(green),
+                               static_cast<std::uint8_t>(blue)},
+              settings);
+          for (const std::uint8_t value : {adjusted.red, adjusted.green, adjusted.blue}) {
+            digest = (digest ^ value) * 1099511628211ULL;
+          }
+        }
+      }
+    }
+  }
+  std::cout << "[INFO] legacy Vibrance digest: " << digest << '\n';
+  CHECK(digest == 12188042535006095206ULL);
+}
+
+// Temperature and Tint against the reference model the constants were fitted with
+// (docs/adjustment-kinds-photoshop-27.md, "Temperature and Tint"): unrounded values for
+// seven colors at twelve settings, the four corners of the slider plane included. Both
+// sliders at zero change nothing, and black stays black.
+void temperature_tint_transfer_matches_reference_model() {
+  using Triple = std::array<double, 3>;
+  struct Row {
+    int temperature;
+    int tint;
+    std::array<Triple, 7> expected;
+  };
+  const std::array<Triple, 7> inputs{
+      {{128, 128, 128}, {200, 60, 50}, {12, 200, 255}, {255, 255, 255}, {0, 0, 0}, {1, 2, 3}, {250, 128, 4}}};
+  const std::array<Row, 12> rows{{
+      {50, 0, {{{201.7685, 169.5802, 119.8413}, {255.0, 84.1631, 33.058}, {82.5353, 239.7354, 250.3176}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {2.8364, 3.46, 2.7781}, {255.0, 141.0852, 0.0}}}},
+      {-50, 0, {{{100.2913, 145.3109, 211.1704}, {192.684, 74.0265, 122.7983}, {171.0811, 213.0714, 255.0}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {0.0, 2.5165, 9.1437}, {235.7168, 152.4473, 105.9765}}}},
+      {0, 50, {{{144.3745, 125.0605, 156.9064}, {211.6768, 50.9025, 70.7082}, {145.3983, 203.0315, 255.0}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {1.3467, 1.9338, 4.2467}, {255.0, 122.2402, 47.7868}}}},
+      {0, -50, {{{127.8394, 154.6733, 124.2522}, {214.5196, 81.7449, 43.9328}, {0.0, 217.8152, 253.5149}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {0.8146, 2.7676, 2.8984}, {255.0, 149.2426, 0.0}}}},
+      {100, 0, {{{234.317, 188.375, 115.9143}, {255.0, 93.8534, 19.6612}, {124.4419, 255.0, 245.0062}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {4.687, 4.8046, 2.5972}, {255.0, 142.6266, 0.0}}}},
+      {-100, 0, {{{153.5495, 175.0877, 255.0}, {156.5154, 107.9045, 237.3171}, {160.7462, 221.7916, 255.0}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {0.0, 2.6392, 40.6726}, {202.8491, 190.7475, 226.0822}}}},
+      {-60, 60, {{{122.9983, 143.106, 0.0}, {187.8148, 87.0246, 0.0}, {0.0, 251.2173, 0.0}, {255.0, 255.0, 46.3842}, {0.0, 0.0, 0.0}, {0.9991, 2.4456, 0.0}, {236.3578, 148.8565, 0.0}}}},
+      {30, -20, {{{174.5419, 161.878, 121.9515}, {245.8173, 81.9802, 38.3668}, {0.0, 229.4999, 251.804}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {1.8926, 3.0597, 2.8433}, {255.0, 143.6576, 0.0}}}},
+      {-100, 100, {{{92.9735, 162.0173, 0.0}, {180.8671, 99.9471, 0.0}, {0.0, 255.0, 0.0}, {248.3418, 255.0, 50.5084}, {0.0, 0.0, 0.0}, {0.1787, 3.0654, 0.0}, {223.8487, 169.2696, 0.0}}}},
+      {100, 100, {{{255.0, 152.9217, 118.6228}, {255.0, 52.1934, 23.8025}, {217.1571, 244.3605, 248.3466}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {8.8424, 3.2967, 2.6649}, {255.0, 99.2506, 0.0}}}},
+      {100, -100, {{{144.1484, 224.3983, 114.7371}, {255.0, 138.8132, 0.0}, {0.0, 255.0, 204.027}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {0.0, 7.6296, 2.4274}, {255.0, 200.3894, 0.0}}}},
+      {-100, -100, {{{0.0, 213.0241, 144.9167}, {177.7205, 140.9504, 62.2239}, {0.0, 247.625, 255.0}, {255.0, 255.0, 255.0}, {0.0, 0.0, 0.0}, {0.0, 5.841, 4.1221}, {182.6454, 219.127, 11.2002}}}},
+  }};
+  for (const auto& row : rows) {
+    const patchy::VibranceAdjustment settings{0, 0, row.temperature, row.tint};
+    CHECK(settings.has_effect());
+    for (std::size_t index = 0; index < inputs.size(); ++index) {
+      const auto out = patchy::vibrance_transfer(settings, inputs[index][0], inputs[index][1], inputs[index][2]);
+      for (std::size_t c = 0; c < 3U; ++c) {
+        CHECK(std::abs(out[c] - row.expected[index][c]) <= 0.02);
+      }
+    }
+  }
+  // Out-of-range slider values clamp to the ends, as Photoshop's render does.
+  const auto clamped = patchy::vibrance_transfer(patchy::VibranceAdjustment{0, 0, 250, -400}, 128, 128, 128);
+  const auto ends = patchy::vibrance_transfer(patchy::VibranceAdjustment{0, 0, 100, -100}, 128, 128, 128);
+  CHECK(clamped == ends);
+  // Both at zero: the identity, with no rounding of its own.
+  const auto unchanged = patchy::temperature_tint_transfer(0, 0, {0.25, 0.5, 0.75});
+  CHECK(unchanged[0] == 0.25 && unchanged[1] == 0.5 && unchanged[2] == 0.75);
+  patchy::AdjustmentSettings none;
+  none.kind = patchy::AdjustmentKind::Vibrance;
+  CHECK(!patchy::adjustment_has_effect(none));
+  none.vibrance.tint = 1;
+  CHECK(patchy::adjustment_has_effect(none));
+  CHECK(!patchy::build_adjustment_lut(none).has_value());  // channels mix: no per-channel table
+}
+
+// Temperature and Tint against Photoshop 2027 (GitHub issue 802): the first 16 colors of a
+// seeded random picture at 14 settings that were never used for the fit, four of them with
+// Vibrance or Saturation in the same layer (Temperature and Tint run first). The model is
+// Patchy's own fit, so this pins the documented tolerance rather than exact values
+// (docs/adjustment-kinds-photoshop-27.md): most values within 2 levels, bright saturated
+// colors near clipping far off in one channel (the 51 here is 81, 229, 196 at Tint -65).
+// At 16 bits the same function runs unrounded; at 32 bits Temperature and Tint take the
+// linear values as they are, so a 32-bit copy of a picture gets the same look.
+void temperature_tint_matches_photoshop_2027_calibration() {
+  using Triple = std::array<int, 3>;
+  struct Row {
+    int temperature;
+    int tint;
+    int vibrance;
+    int saturation;
+    std::array<Triple, 16> expected;
+  };
+  const std::array<Triple, 16> inputs{{{70, 27, 180}, {152, 125, 58}, {194, 151, 63}, {146, 22, 148},
+                                       {81, 229, 196}, {108, 79, 63}, {147, 240, 234}, {235, 59, 142},
+                                       {134, 76, 213}, {158, 26, 230}, {125, 231, 195}, {159, 5, 197},
+                                       {32, 70, 147}, {12, 52, 173}, {192, 178, 241}, {59, 181, 133}}};
+  const std::array<Row, 14> rows{{
+      {35, 0, 0, 0, {{{111, 52, 178}, {208, 154, 41}, {246, 175, 51}, {198, 41, 146}, {172, 243, 197}, {157, 104, 54}, {209, 249, 228}, {255, 101, 138}, {185, 104, 210}, {210, 51, 228}, {188, 245, 198}, {213, 41, 194}, {83, 94, 145}, {70, 75, 171}, {232, 204, 234}, {137, 210, 131}}}},
+      {-35, 0, 0, 0, {{{50, 40, 228}, {136, 138, 108}, {176, 166, 120}, {134, 30, 205}, {70, 226, 239}, {96, 88, 106}, {167, 233, 254}, {225, 72, 202}, {119, 98, 248}, {133, 73, 255}, {107, 231, 237}, {136, 53, 239}, {0, 76, 202}, {0, 59, 223}, {188, 191, 255}, {0, 192, 192}}}},
+      {0, 35, 0, 0, {{{74, 21, 197}, {163, 123, 72}, {204, 148, 80}, {152, 5, 166}, {111, 227, 214}, {116, 77, 75}, {175, 234, 245}, {241, 56, 159}, {138, 78, 228}, {158, 39, 243}, {144, 230, 212}, {161, 3, 213}, {44, 67, 165}, {28, 49, 190}, {197, 179, 250}, {89, 179, 152}}}},
+      {0, -35, 0, 0, {{{74, 42, 179}, {156, 141, 53}, {198, 168, 57}, {155, 38, 147}, {74, 241, 192}, {112, 91, 61}, {147, 250, 229}, {243, 79, 140}, {141, 91, 212}, {168, 44, 230}, {122, 242, 193}, {168, 33, 196}, {22, 83, 146}, {0, 64, 172}, {198, 192, 239}, {34, 197, 130}}}},
+      {65, 0, 0, 0, {{{139, 68, 177}, {239, 170, 27}, {255, 185, 51}, {229, 60, 141}, {195, 248, 199}, {191, 122, 45}, {225, 251, 230}, {255, 122, 140}, {219, 124, 208}, {245, 68, 224}, {207, 250, 199}, {245, 64, 188}, {113, 112, 143}, {99, 92, 170}, {247, 218, 229}, {169, 225, 130}}}},
+      {0, -65, 0, 0, {{{75, 59, 178}, {157, 163, 43}, {197, 189, 49}, {164, 56, 146}, {56, 250, 186}, {114, 108, 57}, {148, 255, 222}, {250, 103, 139}, {147, 111, 210}, {177, 64, 227}, {116, 250, 189}, {178, 55, 195}, {0, 100, 144}, {0, 80, 171}, {201, 207, 235}, {0, 215, 128}}}},
+      {30, -20, 0, 0, {{{105, 54, 178}, {200, 157, 41}, {238, 179, 49}, {192, 45, 146}, {160, 245, 196}, {149, 106, 55}, {201, 251, 227}, {255, 102, 138}, {178, 107, 210}, {204, 55, 228}, {179, 246, 197}, {207, 45, 195}, {72, 96, 145}, {61, 77, 171}, {227, 205, 235}, {122, 211, 131}}}},
+      {15, 45, 0, 0, {{{86, 20, 182}, {177, 122, 57}, {218, 145, 64}, {161, 10, 150}, {142, 226, 199}, {127, 76, 63}, {185, 237, 235}, {250, 56, 142}, {152, 73, 215}, {173, 16, 232}, {168, 228, 199}, {175, 0, 199}, {63, 67, 149}, {49, 48, 175}, {209, 176, 242}, {117, 178, 136}}}},
+      {70, 70, 0, 0, {{{157, 51, 178}, {255, 147, 40}, {255, 161, 65}, {242, 37, 140}, {223, 241, 197}, {213, 105, 46}, {240, 246, 229}, {255, 113, 139}, {238, 106, 207}, {255, 45, 223}, {236, 242, 196}, {255, 44, 186}, {142, 96, 143}, {125, 77, 171}, {255, 209, 227}, {217, 211, 126}}}},
+      {-80, -30, 0, 0, {{{46, 72, 251}, {86, 171, 156}, {139, 196, 169}, {116, 72, 237}, {64, 228, 253}, {53, 115, 153}, {171, 235, 255}, {197, 120, 235}, {124, 129, 255}, {126, 106, 255}, {93, 234, 252}, {123, 92, 255}, {0, 100, 235}, {0, 84, 248}, {202, 211, 255}, {0, 208, 228}}}},
+      {35, 0, 45, 0, {{{109, 42, 179}, {208, 153, 33}, {246, 174, 41}, {198, 32, 145}, {162, 244, 191}, {158, 102, 46}, {205, 249, 226}, {255, 89, 131}, {184, 90, 211}, {210, 40, 228}, {180, 245, 192}, {213, 32, 194}, {72, 87, 147}, {58, 65, 172}, {232, 201, 235}, {126, 211, 118}}}},
+      {-45, 0, 0, 35, {{{46, 47, 255}, {125, 144, 122}, {170, 170, 129}, {141, 5, 248}, {0, 230, 255}, {91, 91, 133}, {159, 237, 255}, {235, 43, 238}, {120, 104, 255}, {135, 77, 255}, {67, 234, 255}, {140, 52, 255}, {0, 83, 245}, {0, 66, 255}, {189, 194, 255}, {0, 199, 222}}}},
+      {25, -35, 55, -25, {{{88, 48, 160}, {186, 162, 93}, {223, 186, 109}, {172, 65, 138}, {158, 240, 196}, {138, 109, 73}, {197, 248, 226}, {236, 112, 138}, {158, 99, 194}, {183, 71, 208}, {177, 242, 199}, {185, 69, 180}, {59, 92, 134}, {46, 71, 154}, {217, 205, 229}, {123, 208, 142}}}},
+      {0, 60, -40, 0, {{{103, 78, 214}, {167, 130, 110}, {209, 159, 131}, {159, 63, 187}, {170, 219, 225}, {116, 85, 94}, {216, 236, 249}, {247, 105, 189}, {159, 124, 239}, {170, 108, 252}, {185, 221, 223}, {169, 83, 228}, {87, 92, 182}, {85, 88, 207}, {218, 208, 255}, {126, 170, 167}}}},
+  }};
+  const auto decode = [](double byte) {
+    const double v = byte / 255.0;
+    return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+  };
+  const auto encode = [](double linear) {
+    const double v = std::clamp(linear, 0.0, 1.0);
+    return 255.0 * (v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055);
+  };
+  int within_two = 0;
+  int within_six = 0;
+  int total = 0;
+  double sum = 0.0;
+  for (const auto& row : rows) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Vibrance;
+    settings.vibrance = patchy::VibranceAdjustment{row.vibrance, row.saturation, row.temperature, row.tint};
+    CHECK(patchy::adjustment_has_effect(settings));
+    const patchy::DeepAdjuster deep(settings, patchy::DeepDomain::Encoded);
+    const patchy::DeepAdjuster linear(settings, patchy::DeepDomain::Linear);
+    for (std::size_t index = 0; index < inputs.size(); ++index) {
+      const auto& in = inputs[index];
+      const auto adjusted = patchy::apply_adjustment_to_color(
+          patchy::RgbColor{static_cast<std::uint8_t>(in[0]), static_cast<std::uint8_t>(in[1]),
+                           static_cast<std::uint8_t>(in[2])},
+          settings);
+      const std::array<int, 3> got{adjusted.red, adjusted.green, adjusted.blue};
+      const auto deep_out =
+          deep.apply({static_cast<float>(in[0]), static_cast<float>(in[1]), static_cast<float>(in[2])});
+      const auto linear_out = linear.apply({static_cast<float>(decode(in[0]) * 255.0),
+                                            static_cast<float>(decode(in[1]) * 255.0),
+                                            static_cast<float>(decode(in[2]) * 255.0)});
+      for (std::size_t c = 0; c < 3U; ++c) {
+        const int error = std::abs(got[c] - row.expected[index][c]);
+        CHECK(error <= 55);
+        within_two += error <= 2 ? 1 : 0;
+        within_six += error <= 6 ? 1 : 0;
+        sum += error;
+        ++total;
+        // The 8-bit result is the 16-bit one rounded half up.
+        CHECK(std::abs(static_cast<double>(deep_out[c]) - got[c]) <= 0.5 + 1.0e-3);
+        if (row.vibrance == 0 && row.saturation == 0) {
+          CHECK(std::abs(encode(static_cast<double>(linear_out[c]) / 255.0) - static_cast<double>(deep_out[c])) <=
+                0.05);
+        }
+      }
+    }
+  }
+  std::cout << "[INFO] Temperature and Tint calibration: " << within_two << " of " << total
+            << " channel values within 2 levels, " << within_six << " within 6, mean " << sum / total << '\n';
+  // The reference model gives 548 and 640 of these 672 values, mean 1.80.
+  CHECK(within_two >= 540);
+  CHECK(within_six >= 632);
+  CHECK(sum / total <= 1.9);
+}
+
+// Temperature and Tint in Photoshop's 'vibA' block (GitHub issue 802): two longs beside
+// Vibrance and Saturation. A legacy block holding them is a real Vibrance layer, an unedited
+// one re-emits byte for byte, and Patchy's own writer makes exactly the bytes Photoshop 2027
+// writes for the same values (temperature, tint, vibrance, Strt; 'tint' in the long key
+// form). The newer algorithm (useLegacy false) stays a placeholder with or without them.
+void psd_vibrance_reads_and_writes_temperature_and_tint() {
+  const auto bytes_of = [](std::string_view hex) {
+    const auto nibble = [](char c) { return static_cast<std::uint8_t>(c <= '9' ? c - '0' : c - 'a' + 10); };
+    std::vector<std::uint8_t> bytes;
+    for (std::size_t index = 0; index + 1U < hex.size(); index += 2U) {
+      bytes.push_back(static_cast<std::uint8_t>(nibble(hex[index]) << 4U | nibble(hex[index + 1U])));
+    }
+    return bytes;
+  };
+  // Photoshop 2027's blocks for Temperature 35, Tint -15, Vibrance 40, Saturation 10; for
+  // Temperature -40 alone; and for Tint 50 alone.
+  const auto all_four = bytes_of(
+      "00000010000000010000000000006e756c6c000000040000000b74656d70657261747572656c6f6e6700000023"
+      "0000000474696e746c6f6e67fffffff10000000876696272616e63656c6f6e670000002800000000537472746c6f"
+      "6e670000000a000000");
+  const auto temperature_only =
+      bytes_of("00000010000000010000000000006e756c6c000000010000000b74656d70657261747572656c6f6e67ffffffd8000000");
+  const auto tint_only = bytes_of("00000010000000010000000000006e756c6c000000010000000474696e746c6f6e67000000320000");
+  CHECK(all_four.size() == 100U && temperature_only.size() == 48U && tint_only.size() == 40U);
+  const auto read_document = [](const std::vector<std::uint8_t>& block, std::vector<std::string>* notices = nullptr) {
+    patchy::psd::ReadOptions options;
+    options.notices = notices;
+    return patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{{'v', 'i', 'b', 'A'}, block}}), options);
+  };
+  const auto written_block = [](const patchy::Document& document) {
+    return psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(document), 0),
+                                   "vibA")
+        .value_or(std::vector<std::uint8_t>{});
+  };
+  const auto fresh_block = [&written_block](patchy::VibranceAdjustment vibrance) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Vibrance;
+    settings.vibrance = vibrance;
+    patchy::Document created(4, 4, patchy::PixelFormat::rgba8());
+    patchy::Layer layer(created.allocate_layer_id(), "Vibrance", patchy::LayerKind::Adjustment);
+    layer.set_bounds(patchy::Rect::from_size(4, 4));
+    patchy::configure_adjustment_layer(layer, settings);
+    created.add_layer(std::move(layer));
+    return written_block(created);
+  };
+
+  std::vector<std::string> notices;
+  auto document = read_document(all_four, &notices);
+  CHECK(notices.empty());
+  CHECK(document.layers().front().kind() == patchy::LayerKind::Adjustment);
+  CHECK(patchy::adjustment_placeholder_kind(document.layers().front()).empty());
+  const auto settings = patchy::adjustment_settings_from_layer(document.layers().front());
+  CHECK(settings.has_value() && settings->kind == patchy::AdjustmentKind::Vibrance);
+  if (!settings.has_value()) {
+    return;
+  }
+  CHECK((settings->vibrance == patchy::VibranceAdjustment{40, 10, 35, -15}));
+  CHECK(written_block(document) == all_four);
+  CHECK(fresh_block(patchy::VibranceAdjustment{40, 10, 35, -15}) == all_four);
+  CHECK(fresh_block(patchy::VibranceAdjustment{0, 0, -40, 0}) == temperature_only);
+  CHECK(fresh_block(patchy::VibranceAdjustment{0, 0, 0, 50}) == tint_only);
+
+  // An edit rewrites the block in Photoshop's layout; setting both back to zero leaves the
+  // plain legacy block.
+  auto edited = *settings;
+  edited.vibrance = patchy::VibranceAdjustment{0, 0, -40, 0};
+  patchy::configure_adjustment_layer(document.layers().front(), edited);
+  CHECK(written_block(document) == temperature_only);
+  const auto reread = patchy::adjustment_settings_from_layer(read_document(written_block(document)).layers().front());
+  CHECK(reread.has_value() && reread->vibrance == edited.vibrance);
+  edited.vibrance = patchy::VibranceAdjustment{50, 50, 0, 0};
+  patchy::configure_adjustment_layer(document.layers().front(), edited);
+  CHECK(written_block(document) == fresh_block(patchy::VibranceAdjustment{50, 50}));
+
+  // Layer metadata keeps all four, and stays the two-value form without Temperature and Tint.
+  patchy::Layer metadata_layer(1, "Vibrance", patchy::LayerKind::Adjustment);
+  patchy::configure_adjustment_layer(metadata_layer, *settings);
+  CHECK(metadata_layer.metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "40;10;35;-15");
+  const auto from_metadata = patchy::adjustment_settings_from_layer(metadata_layer);
+  CHECK(from_metadata.has_value() && from_metadata->vibrance == settings->vibrance);
+  patchy::configure_adjustment_layer(metadata_layer, edited);
+  CHECK(metadata_layer.metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "50;50");
+
+  // A stored value past the slider's end reads clamped (Photoshop renders it clamped), and
+  // the untouched block still goes back out as it came in.
+  auto beyond = temperature_only;
+  beyond[beyond.size() - 4U] = 0x96;  // -40 becomes 0xFFFFFF96, -106
+  const auto clamped_document = read_document(beyond);
+  const auto clamped = patchy::adjustment_settings_from_layer(clamped_document.layers().front());
+  CHECK(clamped.has_value() && clamped->vibrance.temperature == -100);
+  CHECK(written_block(clamped_document) == beyond);
+
+  // Photoshop's newer algorithm with a Temperature: still the Color and Vibrance placeholder.
+  const auto newer = bytes_of(
+      "00000010000000010000000000006e756c6c000000020000000b74656d70657261747572656c6f6e67ffffffc4"
+      "000000097573654c6567616379626f6f6c0000");
+  notices.clear();
+  const auto placeholder = read_document(newer, &notices);
+  CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
+  CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
+  CHECK(notices.size() == 1U && notices.front().find("Color and Vibrance") != std::string::npos);
+  CHECK(written_block(placeholder) == newer);
+
+  // A hue by saturation sweep under a Patchy-made layer with all four sliders: the Photoshop
+  // open check reads this PSD (docs/photoshop-com.md) and compares its composite with
+  // Patchy's, saved beside it.
+  constexpr std::int32_t kWidth = 96;
+  constexpr std::int32_t kHeight = 64;
+  patchy::Document sweep(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      const double hue = 6.0 * x / kWidth;
+      const double saturation = (y % 32) / 31.0;
+      const double value = y < 32 ? 0.85 : 0.45;
+      const double f = hue - std::floor(hue);
+      const std::array<double, 6> rise{1.0, 1.0 - f, 0.0, 0.0, f, 1.0};
+      const auto sector = static_cast<std::size_t>(hue);
+      const std::array<double, 3> unit{rise[sector], rise[(sector + 4U) % 6U], rise[(sector + 2U) % 6U]};
+      auto* pixel = pixels.pixel(x, y);
+      for (std::size_t c = 0; c < 3U; ++c) {
+        pixel[c] = static_cast<std::uint8_t>(std::lround(255.0 * value * (1.0 - saturation * (1.0 - unit[c]))));
+      }
+      pixel[3] = 255;
+    }
+  }
+  sweep.add_pixel_layer("Sweep", std::move(pixels));
+  patchy::Layer sweep_layer(sweep.allocate_layer_id(), "Vibrance 1", patchy::LayerKind::Adjustment);
+  sweep_layer.set_bounds(patchy::Rect::from_size(kWidth, kHeight));
+  patchy::AdjustmentSettings sweep_settings;
+  sweep_settings.kind = patchy::AdjustmentKind::Vibrance;
+  sweep_settings.vibrance = patchy::VibranceAdjustment{20, -10, 35, -15};
+  patchy::configure_adjustment_layer(sweep_layer, sweep_settings);
+  sweep.add_layer(std::move(sweep_layer));
+  const auto sweep_bytes = patchy::psd::DocumentIo::write_layered_rgb8(sweep);
+  std::filesystem::create_directories("test-artifacts");
+  std::ofstream sweep_file("test-artifacts/temperature-tint-sweep-patchy.psd", std::ios::binary);
+  sweep_file.write(reinterpret_cast<const char*>(sweep_bytes.data()), static_cast<std::streamsize>(sweep_bytes.size()));
+  patchy::Document render(kWidth, kHeight, patchy::PixelFormat::rgb8());
+  render.add_pixel_layer("Patchy", patchy::Compositor{}.flatten_rgb8(sweep));
+  patchy::test::write_bmp_artifact("temperature_tint_sweep_patchy", render);
 }
 
 // Channel Mixer reads and writes Photoshop's 'mixr' block: the rows land on the right
@@ -5160,5 +5484,10 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
       {"selective_color_matches_photoshop_2026_calibration", selective_color_matches_photoshop_2026_calibration},
       {"psd_vibrance_reads_and_writes_viba", psd_vibrance_reads_and_writes_viba},
       {"vibrance_matches_photoshop_2026_calibration", vibrance_matches_photoshop_2026_calibration},
+      {"vibrance_legacy_output_is_unchanged_without_temperature_and_tint",
+       vibrance_legacy_output_is_unchanged_without_temperature_and_tint},
+      {"temperature_tint_transfer_matches_reference_model", temperature_tint_transfer_matches_reference_model},
+      {"temperature_tint_matches_photoshop_2027_calibration", temperature_tint_matches_photoshop_2027_calibration},
+      {"psd_vibrance_reads_and_writes_temperature_and_tint", psd_vibrance_reads_and_writes_temperature_and_tint},
   };
 }

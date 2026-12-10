@@ -1089,6 +1089,13 @@ QString adjustment_settings_summary(const Layer& layer) {
       return settings->selective_color.absolute ? QObject::tr("Selective Color: absolute")
                                                 : QObject::tr("Selective Color: relative");
     case AdjustmentKind::Vibrance:
+      if (settings->vibrance.temperature != 0 || settings->vibrance.tint != 0) {
+        return QObject::tr("Vibrance: vibrance %1, saturation %2, temperature %3, tint %4")
+            .arg(settings->vibrance.vibrance)
+            .arg(settings->vibrance.saturation)
+            .arg(settings->vibrance.temperature)
+            .arg(settings->vibrance.tint);
+      }
       return QObject::tr("Vibrance: vibrance %1, saturation %2")
           .arg(settings->vibrance.vibrance)
           .arg(settings->vibrance.saturation);

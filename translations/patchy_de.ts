@@ -16900,6 +16900,19 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>%1 adjustment from Photoshop (%2). Patchy cannot apply it yet: it has no effect here and is saved unchanged.</source>
         <translation>%1-Einstellungsebene aus Photoshop (%2). Patchy kann sie noch nicht anwenden: Sie hat hier keine Wirkung und wird unverändert gespeichert.</translation>
     </message>
+    <message>
+        <source>Temperature</source>
+        <translation>Temperatur</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <comment>white balance</comment>
+        <translation>Farbton</translation>
+    </message>
+    <message>
+        <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
+        <translation>Dynamik: Dynamik %1, Sättigung %2, Temperatur %3, Farbton %4</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -21593,10 +21606,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Das Bild in Graustufen umwandeln</translation>
     </message>
     <message>
-        <source>Make muted colors stronger</source>
-        <translation>Gedämpfte Farben verstärken</translation>
-    </message>
-    <message>
         <source>Brighten or darken the image</source>
         <translation>Das Bild aufhellen oder abdunkeln</translation>
     </message>
@@ -22183,10 +22192,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Editable brightening or darkening</source>
         <translation>Bearbeitbares Aufhellen oder Abdunkeln</translation>
-    </message>
-    <message>
-        <source>Editable boost for muted colors</source>
-        <translation>Bearbeitbare Verstärkung gedämpfter Farben</translation>
     </message>
     <message>
         <source>Editable channel blend</source>
@@ -23663,6 +23668,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Paint a selection with a round brush, hard or soft</source>
         <translation>Eine Auswahl mit einem runden Pinsel malen, hart oder weich</translation>
+    </message>
+    <message>
+        <source>Make muted colors stronger, or shift temperature and tint</source>
+        <translation>Gedämpfte Farben verstärken oder Temperatur und Farbton verschieben</translation>
+    </message>
+    <message>
+        <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation>Bearbeitbare Verstärkung gedämpfter Farben, mit Temperatur und Farbton</translation>
     </message>
 </context>
 <context>
