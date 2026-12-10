@@ -38446,6 +38446,12 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform> (가져오기 참고 사항이 있는 파일 %n개 더)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n개의 파일을 연결된 스마트 개체로 배치했습니다</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

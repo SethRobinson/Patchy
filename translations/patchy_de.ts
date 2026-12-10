@@ -38588,6 +38588,13 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
             <numerusform> (+%n weitere Dateien mit Importhinweisen)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n Datei als verknüpftes Smartobjekt platziert</numerusform>
+            <numerusform>%n Dateien als verknüpfte Smartobjekte platziert</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

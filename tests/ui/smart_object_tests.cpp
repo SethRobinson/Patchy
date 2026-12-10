@@ -3155,6 +3155,123 @@ void ui_smart_object_place_dialogs_remember_folder() {
   CHECK(QFileInfo(patchy::ui::last_place_directory()) == QFileInfo(open_dir));
 }
 
+// GitHub issue 796: Place Embedded and Place Linked pick several files at once. Each
+// file becomes its own smart object layer in the order picked, all of them one undo
+// step; a file that cannot be placed is reported in one box while the others stay.
+void ui_smart_object_place_commands_take_several_files() {
+  SettingsValueRestorer place_restorer(QStringLiteral("lastPlaceDirectory"));
+  const auto dir = linked_test_dir(QStringLiteral("place-several"));
+  write_linked_test_png(dir + QStringLiteral("/one.png"), QColor(220, 30, 30, 255), 40, 20);
+  write_linked_test_png(dir + QStringLiteral("/two.png"), QColor(20, 200, 40, 255), 30, 30);
+  write_linked_test_png(dir + QStringLiteral("/three.png"), QColor(30, 40, 220, 255), 20, 40);
+  {
+    // A PNG cut off after its header: the signature reads as PNG, the pixels never decode.
+    QFile source(dir + QStringLiteral("/one.png"));
+    CHECK(source.open(QIODevice::ReadOnly));
+    write_linked_test_file(dir + QStringLiteral("/broken.png"), source.read(40));
+  }
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  add_linked_test_document(window, 200, 160);
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto layers_before = std::as_const(document).layers().size();
+
+  // Answers the next Place dialog with Qt's typed form for several files: "a" "b".
+  const auto answer_place_dialog = [&dir](const QString& object_name, const QStringList& names, QStringList& picked) {
+    QTimer::singleShot(0, guarded([object_name, names, &picked, dir] {
+      auto* dialog = qobject_cast<QFileDialog*>(find_top_level_dialog(object_name));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      CHECK(dialog->fileMode() == QFileDialog::ExistingFiles);
+      dialog->setDirectory(dir);
+      auto* name_edit = dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
+      CHECK(name_edit != nullptr);
+      if (name_edit == nullptr) {
+        dialog->reject();
+        return;
+      }
+      QStringList quoted;
+      for (const auto& name : names) {
+        quoted << QLatin1Char('"') + name + QLatin1Char('"');
+      }
+      name_edit->setText(quoted.join(QLatin1Char(' ')));
+      QApplication::processEvents();
+      picked = dialog->selectedFiles();
+      static_cast<QDialog*>(dialog)->accept();
+    }));
+  };
+  const auto layer_names = [&document, layers_before] {
+    QStringList names;
+    const auto& layers = std::as_const(document).layers();
+    for (std::size_t index = layers_before; index < layers.size(); ++index) {
+      names << QString::fromStdString(layers[index].name());
+    }
+    return names;
+  };
+
+  // Place Embedded: three good files and a broken one, in an order that is not alphabetical.
+  const auto undo_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  QStringList picked;
+  bool saw_failure = false;
+  QString status_with_box;
+  when_dialog_visible(QStringLiteral("placeEmbeddedFailedMessageBox"), [&](QDialog& dialog) {
+    saw_failure = true;
+    // The count is on the status bar while the box names the file that failed.
+    status_with_box = window.statusBar()->currentMessage();
+    auto* box = qobject_cast<QMessageBox*>(&dialog);
+    CHECK(box != nullptr && box->text().contains(QStringLiteral("broken.png")));
+    dialog.accept();
+  });
+  answer_place_dialog(QStringLiteral("placeEmbeddedFileDialog"),
+                      {QStringLiteral("two.png"), QStringLiteral("broken.png"), QStringLiteral("three.png"),
+                       QStringLiteral("one.png")},
+                      picked);
+  require_action(window, "filePlaceEmbeddedAction")->trigger();
+  CHECK(process_events_until([&saw_failure] { return saw_failure; }));
+  QApplication::processEvents();
+  CHECK(picked.size() == 4);
+  // The layer stack follows the pick: the first file lowest, the last on top and active.
+  CHECK(layer_names() == (QStringList{QStringLiteral("two"), QStringLiteral("three"), QStringLiteral("one")}));
+  for (std::size_t index = layers_before; index < std::as_const(document).layers().size(); ++index) {
+    const auto& placed = std::as_const(document).layers()[index];
+    CHECK(patchy::layer_is_smart_object(placed));
+    CHECK(layer_has_block(placed, "SoLd"));
+    CHECK(!layer_has_block(placed, "SoLE"));
+  }
+  CHECK(std::as_const(document).active_layer_id() == std::as_const(document).layers().back().id());
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
+  CHECK(status_with_box == QStringLiteral("Placed 3 file(s) as smart objects"));
+  CHECK(QFileInfo(patchy::ui::last_place_directory()) == QFileInfo(dir));
+
+  // One Undo removes every file of the pick.
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before);
+
+  // Place Linked: the same, as linked smart objects.
+  picked.clear();
+  answer_place_dialog(QStringLiteral("placeLinkedFileDialog"), {QStringLiteral("one.png"), QStringLiteral("two.png")},
+                      picked);
+  require_action(window, "filePlaceLinkedAction")->trigger();
+  QApplication::processEvents();
+  CHECK(picked.size() == 2);
+  CHECK(layer_names() == (QStringList{QStringLiteral("one"), QStringLiteral("two")}));
+  for (std::size_t index = layers_before; index < std::as_const(document).layers().size(); ++index) {
+    const auto& placed = std::as_const(document).layers()[index];
+    CHECK(patchy::layer_is_smart_object(placed));
+    CHECK(patchy::smart_object_lock_reason(placed) == "external");
+    CHECK(layer_has_block(placed, "SoLE"));
+    CHECK(!layer_has_block(placed, "SoLd"));
+  }
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Placed 2 file(s) as linked smart objects"));
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before);
+}
+
 // GitHub issue 620: Edit Contents on embedded contents Patchy can't re-encode (an SVG)
 // offers Edit in Default App. The copy is written under the element's own name and
 // watched; each save re-embeds the bytes and re-renders the layer as one undo step,
@@ -4494,6 +4611,7 @@ std::vector<patchy::test::TestCase> smart_object_tests() {
       {"ui_smart_object_placed_svg_is_vector_contents", ui_smart_object_placed_svg_is_vector_contents},
       {"ui_linked_layer_transfers_keep_the_source_file", ui_linked_layer_transfers_keep_the_source_file},
       {"ui_smart_object_place_dialogs_remember_folder", ui_smart_object_place_dialogs_remember_folder},
+      {"ui_smart_object_place_commands_take_several_files", ui_smart_object_place_commands_take_several_files},
       {"ui_smart_object_edit_in_default_app_reembeds_saves", ui_smart_object_edit_in_default_app_reembeds_saves},
       {"ui_smart_object_linked_svg_child_saves_vectors_without_warning",
        ui_smart_object_linked_svg_child_saves_vectors_without_warning},

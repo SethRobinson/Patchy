@@ -38730,6 +38730,14 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform> (ещё %n файлов с примечаниями об импорте)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>Размещен %n файл как связанный смарт-объект</numerusform>
+            <numerusform>Размещено %n файла как связанные смарт-объекты</numerusform>
+            <numerusform>Размещено %n файлов как связанные смарт-объекты</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

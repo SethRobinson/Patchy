@@ -38730,6 +38730,14 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
             <numerusform> (i %n dodatkowych plików z uwagami dotyczącymi importu)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>Umieszczono %n plik jako połączony obiekt inteligentny</numerusform>
+            <numerusform>Umieszczono %n pliki jako połączone obiekty inteligentne</numerusform>
+            <numerusform>Umieszczono %n plików jako połączone obiekty inteligentne</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

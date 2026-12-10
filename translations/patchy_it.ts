@@ -38588,6 +38588,13 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
             <numerusform> (+%n altri file con note di importazione)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n file inserito come oggetto avanzato collegato</numerusform>
+            <numerusform>%n file inseriti come oggetti avanzati collegati</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

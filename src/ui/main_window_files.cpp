@@ -3873,37 +3873,16 @@ QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target
   canvas_->finish_free_transform();
   finish_active_text_editor();
 
-  bool snapshot_taken = false;
-  QStringList placed_names;
-  QStringList failures;
+  std::vector<std::pair<QString, const SmartObjectSource*>> files;
+  files.reserve(placeable.size());
   for (const auto& [path, contents] : placeable) {
-    auto* target = shutting_down_ ? nullptr : session_with_id(target_session_id);
-    if (target == nullptr) {
-      break;
-    }
-    QString error;
-    const auto placed = place_file_as_smart_object(
-        *target, path, SmartObjectPlaceOptions{},
-        [this, target, &snapshot_taken] {
-          // One undo step for the whole drop: the snapshot before the first placed file.
-          if (!snapshot_taken) {
-            push_undo_snapshot(*target, tr("Place Embedded"));
-            snapshot_taken = true;
-          }
-          return true;
-        },
-        &error, &contents);
-    if (placed.has_value()) {
-      placed_names.push_back(QFileInfo(path).fileName());
-    } else {
-      failures.push_back(error);
-    }
+    files.emplace_back(path, &contents);
   }
+  const auto placed = place_files_as_smart_objects(target_session_id, files, SmartObjectPlaceOptions{},
+                                                   tr("Place Embedded"));
+  const auto& placed_names = placed.placed_names;
+  const auto& failures = placed.failures;
   if (!placed_names.isEmpty() && session_with_id(target_session_id) != nullptr) {
-    refresh_layer_list();
-    refresh_layer_controls();
-    canvas_->document_changed();
-    update_undo_redo_actions();
     const auto count = static_cast<int>(placed_names.size());
     if (saved_answer) {
       statusBar()->showMessage(

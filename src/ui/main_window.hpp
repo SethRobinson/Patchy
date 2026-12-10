@@ -2911,12 +2911,17 @@ private:
   // Object with a folder holding its contents' layers, mapped through the
   // placement (docs/smart-object-editing.md).
   void convert_smart_object_to_layers();
+  // File > Place Embedded and Place Linked pick one file or several (GitHub issue 796);
+  // each file becomes its own smart object layer, in the order picked, as one undo step.
   void place_embedded_file();
   void place_embedded_file_with_path(const QString& path);
   // File > Place Linked: the smart object references the file on disk instead of
   // holding a copy (docs/smart-object-editing.md, "Place Linked").
   void place_linked_file();
   void place_linked_file_with_path(const QString& path);
+  // The two commands' shared core after the pick: places `paths` into the active
+  // document, reports the count on the status bar and every failure in one box.
+  void place_picked_files_as_smart_objects(const QStringList& paths, bool linked);
   // Where and how large a placed file lands. With nothing set the file lands at its
   // physical size, centered, scaled down to fit a smaller canvas (Photoshop's rule).
   struct SmartObjectPlaceOptions {
@@ -2943,6 +2948,17 @@ private:
                                                     const SmartObjectPlaceOptions& options,
                                                     const std::function<bool()>& before_mutation, QString* error,
                                                     const SmartObjectSource* loaded_contents = nullptr);
+  // Places each file in order into the session with that id under one undo step named
+  // `undo_label` (the snapshot before the first file that places), skipping files that
+  // fail. A file with a non-null source is placed from it instead of read again. Refreshes
+  // the panels when anything placed; status and failure messages are the caller's.
+  struct SmartObjectBatchPlacement {
+    QStringList placed_names;
+    QStringList failures;
+  };
+  SmartObjectBatchPlacement place_files_as_smart_objects(
+      std::int64_t target_session_id, const std::vector<std::pair<QString, const SmartObjectSource*>>& files,
+      const SmartObjectPlaceOptions& options, const QString& undo_label);
   // A canvas drop under Preferences > Application "Files dropped on a canvas: Place as
   // Smart Object" (GitHub issue 749; docs/smart-object-editing.md, "Canvas drops"):
   // embeds every file Place Embedded takes into the session with that id, one undo step

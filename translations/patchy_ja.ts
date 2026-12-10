@@ -38446,6 +38446,12 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform> (インポートノートのあるファイルがほか %n 件)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n 個のファイルをリンクされたスマートオブジェクトとして配置しました</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

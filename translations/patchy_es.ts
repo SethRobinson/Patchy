@@ -38588,6 +38588,13 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
             <numerusform> (+%n archivos más con notas de importación)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n archivo colocado como objeto inteligente vinculado</numerusform>
+            <numerusform>%n archivos colocados como objetos inteligentes vinculados</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

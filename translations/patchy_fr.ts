@@ -38588,6 +38588,13 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
             <numerusform> (+%n autres fichiers avec des notes d&apos;importation)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n fichier importé comme objet dynamique lié</numerusform>
+            <numerusform>%n fichiers importés comme objets dynamiques liés</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

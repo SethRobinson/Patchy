@@ -38588,6 +38588,13 @@ Y: %2
             <numerusform> (ועוד %n קבצים עם הערות ייבוא)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>קובץ אחד הוצב כאובייקט חכם מקושר</numerusform>
+            <numerusform>%n קבצים הוצבו כאובייקטים חכמים מקושרים</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

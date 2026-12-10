@@ -38446,6 +38446,12 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform> (另有 %n 個檔案有匯入備註)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>已將 %n 個檔案置入為連結的智慧型物件</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

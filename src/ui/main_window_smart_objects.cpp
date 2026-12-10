@@ -1864,37 +1864,19 @@ void MainWindow::place_embedded_file() {
   if (!has_active_document()) {
     return;
   }
-  const auto path = get_open_file_name(
+  const auto paths = get_open_file_names(
       this, tr("Place Embedded"), last_place_directory(),
       tr("Embeddable Files (*.psd *.psb *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.svg *.svgz);;All Files (*.*)"),
       nullptr, QStringLiteral("placeEmbeddedFileDialog"));
-  if (path.isEmpty()) {
+  if (paths.isEmpty()) {
     return;
   }
-  remember_place_directory_for_path(path);
-  place_embedded_file_with_path(path);
+  remember_place_directory_for_path(paths.front());
+  place_picked_files_as_smart_objects(paths, false);
 }
 
 void MainWindow::place_embedded_file_with_path(const QString& path) {
-  if (!has_active_document()) {
-    return;
-  }
-  QString error;
-  const auto placed = place_file_as_smart_object(
-      session(), path, SmartObjectPlaceOptions{},
-      [this] {
-        push_undo_snapshot(tr("Place Embedded"));
-        return true;
-      },
-      &error);
-  if (!placed.has_value()) {
-    show_critical_message(this, tr("Place failed"), error, QStringLiteral("placeEmbeddedFailedMessageBox"));
-    return;
-  }
-  refresh_layer_list();
-  refresh_layer_controls();
-  canvas_->document_changed();
-  statusBar()->showMessage(tr("Placed %1 as a smart object").arg(QFileInfo(path).fileName()));
+  place_picked_files_as_smart_objects(QStringList{path}, false);
 }
 
 void MainWindow::place_linked_file() {
@@ -1902,39 +1884,84 @@ void MainWindow::place_linked_file() {
     return;
   }
   // The same formats as Place Embedded: a link only needs contents Patchy can render.
-  const auto path = get_open_file_name(
+  const auto paths = get_open_file_names(
       this, tr("Place Linked"), last_place_directory(),
       tr("Embeddable Files (*.psd *.psb *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.svg *.svgz);;All Files (*.*)"),
       nullptr, QStringLiteral("placeLinkedFileDialog"));
-  if (path.isEmpty()) {
+  if (paths.isEmpty()) {
     return;
   }
-  remember_place_directory_for_path(path);
-  place_linked_file_with_path(path);
+  remember_place_directory_for_path(paths.front());
+  place_picked_files_as_smart_objects(paths, true);
 }
 
 void MainWindow::place_linked_file_with_path(const QString& path) {
-  if (!has_active_document()) {
+  place_picked_files_as_smart_objects(QStringList{path}, true);
+}
+
+void MainWindow::place_picked_files_as_smart_objects(const QStringList& paths, bool linked) {
+  if (!has_active_document() || paths.isEmpty()) {
     return;
+  }
+  std::vector<std::pair<QString, const SmartObjectSource*>> files;
+  files.reserve(static_cast<std::size_t>(paths.size()));
+  for (const auto& path : paths) {
+    files.emplace_back(path, nullptr);
   }
   SmartObjectPlaceOptions options;
-  options.linked = true;
-  QString error;
-  const auto placed = place_file_as_smart_object(
-      session(), path, options,
-      [this] {
-        push_undo_snapshot(tr("Place Linked"));
-        return true;
-      },
-      &error);
-  if (!placed.has_value()) {
-    show_critical_message(this, tr("Place failed"), error, QStringLiteral("placeLinkedFailedMessageBox"));
-    return;
+  options.linked = linked;
+  const auto result = place_files_as_smart_objects(session().session_id, files, options,
+                                                   linked ? tr("Place Linked") : tr("Place Embedded"));
+  const auto count = static_cast<int>(result.placed_names.size());
+  if (count == 1) {
+    statusBar()->showMessage(linked ? tr("Placed %1 as a linked smart object").arg(result.placed_names.front())
+                                    : tr("Placed %1 as a smart object").arg(result.placed_names.front()));
+  } else if (count > 1) {
+    statusBar()->showMessage(linked ? tr("Placed %n file(s) as linked smart objects", nullptr, count)
+                                    : tr("Placed %n file(s) as smart objects", nullptr, count));
   }
-  refresh_layer_list();
-  refresh_layer_controls();
-  canvas_->document_changed();
-  statusBar()->showMessage(tr("Placed %1 as a linked smart object").arg(QFileInfo(path).fileName()));
+  if (!result.failures.isEmpty()) {
+    show_critical_message(this, tr("Place failed"), result.failures.join(QLatin1Char('\n')),
+                          linked ? QStringLiteral("placeLinkedFailedMessageBox")
+                                 : QStringLiteral("placeEmbeddedFailedMessageBox"));
+  }
+}
+
+MainWindow::SmartObjectBatchPlacement MainWindow::place_files_as_smart_objects(
+    std::int64_t target_session_id, const std::vector<std::pair<QString, const SmartObjectSource*>>& files,
+    const SmartObjectPlaceOptions& options, const QString& undo_label) {
+  SmartObjectBatchPlacement result;
+  bool snapshot_taken = false;
+  for (const auto& [path, contents] : files) {
+    auto* target = shutting_down_ ? nullptr : session_with_id(target_session_id);
+    if (target == nullptr) {
+      break;
+    }
+    QString error;
+    const auto placed = place_file_as_smart_object(
+        *target, path, options,
+        [this, target, &snapshot_taken, &undo_label] {
+          // One undo step for the whole batch: the snapshot before the first placed file.
+          if (!snapshot_taken) {
+            push_undo_snapshot(*target, undo_label);
+            snapshot_taken = true;
+          }
+          return true;
+        },
+        &error, contents);
+    if (placed.has_value()) {
+      result.placed_names.push_back(QFileInfo(path).fileName());
+    } else {
+      result.failures.push_back(error);
+    }
+  }
+  if (!result.placed_names.isEmpty() && session_with_id(target_session_id) != nullptr) {
+    refresh_layer_list();
+    refresh_layer_controls();
+    canvas_->document_changed();
+    update_undo_redo_actions();
+  }
+  return result;
 }
 
 std::optional<LayerId> MainWindow::place_file_as_smart_object(DocumentSession& target, const QString& path,

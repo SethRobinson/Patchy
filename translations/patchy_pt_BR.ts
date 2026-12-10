@@ -38588,6 +38588,13 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
             <numerusform> (+%n outros arquivos com observações de importação)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>%n arquivo inserido como objeto inteligente ligado</numerusform>
+            <numerusform>%n arquivos inseridos como objetos inteligentes ligados</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

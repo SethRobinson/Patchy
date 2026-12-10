@@ -39156,6 +39156,17 @@ Y: %2
             <numerusform> (+%n ملف آخر به ملاحظات استيراد)</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Placed %n file(s) as linked smart objects</source>
+        <translation>
+            <numerusform>لم يوضع أي ملف ككائن ذكي مرتبط</numerusform>
+            <numerusform>تم وضع ملف واحد ككائن ذكي مرتبط</numerusform>
+            <numerusform>تم وضع ملفين ككائنين ذكيين مرتبطين</numerusform>
+            <numerusform>تم وضع %n ملفات ككائنات ذكية مرتبطة</numerusform>
+            <numerusform>تم وضع %n ملفا ككائنات ذكية مرتبطة</numerusform>
+            <numerusform>تم وضع %n ملف ككائنات ذكية مرتبطة</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
