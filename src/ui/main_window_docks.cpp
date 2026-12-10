@@ -5,6 +5,7 @@
 // panel entries, the panel header menu, the saved panel layout and Reset Panels live
 // here too. docs/right-docks.md owns the rules.
 
+#include "core/vector_live_shapes.hpp"
 #include "core/layer.hpp"
 #include "core/pixel_buffer.hpp"
 #include "ui/document_path_label.hpp"
@@ -2868,14 +2869,18 @@ void MainWindow::create_docks() {
     properties_shape_radius_spin_->setKeyboardTracking(false);
     properties_shape_radius_spin_->set_context_provider(document_unit_context_provider(true));
     register_ruler_unit_field(properties_shape_radius_spin_);
-    bind_tooltip(properties_shape_radius_spin_,
-                 QT_TR_NOOP("Rounded-corner radius for the rectangle tool (0 = sharp corners)"));
+    // A live rectangle's corners, or a live polygon's Corner radius (GitHub #798).
+    bind_tooltip(properties_shape_radius_spin_, QT_TR_NOOP("Rounds every corner by the same radius (0 = sharp corners)"));
     configure_dialog_spinbox(properties_shape_radius_spin_, 96);
     properties_shape_radius_spin_->setFixedWidth(96);
     layout->addWidget(properties_shape_radius_spin_);
     layout->addStretch(1);
     connect(properties_shape_radius_spin_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
+        if (params.kind == LiveShapeKind::Polygon) {
+          params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_max_corner_radius(params));
+          return;
+        }
         if (params.kind != LiveShapeKind::Rectangle && params.kind != LiveShapeKind::RoundedRectangle) {
           return;
         }

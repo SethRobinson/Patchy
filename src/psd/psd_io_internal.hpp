@@ -849,6 +849,18 @@ std::optional<VectorStroke> parse_vector_stroke_block(std::span<const std::uint8
                                                       bool* content_present = nullptr);
 std::optional<std::vector<LiveShapeParams>> parse_vector_origination_block(
     std::span<const std::uint8_t> payload);
+// The live polygon a Photoshop polygon record (keyOriginType 8, one keyDescriptorList entry's
+// descriptor bytes) describes, with the bytes kept in polygon_photoshop_record (GitHub #797),
+// or nullopt for any other entry and for the polygons Patchy has not calibrated: a Trnf other
+// than identity, a pixel aspect other than 1, a star ratio or smooth corners or indents.
+// Photoshop's polygon is the regular one with its first vertex up, stretched so its sharp
+// outline fills keyOriginPolyTrueRectCorners, its outer corners rounded by
+// keyOriginPolyCornerRadius after the stretch. The caller still checks the stored path.
+[[nodiscard]] std::optional<LiveShapeParams> live_polygon_from_photoshop_record(
+    std::span<const std::uint8_t> descriptor_bytes);
+// True when `params` is a polygon whose Photoshop record still describes it exactly, so the
+// writer puts that record back.
+[[nodiscard]] bool live_polygon_keeps_photoshop_record(const LiveShapeParams& params);
 [[nodiscard]] bool is_vector_content_block_key(std::string_view key) noexcept;
 // Write side: payloads regenerate patch-in-place from preserved originals
 // where possible, otherwise the PS 27.8-captured canonical shapes; all padded

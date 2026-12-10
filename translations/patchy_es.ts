@@ -38600,6 +38600,14 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
             <numerusform>%n archivos colocados como objetos inteligentes vinculados</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Radio de las esquinas redondeadas de la herramienta Polígono, igual para todas las esquinas (0 = esquinas rectas)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Redondea todas las esquinas con el mismo radio (0 = esquinas rectas)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

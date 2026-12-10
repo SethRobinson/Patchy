@@ -52,6 +52,7 @@
 #include <utility>
 #include "core_test_support.hpp"
 #include "local_psd_fixtures.hpp"
+#include "photoshop_polygon_fixture.hpp"
 #include "test_harness.hpp"
 #include <cmath>
 #include <numbers>
@@ -1364,6 +1365,198 @@ void live_polygon_regenerates_resolves_and_writes_a_plain_path() {
   CHECK(std::fabs(live.top - 10.0) < 0.01 && std::fabs(live.bottom - 50.0) < 0.01);
   CHECK(std::fabs(live.polygon_angle + std::numbers::pi / 2.0) < 1e-4);
   CHECK(!patchy::layer_vector_block_dirty(reread.layers()[1]));
+}
+
+using namespace patchy::test::photoshop_polygon;
+
+// GitHub #798: one Corner radius rounds every outer corner into a circular arc after the box's
+// stretch, which is Photoshop's own construction (its rounded pentagon to a thousandth of a
+// pixel); a star's inner corners stay sharp; the radius stops where arcs would overlap; the
+// outline recognizer gives Patchy's own rounded polygons back their parameters.
+void live_polygon_corner_radius_rounds_outer_corners_like_photoshop() {
+  patchy::LiveShapeParams params;
+  params.kind = patchy::LiveShapeKind::Polygon;
+  // The box Patchy's model takes for Photoshop's sharp outline 146,138 to 299,306.
+  const double rx = 153.0 / (2.0 * std::sin(2.0 * std::numbers::pi / 5.0));
+  const double ry = 168.0 / (1.0 + std::cos(std::numbers::pi / 5.0));
+  params.left = 222.5 - rx;
+  params.right = 222.5 + rx;
+  params.top = 138.0;
+  params.bottom = 138.0 + (2.0 * ry);
+  params.polygon_sides = 5;
+  params.polygon_angle = -std::numbers::pi / 2.0;
+  params.polygon_corner_radius = 25.0;
+  auto generated = patchy::generate_live_shape_subpaths(params);
+  CHECK(generated.size() == 1);
+  CHECK(subpath_matches_knots(generated.front(), kPhotoshopRoundedPentagon, 2e-3));
+  CHECK(generated.front().anchors[0].smooth && generated.front().anchors[1].smooth);
+  auto sharp = params;
+  sharp.polygon_corner_radius = 0.0;
+  const auto sharp_generated = patchy::generate_live_shape_subpaths(sharp);
+  CHECK(sharp_generated.size() == 1 && sharp_generated.front().anchors.size() == 5);
+
+  // Clamped: a huge radius rounds as far as the shortest budget, where two arcs meet.
+  const double max_radius = patchy::live_polygon_max_corner_radius(params);
+  CHECK(max_radius > 25.0 && max_radius < 80.0);
+  auto huge = params;
+  huge.polygon_corner_radius = 5000.0;
+  auto at_max = params;
+  at_max.polygon_corner_radius = max_radius;
+  const auto huge_path = patchy::generate_live_shape_subpaths(huge);
+  const auto max_path = patchy::generate_live_shape_subpaths(at_max);
+  CHECK(huge_path.size() == 1 && max_path.size() == 1 && huge_path.front().anchors == max_path.front().anchors);
+  bool some_arcs_meet = false;
+  for (std::size_t corner = 0; corner < 5; ++corner) {
+    const auto& arc_end = huge_path.front().anchors[(corner * 2) + 1];
+    const auto& next_start = huge_path.front().anchors[((corner * 2) + 2) % 10];
+    const double gap = std::hypot(next_start.anchor_x - arc_end.anchor_x, next_start.anchor_y - arc_end.anchor_y);
+    CHECK(gap > -1e-9);
+    some_arcs_meet = some_arcs_meet || gap < 1e-6;
+    // Never past each other: the arc end comes before the next arc's start along the side.
+    const auto& vertex = sharp_generated.front().anchors[corner];
+    const auto& next_vertex = sharp_generated.front().anchors[(corner + 1) % 5];
+    const double side = std::hypot(next_vertex.anchor_x - vertex.anchor_x, next_vertex.anchor_y - vertex.anchor_y);
+    const double to_end = std::hypot(arc_end.anchor_x - vertex.anchor_x, arc_end.anchor_y - vertex.anchor_y);
+    const double to_start = std::hypot(next_start.anchor_x - vertex.anchor_x, next_start.anchor_y - vertex.anchor_y);
+    CHECK(to_end <= to_start + 1e-9 && to_start <= side + 1e-9);
+  }
+  CHECK(some_arcs_meet);
+
+  // A star rounds its outer corners only: two knots each, its inner corners one sharp knot.
+  auto star = params;
+  star.polygon_star_inset = 50;
+  star.polygon_corner_radius = 6.0;
+  const auto star_path = patchy::generate_live_shape_subpaths(star);
+  CHECK(star_path.size() == 1 && star_path.front().anchors.size() == 15);
+  const auto& inner = star_path.front().anchors[2];
+  CHECK(!inner.smooth && inner.in_x == inner.anchor_x && inner.out_y == inner.anchor_y);
+
+  // The recognizer gives each back: plain, star, a turned regular one and the clamped one.
+  auto turned = params;
+  turned.left = 20.0;
+  turned.top = 30.0;
+  turned.right = 140.0;
+  turned.bottom = 150.0;
+  turned.polygon_sides = 7;
+  turned.polygon_angle = 0.37;
+  turned.polygon_corner_radius = 9.5;
+  for (const auto& want : {params, star, turned, at_max}) {
+    patchy::VectorPath path;
+    path.subpaths = patchy::generate_live_shape_subpaths(want);
+    const auto back = patchy::recognize_live_polygon(path);
+    CHECK(back.has_value());
+    if (!back.has_value()) {
+      continue;
+    }
+    CHECK(back->polygon_sides == want.polygon_sides && back->polygon_star_inset == want.polygon_star_inset);
+    CHECK(std::fabs(back->polygon_corner_radius - want.polygon_corner_radius) < 1e-6);
+    CHECK(std::fabs(back->left - want.left) < 1e-6 && std::fabs(back->bottom - want.bottom) < 1e-6);
+  }
+  // Photoshop's own knots are recognized too, and a rounded rectangle never is.
+  patchy::VectorPath photoshop;
+  photoshop.subpaths.push_back(photoshop_polygon_subpath(kPhotoshopRoundedPentagon));
+  const auto from_photoshop = patchy::recognize_live_polygon(photoshop);
+  CHECK(from_photoshop.has_value() && from_photoshop->polygon_sides == 5 &&
+        std::fabs(from_photoshop->polygon_corner_radius - 25.0) < 0.01);
+  patchy::LiveShapeParams rounded_rectangle;
+  rounded_rectangle.kind = patchy::LiveShapeKind::RoundedRectangle;
+  rounded_rectangle.right = 80.0;
+  rounded_rectangle.bottom = 50.0;
+  rounded_rectangle.corner_radii = {8.0, 8.0, 8.0, 8.0};
+  patchy::VectorPath rectangle_path;
+  rectangle_path.subpaths = patchy::generate_live_shape_subpaths(rounded_rectangle);
+  CHECK(!patchy::recognize_live_polygon(rectangle_path).has_value());
+
+  // The radius scales with the shape, as a rectangle's does.
+  auto scaled = params;
+  patchy::scale_live_shape_params(scaled, 2.0, 2.0, 0.0, 0.0);
+  CHECK(std::fabs(scaled.polygon_corner_radius - 50.0) < 1e-9);
+}
+
+// GitHub #797: Photoshop's own polygon record (keyOriginType 8) opens as a live polygon when
+// the stored path is the polygon it describes, plain or rounded; the record goes back into the
+// file while the polygon is unchanged, and an edited polygon is written as a plain path that
+// the recognizer gives back, its Corner radius included. A record whose path differs stays Custom.
+void psd_photoshop_polygon_record_opens_live_and_round_trips() {
+  patchy::Document document(400, 400, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("bg", patchy::test::solid_rgba(400, 400, 255, 255, 255, 255));
+  const auto add_shape = [&document](const char* name, patchy::PathSubpath subpath, std::vector<std::uint8_t> record) {
+    patchy::Layer shape(document.allocate_layer_id(), name, patchy::PixelBuffer());
+    patchy::VectorShapeContent content;
+    content.path.subpaths.push_back(std::move(subpath));
+    patchy::LiveShapeParams custom;
+    custom.kind = patchy::LiveShapeKind::Custom;
+    custom.raw_descriptor = std::move(record);
+    content.origination = {custom};
+    content.fill.kind = patchy::VectorFillKind::Solid;
+    shape.set_vector_shape(content);
+    shape.metadata()[patchy::kLayerMetadataVectorShape] = "1";
+    patchy::update_vector_shape_raster(shape, patchy::Rect::from_size(400, 400), nullptr);
+    document.add_layer(std::move(shape));
+  };
+  add_shape("Polygon - Radius 0px", photoshop_polygon_subpath(kPhotoshopPlainPentagon),
+            photoshop_polygon_record(5, 43.0, 37.0, 172.0, 161.0, 0.0, 0));
+  add_shape("Polygon - Radius 25px", photoshop_polygon_subpath(kPhotoshopRoundedPentagon),
+            photoshop_polygon_record(5, 146.0, 138.0, 299.0, 306.0, 25.0, 0));
+  // A record that says 6 sides over a 5-sided path: not what it describes.
+  add_shape("Mismatch", photoshop_polygon_subpath(kPhotoshopPlainPentagon),
+            photoshop_polygon_record(6, 43.0, 37.0, 172.0, 161.0, 0.0, 0));
+  const auto written = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  const auto opened = patchy::psd::DocumentIo::read(written, {});
+  CHECK(opened.layers().size() == 4);
+  const auto live_of = [](const patchy::Document& doc, std::size_t index) -> const patchy::LiveShapeParams* {
+    const auto* content = doc.layers()[index].vector_shape();
+    return content != nullptr && content->origination.size() == 1 ? &content->origination.front() : nullptr;
+  };
+  const auto* plain = live_of(opened, 1);
+  const auto* rounded = live_of(opened, 2);
+  const auto* mismatch = live_of(opened, 3);
+  CHECK(plain != nullptr && plain->kind == patchy::LiveShapeKind::Polygon);
+  CHECK(rounded != nullptr && rounded->kind == patchy::LiveShapeKind::Polygon);
+  CHECK(mismatch != nullptr && mismatch->kind == patchy::LiveShapeKind::Custom);
+  if (plain == nullptr || rounded == nullptr || plain->kind != patchy::LiveShapeKind::Polygon ||
+      rounded->kind != patchy::LiveShapeKind::Polygon) {
+    return;
+  }
+  CHECK(plain->polygon_sides == 5 && plain->polygon_corner_radius == 0.0);
+  CHECK(rounded->polygon_sides == 5 && rounded->polygon_corner_radius == 25.0);
+  CHECK(std::fabs(rounded->polygon_angle + std::numbers::pi / 2.0) < 1e-12);
+  // Stretched to its box: 129 x 124 outline, so the model's box is not square.
+  CHECK(!patchy::live_polygon_is_regular(*plain));
+  CHECK(patchy::live_polygon_matches_group(opened.layers()[2].vector_shape()->path, *rounded));
+
+  // Untouched: the resave carries Photoshop's records back.
+  const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(opened);
+  const std::string resaved_bytes(resaved.begin(), resaved.end());
+  CHECK(resaved_bytes.find("keyOriginPolyCornerRadius") != std::string::npos);
+  CHECK(resaved_bytes.find("keyOriginPolySides") != std::string::npos);
+  const auto reopened = patchy::psd::DocumentIo::read(resaved, {});
+  const auto* rounded_again = live_of(reopened, 2);
+  CHECK(rounded_again != nullptr && *rounded_again == *rounded);
+
+  // Edited: six sides, a 12 px radius. No polygon record is written; the reader recognizes it.
+  auto edited = patchy::psd::DocumentIo::read(resaved, {});
+  auto& layer = edited.layers()[2];
+  auto content = *layer.vector_shape();
+  auto& params = content.origination.front();
+  params.polygon_sides = 6;
+  params.polygon_corner_radius = 12.0;
+  CHECK(patchy::replace_live_shape_group(content.path, params));
+  layer.set_vector_shape(content);
+  patchy::mark_layer_vector_block_dirty(layer);
+  const auto edited_bytes = patchy::psd::DocumentIo::write_layered_rgb8(edited);
+  const auto edited_back = patchy::psd::DocumentIo::read(edited_bytes, {});
+  const auto* six = live_of(edited_back, 2);
+  CHECK(six != nullptr && six->kind == patchy::LiveShapeKind::Polygon);
+  if (six != nullptr) {
+    CHECK(six->polygon_sides == 6 && std::fabs(six->polygon_corner_radius - 12.0) < 0.01);
+    CHECK(six->polygon_photoshop_record.empty());
+    CHECK(std::fabs(six->left - params.left) < 0.01 && std::fabs(six->bottom - params.bottom) < 0.01);
+  }
+  // The plain one next to it kept its record.
+  const auto* plain_back = live_of(edited_back, 1);
+  CHECK(plain_back != nullptr && plain_back->kind == patchy::LiveShapeKind::Polygon &&
+        !plain_back->polygon_photoshop_record.empty());
 }
 
 // GitHub #716: the shape tools' rotate. A live shape stays live through a turn its parameters
@@ -4136,6 +4329,10 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
       {"live_polygon_regenerates_resolves_and_writes_a_plain_path",
        live_polygon_regenerates_resolves_and_writes_a_plain_path},
       {"psd_reopened_polygons_are_recognized_as_live", psd_reopened_polygons_are_recognized_as_live},
+      {"live_polygon_corner_radius_rounds_outer_corners_like_photoshop",
+       live_polygon_corner_radius_rounds_outer_corners_like_photoshop},
+      {"psd_photoshop_polygon_record_opens_live_and_round_trips",
+       psd_photoshop_polygon_record_opens_live_and_round_trips},
       {"polygon_drag_angle_snaps_to_fifteen_degree_steps", polygon_drag_angle_snaps_to_fifteen_degree_steps},
       {"live_shape_drag_points_edit_polygon_and_line_parameters",
        live_shape_drag_points_edit_polygon_and_line_parameters},

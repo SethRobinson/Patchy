@@ -5162,6 +5162,7 @@ private:
       TransformInterpolation::Bicubic};
   int current_polygon_sides_{5};
   int current_polygon_star_inset_{0};
+  int current_polygon_corner_radius_{0};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the

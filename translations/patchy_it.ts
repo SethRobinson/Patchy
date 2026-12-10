@@ -38600,6 +38600,14 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
             <numerusform>%n file inseriti come oggetti avanzati collegati</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>Raggio degli angoli arrotondati per lo strumento poligono, uguale per tutti gli angoli (0 = angoli vivi)</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>Arrotonda tutti gli angoli con lo stesso raggio (0 = angoli vivi)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

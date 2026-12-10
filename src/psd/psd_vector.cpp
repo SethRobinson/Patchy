@@ -8,12 +8,14 @@
 #include "psd/psd_io_internal.hpp"
 
 #include "core/rect_utils.hpp"
+#include "core/vector_live_shapes.hpp"
 #include "core/vector_raster.hpp"
 #include "psd/psd_layer_effects.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <numbers>
 #include <utility>
 
 namespace patchy::psd {
@@ -498,6 +500,100 @@ std::optional<std::vector<LiveShapeParams>> parse_vector_origination_block(
     origination.push_back(std::move(params));
   }
   return origination;
+}
+
+std::optional<LiveShapeParams> live_polygon_from_photoshop_record(std::span<const std::uint8_t> descriptor_bytes) {
+  if (descriptor_bytes.empty()) {
+    return std::nullopt;
+  }
+  DescriptorObject entry;
+  try {
+    BigEndianReader reader(descriptor_bytes);
+    entry = read_descriptor(reader);
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+  if (static_cast<int>(descriptor_number(entry, "keyOriginType", -1.0)) != 8) {
+    return std::nullopt;
+  }
+  const double sides_value = descriptor_number(entry, "keyOriginPolySides", -1.0);
+  if (!(sides_value >= 3.0 && sides_value <= 100.0) || sides_value != std::floor(sides_value)) {
+    return std::nullopt;
+  }
+  // Only the forms his file shows (GitHub #797): unturned, square pixels, no star, sharp indents.
+  if (const auto* transform = descriptor_object(entry, "Trnf"); transform != nullptr) {
+    const std::array<double, 6> identity{1.0, 0.0, 0.0, 1.0, 0.0, 0.0};
+    const std::array<const char*, 6> keys{"xx", "xy", "yx", "yy", "tx", "ty"};
+    for (std::size_t i = 0; i < keys.size(); ++i) {
+      if (std::abs(descriptor_number(*transform, keys[i], identity[i]) - identity[i]) > 1e-9) {
+        return std::nullopt;
+      }
+    }
+  }
+  if (std::abs(descriptor_number(entry, "keyOriginPolyPixelHSF", 1.0) - 1.0) > 1e-9 ||
+      std::abs(descriptor_number(entry, "keyOriginPolyStarRatio", 100.0) - 100.0) > 1e-9 ||
+      descriptor_bool(entry, "keyOriginPolySmthCrns", false) || descriptor_bool(entry, "keyOriginPolySmthIndnt", false)) {
+    return std::nullopt;
+  }
+  const double corner_radius = descriptor_number(entry, "keyOriginPolyCornerRadius", 0.0);
+  if (!(corner_radius >= 0.0 && corner_radius <= 30000.0)) {
+    return std::nullopt;
+  }
+  const auto* corners = descriptor_object(entry, "keyOriginPolyTrueRectCorners");
+  if (corners == nullptr) {
+    corners = descriptor_object(entry, "keyOriginBoxCorners");
+  }
+  const auto* corner_a = corners != nullptr ? descriptor_object(*corners, "rectangleCornerA") : nullptr;
+  const auto* corner_c = corners != nullptr ? descriptor_object(*corners, "rectangleCornerC") : nullptr;
+  if (corner_a == nullptr || corner_c == nullptr) {
+    return std::nullopt;
+  }
+  const double box_left = descriptor_number(*corner_a, "Hrzn", 0.0);
+  const double box_top = descriptor_number(*corner_a, "Vrtc", 0.0);
+  const double box_right = descriptor_number(*corner_c, "Hrzn", 0.0);
+  const double box_bottom = descriptor_number(*corner_c, "Vrtc", 0.0);
+  if (!(box_right - box_left >= 0.5) || !(box_bottom - box_top >= 0.5)) {
+    return std::nullopt;
+  }
+  // Patchy's box is the ellipse the stretched polygon's vertices sit on: the unit polygon's
+  // own bounds map onto the sharp outline's box.
+  constexpr double kFirstVertexUp = -std::numbers::pi / 2.0;
+  const auto sides = static_cast<std::int32_t>(sides_value);
+  const auto unit = generate_polygon_subpath(0.0, 0.0, 1.0, kFirstVertexUp, sides, 0);
+  double min_x = 0.0, max_x = 0.0, min_y = 0.0, max_y = 0.0;
+  for (const auto& anchor : unit.anchors) {
+    min_x = std::min(min_x, anchor.anchor_x);
+    max_x = std::max(max_x, anchor.anchor_x);
+    min_y = std::min(min_y, anchor.anchor_y);
+    max_y = std::max(max_y, anchor.anchor_y);
+  }
+  const double rx = (box_right - box_left) / (max_x - min_x);
+  const double ry = (box_bottom - box_top) / (max_y - min_y);
+  const double cx = box_left - (min_x * rx);
+  const double cy = box_top - (min_y * ry);
+  LiveShapeParams params;
+  params.kind = LiveShapeKind::Polygon;
+  params.resolution = descriptor_number(entry, "keyOriginResolution", 72.0);
+  params.index = static_cast<std::int32_t>(descriptor_number(entry, "keyOriginIndex", 0.0));
+  params.left = cx - rx;
+  params.top = cy - ry;
+  params.right = cx + rx;
+  params.bottom = cy + ry;
+  params.polygon_sides = sides;
+  params.polygon_star_inset = 0;
+  params.polygon_angle = kFirstVertexUp;
+  params.polygon_corner_radius = corner_radius;
+  populate_live_shape_box_corners(params);
+  params.polygon_photoshop_record.assign(descriptor_bytes.begin(), descriptor_bytes.end());
+  return params;
+}
+
+bool live_polygon_keeps_photoshop_record(const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon || params.polygon_photoshop_record.empty()) {
+    return false;
+  }
+  const auto described = live_polygon_from_photoshop_record(params.polygon_photoshop_record);
+  return described.has_value() && *described == params;
 }
 
 // ---------------------------------------------------------------------------
@@ -1019,11 +1115,14 @@ std::vector<std::uint8_t> vector_origination_block_payload(std::span<const LiveS
   DescriptorValue list;
   list.type = DescriptorValue::Type::List;
   for (const auto& params : origination) {
-    if (params.kind == LiveShapeKind::Polygon) {
-      continue;  // session-only (GitHub #521): Photoshop's polygon origination is unprobed
+    if (params.kind == LiveShapeKind::Polygon && !live_polygon_keeps_photoshop_record(params)) {
+      continue;  // Patchy writes no polygon record of its own (docs/vector-psd-encodings.md)
     }
-    if (params.kind == LiveShapeKind::Custom && !params.raw_descriptor.empty()) {
-      BigEndianReader reader(params.raw_descriptor);
+    if ((params.kind == LiveShapeKind::Custom && !params.raw_descriptor.empty()) ||
+        params.kind == LiveShapeKind::Polygon) {
+      // A Custom entry's bytes, or the Photoshop record an unchanged polygon came from.
+      BigEndianReader reader(params.kind == LiveShapeKind::Polygon ? params.polygon_photoshop_record
+                                                                    : params.raw_descriptor);
       try {
         list.list_value.push_back(make_object_value(read_descriptor(reader)));
       } catch (const std::exception&) {
@@ -1096,6 +1195,8 @@ bool origination_covers_path_groups(const VectorPath& path,
       case LiveShapeKind::Line:
       case LiveShapeKind::Ellipse:
         return true;
+      case LiveShapeKind::Polygon:
+        return live_polygon_keeps_photoshop_record(params);
       case LiveShapeKind::Custom: {
         if (params.raw_descriptor.empty()) {
           return false;

@@ -218,6 +218,21 @@ captured order (kind-dependent):
   line (November 2026), so how PS draws flag-false sizes is unprobed.
 - App-level (`executeActionGet`) path-drawn subpaths report keyActionMode
   entries instead of live-shape data.
+- Polygon (type 8; PS 2027, GitHub #797, the reporter's two 5-sided polygons):
+  keyOriginType, keyOriginBoxCorners (the outline's tight box), keyOriginPolySides,
+  keyOriginPolyCornerRadius (px; absent when 0), keyOriginShapeBBox,
+  keyOriginPolyPreviousTightBoxCorners, keyOriginPolyTrueRectCorners (the SHARP outline's
+  box), keyOriginPolyPixelHSF 1, Trnf identity, keyOriginIndex, keyOriginResolution. The
+  shape is the regular polygon with its first vertex up, stretched so the sharp outline fills
+  TrueRect (129 x 124 and 153 x 168 there: not square), each corner then a circular arc of the
+  radius in document space (two knots a corner, arc handles (4/3) tan(turn/4) r), starting at
+  the top corner's arc start, clockwise. Patchy's generator reproduces both to 0.001 px.
+  `live_polygon_from_photoshop_record` reads only that form (a Trnf other than identity, a
+  star ratio, smooth corners or indents, or a pixel aspect other than 1 stay Custom), and
+  the reader keeps it only when the stored path matches (`live_polygon_matches_group`); the
+  writer puts the record back while the parameters still equal it and writes none for a
+  changed or Patchy-made polygon. Unprobed: stars, rotation, even side counts' orientation;
+  COM cannot make or change a polygon (`changePathDetails`: "program error", December 2026).
 - Polygon/triangle (type 7; PS 2026, November 2026, seen only on an unrotated
   3-sided shape in a third-party file): keyOriginType, keyOriginBoxCorners,
   keyOriginPolySides, keyOriginShapeBBox (the outline's tight box; no
@@ -230,8 +245,7 @@ captured order (kind-dependent):
   author one (`Mk` contentLayer with the `polygon` or `triangle` shape class
   fails with "program error"; a work-path `setd` too), and `changePathDetails`
   with those keys returns but changes nothing, so star, rotation and stretch
-  are unknown. Patchy therefore writes no polygon vogk and reads type 7 as
-  Custom (raw descriptor kept).
+  are unknown. Type 7 reads as Custom (raw descriptor kept).
 
 Live-shape knot constructions (kappa handles, corner orders):
 src/core/vector_live_shapes.hpp.

@@ -38457,6 +38457,14 @@ This cannot be undone. The files themselves are not deleted.</source>
             <numerusform>%n 個のファイルをリンクされたスマートオブジェクトとして配置しました</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)</source>
+        <translation>多角形ツールの角丸半径、すべての角に共通（0 = 角を丸めない）</translation>
+    </message>
+    <message>
+        <source>Rounds every corner by the same radius (0 = sharp corners)</source>
+        <translation>すべての角を同じ半径で丸めます（0 = 角を丸めない）</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

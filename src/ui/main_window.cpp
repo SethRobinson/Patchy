@@ -7571,6 +7571,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")) != nullptr
           ? findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"))->value()
           : 0);
+  canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   canvas->set_layer_opacity_digit_callback([this, canvas](int percent) {
     if (canvas == canvas_) {
       set_layer_opacity_from_digit_keys(percent);

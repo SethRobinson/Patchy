@@ -295,6 +295,7 @@ struct CanvasWidget::PendingPixelShape {
     int corner_radius{0};
     int sides{0};
     int star_inset{0};
+    int polygon_corner_radius{0};
     const patchy::VectorPath* custom_shape{nullptr};
     bool grayscale{false};
     QSize document_size;
@@ -2275,16 +2276,32 @@ patchy::VectorPath CanvasWidget::pending_pixel_shape_path(const PendingPixelShap
   switch (shape.tool) {
     case CanvasTool::Polygon: {
       // The polygon in the circle its drag drew; a box a handle stretched scales it.
-      const double radius = box.width() / 2.0;
-      patchy::VectorPath path;
-      path.subpaths.push_back(patchy::generate_polygon_subpath(box.center().x(), box.center().y(), radius,
-                                                               shape.polygon_angle, polygon_sides_,
-                                                               polygon_star_inset_));
-      if (std::abs(box.height() - box.width()) > 1e-6 && box.width() > 1e-6) {
-        const double scale = box.height() / box.width();
-        const double center_y = box.center().y();
-        patchy::transform_vector_path(path, {1.0, 0.0, 0.0, scale, 0.0, center_y - (center_y * scale)});
+      if (polygon_corner_radius_ <= 0) {
+        const double radius = box.width() / 2.0;
+        patchy::VectorPath path;
+        path.subpaths.push_back(patchy::generate_polygon_subpath(box.center().x(), box.center().y(), radius,
+                                                                 shape.polygon_angle, polygon_sides_,
+                                                                 polygon_star_inset_));
+        if (std::abs(box.height() - box.width()) > 1e-6 && box.width() > 1e-6) {
+          const double scale = box.height() / box.width();
+          const double center_y = box.center().y();
+          patchy::transform_vector_path(path, {1.0, 0.0, 0.0, scale, 0.0, center_y - (center_y * scale)});
+        }
+        return turn(std::move(path), box.center());
       }
+      // Rounded corners round after the stretch, as a live polygon's do (GitHub #798).
+      patchy::LiveShapeParams params;
+      params.kind = patchy::LiveShapeKind::Polygon;
+      params.left = box.left();
+      params.top = box.top();
+      params.right = box.right();
+      params.bottom = box.bottom();
+      params.polygon_sides = polygon_sides_;
+      params.polygon_star_inset = polygon_star_inset_;
+      params.polygon_angle = shape.polygon_angle;
+      params.polygon_corner_radius = polygon_corner_radius_;
+      patchy::VectorPath path;
+      path.subpaths = patchy::generate_live_shape_subpaths(params);
       return turn(std::move(path), box.center());
     }
     case CanvasTool::CustomShape: {
@@ -2416,6 +2433,7 @@ void CanvasWidget::refresh_pending_pixel_shape_preview(PendingPixelShape& shape)
   inputs.corner_radius = shape_corner_radius_;
   inputs.sides = polygon_sides_;
   inputs.star_inset = polygon_star_inset_;
+  inputs.polygon_corner_radius = polygon_corner_radius_;
   inputs.custom_shape = custom_shape_path_.get();
   inputs.grayscale = editing_grayscale_target();
   inputs.document_size = document_ != nullptr ? QSize(document_->width(), document_->height()) : QSize();

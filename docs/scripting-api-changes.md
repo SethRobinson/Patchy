@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-10 (addition and behavior): the `polygon` shape geometry takes `cornerRadius` (px, 0..30000, default
+0), one radius that rounds every outer corner, at most what the sides leave room for (GitHub issues 797, 798,
+[vector-tools.md](vector-tools.md)). A permanent identifier. Behavior: a polygon a PSD carries as Photoshop's own
+polygon record now opens as a live polygon, which `getShape().liveShapes` leaves out like every live polygon
+(before it was listed as a `custom` entry). Pinned by `ui_script_vector_polygon_corner_radius`.
+
 2026-12-08 (addition and behavior): script windows (GitHub issues 790, 791, 792). `onWheel(x, y, deltaX,
 deltaY)` delivers the mouse wheel in wheel steps (1 per notch, summed per pass) and the wheel no longer reaches
 anything behind the window. `patchy.ui.createCanvas` takes `resizable` (the surface follows the window and
