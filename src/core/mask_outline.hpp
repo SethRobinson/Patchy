@@ -33,4 +33,10 @@ struct MaskLoop {
 [[nodiscard]] std::vector<MaskLoop> trace_mask_outlines(const std::uint8_t* mask, int width, int height,
                                                         std::size_t stride);
 
+// The same walk visiting every column of every row, as the tracer did before its scan learned
+// to step over stretches where a row equals the row above. Tests compare the two; the loops,
+// their order and their points must be identical for every mask.
+[[nodiscard]] std::vector<MaskLoop> trace_mask_outlines_reference(const std::uint8_t* mask, int width, int height,
+                                                                  std::size_t stride);
+
 }  // namespace patchy

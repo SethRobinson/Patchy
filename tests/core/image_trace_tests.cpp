@@ -3,6 +3,7 @@
 #include "core/path_fit.hpp"
 #include "core/vector_shape.hpp"
 #include "test_harness.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -106,6 +107,84 @@ bool anchors_are_straight(const patchy::PathSubpath& subpath) {
 }
 
 // --- mask_outline -------------------------------------------------------------
+
+// The tracer's scan steps over eight columns at once where a row equals the row above
+// (GitHub issue 801 follow-up). It must find the same loops, in the same order, with the same
+// points as the walk over every column: on noise, on blocky masks whose runs cross the
+// eight-column steps, on masks that touch every border, on widths around the step size, and
+// on masks whose non-zero bytes differ in value.
+void mask_outline_scan_matches_reference_on_random_masks() {
+  std::uint64_t state = 0x801F00D5EEDULL;
+  const auto next = [&state]() {
+    state += 0x9E3779B97F4A7C15ULL;
+    auto z = state;
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31U);
+  };
+  int compared = 0;
+  int loops_seen = 0;
+  for (int round = 0; round < 400; ++round) {
+    const int width = round < 40 ? round + 1 : 1 + static_cast<int>(next() % 97U);
+    const int height = 1 + static_cast<int>(next() % 41U);
+    const std::size_t stride = static_cast<std::size_t>(width) + 2U;
+    std::vector<std::uint8_t> mask(stride * static_cast<std::size_t>(height + 2), 0);
+    const auto style = round % 5;
+    const auto at = [&](int x, int y) -> std::uint8_t& {
+      return mask[static_cast<std::size_t>(y + 1) * stride + static_cast<std::size_t>(x + 1)];
+    };
+    if (style == 0) {
+      for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+          at(x, y) = (next() & 1U) != 0U ? 1 : 0;
+        }
+      }
+    } else if (style == 4) {
+      // Everything selected, then a few holes: every border carries an edge.
+      for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+          at(x, y) = 255;
+        }
+      }
+      for (int hole = 0; hole < 3; ++hole) {
+        at(static_cast<int>(next() % static_cast<std::uint64_t>(width)),
+           static_cast<int>(next() % static_cast<std::uint64_t>(height))) = 0;
+      }
+    } else {
+      // Blocks of mixed non-zero values, some of them cleared again.
+      const int blocks = 1 + static_cast<int>(next() % 9U);
+      for (int block = 0; block < blocks; ++block) {
+        const int x0 = static_cast<int>(next() % static_cast<std::uint64_t>(width));
+        const int y0 = static_cast<int>(next() % static_cast<std::uint64_t>(height));
+        const int x1 = std::min(width, x0 + 1 + static_cast<int>(next() % 40U));
+        const int y1 = std::min(height, y0 + 1 + static_cast<int>(next() % 12U));
+        const std::uint8_t value = block % 3 == 2 ? 0 : static_cast<std::uint8_t>(1U + next() % 255U);
+        for (int y = y0; y < y1; ++y) {
+          for (int x = x0; x < x1; ++x) {
+            at(x, y) = style == 3 && ((x + y) & 7) == 0 ? static_cast<std::uint8_t>(value / 2U) : value;
+          }
+        }
+      }
+    }
+    const auto fast = patchy::trace_mask_outlines(mask.data(), width, height, stride);
+    const auto reference = patchy::trace_mask_outlines_reference(mask.data(), width, height, stride);
+    CHECK(fast.size() == reference.size());
+    if (fast.size() != reference.size()) {
+      continue;
+    }
+    for (std::size_t index = 0; index < fast.size(); ++index) {
+      CHECK(fast[index].points == reference[index].points);
+      CHECK((fast[index].bounds == reference[index].bounds));
+    }
+    ++compared;
+    loops_seen += static_cast<int>(fast.size());
+  }
+  CHECK(compared == 400);
+  CHECK(loops_seen > 800);
+  // No mask, no loops, from both.
+  CHECK(patchy::trace_mask_outlines(nullptr, 4, 4, 6).empty());
+  CHECK(patchy::trace_mask_outlines_reference(nullptr, 4, 4, 6).empty());
+}
 
 void mask_outline_traces_square_and_hole() {
   // A 6x6 block with a 2x2 hole: one clockwise outer loop of four corners,
@@ -880,6 +959,7 @@ void path_fit_refine_iterations_shrink_noisy_circles() {
 std::vector<patchy::test::TestCase> image_trace_tests() {
   return {
       {"mask_outline_traces_square_and_hole", mask_outline_traces_square_and_hole},
+      {"mask_outline_scan_matches_reference_on_random_masks", mask_outline_scan_matches_reference_on_random_masks},
       {"path_fit_options_corner_angle_and_snap", path_fit_options_corner_angle_and_snap},
       {"image_trace_two_color_square_yields_one_layer_per_color",
        image_trace_two_color_square_yields_one_layer_per_color},

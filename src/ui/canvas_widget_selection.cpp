@@ -18,6 +18,7 @@
 #include "core/smart_object.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/selection_mask_ops.hpp"
 #include "ui/tool_modifier_style.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/selection_outline.hpp"
@@ -73,50 +74,6 @@ QPoint edge_clamped_document_point(const Document& document, QPoint point) {
                 std::clamp(point.y(), 0, std::max(0, document.height())));
 }
 
-QRegion region_from_alpha_mask(const QImage& mask, QRect bounds, std::uint8_t minimum_alpha = 1U) {
-  if (mask.isNull() || bounds.isEmpty() || mask.format() != QImage::Format_Grayscale8 ||
-      mask.size() != bounds.size()) {
-    return {};
-  }
-
-  std::vector<QRect> runs;
-  runs.reserve(static_cast<std::size_t>(std::max(1, bounds.height())));
-  for (int y = 0; y < mask.height(); ++y) {
-    const auto* row = mask.constScanLine(y);
-    int run_start = -1;
-    for (int x = 0; x <= mask.width(); ++x) {
-      const bool selected = x < mask.width() && row[x] >= minimum_alpha;
-      if (selected && run_start < 0) {
-        run_start = x;
-      } else if (!selected && run_start >= 0) {
-        runs.emplace_back(bounds.x() + run_start, bounds.y() + y, x - run_start, 1);
-        run_start = -1;
-      }
-    }
-  }
-
-  QRegion region;
-  if (!runs.empty()) {
-    region.setRects(runs.data(), static_cast<int>(runs.size()));
-  }
-  return region;
-}
-
-bool mask_has_partial_alpha(const QImage& mask) {
-  if (mask.isNull() || mask.format() != QImage::Format_Grayscale8) {
-    return false;
-  }
-  for (int y = 0; y < mask.height(); ++y) {
-    const auto* row = mask.constScanLine(y);
-    for (int x = 0; x < mask.width(); ++x) {
-      if (row[x] != 0U && row[x] != 255U) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 QImage alpha_from_painted_image(const QImage& painted) {
   QImage alpha(painted.size(), QImage::Format_Grayscale8);
   alpha.fill(0);
@@ -164,18 +121,17 @@ QImage rectangle_selection_mask(QRect rect, QRect bounds, int feather_radius) {
   return shape_mask_from_path(path, bounds, feather_radius, feather_radius > 0);
 }
 
-std::uint8_t alpha_at(const QImage& mask, QRect bounds, QPoint document_point) {
-  if (mask.isNull() || mask.format() != QImage::Format_Grayscale8 || !bounds.contains(document_point)) {
-    return 0;
-  }
-  const auto local = document_point - bounds.topLeft();
-  if (local.x() < 0 || local.y() < 0 || local.x() >= mask.width() || local.y() >= mask.height()) {
-    return 0;
-  }
-  return mask.constScanLine(local.y())[local.x()];
+}  // namespace
+
+QRegion CanvasWidget::selection_region_from_mask(const QImage& mask, QRect bounds,
+                                                 std::uint8_t minimum_alpha) const {
+  return selection_fast_paths_ ? region_from_alpha_mask(mask, bounds, minimum_alpha)
+                               : region_from_alpha_mask_reference(mask, bounds, minimum_alpha);
 }
 
-}  // namespace
+bool CanvasWidget::selection_mask_has_partial_alpha(const QImage& mask) const {
+  return selection_fast_paths_ ? mask_has_partial_alpha(mask) : mask_has_partial_alpha_reference(mask);
+}
 
 int CanvasWidget::selection_tool_index(CanvasTool tool) noexcept {
   switch (tool) {
@@ -584,7 +540,7 @@ void CanvasWidget::select_layer_opaque_pixels(LayerId layer_id) {
         std::fill_n(destination, selection_bounds.width(), std::uint8_t{255});
       }
     }
-    auto layer_region = region_from_alpha_mask(alpha, selection_bounds);
+    auto layer_region = selection_region_from_mask(alpha, selection_bounds);
     set_selection_from_mask(std::move(layer_region), selection_bounds, std::move(alpha));
   }
   selection_edges_visible_ = true;
@@ -637,7 +593,7 @@ void CanvasWidget::select_layer_mask_pixels(LayerId layer_id) {
         std::copy_n(source.begin() + source_x, copy_bounds.width(), destination + destination_x);
       }
     }
-    auto mask_region = region_from_alpha_mask(alpha, selection_bounds);
+    auto mask_region = selection_region_from_mask(alpha, selection_bounds);
     set_selection_from_mask(std::move(mask_region), selection_bounds, std::move(alpha));
   }
   selection_edges_visible_ = true;
@@ -794,13 +750,22 @@ void CanvasWidget::set_selection_from_coverage(QRect bounds, const PixelBuffer& 
     const auto row = coverage.row(y);
     std::copy(row.begin(), row.end(), alpha.scanLine(y));
   }
-  auto region = region_from_alpha_mask(alpha, bounds);
+  auto region = selection_region_from_mask(alpha, bounds);
   set_selection_from_mask(std::move(region), bounds, std::move(alpha));
 }
 
 void CanvasWidget::apply_grayscale_to_selection(const PixelBuffer& pixels) {
   if (document_ == nullptr || pixels.format() != PixelFormat::gray8() ||
       pixels.width() != document_->width() || pixels.height() != document_->height()) {
+    return;
+  }
+  const QRect canvas_rect(0, 0, document_->width(), document_->height());
+  if (selection_fast_paths_) {
+    // A row copy, then the spans through the shared scanner (the same rectangles the
+    // per-pixel walk below finds).
+    auto alpha = selection_alpha_from_gray8(pixels);
+    auto region = selection_region_from_mask(alpha, canvas_rect);
+    set_selection_from_mask(std::move(region), canvas_rect, std::move(alpha));
     return;
   }
   QImage alpha(document_->width(), document_->height(), QImage::Format_Grayscale8);
@@ -1058,7 +1023,7 @@ std::uint8_t CanvasWidget::selection_alpha_at(QPoint point) const noexcept {
     return 0;
   }
   if (!selection_mask_alpha_.isNull()) {
-    return alpha_at(selection_mask_alpha_, selection_mask_bounds_, point);
+    return selection_mask_alpha_at(selection_mask_alpha_, selection_mask_bounds_, point);
   }
   // QRegion::contains checks every rectangle of the region in turn (a single
   // rectangle and the region's inner rectangle are its only shortcuts), so a
@@ -1609,7 +1574,7 @@ void CanvasWidget::apply_marquee_shape(const MarqueeShape& shape) {
   if (shape.feather > 0 || marquee_shape_corner_radius(shape) > 0.0) {
     QRect mask_bounds;
     auto mask = marquee_shape_mask(shape, mask_bounds);
-    const auto region = region_from_alpha_mask(mask, mask_bounds);
+    const auto region = selection_region_from_mask(mask, mask_bounds);
     set_selection_from_mask(region, mask_bounds, std::move(mask));
   } else {
     set_selection_from_region(marquee_shape_region(shape));
@@ -1879,7 +1844,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
     mask_bounds = clipped_bounds;
   }
   selection_ = std::move(selection);
-  if (selection_.isEmpty() || mask_alpha.isNull() || !mask_has_partial_alpha(mask_alpha)) {
+  if (selection_.isEmpty() || mask_alpha.isNull() || !selection_mask_has_partial_alpha(mask_alpha)) {
     selection_display_region_ = selection_;
     selection_mask_bounds_ = {};
     selection_mask_alpha_ = QImage();
@@ -1888,7 +1853,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
     return;
   }
   selection_mask_bounds_ = mask_bounds;
-  selection_display_region_ = region_from_alpha_mask(mask_alpha, mask_bounds, 128U);
+  selection_display_region_ = selection_region_from_mask(mask_alpha, mask_bounds, 128U);
   if (selection_display_region_.isEmpty()) {
     selection_display_region_ = selection_;
   }
@@ -2009,7 +1974,7 @@ void CanvasWidget::preview_selection_move(QPoint delta) {
   }
   selection_move_preview_clipped_ = clipped;
   selection_ = std::move(moved);
-  if (selection_.isEmpty() || mask.isNull() || (clipped && !mask_has_partial_alpha(mask))) {
+  if (selection_.isEmpty() || mask.isNull() || (clipped && !selection_mask_has_partial_alpha(mask))) {
     selection_display_region_ = selection_;
     selection_mask_bounds_ = {};
     selection_mask_alpha_ = QImage();
@@ -2211,7 +2176,7 @@ void CanvasWidget::combine_selection_from_region(const QRegion& candidate) {
 }
 
 void CanvasWidget::combine_selection_from_mask(QRect candidate_bounds, QImage candidate_alpha) {
-  auto candidate = region_from_alpha_mask(candidate_alpha, candidate_bounds);
+  auto candidate = selection_region_from_mask(candidate_alpha, candidate_bounds);
   combine_selection_from_mask(std::move(candidate), candidate_bounds, std::move(candidate_alpha));
 }
 
@@ -2251,50 +2216,21 @@ void CanvasWidget::combine_selection_from_mask(QRegion candidate, QRect candidat
     return;
   }
 
-  // A noncontiguous wand can have hundreds of thousands of region spans.
-  // QRegion::contains scans those spans, so calling it for every output pixel
-  // stalls the UI. Rasterize the hard snapshot once into the destination and
-  // combine it in place; soft snapshots already provide constant-time coverage.
-  const bool hard_base = selection_mask_before_edit_alpha_.isNull();
-  QImage combined = hard_base ? hard_mask_from_region(selection_before_edit_, bounds)
-                              : QImage(bounds.size(), QImage::Format_Grayscale8);
-  if (!hard_base) {
-    combined.fill(0);
-  }
-  for (int y = 0; y < bounds.height(); ++y) {
-    auto* dst = combined.scanLine(y);
-    const auto document_y = bounds.y() + y;
-    for (int x = 0; x < bounds.width(); ++x) {
-      const QPoint point(bounds.x() + x, document_y);
-      const auto base_alpha =
-          hard_base
-              ? dst[x]
-              : alpha_at(selection_mask_before_edit_alpha_, selection_mask_before_edit_bounds_, point);
-      const auto candidate_value = alpha_at(candidate_alpha, candidate_bounds, point);
-
-      std::uint8_t result = 0;
-      switch (selection_operation_) {
-        case SelectionMode::Replace:
-          result = candidate_value;
-          break;
-        case SelectionMode::Add:
-          result = std::max(base_alpha, candidate_value);
-          break;
-        case SelectionMode::Intersect:
-          result = std::min(base_alpha, candidate_value);
-          break;
-        case SelectionMode::Subtract:
-          result = static_cast<std::uint8_t>((static_cast<int>(base_alpha) * (255 - candidate_value)) / 255);
-          break;
-      }
-      dst[x] = result;
-    }
-  }
+  // The combine itself is in selection_mask_ops: outside the candidate's rect an Add or a
+  // Subtract leaves the selection as it was, so only that rect is combined pixel by pixel and
+  // the rest is a row copy (the cost of a small change no longer follows the canvas). The
+  // reference twin is the whole-mask walk it replaced; both give the same bytes.
+  const SelectionMaskBase base{selection_before_edit_, selection_mask_before_edit_alpha_,
+                               selection_mask_before_edit_bounds_};
+  QImage combined =
+      selection_fast_paths_
+          ? combine_selection_alpha(base, candidate_alpha, candidate_bounds, bounds, selection_operation_)
+          : combine_selection_alpha_reference(base, candidate_alpha, candidate_bounds, bounds, selection_operation_);
 
   // Compute the region before the call: as a sibling argument of
   // std::move(combined) it would read the image after the move emptied it
   // (argument evaluation order is unspecified; MSVC goes right-to-left).
-  auto combined_region = region_from_alpha_mask(combined, bounds);
+  auto combined_region = selection_region_from_mask(combined, bounds);
   set_selection_from_mask(std::move(combined_region), bounds, std::move(combined));
 }
 

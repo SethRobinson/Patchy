@@ -1831,6 +1831,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/script_folders.hpp
       src/ui/script_folders.cpp
       src/ui/selection_outline.hpp
+      src/ui/selection_mask_ops.hpp
+      src/ui/selection_mask_ops.cpp
       src/ui/selection_outline.cpp
       src/ui/recent_file_list.hpp
       src/ui/recent_file_list.cpp
@@ -2856,6 +2858,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/color_replace_tests.cpp
       tests/ui/eraser_tools_tests.cpp
       tests/ui/selection_brush_tests.cpp
+      tests/ui/selection_mask_ops_tests.cpp
       tests/ui/layer_style_gradient_tests.cpp
       tests/ui/layer_style_gradient_tests_effects.cpp
       tests/ui/layer_style_gradient_tests_presets.cpp
