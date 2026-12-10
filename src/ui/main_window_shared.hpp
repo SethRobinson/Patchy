@@ -44,6 +44,7 @@ class QComboBox;
 class QObject;
 class QListWidget;
 class QProgressDialog;
+class QTextEdit;
 
 namespace patchy::ai {
 struct AiMask;
@@ -277,6 +278,17 @@ void set_text_smoothing_combo_value(QComboBox* combo, int value);
 // or cancelled; shared by the text-tool plumbing in main_window.cpp and
 // refresh_options_bar in main_window_tool_options.cpp.
 constexpr auto kTextEditorFinishedProperty = "patchy.textEditorFinished";
+// Undo (`backward`) or Redo one of the user's own edits in a text session's editor (GitHub
+// issue 806; InlineTextEdit::step_history in main_window.cpp). The editor's undo list also holds
+// Patchy's own steps (a rescale after a zoom, a font substitution), which a plain
+// QTextEdit::undo would take back one at a time. False when `editor` is no session editor.
+bool step_text_session_history(QTextEdit& editor, bool backward);
+
+// Tests: how many times the frameless window's resize-border check searched all of a window's
+// widgets for a scroll bar under the pointer (main_window_chrome.cpp). It must not run for a
+// pointer away from the border: with hundreds of Layers panel rows the search took over a
+// millisecond per pointer move (GitHub #778 follow-up 3).
+[[nodiscard]] std::uint64_t window_scroll_bar_searches_for_testing();
 
 // Layer-list row styling and edit-target highlighting, shared by the
 // layer-panel TU and the document/session code that stayed in main_window.cpp.

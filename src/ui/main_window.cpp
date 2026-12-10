@@ -581,14 +581,18 @@ void substitute_uncovered_characters_in_editor(QTextEdit& editor) {
     return;
   }
   editor.setProperty("patchy.substitutingUncoveredCharacters", true);
-  for (const auto& range : ranges) {
-    QTextCursor cursor(document);
-    cursor.setPosition(range.start);
-    cursor.setPosition(range.start + range.length, QTextCursor::KeepAnchor);
-    QTextCharFormat format;
-    format.setFontFamilies(QStringList{range.family});
-    set_text_display_family(format, range.family);
-    cursor.mergeCharFormat(format);
+  {
+    // Patchy's own step, which the session's Undo steps past (GitHub issue 806).
+    ProgrammaticTextEdit edit(*document);
+    for (const auto& range : ranges) {
+      QTextCursor cursor(document);
+      cursor.setPosition(range.start);
+      cursor.setPosition(range.start + range.length, QTextCursor::KeepAnchor);
+      QTextCharFormat format;
+      format.setFontFamilies(QStringList{range.family});
+      set_text_display_family(format, range.family);
+      cursor.mergeCharFormat(format);
+    }
   }
   editor.setProperty("patchy.substitutingUncoveredCharacters", false);
 }
@@ -800,6 +804,10 @@ protected:
   }
 };
 
+// True on a session's editor while InlineTextEdit::step_history walks its undo list: the
+// session's textChanged, cursor and selection handlers wait for the walk to end.
+constexpr auto kTextEditorHistoryStepProperty = "patchy.textHistoryStepping";
+
 class InlineTextEdit final : public QTextEdit {
 public:
   explicit InlineTextEdit(QWidget* parent = nullptr) : QTextEdit(parent), caret_blink_timer_(this) {
@@ -851,6 +859,63 @@ public:
     context_actions_ = std::move(callback);
   }
 
+  // Undo (`backward`) or Redo one of the user's edits (GitHub issue 806). The undo list is the
+  // document's own, and it also holds Patchy's steps (ProgrammaticTextEdit: a font substitution
+  // or format sync after a keystroke, the rescale after a zoom), each marked by its serial
+  // number. Undo takes those back on the way to the user's edit; Redo puts back the user's
+  // edit and Patchy's steps that followed it. The session's handlers wait until the walk is
+  // over (kTextEditorHistoryStepProperty) and then run once, so an Undo that left the formats
+  // at an older zoom is rescaled there, and a step undone is not synced again halfway.
+  void step_history(bool backward) {
+    auto* text = document();
+    const auto available = [text](bool back) { return back ? text->isUndoAvailable() : text->isRedoAvailable(); };
+    if (property(kTextEditorFinishedProperty).toBool() || property(kTextEditorHistoryStepProperty).toBool() ||
+        !available(backward)) {
+      return;
+    }
+    setProperty(kTextEditorHistoryStepProperty, true);
+    // One step of Qt's list; true when it was one of Patchy's own.
+    const auto step = [this, text](bool back) {
+      const auto serial = programmatic_text_edit_serial(*text);
+      if (back) {
+        QTextEdit::undo();
+      } else {
+        QTextEdit::redo();
+      }
+      return programmatic_text_edit_serial(*text) != serial;
+    };
+    if (backward) {
+      while (available(true) && step(true)) {
+      }
+    } else {
+      bool user_step_done = false;
+      std::optional<std::pair<int, int>> caret;  // anchor and position after the user's edit
+      while (available(false)) {
+        if (step(false)) {
+          continue;
+        }
+        if (user_step_done) {
+          QTextEdit::undo();  // the user's next edit stays for the next Redo
+          break;
+        }
+        user_step_done = true;
+        caret = std::make_pair(textCursor().anchor(), textCursor().position());
+      }
+      if (caret.has_value()) {
+        // Patchy's steps leave the caret on what they changed; the user's edit places it.
+        const int last = std::max(0, text->characterCount() - 1);
+        auto cursor = textCursor();
+        cursor.setPosition(std::clamp(caret->first, 0, last));
+        cursor.setPosition(std::clamp(caret->second, 0, last), QTextCursor::KeepAnchor);
+        setTextCursor(cursor);
+      }
+    }
+    setProperty(kTextEditorHistoryStepProperty, false);
+    emit textChanged();
+    emit cursorPositionChanged();
+    emit selectionChanged();
+  }
+
 protected:
   // Qt's own text menu (Undo, Redo, Cut, Copy, Paste, Delete, Select All; translated by the
   // qtbase catalogs) plus the host's commands after a separator. Convert to Shape and Create
@@ -864,6 +929,15 @@ protected:
     menu->setObjectName(QStringLiteral("inlineTextEditorContextMenu"));
     menu->setParent(window(), menu->windowFlags());
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    // Qt's Undo and Redo entries call the document's raw undo: send them through step_history
+    // like the keys (GitHub issue 806).
+    for (auto* action : menu->actions()) {
+      const bool undo = action->objectName() == QStringLiteral("edit-undo");
+      if (undo || action->objectName() == QStringLiteral("edit-redo")) {
+        QObject::disconnect(action, &QAction::triggered, nullptr, nullptr);
+        connect(action, &QAction::triggered, this, [this, undo] { step_history(undo); });
+      }
+    }
     if (context_actions_) {
       const auto actions = context_actions_();
       if (std::any_of(actions.begin(), actions.end(), [](QAction* action) { return action != nullptr; })) {
@@ -888,6 +962,12 @@ protected:
   // leftward, and with NoWrap every paragraph is one QTextLine, so Qt's own Down/Up land
   // there). Home/End keep their line meaning (column start/end).
   void keyPressEvent(QKeyEvent* event) override {
+    // Undo and Redo walk the user's own edits, not Qt's raw list (step_history).
+    if (event->matches(QKeySequence::Undo) || event->matches(QKeySequence::Redo)) {
+      step_history(event->matches(QKeySequence::Undo));
+      event->accept();
+      return;
+    }
     if (text_editor_is_vertical(*this)) {
       int remapped = 0;
       switch (event->key()) {
@@ -1621,6 +1701,10 @@ public:
     update();
   }
 
+  // A drag the overlay is running: a text selection, a box handle or a path handle. Its moves
+  // coalesce (MainWindow::handle_text_editor_transform_overlay_event).
+  [[nodiscard]] bool drag_active() const { return selecting_ || resize_drag_.has_value() || path_drag_.has_value(); }
+
   [[nodiscard]] bool wants_canvas_mouse_event(QPointF canvas_point, QEvent::Type event_type,
                                               Qt::MouseButtons buttons) const {
     if (editor_ == nullptr || !isVisible()) {
@@ -1994,7 +2078,44 @@ private:
     return editor_ == nullptr || editor_->viewport() == nullptr ? QRect() : editor_->viewport()->rect();
   }
 
+  // The box in editor coordinates. A hit test asks for it once per handle and band (dozens of
+  // times), and each answer reads several dynamic properties: a hit test holds one answer in a
+  // VisualRectMemo for its duration (GitHub #778: 1 ms per pointer move over the canvas).
   [[nodiscard]] QRectF editor_visual_rect() const {
+    return visual_rect_memo_.has_value() ? *visual_rect_memo_ : computed_editor_visual_rect();
+  }
+
+  class VisualRectMemo {
+  public:
+    explicit VisualRectMemo(const TransformedTextEditOverlay& overlay)
+        : overlay_(overlay), owner_(!overlay.visual_rect_memo_.has_value()) {
+      if (owner_) {
+        overlay_.visual_rect_memo_ = overlay_.computed_editor_visual_rect();
+      }
+    }
+    ~VisualRectMemo() {
+      if (owner_) {
+        overlay_.visual_rect_memo_.reset();
+      }
+    }
+    VisualRectMemo(const VisualRectMemo&) = delete;
+    VisualRectMemo& operator=(const VisualRectMemo&) = delete;
+
+  private:
+    const TransformedTextEditOverlay& overlay_;
+    bool owner_;
+  };
+
+  // True when `point` (overlay coordinates) lies within `reach` of the box's bounding rectangle
+  // on screen: every handle square, edge band and rotate zone does.
+  [[nodiscard]] bool point_near_box(QPointF point, double reach) const {
+    return map_editor_rect_to_overlay(editor_visual_rect())
+        .boundingRect()
+        .adjusted(-reach, -reach, reach, reach)
+        .contains(point);
+  }
+
+  [[nodiscard]] QRectF computed_editor_visual_rect() const {
     if (editor_ != nullptr && text_editor_has_contour(*editor_)) return QRectF(editor_local_rect());
     if (resize_preview_document_size_.has_value()) {
       const auto current_zoom = zoom();
@@ -2133,6 +2254,11 @@ private:
   }
 
   [[nodiscard]] ResizeHandle resize_handle_at(QPointF point) const {
+    const VisualRectMemo memo(*this);
+    // The pointer is nowhere near the box for most moves over the canvas.
+    if (!point_near_box(point, std::max(kHandleSize / 2.0 + kHandleHitMargin, kEdgeBandOutside) + 1.0)) {
+      return ResizeHandle::None;
+    }
     for (const auto handle : kResizeHandles) {
       if (resize_handle_shown(handle) &&
           resize_handle_rect(handle)
@@ -2213,7 +2339,9 @@ private:
   // Beside a corner, outside the box and its resize zones, within the Move tool's reach: the
   // corner's outward direction on screen (degrees, y down), for its rotate cursor.
   [[nodiscard]] std::optional<double> rotate_corner_direction_at(QPointF point) const {
-    if (!rotate_zones_offered() || resize_handle_at(point) != ResizeHandle::None ||
+    const VisualRectMemo memo(*this);
+    if (!rotate_zones_offered() || !point_near_box(point, kTextBoxCornerRotateReach + 1.0) ||
+        resize_handle_at(point) != ResizeHandle::None ||
         map_editor_rect_to_overlay(editor_visual_rect()).containsPoint(point, Qt::OddEvenFill)) {
       return std::nullopt;
     }
@@ -2237,6 +2365,7 @@ private:
   }
 
   void update_hover_cursor(QPointF point, Qt::KeyboardModifiers modifiers) {
+    const VisualRectMemo memo(*this);
     if (const auto direction = rotate_corner_direction_at(point); direction.has_value()) {
       setCursor(corner_rotate_cursor(*direction));
       return;
@@ -2732,6 +2861,7 @@ private:
   bool resize_callback_pending_{false};
   std::optional<QTransform> resize_preview_transform_;
   std::optional<QSizeF> resize_preview_document_size_;
+  mutable std::optional<QRectF> visual_rect_memo_;  // set only while a VisualRectMemo is alive
   std::optional<ResizeDragState> resize_drag_;
   std::optional<PathDragState> path_drag_;
   // The frame as dragged, not applied to the session yet.
@@ -4416,6 +4546,15 @@ std::string quoted_font_list(const QStringList& families) {
 }
 
 }  // namespace
+
+bool step_text_session_history(QTextEdit& editor, bool backward) {
+  // Every editor of this name is an InlineTextEdit (add_text_at makes them).
+  if (editor.objectName() != QStringLiteral("inlineTextEditor")) {
+    return false;
+  }
+  static_cast<InlineTextEdit&>(editor).step_history(backward);
+  return true;
+}
 
 bool draw_text_layer_to_painter(const Layer& layer, QPainter& painter, bool missing_fonts_as_images,
                                 std::string* note) {
@@ -8608,6 +8747,8 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   // that can actually draw it, so what the session renders is what the commit records.
   substitute_missing_document_font_families(
       *editor->document(), text_font_replacements_.has_value() ? &*text_font_replacements_ : nullptr);
+  // The formats above are at this zoom; relayout_text_editor rescales from what the document says.
+  set_text_document_format_zoom(*editor->document(), canvas_->zoom());
   if (editing_layer.has_value() && editing_layer_uses_line_aware_box_preview && !editing_layer_is_warped_text &&
       photoshop_text_layout) {
     // Warped layers skip the calibration: it band-matches a fresh unwarped render against
@@ -8693,7 +8834,8 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     schedule_text_editor_preview(editor);
   };
   connect(editor, &QTextEdit::textChanged, editor, [this, editor = QPointer<QTextEdit>(editor), resize_editor] {
-    if (editor == nullptr) {
+    // An Undo or Redo walking the editor's list signals each step; it signals again at its end.
+    if (editor == nullptr || editor->property(kTextEditorHistoryStepProperty).toBool()) {
       return;
     }
     substitute_uncovered_characters_in_editor(*editor);
@@ -8717,7 +8859,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   connect(editor->horizontalScrollBar(), &QScrollBar::rangeChanged, editor, [lock_scroll](int, int) { lock_scroll(); });
   connect(editor->verticalScrollBar(), &QScrollBar::rangeChanged, editor, [lock_scroll](int, int) { lock_scroll(); });
   connect(editor, &QTextEdit::cursorPositionChanged, editor, [this, editor = QPointer<QTextEdit>(editor)] {
-    if (editor == nullptr) {
+    if (editor == nullptr || editor->property(kTextEditorHistoryStepProperty).toBool()) {
       return;
     }
     reset_text_editor_scroll(editor);
@@ -8731,6 +8873,9 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     editor->viewport()->update();
   });
   connect(editor, &QTextEdit::selectionChanged, editor, [this, editor = QPointer<QTextEdit>(editor)] {
+    if (editor != nullptr && editor->property(kTextEditorHistoryStepProperty).toBool()) {
+      return;
+    }
     sync_text_options_from_active_editor();
     if (editor != nullptr) {
       update_text_editor_preview_caret(*editor, canvas_ != nullptr ? canvas_->zoom() : 1.0);
@@ -8840,6 +8985,23 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         return;
       }
     }
+    // A press on a canvas scroll bar is not a click off (GitHub issue 806). The bars take no
+    // focus, so the press hands the keyboard to the canvas behind them: the view scrolls with
+    // the session open, and the keyboard goes straight back to the text.
+    if (canvas_ != nullptr && now == canvas_ && canvas_->scroll_bar_at(canvas_->mapFromGlobal(QCursor::pos()))) {
+      QTimer::singleShot(0, editor, [this] { return_keyboard_to_text_editor(); });
+      return;
+    }
+    // The status bar zoom field zooms the view under the open session like the wheel does:
+    // the keyboard may go there for a typed value, and comes back when the field lets go of
+    // it (Enter or Escape there).
+    if (zoom_status_edit_ != nullptr && now == zoom_status_edit_) {
+      return;
+    }
+    if (zoom_status_edit_ != nullptr && old == zoom_status_edit_ && now == nullptr) {
+      QTimer::singleShot(0, editor, [this] { return_keyboard_to_text_editor(); });
+      return;
+    }
     if (((left_editor && !entered_editor) || entered_canvas) && !entered_editor && !is_text_option_widget(now)) {
       if (entered_canvas && (QApplication::mouseButtons() & Qt::LeftButton) != 0) {
         swallow_next_canvas_left_press_ = true;
@@ -8853,6 +9015,13 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     // badge goes now, not at commit (GitHub issue 178), and comes back if the edit is canceled.
     refresh_layer_thumbnails();
   }
+  // Undo and Redo inside the session step through the user's own edits (GitHub issue 806):
+  // building the document above is not one of them, and Edit > Undo and Redo follow the
+  // session's steps while it is open (MainWindow::undo).
+  editor->document()->clearUndoRedoStacks();
+  connect(editor->document(), &QTextDocument::undoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
+  connect(editor->document(), &QTextDocument::redoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
+  update_undo_redo_actions();
 }
 
 void MainWindow::refresh_text_session_layer_row(std::optional<LayerId> layer_id) {
@@ -8900,6 +9069,7 @@ void MainWindow::cancel_text_editor(QTextEdit* editor, std::optional<LayerId> la
   }
   refresh_text_color_button();
   refresh_options_bar();  // hides the session apply/cancel buttons
+  update_undo_redo_actions();  // back to the document's history (GitHub issue 806)
   statusBar()->showMessage(tr("Canceled text edit"));
 }
 
@@ -8910,6 +9080,9 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
   if (!mark_text_editor_finished(editor)) {
     return;
   }
+  // Edit > Undo and Redo go back to the document's history (GitHub issue 806); a commit that
+  // adds a step updates them again.
+  update_undo_redo_actions();
   const bool type_mask = editor->property(kTextEditorTypeMaskProperty).toBool();
   const int type_mask_operation = editor->property(kTextEditorTypeMaskOperationProperty).toInt();
   if (type_mask && canvas_ != nullptr) {
@@ -12952,11 +13125,20 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
   const QPoint document_point(editor->property("patchy.documentTextX").toInt(),
                               editor->property("patchy.documentTextY").toInt());
   bool old_zoom_ok = false;
-  const auto old_zoom = editor->property("patchy.editorZoom").toDouble(&old_zoom_ok);
+  auto old_zoom = editor->property("patchy.editorZoom").toDouble(&old_zoom_ok);
+  // The document says which zoom its formats are at: an Undo that took back a rescale along
+  // with the typing before it leaves them at that older zoom (GitHub issue 806).
+  if (const auto format_zoom = text_document_format_zoom(*editor->document()); format_zoom.has_value()) {
+    old_zoom = *format_zoom;
+    old_zoom_ok = true;
+  }
   if (old_zoom_ok && old_zoom > 0.0 && std::abs(old_zoom - zoom) > 0.0001) {
     editor->setProperty("patchy.editorZoom", zoom);
+    // Patchy's own step in the editor's undo list: the session's Undo steps past it.
+    ProgrammaticTextEdit edit(*editor->document());
     scale_document_font_sizes(*editor->document(), zoom / old_zoom);
-  } else if (!old_zoom_ok) {
+    set_text_document_format_zoom(*editor->document(), zoom);
+  } else if (!old_zoom_ok || std::abs(editor->property("patchy.editorZoom").toDouble() - zoom) > 0.0001) {
     editor->setProperty("patchy.editorZoom", zoom);
   }
   const auto text_color = editor->property("patchy.documentTextColor").value<QColor>().isValid()
@@ -12968,8 +13150,12 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
   configure_text_font_smoothing(editor_font, std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16));
   editor->setFont(editor_font);
   editor->document()->setDefaultFont(editor_font);
-  apply_text_smoothing_to_document(*editor->document(),
-                                   std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16));
+  {
+    // A just-typed character in a typing format that is not smoothed yet: Patchy's own step.
+    ProgrammaticTextEdit edit(*editor->document());
+    apply_text_smoothing_to_document(*editor->document(),
+                                     std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16));
+  }
   set_themed_style(*editor, inline_text_editor_style(text_color, editor_font.pixelSize()));
   preserve_text_editor_typing_format(*editor, editor_font, text_color);
   auto document_editor_width =
@@ -13604,6 +13790,14 @@ bool MainWindow::handle_text_editor_viewport_mouse_event(QTextEdit* editor, QEve
     if ((mouse_event->buttons() & Qt::LeftButton) == 0) {
       return false;
     }
+    // Each step of a selection drag lays the caret and highlight out again and syncs the
+    // options bar and panels, and Wayland delivers every motion: only the newest move of an
+    // event-loop pass selects (GitHub #778; docs/interactive-previews-drag-coalescing.md).
+    // The release, a press or a key applies a recorded move first.
+    if (editor->viewport() != nullptr && defer_widget_drag_move(*editor->viewport(), *mouse_event)) {
+      mouse_event->accept();
+      return true;
+    }
   } else if (mouse_event->button() != Qt::LeftButton) {
     return false;
   }
@@ -13697,6 +13891,21 @@ bool MainWindow::handle_text_editor_transform_overlay_event(QTextEdit* editor, Q
   }
 
   auto* mouse_event = static_cast<QMouseEvent*>(event);
+  // A drag on the overlay (a text selection, a box or path handle) lays the caret and highlight
+  // out again or moves the box for every move, and Wayland delivers every motion: only the
+  // newest move of an event-loop pass is applied, and the release applies a recorded one first
+  // (GitHub #778; docs/interactive-previews-drag-coalescing.md). The replay comes back here
+  // through the canvas, placed by its global position like every move of the drag.
+  if (overlay->drag_active()) {
+    if (event->type() == QEvent::MouseMove && mouse_event->buttons() != Qt::NoButton &&
+        defer_widget_drag_move(*canvas_, *mouse_event)) {
+      mouse_event->accept();
+      return true;
+    }
+    if (event->type() == QEvent::MouseButtonRelease) {
+      flush_widget_drag_move();
+    }
+  }
   const QPointF canvas_position = QPointF(canvas_->mapFromGlobal(mouse_event->globalPosition().toPoint()));
   return overlay->handle_canvas_mouse_event(mouse_event, canvas_position);
 }

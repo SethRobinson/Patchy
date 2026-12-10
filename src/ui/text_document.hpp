@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QFont>
 #include <QString>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QTextCharFormat>
 #include <algorithm>
@@ -104,6 +105,36 @@ QString shown_paragraph_alignment_name(const QString& stored, Qt::LayoutDirectio
 // A justify mode picked for point or path text is stored as its plain alignment.
 QString stored_paragraph_alignment_name(const QString& shown, Qt::LayoutDirection direction,
                                         TextAlignmentFlow flow);
+// A change Patchy itself makes to the document a text session is editing: a format sync or a
+// font substitution after a keystroke, the rescale after a zoom. Everything changed while one
+// of these is alive is one step of the editor's undo list, marked by a serial number kept in
+// the document (on the root frame's format, so undoing the step puts the old number back). The
+// session's Undo and Redo see the number change and step past it to the user's own edits
+// (InlineTextEdit::step_history in main_window.cpp, GitHub issue 806). Qt cannot join such a
+// change to the keystroke before it: a typed character is a single undo item, which
+// QTextCursor::joinPreviousEditBlock does not extend. A block that changed nothing leaves no
+// step, and one made before any user edit leaves the undo list empty.
+class ProgrammaticTextEdit {
+public:
+  explicit ProgrammaticTextEdit(QTextDocument& document);
+  ~ProgrammaticTextEdit();
+  ProgrammaticTextEdit(const ProgrammaticTextEdit&) = delete;
+  ProgrammaticTextEdit& operator=(const ProgrammaticTextEdit&) = delete;
+
+private:
+  QTextDocument& document_;
+  QTextCursor cursor_;
+  int steps_before_{0};
+};
+// The serial number of the last ProgrammaticTextEdit step the document holds (0: none).
+[[nodiscard]] int programmatic_text_edit_serial(const QTextDocument& document);
+
+// The canvas zoom a session's editor document is scaled to, kept in the document itself (on
+// its root frame, so it is undone and redone with the formats): an Undo that takes back a
+// rescale also says which zoom the formats are at now. Empty when the document carries none.
+[[nodiscard]] std::optional<double> text_document_format_zoom(const QTextDocument& document);
+void set_text_document_format_zoom(QTextDocument& document, double zoom);
+
 void set_text_display_family(QTextCharFormat& format, const QString& family);
 QString text_display_family_from_format(const QTextCharFormat& format, const QString& fallback);
 QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alias);

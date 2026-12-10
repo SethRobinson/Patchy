@@ -297,6 +297,15 @@ QRectF CanvasWidget::view_content_rect() const {
   return QRectF(left, top, std::max(1, width() - left - right), std::max(1, height() - top - bottom));
 }
 
+bool CanvasWidget::scroll_bar_at(QPoint widget_point) const {
+  for (const auto* bar : {horizontal_scroll_bar_, vertical_scroll_bar_}) {
+    if (bar != nullptr && bar->isVisible() && bar->geometry().contains(widget_point)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 namespace {
 
 // Dynamic properties on a child clip_child_to_view keeps inside the view.

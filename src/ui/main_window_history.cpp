@@ -40,6 +40,8 @@
 #include <QPoint>
 #include <QRegion>
 #include <QString>
+#include <QTextDocument>
+#include <QTextEdit>
 #include <QVariant>
 #include <Qt>
 #include <QtGlobal>
@@ -227,8 +229,33 @@ void MainWindow::apply_history_restore_tail(DocumentSession& active_session,
   refresh_document_tab_titles();
 }
 
+namespace {
+
+// The editor of the text session open on `canvas`, if one is (a hidden Character-panel session
+// is not shown, and one being torn down is marked finished).
+QTextEdit* open_text_session_editor(const CanvasWidget* canvas) {
+  if (canvas == nullptr) {
+    return nullptr;
+  }
+  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  if (editor == nullptr || !editor->isVisible() || editor->property(kTextEditorFinishedProperty).toBool()) {
+    return nullptr;
+  }
+  return editor;
+}
+
+}  // namespace
+
 void MainWindow::undo() {
   if (canvas_ == nullptr || canvas_->pointer_gesture_active()) {
+    return;
+  }
+  // An open text edit owns Undo and Redo (GitHub issue 806): they step through its typing,
+  // the same steps Ctrl+Z takes in the editor, and with none left they do nothing. The
+  // document's history stays behind the session, as it does behind a pending transform.
+  if (auto* editor = open_text_session_editor(canvas_); editor != nullptr) {
+    step_text_session_history(*editor, /*backward=*/true);
+    update_undo_redo_actions();
     return;
   }
   // A pending Free Transform or Warp owns Undo (GitHub issue 225): it steps back
@@ -279,6 +306,11 @@ void MainWindow::undo() {
 
 void MainWindow::redo() {
   if (canvas_ == nullptr || canvas_->pointer_gesture_active()) {
+    return;
+  }
+  if (auto* editor = open_text_session_editor(canvas_); editor != nullptr) {
+    step_text_session_history(*editor, /*backward=*/false);
+    update_undo_redo_actions();
     return;
   }
   if (canvas_->path_transform_active()) {
@@ -697,6 +729,16 @@ void MainWindow::update_undo_redo_actions() {
     }
     if (redo_action_ != nullptr) {
       redo_action_->setEnabled(false);
+    }
+    return;
+  }
+  // An open text edit: its own typing steps (MainWindow::undo).
+  if (const auto* editor = open_text_session_editor(canvas_); editor != nullptr) {
+    if (undo_action_ != nullptr) {
+      undo_action_->setEnabled(editor->document()->isUndoAvailable());
+    }
+    if (redo_action_ != nullptr) {
+      redo_action_->setEnabled(editor->document()->isRedoAvailable());
     }
     return;
   }

@@ -306,6 +306,10 @@ public:
   // the view, and is re-applied whenever the child moves or resizes, the rulers toggle or the
   // canvas resizes. Call it again whenever the shape changes.
   void clip_child_to_view(QWidget& child, std::optional<QRegion> shape = std::nullopt);
+  // True when the widget point is on one of the canvas's own scroll bars (shown ones only). A
+  // press there scrolls the view and is no press on the document: an open text session stays
+  // open through it (GitHub issue 806).
+  [[nodiscard]] bool scroll_bar_at(QPoint widget_point) const;
   void refresh_tool_cursor();
   // The Type cursor names what lies under the pointer (type_tool_target_at), and that changes
   // without a pointer move when the view scrolls or zooms, the document changes or another path
@@ -2211,12 +2215,16 @@ protected:
   // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
   // view rotation and the scrubby zoom (each move re-lays out the view), and every paint
   // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
-  // #660, #677).
+  // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
+  // what a press would work on, a walk over every text layer and every shape's outline for
+  // the cursor, and the drag that follows the press that opened a line selects text, which
+  // lays the caret and highlight out again and syncs the options bar. On a page of 375 layers
+  // each took milliseconds, and the moves of a fast mouse held the repaint back for seconds.
   [[nodiscard]] bool coalescing_drag_active() const noexcept {
     return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
            path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke();
+           (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke() || tool_ == CanvasTool::Text;
   }
   [[nodiscard]] bool path_edit_drag_moves_points() const noexcept {
     return path_drag_mode_ == PathEditDrag::Anchors || path_drag_mode_ == PathEditDrag::HandleIn ||

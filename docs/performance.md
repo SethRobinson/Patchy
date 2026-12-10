@@ -51,6 +51,26 @@ What keeps an inline text session cheap (none of it changes committed pixels):
   insert/remove of a styled layer plus two recomposites).
 - **Commit repaints are bounded** to the committed layer's effect bounds (no bare
   `document_changed()` in `commit_text_editor`).
+- **A pointer move costs nothing that grows with the document** (GitHub #778, follow-up 3;
+  Wayland delivers every motion, so a millisecond per move is seconds of lag). Three things
+  did, found with a sampling profile of the reporter's 375-layer page:
+  - `MainWindow::handle_window_resize_event` (the frameless window's resize border) asked on
+    every move anywhere in the window whether a scroll bar reached into the border, a
+    `findChildren<QScrollBar*>` over every widget of the window, thousands with that many
+    Layers panel rows (1.5 ms a move). It asks only for a pointer within the border or during
+    a resize (`ui_pointer_moves_search_for_scroll_bars_only_at_the_window_border`).
+  - `TransformedTextEditOverlay::resize_handle_at` ran for every move over the canvas and read
+    the box from the editor's dynamic properties once per handle and band (1 ms a move). A
+    hit test holds one answer (`VisualRectMemo`) and returns at once for a pointer away from
+    the box (`point_near_box`).
+  - The Type tool's cursor asks `type_tool_target_at`; `text_path_at` and `text_area_at`
+    copied or flattened every subpath of every shape (3.8 ms a move). `subpath_box_reaches`
+    rejects a subpath by the box of its anchors and handles first.
+
+  What a move still costs coalesces: every canvas move of the Type tool and every text
+  selection drag apply the newest move of an event-loop pass
+  ([interactive-previews-drag-coalescing.md](interactive-previews-drag-coalescing.md#type-tool-moves-and-text-selection-drags-github-778)).
+  `ui_pdf_local_stamp_footer_session_event_costs_if_available` prints the costs.
 
 ## Layer-panel rebuilds and selection
 

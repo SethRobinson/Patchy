@@ -48,6 +48,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -236,6 +237,33 @@ bool text_layer_contains_type_point(const Layer& layer, QPoint document_point, d
     return false;
   }
   return TextPathCurve(*path).nearest(document_point.x(), document_point.y()).gap <= reach;
+}
+
+// Whether `point` lies within `reach` of the box around a subpath's anchors and handles. The
+// curve stays inside that box, so a subpath that fails this neither holds the point nor passes
+// within `reach` of it. The Type tool's hover asks every subpath of every shape (text_path_at,
+// text_area_at): this answers for most of them without copying or flattening one (GitHub #778).
+bool subpath_box_reaches(const PathSubpath& subpath, QPointF point, double reach) {
+  if (subpath.anchors.empty()) {
+    return false;
+  }
+  double left = std::numeric_limits<double>::infinity();
+  double top = left;
+  double right = -left;
+  double bottom = -left;
+  const auto extend = [&](double x, double y) {
+    left = std::min(left, x);
+    right = std::max(right, x);
+    top = std::min(top, y);
+    bottom = std::max(bottom, y);
+  };
+  for (const auto& anchor : subpath.anchors) {
+    extend(anchor.anchor_x, anchor.anchor_y);
+    extend(anchor.in_x, anchor.in_y);
+    extend(anchor.out_x, anchor.out_y);
+  }
+  return point.x() >= left - reach && point.x() <= right + reach && point.y() >= top - reach &&
+         point.y() <= bottom + reach;
 }
 
 const Layer* topmost_text_layer_at_recursive(const std::vector<Layer>& layers, QPoint document_point,
@@ -2407,6 +2435,9 @@ std::optional<TextPathFrame> CanvasWidget::text_path_at(QPointF document_point) 
   double best_gap = reach;
   const auto consider = [&](const VectorPath& source) {
     for (const auto& subpath : source.subpaths) {
+      if (!subpath_box_reaches(subpath, document_point, reach)) {
+        continue;  // the bounds test below, before the copy
+      }
       VectorPath contour;
       contour.subpaths.push_back(subpath);
       contour.subpaths.front().op = PathCombineOp::Xor;
@@ -2450,6 +2481,9 @@ std::optional<VectorPath> CanvasWidget::text_area_at(QPoint document_point) cons
   if (!document_ || topmost_text_layer_at(document_point)) return std::nullopt;
   const auto pick = [&](const VectorPath& source) -> std::optional<VectorPath> {
     for (const auto& subpath : source.subpaths) {
+      if (!subpath_box_reaches(subpath, QPointF(document_point), 1.0)) {
+        continue;  // outside the contour's box: not inside the contour
+      }
       VectorPath area;
       area.subpaths.push_back(subpath);
       area.subpaths.front().op = PathCombineOp::Xor;

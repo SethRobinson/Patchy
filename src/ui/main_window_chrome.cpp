@@ -160,10 +160,14 @@ QWidget* deepest_child_at(QWidget* root, QPoint position) {
   return nullptr;
 }
 
+// How often visible_scroll_bar_contains_global_point searched a window's widgets (tests).
+std::uint64_t g_window_scroll_bar_searches = 0;
+
 bool visible_scroll_bar_contains_global_point(QWidget* root, QPoint global_position) {
   if (root == nullptr) {
     return false;
   }
+  ++g_window_scroll_bar_searches;
   for (auto* scroll_bar : root->findChildren<QScrollBar*>()) {
     if (scroll_bar == nullptr || !scroll_bar->isVisibleTo(root) || scroll_bar->window() != root->window()) {
       continue;
@@ -407,6 +411,10 @@ void MainWindow::set_global_menu_bar_probe_for_testing(std::optional<bool> globa
 #endif
 }
 
+std::uint64_t window_scroll_bar_searches_for_testing() {
+  return g_window_scroll_bar_searches;
+}
+
 bool MainWindow::handle_window_resize_event(QObject* watched, QEvent* event) {
   if (!use_custom_window_chrome()) {
     // Native window frames own their resize borders; the Qt-level edge machinery below
@@ -439,9 +447,17 @@ bool MainWindow::handle_window_resize_event(QObject* watched, QEvent* event) {
     // skip the hit tests below, a widget-tree walk per move (GitHub issue 677 follow-up).
     return false;
   }
+  // A scroll bar that reaches into the resize border keeps its presses. Looking for one walks
+  // every widget of the window, so it is asked only where the answer matters: within the
+  // border, or during a resize. Asked on every pointer move anywhere in the window, the walk
+  // took 1.5 ms a move with 375 rows in the Layers panel (GitHub #778 follow-up 3), which on
+  // Wayland, where every motion is delivered, held repaints and keys back for seconds.
+  const auto global_position = mouse_event->globalPosition().toPoint();
+  const bool border_matters =
+      chrome_resizing_ || resize_edges_for_window_position(size(), mapFromGlobal(global_position)) != Qt::Edges{};
   if (auto* widget = qobject_cast<QWidget*>(watched);
       widget_is_or_contains_scroll_bar(widget) ||
-      window_resize_hit_targets_scroll_bar(this, mouse_event->globalPosition().toPoint())) {
+      (border_matters && window_resize_hit_targets_scroll_bar(this, global_position))) {
     if (chrome_resizing_ && event->type() == QEvent::MouseButtonRelease && mouse_event->button() == Qt::LeftButton) {
       chrome_resizing_ = false;
       chrome_resize_edges_ = Qt::Edges{};

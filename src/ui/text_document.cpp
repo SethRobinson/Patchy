@@ -27,6 +27,8 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextFragment>
+#include <QTextFrame>
+#include <QTextFrameFormat>
 #include <QTextLayout>
 #include <QTextOption>
 #include <algorithm>
@@ -324,6 +326,61 @@ QString stored_paragraph_alignment_name(const QString& shown, Qt::LayoutDirectio
   return plain_paragraph_alignment_name(paragraph_alignment_name_for_direction(shown, direction), flow);
 }
 
+namespace {
+// Properties of the root frame's format; the character and block format properties are in
+// text_layout.hpp (UserProperty + 31 to + 63).
+constexpr int kTextDocumentFormatZoomProperty = QTextFormat::UserProperty + 64;
+constexpr int kTextDocumentProgrammaticSerialProperty = QTextFormat::UserProperty + 65;
+}  // namespace
+
+ProgrammaticTextEdit::ProgrammaticTextEdit(QTextDocument& document)
+    : document_(document), cursor_(&document), steps_before_(document.availableUndoSteps()) {
+  cursor_.beginEditBlock();
+}
+
+ProgrammaticTextEdit::~ProgrammaticTextEdit() {
+  // Undo items were added, so something changed: mark the step. (With undo off the count
+  // stays 0 and there is nothing to mark.)
+  const bool changed = document_.availableUndoSteps() != steps_before_;
+  if (changed) {
+    if (auto* root = document_.rootFrame(); root != nullptr) {
+      auto format = root->frameFormat();
+      format.setProperty(kTextDocumentProgrammaticSerialProperty, programmatic_text_edit_serial(document_) + 1);
+      root->setFrameFormat(format);
+    }
+  }
+  cursor_.endEditBlock();
+  if (changed && steps_before_ == 0) {
+    // Nothing of the user's to undo yet: the undo list stays empty.
+    document_.clearUndoRedoStacks();
+  }
+}
+
+int programmatic_text_edit_serial(const QTextDocument& document) {
+  const auto* root = document.rootFrame();
+  return root == nullptr ? 0 : root->frameFormat().property(kTextDocumentProgrammaticSerialProperty).toInt();
+}
+
+std::optional<double> text_document_format_zoom(const QTextDocument& document) {
+  const auto* root = document.rootFrame();
+  if (root == nullptr) {
+    return std::nullopt;
+  }
+  bool ok = false;
+  const auto zoom = root->frameFormat().property(kTextDocumentFormatZoomProperty).toDouble(&ok);
+  return ok && std::isfinite(zoom) && zoom > 0.0 ? std::optional<double>(zoom) : std::nullopt;
+}
+
+void set_text_document_format_zoom(QTextDocument& document, double zoom) {
+  auto* root = document.rootFrame();
+  if (root == nullptr) {
+    return;
+  }
+  auto format = root->frameFormat();
+  format.setProperty(kTextDocumentFormatZoomProperty, zoom);
+  root->setFrameFormat(format);
+}
+
 QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alias) {
   auto font = format.font();
   configure_text_font_smoothing(font, anti_alias);
@@ -336,6 +393,10 @@ void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias) {
   configure_text_font_smoothing(default_font, anti_alias);
   document.setDefaultFont(default_font);
 
+  // Only the runs that are not smoothed this way yet. A text session runs this after every
+  // keystroke, and a format merge is a step in the editor's undo list even when it changes
+  // nothing: Ctrl+Z then took those steps back one at a time, moving the caret and leaving
+  // the typing (GitHub issue 806). The session runs it inside a ProgrammaticTextEdit.
   struct FormatRange {
     int position{0};
     int length{0};
@@ -348,11 +409,13 @@ void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias) {
       if (!fragment.isValid() || fragment.length() <= 0) {
         continue;
       }
-      ranges.push_back(FormatRange{fragment.position(), fragment.length(),
-                                    text_format_with_smoothing(fragment.charFormat(), anti_alias)});
+      const auto current = fragment.charFormat();
+      auto smoothed = text_format_with_smoothing(current, anti_alias);
+      if (smoothed != current) {
+        ranges.push_back(FormatRange{fragment.position(), fragment.length(), std::move(smoothed)});
+      }
     }
   }
-
   for (const auto& range : ranges) {
     QTextCursor cursor(&document);
     cursor.setPosition(range.position);

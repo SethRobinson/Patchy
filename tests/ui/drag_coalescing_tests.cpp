@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <tuple>
@@ -311,6 +312,224 @@ void ui_text_box_resize_drag_coalesces_queued_moves() {
   CHECK(sent.width_after_release > sent.width_after_burst + 20);
 }
 
+// Selecting text with the mouse in an open Type session (GitHub #778, follow-up 3). Each step
+// of the drag lays the caret and highlight out again and syncs the options bar, and the Type
+// tool's hover walks every text layer and shape for its cursor: on Wayland the queued moves of
+// a fast mouse added to the seconds of pointer work on a page of 375 layers. A drag inside the
+// open line, the drag that follows the press that opened the line, and the hover now apply the
+// newest move of each pass, and so does a drag on the overlay a turned or transformed line
+// edits through; the release applies a move recorded right before it, and the
+// selection ends where the same moves applied one by one leave it.
+void ui_text_selection_drags_coalesce_queued_moves() {
+  struct Result {
+    int coalesced{0};
+    int selected_after_burst{0};
+    int selected_after_release{0};
+    int entry_coalesced{0};
+    int entry_selected_after_burst{0};
+    int entry_selected_after_release{0};
+    int hover_coalesced{0};
+    int overlay_coalesced{0};
+    int overlay_selected_after_burst{0};
+    int overlay_selected_after_release{0};
+  };
+  const auto run = [](bool queued) {
+    Result result;
+    patchy::ui::MainWindow window;
+    show_window(window);  // a 1024 x 768 document
+    window.set_cli_automation_mode(true);  // Match --run-script's missing-font substitution on Linux.
+    auto* canvas = require_canvas(window);
+    canvas->set_zoom(1.0);
+    QApplication::processEvents();
+    require_action_by_text(window, QStringLiteral("Type"))->trigger();
+    QApplication::processEvents();
+    MainWindowTestAccess::add_text_at(window, QPoint(60, 120));
+    process_events_for(150);
+    auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    CHECK(editor != nullptr);
+    if (editor == nullptr) {
+      return result;
+    }
+    editor->setPlainText(QStringLiteral("The quick brown fox jumps over the lazy dog"));
+    process_events_for(150);
+    editor->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    const auto selected = [&canvas] {
+      const auto* open = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      return open == nullptr ? -1 : open->textCursor().selectionEnd() - open->textCursor().selectionStart();
+    };
+    patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(queued);
+    canvas->set_drag_move_coalescing_for_testing(queued ? CanvasWidget::DragMoveCoalescing::AllMoves
+                                                        : CanvasWidget::DragMoveCoalescing::Default);
+    const auto restore = qScopeGuard([] { patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(false); });
+
+    // 1. A drag inside the open line.
+    {
+      auto* viewport = editor->viewport();
+      const int row = viewport->height() / 2;
+      const QPoint start(3, row);
+      send_mouse(*viewport, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+      const auto before = patchy::ui::slider_drag_moves_coalesced_for_testing();
+      // Sent, not posted: the AllMoves switch records sent moves too.
+      for (int move = 1; move <= 30; ++move) {
+        const auto position = start + QPoint(move * 5, 0);
+        deliver_move(*viewport, position, viewport->mapToGlobal(position));
+      }
+      process_events_for(50);
+      result.selected_after_burst = selected();
+      const auto end = start + QPoint(220, 0);
+      deliver_move(*viewport, end - QPoint(30, 0), viewport->mapToGlobal(end - QPoint(30, 0)));  // applied
+      deliver_move(*viewport, end, viewport->mapToGlobal(end));                                  // recorded when queued
+      result.coalesced = patchy::ui::slider_drag_moves_coalesced_for_testing() - before;
+      send_mouse(*viewport, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton);
+      process_events_for(50);
+      result.selected_after_release = selected();
+    }
+    send_key(*editor, Qt::Key_Return, Qt::ControlModifier);
+    process_events_for(200);
+    CHECK(canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
+
+    // 2. The Type tool's hover over the page.
+    const auto diagnostics = [canvas] { return canvas->render_cache_diagnostics(); };
+    {
+      const auto before = diagnostics().drag_moves_coalesced;
+      for (int move = 1; move <= 30; ++move) {
+        const QPoint position(300 + move * 4, 400);
+        QMouseEvent hover(QEvent::MouseMove, QPointF(position), QPointF(canvas->mapToGlobal(position)), Qt::NoButton,
+                          Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &hover);
+      }
+      process_events_for(30);
+      result.hover_coalesced = diagnostics().drag_moves_coalesced - before;
+    }
+
+    // 3. A press on the closed line opens it, and the drag that follows selects from the caret
+    // the press placed. Those moves go to the canvas.
+    {
+      const auto& document = std::as_const(MainWindowTestAccess::document(window));
+      const patchy::Layer* text = nullptr;
+      for (const auto& layer : document.layers()) {
+        if (patchy::layer_is_text(layer)) {
+          text = &layer;
+        }
+      }
+      CHECK(text != nullptr);
+      if (text == nullptr) {
+        return result;
+      }
+      const auto bounds = text->bounds();
+      const auto start =
+          canvas->widget_position_for_document_point(QPoint(bounds.x + 3, bounds.y + bounds.height / 2));
+      canvas->setFocus(Qt::MouseFocusReason);
+      QApplication::processEvents();
+      send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+      const auto before = diagnostics().drag_moves_coalesced;
+      for (int move = 1; move <= 30; ++move) {
+        const auto position = start + QPoint(move * 5, 0);
+        deliver_move(*canvas, position, canvas->mapToGlobal(position));
+      }
+      process_events_for(50);
+      result.entry_selected_after_burst = selected();
+      const auto end = start + QPoint(220, 0);
+      deliver_move(*canvas, end - QPoint(30, 0), canvas->mapToGlobal(end - QPoint(30, 0)));  // applied
+      deliver_move(*canvas, end, canvas->mapToGlobal(end));                                  // recorded when queued
+      result.entry_coalesced = diagnostics().drag_moves_coalesced - before;
+      send_mouse(*canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton);
+      process_events_for(50);
+      result.entry_selected_after_release = selected();
+      if (auto* open = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")); open != nullptr) {
+        send_key(*open, Qt::Key_Return, Qt::ControlModifier);
+        process_events_for(200);
+      }
+    }
+
+    // 4. The same line in a turned view, where the session edits through its overlay and
+    // MainWindow's filter hands the overlay every move of the drag.
+    {
+      std::optional<patchy::LayerId> text_id;
+      patchy::Rect bounds{};
+      for (const auto& layer : std::as_const(MainWindowTestAccess::document(window)).layers()) {
+        if (patchy::layer_is_text(layer)) {
+          text_id = layer.id();
+          bounds = layer.bounds();
+        }
+      }
+      CHECK(text_id.has_value());
+      if (!text_id.has_value()) {
+        return result;
+      }
+      canvas->set_view_rotation(4.0);
+      process_events_for(100);
+      MainWindowTestAccess::edit_text_layer(window, *text_id);
+      process_events_for(200);
+      auto* open = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      auto* overlay = canvas->findChild<QWidget*>(QStringLiteral("transformedTextEditOverlay"));
+      CHECK(open != nullptr && overlay != nullptr && overlay->isVisible());
+      if (open == nullptr || overlay == nullptr) {
+        return result;
+      }
+      // Well inside the line: the first pixels inside the box's left edge are its resize band.
+      const auto at = [&](int dx) {
+        return canvas->widget_position_for_document_point(QPoint(bounds.x + 40 + dx, bounds.y + bounds.height / 2));
+      };
+      const auto on_overlay = [&](QPoint canvas_point) { return overlay->mapFrom(canvas, canvas_point); };
+      CHECK(canvas->childAt(at(0)) == overlay);  // the overlay is what a pointer on the line hits
+      send_mouse(*overlay, QEvent::MouseButtonPress, on_overlay(at(0)), Qt::LeftButton, Qt::LeftButton);
+      const auto before = patchy::ui::slider_drag_moves_coalesced_for_testing();
+      for (int move = 1; move <= 30; ++move) {
+        deliver_move(*overlay, on_overlay(at(move * 5)), canvas->mapToGlobal(at(move * 5)));
+      }
+      process_events_for(50);
+      result.overlay_selected_after_burst = selected();
+      deliver_move(*overlay, on_overlay(at(190)), canvas->mapToGlobal(at(190)));  // applied
+      deliver_move(*overlay, on_overlay(at(220)), canvas->mapToGlobal(at(220)));  // recorded when queued
+      result.overlay_coalesced = patchy::ui::slider_drag_moves_coalesced_for_testing() - before;
+      send_mouse(*overlay, QEvent::MouseButtonRelease, on_overlay(at(220)), Qt::LeftButton, Qt::NoButton);
+      process_events_for(50);
+      result.overlay_selected_after_release = selected();
+      send_key(*open, Qt::Key_Return, Qt::ControlModifier);
+      process_events_for(200);
+      canvas->set_view_rotation(0.0);
+      process_events_for(50);
+    }
+    return result;
+  };
+  const auto sent = run(false);
+  const auto queued = run(true);
+  std::printf("[INFO] text selection drag: %d/%d characters after the burst sent/queued, %d/%d after the release, "
+              "%d coalesced\n",
+              sent.selected_after_burst, queued.selected_after_burst, sent.selected_after_release,
+              queued.selected_after_release, queued.coalesced);
+  std::printf("[INFO] press-and-drag on a closed line: %d/%d after the burst, %d/%d after the release, %d coalesced; "
+              "hover: %d of 30 moves coalesced\n",
+              sent.entry_selected_after_burst, queued.entry_selected_after_burst, sent.entry_selected_after_release,
+              queued.entry_selected_after_release, queued.entry_coalesced, queued.hover_coalesced);
+  std::printf("[INFO] selection drag on the overlay of a turned view: %d/%d after the burst, %d/%d after the release, "
+              "%d coalesced\n",
+              sent.overlay_selected_after_burst, queued.overlay_selected_after_burst,
+              sent.overlay_selected_after_release, queued.overlay_selected_after_release, queued.overlay_coalesced);
+  CHECK(sent.coalesced == 0);
+  CHECK(queued.coalesced == 30);  // 29 of the burst, and the move right before the release
+  CHECK(sent.selected_after_burst > 5);
+  CHECK(queued.selected_after_burst == sent.selected_after_burst);
+  CHECK(sent.selected_after_release > sent.selected_after_burst);
+  CHECK(queued.selected_after_release == sent.selected_after_release);
+  CHECK(sent.hover_coalesced == 0);
+  CHECK(queued.hover_coalesced == 29);
+  CHECK(sent.entry_coalesced == 0);
+  CHECK(queued.entry_coalesced == 30);
+  CHECK(sent.entry_selected_after_burst > 5);
+  CHECK(queued.entry_selected_after_burst == sent.entry_selected_after_burst);
+  CHECK(sent.entry_selected_after_release > sent.entry_selected_after_burst);
+  CHECK(queued.entry_selected_after_release == sent.entry_selected_after_release);
+  CHECK(sent.overlay_coalesced == 0);
+  CHECK(queued.overlay_coalesced == 30);
+  CHECK(sent.overlay_selected_after_burst > 2);
+  CHECK(queued.overlay_selected_after_burst == sent.overlay_selected_after_burst);
+  CHECK(sent.overlay_selected_after_release > sent.overlay_selected_after_burst);
+  CHECK(queued.overlay_selected_after_release == sent.overlay_selected_after_release);
+}
+
 // The Type box's corner rotate zones (#684 follow-up) re-render the turned preview per move: a
 // burst of moves turns once, at the latest position, the release applies a move recorded right
 // before it, and the box ends at the angle the same moves applied one by one leave it.
@@ -555,7 +774,7 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"panning_", "coalesced"},
       {"rotating_view_", "coalesced"},
       {"transient_read_dragging_", "cheap"},
-      {"dragging_text_entry_selection_", "cheap"},
+      {"dragging_text_entry_selection_", "coalesced (every Type tool move is, GitHub #778)"},
       {"edit_locked_ && !zooming_ && !selection_tool_passes_edit_lock()", "not a drag"},
       {"dragging_guide_", "cheap"},
       {"tool_ != CanvasTool::Gradient && (gradient_handle_drag_.has_value() || gradient_handles_enabled()) && "
@@ -629,6 +848,7 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
 std::vector<patchy::test::TestCase> drag_coalescing_tests() {
   return {
       {"ui_path_transform_drag_coalesces_queued_moves", ui_path_transform_drag_coalesces_queued_moves},
+      {"ui_text_selection_drags_coalesce_queued_moves", ui_text_selection_drags_coalesce_queued_moves},
       {"ui_mixer_and_pattern_stamp_strokes_coalesce_queued_moves_and_keep_bytes",
        ui_mixer_and_pattern_stamp_strokes_coalesce_queued_moves_and_keep_bytes},
       {"ui_text_box_resize_drag_coalesces_queued_moves", ui_text_box_resize_drag_coalesces_queued_moves},
