@@ -38865,6 +38865,30 @@ Y: %2
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>יש לצבוע בשחור לבחירה, בלבן למיסוך או באפור לבחירה חלקית.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>רדיוס פנימי:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>מעגל את כל הפינות הפנימיות של כוכב באותו רדיוס (0 = פינות חדות)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>עקומה שמאלית:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>מקמר את הצלע השמאלית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>עקומה ימנית:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>מקמר את הצלע הימנית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

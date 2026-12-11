@@ -268,6 +268,18 @@ struct LiveShapeParams {
   // keyOriginPolyCornerRadius. A star's inner corners stay sharp. The generator uses at
   // most live_polygon_max_corner_radius, so arcs never overlap.
   double polygon_corner_radius{0.0};
+  // A star's own shaping (GitHub #820), three generator values that apply to every point
+  // alike and do nothing while polygon_star_inset is 0. polygon_inner_radius: one radius,
+  // in document pixels, for every inner corner (each becomes a circular arc, as the outer
+  // ones do). polygon_left_curve / polygon_right_curve: how far the side on the left and
+  // on the right of each point (seen with the point up) bows, in percent of half the
+  // side's length, -100..100; above 0 it bows outward, below 0 inward. Equal values make
+  // petals, one side alone a pinwheel. Set in fields only, never per point and never by a
+  // canvas handle (docs/legal-constraints-interface.md, "Shape drag points"). Photoshop
+  // has no record for them: the PSD carries them in Patchy's own image resource 4215.
+  double polygon_inner_radius{0.0};
+  std::int32_t polygon_left_curve{0};
+  std::int32_t polygon_right_curve{0};
   // Photoshop's own keyOriginType 8 entry this polygon was read from (descriptor bytes),
   // written back verbatim while the parameters still equal what it describes; Patchy
   // authors no polygon record (docs/vector-psd-encodings.md).

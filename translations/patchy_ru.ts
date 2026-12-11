@@ -39011,6 +39011,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Рисуйте чёрным для выделения, белым для маскирования или серым для частичного выделения.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Внутренний радиус:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Закругляет все внутренние углы звезды одним радиусом (0 = острые углы)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Левая кривая:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Изгибает левую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Правая кривая:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Изгибает правую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

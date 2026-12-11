@@ -216,7 +216,8 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     return result;
   }
   if (type == "polygon") {
-    keys(value, {"type", "cx", "cy", "radius", "sides", "starInset", "angle", "cornerRadius"});
+    keys(value, {"type", "cx", "cy", "radius", "sides", "starInset", "angle", "cornerRadius", "innerRadius",
+                 "leftCurve", "rightCurve"});
     const auto cx = required_number(value, "cx"), cy = required_number(value, "cy");
     const auto radius = required_number(value, "radius", 0.5, 30000);
     const auto sides = integer(value, "sides", 5, 3, 100);
@@ -225,6 +226,28 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     // One radius for every outer corner (GitHub #798), at most what an edit may store: every
     // side keeps a straight part (polygon_edit_corner_radius_limit).
     const auto corner_radius = number(value, "cornerRadius", 0, 0, 30000);
+    // A star's Inner radius and curved sides (GitHub #820): generator values every point
+    // shares. Such a star keeps its live parameters, so it stays editable in Properties and
+    // a PSD carries the values (image resource 4215); any other polygon stays a plain path.
+    const auto inner_radius = number(value, "innerRadius", 0, 0, 30000);
+    const auto left_curve = integer(value, "leftCurve", 0, kPolygonCurveMin, kPolygonCurveMax);
+    const auto right_curve = integer(value, "rightCurve", 0, kPolygonCurveMin, kPolygonCurveMax);
+    if (inset > 0 && (inner_radius > 0 || left_curve != 0 || right_curve != 0)) {
+      LiveShapeParams star;
+      star.kind = LiveShapeKind::Polygon;
+      star.resolution = resolution;
+      star.left = cx - radius; star.top = cy - radius; star.right = cx + radius; star.bottom = cy + radius;
+      star.polygon_sides = sides; star.polygon_star_inset = inset;
+      star.polygon_angle = angle * std::numbers::pi / 180.0;
+      star.polygon_left_curve = left_curve; star.polygon_right_curve = right_curve;
+      star.polygon_corner_radius = std::min(corner_radius, live_polygon_edit_corner_radius_limit(star));
+      set_live_polygon_inner_radius(star, inner_radius);
+      populate_live_shape_box_corners(star);
+      result.path.subpaths = generate_live_shape_subpaths(star);
+      (void)parse_path(path_json(result.path), false);
+      result.origination.push_back(star);
+      return result;
+    }
     auto outline = generate_polygon_subpath(cx, cy, radius, angle * std::numbers::pi / 180.0, sides, inset);
     round_polygon_corners(outline, std::min(corner_radius, polygon_edit_corner_radius_limit(outline, inset > 0)),
                           inset > 0);

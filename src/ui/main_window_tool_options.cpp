@@ -3554,6 +3554,16 @@ void MainWindow::load_tool_settings() {
   canvas_->set_polygon_corner_radius(
       settings.value(QStringLiteral("tools/polygonCornerRadius"), canvas_->polygon_corner_radius()).toInt());
   current_polygon_corner_radius_ = canvas_->polygon_corner_radius();
+  // A star's Inner radius and curves (GitHub #820): kept like the Radius; they have no bar field.
+  canvas_->set_polygon_inner_radius(
+      settings.value(QStringLiteral("tools/polygonInnerRadius"), canvas_->polygon_inner_radius()).toInt());
+  canvas_->set_polygon_left_curve(
+      settings.value(QStringLiteral("tools/polygonLeftCurve"), canvas_->polygon_left_curve()).toInt());
+  canvas_->set_polygon_right_curve(
+      settings.value(QStringLiteral("tools/polygonRightCurve"), canvas_->polygon_right_curve()).toInt());
+  current_polygon_inner_radius_ = canvas_->polygon_inner_radius();
+  current_polygon_left_curve_ = canvas_->polygon_left_curve();
+  current_polygon_right_curve_ = canvas_->polygon_right_curve();
   if (auto* corner_radius = findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
       corner_radius != nullptr) {
     QSignalBlocker blocker(corner_radius);
@@ -4171,6 +4181,9 @@ void MainWindow::save_tool_settings() const {
   settings.setValue(QStringLiteral("tools/polygonSides"), canvas_->polygon_sides());
   settings.setValue(QStringLiteral("tools/polygonStarInset"), canvas_->polygon_star_inset());
   settings.setValue(QStringLiteral("tools/polygonCornerRadius"), canvas_->polygon_corner_radius());
+  settings.setValue(QStringLiteral("tools/polygonInnerRadius"), canvas_->polygon_inner_radius());
+  settings.setValue(QStringLiteral("tools/polygonLeftCurve"), canvas_->polygon_left_curve());
+  settings.setValue(QStringLiteral("tools/polygonRightCurve"), canvas_->polygon_right_curve());
   if (custom_shape_combo_ != nullptr) {
     settings.setValue(QStringLiteral("tools/customShapeId"),
                       custom_shape_combo_->currentData().toString());
@@ -4231,6 +4244,9 @@ void MainWindow::stash_active_brush_settings() {
   current_polygon_sides_ = canvas_->polygon_sides();
   current_polygon_star_inset_ = canvas_->polygon_star_inset();
   current_polygon_corner_radius_ = canvas_->polygon_corner_radius();
+  current_polygon_inner_radius_ = canvas_->polygon_inner_radius();
+  current_polygon_left_curve_ = canvas_->polygon_left_curve();
+  current_polygon_right_curve_ = canvas_->polygon_right_curve();
   active_stored_brush_settings() =
       BrushToolSettings{canvas_->brush_size(), canvas_->brush_opacity(), canvas_->brush_flow(),
                         canvas_->brush_softness(), canvas_->brush_build_up()};

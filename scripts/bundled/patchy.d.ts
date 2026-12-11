@@ -2634,7 +2634,15 @@ type PatchyVectorGeometry =
   | {type: "polygon"; cx: number; cy: number; radius: number; sides?: number;
       /** 0..99 percent, default 0 */ starInset?: number; /** degrees, default -90 */ angle?: number;
       /** px, default 0: rounds every outer corner (a star's inner corners stay sharp). A large
-       * value stops where each side still has a quarter of its length straight. */ cornerRadius?: number}
+       * value stops where each side still has a quarter of its length straight. */ cornerRadius?: number;
+      /** px, default 0: rounds every inner corner of a star (starInset above 0) by the same radius,
+       * at most three quarters of what the indents leave room for. */ innerRadius?: number;
+      /** -100..100 percent of half a side's length, default 0: bows the side on the left
+       * (leftCurve) or on the right (rightCurve) of every star point, seen with the point up;
+       * above 0 outward, below 0 inward. Equal values make petals, one alone a pinwheel. A star
+       * that uses innerRadius or a curve stays a live star: the Properties panel edits it and a
+       * PSD keeps the values. A plain polygon ignores all three. */
+      leftCurve?: number; rightCurve?: number}
   | {type: "custom"; resourceId: string; x: number; y: number; width: number; height: number}
   | {type: "path"; path: PatchyVectorPath};
 /** RGB colors use #rrggbb or named colors. Solid alpha belongs to layer opacity/stroke opacity.

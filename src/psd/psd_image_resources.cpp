@@ -12,6 +12,7 @@
 #include "core/layer_tree.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/vector_compound.hpp"
+#include "core/vector_live_shapes.hpp"
 #include "core/pattern_resource.hpp"
 #include "core/smart_object.hpp"
 #include "core/style_contour.hpp"
@@ -998,12 +999,30 @@ std::optional<std::string_view> recognized_text_group_value(const Layer& layer) 
   return value;
 }
 
+// The live star resource 4215 stores for a shape layer: its one outline is a star with an
+// Inner radius or curved sides (GitHub #820) and is still exactly what those parameters
+// generate. Nothing for every other layer, so their files are byte for byte what they were.
+const LiveShapeParams* star_shape_resource_params(const Layer& layer) {
+  const auto* content = layer.vector_shape();
+  if (content == nullptr || content->path.subpaths.size() != 1 || !content->parts.empty() ||
+      content->origination.size() != 1) {
+    return nullptr;
+  }
+  const auto& params = content->origination.front();
+  if (!live_polygon_star_shaping_active(params) || params.index != content->path.subpaths.front().shape_group ||
+      !live_polygon_matches_group(content->path, params)) {
+    return nullptr;
+  }
+  return &params;
+}
+
 }  // namespace
 
 // Besides compound vectors, this also assigns a native 'lyid' to every layer
-// whose long-shadow fields must travel in resource 4212, and to every Recognized
-// Text group for resource 4214 (both resources key by that id), so the prepared
-// copy is the one the resource writer sees.
+// whose long-shadow fields must travel in resource 4212, to every Recognized
+// Text group for resource 4214 and to every shaped star for resource 4215 (all
+// three resources key by that id), so the prepared copy is the one the resource
+// writer sees.
 std::optional<Document> prepare_compound_vector_psd(const Document& document) {
   std::optional<Document> prepared;
   if (document_has_compound_vectors(document)) { prepared = expand_compound_vectors(document, true); }
@@ -1017,7 +1036,8 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
     for (const auto& layer : layers) {
       if (const auto id = photoshop_layer_id(layer)) { ++native_ids[*id]; }
       if (compound_vector_group_kind(layer) != CompoundVectorGroupKind::None ||
-          layer_has_continuous_drop_shadow(layer) || recognized_text_group_value(layer).has_value()) {
+          layer_has_continuous_drop_shadow(layer) || recognized_text_group_value(layer).has_value() ||
+          star_shape_resource_params(layer) != nullptr) {
         marked.push_back(layer.id());
       }
       self(self, layer.children());
@@ -1131,6 +1151,74 @@ void apply_recognized_text_resource(Document& document, std::span<const std::uin
     const auto* layer = std::as_const(document).find_layer(found->second.front());
     if (layer == nullptr || layer->kind() != LayerKind::Group) { continue; }
     document.find_layer(found->second.front())->metadata()[kLayerMetadataOcrGroup] = value;
+  }
+}
+
+void apply_star_shape_resource(Document& document, std::span<const std::uint8_t> payload) {
+  if (payload.size() < 12) { return; }
+  BigEndianReader reader(payload);
+  if (reader.read_u32() != kPatchyStarShapesMagic || reader.read_u16() != 1 || reader.read_u16() != 0) { return; }
+  const auto count = reader.read_u32();
+  if (count > 32767 || reader.remaining() != static_cast<std::size_t>(count) * kPatchyStarShapeEntryBytes) { return; }
+  // The whole record is validated before any layer changes.
+  constexpr double kCoordinateLimit = 1.0e7;
+  std::map<std::uint32_t, LiveShapeParams> entries;
+  for (std::uint32_t i = 0; i < count; ++i) {
+    const auto id = reader.read_u32();
+    LiveShapeParams params;
+    params.kind = LiveShapeKind::Polygon;
+    params.left = read_f64(reader);
+    params.top = read_f64(reader);
+    params.right = read_f64(reader);
+    params.bottom = read_f64(reader);
+    params.polygon_sides = read_i32(reader);
+    params.polygon_star_inset = read_i32(reader);
+    params.polygon_angle = read_f64(reader);
+    params.polygon_corner_radius = read_f64(reader);
+    params.polygon_inner_radius = read_f64(reader);
+    params.polygon_left_curve = read_i32(reader);
+    params.polygon_right_curve = read_i32(reader);
+    const auto in_range = [](double value, double low, double high) {
+      return std::isfinite(value) && value >= low && value <= high;
+    };
+    if (id == 0 || !in_range(params.left, -kCoordinateLimit, kCoordinateLimit) ||
+        !in_range(params.top, -kCoordinateLimit, kCoordinateLimit) ||
+        !in_range(params.right, params.left + 0.5, kCoordinateLimit) ||
+        !in_range(params.bottom, params.top + 0.5, kCoordinateLimit) || params.polygon_sides < 3 ||
+        params.polygon_sides > 100 || params.polygon_star_inset < 1 || params.polygon_star_inset > 99 ||
+        !in_range(params.polygon_angle, -1.0e4, 1.0e4) || !in_range(params.polygon_corner_radius, 0.0, kCoordinateLimit) ||
+        !in_range(params.polygon_inner_radius, 0.0, kCoordinateLimit) ||
+        params.polygon_left_curve < kPolygonCurveMin || params.polygon_left_curve > kPolygonCurveMax ||
+        params.polygon_right_curve < kPolygonCurveMin || params.polygon_right_curve > kPolygonCurveMax ||
+        !live_polygon_star_shaping_active(params) || !entries.emplace(id, std::move(params)).second) {
+      return;
+    }
+  }
+  std::map<std::uint32_t, std::vector<LayerId>> layers_by_native_id;
+  const auto collect = [&](const auto& self, const std::vector<Layer>& layers) -> void {
+    for (const auto& layer : layers) {
+      if (const auto id = photoshop_layer_id(layer); id && entries.contains(*id)) {
+        layers_by_native_id[*id].push_back(layer.id());
+      }
+      self(self, layer.children());
+    }
+  };
+  collect(collect, std::as_const(document).layers());
+  for (auto& [id, params] : entries) {
+    const auto found = layers_by_native_id.find(id);
+    if (found == layers_by_native_id.end() || found->second.size() != 1) { continue; }
+    const auto* layer = std::as_const(document).find_layer(found->second.front());
+    const auto* content = layer != nullptr ? layer->vector_shape() : nullptr;
+    if (content == nullptr || content->path.subpaths.size() != 1 || !content->parts.empty() ||
+        !content->origination.empty()) {
+      continue;
+    }
+    params.index = content->path.subpaths.front().shape_group;
+    populate_live_shape_box_corners(params);
+    if (!live_polygon_matches_group(content->path, params)) { continue; }
+    auto updated = *content;
+    updated.origination.push_back(params);
+    document.find_layer(found->second.front())->set_vector_shape(std::move(updated));
   }
 }
 
@@ -1577,6 +1665,48 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
       if (resource.id != kImageResourcePatchyRecognizedText || resource.payload.size() < 8) { return false; }
       BigEndianReader reader(resource.payload);
       return reader.read_u32() == kPatchyRecognizedTextMagic && reader.read_u16() == 1;
+    });
+  }
+  // Stars with an Inner radius or curved sides (resource 4215, GitHub #820), keyed by the
+  // native layer id that prepare_compound_vector_psd guarantees for every such layer.
+  BigEndianWriter star_entries;
+  std::uint32_t star_count = 0;
+  const auto collect_stars = [&](const auto& self, const std::vector<Layer>& layers) -> void {
+    for (const auto& layer : layers) {
+      if (const auto* star = star_shape_resource_params(layer)) {
+        if (const auto id = photoshop_layer_id(layer)) {
+          star_entries.write_u32(*id);
+          write_f64(star_entries, star->left);
+          write_f64(star_entries, star->top);
+          write_f64(star_entries, star->right);
+          write_f64(star_entries, star->bottom);
+          write_i32(star_entries, std::clamp(star->polygon_sides, 3, 100));
+          write_i32(star_entries, std::clamp(star->polygon_star_inset, 1, 99));
+          write_f64(star_entries, star->polygon_angle);
+          write_f64(star_entries, std::max(star->polygon_corner_radius, 0.0));
+          write_f64(star_entries, std::max(star->polygon_inner_radius, 0.0));
+          write_i32(star_entries, std::clamp(star->polygon_left_curve, kPolygonCurveMin, kPolygonCurveMax));
+          write_i32(star_entries, std::clamp(star->polygon_right_curve, kPolygonCurveMin, kPolygonCurveMax));
+          ++star_count;
+        }
+      }
+      self(self, layer.children());
+    }
+  };
+  if (layered) { collect_stars(collect_stars, document.layers()); }
+  if (star_count > 0) {
+    BigEndianWriter payload;
+    payload.write_u32(kPatchyStarShapesMagic);
+    payload.write_u16(1);
+    payload.write_u16(0);
+    payload.write_u32(star_count);
+    payload.write_bytes(star_entries.bytes());
+    upsert_image_resource(*parsed, kImageResourcePatchyStarShapes, payload.bytes());
+  } else {
+    std::erase_if(*parsed, [](const auto& resource) {
+      if (resource.id != kImageResourcePatchyStarShapes || resource.payload.size() < 8) { return false; }
+      BigEndianReader reader(resource.payload);
+      return reader.read_u32() == kPatchyStarShapesMagic && reader.read_u16() == 1;
     });
   }
   const auto had_link_resource = std::any_of(parsed->begin(), parsed->end(), [](const ImageResource& resource) {

@@ -39011,6 +39011,30 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Maluj czernią, aby zaznaczać, bielą, aby maskować, lub szarością, aby zaznaczać częściowo.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Promień wewnętrzny:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Zaokrągla wszystkie wewnętrzne narożniki gwiazdy tym samym promieniem (0 = ostre narożniki)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Krzywa lewa:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Wygina lewy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Krzywa prawa:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Wygina prawy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

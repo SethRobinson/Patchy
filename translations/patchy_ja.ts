@@ -38719,6 +38719,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>黒で塗ると選択され、白で塗るとマスクされます。グレーで塗ると部分的に選択されます。</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>内側の半径:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>星の内側の角をすべて同じ半径で丸めます（0 = 角を丸めない）</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>左カーブ:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>星の各頂点の左側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>右カーブ:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

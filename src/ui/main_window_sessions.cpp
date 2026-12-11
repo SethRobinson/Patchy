@@ -292,6 +292,9 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   session->canvas->set_polygon_star_inset(canvas_ != nullptr ? canvas_->polygon_star_inset()
                                                              : current_polygon_star_inset_);
   session->canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
+  session->canvas->set_polygon_inner_radius(current_polygon_inner_radius_);
+  session->canvas->set_polygon_left_curve(current_polygon_left_curve_);
+  session->canvas->set_polygon_right_curve(current_polygon_right_curve_);
   if (custom_shape_combo_ != nullptr) {
     const auto shape_id = custom_shape_combo_->currentData().toString();
     const auto* shape_entry =
@@ -561,6 +564,9 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     canvas_->set_polygon_sides(current_polygon_sides_);
     canvas_->set_polygon_star_inset(current_polygon_star_inset_);
     canvas_->set_polygon_corner_radius(current_polygon_corner_radius_);
+    canvas_->set_polygon_inner_radius(current_polygon_inner_radius_);
+    canvas_->set_polygon_left_curve(current_polygon_left_curve_);
+    canvas_->set_polygon_right_curve(current_polygon_right_curve_);
     canvas_->set_custom_shape_keep_proportions(vector_shape_link_size_button_ != nullptr &&
                                                vector_shape_link_size_button_->isChecked());
   }

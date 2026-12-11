@@ -1716,6 +1716,207 @@ void ui_shape_appearance_polygon_drawn_with_tool() {
   CHECK(settings.geometry && settings.geometry->polygon_sides == 6 && settings.geometry->polygon_star_inset == 30);
 }
 
+// GitHub #820: a star's Inner radius and the Left / Right curve of its sides. They are
+// generator values for every point alike, typed in the Properties panel and in Shape
+// Appearance (the Polygon bar has no room, and no canvas handle edits them). A Properties
+// edit while the Polygon tool is active is also the tool's setting, so the next star is drawn
+// with it and the values come back after a restart. A plain polygon keeps the values with
+// the rows disabled. The star reopens from a PSD with the same values.
+void ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance() {
+  VectorSettingsGuard guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  SettingsValueRestorer saved_inner(QStringLiteral("tools/polygonInnerRadius"));
+  SettingsValueRestorer saved_left(QStringLiteral("tools/polygonLeftCurve"));
+  SettingsValueRestorer saved_right(QStringLiteral("tools/polygonRightCurve"));
+  {
+    auto settings = app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius",
+                            "tools/polygonInnerRadius", "tools/polygonLeftCurve", "tools/polygonRightCurve"})
+      settings.remove(QLatin1String(key));
+    settings.sync();
+  }
+  {
+    MainWindow window; show_window(window);
+    MainWindowTestAccess::show_panel(window, QStringLiteral("propertiesDock"));
+    auto& doc = MainWindowTestAccess::document(window);
+    auto* canvas = require_canvas(window);
+    require_action(window, "toolPolygonAction")->trigger();
+    QApplication::processEvents();
+    auto* bar_sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+    auto* bar_inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+    CHECK(bar_sides != nullptr && bar_inset != nullptr);
+    if (bar_sides == nullptr || bar_inset == nullptr) return;
+    bar_sides->setValue(12);
+    bar_inset->setValue(55);
+    CHECK(canvas->polygon_inner_radius() == 0 && canvas->polygon_left_curve() == 0 &&
+          canvas->polygon_right_curve() == 0);
+    drag(*canvas, canvas->widget_position_for_document_point(QPoint(350, 270)),
+         canvas->widget_position_for_document_point(QPoint(350, 50)));
+    QApplication::processEvents();
+    const auto drawn = doc.active_layer_id();
+    CHECK(drawn.has_value());
+    if (!drawn) return;
+    CHECK(shape_content(doc, *drawn).origination.size() == 1);
+    if (shape_content(doc, *drawn).origination.size() != 1) return;
+    const auto params = [&]() -> const LiveShapeParams& { return shape_content(doc, *drawn).origination.front(); };
+    const auto knots = [&]() -> const std::vector<PathAnchor>& {
+      return shape_content(doc, *drawn).path.subpaths.front().anchors;
+    };
+    const auto has_in = [](const PathAnchor& a) { return a.in_x != a.anchor_x || a.in_y != a.anchor_y; };
+    const auto has_out = [](const PathAnchor& a) { return a.out_x != a.anchor_x || a.out_y != a.anchor_y; };
+    CHECK(knots().size() == 24);
+    const auto sharp_path = shape_content(doc, *drawn).path;
+    // The canvas and the Properties panel, for the issue's screenshots.
+    const auto save_shots = [&](const char* canvas_name, const char* panel_name) {
+      QApplication::processEvents();
+      save_widget_artifact(canvas_name, *canvas);
+      if (auto* panel = window.findChild<QWidget*>(QStringLiteral("propertiesPanel")); panel != nullptr)
+        save_widget_artifact(panel_name, *panel);
+    };
+
+    auto* inner = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesPolygonInnerRadiusSpin"));
+    auto* left = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonLeftCurveSpin"));
+    auto* right = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonRightCurveSpin"));
+    auto* inner_row = window.findChild<QWidget*>(QStringLiteral("propertiesPolygonInnerRadiusRow"));
+    auto* curve_row = window.findChild<QWidget*>(QStringLiteral("propertiesPolygonCurveRow"));
+    CHECK(inner != nullptr && left != nullptr && right != nullptr && inner_row != nullptr && curve_row != nullptr);
+    if (inner == nullptr || left == nullptr || right == nullptr || inner_row == nullptr || curve_row == nullptr) return;
+    CHECK(!inner_row->isHidden() && inner_row->isEnabled() && !curve_row->isHidden() && curve_row->isEnabled());
+    CHECK(inner->value() == 0.0 && left->value() == 0 && right->value() == 0);
+    CHECK(left->minimum() == -100 && left->maximum() == 100 && right->minimum() == -100 && right->maximum() == 100);
+    // The Polygon bar keeps its three fields: the new values have none there.
+    CHECK(window.findChild<QWidget*>(QStringLiteral("polygonInnerRadiusSpin")) == nullptr);
+
+    // Inner radius: every indent becomes an arc; one undo step; the tool keeps the value.
+    const auto undo_before = MainWindowTestAccess::active_session_undo_depth(window);
+    inner->setValue(10.0);
+    QApplication::processEvents();
+    CHECK(params().polygon_inner_radius == 10.0);
+    CHECK(knots().size() == 36);
+    CHECK(canvas->polygon_inner_radius() == 10);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
+    save_shots("issue_820_inner_radius_canvas", "issue_820_inner_radius_properties");
+    // A value past what the indents allow settles on the limit, in the shape and the field.
+    inner->setValue(5000.0);
+    QApplication::processEvents();
+    const double inner_limit = live_polygon_edit_inner_radius_limit(params());
+    CHECK(inner_limit > 10.0 && std::abs(params().polygon_inner_radius - inner_limit) < 1e-9);
+    CHECK(std::abs(inner->value() - inner_limit) < 0.06);
+    inner->setValue(0.0);
+    QApplication::processEvents();
+    CHECK(shape_content(doc, *drawn).path == sharp_path);  // at 0 the star is the one it was
+
+    // Equal curves: petals. Each point keeps its place and both of its sides bow.
+    left->setValue(60);
+    right->setValue(60);
+    QApplication::processEvents();
+    CHECK(params().polygon_left_curve == 60 && params().polygon_right_curve == 60);
+    CHECK(canvas->polygon_left_curve() == 60 && canvas->polygon_right_curve() == 60);
+    CHECK(knots().size() == 24 && has_in(knots().front()) && has_out(knots().front()));
+    save_shots("issue_820_petals_canvas", "issue_820_petals_properties");
+    // One curve alone: a pinwheel. The other side of every point is a straight line again.
+    left->setValue(0);
+    right->setValue(80);
+    QApplication::processEvents();
+    CHECK(params().polygon_left_curve == 0 && params().polygon_right_curve == 80);
+    CHECK(knots().size() == 24 && !has_in(knots().front()) && has_out(knots().front()));
+    save_shots("issue_820_pinwheel_canvas", "issue_820_pinwheel_properties");
+
+    // A plain polygon has no indents and no points with two sides: the rows wait, the values stay.
+    bar_inset->setValue(0);
+    QApplication::processEvents();
+    CHECK(params().polygon_star_inset == 0 && params().polygon_right_curve == 80);
+    CHECK(knots().size() == 12 && !has_out(knots().front()));
+    CHECK(!inner_row->isHidden() && !inner_row->isEnabled() && !curve_row->isEnabled());
+    bar_inset->setValue(55);
+    QApplication::processEvents();
+    CHECK(inner_row->isEnabled() && curve_row->isEnabled());
+    CHECK(knots().size() == 24 && has_out(knots().front()));
+
+    // Shape Appearance: the same three values in its Polygon section; OK is one undo step,
+    // and the dialog edits the shape, never the tool's settings.
+    const auto before = MainWindowTestAccess::active_session_undo_depth(window);
+    when_dialog_visible(QStringLiteral("shapeAppearanceDialog"), [&](QDialog& dialog) {
+      auto* dialog_inner = field<QDoubleSpinBox>(dialog, "shapePolygonInnerRadiusSpin");
+      auto* dialog_left = field<QSpinBox>(dialog, "shapePolygonLeftCurveSpin");
+      auto* dialog_right = field<QSpinBox>(dialog, "shapePolygonRightCurveSpin");
+      auto* dialog_inset = field<QSpinBox>(dialog, "shapePolygonStarInsetSpin");
+      CHECK(inside(dialog_inner, "shapePolygonGroup") && inside(dialog_left, "shapePolygonGroup") &&
+            inside(dialog_right, "shapePolygonGroup"));
+      CHECK(dialog_inner->value() == 0.0 && dialog_left->value() == 0 && dialog_right->value() == 80);
+      CHECK(dialog_inner->isEnabled() && dialog_left->isEnabled() && dialog_right->isEnabled());
+      dialog_inset->setValue(0);
+      CHECK(!dialog_inner->isEnabled() && !dialog_left->isEnabled() && !dialog_right->isEnabled());
+      dialog_inset->setValue(55);
+      CHECK(dialog_inner->isEnabled() && dialog_left->isEnabled() && dialog_right->isEnabled());
+      dialog_left->setValue(40);
+      dialog_right->setValue(40);
+      // Bowed sides leave the indents less room: 3 px is under the limit and is stored as typed.
+      dialog_inner->setValue(3.0);
+      CHECK(process_events_until([&] {
+        return params().polygon_left_curve == 40 && params().polygon_right_curve == 40 &&
+               params().polygon_inner_radius == 3.0;
+      }));
+      CHECK(process_events_until([&] { return !require_canvas(window)->processing_operation_active(); }));
+      save_widget_artifact("issue_820_shape_appearance_star_fields", dialog);
+      dialog.accept();
+    });
+    MainWindowTestAccess::edit_active_shape_appearance(window);
+    CHECK(process_events_until([&] { return !require_canvas(window)->processing_operation_active(); }));
+    CHECK(params().polygon_left_curve == 40 && params().polygon_right_curve == 40);
+    CHECK(params().polygon_inner_radius == 3.0 && params().polygon_star_inset == 55);
+    CHECK(knots().size() == 36);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 1);
+    CHECK(canvas->polygon_left_curve() == 0 && canvas->polygon_right_curve() == 80 &&
+          canvas->polygon_inner_radius() == 0);
+    save_shots("issue_820_petals_inner_radius_canvas", "issue_820_petals_inner_radius_properties");
+
+    // The next star is drawn with the tool's values.
+    left->setValue(25);
+    QApplication::processEvents();
+    CHECK(canvas->polygon_left_curve() == 25);
+    drag(*canvas, canvas->widget_position_for_document_point(QPoint(640, 420)),
+         canvas->widget_position_for_document_point(QPoint(640, 360)));
+    QApplication::processEvents();
+    const auto second = doc.active_layer_id();
+    CHECK(second.has_value() && second != drawn);
+    if (!second || second == drawn) return;
+    CHECK(shape_content(doc, *second).origination.size() == 1);
+    if (shape_content(doc, *second).origination.size() != 1) return;
+    const auto& next = shape_content(doc, *second).origination.front();
+    CHECK(next.polygon_sides == 12 && next.polygon_star_inset == 55);
+    CHECK(next.polygon_left_curve == 25 && next.polygon_right_curve == 80 && next.polygon_inner_radius == 0.0);
+    MainWindowTestAccess::save_tool_settings(window);
+    CHECK(app_settings().value(QStringLiteral("tools/polygonLeftCurve")).toInt() == 25);
+    CHECK(app_settings().value(QStringLiteral("tools/polygonRightCurve")).toInt() == 80);
+    CHECK(app_settings().value(QStringLiteral("tools/polygonInnerRadius")).toInt() == 0);
+
+    // Both stars reopen from a PSD as live stars with their values.
+    const auto reread = psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(doc), {});
+    std::vector<const Layer*> reopened;
+    for (const auto& layer : reread.layers())
+      if (layer.vector_shape() != nullptr) reopened.push_back(&layer);
+    CHECK(reopened.size() == 2);
+    if (reopened.size() != 2) return;
+    for (const auto* layer : reopened) {
+      CHECK(layer->vector_shape()->origination.size() == 1);
+      if (layer->vector_shape()->origination.size() != 1) continue;
+      const auto& found = layer->vector_shape()->origination.front();
+      const auto& written = layer->name() == std::as_const(doc).find_layer(*drawn)->name() ? params() : next;
+      CHECK(found.kind == LiveShapeKind::Polygon && found.polygon_sides == 12 && found.polygon_star_inset == 55);
+      CHECK(found.polygon_left_curve == written.polygon_left_curve &&
+            found.polygon_right_curve == written.polygon_right_curve &&
+            found.polygon_inner_radius == written.polygon_inner_radius);
+    }
+  }
+  // A new window starts with the kept values.
+  MainWindow again; show_window(again);
+  CHECK(require_canvas(again)->polygon_left_curve() == 25 && require_canvas(again)->polygon_right_curve() == 80 &&
+        require_canvas(again)->polygon_inner_radius() == 0);
+}
+
 // GitHub #643 follow-up 2: philipzae's route. A fresh document, the Polygon tool on its
 // default settings, a drag that turns the polygon while it grows, then a Ctrl+drag (the
 // shape tool's temporary Path Select) that moves it: the polygon stays live and Shape
@@ -2848,6 +3049,8 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_arrowheads_multiple_lines", ui_shape_appearance_arrowheads_multiple_lines},
     {"ui_shape_appearance_polygon_geometry_and_sides", ui_shape_appearance_polygon_geometry_and_sides},
     {"ui_shape_appearance_polygon_corner_radius", ui_shape_appearance_polygon_corner_radius},
+    {"ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance",
+     ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance},
     {"ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side",
      ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side},
     {"ui_shape_appearance_polygons_multiple", ui_shape_appearance_polygons_multiple},

@@ -38719,6 +38719,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>검은색으로 칠하면 선택하고 흰색으로 칠하면 마스크를 씌웁니다. 회색으로 칠하면 부분적으로 선택합니다.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>안쪽 반지름:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>별의 모든 안쪽 모서리를 같은 반경으로 둥글게 합니다(0 = 날카로운 모서리)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>왼쪽 곡선:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>별의 각 꼭짓점 왼쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>오른쪽 곡선:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

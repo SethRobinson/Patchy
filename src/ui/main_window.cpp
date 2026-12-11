@@ -7716,6 +7716,9 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
   canvas->set_polygon_sides(current_polygon_sides_);
   canvas->set_polygon_star_inset(current_polygon_star_inset_);
   canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
+  canvas->set_polygon_inner_radius(current_polygon_inner_radius_);
+  canvas->set_polygon_left_curve(current_polygon_left_curve_);
+  canvas->set_polygon_right_curve(current_polygon_right_curve_);
   canvas->set_layer_opacity_digit_callback([this, canvas](int percent) {
     if (canvas == canvas_) {
       set_layer_opacity_from_digit_keys(percent);

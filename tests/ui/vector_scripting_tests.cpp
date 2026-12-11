@@ -116,6 +116,64 @@ void ui_script_vector_polygon_corner_radius() {
   CHECK(std::abs(std::hypot(capped[2].anchor_x - capped[1].anchor_x, capped[2].anchor_y - capped[1].anchor_y) -
                  (0.25 * side)) < 1e-6);
 }
+// GitHub #820: the polygon geometry's innerRadius, leftCurve and rightCurve shape a star for
+// every point alike. At 0 the path is the plain star's and the layer stays a plain path; a
+// star that uses them keeps its live parameters (Properties edits it, a PSD carries them).
+// A plain polygon ignores them, values out of range are refused, and a huge innerRadius
+// stops at what an edit may store.
+void ui_script_vector_star_inner_radius_and_curves() {
+  MainWindow window; show_window_empty(window);
+  const auto result = run(window, R"JS(
+    var d=app.newDocument(300,300);
+    var base={type:'polygon',cx:150,cy:150,radius:100,sides:5,starInset:50};
+    function star(name, extra) { var g={}; for (var k in base) g[k]=base[k]; for (var e in extra) g[e]=extra[e]; return d.addShape(name,g); }
+    function knots(layer) { return layer.getShape().path.subpaths[0].anchors; }
+    var plain=star('Plain',{});
+    var zero=star('Zero',{innerRadius:0,leftCurve:0,rightCurve:0});
+    check(JSON.stringify(zero.getShape().path)===JSON.stringify(plain.getShape().path),'zero values keep the path');
+    var inner=star('Inner',{innerRadius:8});
+    check(knots(inner).length===15);
+    var petals=star('Petals',{leftCurve:60,rightCurve:60});
+    var tip=knots(petals)[0];
+    check(knots(petals).length===10 && tip.outX!==tip.x && tip.inX!==tip.x,'both sides bow');
+    var wheel=star('Wheel',{rightCurve:60});
+    tip=knots(wheel)[0];
+    check(tip.outX!==tip.x && tip.inX===tip.x && tip.inY===tip.y,'only the right side bows');
+    var both=star('Both',{cornerRadius:4,innerRadius:4,leftCurve:-40,rightCurve:-40});
+    check(knots(both).length===20);
+    var huge=star('Huge',{innerRadius:5000});
+    check(knots(huge).length===15);
+    var pentagon=d.addShape('Pentagon',{type:'polygon',cx:150,cy:150,radius:100,sides:5,innerRadius:8,leftCurve:50,rightCurve:50});
+    check(knots(pentagon).length===5 && knots(pentagon)[0].outX===knots(pentagon)[0].x);
+    reject(function(){ star('Bad',{innerRadius:-1}); });
+    reject(function(){ star('Bad',{leftCurve:101}); });
+    reject(function(){ star('Bad',{rightCurve:-101}); });
+    check(petals.getShape().liveShapes.length===0,'polygons stay out of liveShapes');
+    patchy.setResult({plain:plain.id, petals:petals.id, huge:huge.id, pentagon:pentagon.id});
+  )JS").toObject();
+  const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto content = [&](const char* key) -> const patchy::VectorShapeContent* {
+    const auto* layer = doc.find_layer(result[QLatin1String(key)].toString().toULongLong());
+    CHECK(layer != nullptr && layer->vector_shape() != nullptr);
+    return layer != nullptr ? layer->vector_shape() : nullptr;
+  };
+  const auto* plain = content("plain");
+  const auto* petals = content("petals");
+  const auto* huge = content("huge");
+  const auto* pentagon = content("pentagon");
+  if (plain == nullptr || petals == nullptr || huge == nullptr || pentagon == nullptr) return;
+  CHECK(plain->origination.empty() && pentagon->origination.empty());
+  CHECK(petals->origination.size() == 1 && huge->origination.size() == 1);
+  if (petals->origination.size() != 1 || huge->origination.size() != 1) return;
+  const auto& live = petals->origination.front();
+  CHECK(live.kind == patchy::LiveShapeKind::Polygon && live.polygon_sides == 5 && live.polygon_star_inset == 50);
+  CHECK(live.polygon_left_curve == 60 && live.polygon_right_curve == 60 && live.polygon_inner_radius == 0.0);
+  CHECK(live.left == 50.0 && live.top == 50.0 && live.right == 250.0 && live.bottom == 250.0);
+  CHECK(patchy::resolve_live_shape_group(petals->path, petals->origination, live.index).has_value());
+  const auto& capped = huge->origination.front();
+  CHECK(std::abs(capped.polygon_inner_radius - patchy::live_polygon_edit_inner_radius_limit(capped)) < 1e-9);
+  CHECK(capped.polygon_inner_radius > 1.0 && capped.polygon_inner_radius < 100.0);
+}
 void ui_script_vector_native_shapes_and_point_edits() {
   MainWindow window; show_window_empty(window);
   run(window, R"JS(
@@ -452,6 +510,7 @@ void ui_script_vector_line_stroke_centers_and_heads_grow() {
 std::vector<patchy::test::TestCase> vector_scripting_tests() {
   return {{"ui_script_vector_native_shapes_and_point_edits", ui_script_vector_native_shapes_and_point_edits},
           {"ui_script_vector_polygon_corner_radius", ui_script_vector_polygon_corner_radius},
+          {"ui_script_vector_star_inner_radius_and_curves", ui_script_vector_star_inner_radius_and_curves},
     {"ui_script_vector_refusals_and_reads_preserve_state", ui_script_vector_refusals_and_reads_preserve_state},
     {"ui_script_vector_boolean_groups_and_transforms", ui_script_vector_boolean_groups_and_transforms},
     {"ui_script_vector_masks_paths_selection_and_history", ui_script_vector_masks_paths_selection_and_history},

@@ -726,8 +726,9 @@ LiveShapeParams MainWindow::polygon_live_shape_params(QRectF box, double angle_r
   params.polygon_sides = canvas_ != nullptr ? canvas_->polygon_sides() : 5;
   params.polygon_star_inset = canvas_ != nullptr ? canvas_->polygon_star_inset() : 0;
   params.polygon_angle = angle_radians;
-  params.polygon_corner_radius = std::min<double>(canvas_ != nullptr ? canvas_->polygon_corner_radius() : 0,
-                                                  live_polygon_edit_corner_radius_limit(params));
+  if (canvas_ != nullptr) {
+    canvas_->apply_polygon_tool_shaping(params);  // the tool's radii and curves (GitHub #798, #820)
+  }
   return params;
 }
 
@@ -3730,6 +3731,27 @@ void MainWindow::refresh_properties_live_shape_panel() {
   if (properties_polygon_star_inset_spin_ != nullptr) {
     const QSignalBlocker blocker(properties_polygon_star_inset_spin_);
     properties_polygon_star_inset_spin_->setValue(polygon ? params->polygon_star_inset : 0);
+  }
+  // A star's own rows (GitHub #820): shown for every polygon, editable once Star inset is
+  // above 0, since a plain polygon has no indents and no points with two sides.
+  const bool star = polygon && params->polygon_star_inset > 0;
+  if (properties_polygon_inner_radius_spin_ != nullptr) {
+    const QSignalBlocker blocker(properties_polygon_inner_radius_spin_);
+    properties_polygon_inner_radius_spin_->setValue(polygon ? params->polygon_inner_radius : 0.0);
+  }
+  if (properties_polygon_left_curve_spin_ != nullptr) {
+    const QSignalBlocker blocker(properties_polygon_left_curve_spin_);
+    properties_polygon_left_curve_spin_->setValue(polygon ? params->polygon_left_curve : 0);
+  }
+  if (properties_polygon_right_curve_spin_ != nullptr) {
+    const QSignalBlocker blocker(properties_polygon_right_curve_spin_);
+    properties_polygon_right_curve_spin_->setValue(polygon ? params->polygon_right_curve : 0);
+  }
+  for (auto* row : {properties_polygon_inner_radius_row_, properties_polygon_curve_row_}) {
+    if (row != nullptr) {
+      row->setVisible(polygon);
+      row->setEnabled(star);
+    }
   }
   if (properties_shape_radius_row_ != nullptr) {
     properties_shape_radius_row_->setVisible(rect || polygon);

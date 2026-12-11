@@ -105,6 +105,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Rect, Ellipse, Custom Shape (every mode) | Style, its ratio pair and its pixel pair (`shapeStyleCombo`, `shapeRatio*`, `shapeFixed*`); the pixel pair also edits the selected or pending shape's size, on the Polygon too | none | no (session) |
 | Pen | Auto Add/Delete | `penAutoAddDelete` | yes |
 | Polygon | Sides, Star inset, Radius (`polygonCornerRadiusSpin`, GitHub #798) | `polygonSides`, `polygonStarInset`, `polygonCornerRadius` | yes |
+| Polygon | a star's Inner radius, Left curve and Right curve (GitHub #820): no bar field, set from the Properties rows of a selected star while the tool is active ([vector-tools-polygons.md](vector-tools-polygons.md#a-stars-inner-radius-and-curved-sides)) | `polygonInnerRadius`, `polygonLeftCurve`, `polygonRightCurve` | yes |
 | Custom Shape | Shape (by shape id) | `customShapeId` | yes |
 | Type | Font, Style, Size, Color, alignment, orientation | none | no (layer state) |
 | Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes |

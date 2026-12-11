@@ -39449,6 +39449,30 @@ Y: %2
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>اطلِ بالأسود للتحديد، أو بالأبيض للتقنيع، أو بالرمادي للتحديد الجزئي.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>نصف القطر الداخلي:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>يدوّر كل الزوايا الداخلية للنجمة بنصف القطر نفسه (0 = زوايا حادة)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>المنحنى الأيسر:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>يقوّس الضلع الأيسر لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>المنحنى الأيمن:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

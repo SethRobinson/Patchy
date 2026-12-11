@@ -764,6 +764,29 @@ std::vector<AppearanceProperty<ShapeAppearanceSettings>> shape_appearance_proper
         target.geometry->polygon_corner_radius =
             std::clamp(radius, 0.0, live_polygon_edit_corner_radius_limit(*target.geometry));
       }));
+  // A star's Inner radius and curved sides (GitHub #820): generator values every point of a
+  // polygon shares; plain polygons keep them without effect.
+  result.push_back(appearance_property<Settings, double>(
+      "polygon.inner_radius",
+      [](const Settings& value) -> const double* {
+        return appearance_has_editable_polygon(value) ? &value.geometry->polygon_inner_radius : nullptr;
+      },
+      [](Settings& target, double radius) {
+        if (appearance_has_editable_polygon(target)) set_live_polygon_inner_radius(*target.geometry, radius);
+      }));
+  for (const bool right : {false, true}) {
+    result.push_back(appearance_property<Settings, std::int32_t>(
+        right ? "polygon.right_curve" : "polygon.left_curve",
+        [right](const Settings& value) -> const std::int32_t* {
+          if (!appearance_has_editable_polygon(value)) return nullptr;
+          return right ? &value.geometry->polygon_right_curve : &value.geometry->polygon_left_curve;
+        },
+        [right](Settings& target, std::int32_t percent) {
+          if (!appearance_has_editable_polygon(target)) return;
+          (right ? target.geometry->polygon_right_curve : target.geometry->polygon_left_curve) =
+              std::clamp(percent, kPolygonCurveMin, kPolygonCurveMax);
+        }));
+  }
   // A plain path's box and a picked custom shape (GitHub #642, #644); layers without a
   // path box ignore them, so a custom shape pick reaches only plain-path layers, each
   // fitted to its own box.

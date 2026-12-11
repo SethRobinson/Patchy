@@ -38779,6 +38779,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

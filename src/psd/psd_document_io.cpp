@@ -2206,6 +2206,11 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
   // Vector shape layers rasterize here (after the pattern blocks decoded so
   // pattern fills resolve); saved/work/clipping paths parse from the preserved
   // image resources.
+  // A star with an Inner radius or curved sides takes its live parameters from Patchy's own
+  // resource (GitHub #820) while its path is still what they generate.
+  if (const auto stars = find_image_resource_payload(image_resources, kImageResourcePatchyStarShapes)) {
+    apply_star_shape_resource(document, *stars);
+  }
   finalize_vector_layers(document);
   if (const auto compound = find_image_resource_payload(image_resources, kImageResourcePatchyCompoundVectors)) {
     apply_compound_vector_resource(document, *compound);

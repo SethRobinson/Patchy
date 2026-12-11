@@ -38865,6 +38865,30 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Peignez en noir pour sélectionner, en blanc pour masquer ou en gris pour sélectionner partiellement.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Rayon intérieur :</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Arrondit tous les angles intérieurs d&apos;une étoile avec le même rayon (0 = angles vifs)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Courbe gauche :</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Bombe le côté gauche de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Courbe droite :</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Bombe le côté droit de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

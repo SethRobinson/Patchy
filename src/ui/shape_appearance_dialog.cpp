@@ -1704,6 +1704,64 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
         params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_edit_corner_radius_limit(params));
       });
     });
+    // A star's Inner radius and the Left / Right curve of its sides (GitHub #820): generator
+    // values every point shares, never per point (docs/legal-constraints-interface.md,
+    // "Shape drag points"). They shape a star, so they wait for a Star inset above 0.
+    auto* inner_radius =
+        make_spin(polygon_group, "shapePolygonInnerRadiusSpin", 0, 30000, polygon->polygon_inner_radius);
+    inner_radius->set_context_provider(pixel_field_context);
+    inner_radius->setToolTip(QCoreApplication::translate(
+        "patchy::ui::MainWindow", "Rounds every inner corner of a star by the same radius (0 = sharp corners)"));
+    std::vector<QWidget*> star_rows{add_spin_row(
+        polygon_form, QCoreApplication::translate("patchy::ui::MainWindow", "Inner radius:"), inner_radius)};
+    QObject::connect(inner_radius, &QDoubleSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](double value) {
+      edit_live_shape(polygon, {"polygon.inner_radius"},
+                      [value](LiveShapeParams& params) { set_live_polygon_inner_radius(params, value); });
+    });
+    for (const bool right : {false, true}) {
+      auto* curve = new QSpinBox(polygon_group);
+      curve->setObjectName(QLatin1String(right ? "shapePolygonRightCurveSpin" : "shapePolygonLeftCurveSpin"));
+      curve->setRange(kPolygonCurveMin, kPolygonCurveMax);
+      curve->setSuffix(percent_suffix());
+      curve->setValue(std::clamp(right ? polygon->polygon_right_curve : polygon->polygon_left_curve,
+                                 kPolygonCurveMin, kPolygonCurveMax));
+      // Whole literals in each call, so lupdate sees them (the Properties rows share the entries).
+      curve->setToolTip(
+          right ? QCoreApplication::translate(
+                      "patchy::ui::MainWindow",
+                      "Bows the side on the right of every star point; below 0 it curves inward")
+                : QCoreApplication::translate(
+                      "patchy::ui::MainWindow",
+                      "Bows the side on the left of every star point; below 0 it curves inward"));
+      configure_dialog_spinbox(curve, 72);
+      auto* curve_row = add_spin_row(
+          polygon_form,
+          right ? QCoreApplication::translate("patchy::ui::MainWindow", "Right curve:")
+                : QCoreApplication::translate("patchy::ui::MainWindow", "Left curve:"),
+          curve);
+      add_row_slider(curve_row, curve);
+      star_rows.push_back(curve_row);
+      QObject::connect(curve, &QSpinBox::valueChanged, &dialog, [edit_live_shape, polygon, right](int value) {
+        edit_live_shape(polygon, {right ? "polygon.right_curve" : "polygon.left_curve"},
+                        [value, right](LiveShapeParams& params) {
+          (right ? params.polygon_right_curve : params.polygon_left_curve) =
+              std::clamp(value, kPolygonCurveMin, kPolygonCurveMax);
+        });
+      });
+    }
+    bool any_star = false;
+    if (multiple)
+      for (const auto& value : batch->originals)
+        any_star = any_star || (appearance_has_editable_polygon(value) && value.geometry->polygon_star_inset > 0);
+    const auto update_star_rows = [star_inset, star_rows, polygon_form, any_star] {
+      const bool on = any_star || star_inset->value() > 0;
+      for (auto* row : star_rows) {
+        row->setEnabled(on);
+        if (auto* label = polygon_form->labelForField(row)) label->setEnabled(on);
+      }
+    };
+    update_star_rows();
+    QObject::connect(star_inset, &QSpinBox::valueChanged, &dialog, update_star_rows);
     left_column->addWidget(polygon_group);
   }
 
@@ -3106,7 +3164,10 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
                                     std::pair{"shapeArrowConcavitySpin", "line.arrow_concavity"},
                                     std::pair{"shapePolygonSidesSpin", "polygon.sides"},
                                     std::pair{"shapePolygonStarInsetSpin", "polygon.star_inset"},
-                                    std::pair{"shapePolygonCornerRadiusSpin", "polygon.corner_radius"}}) {
+                                    std::pair{"shapePolygonCornerRadiusSpin", "polygon.corner_radius"},
+                                    std::pair{"shapePolygonInnerRadiusSpin", "polygon.inner_radius"},
+                                    std::pair{"shapePolygonLeftCurveSpin", "polygon.left_curve"},
+                                    std::pair{"shapePolygonRightCurveSpin", "polygon.right_curve"}}) {
       auto* widget = dialog.findChild<QWidget*>(QLatin1String(name));
       if (widget == nullptr) continue;
       bindings->emplace_back(widget, std::vector<std::string>{key});

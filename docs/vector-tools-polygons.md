@@ -1,8 +1,8 @@
 # Vector tools: the Polygon tool and live polygons
 
 Split from [vector-tools.md](vector-tools.md). The Polygon tool's drawing drag, the live polygon it makes,
-its Corner radius and the options bar's Sides, Star inset and Radius. The two drag points of a finished
-polygon are in [vector-tools-shape-handles.md](vector-tools-shape-handles.md#drag-points-on-a-live-polygon-and-line);
+its Corner radius, a star's Inner radius and curved sides, and the options bar's Sides, Star inset and
+Radius. The two drag points of a finished polygon are in [vector-tools-shape-handles.md](vector-tools-shape-handles.md#drag-points-on-a-live-polygon-and-line);
 legal rules: [legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points).
 
 ## The drawing drag
@@ -39,7 +39,8 @@ Its Corner radius (`polygon_corner_radius`, #798; options bar, Shape Appearance,
 scripts' `cornerRadius`) is one value for every outer corner: `round_polygon_corners` makes each a
 circular arc of that radius after the box's stretch, as Photoshop does (its rounded pentagon to
 0.001 px, `live_polygon_corner_radius_rounds_outer_corners_like_photoshop`). A star's inner
-corners stay sharp (Photoshop keeps rounded indents as a separate setting). The generator uses at
+corners stay sharp unless it has an Inner radius ([below](#a-stars-inner-radius-and-curved-sides)).
+The generator uses at
 most `live_polygon_max_corner_radius`: two arcs may meet at a side's middle, a star's arc takes at
 most half a side. At that limit a plain polygon is its inscribed circle, so an edit stores less
 ([Radius limit](#radius-limit-for-edits)). No canvas handle edits it
@@ -53,6 +54,74 @@ not, its parameters back (`recognize_live_polygon`, #643; an axis-aligned rectan
 Patchy's polygons stay live through save and recovery (`psd_reopened_polygons_are_recognized_as_live`); the XCF reader
 uses it and `recognize_live_box_shape` on GIMP's vector layers ([xcf.md](xcf.md#vector-layers), #788). Scripts see no live
 entry for it.
+
+## A star's Inner radius and curved sides
+
+Three more generator values (GitHub #820), for stars only (Star inset above 0) and for every point
+alike: `polygon_inner_radius` (document pixels) and `polygon_left_curve` / `polygon_right_curve`
+(percent, -100..100, `kPolygonCurveMin` / `kPolygonCurveMax`). They are typed in the Properties
+panel and in Shape Appearance, and scripts take `innerRadius`, `leftCurve` and `rightCurve`. They
+have no options-bar field (the Polygon bar is full at 1366 px,
+[options-bar-shape-rows.md](options-bar-shape-rows.md)) and no canvas handle, and never a value
+for one point ([legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points)).
+A plain polygon keeps the values without using them, with the rows disabled.
+
+Geometry (`shape_star_outline`, core; only +, *, / and sqrt after the vertices). Vertices run
+clockwise on screen, even ones the points, odd ones the indents, so the side that leaves a point
+is on its right when the point is up: Right curve bows that side, Left curve the side that
+arrives. A bowed side is the quadratic curve between its two vertices whose control point, the
+apex, sits over the side's middle, off the side by the curve's percent of half the side's length:
+outward above 0, inward below. Equal curves make petals, one curve alone a pinwheel, and the side
+with 0 stays a straight line without handles. A bow stops at `kStarBowShare` (0.9) of the place
+where the sides of neighbouring points would touch: outward that is the indent's angle, inward the
+point's, each side taking half.
+
+Each vertex then has two straight legs, toward the apex of the side coming in and of the side
+going out (the curves' tangents there; a straight side's apex is its middle). A corner rounds
+between its legs exactly as `round_polygon_corners` rounds between two sides: a circular arc of
+the Corner radius at every point and of the Inner radius at every indent, two smooth knots each,
+joined to the curves without a kink. An arc may use at most the shorter of its two legs
+(`live_polygon_max_corner_radius` with curves, `live_polygon_max_inner_radius`), so a point's arc
+and an indent's arc never share a leg; with straight sides that is the half side a star's outer
+arc always had. An edit stores at most `kPolygonEditCornerRadiusShare` of it
+(`set_live_polygon_inner_radius`, `live_polygon_edit_inner_radius_limit`), as for the Corner
+radius; the curves are set first, since both limits follow them.
+
+With all three at 0, and on every plain polygon, `live_polygon_star_shaping_active` is false and
+the generator takes the path it always took, so those outlines and their files are byte for byte
+what they were.
+
+- **Tool.** `CanvasWidget` keeps the tool's own three values (`polygon_inner_radius()`,
+  `polygon_left_curve()`, `polygon_right_curve()`; settings `tools/polygonInnerRadius`,
+  `tools/polygonLeftCurve`, `tools/polygonRightCurve`), and `apply_polygon_tool_shaping` puts them
+  and both radii on every polygon the tool makes: the drawing drag and its rubber band, a Path
+  mode path, a pending pixel polygon and the Create Polygon dialog. With no bar field, the tool's
+  values are set from the Properties rows: an edit there while the Polygon tool is active changes
+  the selected star and the tool's setting, so the next star is drawn the same way. Shape
+  Appearance edits only the shape.
+- **Properties.** `propertiesPolygonInnerRadiusRow` (`propertiesPolygonInnerRadiusSpin`) and
+  `propertiesPolygonCurveRow` (`propertiesPolygonLeftCurveSpin`, `propertiesPolygonRightCurveSpin`)
+  show for every live polygon and are enabled for a star. The Inner radius field settles on the
+  stored (possibly limited) value.
+- **Shape Appearance.** `shapePolygonInnerRadiusSpin`, `shapePolygonLeftCurveSpin` and
+  `shapePolygonRightCurveSpin` in the Polygon section (appearance properties
+  `polygon.inner_radius`, `polygon.left_curve`, `polygon.right_curve`), disabled until Star inset
+  is above 0.
+- **Scripts.** The `polygon` geometry's `innerRadius`, `leftCurve` and `rightCurve`. A star that
+  uses one keeps its live parameters (other script polygons stay plain paths), so Properties
+  edits it and a PSD carries the values.
+- **PSD.** Photoshop has no record for these values and `recognize_live_polygon` does not fit such
+  an outline, so the writer adds Patchy's own image resource 4215 (`PtcG`,
+  [vector-psd-encodings.md](vector-psd-encodings.md#patchys-star-resource)): the star's
+  parameters keyed by the layer's `lyid`. The path is the ordinary shape path and stays what is
+  drawn. The reader gives the parameters back only while the layer's one outline is still what
+  they generate (`live_polygon_matches_group`), so a star edited elsewhere is a plain path.
+  Saved and work paths keep no parameters across a reopen, as for every polygon.
+
+Tests: `live_star_inner_radius_and_curves_shape_every_point_alike` and
+`psd_star_inner_radius_and_curves_use_plugin_resource` (core),
+`ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance`,
+`ui_script_vector_star_inner_radius_and_curves`.
 
 ## Radius limit for edits
 

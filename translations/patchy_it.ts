@@ -38865,6 +38865,30 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Dipingi con il nero per selezionare, con il bianco per mascherare o con il grigio per selezionare parzialmente.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Raggio interno:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Arrotonda tutti gli angoli interni di una stella con lo stesso raggio (0 = angoli vivi)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Curva sinistra:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Incurva il lato sinistro di ogni punta della stella; sotto 0 si incurva verso l&apos;interno</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Curva destra:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Incurva il lato destro di ogni punta della stella; sotto 0 si incurva verso l&apos;interno</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

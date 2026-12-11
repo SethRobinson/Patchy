@@ -113,6 +113,19 @@ constexpr std::uint32_t kPatchyFileInfoTextMagic = 0x5074634DU;  // 'PtcM'
 constexpr std::uint16_t kImageResourcePatchyRecognizedText = 4214;
 constexpr std::uint32_t kPatchyRecognizedTextMagic = 0x5074634FU;  // 'PtcO'
 constexpr std::size_t kPatchyRecognizedTextMaxValueBytes = 255;
+// Plug-in image resource: 'PtcG', u16 version 1, u16 reserved 0, u32 count, then count
+// 76-byte entries {u32 Photoshop lyid of a shape layer; the star's box as four f64 (left,
+// top, right, bottom); i32 sides; i32 star inset percent; f64 first-vertex angle in
+// radians; f64 corner radius; f64 inner radius; i32 left curve; i32 right curve}, each f64
+// an IEEE 754 binary64 written big-endian. Carries the live parameters of a star with an
+// Inner radius or curved sides (GitHub #820, docs/vector-tools-polygons.md): Photoshop has
+// no record for them and the path recognizer does not fit them. The layer's path is the
+// ordinary shape path and stays what is drawn; the reader takes an entry only while the
+// layer's one outline is still what its parameters generate. Photoshop may drop the
+// resource when it re-saves: the star is then a plain path.
+constexpr std::uint16_t kImageResourcePatchyStarShapes = 4215;
+constexpr std::uint32_t kPatchyStarShapesMagic = 0x50746347U;  // 'PtcG'
+constexpr std::size_t kPatchyStarShapeEntryBytes = 76;
 constexpr std::int32_t kDefaultGridCycle32 = 576;
 constexpr std::array<char, 4> kPatchyLayerStyleBlockKey{'p', 'l', 'F', 'X'};
 constexpr std::array<char, 4> kPatchyLayerStylePayloadSignature{'P', 'L', 'F', 'X'};
@@ -938,6 +951,12 @@ void apply_long_shadow_resource(Document& document, std::span<const std::uint8_t
 // unique 'lyid'. Any malformed field rejects the whole record; an entry whose layer is
 // gone, is not a group, or shares its id with another layer is skipped.
 void apply_recognized_text_resource(Document& document, std::span<const std::uint8_t> payload);
+// Resource 4215: gives a star with an Inner radius or curved sides its live parameters
+// back, matched by unique 'lyid'. Any malformed field rejects the whole record; an entry
+// is skipped when its layer is gone, shares its id, already has live parameters or parts,
+// or its one outline is no longer what the entry generates (live_polygon_matches_group).
+// Run before finalize_vector_layers; the layer's blocks stay as read.
+void apply_star_shape_resource(Document& document, std::span<const std::uint8_t> payload);
 // File Info (docs/file-info.md): moves the metadata-only resources (XMP, EXIF, IPTC,
 // caption digest, copyright flag/URL, thumbnails, version/print/auto-save info,
 // Patchy's 4213 text) out of metadata().raw_psd_image_resources into file_info(), so

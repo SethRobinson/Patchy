@@ -9,6 +9,10 @@ the design is in [vector-tools-shape-handles.md](vector-tools-shape-handles.md).
 engineering record of the design and of the published patents considered, in the conventions of
 [patent-research.md](patent-research.md).
 
+Related documents:
+
+- [patent-research-shape-handles-values.md](patent-research-shape-handles-values.md): the values a polygon takes in fields, never on the canvas (Corner radius, GitHub #798; a star's Inner radius and curved sides, GitHub #820)
+
 Question: may a shape tool show, in place of the eight-handle box, (a) a live Polygon's center
 and first vertex as two drag points, the vertex setting radius and angle exactly as the
 drawing drag does, and (b) a live Line's two end points? [vector-tools.md](vector-tools.md)
@@ -44,7 +48,7 @@ point and a rim point is the 1993 Xerox publication.
 | Patent | Holder, subject | Priority, estimated expiry | What every independent claim read requires |
 |---|---|---|---|
 | US 10249067 | Adobe, control of shape interaction | 2015-03-19, 2036-02-23 | A shape described by points that each have an associated radius; an input that modifies one point's radius; a test whether that radius meets a neighbouring point's radius, and a change to the neighbour's radius so they do not meet (claims 1 and 17). Claim 8: a point with a position and a radius is moved, its radius follows the move and nearby points are adjusted to move less. |
-| US 7864179 | Adobe, fractional parametric polystar | 2007-04-13, listed Expired - Fee Related | A star-points or polygon-sides input that is a non-integer above three, and a shape rendered with the integer part plus one points or sides, the fractional one told apart by its radial length or by curved sides (claims 1 and 15 read; 16 to 30 not shown). |
+| US 7864179 | Adobe, fractional parametric polystar | 2007-04-13, listed Expired - Fee Related | A star-points or polygon-sides input that is a non-integer above three, and a shape rendered with the integer part plus one points or sides, the fractional star point told apart by its radial length, the fractional polygon's two extra sides drawn as curves (independent claims 1, 15, 23, 25 and 27, all read 2026-12-12: [star values](patent-research-shape-handles-values.md#a-stars-inner-radius-and-curved-sides-github-820)). |
 | US 8971623 | Apple, overlaid tools | 2012-03-06, 2032-12-26 | Two lines flanking a chosen location, each dividing the image, and an effect applied outside them ([audit item 3](patent-research-audit.md)). |
 | US 9250786 | Adobe, snapping via dragging | 2013-07-16, 2034-03-17 | As recorded in [patent-research-alignment.md](patent-research-alignment.md): the source feature of a dragged object is determined from where the drag started and is snapped to a target feature found during the drag. The claim text could not be fetched again in this scan; it was read on 2026-11-13 ([below](#center-point-snapping-github-695-follow-up)). |
 
@@ -223,30 +227,8 @@ whether US 6993709 was before the examiner.
 
 ## Polygon corner radius (GitHub #798)
 
-Compared and decided 2026-12-10. Question: may a live Polygon get one Corner radius, a number
-in the Polygon tool's options bar, Shape Appearance, the Properties panel and the scripting
-geometry, that rounds every outer corner alike? It has no canvas handle and no per-corner
-value. Photoshop files carry the same number as `keyOriginPolyCornerRadius`
-([vector-psd-encodings.md](vector-psd-encodings.md)).
-
-| Patent | Holder, subject | Priority, estimated expiry | What every independent claim requires |
-|---|---|---|---|
-| US 12125128 (published as US 2023/0005195 A1, "Free Form Radius Editing") | Adobe | 2021-06-30, Active to 2042-11-10; family 84786200 lists no continuation | Claims 1 and 10: edge segments, corner segments among them, found by identifying the path vectors that outline image objects; radius values found from those vectors and kept in a cache; an editing input that identifies an edit to the radius of a *selected* corner segment; corners found in the cache whose radius equals the selected one; all of them resized together. Claim 16: the same on the outlines of text letters. The published claims (1, 11, 19) lacked the simultaneous resize but required the same selected corner and the search for corners of equal radius. |
-| US 10249067 | Adobe | 2015-03-19, 2036-02-23 | Per-point radii and a change to a neighbour's radius ([table above](#patents-read)). |
-
-How the Corner radius differs:
-
-- **US 12125128.** The radius is a parameter of the shape the polygon generator takes. Nothing
-  measures corners on an outline, keeps per-corner radii, takes an edit on a selected corner or
-  looks for other corners with the same radius: every outer corner is rounded because the
-  number applies to all of them. Rebuilding Patchy's own polygon from its saved path (the
-  #643 recognizer, rounded corners included) and reading Photoshop's record are a fit of the
-  generator's parameters: the result is one shape parameter, never per-corner data.
-- **US 10249067.** No point has a radius and no corner adjusts another.
-
-Outcome: built as described. Kept out, each needing its own check: a canvas handle for the
-radius, per-corner radii on a polygon, selecting a corner to round it, and rounding corners
-found on arbitrary paths or text outlines.
+Moved, with the star values of GitHub #820, to
+[patent-research-shape-handles-values.md](patent-research-shape-handles-values.md#polygon-corner-radius-github-798).
 
 ## Not verified
 

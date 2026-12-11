@@ -397,6 +397,42 @@ int CanvasWidget::polygon_corner_radius() const noexcept {
   return polygon_corner_radius_;
 }
 
+void CanvasWidget::set_polygon_inner_radius(int radius) noexcept {
+  polygon_inner_radius_ = std::clamp(radius, 0, 30000);
+  pending_pixel_shape_inputs_changed();
+}
+
+int CanvasWidget::polygon_inner_radius() const noexcept {
+  return polygon_inner_radius_;
+}
+
+void CanvasWidget::set_polygon_left_curve(int percent) noexcept {
+  polygon_left_curve_ = std::clamp(percent, kPolygonCurveMin, kPolygonCurveMax);
+  pending_pixel_shape_inputs_changed();
+}
+
+int CanvasWidget::polygon_left_curve() const noexcept {
+  return polygon_left_curve_;
+}
+
+void CanvasWidget::set_polygon_right_curve(int percent) noexcept {
+  polygon_right_curve_ = std::clamp(percent, kPolygonCurveMin, kPolygonCurveMax);
+  pending_pixel_shape_inputs_changed();
+}
+
+int CanvasWidget::polygon_right_curve() const noexcept {
+  return polygon_right_curve_;
+}
+
+void CanvasWidget::apply_polygon_tool_shaping(LiveShapeParams& params) const {
+  // The curves first: both radius limits follow them (GitHub #820).
+  params.polygon_left_curve = polygon_left_curve_;
+  params.polygon_right_curve = polygon_right_curve_;
+  params.polygon_corner_radius =
+      std::min<double>(polygon_corner_radius_, live_polygon_edit_corner_radius_limit(params));
+  set_live_polygon_inner_radius(params, polygon_inner_radius_);
+}
+
 void CanvasWidget::set_custom_shape_path(std::shared_ptr<const patchy::VectorPath> path) {
   custom_shape_path_ = std::move(path);
   pending_pixel_shape_inputs_changed();
@@ -437,8 +473,7 @@ LiveShapeParams CanvasWidget::polygon_drag_params(QPointF center, QPointF radius
   params.polygon_sides = polygon_sides_;
   params.polygon_star_inset = polygon_star_inset_;
   params.polygon_angle = polygon_drag_angle(center, radius_point);
-  params.polygon_corner_radius =
-      std::min<double>(polygon_corner_radius_, live_polygon_edit_corner_radius_limit(params));
+  apply_polygon_tool_shaping(params);
   return params;
 }
 
@@ -446,6 +481,11 @@ LiveShapeParams CanvasWidget::polygon_drag_params(QPointF center, QPointF radius
 PathSubpath CanvasWidget::polygon_drag_subpath(QPointF center, QPointF radius_point) const {
   const auto dx = radius_point.x() - center.x(), dy = radius_point.y() - center.y();
   const auto params = polygon_drag_params(center, radius_point);
+  if (live_polygon_star_shaping_active(params)) {
+    // An Inner radius or curved sides (GitHub #820): the live polygon's own outline.
+    auto generated = generate_live_shape_subpaths(params);
+    return generated.size() == 1 ? std::move(generated.front()) : PathSubpath{};
+  }
   return generate_polygon_subpath(center.x(), center.y(), std::hypot(dx, dy), params.polygon_angle,
                                   polygon_sides_, polygon_star_inset_, params.polygon_corner_radius);
 }

@@ -1333,6 +1333,17 @@ public:
   // One radius for every outer corner, document pixels (GitHub #798).
   void set_polygon_corner_radius(int radius) noexcept;
   [[nodiscard]] int polygon_corner_radius() const noexcept;
+  // A star's Inner radius (document pixels) and the Left / Right curve of its sides
+  // (percent, -100..100), GitHub #820: generator values every point shares.
+  void set_polygon_inner_radius(int radius) noexcept;
+  [[nodiscard]] int polygon_inner_radius() const noexcept;
+  void set_polygon_left_curve(int percent) noexcept;
+  [[nodiscard]] int polygon_left_curve() const noexcept;
+  void set_polygon_right_curve(int percent) noexcept;
+  [[nodiscard]] int polygon_right_curve() const noexcept;
+  // Gives `params` (a polygon whose box, Sides, Star inset and angle are set) the tool's
+  // curves and both radii, each radius held to what an edit may store.
+  void apply_polygon_tool_shaping(patchy::LiveShapeParams& params) const;
   void set_custom_shape_path(std::shared_ptr<const patchy::VectorPath> path);
   [[nodiscard]] const patchy::VectorPath* custom_shape_path() const noexcept;
   // The options-bar W/H link: on, a Custom Shape drag keeps the shape's own
@@ -4479,6 +4490,9 @@ private:
   int polygon_sides_{5};
   int polygon_star_inset_{0};
   int polygon_corner_radius_{0};
+  int polygon_inner_radius_{0};
+  int polygon_left_curve_{0};
+  int polygon_right_curve_{0};
   std::shared_ptr<const patchy::VectorPath> custom_shape_path_;
   bool custom_shape_keep_proportions_{false};
   std::vector<patchy::PathAnchor> pen_anchors_;
