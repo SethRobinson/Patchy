@@ -7707,14 +7707,10 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
         appearance.line_weight = static_cast<int>(std::lround(current_vector_line_weight_));
         return appearance;
       });
-  canvas->set_polygon_sides(
-      findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")) != nullptr
-          ? findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"))->value()
-          : 5);
-  canvas->set_polygon_star_inset(
-      findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")) != nullptr
-          ? findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"))->value()
-          : 0);
+  // The tool's own settings, not the fields: those may be showing a selected polygon's
+  // values (GitHub #810).
+  canvas->set_polygon_sides(current_polygon_sides_);
+  canvas->set_polygon_star_inset(current_polygon_star_inset_);
   canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   canvas->set_layer_opacity_digit_callback([this, canvas](int percent) {
     if (canvas == canvas_) {

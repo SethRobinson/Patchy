@@ -599,6 +599,15 @@ public:
     QPointF second;                  // document: a polygon's first vertex, a line's end
   };
   [[nodiscard]] std::optional<ShapeLivePoints> shape_live_points() const;
+  // The outline the shape drag in progress previews, in widget coordinates: the geometry its
+  // release commits, a Polygon's rounded corners included (GitHub #798). Empty when no shape
+  // is being dragged out.
+  [[nodiscard]] QPainterPath shape_drag_preview_outline() const;
+  // Whether that drag draws its outline in the path accent over the previewed fill: a new
+  // Polygon in Shape mode, which shows the same outline once it is drawn and while its
+  // vertex point is dragged (GitHub #815). It hides with the target path (View > Show >
+  // Target Path, View > Extras).
+  [[nodiscard]] bool shape_drag_fill_shows_outline() const;
   using ShapePointCallback =
       std::function<void(LayerId, const patchy::LiveShapeParams& to, ShapeResizePhase, std::uint64_t serial)>;
   void set_shape_point_callback(ShapePointCallback callback);
@@ -3424,6 +3433,7 @@ private:
   // is held (shape_shift_constrained_). The preview, the committed shape and Pixels mode all
   // read it, so they agree.
   [[nodiscard]] double polygon_drag_angle(QPointF center, QPointF radius_point) const;
+  [[nodiscard]] patchy::LiveShapeParams polygon_drag_params(QPointF center, QPointF radius_point) const;
   [[nodiscard]] patchy::PathSubpath polygon_drag_subpath(QPointF center, QPointF radius_point) const;
   void commit_polygon_drag(QPointF center, QPointF radius_point);
   void commit_custom_shape_drag(QRectF bounds);

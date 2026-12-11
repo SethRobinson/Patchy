@@ -221,10 +221,13 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     const auto sides = integer(value, "sides", 5, 3, 100);
     const auto inset = integer(value, "starInset", 0, 0, 99);
     const auto angle = number(value, "angle", -90, -36000, 36000);
-    // One radius for every outer corner (GitHub #798), at most what the sides leave room for.
+    // One radius for every outer corner (GitHub #798), at most what an edit may store: every
+    // side keeps a straight part (polygon_edit_corner_radius_limit).
     const auto corner_radius = number(value, "cornerRadius", 0, 0, 30000);
-    result.path.subpaths.push_back(
-        generate_polygon_subpath(cx, cy, radius, angle * std::numbers::pi / 180.0, sides, inset, corner_radius));
+    auto outline = generate_polygon_subpath(cx, cy, radius, angle * std::numbers::pi / 180.0, sides, inset);
+    round_polygon_corners(outline, std::min(corner_radius, polygon_edit_corner_radius_limit(outline, inset > 0)),
+                          inset > 0);
+    result.path.subpaths.push_back(std::move(outline));
     (void)parse_path(path_json(result.path), false);
     return result;
   }

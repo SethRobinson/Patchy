@@ -352,15 +352,38 @@ bool CanvasWidget::custom_shape_keep_proportions() const noexcept {
 
 double CanvasWidget::polygon_drag_angle(QPointF center, QPointF radius_point) const {
   const double angle = std::atan2(radius_point.y() - center.y(), radius_point.x() - center.x());
-  return shape_shift_constrained_ && tool_ == CanvasTool::Polygon ? snap_polygon_angle(angle) : angle;
+  // Shift: the nearest 15 degree step, or the direction that lays the bottom side flat when
+  // that is nearer (GitHub #754, #815).
+  return shape_shift_constrained_ && tool_ == CanvasTool::Polygon ? snap_polygon_drag_angle(angle, polygon_sides_)
+                                                                 : angle;
 }
 
-// Center-out polygon/star: the first vertex points at the drag cursor, or with Shift along
-// the nearest 15 degree step at the cursor's distance (GitHub #754).
+// The live polygon a center-out drag to `radius_point` makes: the first vertex points at the
+// drag cursor (with Shift along the snapped direction, at the cursor's distance), and the
+// Corner radius is the bar's, held to what an edit may store (GitHub #798).
+LiveShapeParams CanvasWidget::polygon_drag_params(QPointF center, QPointF radius_point) const {
+  const auto dx = radius_point.x() - center.x(), dy = radius_point.y() - center.y();
+  const auto radius = std::hypot(dx, dy);
+  LiveShapeParams params;
+  params.kind = LiveShapeKind::Polygon;
+  params.left = center.x() - radius;
+  params.top = center.y() - radius;
+  params.right = center.x() + radius;
+  params.bottom = center.y() + radius;
+  params.polygon_sides = polygon_sides_;
+  params.polygon_star_inset = polygon_star_inset_;
+  params.polygon_angle = polygon_drag_angle(center, radius_point);
+  params.polygon_corner_radius =
+      std::min<double>(polygon_corner_radius_, live_polygon_edit_corner_radius_limit(params));
+  return params;
+}
+
+// The outline of that polygon: what the drag previews and, in Path and Pixels modes, commits.
 PathSubpath CanvasWidget::polygon_drag_subpath(QPointF center, QPointF radius_point) const {
   const auto dx = radius_point.x() - center.x(), dy = radius_point.y() - center.y();
-  return generate_polygon_subpath(center.x(), center.y(), std::hypot(dx, dy),
-      polygon_drag_angle(center, radius_point), polygon_sides_, polygon_star_inset_, polygon_corner_radius_);
+  const auto params = polygon_drag_params(center, radius_point);
+  return generate_polygon_subpath(center.x(), center.y(), std::hypot(dx, dy), params.polygon_angle,
+                                  polygon_sides_, polygon_star_inset_, params.polygon_corner_radius);
 }
 
 void CanvasWidget::set_polygon_committed_callback(std::function<void(LiveShapeParams)> callback) {
@@ -373,19 +396,7 @@ void CanvasWidget::commit_polygon_drag(QPointF center, QPointF radius_point) {
     return;
   }
   if (polygon_committed_callback_) {
-    const auto dx = radius_point.x() - center.x(), dy = radius_point.y() - center.y();
-    const auto radius = std::hypot(dx, dy);
-    LiveShapeParams params;
-    params.kind = LiveShapeKind::Polygon;
-    params.left = center.x() - radius;
-    params.top = center.y() - radius;
-    params.right = center.x() + radius;
-    params.bottom = center.y() + radius;
-    params.polygon_sides = polygon_sides_;
-    params.polygon_star_inset = polygon_star_inset_;
-    params.polygon_angle = polygon_drag_angle(center, radius_point);
-    params.polygon_corner_radius = std::min<double>(polygon_corner_radius_, live_polygon_max_corner_radius(params));
-    polygon_committed_callback_(std::move(params));
+    polygon_committed_callback_(polygon_drag_params(center, radius_point));
     return;
   }
   if (!vector_path_committed_callback_) {

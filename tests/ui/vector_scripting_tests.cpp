@@ -74,7 +74,8 @@ QString literal(const QString& text) {
   return QString::fromUtf8(json.mid(1, json.size() - 2));
 }
 // GitHub #798: the polygon geometry's cornerRadius rounds every outer corner (two knots a
-// corner), as far as the sides leave room; a negative radius is refused.
+// corner), as far as an edit may (every side keeps a straight part: a huge radius gives the
+// limit's outline, not a circle); a negative radius is refused.
 void ui_script_vector_polygon_corner_radius() {
   MainWindow window; show_window_empty(window);
   const auto result = run(window, R"JS(
@@ -84,7 +85,8 @@ void ui_script_vector_polygon_corner_radius() {
     check(p.getShape().path.subpaths[0].anchors.length===12);
     check(big.getShape().path.subpaths[0].anchors.length===15);
     reject(function(){ d.addShape('Bad',{type:'polygon',cx:10,cy:10,radius:5,cornerRadius:-1}); });
-    patchy.setResult({rounded:p.id});
+    var round=d.addShape('Round',{type:'polygon',cx:100,cy:100,radius:80,sides:5,cornerRadius:5000});
+    patchy.setResult({rounded:p.id, round:round.id});
   )JS").toObject();
   const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
   const auto* rounded = doc.find_layer(result["rounded"].toString().toULongLong());
@@ -97,6 +99,22 @@ void ui_script_vector_polygon_corner_radius() {
     CHECK(std::abs(actual[i].anchor_x - expected.anchors[i].anchor_x) < 1e-6 &&
           std::abs(actual[i].out_y - expected.anchors[i].out_y) < 1e-6);
   }
+  // The huge radius: three quarters of the pentagon's inscribed circle, so a quarter of each
+  // side stays straight.
+  const auto* round = doc.find_layer(result["round"].toString().toULongLong());
+  CHECK(round != nullptr && round->vector_shape() != nullptr);
+  if (round == nullptr || round->vector_shape() == nullptr) return;
+  const double limit = 0.75 * 80.0 * std::cos(std::numbers::pi / 5.0);
+  const auto limited = patchy::generate_polygon_subpath(100.0, 100.0, 80.0, -std::numbers::pi / 2.0, 5, 0, limit);
+  const auto& capped = round->vector_shape()->path.subpaths.front().anchors;
+  CHECK(capped.size() == 10 && limited.anchors.size() == 10);
+  for (std::size_t i = 0; i < std::min(capped.size(), limited.anchors.size()); ++i) {
+    CHECK(std::abs(capped[i].anchor_x - limited.anchors[i].anchor_x) < 1e-6 &&
+          std::abs(capped[i].anchor_y - limited.anchors[i].anchor_y) < 1e-6);
+  }
+  const double side = 2.0 * 80.0 * std::sin(std::numbers::pi / 5.0);
+  CHECK(std::abs(std::hypot(capped[2].anchor_x - capped[1].anchor_x, capped[2].anchor_y - capped[1].anchor_y) -
+                 (0.25 * side)) < 1e-6);
 }
 void ui_script_vector_native_shapes_and_point_edits() {
   MainWindow window; show_window_empty(window);

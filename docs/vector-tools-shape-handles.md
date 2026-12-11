@@ -149,10 +149,12 @@ Select; a click without travel changes nothing; Esc cancels. The vertex and a
 line's end go through `snapped_document_point_f` like the second point of the
 drawing drag (whole pixels, the snap targets, their own layer's edges excluded).
 Shift and Alt do nothing on the points. The Polygon drawing drag snaps its first
-vertex to 15 degree steps with Shift
-([vector-tools.md](vector-tools.md#polygon-custom-shape-and-line-arrowheads), GitHub
-#754); the vertex point does not repeat that, since any further behaviour of the points
-waits for the watch item of [legal](legal-constraints.md#shape-drag-points). Line has
+vertex to 15 degree steps and to a flat bottom side with Shift
+([vector-tools-polygons.md](vector-tools-polygons.md#the-drawing-drag), GitHub
+#754 and #815); the vertex point does not repeat that, since any further behaviour of the points
+waits for the watch item of [legal](legal-constraints.md#shape-drag-points)
+(`ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat` pins that
+Shift leaves the vertex point alone). Line has
 no modifier rule. A point dropped under a pixel from the other one is ignored and the
 shape stays as it last was.
 

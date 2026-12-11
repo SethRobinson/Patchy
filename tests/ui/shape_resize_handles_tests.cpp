@@ -20,6 +20,7 @@
 #include <QEvent>
 #include <QImage>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QPoint>
 #include <QPointF>
@@ -28,6 +29,7 @@
 #include <QSpinBox>
 #include <Qt>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <optional>
@@ -844,6 +846,473 @@ void ui_shape_tool_polygon_shift_snaps_the_first_vertex_angle() {
   undo();
 }
 
+// The Polygon follow-ups of GitHub #798, #810 and #815 share these.
+
+// An orange fill and no stroke for the next window, so the blue path outline reads against it.
+void store_orange_shape_fill() {
+  auto settings = patchy::ui::app_settings();
+  settings.setValue(QStringLiteral("tools/vectorFillColor"), QStringLiteral("#f2a33a"));
+  settings.setValue(QStringLiteral("tools/vectorStrokeEnabled"), false);
+  settings.setValue(QStringLiteral("tools/vectorFillFollowsForeground"), false);
+  settings.sync();
+}
+
+// The canvas cropped to a document rect, saved as an artifact (at 100% zoom).
+void save_canvas_crop(const std::string& name, patchy::ui::CanvasWidget& canvas, QRect document_rect) {
+  const auto image = capture_widget_artifact(name, canvas);
+  const QRect rect(canvas.widget_position_for_document_point(document_rect.topLeft()),
+                   canvas.widget_position_for_document_point(document_rect.bottomRight() + QPoint(1, 1)));
+  save_image_artifact(name, image.copy(rect));
+}
+
+// The outline a subpath draws, in widget coordinates: straight segments as lines, the rest as
+// cubics through their handles.
+QPainterPath widget_outline_of(const patchy::ui::CanvasWidget& canvas, const patchy::PathSubpath& subpath) {
+  QPainterPath path;
+  const auto& anchors = subpath.anchors;
+  if (anchors.empty()) {
+    return path;
+  }
+  const auto at = [&canvas](double x, double y) { return canvas.widget_position_f(QPointF(x, y)); };
+  path.moveTo(at(anchors[0].anchor_x, anchors[0].anchor_y));
+  for (std::size_t i = 0; i < anchors.size(); ++i) {
+    const auto& from = anchors[i];
+    const auto& to = anchors[(i + 1) % anchors.size()];
+    const bool straight = from.out_x == from.anchor_x && from.out_y == from.anchor_y && to.in_x == to.anchor_x &&
+                          to.in_y == to.anchor_y;
+    if (straight) {
+      path.lineTo(at(to.anchor_x, to.anchor_y));
+    } else {
+      path.cubicTo(at(from.out_x, from.out_y), at(to.in_x, to.in_y), at(to.anchor_x, to.anchor_y));
+    }
+  }
+  path.closeSubpath();
+  return path;
+}
+
+int curve_count(const QPainterPath& path) {
+  int curves = 0;
+  for (int i = 0; i < path.elementCount(); ++i) {
+    curves += path.elementAt(i).type == QPainterPath::CurveToElement ? 1 : 0;
+  }
+  return curves;
+}
+
+// Element for element, within a thousandth of a widget pixel.
+bool same_outline(const QPainterPath& a, const QPainterPath& b) {
+  if (a.elementCount() != b.elementCount() || a.elementCount() == 0) {
+    return false;
+  }
+  for (int i = 0; i < a.elementCount(); ++i) {
+    const auto first = a.elementAt(i);
+    const auto second = b.elementAt(i);
+    if (first.type != second.type || std::abs(first.x - second.x) > 1e-3 || std::abs(first.y - second.y) > 1e-3) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// How many pixels of a canvas grab, inside a document rect, are the path outline's blue.
+int outline_pixel_count(const QImage& grab, patchy::ui::CanvasWidget& canvas, QRect document_rect) {
+  const QRect rect = QRect(canvas.widget_position_for_document_point(document_rect.topLeft()),
+                           canvas.widget_position_for_document_point(document_rect.bottomRight()))
+                         .intersected(grab.rect());
+  int count = 0;
+  for (int y = rect.top(); y <= rect.bottom(); ++y) {
+    for (int x = rect.left(); x <= rect.right(); ++x) {
+      const QColor pixel = grab.pixelColor(x, y);
+      count += pixel.blue() > 150 && pixel.blue() - pixel.red() > 60 ? 1 : 0;
+    }
+  }
+  return count;
+}
+
+const patchy::PathSubpath* first_subpath(const patchy::Document& document, patchy::LayerId id) {
+  const auto* layer = document.find_layer(id);
+  const auto* shape = layer != nullptr ? layer->vector_shape() : nullptr;
+  return shape != nullptr && !shape->path.subpaths.empty() ? &shape->path.subpaths.front() : nullptr;
+}
+
+// GitHub #798 follow-up: while a polygon with a Radius is dragged out, the preview is the
+// rounded outline the release commits (it joined the generated knots with straight lines, so
+// every corner showed a bevel until the release). Checked as paths, knot for knot and handle
+// for handle, for plain polygons, a star, a sharp one and a Radius past the limit; and as
+// pixels at the first corner, between the bevel's chord and the arc.
+void ui_shape_tool_polygon_drag_previews_the_rounded_outline_it_commits() {
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  store_orange_shape_fill();
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto initial_layers = document.layers().size();
+  auto* radius_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  CHECK(radius_spin != nullptr);
+  if (radius_spin == nullptr) {
+    return;
+  }
+  const auto widget = [&canvas](QPoint point) { return canvas->widget_position_for_document_point(point); };
+  const QColor fill(0xf2, 0xa3, 0x3a);
+  struct Case {
+    int sides;
+    int inset;
+    int radius;
+    QPoint to;
+    int curves;  // one arc for each rounded corner
+  };
+  const std::vector<Case> cases{
+      {5, 0, 22, QPoint(300, 180), 5},   // the reporter's: 5 sides, Star inset 0%, Radius 22 px
+      {3, 0, 30, QPoint(380, 240), 3},
+      {8, 0, 10, QPoint(360, 330), 8},
+      {6, 45, 8, QPoint(300, 200), 6},   // a star rounds its outer corners
+      {5, 0, 0, QPoint(300, 180), 0},    // sharp: straight lines, as before
+      {5, 0, 512, QPoint(300, 200), 5},  // past the limit: the preview is held to it too
+  };
+  for (std::size_t index = 0; index < cases.size(); ++index) {
+    const auto& item = cases[index];
+    use_polygon_tool(window, *canvas, item.sides, item.inset);
+    radius_spin->setValue(item.radius);
+    QApplication::processEvents();
+    CHECK(canvas->shape_drag_preview_outline().isEmpty());
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget(QPoint(300, 300)), Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, widget(item.to), Qt::NoButton, Qt::LeftButton);
+    QApplication::processEvents();
+    const auto preview = canvas->shape_drag_preview_outline();
+    CHECK(!preview.isEmpty());
+    CHECK(curve_count(preview) == item.curves);
+    const CanvasGrab mid_drag(*canvas);
+    if (index == 0) {
+      save_canvas_crop("issue_798_polygon_radius_drag_preview", *canvas, QRect(150, 150, 300, 300));
+    }
+    send_mouse(*canvas, QEvent::MouseButtonRelease, widget(item.to), Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    CHECK(canvas->shape_drag_preview_outline().isEmpty());
+    CHECK(document.layers().size() == initial_layers + 1);
+    const auto* committed = first_subpath(document, *document.active_layer_id());
+    CHECK(committed != nullptr);
+    if (committed != nullptr) {
+      // The preview was the committed outline.
+      CHECK(same_outline(preview, widget_outline_of(*canvas, *committed)));
+      CHECK(curve_count(widget_outline_of(*canvas, *committed)) == item.curves);
+      if (index == 0 && committed->anchors.size() == 10) {
+        // The first corner's arc, from knot 0 to knot 1: a point halfway between the middle
+        // of its chord (where the bevel ran) and the middle of the arc was outside the
+        // bevelled preview and is inside the rounded one.
+        const auto& start = committed->anchors[0];
+        const auto& end = committed->anchors[1];
+        const QPointF chord((start.anchor_x + end.anchor_x) / 2.0, (start.anchor_y + end.anchor_y) / 2.0);
+        const QPointF arc((start.anchor_x + (3.0 * start.out_x) + (3.0 * end.in_x) + end.anchor_x) / 8.0,
+                          (start.anchor_y + (3.0 * start.out_y) + (3.0 * end.in_y) + end.anchor_y) / 8.0);
+        CHECK(std::hypot(arc.x() - chord.x(), arc.y() - chord.y()) > 3.0);
+        const QPointF between = (chord + arc) / 2.0;
+        const QPoint sample(static_cast<int>(std::floor(between.x())), static_cast<int>(std::floor(between.y())));
+        CHECK(color_close(mid_drag.pixel(sample), fill, 12));
+        save_canvas_crop("issue_798_polygon_radius_released", *canvas, QRect(150, 150, 300, 300));
+      }
+    }
+    require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+    QApplication::processEvents();
+    CHECK(document.layers().size() == initial_layers);
+  }
+}
+
+// GitHub #815: a new polygon shows its blue path outline over the fill while it is dragged
+// out, as it does once drawn and while its vertex point is dragged; the outline hides with
+// View > Extras and View > Show > Target Path. And Shift reaches the direction that lays the
+// bottom side flat: an octagon dragged 70 degrees above the right went to -75 degrees (a
+// corner at the bottom) and now stops at -67.5. The vertex point of a finished polygon is
+// unchanged: Shift does nothing there.
+void ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat() {
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  store_orange_shape_fill();
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto initial_layers = document.layers().size();
+  const double pi = 3.14159265358979323846;
+  const auto widget = [&canvas](int x, int y) { return canvas->widget_position_for_document_point(QPoint(x, y)); };
+  const auto press = [&](int x, int y) {
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget(x, y), Qt::LeftButton, Qt::LeftButton);
+  };
+  const auto move = [&](int x, int y, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseMove, widget(x, y), Qt::NoButton, Qt::LeftButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto release = [&](int x, int y, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseButtonRelease, widget(x, y), Qt::LeftButton, Qt::NoButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto undo = [&] {
+    require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+    QApplication::processEvents();
+  };
+  const QRect around(150, 150, 300, 300);
+  if (auto* radius_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"))) {
+    radius_spin->setValue(0);
+  }
+
+  // An octagon from (300, 300) toward (341, 187): 70 degrees above the right, Shift held.
+  use_polygon_tool(window, *canvas, 8, 0);
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  press(300, 300);
+  move(341, 187, Qt::ShiftModifier);
+  CHECK(canvas->shape_drag_fill_shows_outline());
+  {
+    const CanvasGrab grab(*canvas);
+    CHECK(outline_pixel_count(grab.image(), *canvas, around) > 150);
+    CHECK(color_close(grab.pixel(QPoint(300, 300)), QColor(0xf2, 0xa3, 0x3a), 12));  // the fill under it
+  }
+  save_canvas_crop("issue_815_polygon_outline_while_drawing_flat_bottom", *canvas, around);
+  // Hidden with the other overlays, and back.
+  canvas->set_extras_visible(false);
+  QApplication::processEvents();
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  CHECK(outline_pixel_count(CanvasGrab(*canvas).image(), *canvas, around) == 0);
+  canvas->set_extras_visible(true);
+  canvas->set_target_path_visible(false);
+  QApplication::processEvents();
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  CHECK(outline_pixel_count(CanvasGrab(*canvas).image(), *canvas, around) == 0);
+  canvas->set_target_path_visible(true);
+  QApplication::processEvents();
+  CHECK(canvas->shape_drag_fill_shows_outline());
+  release(341, 187, Qt::ShiftModifier);
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  CHECK(document.layers().size() == initial_layers + 1);
+  const auto octagon_id = *document.active_layer_id();
+  auto live = live_shape(document, octagon_id);
+  CHECK(live.has_value() && live->polygon_sides == 8);
+  CHECK(live.has_value() && std::abs(live->polygon_angle + (67.5 * pi / 180.0)) < 1e-12);
+  CHECK(live.has_value() && std::abs((live->right - live->left) / 2.0 - std::hypot(41.0, 113.0)) < 1e-9);
+  if (const auto* outline = first_subpath(document, octagon_id); outline != nullptr && outline->anchors.size() == 8) {
+    // A flat bottom: the two lowest corners are level.
+    std::vector<double> ys;
+    for (const auto& anchor : outline->anchors) {
+      ys.push_back(anchor.anchor_y);
+    }
+    std::sort(ys.begin(), ys.end());
+    CHECK(std::abs(ys[7] - ys[6]) < 1e-9);
+    CHECK(ys[6] - ys[5] > 10.0);
+  } else {
+    CHECK(false);
+  }
+
+  // The vertex point of the finished octagon takes no Shift step (held back, docs/
+  // vector-tools-shape-handles.md): it goes where the pointer is.
+  const auto vertex = canvas->shape_live_points();
+  CHECK(vertex.has_value());
+  if (vertex.has_value()) {
+    const QPoint from(static_cast<int>(std::lround(vertex->second.x())), static_cast<int>(std::lround(vertex->second.y())));
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget(from.x(), from.y()), Qt::LeftButton, Qt::LeftButton);
+    move(410, 270, Qt::ShiftModifier);
+    release(410, 270, Qt::ShiftModifier);
+    live = live_shape(document, octagon_id);
+    CHECK(live.has_value() && std::abs(live->polygon_angle - std::atan2(-30.0, 110.0)) < 1e-9);
+    undo();
+  }
+  undo();
+  CHECK(document.layers().size() == initial_layers);
+
+  // Without Shift nothing snaps, and ten sides reach a flat bottom just off upright.
+  press(300, 300);
+  move(341, 187);
+  release(341, 187);
+  live = live_shape(document, *document.active_layer_id());
+  CHECK(live.has_value() && std::abs(live->polygon_angle - std::atan2(-113.0, 41.0)) < 1e-12);
+  undo();
+  use_polygon_tool(window, *canvas, 10, 0);
+  press(300, 300);
+  move(337, 181, Qt::ShiftModifier);  // 72.7 degrees above the right
+  release(337, 181, Qt::ShiftModifier);
+  live = live_shape(document, *document.active_layer_id());
+  CHECK(live.has_value() && std::abs(live->polygon_angle + (72.0 * pi / 180.0)) < 1e-12);
+  undo();
+  // A five-pointed star rests on two points the same way: 54 degrees below the right.
+  use_polygon_tool(window, *canvas, 5, 50);
+  press(300, 300);
+  move(372, 394, Qt::ShiftModifier);  // 52.5 degrees below the right
+  release(372, 394, Qt::ShiftModifier);
+  const auto star_id = *document.active_layer_id();
+  live = live_shape(document, star_id);
+  CHECK(live.has_value() && std::abs(live->polygon_angle - (54.0 * pi / 180.0)) < 1e-12);
+  if (const auto* outline = first_subpath(document, star_id); outline != nullptr && outline->anchors.size() == 10) {
+    std::vector<double> ys;
+    for (std::size_t i = 0; i < outline->anchors.size(); i += 2) {
+      ys.push_back(outline->anchors[i].anchor_y);  // the outer points
+    }
+    std::sort(ys.begin(), ys.end());
+    CHECK(std::abs(ys[4] - ys[3]) < 1e-9);
+  } else {
+    CHECK(false);
+  }
+  undo();
+  CHECK(document.layers().size() == initial_layers);
+
+  // Only a new Polygon in Shape mode draws the outline over its fill: a Rectangle does not,
+  // Pixels mode paints no path, and Path mode keeps its own outline preview.
+  use_rectangle_tool(window, *canvas);
+  press(200, 200);
+  move(320, 280);
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  release(320, 280);
+  undo();
+  use_polygon_tool(window, *canvas, 8, 0);
+  use_vector_mode(window, 2);
+  press(300, 300);
+  move(341, 187);
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  release(341, 187);
+  canvas->cancel_pending_pixel_shape();
+  use_vector_mode(window, 1);
+  press(300, 300);
+  move(341, 187);
+  CHECK(!canvas->shape_drag_fill_shows_outline());
+  CHECK(outline_pixel_count(CanvasGrab(*canvas).image(), *canvas, around) > 300);
+  release(341, 187);
+  undo();
+  use_vector_mode(window, 0);
+}
+
+// GitHub #810: with a live polygon selected, the Polygon bar's Sides, Star inset and Radius
+// show that polygon's values; with none selected they show the tool's own settings. Showing a
+// polygon edits nothing (no undo step, the same shape) and leaves the settings for the next
+// polygon alone: one drawn while another is selected, or after deselecting, uses the tool's
+// settings. An edit in the bar still changes the selected polygon and the tool's setting.
+void ui_polygon_options_bar_shows_the_selected_polygon() {
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  store_orange_shape_fill();
+  auto&& [window, canvas] = ShownWindowFixture{};
+  using patchy::ui::MainWindowTestAccess;
+  auto& document = MainWindowTestAccess::document(window);
+  auto* sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+  auto* inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  auto* radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  CHECK(sides != nullptr && inset != nullptr && radius != nullptr);
+  if (sides == nullptr || inset == nullptr || radius == nullptr) {
+    return;
+  }
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->setFocus(Qt::MouseFocusReason);
+  canvas->set_snap_enabled(false);
+  CHECK(sides->isVisible() && inset->isVisible() && radius->isVisible());
+  const auto bar_shows = [&](int want_sides, int want_inset, int want_radius) {
+    return sides->value() == want_sides && inset->value() == want_inset && radius->value() == want_radius;
+  };
+  const auto tool_is = [&](int want_sides, int want_inset, int want_radius) {
+    return canvas->polygon_sides() == want_sides && canvas->polygon_star_inset() == want_inset &&
+           canvas->polygon_corner_radius() == want_radius;
+  };
+  const auto set_bar = [&](int new_sides, int new_inset, int new_radius) {
+    sides->setValue(new_sides);
+    inset->setValue(new_inset);
+    radius->setValue(new_radius);
+    QApplication::processEvents();
+  };
+  const auto select = [&](patchy::LayerId id) {
+    MainWindowTestAccess::select_layers(window, {id}, id);
+    QApplication::processEvents();
+    process_events_for(20);
+  };
+  const auto polygon_is = [&](patchy::LayerId id, int want_sides, int want_inset, double want_radius) {
+    const auto live = live_shape(document, id);
+    return live.has_value() && live->kind == patchy::LiveShapeKind::Polygon && live->polygon_sides == want_sides &&
+           live->polygon_star_inset == want_inset && std::abs(live->polygon_corner_radius - want_radius) < 1e-9;
+  };
+  const auto pixel_layer = *document.active_layer_id();
+
+  // A triangle, then (with no polygon selected) an eight-point star with Radius 6.
+  set_bar(3, 0, 0);
+  shape_drag(*canvas, QPoint(200, 300), QPoint(200, 200));
+  const auto triangle = *document.active_layer_id();
+  CHECK(polygon_is(triangle, 3, 0, 0.0) && bar_shows(3, 0, 0));
+  select(pixel_layer);
+  set_bar(8, 40, 6);
+  CHECK(polygon_is(triangle, 3, 0, 0.0));  // not selected: the bar set only the tool
+  shape_drag(*canvas, QPoint(480, 300), QPoint(480, 200));
+  const auto star = *document.active_layer_id();
+  CHECK(star != triangle && polygon_is(star, 8, 40, 6.0) && bar_shows(8, 40, 6));
+
+  // Selecting each shows its values; nothing is edited and the tool keeps its own.
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto triangle_path = *first_subpath(document, triangle);
+  const auto star_path = *first_subpath(document, star);
+  for (int round = 0; round < 2; ++round) {
+    select(triangle);
+    CHECK(bar_shows(3, 0, 0));
+    CHECK(tool_is(8, 40, 6));
+    if (round == 0) {
+      save_widget_artifact("issue_810_polygon_bar_shows_selected_triangle", window);
+    }
+    select(star);
+    CHECK(bar_shows(8, 40, 6));
+    CHECK(tool_is(8, 40, 6));
+  }
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  CHECK(*first_subpath(document, triangle) == triangle_path && *first_subpath(document, star) == star_path);
+  CHECK(polygon_is(triangle, 3, 0, 0.0) && polygon_is(star, 8, 40, 6.0));
+  // The settings saved for the tool are its own, not the shown polygon's.
+  select(triangle);
+  MainWindowTestAccess::save_tool_settings(window);
+  {
+    const auto settings = patchy::ui::app_settings();
+    CHECK(settings.value(QStringLiteral("tools/polygonSides")).toInt() == 8);
+    CHECK(settings.value(QStringLiteral("tools/polygonStarInset")).toInt() == 40);
+    CHECK(settings.value(QStringLiteral("tools/polygonCornerRadius")).toInt() == 6);
+  }
+
+  // With the triangle still selected, a new polygon is drawn with the tool's settings, and
+  // the bar then shows it.
+  CHECK(bar_shows(3, 0, 0));
+  shape_drag(*canvas, QPoint(350, 420), QPoint(350, 320));
+  const auto second_star = *document.active_layer_id();
+  CHECK(second_star != triangle && second_star != star);
+  CHECK(polygon_is(second_star, 8, 40, 6.0) && bar_shows(8, 40, 6));
+  CHECK(polygon_is(triangle, 3, 0, 0.0));
+
+  // Another tool's layer selected: the bar is back on the tool's settings.
+  select(triangle);
+  CHECK(bar_shows(3, 0, 0));
+  select(pixel_layer);
+  CHECK(bar_shows(8, 40, 6) && tool_is(8, 40, 6));
+
+  // An edit in the bar changes the selected polygon (one undo step) and the tool's setting;
+  // the other fields' settings and the other polygons stay.
+  select(triangle);
+  const auto before_edit = MainWindowTestAccess::active_session_undo_depth(window);
+  sides->setValue(4);
+  QApplication::processEvents();
+  CHECK(polygon_is(triangle, 4, 0, 0.0) && bar_shows(4, 0, 0));
+  CHECK(tool_is(4, 40, 6));
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before_edit + 1);
+  CHECK(polygon_is(star, 8, 40, 6.0) && polygon_is(second_star, 8, 40, 6.0));
+  // Undo puts the triangle back and the bar follows it.
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(polygon_is(triangle, 3, 0, 0.0));
+  CHECK(bar_shows(3, 0, 0));
+
+  // Deselected, the bar shows the tool's settings, and the next polygon uses them.
+  select(pixel_layer);
+  CHECK(bar_shows(4, 40, 6));
+  shape_drag(*canvas, QPoint(560, 440), QPoint(560, 350));
+  CHECK(polygon_is(*document.active_layer_id(), 4, 40, 6.0));
+  CHECK(polygon_is(triangle, 3, 0, 0.0) && polygon_is(star, 8, 40, 6.0));
+
+  // Under another shape tool the fields follow too, so the Polygon tool shows them at once.
+  select(star);
+  require_action(window, "toolRectAction")->trigger();
+  QApplication::processEvents();
+  select(triangle);
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  CHECK(bar_shows(3, 0, 0) && tool_is(4, 40, 6));
+}
+
 void ui_shape_tool_polygon_center_point_moves_and_escape_cancels() {
   VectorSettingsGuard settings_guard;
   SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
@@ -1580,6 +2049,11 @@ std::vector<patchy::test::TestCase> shape_resize_handles_tests() {
        ui_shape_tool_polygon_vertex_point_sets_size_and_angle_in_one_undo_step},
       {"ui_shape_tool_polygon_shift_snaps_the_first_vertex_angle",
        ui_shape_tool_polygon_shift_snaps_the_first_vertex_angle},
+      {"ui_shape_tool_polygon_drag_previews_the_rounded_outline_it_commits",
+       ui_shape_tool_polygon_drag_previews_the_rounded_outline_it_commits},
+      {"ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat",
+       ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat},
+      {"ui_polygon_options_bar_shows_the_selected_polygon", ui_polygon_options_bar_shows_the_selected_polygon},
       {"ui_shape_tool_polygon_center_point_moves_and_escape_cancels",
        ui_shape_tool_polygon_center_point_moves_and_escape_cancels},
       {"ui_shape_tool_line_end_points_re_aim_a_live_line", ui_shape_tool_line_end_points_re_aim_a_live_line},

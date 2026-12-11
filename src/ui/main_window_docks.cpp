@@ -2869,7 +2869,7 @@ void MainWindow::create_docks() {
     connect(properties_shape_radius_spin_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
-          params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_max_corner_radius(params));
+          params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_edit_corner_radius_limit(params));
           return;
         }
         if (params.kind != LiveShapeKind::Rectangle && params.kind != LiveShapeKind::RoundedRectangle) {

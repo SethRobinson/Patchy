@@ -40,6 +40,7 @@
 #include <array>
 #include <cstdint>
 #include <cmath>
+#include <numbers>
 #include <chrono>
 #include <cstring>
 #include <exception>
@@ -1503,6 +1504,165 @@ void ui_shape_appearance_polygon_corner_radius() {
   CHECK(require_canvas(again)->polygon_corner_radius() == 12);
 }
 
+// GitHub #798 follow-up: a new Corner radius stops where every side still has a quarter of
+// its length straight, wherever it is set (a drawn polygon, the options bar, the Properties
+// panel, Shape Appearance), so a large value no longer turns the polygon into a circle. A
+// radius a document already stores past that limit is left alone: selecting the polygon and
+// editing its Sides keep it and it draws as it did, and it comes back from a PSD the same.
+void ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side() {
+  VectorSettingsGuard guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  {
+    auto settings = app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius"})
+      settings.remove(QLatin1String(key));
+    settings.setValue(QStringLiteral("tools/vectorFillColor"), QStringLiteral("#f2a33a"));
+    settings.setValue(QStringLiteral("tools/vectorStrokeEnabled"), false);
+    settings.setValue(QStringLiteral("tools/vectorFillFollowsForeground"), false);
+    settings.sync();
+  }
+  MainWindow window; show_window(window);
+  auto& doc = MainWindowTestAccess::document(window);
+  auto* canvas = require_canvas(window);
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->set_snap_enabled(false);
+  auto* sides = field<QSpinBox>(window, "polygonSidesSpin");
+  auto* radius = field<QSpinBox>(window, "polygonCornerRadiusSpin");
+  auto* properties_radius = field<QDoubleSpinBox>(window, "propertiesShapeRadiusSpin");
+  if (sides == nullptr || radius == nullptr || properties_radius == nullptr) return;
+  const auto params_of = [&](LayerId id) { return shape_content(doc, id).origination.front(); };
+  // The straight run between the first corner's arc and the second's, as a share of a side.
+  const auto straight_share = [&](LayerId id) {
+    const auto& anchors = shape_content(doc, id).path.subpaths.front().anchors;
+    auto sharp = params_of(id);
+    sharp.polygon_corner_radius = 0.0;
+    const auto corners = generate_live_shape_subpaths(sharp).front().anchors;
+    const double side = std::hypot(corners[1].anchor_x - corners[0].anchor_x, corners[1].anchor_y - corners[0].anchor_y);
+    return std::hypot(anchors[2].anchor_x - anchors[1].anchor_x, anchors[2].anchor_y - anchors[1].anchor_y) / side;
+  };
+
+  // The largest Radius the field takes, on a pentagon of radius 100: three quarters of the
+  // inscribed circle's radius, not the circle.
+  sides->setValue(5);
+  radius->setValue(512);
+  QApplication::processEvents();
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(300, 300)),
+       canvas->widget_position_for_document_point(QPoint(300, 200)));
+  QApplication::processEvents();
+  const auto drawn = doc.active_layer_id();
+  CHECK(drawn.has_value());
+  if (!drawn) return;
+  const double limit = 75.0 * std::cos(std::numbers::pi / 5.0);
+  CHECK(std::abs(live_polygon_edit_corner_radius_limit(params_of(*drawn)) - limit) < 1e-9);
+  CHECK(std::abs(params_of(*drawn).polygon_corner_radius - limit) < 1e-9);
+  CHECK(shape_content(doc, *drawn).path.subpaths.front().anchors.size() == 10);
+  CHECK(std::abs(straight_share(*drawn) - 0.25) < 1e-9);
+  {
+    const auto image = capture_widget_artifact("issue_798_polygon_radius_limit", *canvas);
+    save_image_artifact("issue_798_polygon_radius_limit",
+                        image.copy(QRect(canvas->widget_position_for_document_point(QPoint(170, 170)),
+                                         canvas->widget_position_for_document_point(QPoint(430, 430)))));
+  }
+  // The tool keeps the typed value for the next polygon; the field settles on what this one holds.
+  CHECK(canvas->polygon_corner_radius() == 512);
+  QMetaObject::invokeMethod(radius, "editingFinished", Qt::DirectConnection);
+  CHECK(radius->value() == static_cast<int>(std::lround(limit)));
+  CHECK(canvas->polygon_corner_radius() == 512);
+
+  // The options bar on the selected polygon: a small radius is taken as typed, a large one stops.
+  radius->setValue(20);
+  CHECK(params_of(*drawn).polygon_corner_radius == 20.0);
+  radius->setValue(300);
+  CHECK(std::abs(params_of(*drawn).polygon_corner_radius - limit) < 1e-9);
+  // The Properties panel.
+  properties_radius->setValue(12.0);
+  CHECK(params_of(*drawn).polygon_corner_radius == 12.0);
+  properties_radius->setValue(4000.0);
+  CHECK(std::abs(params_of(*drawn).polygon_corner_radius - limit) < 1e-9);
+  CHECK(std::abs(straight_share(*drawn) - 0.25) < 1e-9);
+  // Shape Appearance.
+  radius->setValue(10);
+  CHECK(params_of(*drawn).polygon_corner_radius == 10.0);
+  when_dialog_visible(QStringLiteral("shapeAppearanceDialog"), [&](QDialog& dialog) {
+    auto* corner = field<QDoubleSpinBox>(dialog, "shapePolygonCornerRadiusSpin");
+    CHECK(corner->value() == 10.0);
+    corner->setValue(5000.0);
+    CHECK(process_events_until([&] { return std::abs(params_of(*drawn).polygon_corner_radius - limit) < 1e-9; }));
+    dialog.accept();
+  });
+  MainWindowTestAccess::edit_active_shape_appearance(window);
+  CHECK(process_events_until([&] { return !require_canvas(window)->processing_operation_active(); }));
+  CHECK(std::abs(params_of(*drawn).polygon_corner_radius - limit) < 1e-9);
+
+  // A polygon that already stores a radius past the limit (an older document, a Photoshop
+  // file): a hexagon about (540, 300) whose radius, 5000, rounds it into its inscribed circle.
+  LiveShapeParams stored;
+  stored.kind = LiveShapeKind::Polygon;
+  stored.left = 440; stored.top = 200; stored.right = 640; stored.bottom = 400;
+  stored.polygon_sides = 6;
+  stored.polygon_angle = -std::numbers::pi / 2.0;
+  stored.polygon_corner_radius = 5000.0;
+  populate_live_shape_box_corners(stored);
+  auto content = shape_content(doc, *drawn);
+  content.path.subpaths = generate_live_shape_subpaths(stored);
+  content.origination = {stored};
+  Layer old_layer(doc.allocate_layer_id(), "Stored radius", PixelBuffer());
+  old_layer.set_vector_shape(content);
+  old_layer.metadata()[kLayerMetadataVectorShape] = "1";
+  update_vector_shape_raster(old_layer, Rect::from_size(doc.width(), doc.height()), nullptr);
+  const auto old_id = old_layer.id();
+  doc.add_layer(std::move(old_layer));
+  canvas->document_changed();
+  QApplication::processEvents();
+  const auto stored_path = shape_content(doc, old_id).path;
+  // Its arcs meet: no straight part, as before this limit existed.
+  CHECK(stored_path.subpaths.front().anchors.size() == 12 && straight_share(old_id) < 1e-6);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  select_batch_layers(window, {old_id});
+  QApplication::processEvents();
+  // Selected and shown in the bar (the field's own maximum), it is not edited.
+  CHECK(radius->value() == 512 && sides->value() == 6);
+  CHECK(shape_content(doc, old_id).path == stored_path && params_of(old_id).polygon_corner_radius == 5000.0);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));
+  // It still draws as the circle it was (the hexagon's inscribed circle, radius 86.6): toward
+  // a corner it is filled 83 px from the center and empty at 88, where a radius held to the
+  // limit would still reach (its arc's top is 90 px out).
+  {
+    const QColor fill(0xf2, 0xa3, 0x3a);
+    const CanvasGrab grab(*canvas);
+    CHECK(color_close(grab.pixel(QPoint(540, 300)), fill, 12));
+    CHECK(color_close(grab.pixel(QPoint(540, 300 - 83)), fill, 12));
+    CHECK(color_close(grab.pixel(QPoint(540, 300 - 88)), QColor(Qt::white), 12));
+  }
+  save_widget_artifact("issue_798_polygon_stored_radius_stays", *canvas);
+  // A PSD round trip gives the same outline back.
+  {
+    const auto reread = psd::DocumentIo::read(psd::DocumentIo::write_layered_rgb8(doc), {});
+    const Layer* found = nullptr;
+    for (const auto& layer : reread.layers())
+      if (layer.name() == "Stored radius") found = &layer;
+    CHECK(found != nullptr && found->vector_shape() != nullptr);
+    if (found != nullptr && found->vector_shape() != nullptr) {
+      const auto& anchors = found->vector_shape()->path.subpaths.front().anchors;
+      const auto& want = stored_path.subpaths.front().anchors;
+      CHECK(anchors.size() == want.size());
+      for (std::size_t i = 0; i < std::min(anchors.size(), want.size()); ++i)
+        CHECK(std::abs(anchors[i].anchor_x - want[i].anchor_x) < 1e-3 && std::abs(anchors[i].out_y - want[i].out_y) < 1e-3);
+    }
+  }
+  // Another field's edit keeps the stored radius; an edit of the radius itself takes the limit.
+  sides->setValue(8);
+  CHECK(params_of(old_id).polygon_sides == 8 && params_of(old_id).polygon_corner_radius == 5000.0);
+  CHECK(straight_share(old_id) < 1e-6);
+  radius->setValue(400);
+  CHECK(std::abs(params_of(old_id).polygon_corner_radius - (75.0 * std::cos(std::numbers::pi / 8.0))) < 1e-9);
+  CHECK(std::abs(straight_share(old_id) - 0.25) < 1e-9);
+}
+
 // GitHub #643 follow-up: a polygon drawn with the Polygon tool (not built from parameters)
 // opens Shape Appearance with its Polygon section, not the plain-path Shape picker, and so
 // does the same layer after a PSD save and reopen.
@@ -2563,6 +2723,8 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_arrowheads_multiple_lines", ui_shape_appearance_arrowheads_multiple_lines},
     {"ui_shape_appearance_polygon_geometry_and_sides", ui_shape_appearance_polygon_geometry_and_sides},
     {"ui_shape_appearance_polygon_corner_radius", ui_shape_appearance_polygon_corner_radius},
+    {"ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side",
+     ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side},
     {"ui_shape_appearance_polygons_multiple", ui_shape_appearance_polygons_multiple},
     {"ui_shape_appearance_custom_path_geometry", ui_shape_appearance_custom_path_geometry},
     {"ui_shape_appearance_custom_shape_picker", ui_shape_appearance_custom_shape_picker},

@@ -53,6 +53,18 @@ void round_polygon_corners(PathSubpath& subpath, double corner_radius, bool star
 [[nodiscard]] double polygon_max_corner_radius(const PathSubpath& subpath, bool star);
 // The same for a live polygon (its sharp outline); 0 for other kinds.
 [[nodiscard]] double live_polygon_max_corner_radius(const LiveShapeParams& params);
+// The share of polygon_max_corner_radius an edit may store (GitHub #798 follow-up): at the
+// whole of it a plain polygon's arcs meet and it is a circle or an oval, so a new radius stops
+// where each side still has a quarter of its length straight (a star's outer arcs take at most
+// three eighths of a side). Only what an edit stores is held to it: the generator still rounds
+// a stored radius as far as polygon_max_corner_radius, so older documents and Photoshop's
+// polygons draw as they did.
+inline constexpr double kPolygonEditCornerRadiusShare = 0.75;
+// The largest Corner radius an edit stores for `subpath` (a sharp polygon) or for a live
+// polygon: kPolygonEditCornerRadiusShare of the generator's limit. Every place that sets the
+// radius (the drawing drag, the options bar, Properties, Shape Appearance, scripts) clamps to it.
+[[nodiscard]] double polygon_edit_corner_radius_limit(const PathSubpath& subpath, bool star);
+[[nodiscard]] double live_polygon_edit_corner_radius_limit(const LiveShapeParams& params);
 
 // The live polygon whose generate_live_shape_subpaths output `path` is (within a
 // fraction of a pixel), or nullopt. Only a path of exactly one closed subpath qualifies:
@@ -141,6 +153,12 @@ struct LiveShapePoint {
 inline constexpr double kPolygonAngleSnapDegrees = 15.0;
 // `radians` at the nearest whole step of kPolygonAngleSnapDegrees (a tie goes away from 0).
 [[nodiscard]] double snap_polygon_angle(double radians) noexcept;
+// What Shift snaps the first vertex direction of a Polygon drawing drag to (GitHub #815): the
+// nearest of the kPolygonAngleSnapDegrees steps and the directions that lay the bottom side of
+// a polygon of `sides` flat (a star's two lowest points level), which are 90 - 180 / sides
+// degrees plus whole turns of 360 / sides. Eight and ten sides have no flat-bottom direction
+// on a 15 degree step. A tie goes to the 15 degree step.
+[[nodiscard]] double snap_polygon_drag_angle(double radians, int sides) noexcept;
 // Puts the first vertex at (x, y) about the unchanged center: the radius and polygon_angle
 // follow exactly as in the Polygon tool's center-out drag without Shift; Sides and Star inset
 // stay. False (params untouched) when the point is under a pixel from the center.
