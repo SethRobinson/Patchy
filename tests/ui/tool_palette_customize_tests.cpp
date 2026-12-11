@@ -2342,6 +2342,67 @@ void ui_tool_flyout_open_modes_click_and_hover() {
   QCursor::setPos(window.mapToGlobal(QPoint(window.width() / 2, window.height() / 2)));
 }
 
+// The popup grabs mouse input even when the pointer never leaves Clone. Sample the actual
+// painted edge, including after Qt delivers a Leave or misses one during the grab (#799).
+void ui_tool_flyout_keeps_hover_border_on_stationary_opener() {
+  CustomizationSettingsGuard settings_guard;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.activateWindow();
+  auto* clone = button_named(window, "stampToolButton");
+  auto* menu = clone->menu();
+  const QPoint outside = window.mapToGlobal(window.rect().center());
+  const QPoint opener = clone->mapToGlobal(clone->rect().center());
+  const auto edge = [&] {
+    const QImage image = clone->grab().toImage();
+    return image.pixelColor(image.width() / 2, 0);
+  };
+  QCursor::setPos(outside);
+  process_events_for(100);
+  const QColor idle = edge();
+  QCursor::setPos(opener);
+  process_events_for(60);
+  const QColor hover = edge();
+  CHECK(hover != idle);
+  QCursor::setPos(outside);
+  process_events_for(60);
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hover);
+
+  int shows = 0;
+  QColor on_open, after_leave, inside_menu, back_on_opener;
+  const auto connection = QObject::connect(menu, &QMenu::aboutToShow, menu, [&] {
+    ++shows;
+    QTimer::singleShot(100, menu, [&] {
+      on_open = edge();
+      // Model a platform Leave arriving after the popup opens with a stationary pointer.
+      QEvent leave(QEvent::Leave);
+      QApplication::sendEvent(clone, &leave);
+      process_events_for(120);
+      after_leave = edge();
+      QCursor::setPos(menu->geometry().center());
+      process_events_for(120);
+      inside_menu = edge();
+      QCursor::setPos(opener);
+      process_events_for(120);
+      back_on_opener = edge();
+      menu->close();
+    });
+  });
+  QCursor::setPos(opener);
+  process_events_until([&] { return shows > 0 && !menu->isVisible(); }, 3000);
+  process_events_for(350);
+  QObject::disconnect(connection);
+  const QColor dismissed = edge();
+  QCursor::setPos(outside);
+  process_events_for(100);
+  CHECK(shows == 1);
+  CHECK(on_open == hover);
+  CHECK(after_leave == hover);
+  CHECK(inside_menu == idle);
+  CHECK(back_on_opener == hover);
+  CHECK(dismissed == hover);
+  CHECK(edge() == idle);
+}
+
 // GitHub issue 757: on Wayland, before Patchy's first press or key press, Qt maps a menu as a
 // decorated toplevel, so a hovered flyout waits until Qt has an input serial. Off Wayland
 // (offscreen here) the gate is always open; the forced answer stands in for the Wayland seat.
@@ -2467,6 +2528,7 @@ void ui_tool_flyout_leaves_hover_only_under_the_pointer() {
       if (!menu->isVisible() || QApplication::activePopupWidget() != menu) {
         return;
       }
+      process_events_for(100);
       hovered_while_open.push_back(hovered());
       miss_the_leave(button);
       // Small moves on the button while its flyout is open, then on to the next group.
@@ -2524,16 +2586,16 @@ void ui_tool_flyout_leaves_hover_only_under_the_pointer() {
     }
     CHECK(hovered_while_open.size() == sweep.size());
     for (std::size_t index = 0; index < hovered_while_open.size(); ++index) {
-      // While a group's flyout is open no other button is lit.
+      // The stationary pointer lights exactly the button that opened this flyout.
       const auto& names = hovered_while_open[index];
-      if (!names.isEmpty() && names != sweep[index]->objectName()) {
+      if (names != sweep[index]->objectName()) {
         std::cerr << "hover flyout " << sweep[index]->objectName().toStdString() << " open, lit: "
                   << names.toStdString() << '\n';
       }
     }
     for (std::size_t index = 0; index < hovered_while_open.size(); ++index) {
       const auto& names = hovered_while_open[index];
-      CHECK(names.isEmpty() || names == sweep[index]->objectName());
+      CHECK(names == sweep[index]->objectName());
     }
     CHECK(no_popup_left);
     CHECK(lit_on_last_button == sweep.back()->objectName());
@@ -4591,6 +4653,7 @@ std::vector<patchy::test::TestCase> tool_palette_customize_tests() {
       {"ui_tool_group_plain_letter_walks_without_shift", ui_tool_group_plain_letter_walks_without_shift},
       {"ui_tool_palette_footer_items_hide_and_preview", ui_tool_palette_footer_items_hide_and_preview},
       {"ui_tool_flyout_open_modes_click_and_hover", ui_tool_flyout_open_modes_click_and_hover},
+      {"ui_tool_flyout_keeps_hover_border_on_stationary_opener", ui_tool_flyout_keeps_hover_border_on_stationary_opener},
       {"ui_tool_flyout_hover_waits_for_wayland_input_serial", ui_tool_flyout_hover_waits_for_wayland_input_serial},
       {"ui_tool_flyout_leaves_hover_only_under_the_pointer", ui_tool_flyout_leaves_hover_only_under_the_pointer},
       {"ui_layer_footer_optional_buttons_start_hidden", ui_layer_footer_optional_buttons_start_hidden},
