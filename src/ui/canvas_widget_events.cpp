@@ -2323,6 +2323,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
+  // Edge scrolling (GitHub issue 809): once this move is handled, the drag it belongs to
+  // scrolls the view while the pointer is over the rulers or the scroll bars.
+  const auto edge_scroll = qScopeGuard([this, event] { sync_canvas_drag_edge_scroll(event); });
   if (!handling_tablet_event_) {
     active_pen_input_sample_.reset();
   }
@@ -3239,6 +3242,7 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
   hide_stroke_connect_preview();
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
   end_brush_adjust_drag(true);
+  end_drag_edge_scroll();  // nor a hidden view scrolling under a drag (GitHub issue 809)
   QWidget::hideEvent(event);
 }
 
@@ -3273,6 +3277,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   }
   // The last moves before the release land first, so the drop is where the pointer was.
   flush_pending_drag_move();
+  // The drag this release ends stops scrolling the view (GitHub issue 809).
+  const auto end_edge_scroll = qScopeGuard([this] { sync_canvas_drag_edge_scroll(nullptr); });
   // The finished stroke's end is the next Shift+click line's anchor (GitHub issue 445).
   const auto refresh_connect_preview = qScopeGuard([this] { refresh_stroke_connect_preview(); });
   // A painting tool's Ctrl+drag or Ctrl+click (GitHub issues 380, 423) gets its tool cursor
@@ -5787,6 +5793,7 @@ void CanvasWidget::cancel_pointer_gestures() {
   panning_ = zooming_ = hand_zoom_pending_ = false;
   zoom_scrubbing_ = zoom_scrub_started_ = false;
   spacebar_repositioning_drag_rect_ = spacebar_panning_ = false;
+  sync_canvas_drag_edge_scroll(nullptr);
   update();
 }
 

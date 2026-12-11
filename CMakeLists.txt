@@ -1381,6 +1381,9 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_view_transform.cpp
       src/ui/canvas_widget_render_rotated.cpp
       src/ui/canvas_widget_rotate_view.cpp
+      src/ui/canvas_widget_edge_scroll.cpp
+      src/ui/drag_edge_scroll.hpp
+      src/ui/drag_edge_scroll.cpp
       src/ui/canvas_widget_painted_pixels.cpp
       src/ui/clipboard_text_paths.hpp
       src/ui/clipboard_text_paths.cpp
@@ -2905,6 +2908,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/gradient_fill_handles_tests.cpp
       tests/ui/shape_appearance_panel_tests.cpp
       tests/ui/drag_coalescing_tests.cpp
+      tests/ui/drag_edge_scroll_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
       tests/ui/layer_row_options_tests.cpp

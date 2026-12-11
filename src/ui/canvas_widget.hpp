@@ -27,6 +27,7 @@
 #include "core/stroke_stabilizer.hpp"
 #include "core/warp_mesh.hpp"
 #include "ui/curves_clipping_preview.hpp"
+#include "ui/drag_edge_scroll.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/painted_pixel_outline.hpp"
@@ -2055,6 +2056,23 @@ public:
   // the drag to the host: begin = true right after the session opened (returns whether a live
   // editor is there to select in), then begin = false with each left-held move's widget point.
   void set_text_entry_selection_drag_callback(std::function<bool(QPointF, bool)> callback);
+  // Edge scrolling during drags (GitHub issue 809; docs/view-navigation.md, "Edge scrolling
+  // during drags"). The canvas's own drags join by themselves (edge_scroll_drag_active). A drag
+  // another object runs over the canvas (the Type tool's selection drags inside an open line,
+  // which MainWindow's event filter handles) calls track_external_drag_edge_scroll with the
+  // pointer of each move it applied; `reapply` applies the drag again at a global position
+  // after each scroll step and returns false once the drag is over. The release, or whatever
+  // else ends the drag, calls end_external_drag_edge_scroll.
+  void track_external_drag_edge_scroll(QPointF global_position,
+                                       std::function<bool(QPointF global_position)> reapply);
+  void end_external_drag_edge_scroll();
+  [[nodiscard]] DragEdgeScroller::State drag_edge_scroll_state() const noexcept;
+  // The viewport and the strips beside it that scroll, in widget coordinates.
+  [[nodiscard]] DragEdgeScrollArea drag_edge_scroll_area() const;
+  // Tests: with the timer off the view scrolls only through step_drag_edge_scroll_for_testing,
+  // which does what one timer shot would and reports whether the view scrolled.
+  void set_drag_edge_scroll_timer_enabled_for_testing(bool enabled);
+  bool step_drag_edge_scroll_for_testing();
   // Type tool + Ctrl (GitHub issue 216): a press on a text layer drags it like the Move tool and
   // the Type tool stays active. text_layer_move_target_at says whether a Ctrl press at
   // widget_point has a text layer to move.
@@ -2258,6 +2276,19 @@ protected:
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
            (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke() || tool_ == CanvasTool::Text;
   }
+  // The canvas drags that scroll the view from its edges (GitHub issue 809): a Move drag (the
+  // Type tool's and the painting tools' Ctrl drags included), a Free Transform move (a pasted
+  // or floating selection too) and the text selection drag that follows the press that opened
+  // a line. Each maps its pointer through the view, so a replayed move after a scroll step
+  // carries it along.
+  [[nodiscard]] bool edge_scroll_drag_active() const noexcept;
+  // Scrolls by `step` widget pixels; false when the view did not move.
+  bool scroll_view_for_drag(QPointF step);
+  // After a handled move, a release or a cancel: tracks the canvas drag that is running, or
+  // ends the tracking of one that stopped. `applied_move` is the move just handled.
+  void sync_canvas_drag_edge_scroll(const QMouseEvent* applied_move);
+  void replay_drag_move_after_edge_scroll();
+  void end_drag_edge_scroll();
   [[nodiscard]] bool path_edit_drag_moves_points() const noexcept {
     return path_drag_mode_ == PathEditDrag::Anchors || path_drag_mode_ == PathEditDrag::HandleIn ||
            path_drag_mode_ == PathEditDrag::HandleOut;
@@ -4822,6 +4853,15 @@ private:
   std::optional<std::vector<QPointF>> replay_stroke_positions_;
   bool drag_move_pass_active_{false};
   bool replaying_drag_move_{false};
+  // Edge scrolling during drags (canvas_widget_edge_scroll.cpp). Canvas: one of the canvas's
+  // own drags is tracked, replayed from drag_edge_scroll_move_ (its last applied move).
+  // External: a drag another object runs, applied again through its callback.
+  enum class DragEdgeScrollOwner { None, Canvas, External };
+  DragEdgeScroller drag_edge_scroller_;
+  DragEdgeScrollOwner drag_edge_scroll_owner_{DragEdgeScrollOwner::None};
+  PendingDragMove drag_edge_scroll_move_;
+  QPointF drag_edge_scroll_external_pointer_;
+  std::function<bool(QPointF)> drag_edge_scroll_external_reapply_;
   DragMoveCoalescing drag_move_coalescing_mode_{DragMoveCoalescing::Default};
   bool color_picking_{false};
   // Set transiently by the Alt key handler so update_tool_cursor() uses the

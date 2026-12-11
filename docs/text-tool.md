@@ -96,6 +96,10 @@ back to the editor. No focus proxy: clearing one while it holds focus makes Qt r
 the session mid-call (`configure()` runs on every cursor move). Real-click tests use `click_widget_like_a_user`
 (tests/ui/ui_test_support.cpp), which applies the focus walk first; `send_mouse` skips it.
 
+## Selection drags scroll the view
+
+GitHub issue 809. A drag that selects text scrolls the view while the pointer is over the rulers or the scroll bars, and each scroll step selects again from the same anchor to the glyph now under the pointer; over the toolbox, a panel or the status bar it pauses with the anchor kept. All three drags join: the one that follows the press that opened a line (the canvas runs it), and the ones inside an open line through `track_external_drag_edge_scroll` (`handle_text_editor_viewport_mouse_event`, and the overlay's `selection_drag_active` in `handle_text_editor_transform_overlay_event`). Box and path handle drags do not scroll. Rules and tests: [view-navigation.md](view-navigation.md#edge-scrolling-during-drags).
+
 ## Options bar while an editor is open
 
 - The options bar shows session apply/cancel buttons (`textApplyButton`/`textCancelButton`) while an editor is open; they must keep `Qt::NoFocus`, or the focus-loss auto-commit fires on mouse press and Cancel commits instead of canceling.
