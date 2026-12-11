@@ -26,6 +26,9 @@ OUT = ROOT / "test-artifacts" / "mcp"
 SESSION_TEMP = OUT / "sessions" / ("run-" + str(time.time_ns()))
 TEMP_ENV = {key: str(SESSION_TEMP) for key in ("TMPDIR", "TEMP", "TMP")}
 TEMP_ENV["PATCHY_SETTINGS_DIR"] = str(OUT / "brush-settings")
+# Never the user's AutoRecover folder: an app adopts orphaned snapshots it finds there as
+# extra "(Recovered)" documents (docs/document-recovery.md). Attached-app tests use their own.
+TEMP_ENV["PATCHY_RECOVERY_DIR"] = str(SESSION_TEMP / "recovery")
 
 
 def headless_without_desktop_bus(exe):
@@ -298,6 +301,7 @@ async def attached_workspace(exe):
     ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
     env = {**os.environ, **TEMP_ENV, "QT_QPA_PLATFORM": "offscreen",
            "PATCHY_SETTINGS_DIR": str(settings), "PATCHY_MCP_ENDPOINT": endpoint,
+           "PATCHY_RECOVERY_DIR": str(SESSION_TEMP / "attached-recovery"),
            "PATCHY_NO_SINGLE_INSTANCE": "1", "PATCHY_NO_SOUND": "1"}
     original = OUT / "final.psd"
     original_bytes = original.read_bytes()
@@ -490,8 +494,10 @@ async def attached_recovery(exe):
     ini = settings / "RTsoft" / "Patchy" / "Patchy.ini"
     ini.parent.mkdir(parents=True)
     ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
+    # Every restart below shares this recovery folder, as one user's launches would.
     env = {**os.environ, **TEMP_ENV, "QT_QPA_PLATFORM": "offscreen",
            "PATCHY_SETTINGS_DIR": str(settings), "PATCHY_MCP_ENDPOINT": endpoint,
+           "PATCHY_RECOVERY_DIR": str(SESSION_TEMP / "restart-recovery"),
            "PATCHY_NO_SINGLE_INSTANCE": "1", "PATCHY_NO_SOUND": "1"}
     app_exe = matching_app(exe)
     params = StdioServerParameters(command=str(exe), args=["--attach"], cwd=str(OUT), env=env)
