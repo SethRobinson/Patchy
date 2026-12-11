@@ -73,6 +73,68 @@ namespace {
 constexpr double kPenCloseHitRadiusPx = 8.0;   // screen pixels
 constexpr double kPenSmoothDragThresholdPx = 2.0;  // document pixels
 constexpr double kPathHitRadiusPx = 7.0;       // half of the 14 px hit rect
+
+// Hit tests run on every pointer move of the arrow tools, over every shape layer of the
+// document (GitHub #818: 12 ms a move on a page of 344 shapes, and Wayland delivers every
+// motion). A curve stays inside the box of its anchors and handles, so a box the pointer is
+// not near answers for the whole path, subpath or segment without sampling it.
+std::atomic<std::uint64_t> g_path_hit_segments_sampled{0};
+std::atomic<bool> g_path_hit_box_rejection{true};
+
+// How far, in document pixels, a point may be from something that is within `widget_reach`
+// widget pixels of it on screen. One more widget pixel covers the upright view's origin, which
+// path_point_to_screen rounds to a whole pixel.
+double document_hit_reach(double widget_reach, double zoom) {
+  return (widget_reach + 1.0) / std::max(zoom, 1e-9);
+}
+
+struct ControlBox {
+  double left{std::numeric_limits<double>::infinity()};
+  double top{std::numeric_limits<double>::infinity()};
+  double right{-std::numeric_limits<double>::infinity()};
+  double bottom{-std::numeric_limits<double>::infinity()};
+
+  void include(double x, double y) noexcept {
+    left = std::min(left, x);
+    right = std::max(right, x);
+    top = std::min(top, y);
+    bottom = std::max(bottom, y);
+  }
+  void include(const PathAnchor& anchor) noexcept {
+    include(anchor.anchor_x, anchor.anchor_y);
+    include(anchor.in_x, anchor.in_y);
+    include(anchor.out_x, anchor.out_y);
+  }
+  // False only when `point` is farther than `reach` from the box (an empty box reaches nothing).
+  [[nodiscard]] bool reaches(QPointF point, double reach) const noexcept {
+    if (!g_path_hit_box_rejection.load(std::memory_order_relaxed)) {
+      return right >= left;  // the reference: every box that holds a point is sampled
+    }
+    return point.x() >= left - reach && point.x() <= right + reach && point.y() >= top - reach &&
+           point.y() <= bottom + reach;
+  }
+};
+
+ControlBox subpath_control_box(const PathSubpath& subpath) noexcept {
+  ControlBox box;
+  for (const auto& anchor : subpath.anchors) {
+    box.include(anchor);
+  }
+  return box;
+}
+
+// path_point_to_screen with the view's terms read once, for a loop over many points.
+struct PathScreenMap {
+  bool aligned{true};
+  QPointF origin;
+  double zoom{1.0};
+  CanvasViewTransform transform;
+
+  [[nodiscard]] QPointF operator()(double x, double y) const noexcept {
+    return aligned ? QPointF(origin.x() + x * zoom, origin.y() + y * zoom) : transform.map_to_widget(QPointF(x, y));
+  }
+};
+
 // A dragged point snaps onto another point of its path within this many screen pixels, and the
 // overlay rings the target this wide (GitHub #555).
 constexpr double kWeldSnapPx = 8.0;
@@ -230,7 +292,9 @@ QPainterPath subpath_painter_path(const PathSubpath& subpath) {
 // (GitHub issue 248: a Path Select press inside a shape grabs it), or nullopt.
 std::optional<int> shape_group_containing(const VectorPath& path, QPointF document_point) {
   for (auto it = path.subpaths.rbegin(); it != path.subpaths.rend(); ++it) {
-    if (it->anchors.size() >= 3 && subpath_painter_path(*it).contains(document_point)) {
+    // Outside the box of its anchors and handles is outside the outline: no path is built.
+    if (it->anchors.size() >= 3 && subpath_control_box(*it).reaches(document_point, 0.0) &&
+        subpath_painter_path(*it).contains(document_point)) {
       return it->shape_group;
     }
   }
@@ -1246,6 +1310,7 @@ Layer* CanvasWidget::topmost_path_pick_layer_at(QPointF widget_point) const {
     return nullptr;
   }
   const auto document_point = document_position_f(widget_point);
+  const double reach = document_hit_reach(kPathHitRadiusPx, zoom_);
   const std::function<const Layer*(const std::vector<Layer>&)> walk =
       [&](const std::vector<Layer>& layers) -> const Layer* {
     for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
@@ -1263,6 +1328,16 @@ Layer* CanvasWidget::topmost_path_pick_layer_at(QPointF widget_point) const {
         continue;
       }
       const auto& path = layer.vector_shape()->path;
+      // Most shapes are nowhere near the pointer: the box of the whole path says so.
+      ControlBox box;
+      for (const auto& subpath : path.subpaths) {
+        for (const auto& anchor : subpath.anchors) {
+          box.include(anchor);
+        }
+      }
+      if (!box.reaches(document_point, reach)) {
+        continue;
+      }
       std::pair<int, int> segment{-1, -1};
       double segment_t = 0.0;
       if (anchor_hit_in(path, widget_point).first >= 0 || segment_hit_in(path, widget_point, segment, segment_t) ||
@@ -2129,11 +2204,20 @@ std::pair<int, int> CanvasWidget::path_anchor_at(QPointF widget_point) const {
 }
 
 std::pair<int, int> CanvasWidget::anchor_hit_in(const VectorPath& path, QPointF widget_point) const {
+  const PathScreenMap to_screen{view_axis_aligned(), QPointF(widget_position_for_document_point(QPoint(0, 0))), zoom_,
+                                view_transform()};
+  const auto document_point = document_position_f(widget_point);
+  const double reach = document_hit_reach(kPathHitRadiusPx, zoom_);
+  const bool reject_far = g_path_hit_box_rejection.load(std::memory_order_relaxed);
   for (int s = 0; s < static_cast<int>(path.subpaths.size()); ++s) {
     const auto& anchors = path.subpaths[static_cast<std::size_t>(s)].anchors;
     for (int a = 0; a < static_cast<int>(anchors.size()); ++a) {
-      const auto screen = path_point_to_screen(anchors[static_cast<std::size_t>(a)].anchor_x,
-                                               anchors[static_cast<std::size_t>(a)].anchor_y);
+      const auto& anchor = anchors[static_cast<std::size_t>(a)];
+      if (reject_far && (std::abs(anchor.anchor_x - document_point.x()) > reach ||
+                         std::abs(anchor.anchor_y - document_point.y()) > reach)) {
+        continue;  // farther than the hit radius on one axis already
+      }
+      const auto screen = to_screen(anchor.anchor_x, anchor.anchor_y);
       if (std::hypot(screen.x() - widget_point.x(), screen.y() - widget_point.y()) <=
           kPathHitRadiusPx) {
         return {s, a};
@@ -2191,6 +2275,10 @@ bool CanvasWidget::segment_hit_in(const VectorPath& path, QPointF widget_point,
                                   std::pair<int, int>& segment, double& segment_t) const {
   double best_distance = kPathHitRadiusPx;
   bool found = false;
+  const PathScreenMap to_screen{view_axis_aligned(), QPointF(widget_position_for_document_point(QPoint(0, 0))), zoom_,
+                                view_transform()};
+  const auto document_point = document_position_f(widget_point);
+  const double reach = document_hit_reach(kPathHitRadiusPx, zoom_);
   for (int s = 0; s < static_cast<int>(path.subpaths.size()); ++s) {
     const auto& subpath = path.subpaths[static_cast<std::size_t>(s)];
     const auto anchor_count = static_cast<int>(subpath.anchors.size());
@@ -2201,8 +2289,19 @@ bool CanvasWidget::segment_hit_in(const VectorPath& path, QPointF widget_point,
     for (int i = 0; i < segment_count; ++i) {
       const auto& a = subpath.anchors[static_cast<std::size_t>(i)];
       const auto& b = subpath.anchors[static_cast<std::size_t>((i + 1) % anchor_count)];
+      // Every sample lies in the box of the segment's four control points: one the pointer
+      // is not near has no sample within the hit radius.
+      ControlBox box;
+      box.include(a.anchor_x, a.anchor_y);
+      box.include(a.out_x, a.out_y);
+      box.include(b.in_x, b.in_y);
+      box.include(b.anchor_x, b.anchor_y);
+      if (!box.reaches(document_point, reach)) {
+        continue;
+      }
+      g_path_hit_segments_sampled.fetch_add(1, std::memory_order_relaxed);
       // Sample the cubic in screen space; 24 steps is plenty at hit precision.
-      QPointF previous = path_point_to_screen(a.anchor_x, a.anchor_y);
+      QPointF previous = to_screen(a.anchor_x, a.anchor_y);
       for (int step = 1; step <= 24; ++step) {
         const double t = static_cast<double>(step) / 24.0;
         const double u = 1.0 - t;
@@ -2210,7 +2309,7 @@ bool CanvasWidget::segment_hit_in(const VectorPath& path, QPointF widget_point,
                          t * t * t * b.anchor_x;
         const double y = u * u * u * a.anchor_y + 3 * u * u * t * a.out_y + 3 * u * t * t * b.in_y +
                          t * t * t * b.anchor_y;
-        const auto current = path_point_to_screen(x, y);
+        const auto current = to_screen(x, y);
         // Distance from the click to this sample segment's midpoint suffices
         // at this sampling density.
         const auto mid = (previous + current) / 2.0;
@@ -3500,6 +3599,23 @@ void CanvasWidget::update_path_hover_hint(PenHoverAction action) {
     case PenHoverAction::Draw:
       return;
   }
+}
+
+void CanvasWidget::set_path_hit_box_rejection_for_testing(bool enabled) noexcept {
+  g_path_hit_box_rejection.store(enabled, std::memory_order_relaxed);
+}
+
+std::uint64_t CanvasWidget::path_hit_segments_sampled_for_testing() noexcept {
+  return g_path_hit_segments_sampled.load(std::memory_order_relaxed);
+}
+
+LayerId CanvasWidget::path_pick_layer_for_testing(QPointF widget_point) const {
+  const auto* layer = topmost_path_pick_layer_at(widget_point);
+  return layer != nullptr ? layer->id() : LayerId{0};
+}
+
+int CanvasWidget::path_hover_target_for_testing(QPointF widget_point) const {
+  return static_cast<int>(path_hover_target_at(widget_point));
 }
 
 CanvasWidget::PathHoverTarget CanvasWidget::path_hover_target_at(QPointF widget_point) const {

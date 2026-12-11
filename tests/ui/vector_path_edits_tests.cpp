@@ -7,6 +7,10 @@
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
+#include "scripting_test_support.hpp"
+#include "import_print_resolution_test_support.hpp"
+#include "local_psd_fixtures.hpp"
+#include "ui/options_flow_layout.hpp"
 #include "core/vector_compound.hpp"
 #include "core/vector_shape.hpp"
 #include "psd/psd_document_io.hpp"
@@ -15,18 +19,30 @@
 #include <QApplication>
 #include <QColor>
 #include <QComboBox>
+#include <QElapsedTimer>
+#include <QKeyEvent>
+#include <QLayout>
 #include <QListWidget>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPushButton>
+#include <QScopeGuard>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTimer>
+#include <QWheelEvent>
 
 #include <algorithm>
 #include <iostream>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <set>
 #include <tuple>
 #include <string>
 #include <utility>
@@ -1170,6 +1186,626 @@ void ui_direct_select_click_on_segment_adds_a_point() {
   CHECK(shape_of(document, id).path.subpaths[0].anchors.size() == 5);
 }
 
+// GitHub #818: with Path Select or Direct Select every pointer move asks which shape of the
+// document a press would pick, and that sampled every segment of every shape layer: 12 ms a
+// move on an imported page of 344 shapes. Wayland delivers every motion, so a pan, a scroll
+// bar drag, a zoom or a click on another tool waited seconds behind the moves. A shape, a
+// subpath or a segment the pointer is not near now answers from the box of its anchors and
+// handles. The answers must equal the walk that samples everything, upright, zoomed and
+// turned, and the segments sampled must follow what is under the pointer, not the page.
+void ui_path_select_hover_samples_only_shapes_near_the_pointer() {
+  namespace script = patchy::test::ui::scripting_support;
+  using patchy::ui::CanvasWidget;
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);  // 1024 x 768
+  CHECK(script::run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    for (var row = 0; row < 6; ++row) {
+      for (var column = 0; column < 8; ++column) {
+        var x = 20 + column * 124;
+        var y = 16 + row * 124;
+        var kind = (row + column) % 3;
+        var geometry = kind == 0 ? {type: 'ellipse', x: x, y: y, width: 84, height: 96}
+                     : kind == 1 ? {type: 'roundedRectangle', x: x, y: y, width: 96, height: 76, radius: 22}
+                                 : {type: 'rectangle', x: x, y: y, width: 70, height: 100};
+        doc.addShape('Shape ' + row + '.' + column, geometry, {fill: '#3c78d8'});
+      }
+    }
+    doc.addShape('Over the others', {type: 'ellipse', x: 150, y: 130, width: 330, height: 290}, {fill: '#c04000'});
+  )JS")));
+  QApplication::processEvents();
+  std::vector<patchy::LayerId> shape_ids;
+  std::size_t segment_count = 0;
+  std::vector<QPointF> control_points;  // anchors and handles
+  for (const auto& layer : std::as_const(document).layers()) {
+    if (layer.vector_shape() == nullptr) {
+      continue;
+    }
+    shape_ids.push_back(layer.id());
+    for (const auto& subpath : layer.vector_shape()->path.subpaths) {
+      segment_count += subpath.anchors.size();
+      for (const auto& anchor : subpath.anchors) {
+        control_points.push_back(QPointF(anchor.anchor_x, anchor.anchor_y));
+        control_points.push_back(QPointF(anchor.in_x, anchor.in_y));
+        control_points.push_back(QPointF(anchor.out_x, anchor.out_y));
+      }
+    }
+  }
+  CHECK(shape_ids.size() == 49U);
+  if (shape_ids.size() != 49U) {
+    return;
+  }
+  const auto restore = qScopeGuard([] { CanvasWidget::set_path_hit_box_rejection_for_testing(true); });
+
+  struct Answer {
+    patchy::LayerId pick{};
+    int target{0};
+    bool operator==(const Answer&) const = default;
+  };
+  struct Pass {
+    std::vector<Answer> answers;
+    std::uint64_t sampled{0};
+    std::uint64_t worst{0};
+  };
+  // The canvas on a grid, and around every anchor and handle at both sides of the hit radius
+  // (7 px for a point, 9 for a handle).
+  const auto probe_points = [&] {
+    std::vector<QPointF> points;
+    for (int y = 3; y < canvas->height(); y += 13) {
+      for (int x = 3; x < canvas->width(); x += 13) {
+        points.push_back(QPointF(x + 0.25, y + 0.5));
+      }
+    }
+    for (const auto& control : control_points) {
+      const auto at = canvas->widget_position_f(control);
+      for (const auto& offset : {QPointF(6.4, 0.0), QPointF(7.6, 0.0), QPointF(0.0, -6.4), QPointF(-5.2, 5.2)}) {
+        points.push_back(at + offset);
+      }
+    }
+    return points;
+  };
+  const auto ask = [&](const std::vector<QPointF>& points, bool bounded) {
+    CanvasWidget::set_path_hit_box_rejection_for_testing(bounded);
+    Pass pass;
+    pass.answers.reserve(points.size());
+    const auto start = CanvasWidget::path_hit_segments_sampled_for_testing();
+    for (const auto& point : points) {
+      const auto before = CanvasWidget::path_hit_segments_sampled_for_testing();
+      pass.answers.push_back({canvas->path_pick_layer_for_testing(point), canvas->path_hover_target_for_testing(point)});
+      pass.worst = std::max(pass.worst, CanvasWidget::path_hit_segments_sampled_for_testing() - before);
+    }
+    pass.sampled = CanvasWidget::path_hit_segments_sampled_for_testing() - start;
+    CanvasWidget::set_path_hit_box_rejection_for_testing(true);
+    return pass;
+  };
+  std::set<patchy::LayerId> picked;
+  std::set<int> targets;
+  const auto compare = [&](const char* label) {
+    QApplication::processEvents();
+    const auto points = probe_points();
+    const auto bounded = ask(points, true);
+    const auto reference = ask(points, false);
+    std::size_t different = 0;
+    for (std::size_t index = 0; index < points.size(); ++index) {
+      if (bounded.answers[index] != reference.answers[index]) {
+        if (++different <= 5U) {
+          std::printf("[INFO] %s: at %.2f,%.2f the bounded test picks layer %llu, part %d; the full walk layer %llu, "
+                      "part %d\n",
+                      label, points[index].x(), points[index].y(),
+                      static_cast<unsigned long long>(bounded.answers[index].pick), bounded.answers[index].target,
+                      static_cast<unsigned long long>(reference.answers[index].pick),
+                      reference.answers[index].target);
+        }
+      }
+      if (bounded.answers[index].pick != 0) {
+        picked.insert(bounded.answers[index].pick);
+      }
+      targets.insert(bounded.answers[index].target);
+    }
+    std::printf("  %-44s %5zu points: %8llu segments sampled (worst move %3llu), %9llu by the full walk "
+                "(worst %4llu)\n",
+                label, points.size(), static_cast<unsigned long long>(bounded.sampled),
+                static_cast<unsigned long long>(bounded.worst), static_cast<unsigned long long>(reference.sampled),
+                static_cast<unsigned long long>(reference.worst));
+    CHECK(different == 0U);
+    // A move samples the few segments under the pointer; the full walk every segment of the page.
+    CHECK(bounded.worst <= 32U);
+    CHECK(reference.worst >= segment_count);
+    CHECK(bounded.sampled * 20U <= reference.sampled);
+  };
+
+  // No target path: a pixel layer is active, so a hover asks only which shape a press picks.
+  const auto background = std::as_const(document).layers().front().id();
+  patchy::ui::MainWindowTestAccess::select_layers(window, {background}, background);
+  require_action(window, "toolPathSelectAction")->trigger();
+  canvas->set_view_zoom_centered(1.0);
+  compare("Path Select, no target, 100%");
+  // A shape targeted and selected: its own anchors, segments and inside come first.
+  click(*canvas, QPoint(300, 270));
+  CHECK(canvas->path_edit_selected_anchor_count() > 0);
+  compare("Path Select, shape selected, 100%");
+  canvas->set_zoom(2.5);
+  canvas->center_view_on_document_point(QPointF(330.0, 300.0));
+  compare("Path Select, shape selected, 250%");
+  canvas->set_zoom(0.6);
+  canvas->center_view_on_document_point(QPointF(512.0, 384.0));
+  compare("Path Select, shape selected, 60%");
+  // Direct Select: the selected points' handles are hit too.
+  require_action(window, "toolDirectSelectAction")->trigger();
+  canvas->set_zoom(1.7);
+  canvas->center_view_on_document_point(QPointF(330.0, 300.0));
+  {
+    const auto from = canvas->widget_position_for_document_point(QPoint(120, 100));
+    const auto to = canvas->widget_position_for_document_point(QPoint(520, 460));
+    drag(*canvas, from, to);  // a marquee over the big ellipse's points
+    QApplication::processEvents();
+  }
+  CHECK(canvas->path_edit_selected_anchor_count() > 0);
+  compare("Direct Select, points selected, 170%");
+  canvas->set_view_rotation(33.0);
+  compare("Direct Select, points selected, turned 33");
+  require_action(window, "toolPathSelectAction")->trigger();
+  compare("Path Select, turned 33");
+  canvas->set_view_rotation(0.0);
+  // The probes met every kind of answer: most shapes picked, and a point, a handle, a segment
+  // and the inside of the target.
+  CHECK(picked.size() >= 40U);
+  for (const int target : {0, 1, 2, 3, 4}) {
+    CHECK(targets.contains(target));
+  }
+}
+
+// Every move of Path Select and Direct Select applies only the newest position of an
+// event-loop pass (GitHub #818): the hover asks what a press would pick, a walk over every
+// shape layer, and Wayland delivers every motion.
+void ui_path_select_hover_moves_coalesce() {
+  using patchy::ui::CanvasWidget;
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  canvas->set_view_zoom_centered(1.0);
+  (void)make_rect_shape_layer(window, *canvas, QPoint(300, 200), QPoint(520, 420));
+  const auto restore =
+      qScopeGuard([canvas] { canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::Default); });
+  struct Case {
+    const char* action;
+    QPoint end;            // document point the burst ends on
+    const char* hint;      // what the status bar says there
+  };
+  // Path Select ends inside the shape, Direct Select on its top edge.
+  for (const auto& entry : {Case{"toolPathSelectAction", QPoint(410, 310), "Click to select the shape"},
+                            Case{"toolDirectSelectAction", QPoint(410, 200), "segment"}}) {
+    require_action(window, entry.action)->trigger();
+    QApplication::processEvents();
+    const auto start = canvas->widget_position_for_document_point(QPoint(120, 80));  // off the shape
+    const auto end = canvas->widget_position_for_document_point(entry.end);
+    const auto hover = [&](QPoint position, bool queued) {
+      auto* event = new QMouseEvent(QEvent::MouseMove, QPointF(position), QPointF(canvas->mapToGlobal(position)),
+                                    Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+      if (queued) {
+        QApplication::postEvent(canvas, event);
+      } else {
+        QApplication::sendEvent(canvas, event);
+        delete event;
+      }
+    };
+    for (const bool queued : {false, true}) {
+      canvas->set_drag_move_coalescing_for_testing(queued ? CanvasWidget::DragMoveCoalescing::AllMoves
+                                                          : CanvasWidget::DragMoveCoalescing::Default);
+      hover(start, false);
+      QApplication::processEvents();
+      window.statusBar()->clearMessage();
+      const auto before = canvas->render_cache_diagnostics().drag_moves_coalesced;
+      for (int move = 1; move <= 30; ++move) {
+        hover(start + (end - start) * move / 30, queued);
+      }
+      QApplication::processEvents();
+      QApplication::processEvents();
+      QApplication::processEvents();
+      const auto coalesced = canvas->render_cache_diagnostics().drag_moves_coalesced - before;
+      std::printf("  %s: %d of 30 %s hover moves coalesced; status '%s'\n", entry.action, coalesced,
+                  queued ? "queued" : "sent", qPrintable(window.statusBar()->currentMessage()));
+      CHECK(coalesced == (queued ? 29 : 0));
+      // The newest move was applied: the hint is the one for where the pointer stopped.
+      CHECK(window.statusBar()->currentMessage().contains(QString::fromLatin1(entry.hint)));
+    }
+    // A press applies the move recorded before it, so it acts where the pointer is.
+    canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::AllMoves);
+    QApplication::processEvents();
+    window.statusBar()->clearMessage();
+    const auto replayed = canvas->render_cache_diagnostics().drag_moves_replayed;
+    hover(start, false);  // applied, opens a pass
+    hover(end, false);    // recorded
+    CHECK(canvas->render_cache_diagnostics().drag_moves_replayed == replayed);
+    CHECK(!window.statusBar()->currentMessage().contains(QString::fromLatin1(entry.hint)));
+    send_mouse(*canvas, QEvent::MouseButtonPress, end, Qt::LeftButton, Qt::LeftButton);
+    CHECK(canvas->render_cache_diagnostics().drag_moves_replayed == replayed + 1);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    CHECK(canvas->path_edit_selected_anchor_count() > 0);
+    send_key(*canvas, Qt::Key_Escape);
+    QApplication::processEvents();
+  }
+}
+
+// GitHub #818: with a shape layer active, Path Select's options row holds the shape controls.
+// A switch to another tool showed and hid them one at a time, each show laid the bar out at
+// once, and every layout measured every tool's row again: about twenty full measures a
+// switch, 150 ms on a laptop. The controls the refresh syncs by name were also searched for
+// from the window, a walk over the Layers panel's rows first. One refresh now measures the
+// rows once, finds its controls inside the bar, and leaves the bar laid out as a fresh layout
+// would.
+void ui_tool_switch_with_a_shape_layer_measures_the_options_bar_once() {
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  canvas->set_view_zoom_centered(1.0);
+  (void)make_rect_shape_layer(window, *canvas, QPoint(300, 200), QPoint(520, 420));
+  require_action(window, "toolPathSelectAction")->trigger();
+  QApplication::processEvents();
+  click(*canvas, QPoint(410, 310));
+  CHECK(canvas->path_edit_selected_anchor_count() > 0);
+  auto* bar = window.findChild<QWidget*>(QStringLiteral("OptionsContent"));
+  CHECK(bar != nullptr && bar->layout() != nullptr);
+  if (bar == nullptr || bar->layout() == nullptr) {
+    return;
+  }
+  const auto shown_controls = [bar] {
+    std::vector<std::pair<QString, QRect>> shown;
+    for (int index = 0; index < bar->layout()->count(); ++index) {
+      if (auto* widget = bar->layout()->itemAt(index)->widget(); widget != nullptr && !widget->isHidden()) {
+        shown.emplace_back(widget->objectName(), widget->geometry());
+      }
+    }
+    return shown;
+  };
+  const auto path_select_row = shown_controls();
+  std::uint64_t worst_measures = 0;
+  for (const auto* other :
+       {"toolMoveAction", "toolBrushAction", "toolRectAction", "toolDirectSelectAction", "toolTypeAction"}) {
+    for (const auto* action : {other, "toolPathSelectAction"}) {
+      const auto measured = patchy::ui::FlowLayout::rows_measured_for_testing();
+      const auto searched = patchy::ui::options_bar_window_searches_for_testing();
+      require_action(window, action)->trigger();
+      QApplication::processEvents();
+      const auto measures = patchy::ui::FlowLayout::rows_measured_for_testing() - measured;
+      const auto searches = patchy::ui::options_bar_window_searches_for_testing() - searched;
+      worst_measures = std::max(worst_measures, measures);
+      if (measures > 6U || searches != 0U) {
+        std::printf("[INFO] to %s: the rows measured %llu times, %llu searches from the window\n", action,
+                    static_cast<unsigned long long>(measures), static_cast<unsigned long long>(searches));
+      }
+      // Two refreshes a switch (the canvas's tool callback and the action's own), each one
+      // measure going in and one for the layout after it.
+      CHECK(measures <= 6U);
+      CHECK(searches == 0U);
+      // What the swap left is what a layout from scratch gives.
+      const auto after_switch = shown_controls();
+      bar->layout()->invalidate();
+      bar->layout()->activate();
+      QApplication::processEvents();
+      CHECK(shown_controls() == after_switch);
+    }
+    // Back on Path Select the row is the one it started with, control for control.
+    CHECK(shown_controls() == path_select_row);
+  }
+  std::printf("  most row measures in one tool switch: %llu\n", static_cast<unsigned long long>(worst_measures));
+}
+
+#if defined(PATCHY_HAVE_QT_PDF)
+// GitHub #818: what a pan, a scroll bar step, a wheel step, a pointer move and a tool switch
+// cost on the reporter's Stamp page (375 layers, 344 of them shapes) with the Move tool, with
+// Path Select and nothing selected, and with one of its shapes selected. Prints the timings.
+// PATCHY_STAMP_PROBE_ZOOM sets the zoom, PATCHY_STAMP_PROBE_PPI the import resolution,
+// PATCHY_STAMP_PROBE_POINT ("x,y", document pixels) the shape that is clicked and
+// PATCHY_STAMP_PROBE_LIST lists the shapes low on the page.
+void ui_pdf_local_stamp_path_select_view_costs_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  const auto fixture = QString::fromStdString(fixture_path.string());
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 1000);
+  QApplication::processEvents();
+  const auto ppi = qEnvironmentVariable("PATCHY_STAMP_PROBE_PPI", QStringLiteral("300"));
+  // Tool switches on the blank start document, for comparison with the page's.
+  const auto time_switches = [&](const char* state) {
+    for (const auto* other : {"toolMoveAction", "toolRectAction", "toolBrushAction", "toolHandAction"}) {
+      double there = 0.0;
+      double back = 0.0;
+      const auto measured = patchy::ui::FlowLayout::rows_measured_for_testing();
+      const auto searched = patchy::ui::options_bar_window_searches_for_testing();
+      for (int round = 0; round < 5; ++round) {
+        QElapsedTimer timer;
+        timer.start();
+        require_action(window, other)->trigger();
+        QApplication::processEvents();
+        there += static_cast<double>(timer.nsecsElapsed()) / 1.0e6;
+        timer.restart();
+        require_action(window, "toolPathSelectAction")->trigger();
+        QApplication::processEvents();
+        back += static_cast<double>(timer.nsecsElapsed()) / 1.0e6;
+      }
+      std::printf("  %-28s Path Select to %-16s %7.2f ms, back %7.2f ms; a switch measures the bar's rows %.1f "
+                  "times and searches the window %.1f times\n",
+                  state, other, there / 5.0, back / 5.0,
+                  static_cast<double>(patchy::ui::FlowLayout::rows_measured_for_testing() - measured) / 10.0,
+                  static_cast<double>(patchy::ui::options_bar_window_searches_for_testing() - searched) / 10.0);
+    }
+    std::fflush(stdout);
+  };
+  require_action(window, "toolPathSelectAction")->trigger();
+  QApplication::processEvents();
+  time_switches("blank document:");
+  {
+    auto clicked = std::make_shared<bool>(false);
+    auto step = std::make_shared<std::function<bool()>>();
+    *step = [clicked, ppi] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("pdfImportDialog"));
+      if (dialog == nullptr) {
+        return false;
+      }
+      auto* resolution = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+      auto* mode = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+      auto* import_button = dialog->findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      auto* target = dialog->findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+      if (resolution == nullptr || mode == nullptr || import_button == nullptr || target == nullptr) {
+        return false;
+      }
+      target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+      mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
+      resolution->setCurrentText(ppi);
+      import_button->click();
+      *clicked = true;
+      return true;
+    };
+    import_print_resolution_support::drive_modal_dialog(step);
+    patchy::ui::MainWindowTestAccess::open_document_path(window, fixture);
+    CHECK(*clicked);
+  }
+  auto* canvas = require_canvas(window);
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+
+  struct Shape {
+    patchy::LayerId id{};
+    std::string name;
+    patchy::Rect bounds{};
+    std::size_t subpaths{0};
+    std::size_t anchors{0};
+  };
+  std::vector<Shape> shapes;
+  std::size_t layer_count = 0;
+  std::size_t anchor_total = 0;
+  const std::function<void(const std::vector<patchy::Layer>&)> walk = [&](const std::vector<patchy::Layer>& layers) {
+    for (const auto& layer : layers) {
+      ++layer_count;
+      walk(layer.children());
+      if (layer.vector_shape() == nullptr) {
+        continue;
+      }
+      Shape shape;
+      shape.id = layer.id();
+      shape.name = layer.name();
+      shape.bounds = layer.bounds();
+      shape.subpaths = layer.vector_shape()->path.subpaths.size();
+      for (const auto& subpath : layer.vector_shape()->path.subpaths) {
+        shape.anchors += subpath.anchors.size();
+      }
+      anchor_total += shape.anchors;
+      shapes.push_back(std::move(shape));
+    }
+  };
+  walk(document.layers());
+  std::printf("  document %dx%d, %zu layers, %zu shape layers holding %zu anchors\n", document.width(),
+              document.height(), layer_count, shapes.size(), anchor_total);
+  const bool list_shapes = qEnvironmentVariableIsSet("PATCHY_STAMP_PROBE_LIST");
+  for (const auto& shape : shapes) {
+    if (list_shapes && shape.bounds.y > document.height() * 6 / 10) {
+      std::printf("    shape %llu '%s' at %d,%d %dx%d: %zu subpaths, %zu anchors\n",
+                  static_cast<unsigned long long>(shape.id), shape.name.c_str(), shape.bounds.x, shape.bounds.y,
+                  shape.bounds.width, shape.bounds.height, shape.subpaths, shape.anchors);
+    }
+  }
+  // The clicked shape: the point given, else a letter-sized shape low on the page.
+  std::optional<QPoint> click_point;
+  const Shape* picked = nullptr;
+  if (const auto parts = qEnvironmentVariable("PATCHY_STAMP_PROBE_POINT").split(QLatin1Char(','));
+      parts.size() == 2) {
+    click_point = QPoint(parts[0].toInt(), parts[1].toInt());
+  }
+  for (const auto& shape : shapes) {
+    if (click_point.has_value()) {
+      break;
+    }
+    if (shape.bounds.y > document.height() * 7 / 10 && shape.bounds.height > document.height() / 120 &&
+        shape.bounds.height < document.height() / 25 && shape.bounds.width < document.width() / 25 &&
+        (picked == nullptr || shape.bounds.x > picked->bounds.x)) {
+      picked = &shape;
+    }
+  }
+  CHECK(click_point.has_value() || picked != nullptr);
+  if (!click_point.has_value() && picked == nullptr) {
+    return;
+  }
+  const QPointF focus = click_point.has_value()
+                            ? QPointF(*click_point)
+                            : QPointF(picked->bounds.x + picked->bounds.width / 2.0,
+                                      picked->bounds.y + picked->bounds.height / 2.0);
+  bool zoom_ok = false;
+  const double requested_zoom = qEnvironmentVariable("PATCHY_STAMP_PROBE_ZOOM").toDouble(&zoom_ok);
+  const double zoom = zoom_ok && requested_zoom > 0.0 ? requested_zoom : 5.6;
+
+  struct PaintCounter : QObject {
+    int paints{0};
+    bool eventFilter(QObject* watched, QEvent* event) override {
+      if (event->type() == QEvent::Paint) {
+        ++paints;
+      }
+      return QObject::eventFilter(watched, event);
+    }
+  };
+  PaintCounter counter;
+  canvas->installEventFilter(&counter);
+  const auto settle = [&] {
+    QElapsedTimer timer;
+    timer.start();
+    QApplication::processEvents();
+    (void)process_events_until([&] { return canvas->render_settled() && !canvas->zoom_animation_active(); }, 20000);
+    QApplication::processEvents();
+    return static_cast<double>(timer.nsecsElapsed()) / 1.0e6;
+  };
+  const auto require_tool = [&](const char* name) { require_action(window, name)->trigger(); };
+  const auto reset_view = [&] {
+    canvas->set_zoom(zoom);
+    canvas->center_view_on_document_point(focus);
+    (void)settle();
+  };
+  // `count` steps, each followed by the paint it asks for (what a user watches), then the same
+  // steps sent back to back with one paint at the end (what a queue of pending input costs).
+  const auto timed = [&](const std::string& label, int count, const std::function<void(int)>& send) {
+    for (const bool queued : {false, true}) {
+      reset_view();
+      const auto rebuilds = patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window);
+      const auto replaced = patchy::ui::MainWindowTestAccess::layer_row_replace_count(window);
+      const auto before = canvas->render_cache_diagnostics();
+      counter.paints = 0;
+      qint64 worst = 0;
+      QElapsedTimer total;
+      total.start();
+      for (int index = 0; index < count; ++index) {
+        QElapsedTimer one;
+        one.start();
+        send(index);
+        if (!queued) {
+          QApplication::processEvents();
+        }
+        worst = std::max(worst, one.nsecsElapsed());
+      }
+      const auto steps_ms = static_cast<double>(total.nsecsElapsed()) / 1.0e6;
+      const auto settle_ms = settle();
+      const auto after = canvas->render_cache_diagnostics();
+      std::printf("  %-52s %3d steps %9.2f ms (%8.3f each, worst %8.3f), settle %8.2f ms, %3d paints, "
+                  "full refreshes %d, patches %d, vector frames %d, panel rebuilds %llu, rows %llu\n",
+                  (label + (queued ? " [queued]" : " [painted]")).c_str(), count, steps_ms,
+                  steps_ms / std::max(1, count), static_cast<double>(worst) / 1.0e6, settle_ms, counter.paints,
+                  after.full_refreshes - before.full_refreshes, after.partial_patches - before.partial_patches,
+                  after.vector_preview_renders - before.vector_preview_renders,
+                  static_cast<unsigned long long>(patchy::ui::MainWindowTestAccess::layer_list_rebuild_count(window) -
+                                                  rebuilds),
+                  static_cast<unsigned long long>(patchy::ui::MainWindowTestAccess::layer_row_replace_count(window) -
+                                                  replaced));
+      std::fflush(stdout);
+    }
+  };
+  const auto raw_mouse = [&](QEvent::Type type, QPoint position, Qt::MouseButton button, Qt::MouseButtons buttons) {
+    QMouseEvent event(type, QPointF(position), canvas->mapToGlobal(QPointF(position)), button, buttons,
+                      Qt::NoModifier);
+    QApplication::sendEvent(canvas, &event);
+  };
+  const auto raw_wheel = [&](int delta, Qt::KeyboardModifiers modifiers) {
+    const QPoint at(canvas->width() / 2, canvas->height() / 2);
+    QWheelEvent event(QPointF(at), QPointF(canvas->mapToGlobal(at)), QPoint(), QPoint(0, delta), Qt::NoButton,
+                      modifiers, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(canvas, &event);
+  };
+  auto* horizontal_bar = canvas->findChild<QScrollBar*>(QStringLiteral("canvasHorizontalScrollBar"));
+  CHECK(horizontal_bar != nullptr);
+  if (horizontal_bar == nullptr) {
+    return;
+  }
+  const auto run_view_actions = [&](const std::string& state) {
+    const QPoint center(canvas->width() / 2, canvas->height() / 2);
+    // Space and a drag: the hand.
+    timed(state + ": pan drag (Space)", 60, [&](int index) {
+      if (index == 0) {
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+        QApplication::sendEvent(canvas, &press);
+        raw_mouse(QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+      }
+      raw_mouse(QEvent::MouseMove, center + QPoint((index % 30) * 4, (index % 20) * 3), Qt::NoButton,
+                Qt::LeftButton);
+      if (index == 59) {
+        raw_mouse(QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton);
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+        QApplication::sendEvent(canvas, &release);
+      }
+    });
+    timed(state + ": horizontal scroll bar", 60, [&](int index) {
+      horizontal_bar->setValue(horizontal_bar->value() + (index < 30 ? 6 : -6));
+    });
+    timed(state + ": wheel scroll (Ctrl+wheel)", 40, [&](int index) {
+      raw_wheel(index < 20 ? -120 : 120, Qt::ControlModifier);
+    });
+    timed(state + ": wheel zoom (Alt+wheel)", 16, [&](int index) {
+      raw_wheel(index < 8 ? -120 : 120, Qt::AltModifier);
+    });
+    timed(state + ": pointer moves over the page", 200, [&](int index) {
+      raw_mouse(QEvent::MouseMove, QPoint(canvas->width() / 5 + index * 3, canvas->height() / 4 + index), Qt::NoButton,
+                Qt::NoButton);
+    });
+  };
+  const auto select_shape = [&] {
+    require_tool("toolPathSelectAction");
+    reset_view();
+    if (canvas->path_edit_selected_anchor_count() > 0) {
+      return true;
+    }
+    std::vector<QPointF> tries;
+    if (click_point.has_value()) {
+      tries.push_back(QPointF(*click_point));
+    } else {
+      for (int row = 1; row < 8; ++row) {
+        for (int column = 1; column < 8; ++column) {
+          tries.push_back(QPointF(picked->bounds.x + picked->bounds.width * column / 8.0,
+                                  picked->bounds.y + picked->bounds.height * row / 8.0));
+        }
+      }
+    }
+    for (const auto& point : tries) {
+      click_widget_like_a_user(*canvas, canvas->widget_position_for_document_point(point.toPoint()));
+      QApplication::processEvents();
+      if (canvas->path_edit_selected_anchor_count() > 0) {
+        (void)settle();
+        std::printf("  Path Select picked a shape at %d,%d: %d anchors selected\n", point.toPoint().x(),
+                    point.toPoint().y(), canvas->path_edit_selected_anchor_count());
+        return true;
+      }
+    }
+    return false;
+  };
+
+  std::printf("  zoom %.2f around %.0f,%.0f%s\n", zoom, focus.x(), focus.y(),
+              picked != nullptr ? (" ('" + picked->name + "')").c_str() : "");
+  require_tool("toolMoveAction");
+  reset_view();
+  run_view_actions("Move tool");
+  require_tool("toolPathSelectAction");
+  reset_view();
+  CHECK(canvas->path_edit_selected_anchor_count() == 0);
+  run_view_actions("Path Select, nothing selected");
+  const bool selected = select_shape();
+  CHECK(selected);
+  if (!selected) {
+    return;
+  }
+  run_view_actions("Path Select, shape selected");
+
+  // Tool switches from Path Select and back, with the shape selected and after Escape.
+  time_switches("the page, shape selected:");
+  send_key(*canvas, Qt::Key_Escape);
+  (void)settle();
+  CHECK(canvas->path_edit_selected_anchor_count() == 0);
+  time_switches("the page, nothing selected:");
+  canvas->removeEventFilter(&counter);
+}
+#endif
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> vector_path_edits_tests() {
@@ -1186,5 +1822,14 @@ std::vector<patchy::test::TestCase> vector_path_edits_tests() {
       {"ui_path_join_end_points_connects_two_open_paths", ui_path_join_end_points_connects_two_open_paths},
       {"ui_path_components_cut_copy_paste_round_trip", ui_path_components_cut_copy_paste_round_trip},
       {"ui_path_components_color_and_move_to_new_layer", ui_path_components_color_and_move_to_new_layer},
+      {"ui_path_select_hover_samples_only_shapes_near_the_pointer",
+       ui_path_select_hover_samples_only_shapes_near_the_pointer},
+      {"ui_path_select_hover_moves_coalesce", ui_path_select_hover_moves_coalesce},
+      {"ui_tool_switch_with_a_shape_layer_measures_the_options_bar_once",
+       ui_tool_switch_with_a_shape_layer_measures_the_options_bar_once},
+#if defined(PATCHY_HAVE_QT_PDF)
+      {"ui_pdf_local_stamp_path_select_view_costs_if_available",
+       ui_pdf_local_stamp_path_select_view_costs_if_available},
+#endif
   };
 }

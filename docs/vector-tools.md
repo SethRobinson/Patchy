@@ -178,7 +178,8 @@ still exactly what it generates up to a translation: a Path Select or Ctrl+shape
 a nudge or an align moves the annotation with it, so the shape stays live
 (`keep_or_drop_live_shapes_after_path_edit`, #643; `ui_shape_appearance_polygon_moved_after_drawing`). The target is
 the active shape layer (a press picks another), else the work path. A layer,
-selection, path or edit-target change cancels a path transform.
+selection, path or edit-target change cancels a path transform. The hover's hit tests
+reject by box ([cost](interactive-previews-drag-coalescing.md#path-select-and-direct-select-hover-github-818)).
 
 ## Vector mask UI
 
