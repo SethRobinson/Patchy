@@ -423,6 +423,55 @@ void ui_canvas_file_drop_saved_tab_opens_a_tab() {
   CHECK(MainWindowTestAccess::undo_depth_for_canvas(window, fixture.canvas) == 0);
 }
 
+// GitHub issue 814: a drop placed as smart objects centers every file on the bounds of the
+// dropped-on document's selection, as Place Embedded does, wherever the pointer let go;
+// with no selection the files stay on the canvas center.
+void ui_canvas_file_drop_centers_on_selection() {
+  CanvasDropPreference preference(StoredDrop::SmartObject);
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  const auto first = write_art(temp.filePath(QStringLiteral("first.png")), 40, 20);
+  const auto second = write_art(temp.filePath(QStringLiteral("second.png")), 20, 40, QColor(40, 60, 200));
+  BoardWindow fixture;
+  const auto quad_center = [&fixture](std::size_t index) {
+    const auto placement = patchy::smart_object_placement_from_layer(std::as_const(*fixture.board).layers()[index]);
+    CHECK(placement.has_value());
+    return QPointF((placement->transform[0] + placement->transform[4]) / 2.0,
+                   (placement->transform[1] + placement->transform[5]) / 2.0);
+  };
+  const auto near_point = [](QPointF point, double x, double y) {
+    return std::abs(point.x() - x) < 0.01 && std::abs(point.y() - y) < 0.01;
+  };
+
+  // Pixels 250..349 by 30..89 of the 400 x 300 board: center (300, 60).
+  patchy::PixelBuffer coverage(400, 300, patchy::PixelFormat::gray8());
+  coverage.clear(0);
+  for (int y = 30; y < 90; ++y) {
+    for (int x = 250; x < 350; ++x) {
+      coverage.pixel(x, y)[0] = 255;
+    }
+  }
+  fixture.canvas->apply_grayscale_to_selection(coverage);
+  QApplication::processEvents();
+  CHECK(fixture.canvas->selected_document_rect() == QRect(250, 30, 100, 60));
+
+  DropQuestion question(DropQuestion::Answer::Refuse);
+  CHECK(send_file_drop(*fixture.canvas, QPoint(6, 6), {first, second}).drop_accepted);
+  QApplication::processEvents();
+  CHECK(layer_count(fixture.board) == 3U);
+  CHECK(near_point(quad_center(1), 300.0, 60.0));
+  CHECK(near_point(quad_center(2), 300.0, 60.0));
+  CHECK(fixture.canvas->selected_document_rect() == QRect(250, 30, 100, 60));
+
+  fixture.canvas->clear_selection();
+  QApplication::processEvents();
+  CHECK(send_file_drop(*fixture.canvas, QPoint(6, 6), {first}).drop_accepted);
+  QApplication::processEvents();
+  CHECK(layer_count(fixture.board) == 4U);
+  CHECK(near_point(quad_center(3), 200.0, 150.0));
+  CHECK(question.asked() == 0);
+}
+
 // A saved "Place as Smart Object": the file lands in the dropped-on document as an embedded
 // smart object, exactly as File > Place > Place Embedded places it, without asking, and no
 // tab opens.
@@ -930,6 +979,7 @@ void ui_canvas_file_drop_review_capture() {
 std::vector<patchy::test::TestCase> canvas_file_drop_tests() {
   return {
       {"ui_canvas_file_drop_asks_by_default", ui_canvas_file_drop_asks_by_default},
+      {"ui_canvas_file_drop_centers_on_selection", ui_canvas_file_drop_centers_on_selection},
       {"ui_canvas_file_drop_dont_ask_again_saves_the_answer", ui_canvas_file_drop_dont_ask_again_saves_the_answer},
       {"ui_canvas_file_drop_escape_cancels_the_drop", ui_canvas_file_drop_escape_cancels_the_drop},
       {"ui_canvas_file_drop_without_placeable_files_never_asks",

@@ -1910,6 +1910,8 @@ void MainWindow::place_picked_files_as_smart_objects(const QStringList& paths, b
   }
   SmartObjectPlaceOptions options;
   options.linked = linked;
+  // Every file of the pick centers on the selection when there is one (GitHub issue 814).
+  options.center = selection_place_center(session());
   const auto result = place_files_as_smart_objects(session().session_id, files, options,
                                                    linked ? tr("Place Linked") : tr("Place Embedded"));
   const auto count = static_cast<int>(result.placed_names.size());
@@ -1925,6 +1927,17 @@ void MainWindow::place_picked_files_as_smart_objects(const QStringList& paths, b
                           linked ? QStringLiteral("placeLinkedFailedMessageBox")
                                  : QStringLiteral("placeEmbeddedFailedMessageBox"));
   }
+}
+
+std::optional<QPointF> MainWindow::selection_place_center(const DocumentSession& target) const {
+  if (target.canvas == nullptr) {
+    return std::nullopt;
+  }
+  const auto selected = target.canvas->selected_document_rect();
+  if (!selected.has_value() || selected->isEmpty()) {
+    return std::nullopt;
+  }
+  return QPointF(selected->x() + selected->width() / 2.0, selected->y() + selected->height() / 2.0);
 }
 
 MainWindow::SmartObjectBatchPlacement MainWindow::place_files_as_smart_objects(
@@ -2025,8 +2038,14 @@ std::optional<LayerId> MainWindow::place_file_as_smart_object(DocumentSession& t
     placed_width = physical_width * *options.scale;
     placed_height = physical_height * *options.scale;
   }
-  const double left = options.x.value_or((doc.width() - placed_width) / 2.0);
-  const double top = options.y.value_or((doc.height() - placed_height) / 2.0);
+  // An axis without x or y centers: on options.center (the selection, for the Place
+  // commands and the canvas drop), else on the canvas. The size rules above never change.
+  const double centered_left = options.center.has_value() ? options.center->x() - placed_width / 2.0
+                                                          : (doc.width() - placed_width) / 2.0;
+  const double centered_top = options.center.has_value() ? options.center->y() - placed_height / 2.0
+                                                         : (doc.height() - placed_height) / 2.0;
+  const double left = options.x.value_or(centered_left);
+  const double top = options.y.value_or(centered_top);
   constexpr double kMaxPlacedSide = 30000.0;  // the document size limit
   constexpr double kMaxPlacedOffset = 1000000.0;
   const auto side_ok = [](double side) { return std::isfinite(side) && side >= 1.0 && side <= kMaxPlacedSide; };

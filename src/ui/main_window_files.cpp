@@ -3889,8 +3889,13 @@ QStringList MainWindow::place_dropped_files_as_smart_objects(std::int64_t target
   for (const auto& [path, contents] : placeable) {
     files.emplace_back(path, &contents);
   }
-  const auto placed = place_files_as_smart_objects(target_session_id, files, SmartObjectPlaceOptions{},
-                                                   tr("Place Embedded"));
+  // As Place Embedded does: centered on the document's selection when it has one (GitHub
+  // issue 814), never on the drop point.
+  SmartObjectPlaceOptions options;
+  if (const auto* target = session_with_id(target_session_id); target != nullptr) {
+    options.center = selection_place_center(*target);
+  }
+  const auto placed = place_files_as_smart_objects(target_session_id, files, options, tr("Place Embedded"));
   const auto& placed_names = placed.placed_names;
   const auto& failures = placed.failures;
   if (!placed_names.isEmpty() && session_with_id(target_session_id) != nullptr) {
