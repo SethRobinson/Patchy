@@ -42721,5 +42721,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation>릴리스 노트를 불러올 수 없습니다.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>다시 표시하지 않음</translation>
+    </message>
 </context>
 </TS>

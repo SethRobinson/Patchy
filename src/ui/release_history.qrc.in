@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/patchy">
+    <file alias="update_info.json">bundled_update_info.json</file>
+  </qresource>
+</RCC>

@@ -43481,5 +43481,9 @@ Y: %2
         <source>Release notes could not be loaded.</source>
         <translation>تعذر تحميل ملاحظات الإصدار.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>عدم الإظهار مرة أخرى</translation>
+    </message>
 </context>
 </TS>

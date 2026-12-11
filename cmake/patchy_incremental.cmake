@@ -91,7 +91,7 @@ function(patchy_setup_build_stamp)
   if(EXISTS "${PROJECT_SOURCE_DIR}/CMakePresets.json")
     list(APPEND stamp_inputs "${PROJECT_SOURCE_DIR}/CMakePresets.json")
   endif()
-  list(APPEND stamp_inputs ${platform_resources} ${PATCHY_BUNDLED_FONT_FILES}
+  list(APPEND stamp_inputs ${platform_resources} ${PATCHY_BUNDLED_FONT_FILES} ${PATCHY_BUNDLED_RELEASE_NOTES}
     ${PATCHY_AGENT_KIT_FILES} ${PATCHY_QT_SOURCE_RUNTIME_INPUTS}
     ${PATCHY_AI_MODEL_SOURCES} ${PATCHY_AI_WEB_MODEL_SOURCES}
     ${PATCHY_AI_WEB_RUNTIME_SOURCES} ${PATCHY_ONNXRUNTIME_RUNTIME_FILES})

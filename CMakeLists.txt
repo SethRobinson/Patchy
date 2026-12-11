@@ -1309,6 +1309,17 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         COMMENT "Assembling the Patchy control skill")
       add_custom_target(patchy_agent_kit ALL DEPENDS "${PATCHY_AGENT_KIT_STAMP}")
     endif()
+    # The online manifest is announced after packaging. Embed the build version's README
+    # entry and the complete release history, including in the Flatpak executable.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+      README.md RELEASE-HISTORY.md scripts/bundle-release-notes.py)
+    set(PATCHY_BUNDLED_RELEASE_NOTES "${CMAKE_CURRENT_BINARY_DIR}/bundled_update_info.json")
+    execute_process(
+      COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/bundle-release-notes.py"
+              "${PROJECT_VERSION}" "${PATCHY_BUNDLED_RELEASE_NOTES}"
+      COMMAND_ERROR_IS_FATAL ANY)
+    configure_file(src/ui/release_history.qrc.in "${CMAKE_CURRENT_BINARY_DIR}/release_history.qrc" COPYONLY)
+
     # Bundled theme packages: every file in a themes/bundled/<name>/ folder but its
     # README.txt, under /patchy/themes/<name>/ in a generated qrc (docs/bundled-themes.md).
     # CONFIGURE_DEPENDS regenerates it when a file is added or removed;
@@ -1958,6 +1969,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/icons.qrc
       src/ui/textures.qrc
       src/ui/themes.qrc
+      "${CMAKE_CURRENT_BINARY_DIR}/release_history.qrc"
       "${CMAKE_CURRENT_BINARY_DIR}/theme_packages.qrc"
       src/ui/color_profiles.qrc
       src/ui/shapes.qrc
@@ -2852,6 +2864,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/readme_screenshot_test_support.cpp
       tests/ui/app_shell_tests.cpp
       tests/ui/app_shell_tests_workspace.cpp
+      tests/ui/post_upgrade_notes_tests.cpp
       tests/ui/app_shell_tests_updates_preferences.cpp
       tests/ui/app_shell_tests_language_chrome.cpp
       tests/ui/app_shell_tests_theme_status.cpp

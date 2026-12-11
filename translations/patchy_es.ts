@@ -42873,5 +42873,9 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>Release notes could not be loaded.</source>
         <translation>No se pudieron cargar las notas de versión.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>No volver a mostrar</translation>
+    </message>
 </context>
 </TS>

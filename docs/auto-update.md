@@ -367,3 +367,7 @@ had not loaded yet would be the new build.
   may be http, so a loopback server can serve both files.
   `scripts\dev\auto-update-trial.ps1` builds such a trial from `build\release` without
   touching `build\package`.
+
+## Related documents
+
+- [Release notes after an upgrade](auto-update-upgrade-notes.md)

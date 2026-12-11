@@ -42787,5 +42787,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

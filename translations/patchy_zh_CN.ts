@@ -42721,5 +42721,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation>无法加载发行说明。</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>不再显示</translation>
+    </message>
 </context>
 </TS>

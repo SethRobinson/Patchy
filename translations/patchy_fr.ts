@@ -42873,5 +42873,9 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Release notes could not be loaded.</source>
         <translation>Impossible de charger les notes de version.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Ne plus afficher</translation>
+    </message>
 </context>
 </TS>

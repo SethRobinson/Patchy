@@ -42873,5 +42873,9 @@ Y: %2
         <source>Release notes could not be loaded.</source>
         <translation>לא ניתן לטעון את הערות הגרסה.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>לא להציג שוב</translation>
+    </message>
 </context>
 </TS>

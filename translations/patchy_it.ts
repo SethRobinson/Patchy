@@ -42873,5 +42873,9 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Release notes could not be loaded.</source>
         <translation>Impossibile caricare le note di rilascio.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Non mostrare più</translation>
+    </message>
 </context>
 </TS>
