@@ -3,7 +3,9 @@
 #include "ui/theme_palette.hpp"
 
 #include <QAction>
-#include <QCoreApplication>
+#include <QApplication>
+#include <QMouseEvent>
+#include <QTimer>
 #include <QEvent>
 #include <QResizeEvent>
 #include <QPaintEvent>
@@ -176,6 +178,10 @@ ToolPaletteFooter::ToolPaletteFooter(QAction* default_colors, QAction* swap_colo
   quick_mask_->setIconSize(QSize(22, 22));
   // The QSS polish resizes the button after construction.
   quick_mask_->installEventFilter(this);
+  quick_mask_click_timer_ = new QTimer(this);
+  quick_mask_click_timer_->setSingleShot(true);
+  quick_mask_click_timer_->setTimerType(Qt::PreciseTimer);
+  connect(quick_mask_click_timer_, &QTimer::timeout, quick_mask_, &QToolButton::click);
   set_scale(1.0);
 }
 
@@ -298,6 +304,25 @@ void ToolPaletteFooter::resizeEvent(QResizeEvent* event) {
 }
 
 bool ToolPaletteFooter::eventFilter(QObject* watched, QEvent* event) {
+  // Delay only the icon's physical click. A double-click changes the paint convention
+  // without entering or leaving Quick Mask, including when a soft mask is being edited.
+  if (watched == quick_mask_ && (event->type() == QEvent::MouseButtonDblClick ||
+                                 event->type() == QEvent::MouseButtonRelease)) {
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    if (mouse->button() == Qt::LeftButton) {
+      if (event->type() == QEvent::MouseButtonDblClick) {
+        quick_mask_click_timer_->stop();
+        quick_mask_->setDown(false);
+        emit quick_mask_double_clicked();
+        return true;
+      }
+      if (quick_mask_->isDown() && quick_mask_->rect().contains(mouse->position().toPoint())) {
+        quick_mask_->setDown(false);
+        quick_mask_click_timer_->start(QApplication::doubleClickInterval());
+        return true;
+      }
+    }
+  }
   if ((watched == quick_mask_ || (screen_mode_ != nullptr && watched == screen_mode_)) &&
       event->type() == QEvent::Resize) {
     place_controls();

@@ -39390,10 +39390,6 @@ Y: %2
         <translation>التراكب:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>اللون الذي يُظهر مكان الرسم</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>عتامة ذلك اللون</translation>
     </message>
@@ -39436,6 +39432,22 @@ Y: %2
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>قوة التحديد لكل ضربة فرشاة</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>اللون المعروض فوق التحديد</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>انقر لتشغيل القناع السريع أو إيقافه. انقر نقرًا مزدوجًا للتبديل بين طلاء المناطق المقنّعة والمناطق المحددة.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>اطلِ بالأسود للتحديد، أو بالأبيض للتقنيع، أو بالرمادي للتحديد الجزئي.</translation>
     </message>
 </context>
 <context>

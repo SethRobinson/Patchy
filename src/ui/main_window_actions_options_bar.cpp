@@ -1829,6 +1829,23 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       refresh_document_info();
     }
   });
+  add_option_label(QT_TR_NOOP("Opacity:"), {CanvasTool::SelectionBrush});
+  auto* selection_brush_opacity = new QSpinBox(toolbar);
+  selection_brush_opacity->setObjectName(QStringLiteral("selectionBrushOpacitySpin"));
+  selection_brush_opacity->setRange(0, 100);
+  selection_brush_opacity->setSuffix(percent_suffix());
+  selection_brush_opacity->setValue(canvas_defaults->selection_brush_opacity());
+  configure_toolbar_spinbox(selection_brush_opacity, 60);
+  bind_tooltip(selection_brush_opacity, QT_TR_NOOP("Selection strength of each stroke"));
+  add_option_widget(selection_brush_opacity, {CanvasTool::SelectionBrush});
+  connect(selection_brush_opacity, &QSpinBox::valueChanged, this, [this](int value) {
+    current_selection_brush_opacity_ = value;
+    if (canvas_) {
+      canvas_->set_selection_brush_opacity(value);
+      schedule_save_tool_settings();
+      refresh_document_info();
+    }
+  });
   add_option_separator({CanvasTool::SelectionBrush});
   add_option_label(QT_TR_NOOP("Overlay:"), {CanvasTool::SelectionBrush});
   selection_brush_overlay_color_button_ = new QPushButton(toolbar);
@@ -1836,7 +1853,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   selection_brush_overlay_color_button_->setFixedSize(36, 20);
   set_themed_style(*selection_brush_overlay_color_button_, color_button_style(current_selection_brush_overlay_color_));
   bind_tooltip(selection_brush_overlay_color_button_,
-               QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Color that shows where you are painting"));
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Color shown over the selection"));
   add_option_widget(selection_brush_overlay_color_button_, {CanvasTool::SelectionBrush});
   connect(selection_brush_overlay_color_button_, &QPushButton::clicked, this,
           [this] { choose_selection_brush_overlay_color(); });

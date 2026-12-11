@@ -3056,9 +3056,10 @@ void MainWindow::load_tool_settings() {
   canvas_->set_quick_select_sample_all_layers(
       settings.value(QStringLiteral("tools/quickSelectSampleAllLayers"), canvas_->quick_select_sample_all_layers())
           .toBool());
-  // Selection Brush (GitHub issue 801): Size, Hardness and the stroke tint.
+  // Selection Brush (GitHub issue 801): Size, Hardness, Opacity and the selection tint.
   canvas_->set_selection_brush_size(stored_int(settings, "tools/selectionBrushSize", canvas_->selection_brush_size(),
                                                patchy::kMinSelectionBrushSize, patchy::kMaxSelectionBrushSize));
+  canvas_->set_selection_brush_opacity(stored_int(settings, "tools/selectionBrushOpacity", 100, 0, 100));
   canvas_->set_selection_brush_hardness(
       stored_int(settings, "tools/selectionBrushHardness", canvas_->selection_brush_hardness(), 0, 100));
   {
@@ -4008,6 +4009,7 @@ void MainWindow::save_tool_settings() const {
   }
   settings.setValue(QStringLiteral("tools/quickSelectSize"), canvas_->quick_select_size());
   settings.setValue(QStringLiteral("tools/selectionBrushSize"), canvas_->selection_brush_size());
+  settings.setValue(QStringLiteral("tools/selectionBrushOpacity"), canvas_->selection_brush_opacity());
   settings.setValue(QStringLiteral("tools/selectionBrushHardness"), canvas_->selection_brush_hardness());
   settings.setValue(QStringLiteral("tools/selectionBrushOverlayColor"),
                     canvas_->selection_brush_overlay_color().name(QColor::HexRgb));
@@ -4218,6 +4220,7 @@ void MainWindow::stash_active_brush_settings() {
   current_zoom_tool_zooms_out_ = canvas_->zoom_tool_zooms_out();
   current_quick_select_size_ = canvas_->quick_select_size();
   current_selection_brush_size_ = canvas_->selection_brush_size();
+  current_selection_brush_opacity_ = canvas_->selection_brush_opacity();
   current_selection_brush_hardness_ = canvas_->selection_brush_hardness();
   current_selection_brush_overlay_color_ = canvas_->selection_brush_overlay_color();
   current_selection_brush_overlay_opacity_ = canvas_->selection_brush_overlay_opacity();
@@ -4552,6 +4555,10 @@ void MainWindow::sync_selection_brush_controls() {
   if (auto* slider = findChild<QSlider*>(QStringLiteral("selectionBrushSizeSlider")); slider != nullptr) {
     QSignalBlocker blocker(slider);
     set_slider_to_value(*slider, canvas_->selection_brush_size());
+  }
+  if (auto* spin = findChild<QSpinBox*>(QStringLiteral("selectionBrushOpacitySpin")); spin != nullptr) {
+    const QSignalBlocker blocker(spin);
+    spin->setValue(canvas_->selection_brush_opacity());
   }
   if (auto* spin = findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin")); spin != nullptr) {
     QSignalBlocker blocker(spin);

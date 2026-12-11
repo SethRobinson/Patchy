@@ -38952,10 +38952,6 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>Nakładka:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Kolor pokazujący, gdzie malujesz</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Krycie tego koloru</translation>
     </message>
@@ -38998,6 +38994,22 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Określa, jak odczytywane jest przewijanie, gdy system nie podaje, z jakiego urządzenia pochodzi: w systemie Windows, w X11 i w wersji internetowej. Gładzik przesuwa widok w dowolnym kierunku i powiększa po uszczypnięciu. Kółko myszy działa zgodnie z opcją powyżej. Wybierz swoje urządzenie, jeśli automatyczne wykrywanie się myli. Po wybraniu gładzika skoki kółka myszy nadal działają jak kółko.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Siła zaznaczenia każdego pociągnięcia</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Kolor wyświetlany na zaznaczeniu</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Kliknij, aby włączyć lub wyłączyć szybką maskę. Kliknij dwukrotnie, aby przełączyć między malowaniem obszarów zamaskowanych i zaznaczonych.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Maluj czernią, aby zaznaczać, bielą, aby maskować, lub szarością, aby zaznaczać częściowo.</translation>
     </message>
 </context>
 <context>

@@ -38952,10 +38952,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Наложение:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Цвет, показывающий, где вы рисуете</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Непрозрачность этого цвета</translation>
     </message>
@@ -38998,6 +38994,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Как понимать прокрутку там, где система не сообщает, с какого устройства она пришла: Windows, X11 и веб-версия. Трекпад перемещает холст в любом направлении и изменяет масштаб сведением и разведением пальцев. Колесо мыши подчиняется параметру выше. Выберите своё устройство, если автоматическое определение ошибается. Если выбран трекпад, щелчки колеса мыши по-прежнему работают как колесо.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Степень выделения для каждого мазка</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Цвет наложения на выделенную область</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Щёлкните, чтобы включить или выключить быструю маску. Двойным щелчком можно переключаться между рисованием замаскированных и выделенных областей.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Рисуйте чёрным для выделения, белым для маскирования или серым для частичного выделения.</translation>
     </message>
 </context>
 <context>

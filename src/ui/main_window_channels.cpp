@@ -1169,8 +1169,9 @@ void MainWindow::refresh_edit_target_chip() {
   }
   if (canvas_->quick_mask_active()) {
     mask_edit_mode_chip_->setText(tr("Editing Quick Mask (click to exit)"));
-    mask_edit_mode_chip_->setToolTip(
-        tr("Paint white to select, black to mask, or gray for partial selection."));
+    mask_edit_mode_chip_->setToolTip(quick_mask_selected_areas_
+        ? tr("Paint black to select, white to mask, or gray for partial selection.")
+        : tr("Paint white to select, black to mask, or gray for partial selection."));
     mask_edit_mode_chip_->show();
     return;
   }

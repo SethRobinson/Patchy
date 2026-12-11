@@ -38660,10 +38660,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>疊加:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>顯示繪製位置的顏色</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>該顏色的不透明度</translation>
     </message>
@@ -38706,6 +38702,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>在系統未說明捲動來自哪種裝置的環境 (Windows、X11 和網頁版) 中如何解讀捲動。觸控式軌跡板可朝任意方向平移，兩指開合可縮放。滑鼠滾輪依循上方的選項。如果自動偵測有誤，請選擇您的裝置。選擇觸控式軌跡板時，滑鼠滾輪的每一格仍以滾輪處理。</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>每次筆畫的選取強度</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>疊加在選取範圍上的顏色</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>按一下可切換快速遮色片。按兩下可切換要繪製遮色區域或選取範圍。</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>以黑色繪製可選取區域，以白色繪製可遮蔽區域，以灰色繪製可部分選取區域。</translation>
     </message>
 </context>
 <context>

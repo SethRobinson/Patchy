@@ -38806,10 +38806,6 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>Überlagerung:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Farbe, die zeigt, wo Sie malen</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Deckkraft dieser Farbe</translation>
     </message>
@@ -38852,6 +38848,22 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt. Auch wenn Trackpad gewählt ist, arbeiten die Rasterschritte eines Mausrads weiter als Mausrad.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Auswahlstärke jedes Pinselstrichs</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Farbe der Auswahlüberlagerung</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Klicken, um die Schnellmaske ein- oder auszuschalten. Doppelklicken, um zwischen dem Malen maskierter und ausgewählter Bereiche zu wechseln.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Mit Schwarz auswählen, mit Weiß maskieren oder mit Grau teilweise auswählen.</translation>
     </message>
 </context>
 <context>

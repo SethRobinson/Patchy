@@ -38806,10 +38806,6 @@ Y: %2
         <translation>שכבת-על:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>הצבע שמראה היכן צובעים</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>אטימות הצבע הזה</translation>
     </message>
@@ -38852,6 +38848,22 @@ Y: %2
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>כיצד מתפרשת גלילה כשהמערכת אינה מציינת מאיזה התקן היא הגיעה: Windows, X11 וגרסת האינטרנט. משטח מגע מזיז את התצוגה לכל כיוון ומשנה את הזום בצביטה. גלגל העכבר פועל לפי האפשרות שמעל. בחרו את ההתקן שלכם אם הזיהוי האוטומטי טועה. כשנבחר משטח מגע, צעדי גלגל העכבר ממשיכים לפעול כגלגל.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>עוצמת הבחירה של כל משיכת מכחול</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>הצבע המוצג מעל הבחירה</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>לחיצה מפעילה או מכבה את המסכה המהירה. לחיצה כפולה מחליפה בין צביעת האזורים הממוסכים לצביעת האזורים הנבחרים.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>יש לצבוע בשחור לבחירה, בלבן למיסוך או באפור לבחירה חלקית.</translation>
     </message>
 </context>
 <context>

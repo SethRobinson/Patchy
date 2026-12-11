@@ -3194,6 +3194,7 @@ private:
   // Select > Color Range... (GitHub issue 709; main_window_color_range.cpp, docs/color-range.md).
   void color_range_dialog();
   void toggle_quick_mask_mode();
+  bool quick_mask_selected_areas_{false};
   void refresh_quick_mask_ui();
   void flip_active_layer_horizontal();
   void flip_active_layer_vertical();
@@ -4059,7 +4060,7 @@ private:
   void apply_crop_overlay_options(const CropOverlayOptions& options);
   void sync_crop_overlay_controls();
   void choose_crop_shield_color();
-  // The Selection Brush's stroke tint (docs/selection-brush.md): stored, shown on its
+  // The Selection Brush's selection tint (docs/selection-brush.md): stored, shown on its
   // options-bar swatch and pushed to every canvas.
   void apply_selection_brush_overlay(QColor color, int opacity_percent);
   void choose_selection_brush_overlay_color();
@@ -5208,12 +5209,13 @@ private:
   bool current_zoom_scrubby_{false};
   bool current_zoom_tool_zooms_out_{false};
   int current_quick_select_size_{30};
-  // Selection Brush (GitHub issue 801): Size, Hardness and the stroke tint, pushed to every
+  // Selection Brush (GitHub issue 801): Size, Hardness, Opacity and the selection tint, pushed to every
   // canvas. The tint's default is Quick Mask's red at 50%.
   int current_selection_brush_size_{patchy::kDefaultSelectionBrushSize};
   int current_selection_brush_hardness_{patchy::kDefaultSelectionBrushHardness};
   QColor current_selection_brush_overlay_color_{255, 0, 0};  // color-literal-ok: the user's overlay color
   int current_selection_brush_overlay_opacity_{50};
+  int current_selection_brush_opacity_{100};
   bool current_quick_select_sample_all_layers_{false};
   bool current_quick_select_enhance_edge_{false};
   bool current_object_select_sample_all_layers_{true};

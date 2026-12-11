@@ -31,11 +31,12 @@ float selection_brush_coverage(double distance_squared, int diameter, int hardne
 }
 
 SelectionBrushStroke::SelectionBrushStroke(std::int32_t canvas_width, std::int32_t canvas_height, int diameter,
-                                           int hardness)
+                                           int hardness, int opacity)
     : canvas_width_(std::max(0, canvas_width)),
       canvas_height_(std::max(0, canvas_height)),
       diameter_(std::clamp(diameter, kMinSelectionBrushSize, kMaxSelectionBrushSize)),
-      hardness_(std::clamp(hardness, 0, 100)) {}
+      hardness_(std::clamp(hardness, 0, 100)),
+      opacity_(std::clamp(opacity, 0, 100)) {}
 
 void SelectionBrushStroke::grow_plane(const Rect& needed) {
   if (!plane_.empty() && needed.x >= plane_.x && needed.y >= plane_.y &&
@@ -136,7 +137,8 @@ Rect SelectionBrushStroke::stamp(double from_x, double from_y, double to_x, doub
         continue;
       }
       const auto value = static_cast<std::uint8_t>(std::clamp(std::lround(coverage * 255.0F), 0L, 255L));
-      *row = std::max(*row, value);
+      const auto strength = static_cast<std::uint8_t>((value * opacity_ + 50) / 100);
+      *row = std::max(*row, strength);
     }
   }
   painted_ = unite_rect(painted_, box);

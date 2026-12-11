@@ -663,6 +663,7 @@ void CanvasWidget::set_tool(CanvasTool tool) {
   const auto tool_changed = tool_ != tool;
   const auto old_transform_controls_rect = move_transform_controls_rect();
   if (tool_changed) {
+    selection_brush_tiles_.clear();
     // Taking the Move tool is asking for its box (GitHub issue 785).
     move_transform_box_awaits_layer_pick_ = false;
     // The resize drag belongs to the old tool's brush; it also holds the pointer lock.
