@@ -11,6 +11,7 @@
 
 #include <QCheckBox>
 #include <QDesktopServices>
+#include <QFontMetricsF>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
@@ -18,6 +19,7 @@
 #include <QTextBlock>
 #include <QTextBlockFormat>
 #include <QTextBrowser>
+#include <QTextList>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -26,6 +28,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace patchy::ui {
 
@@ -74,6 +77,22 @@ void space_version_headings(QTextDocument& document) {
       cursor.setBlockFormat(format);
     }
     first = false;
+  }
+}
+
+// Markdown list items sit flush against each other, so a long list of notes reads as one
+// block; give each item about half a line below it. The lines of a wrapped item keep their
+// normal spacing, and the gap scales with the box's font.
+void space_list_items(QTextDocument& document) {
+  const qreal gap = std::round(QFontMetricsF(document.defaultFont()).lineSpacing() * kReleaseNotesListItemGap);
+  for (QTextBlock block = document.begin(); block != document.end(); block = block.next()) {
+    if (block.textList() == nullptr) {
+      continue;
+    }
+    QTextCursor cursor(block);
+    auto format = block.blockFormat();
+    format.setBottomMargin(std::max(format.bottomMargin(), gap));
+    cursor.setBlockFormat(format);
   }
 }
 
@@ -205,6 +224,7 @@ void UpdateAvailableDialog::set_release_notes(const ReleaseNotesResult& result) 
                                                                   QTextDocument::MarkdownNoHTML));
   recolor_note_links(*notes_->document());
   space_version_headings(*notes_->document());
+  space_list_items(*notes_->document());
   notes_->moveCursor(QTextCursor::Start);
 }
 

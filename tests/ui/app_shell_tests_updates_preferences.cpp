@@ -7,6 +7,8 @@
 #include <QFont>
 #include <QLocale>
 #include <QTextBlock>
+#include <QFontMetricsF>
+#include <QTextList>
 #include <QTextDocument>
 #include <QTextFragment>
 #include <memory>
@@ -4806,6 +4808,11 @@ void ui_update_available_dialog_shows_release_notes() {
       return;
     }
     CHECK(notes->toPlainText() == QStringLiteral("Loading release notes..."));
+    // A UI text size other than 100% sizes the font in pixels, and Qt's Markdown import then
+    // gives list items no margin of their own (card local-078): test with such a font.
+    auto pixel_font = notes->font();
+    pixel_font.setPixelSize(13);
+    notes->setFont(pixel_font);
     CHECK(process_events_until([&] { return notes->toPlainText().contains(QStringLiteral("Version 9.9")); }, 15000));
     const auto text = notes->toPlainText();
     const auto v99 = text.indexOf(QStringLiteral("Version 9.9 - January 2, 2099"));
@@ -4825,6 +4832,19 @@ void ui_update_available_dialog_shows_release_notes() {
         }
       }
     }
+    // Each list item has about half a line below it; the lines of a wrapped item keep theirs.
+    const qreal item_gap = std::round(QFontMetricsF(notes->document()->defaultFont()).lineSpacing() *
+                                      patchy::ui::kReleaseNotesListItemGap);
+    CHECK(item_gap >= 4.0);
+    int list_items = 0;
+    for (auto block = notes->document()->begin(); block != notes->document()->end(); block = block.next()) {
+      if (block.textList() != nullptr) {
+        ++list_items;
+        CHECK(block.blockFormat().bottomMargin() >= item_gap);
+        CHECK(block.blockFormat().lineHeightType() == QTextBlockFormat::SingleHeight);
+      }
+    }
+    CHECK(list_items >= 6);  // three under 9.9, one each under 9.8, 9.7 and 9.6
     // The issue link is a real anchor; links open in the browser, never inside the box.
     CHECK(notes->toHtml().contains(QStringLiteral("https://github.com/SethRobinson/Patchy/issues/1")));
     CHECK(!notes->openLinks() && !notes->openExternalLinks());

@@ -17,6 +17,9 @@ namespace patchy::ui {
 
 struct ReleaseNotesResult;
 
+// The gap below each list item in the "What's New" box, as a fraction of the box's line spacing.
+inline constexpr double kReleaseNotesListItemGap = 0.5;
+
 // The "What's New" box: a read-only QTextBrowser that loads no resources at all, so nothing in
 // the downloaded notes can make it read a file or contact a server (an image or a style sheet
 // it names shows as nothing).

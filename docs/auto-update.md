@@ -91,7 +91,11 @@ a read-only "What's New" box (`updateReleaseNotesBrowser`) and an "All release n
   the callback never runs.
 - **Display.** One scroll box, a "Version N - date" heading per version with the date in the UI
   language's long form without the weekday (`release_notes_date_text`), the body rendered as
-  GitHub Markdown with `MarkdownNoHTML`, links in the theme's `link_text`. No collapsible
+  GitHub Markdown with `MarkdownNoHTML`, links in the theme's `link_text`. Each heading after the
+  first gets 14 px above it and each list item `kReleaseNotesListItemGap` (half the box's line
+  spacing) below it, set on the block formats after the import (Qt's import derives its own
+  list margins from the font's point size, so a pixel-sized font, any UI text size but 100%,
+  got none). No collapsible
   sections. Links open in the browser (http and https only; relative ones against the
   repository on GitHub), never inside the box. `ReleaseNotesBrowser` loads no resource at all,
   so an image or a `file://` or UNC path in the notes reads nothing (AGENTS.md, network paths).
