@@ -15,10 +15,12 @@
 #include "ui/text_font_service.hpp"
 
 #include <QApplication>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QScrollBar>
 #include <QStatusBar>
 #include <QTextEdit>
 
@@ -340,24 +342,48 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
   if (take_snapshot) {
     push_undo_snapshot(undo_label);
   }
+  // The first session below would end a Free Transform in progress (add_text_at). That edit is
+  // not one of the pass's own, so it ends here, with its own panel refresh, before the pass
+  // starts holding refreshes back.
+  if (canvas_->free_transform_active()) {
+    canvas_->finish_free_transform();
+  }
   applying_text_options_to_layers_ = true;
   text_commit_snapshot_suppressed_ = true;
   // Each commit would rebuild the Layers panel, the layer controls and the options bar; the
   // pass refreshes them once at the end instead (GitHub issue 686: the per-commit rebuilds,
   // and the old rows they left for the event loop to delete, made the pass quadratic).
   begin_deferred_panel_refreshes();
-  const auto cleanup = qScopeGuard([this, original_active, original_selection] {
-    end_deferred_panel_refreshes();
+  // The layers a session was opened on. Only their rows can differ once the active layer is
+  // back: a committed layer's name, thumbnail and font badge, and a session that ended
+  // without a commit still asked for its row again.
+  std::vector<LayerId> session_layers;
+  const auto cleanup = qScopeGuard([this, original_active, original_selection, &session_layers] {
+    // The active layer goes back BEFORE the one Layers panel refresh, so that refresh draws the
+    // rows as they end up. Refreshing first and then again for the restored layer rebuilt a
+    // 375-row panel twice, 0.87 s of a 1.0 s Replace All (GitHub issue 804).
+    const bool active_restored = original_active.has_value() && document().find_layer(*original_active) != nullptr;
+    if (active_restored) {
+      document().set_active_layer(*original_active);
+    } else {
+      // The last session's layer stays active: the rebuild selects its row.
+      refresh_layer_list();
+    }
+    end_deferred_panel_refreshes(false, active_restored ? &session_layers : nullptr);
     text_font_replacements_.reset();
     applying_text_options_to_layers_ = false;
     text_commit_snapshot_suppressed_ = false;
-    if (original_active.has_value() && document().find_layer(*original_active) != nullptr) {
-      document().set_active_layer(*original_active);
-    }
-    if (original_selection.size() > 1U) {
+    // A rebuild selects only the active row; rows replaced in place kept the selection. Putting
+    // several rows back scrolls the active one into view, and the pass must leave the panel
+    // where the user had it.
+    if (original_selection.size() > 1U && selected_layer_ids() != original_selection) {
+      auto* scroll_bar = layer_list_ != nullptr ? layer_list_->verticalScrollBar() : nullptr;
+      const int scroll_value = scroll_bar != nullptr ? scroll_bar->value() : 0;
       select_layers_in_layer_list(original_selection, original_active.value_or(original_selection.front()));
+      if (scroll_bar != nullptr) {
+        scroll_bar->setValue(std::clamp(scroll_value, scroll_bar->minimum(), scroll_bar->maximum()));
+      }
     }
-    refresh_layer_list();
     refresh_layer_controls();
     sync_text_options_from_active_layer();
   });
@@ -369,6 +395,7 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
     }
     const auto bounds = layer->bounds();
     document().set_active_layer(id);
+    session_layers.push_back(id);
     // A hidden session (no editor shown) re-lays the layer out (in the replacement faces, for
     // Resolve Missing Fonts) and commits through the normal path, so the layer metadata, its
     // raster and the TySh and Txt2 the next save writes are Patchy's own.

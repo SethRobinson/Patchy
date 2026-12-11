@@ -3346,7 +3346,16 @@ private:
   // for, the Layers panel first (retiring its old rows when `retire_automation_rows` or a
   // deferred call asked to).
   void begin_deferred_panel_refreshes();
-  void end_deferred_panel_refreshes(bool retire_automation_rows = false);
+  // `changed_rows`: the only layers whose rows the deferred edits changed (the batch text
+  // passes: each edit is one layer's own text, and the active layer is back where it was). A
+  // few such rows are rebuilt in place and the rest of the panel is left alone; more than
+  // kLayerRowsReplacedInPlaceLimit of them, or a row that cannot be replaced in place (a
+  // filter is on, the rows no longer match the tree), rebuilds the panel once (GitHub #804).
+  void end_deferred_panel_refreshes(bool retire_automation_rows = false,
+                                    const std::vector<LayerId>* changed_rows = nullptr);
+  // A row replaced in place also restyles and remeasures every row, so past a handful of rows
+  // one rebuild is the cheaper refresh.
+  static constexpr std::size_t kLayerRowsReplacedInPlaceLimit = 8;
   [[nodiscard]] std::uint64_t layer_list_rebuild_count() const { return layer_list_rebuild_count_; }
   // One Layers panel row's inputs, shared by the rebuild and the incremental insert.
   struct LayerListRowSpec {

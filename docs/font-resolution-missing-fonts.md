@@ -131,8 +131,16 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
   per commit made the pass quadratic: each row asks for its fonts, and the replaced rows stay
   alive until the command returns (a 144-layer file took minutes). The scripted text edits
   (`edit_text_layer_session`, `rerenderText` included) defer the same way per call and retire
-  the old rows. `available_text_family_match` answers from an index rebuilt only when
-  `QFontDatabase::families()` changes. Pinned by `ui_update_all_text_layers_refreshes_the_layers_panel_once`
+  the old rows. The pass ends in this order: the active layer goes back, then the one Layers
+  panel refresh, then a multi-row selection is put back. Refreshing before the active layer was
+  restored took a second rebuild for it (GitHub issue 804). The refresh is the rows of the
+  layers a session was opened on, each rebuilt in place, when there are at most
+  `kLayerRowsReplacedInPlaceLimit` (8) of them and each can be
+  ([layer-panel.md](layer-panel.md#rebuilds-and-absent-rows)); otherwise one rebuild. A Free
+  Transform in progress is ended before the pass defers anything, since its refresh is not one
+  of those rows. `available_text_family_match` answers from an index rebuilt only when
+  `QFontDatabase::families()` changes. Pinned by `ui_update_all_text_layers_refreshes_the_layers_panel_once`,
+  `ui_find_replace_text_replace_all_refreshes_only_the_changed_rows`
   and `ui_script_rerender_text_rebuilds_the_layers_panel_a_fixed_number_of_times_per_call`.
 - Every interactive open (`open_document_path`, never unattended automation) shows the dialog while
   `imports/showMissingFontsDialog` (default true) allows. Its "Don't show when opening documents"

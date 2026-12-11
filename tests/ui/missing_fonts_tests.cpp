@@ -1163,11 +1163,13 @@ void ui_update_all_text_layers_rerenders_installed_font_layers() {
 // GitHub issue 686 follow-up: Update All Text Layers refreshes the Layers panel once for the
 // whole pass, however many layers it commits. A rebuild per commit cost O(layers) each, and the
 // rows it replaced could not be deleted until the command returned, so a 144-layer file took
-// minutes. The count is the same for 6 layers and for 12, and the result is one undo step.
+// minutes. The count is the same for 12 layers and for 24, a pass over a few layers refreshes
+// only their rows (GitHub issue 804), and the result is one undo step.
 void ui_update_all_text_layers_refreshes_the_layers_panel_once() {
   patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
   const auto installed = patchy::test::visual_test_font().family();
-  const auto rebuilds_for = [&installed](int layers) -> std::optional<std::uint64_t> {
+  // Rebuilds of the whole panel, and rows rebuilt in place, for a document of `layers` text layers.
+  const auto refreshes_for = [&installed](int layers) -> std::pair<std::uint64_t, std::uint64_t> {
     auto document = white_document();
     std::vector<patchy::LayerId> ids;
     for (int index = 0; index < layers; ++index) {
@@ -1181,25 +1183,30 @@ void ui_update_all_text_layers_refreshes_the_layers_panel_once() {
     QApplication::processEvents();
     const auto depth_before = MainWindowTestAccess::active_session_undo_depth(window);
     const auto rebuilds_before = MainWindowTestAccess::layer_list_rebuild_count(window);
+    const auto replaced_before = MainWindowTestAccess::layer_row_replace_count(window);
     trigger_type_action(window, "typeUpdateAllTextLayersAction");
     const auto rebuilds = MainWindowTestAccess::layer_list_rebuild_count(window) - rebuilds_before;
+    const auto replaced = MainWindowTestAccess::layer_row_replace_count(window) - replaced_before;
     CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth_before + 1);
     for (const auto id : ids) {
       CHECK(layer_raster_status(window, id) == QStringLiteral("patchy_raster"));
     }
     CHECK(status_message(window).contains(QString::number(layers)));
-    return rebuilds;
+    return {rebuilds, replaced};
   };
-  const auto six = rebuilds_for(6);
-  const auto twelve = rebuilds_for(12);
-  CHECK(six.has_value() && twelve.has_value());
-  if (!six.has_value() || !twelve.has_value()) {
-    return;
-  }
-  std::fprintf(stderr, "Layers panel rebuilds: %llu for 6 layers, %llu for 12\n",
-               static_cast<unsigned long long>(*six), static_cast<unsigned long long>(*twelve));
-  CHECK(*six >= 1U && *six <= 3U);
-  CHECK(*twelve == *six);
+  const auto six = refreshes_for(6);
+  const auto twelve = refreshes_for(12);
+  const auto twenty_four = refreshes_for(24);
+  std::fprintf(stderr, "Layers panel rebuilds and rows in place: %llu and %llu for 6 layers, %llu and %llu for 12, "
+                       "%llu and %llu for 24\n",
+               static_cast<unsigned long long>(six.first), static_cast<unsigned long long>(six.second),
+               static_cast<unsigned long long>(twelve.first), static_cast<unsigned long long>(twelve.second),
+               static_cast<unsigned long long>(twenty_four.first), static_cast<unsigned long long>(twenty_four.second));
+  // A few layers: their rows in place and no rebuild (GitHub issue 804). More: exactly one
+  // rebuild, whatever the count (it was two before #804, one per commit before #686).
+  CHECK(six.first == 0U && six.second == 6U);
+  CHECK(twelve.first == 1U && twelve.second == 0U);
+  CHECK(twenty_four.first == 1U && twenty_four.second == 0U);
 }
 
 // The scripted form (layer.rerenderText, one call per layer, as Testy runs it) rebuilds the panel

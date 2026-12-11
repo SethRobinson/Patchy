@@ -55,7 +55,13 @@ row widget. It falls back to `refresh_layer_list` when a filter is on, refreshes
 arrow column changes, a row names a layer the document no longer has, or the row's neighbours or
 depth no longer match the tree. A full rebuild of the 375 rows of issue 778's imported
 Illustrator page took 0.6 to 0.8 s on each Escape and redrew the whole panel
-(`ui_text_session_end_rebuilds_only_the_edited_row`).
+(`ui_text_session_end_rebuilds_only_the_edited_row`). The batch text passes (Replace All, Update
+All Text Layers, the missing-font replacements) end the same way for up to eight layers:
+`end_deferred_panel_refreshes` takes the layers whose rows are all that changed and replaces
+each in place, skipping a layer inside a collapsed folder (it has no row), and rebuilds once
+when there are more or one cannot be replaced
+(`ui_find_replace_text_replace_all_refreshes_only_the_changed_rows`). Each in-place row also
+restyles and remeasures every row, which is why the count is capped.
 
 During guarded automation, script rebuilds call `refresh_layer_list(true)`: old row widgets are captured before clearing and deleted after detachment. Manual callbacks and editable pauses use ordinary deferred deletion so the input receiver outlives the event. `ui_mcp_layer_rows_stay_bounded_during_long_script` pins the live-widget bound during execution.
 
