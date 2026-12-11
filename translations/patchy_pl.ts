@@ -43037,5 +43037,9 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Release notes could not be loaded.</source>
         <translation>Nie udało się wczytać informacji o wydaniu.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Nie pokazuj ponownie</translation>
+    </message>
 </context>
 </TS>

@@ -42733,5 +42733,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation>無法載入版本資訊。</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>不再顯示</translation>
+    </message>
 </context>
 </TS>

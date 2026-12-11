@@ -43037,5 +43037,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation>Не удалось загрузить список изменений.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Больше не показывать</translation>
+    </message>
 </context>
 </TS>

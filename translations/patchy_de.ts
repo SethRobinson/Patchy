@@ -42885,5 +42885,9 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>Release notes could not be loaded.</source>
         <translation>Die Versionshinweise konnten nicht geladen werden.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Nie wieder anzeigen</translation>
+    </message>
 </context>
 </TS>

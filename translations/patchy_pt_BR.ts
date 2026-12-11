@@ -42885,5 +42885,9 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Release notes could not be loaded.</source>
         <translation>Não foi possível carregar as notas de versão.</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Não mostrar novamente</translation>
+    </message>
 </context>
 </TS>

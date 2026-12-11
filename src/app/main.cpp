@@ -5,6 +5,7 @@
 #include "ui/theme_script_host.hpp"
 #include "ui/app_data_migration.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/update_available_dialog.hpp"
 #include "ui/ui_font.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui/background_workers.hpp"
@@ -995,6 +996,10 @@ int main(int argc, char* argv[]) {
     }
     window.run_cli_script(run_script_path, script_output_path, script_args);
     return finish_after_event_loop(app.exec());
+  }
+  if (!headless_mode && !screenshot_mode && !startup_benchmark_mode && !window.unattended_automation()) {
+    auto settings = patchy::ui::app_settings();
+    patchy::ui::show_upgrade_notes_if_due(window, settings, app.applicationVersion());
   }
   // No startup splash: the start panel carries the branding, and the update-check status
   // lands on its footer (an available update still raises the update dialog).

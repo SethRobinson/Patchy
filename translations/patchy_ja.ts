@@ -42733,5 +42733,9 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Release notes could not be loaded.</source>
         <translation>リリースノートを読み込めませんでした。</translation>
     </message>
+    <message>
+        <source>Never show again</source>
+        <translation>今後は表示しない</translation>
+    </message>
 </context>
 </TS>
