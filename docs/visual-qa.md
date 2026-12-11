@@ -44,7 +44,9 @@ python -m venv .deps/mcp-client
 cmd /s /c 'scripts\run-throttled.bat .deps\mcp-client\Scripts\python.exe tests\mcp_client_tests.py build\opt-dev\patchy-mcp.exe'
 ```
 
-Run from the repository root; artifacts stay under `test-artifacts/mcp`. The test
+Run from the repository root; artifacts stay under `test-artifacts/mcp`. Every app launch
+in it and in the Flatpak and AppImage suites sets `PATCHY_RECOVERY_DIR` under the run's own
+folder: the user's AutoRecover folder would add orphaned snapshots as extra documents. The test
 uses only owned offscreen processes and also accepts a staged package's connector
 (resource discovery without source-relative paths). The shipped connector needs no Python.
 Mac host: `.deps/mcp-client-py312/bin/python` (system Python 3.9 cannot install the MCP

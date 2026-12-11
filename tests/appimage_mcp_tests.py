@@ -35,7 +35,9 @@ async def test(appimage: Path):
     ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
     env = {key: value for key, value in os.environ.items() if key != "PATCHY_MCP_ENDPOINT"}
     env.update({"QT_QPA_PLATFORM": "offscreen", "PATCHY_NO_SOUND": "1",
-                "PATCHY_NO_SINGLE_INSTANCE": "1", "PATCHY_SETTINGS_DIR": str(settings)})
+                "PATCHY_NO_SINGLE_INSTANCE": "1", "PATCHY_SETTINGS_DIR": str(settings),
+                # Never the user's AutoRecover folder: orphaned snapshots there open as extra documents.
+                "PATCHY_RECOVERY_DIR": str(out / "recovery")})
     fixture = out / "owned-document.psd"
     script = out / "create-fixture.js"
     script.write_text("var d=app.newDocument(16,16); d.addLayer('Seed').fill('#ffffff');"
@@ -57,7 +59,7 @@ async def test(appimage: Path):
                                stdout=log, stderr=log, start_new_session=True)
         # The Python MCP SDK filters inherited environment variables; pass the ones the
         # connector's endpoint and settings depend on.
-        connector_env = {key: env[key] for key in ("TMPDIR", "PATCHY_SETTINGS_DIR", "XDG_RUNTIME_DIR") if key in env}
+        connector_env = {key: env[key] for key in ("TMPDIR", "PATCHY_SETTINGS_DIR", "PATCHY_RECOVERY_DIR", "XDG_RUNTIME_DIR") if key in env}
         params = StdioServerParameters(command=str(appimage), args=["patchy-mcp", "--attach"],
                                        cwd=str(ROOT), env=connector_env)
         try:

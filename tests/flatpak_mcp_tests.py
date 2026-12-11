@@ -36,7 +36,9 @@ async def test():
     sandbox = ["flatpak", "run", "--user", "--command=env", APP_ID]
     base = [*sandbox, "-u", "PATCHY_MCP_ENDPOINT", "QT_QPA_PLATFORM=offscreen",
             "PATCHY_NO_SOUND=1", "PATCHY_NO_SINGLE_INSTANCE=1",
-            "PATCHY_SETTINGS_DIR=" + str(settings)]
+            "PATCHY_SETTINGS_DIR=" + str(settings),
+            # Never the user's AutoRecover folder: orphaned snapshots there open as extra documents.
+            "PATCHY_RECOVERY_DIR=" + str(out / "recovery")]
     fixture = out / "owned-document.psd"
     script = out / "create-fixture.js"
     script.write_text("var d=app.newDocument(16,16); d.addLayer('Seed').fill('#ffffff');"
