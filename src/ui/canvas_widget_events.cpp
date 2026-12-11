@@ -242,6 +242,24 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::UpdateRequest && !zoom_animation_window_.isNull() &&
+      watched == zoom_animation_window_.data()) {
+    // The frame the wheel glide asked its window for (schedule_zoom_animation_frame): one
+    // step, and the next frame for the one after it. The request stops here: a widget
+    // window answers one by repainting every widget in it (QWidgetWindow::event), which
+    // in the web build cost as much again as the canvas's own repaint (measured: 130 ms a
+    // frame against 60). Widgets never ask their window for updates themselves, so the
+    // only requests are the glide's, the last one after it has finished included.
+    if (zoom_animation_.active) {
+      advance_zoom_animation();
+    }
+    if (zoom_animation_.active) {
+      zoom_animation_window_->requestUpdate();
+    } else {
+      zoom_animation_window_ = nullptr;
+    }
+    return true;
+  }
   if (event->type() == QEvent::Move || event->type() == QEvent::Resize) {
     // A child clip_child_to_view keeps inside the view (GitHub issue 795).
     if (auto* child = qobject_cast<QWidget*>(watched);

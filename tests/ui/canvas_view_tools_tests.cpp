@@ -4079,6 +4079,23 @@ void send_unphased_wheel(patchy::ui::CanvasWidget& canvas, QPoint at, QPoint ang
   QApplication::processEvents();
 }
 
+// The same events with no event processing after them: the wheel glide's own timer and
+// frame requests run only when events are processed, so a test that looks at the glide
+// between its steps sends these and nothing ticks behind its back.
+void send_wheel_only(patchy::ui::CanvasWidget& canvas, QPoint at, int delta,
+                     Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+  QWheelEvent event(QPointF(at), QPointF(canvas.mapToGlobal(at)), QPoint(), QPoint(0, delta), Qt::NoButton, modifiers,
+                    Qt::NoScrollPhase, false);
+  QApplication::sendEvent(&canvas, &event);
+}
+
+void send_unphased_wheel_only(patchy::ui::CanvasWidget& canvas, QPoint at, QPoint angle_delta,
+                              Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+  QWheelEvent event(QPointF(at), QPointF(canvas.mapToGlobal(at)), QPoint(), angle_delta, Qt::NoButton, modifiers,
+                    Qt::NoScrollPhase, false);
+  QApplication::sendEvent(&canvas, &event);
+}
+
 // The burst rule is app-wide state: start clean and leave no touchpad burst behind for
 // the next test's wheel notches.
 struct WheelBurstReset {
@@ -4302,7 +4319,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   // One notch: nothing moves until a frame, frames lie between, the pointer keeps its
   // document point on every frame, and the last frame is the plain step exactly.
   const auto anchor = canvas->document_point_for_widget_position(QPointF(at));
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   CHECK(canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == start);
   double previous_zoom = start.zoom;
@@ -4324,16 +4341,16 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   // A notch during the glide starts from the frame shown (no jump) and the burst ends
   // where the same notches end without the animation, each about its own pointer.
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   canvas->step_zoom_animation_for_testing(0.4);
   const auto mid = probe_view(*canvas);
-  send_wheel(*canvas, at_other, 120);
+  send_wheel_only(*canvas, at_other, 120);
   CHECK(canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == mid);
   canvas->step_zoom_animation_for_testing(0.5);
   CHECK(canvas->zoom() > mid.zoom);
   CHECK(canvas->zoom() < two_notches.zoom);
-  send_wheel(*canvas, at, -120);
+  send_wheel_only(*canvas, at, -120);
   canvas->finish_zoom_animation();
   CHECK(!canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == three_notches);
@@ -4341,7 +4358,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   // Alt+wheel glides too (wheel zoom off), and lands on the plain Alt step.
   canvas->set_wheel_zooms(false);
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120, Qt::AltModifier);
+  send_wheel_only(*canvas, at, 120, Qt::AltModifier);
   CHECK(canvas->zoom_animation_active());
   canvas->finish_zoom_animation();
   CHECK(probe_view(*canvas) == one_notch);
@@ -4349,7 +4366,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
 
   // Every other view command finishes the glide first, then acts on the finished view.
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   canvas->step_zoom_animation_for_testing(0.3);
   send_mouse(*canvas, QEvent::MouseButtonPress, at, Qt::MiddleButton, Qt::MiddleButton);
   CHECK(!canvas->zoom_animation_active());
@@ -4357,7 +4374,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   send_mouse(*canvas, QEvent::MouseButtonRelease, at, Qt::MiddleButton, Qt::NoButton);
 
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   canvas->step_zoom_animation_for_testing(0.3);
   canvas->zoom_at_widget_point(QPointF(at_other), 1.1);
   CHECK(!canvas->zoom_animation_active());
@@ -4365,7 +4382,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
 
   // A touchpad scroll with no phase pans from the finished view.
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   canvas->step_zoom_animation_for_testing(0.3);
   patchy::ui::reset_wheel_burst_for_testing();
   send_unphased_wheel(*canvas, at, QPoint(0, -24));
@@ -4379,7 +4396,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   send_unphased_wheel(*canvas, at, QPoint(0, 12), Qt::ControlModifier);
   CHECK(!canvas->zoom_animation_active());
   const auto before_pinch_step = canvas->zoom();
-  send_unphased_wheel(*canvas, at, QPoint(0, 120), Qt::ControlModifier);
+  send_unphased_wheel_only(*canvas, at, QPoint(0, 120), Qt::ControlModifier);
   CHECK(canvas->zoom_animation_active());
   CHECK(canvas->zoom() == before_pinch_step);
   canvas->finish_zoom_animation();
@@ -4398,6 +4415,76 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   CHECK(!canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == one_notch);
 
+  // The web build paces the glide by the frames its window shows (one step per update
+  // request) and no timer, because a paint reaches the page only between Qt's turns:
+  // frames lie between, and the last one is the plain step exactly.
+  {
+    struct DriverPin {
+      DriverPin() {
+        patchy::ui::CanvasWidget::set_zoom_animation_driver_for_testing(
+            patchy::ui::CanvasWidget::ZoomAnimationDriver::WindowUpdates);
+      }
+      ~DriverPin() { patchy::ui::CanvasWidget::set_zoom_animation_driver_for_testing(std::nullopt); }
+    };
+    const DriverPin driver;
+    const ZoomAnimationPin slow(2000);
+    canvas->fit_to_view();
+    send_wheel_only(*canvas, at, 120);
+    CHECK(canvas->zoom_animation_active());
+    CHECK(probe_view(*canvas) == start);
+    QElapsedTimer first_frame;
+    first_frame.start();
+    while (canvas->zoom() == start.zoom && first_frame.elapsed() < 1500) {
+      QApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(canvas->zoom_animation_active());
+    CHECK(canvas->zoom() > start.zoom);
+    CHECK(canvas->zoom() < one_notch.zoom);
+    // A notch on the way retargets, and the glide still ends by itself on the plain steps.
+    send_wheel_only(*canvas, at_other, 120);
+    const ZoomAnimationPin quick(60);
+    send_wheel_only(*canvas, at, -120);
+    QElapsedTimer finished;
+    finished.start();
+    while (canvas->zoom_animation_active() && finished.elapsed() < 5000) {
+      QApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    CHECK(!canvas->zoom_animation_active());
+    CHECK(probe_view(*canvas) == three_notches);
+    // Frames that cannot keep up: when one takes more than half the glide to show, the
+    // next is the last, so a slow page gets the zoom at once and not a late slide show.
+    {
+      const ZoomAnimationPin long_glide(2000);
+      canvas->fit_to_view();
+      send_wheel_only(*canvas, at, 120);
+      QElapsedTimer first_step;
+      first_step.start();
+      while (canvas->zoom() == start.zoom && first_step.elapsed() < 1500) {
+        QApplication::processEvents(QEventLoop::AllEvents, 10);
+      }
+      CHECK(canvas->zoom_animation_active());
+      QElapsedTimer stall;
+      stall.start();
+      while (stall.elapsed() < 1100) {
+      }
+      QElapsedTimer landed;
+      landed.start();
+      while (canvas->zoom_animation_active() && landed.elapsed() < 400) {
+        QApplication::processEvents(QEventLoop::AllEvents, 10);
+      }
+      CHECK(!canvas->zoom_animation_active());
+      CHECK(probe_view(*canvas) == one_notch);
+    }
+    patchy::ui::CanvasWidget::set_zoom_animation_duration_for_testing(60);
+    // Finishing by hand works in this mode too.
+    canvas->fit_to_view();
+    send_wheel_only(*canvas, at, 120);
+    CHECK(canvas->zoom_animation_active());
+    canvas->finish_zoom_animation();
+    CHECK(probe_view(*canvas) == one_notch);
+  }
+  patchy::ui::CanvasWidget::set_zoom_animation_duration_for_testing(120);
+
   // At the zoom limit there is nothing to glide to.
   canvas->set_view_zoom(128.0);
   send_wheel(*canvas, at, 120);
@@ -4406,7 +4493,7 @@ void ui_canvas_wheel_zoom_step_glides_to_the_plain_step() {
   // A pinned duration of zero is the plain step.
   const ZoomAnimationPin off(0);
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   CHECK(!canvas->zoom_animation_active());
   CHECK(probe_view(*canvas) == one_notch);
 }
@@ -4483,7 +4570,7 @@ void ui_canvas_touchpad_manipulation_pans_and_zooms() {
   const ZoomAnimationPin pin(120);
   canvas->set_wheel_zooms(true);
   canvas->fit_to_view();
-  send_wheel(*canvas, at, 120);
+  send_wheel_only(*canvas, at, 120);
   CHECK(canvas->zoom_animation_active());
   const auto start_zoom = canvas->zoom();
   canvas->apply_touchpad_manipulation(QPointF(4.0, 0.0), 1.0, QPointF(at));

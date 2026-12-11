@@ -26,6 +26,7 @@
 #include <QString>
 #include <QVariant>
 #include <QWidget>
+#include <QWindow>
 #include <Qt>
 #include <QtGlobal>
 
@@ -336,6 +337,47 @@ void CanvasWidget::set_zoom_animation_duration_for_testing(std::optional<int> mi
   zoom_animation_duration_override() = milliseconds;
 }
 
+namespace {
+
+std::optional<CanvasWidget::ZoomAnimationDriver>& zoom_animation_driver_override() {
+  static std::optional<CanvasWidget::ZoomAnimationDriver> driver;
+  return driver;
+}
+
+}  // namespace
+
+CanvasWidget::ZoomAnimationDriver CanvasWidget::zoom_animation_driver() {
+  if (const auto& pinned = zoom_animation_driver_override(); pinned.has_value()) {
+    return *pinned;
+  }
+#ifdef Q_OS_WASM
+  return ZoomAnimationDriver::WindowUpdates;
+#else
+  return ZoomAnimationDriver::Timer;
+#endif
+}
+
+void CanvasWidget::set_zoom_animation_driver_for_testing(std::optional<ZoomAnimationDriver> driver) {
+  zoom_animation_driver_override() = driver;
+}
+
+void CanvasWidget::schedule_zoom_animation_frame() {
+  if (zoom_animation_driver() == ZoomAnimationDriver::WindowUpdates) {
+    // The next frame the window shows: in the web build Qt asks the browser for an
+    // animation frame, so the step before it has reached the page by then. The request
+    // arrives as an UpdateRequest for the window, which eventFilter takes.
+    if (const auto* top_level = window(); top_level != nullptr && top_level->windowHandle() != nullptr) {
+      zoom_animation_timer_.stop();
+      zoom_animation_window_ = top_level->windowHandle();
+      zoom_animation_window_->requestUpdate();
+      return;
+    }
+  }
+  if (!zoom_animation_timer_.isActive()) {
+    zoom_animation_timer_.start(kZoomAnimationTickMs, Qt::PreciseTimer, this);
+  }
+}
+
 bool CanvasWidget::zoom_animation_active() const noexcept {
   return zoom_animation_.active;
 }
@@ -380,9 +422,9 @@ void CanvasWidget::zoom_at_widget_point_animated(QPointF widget_position, double
   zoom_animation_.duration_ms = duration;
   zoom_animation_.active = true;
   zoom_animation_.clock.start();
-  if (!zoom_animation_timer_.isActive()) {
-    zoom_animation_timer_.start(kZoomAnimationTickMs, Qt::PreciseTimer, this);
-  }
+  zoom_animation_.steps = 0;
+  zoom_animation_.last_step_ms = 0;
+  schedule_zoom_animation_frame();
 }
 
 void CanvasWidget::advance_zoom_animation() {
@@ -390,8 +432,18 @@ void CanvasWidget::advance_zoom_animation() {
     zoom_animation_timer_.stop();
     return;
   }
-  apply_zoom_animation_progress(static_cast<double>(zoom_animation_.clock.elapsed()) /
-                                static_cast<double>(std::max(1, zoom_animation_.duration_ms)));
+  const auto elapsed = zoom_animation_.clock.elapsed();
+  auto progress = static_cast<double>(elapsed) / static_cast<double>(std::max(1, zoom_animation_.duration_ms));
+  // Paced by the window's frames (the web build), a frame that took more than half the
+  // glide to show means two or three frames in all: the glide would only delay the zoom,
+  // so the next frame is the last. The timer mode keeps its steps whatever they cost.
+  if (!zoom_animation_window_.isNull() && zoom_animation_.steps > 0 &&
+      (elapsed - zoom_animation_.last_step_ms) * 2 > zoom_animation_.duration_ms) {
+    progress = 1.0;
+  }
+  ++zoom_animation_.steps;
+  zoom_animation_.last_step_ms = elapsed;
+  apply_zoom_animation_progress(progress);
 }
 
 void CanvasWidget::finish_zoom_animation() {

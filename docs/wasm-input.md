@@ -48,6 +48,16 @@ the element under the gesture as the Ctrl wheel event Chromium would send. The
 classification rules, the per-engine table and their limits are in
 [view-navigation-wheel.md](view-navigation-wheel.md#telling-a-trackpad-from-a-mouse-wheel).
 
+## Animations: pace them by the window's update requests
+
+Qt paints a widget into its backing store inside its own event loop, and the store reaches
+the page (`putImageData`, in Qt's animation-frame callback) only when that loop returns to
+the browser. A short timer whose step takes longer than its interval is always overdue, so
+the loop never returns and nothing is shown until the animation ends (GitHub issue 805: the
+wheel zoom glide showed one frame after about 220 ms). Drive each step from
+`QWindow::requestUpdate` instead, as `CanvasWidget::schedule_zoom_animation_frame` does: one
+step per frame the browser shows ([view-navigation-wheel.md](view-navigation-wheel.md#smooth-wheel-zoom)).
+
 ## Keyboard focus: how hotkeys die and how they heal
 
 Qt receives keydown only while one of its DOM elements owns browser focus
