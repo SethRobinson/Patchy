@@ -16853,6 +16853,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>활기: 활기 %1, 채도 %2, 온도 %3, 색조 %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>빠른 마스크 옵션</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>마스크 영역에 색조 표시</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>선택 영역에 색조 표시</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>빠른 마스크 색상</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>빠른 마스크 색상</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23593,6 +23613,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>편집 가능한 탁한 색상 강화, 온도와 색조 포함</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>빠른 마스크가 색조를 표시할 영역과 색조의 색상 및 불투명도 선택</translation>
     </message>
 </context>
 <context>
@@ -38712,12 +38736,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>선택 영역 위에 표시할 색상</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>클릭하면 빠른 마스크를 켜거나 끕니다. 두 번 클릭하면 마스크 영역 칠하기와 선택 영역 칠하기 사이를 전환합니다.</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>검은색으로 칠하면 선택하고 흰색으로 칠하면 마스크를 씌웁니다. 회색으로 칠하면 부분적으로 선택합니다.</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>클릭하면 빠른 마스크를 켜거나 끕니다. 두 번 클릭하면 빠른 마스크 옵션이 열립니다.</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>빠른 마스크 옵션(&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>빠른 마스크가 색조를 표시할 영역과 색조의 색상 및 불투명도 선택</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>빠른 마스크 옵션...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>빠른 마스크가 색조를 표시할 영역과 색조의 색상 및 불투명도입니다. 도구 팔레트의 빠른 마스크 아이콘을 두 번 클릭해도 같은 옵션이 열립니다.</translation>
     </message>
 </context>
 <context>

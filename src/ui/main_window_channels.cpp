@@ -1169,7 +1169,7 @@ void MainWindow::refresh_edit_target_chip() {
   }
   if (canvas_->quick_mask_active()) {
     mask_edit_mode_chip_->setText(tr("Editing Quick Mask (click to exit)"));
-    mask_edit_mode_chip_->setToolTip(quick_mask_selected_areas_
+    mask_edit_mode_chip_->setToolTip(quick_mask_options_.selected_areas
         ? tr("Paint black to select, white to mask, or gray for partial selection.")
         : tr("Paint white to select, black to mask, or gray for partial selection."));
     mask_edit_mode_chip_->show();
@@ -1288,6 +1288,35 @@ void MainWindow::toggle_quick_mask_mode() {
   refresh_quick_mask_ui();
   statusBar()->showMessage(active ? tr("Entered Quick Mask mode")
                                   : tr("Exited Quick Mask mode"));
+}
+
+void MainWindow::apply_quick_mask_options(const QuickMaskOptions& options) {
+  quick_mask_options_ = options;
+  for (const auto& session : sessions_) {
+    if (session != nullptr && session->canvas != nullptr) {
+      // A direction change while Quick Mask is on inverts the buffer, so soft coverage,
+      // history and the mode itself stay as they are.
+      session->canvas->set_quick_mask_selected_areas(options.selected_areas);
+      session->canvas->set_quick_mask_overlay(options.color, options.opacity);
+    }
+  }
+  refresh_edit_target_chip();
+}
+
+// Every choice shows on the canvases as it is made; Cancel puts the old options back.
+void MainWindow::quick_mask_options_dialog(QWidget* parent) {
+  const auto previous = quick_mask_options_;
+  const auto chosen = request_quick_mask_options(
+      parent != nullptr ? parent : this, previous,
+      [this](const QuickMaskOptions& options) { apply_quick_mask_options(options); });
+  apply_quick_mask_options(chosen.value_or(previous));
+  if (!chosen.has_value()) {
+    return;
+  }
+  save_quick_mask_options(*chosen);
+  statusBar()->showMessage(chosen->selected_areas
+                               ? tr("Paint black to select, white to mask, or gray for partial selection.")
+                               : tr("Paint white to select, black to mask, or gray for partial selection."));
 }
 
 void MainWindow::refresh_quick_mask_ui() {

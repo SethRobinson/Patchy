@@ -12,7 +12,7 @@ dialog: the `Accepted` branch of `show_preferences` stores and applies every set
 setting is written there, never from its control's signal. Cancel, Esc and the chrome X skip
 that branch, and the `restore_theme` scope guard undoes the theme list's live preview
 (`ThemesPage::revert`). Buttons that act at once stay done on Cancel: the preset managers,
-Customize Tool Palette (its own OK), theme import, reload and delete, Remove Added Fonts, model
+Customize Tool Palette and Quick Mask Options (each its own OK), theme import, reload and delete, Remove Added Fonts, model
 downloads and deletes. The page and dialog size are remembered either way.
 
 ## Pages

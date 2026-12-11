@@ -16853,6 +16853,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>自然な彩度: 自然な彩度 %1、彩度 %2、色温度 %3、色かぶり補正 %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>クイックマスクオプション</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>マスク範囲に色を付ける</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>選択範囲に色を付ける</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>クイックマスクの色</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>クイックマスクの色</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23593,6 +23613,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>編集可能なくすんだ色の強調、色温度と色かぶり補正付き</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>クイックマスクで色を付ける範囲と、その色と不透明度を選択</translation>
     </message>
 </context>
 <context>
@@ -38712,12 +38736,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>選択範囲に重ねて表示する色</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>クリックでクイックマスクを切り替えます。ダブルクリックで、マスク範囲を塗るか選択範囲を塗るかを切り替えます。</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>黒で塗ると選択され、白で塗るとマスクされます。グレーで塗ると部分的に選択されます。</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>クリックでクイックマスクを切り替えます。ダブルクリックでクイックマスクオプションを開きます。</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>クイックマスクオプション(&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>クイックマスクで色を付ける範囲と、その色と不透明度を選択</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>クイックマスクオプション...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>クイックマスクで色を付ける範囲と、その色と不透明度です。ツールパレットのクイックマスクアイコンをダブルクリックしても同じオプションが開きます。</translation>
     </message>
 </context>
 <context>

@@ -17153,6 +17153,26 @@ Each item&apos;s own View setting still applies.</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>الحيوية: الحيوية %1، التشبع %2، درجة الحرارة %3، الصبغة الثانوية %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>خيارات القناع السريع</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>تلوين المناطق المقنّعة</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>تلوين المناطق المحددة</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>لون القناع السريع</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>لون القناع السريع</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24008,6 +24028,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>تقوية قابلة للتحرير للألوان الباهتة، مع درجة الحرارة والصبغة الثانوية</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>اختيار المناطق التي يلوّنها القناع السريع، ولون التلوين وعتامته</translation>
     </message>
 </context>
 <context>
@@ -39442,12 +39466,28 @@ Y: %2
         <translation>اللون المعروض فوق التحديد</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>انقر لتشغيل القناع السريع أو إيقافه. انقر نقرًا مزدوجًا للتبديل بين طلاء المناطق المقنّعة والمناطق المحددة.</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>اطلِ بالأسود للتحديد، أو بالأبيض للتقنيع، أو بالرمادي للتحديد الجزئي.</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>انقر لتشغيل القناع السريع أو إيقافه. انقر نقرًا مزدوجًا لفتح خيارات القناع السريع.</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>خيارات القناع السريع (&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>اختيار المناطق التي يلوّنها القناع السريع، ولون التلوين وعتامته</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>خيارات القناع السريع...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>المناطق التي يلوّنها القناع السريع، ولون التلوين وعتامته. النقر المزدوج على أيقونة القناع السريع في لوحة الأدوات يفتح الخيارات نفسها.</translation>
     </message>
 </context>
 <context>

@@ -549,7 +549,8 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     canvas_->set_selection_brush_size(current_selection_brush_size_);
     canvas_->set_selection_brush_hardness(current_selection_brush_hardness_);
     canvas_->set_selection_brush_opacity(current_selection_brush_opacity_);
-    canvas_->set_quick_mask_selected_areas(quick_mask_selected_areas_);
+    canvas_->set_quick_mask_selected_areas(quick_mask_options_.selected_areas);
+    canvas_->set_quick_mask_overlay(quick_mask_options_.color, quick_mask_options_.opacity);
     canvas_->set_selection_brush_overlay(current_selection_brush_overlay_color_,
                                          current_selection_brush_overlay_opacity_);
     canvas_->set_quick_select_sample_all_layers(current_quick_select_sample_all_layers_);

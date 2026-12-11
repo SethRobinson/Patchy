@@ -16973,6 +16973,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>Сочность: сочность %1, насыщенность %2, температура %3, оттенок %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>Параметры быстрой маски</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>Тонировать замаскированные области</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>Тонировать выделенные области</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>Цвет быстрой маски</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>Цвет быстрой маски</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23759,6 +23779,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>Редактируемое усиление приглушённых цветов, с температурой и оттенком</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>Выбрать, какие области тонирует быстрая маска, а также цвет и непрозрачность тонировки</translation>
     </message>
 </context>
 <context>
@@ -39004,12 +39028,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Цвет наложения на выделенную область</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>Щёлкните, чтобы включить или выключить быструю маску. Двойным щелчком можно переключаться между рисованием замаскированных и выделенных областей.</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Рисуйте чёрным для выделения, белым для маскирования или серым для частичного выделения.</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>Щёлкните, чтобы включить или выключить быструю маску. Дважды щёлкните, чтобы открыть параметры быстрой маски.</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>&amp;Параметры быстрой маски...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>Выбрать, какие области тонирует быстрая маска, а также цвет и непрозрачность тонировки</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>Параметры быстрой маски...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>Какие области тонирует быстрая маска, а также цвет и непрозрачность тонировки. Двойной щелчок по значку быстрой маски на палитре инструментов открывает те же параметры.</translation>
     </message>
 </context>
 <context>

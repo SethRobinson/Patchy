@@ -2381,19 +2381,12 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   register_hotkey(default_colors_action, "color.default", QKeySequence(Qt::Key_D), QStringLiteral("color"));
   register_hotkey(swap_colors_action, "color.swap", QKeySequence(Qt::Key_X), QStringLiteral("color"));
   tool_palette_footer_ = new ToolPaletteFooter(default_colors_action, swap_colors_action, quick_mask_action_, tool_palette);
-  quick_mask_selected_areas_ = app_settings().value(QStringLiteral("tools/quickMaskSelectedAreas"), false).toBool();
-  connect(tool_palette_footer_, &ToolPaletteFooter::quick_mask_double_clicked, this, [this] {
-    quick_mask_selected_areas_ = !quick_mask_selected_areas_;
-    app_settings().setValue(QStringLiteral("tools/quickMaskSelectedAreas"), quick_mask_selected_areas_);
-    for (const auto& session : sessions_) {
-      if (session && session->canvas) {
-        session->canvas->set_quick_mask_selected_areas(quick_mask_selected_areas_);
-      }
-    }
-    statusBar()->showMessage(quick_mask_selected_areas_
-                                 ? tr("Paint black to select, white to mask, or gray for partial selection.")
-                                 : tr("Paint white to select, black to mask, or gray for partial selection."));
-  });
+  quick_mask_options_ = load_quick_mask_options();
+  // A double-click on the icon opens Quick Mask Options (GitHub issue 801 follow-up). Queued,
+  // so the dialog's event loop starts after the button has finished with the click.
+  connect(
+      tool_palette_footer_, &ToolPaletteFooter::quick_mask_double_clicked, this,
+      [this] { quick_mask_options_dialog(); }, Qt::QueuedConnection);
   tool_palette_footer_->set_scale(tool_palette_factor_);
   primary_color_button_ = tool_palette_footer_->foreground();
   secondary_color_button_ = tool_palette_footer_->background();

@@ -1388,6 +1388,22 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "Cancel button discards the edit. When off, Esc cancels the edit.")));
   escape_commits_text_check->setChecked(escape_commits_text_);
   tools_form->addRow(escape_commits_text_check);
+  // Quick Mask Options (GitHub issue 801 follow-up): the dialog the Quick Mask icon's
+  // double-click opens, as a child of Preferences. It applies and saves on its own OK, like
+  // Customize Tool Palette, so Cancel here does not undo it.
+  auto* quick_mask_options_layout = new QHBoxLayout();
+  quick_mask_options_layout->setContentsMargins(0, 0, 0, 0);
+  auto* quick_mask_options_button = new QPushButton(tr("Quick Mask Options..."), tools_group);
+  quick_mask_options_button->setObjectName(QStringLiteral("preferencesQuickMaskOptionsButton"));
+  quick_mask_options_button->setAutoDefault(false);
+  quick_mask_options_button->setToolTip(
+      tr("Which areas Quick Mask tints, and the tint's color and opacity. Double-clicking the Quick Mask "
+         "icon in the tool palette opens the same options."));
+  connect(quick_mask_options_button, &QPushButton::clicked, &dialog,
+          [this, &dialog] { quick_mask_options_dialog(&dialog); });
+  quick_mask_options_layout->addWidget(quick_mask_options_button);
+  quick_mask_options_layout->addStretch(1);
+  tools_form->addRow(quick_mask_options_layout);
   tools_layout->addWidget(tools_group);
 #if !defined(Q_OS_WASM)
   // Object Selection's downloaded High Quality model (docs/ai-selection-models.md): its status

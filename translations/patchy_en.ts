@@ -16895,6 +16895,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23657,6 +23677,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -38772,11 +38796,27 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

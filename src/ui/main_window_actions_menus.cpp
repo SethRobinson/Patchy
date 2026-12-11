@@ -1064,7 +1064,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   quick_mask_action_->setProperty(
       kActionTooltipDetailProperty,
       QString::fromLatin1(QT_TRANSLATE_NOOP("patchy::ui::MainWindow",
-                            "Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.")));
+                            "Click to toggle Quick Mask. Double-click to open Quick Mask Options.")));
   register_hotkey(quick_mask_action_, "select.quick_mask",
                   QKeySequence(Qt::Key_Q));
   // Holding Q must not flicker the mode, and one press toggles it once (issue 437).
@@ -1156,6 +1156,21 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(color_range_action, "select.color_range");
   connect(color_range_action, &QAction::triggered, this, [this] { color_range_dialog(); });
   register_document_action(color_range_action);
+  // Select > Quick Mask Options... (GitHub issue 801 follow-up): which areas the overlay
+  // tints, its color and its opacity. The Quick Mask icon's double-click and a button on
+  // Preferences > Tools open the same dialog. App-wide settings, so it needs no document
+  // and stays available in Quick Mask. No default key; the id is permanent.
+  auto* quick_mask_options_action = new QAction(this);
+  quick_mask_options_action->setObjectName(QStringLiteral("selectQuickMaskOptionsAction"));
+  quick_mask_options_action->setMenuRole(QAction::NoRole);
+  bind_action_text(quick_mask_options_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Quick Mask O&ptions..."));
+  bind_translated_status_tip(quick_mask_options_action,
+                             QT_TRANSLATE_NOOP("patchy::ui::MainWindow",
+                                               "Choose which areas Quick Mask tints, and the tint's color and opacity"));
+  apply_bound_translation(quick_mask_options_action);
+  register_hotkey(quick_mask_options_action, "select.quick_mask_options");
+  connect(quick_mask_options_action, &QAction::triggered, this, [this] { quick_mask_options_dialog(); });
   for (auto* action : {select_all_action, clear_selection_action, reselect_action, inverse_selection_action,
                        quick_mask_action_,
                        grow_selection_action, similar_selection_action, expand_selection_action,
@@ -1201,6 +1216,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   select_menu->addAction(color_range_action);
   select_menu->addSeparator();
   select_menu->addAction(quick_mask_action_);
+  select_menu->addAction(quick_mask_options_action);
   select_menu->addSeparator();
   select_menu->addAction(grow_selection_action);
   select_menu->addAction(similar_selection_action);

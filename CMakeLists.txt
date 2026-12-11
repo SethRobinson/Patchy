@@ -1476,6 +1476,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/convert_profile_dialog.cpp
       src/ui/painted_pixel_outline.hpp
       src/ui/painted_pixel_outline.cpp
+      src/ui/quick_mask_options.hpp
+      src/ui/quick_mask_options.cpp
       src/ui/view_extras.hpp
       src/ui/view_extras.cpp
       src/ui/document_float_window.hpp

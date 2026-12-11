@@ -15682,6 +15682,7 @@ bool command_works_without_document(const QAction& action, const QString& comman
       QStringLiteral("view.pixel_grid"),      // a preference
       QStringLiteral("view.painted_pixel_outline"),
       QStringLiteral("view.painted_pixel_outline_options"),
+      QStringLiteral("select.quick_mask_options"),  // app-wide settings, also in Preferences
   };
   if (ids.contains(command_id)) {
     return true;

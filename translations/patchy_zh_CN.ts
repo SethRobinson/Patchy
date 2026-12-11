@@ -16853,6 +16853,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>自然饱和度: 自然饱和度 %1，饱和度 %2，色温 %3，色调 %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>快速蒙版选项</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>为被蒙版区域着色</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>为所选区域着色</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>快速蒙版颜色</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>快速蒙版颜色</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23593,6 +23613,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>可编辑的暗淡颜色增强，含色温和色调</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>选择快速蒙版为哪些区域着色，以及着色的颜色和不透明度</translation>
     </message>
 </context>
 <context>
@@ -38712,12 +38736,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>叠加在选区上的颜色</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>单击可切换快速蒙版。双击可在绘制蒙版区域和绘制选区之间切换。</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>用黑色绘制可选中区域，用白色绘制可遮住区域，用灰色绘制可部分选中区域。</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>单击可切换快速蒙版。双击可打开快速蒙版选项。</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>快速蒙版选项(&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>选择快速蒙版为哪些区域着色，以及着色的颜色和不透明度</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>快速蒙版选项...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>快速蒙版为哪些区域着色，以及着色的颜色和不透明度。双击工具面板中的快速蒙版图标可打开相同的选项。</translation>
     </message>
 </context>
 <context>

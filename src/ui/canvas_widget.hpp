@@ -1830,6 +1830,10 @@ public:
   [[nodiscard]] bool quick_mask_active() const noexcept;
   void set_quick_mask_active(bool active);
   void set_quick_mask_selected_areas(bool selected);
+  // The Quick Mask overlay's color (opaque) and opacity in percent (Quick Mask Options).
+  void set_quick_mask_overlay(QColor color, int opacity_percent);
+  [[nodiscard]] QColor quick_mask_overlay_color() const noexcept;
+  [[nodiscard]] int quick_mask_overlay_opacity() const noexcept;
   [[nodiscard]] const PixelBuffer& quick_mask_pixels() const noexcept;
   [[nodiscard]] std::uint64_t quick_mask_revision() const noexcept;
   [[nodiscard]] QRect fill_quick_mask(QColor color, QString history_label);
@@ -5380,6 +5384,8 @@ private:
   std::uint32_t extras_covered_{kAllViewExtras};
   bool quick_mask_active_{false};
   bool quick_mask_selected_areas_{false};
+  QColor quick_mask_overlay_color_{255, 0, 0};  // color-literal-ok: the user's Quick Mask color, red by default
+  int quick_mask_overlay_opacity_{50};
   PixelBuffer quick_mask_pixels_;
   std::uint64_t quick_mask_revision_{0};
   QColor quick_mask_saved_primary_{Qt::black};
