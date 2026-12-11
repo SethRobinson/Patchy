@@ -4293,6 +4293,10 @@ private:
     QPointF shown_pan;
     int duration_ms{0};
     QElapsedTimer clock;
+    // Steps shown since the glide (re)started and when the last one was, for the rule
+    // that ends a glide whose frames cannot keep up.
+    int steps{0};
+    qint64 last_step_ms{0};
   };
   ZoomAnimation zoom_animation_;
   QBasicTimer zoom_animation_timer_;
