@@ -85,6 +85,14 @@ in an open session seeds Find.
   callback (`replace_text_matches`, last match first, one edit block), all under one
   "Replace Text" undo step. The result line counts matches, changed layers (when more than one)
   and skipped locked layers.
+- **Replace All refreshes the Layers panel once at most** (GitHub issue 804 follow-up). The pass
+  puts the active layer back and then refreshes: the rows of the layers it opened, in place,
+  when they are few, else one rebuild
+  ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#missing-fonts), the pass's
+  refresh rule). The active layer, the selected rows, the scroll position and the filter come
+  out as they went in. Before, the panel was rebuilt twice: 0.87 s of a 1.0 s Replace All on the
+  375 rows of issue 778's imported Illustrator page. Test:
+  `ui_find_replace_text_replace_all_refreshes_only_the_changed_rows`.
 - A changed layer is laid out and rendered by Patchy, as retyping does: a layer still showing the
   pixels a PSD saved gets Patchy's render, a missing font is replaced by the face the session
   draws it in, and the next PSD save writes the layer's TySh and Txt2 from the new text
