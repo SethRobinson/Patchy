@@ -13,6 +13,10 @@ namespace patchy::ui {
 // that the MCP input guard lets through while automation runs.
 inline constexpr char kViewNavigationActionProperty[] = "patchy.viewNavigation";
 
+// How long a one-off status bar notice stays up before it clears by itself, such as
+// "Created 800 x 600 document" (GitHub issue 817): pass it as showMessage's timeout.
+inline constexpr int kBriefStatusMessageMs = 5000;
+
 // Photoshop-style zoom percentage box for the status bar: shows the canvas zoom
 // as e.g. "300%" and lets the user click it, type a new percentage, and press
 // Enter to apply it. Escape (or invalid input on focus loss) reverts to the
