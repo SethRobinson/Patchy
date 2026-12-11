@@ -25,9 +25,16 @@ Photoshop without a dialog and its redraw there matches pixel for pixel. Test:
 ## Weight and arrowheads
 
 The Line tool has
-start/end arrowhead glyph toggles; a new head is 500% of the weight wide and 1000% long
-(PS's proportions, `give_line_arrowheads_default_size`), encoded through the probed
-keyOriginLine arrow keys. Weight and the
+start/end arrowhead glyph toggles; a new head is 200% of the weight wide and 150% long
+(`kLineArrowDefaultWidthPercent` / `LengthPercent`, `give_line_arrowheads_default_size`;
+GitHub #813: Photoshop's 500% by 1000%, the default until then, made a head too large to
+use as drawn), encoded through the probed keyOriginLine arrow keys. The default only sizes
+a head that has no size: a line drawn with a head, a head switched on for a line that
+stores none, and a script line that names none. A line that stores a size, a 500% by 1000%
+one from an older Patchy or from Photoshop included, keeps it through a file open, a head
+switched off and on and a weight change (`ui_line_tool_new_arrowheads_default_size`).
+Weight sits before Fill on the bar (GitHub #812,
+[options-bar-shape-rows.md](options-bar-shape-rows.md)). Weight and the
 toggles also edit the selected live lines (GitHub #622), as Radius does rectangles:
 the `line.weight` / `line.arrow_start` / `line.arrow_end` appearance properties
 (appearance_properties.cpp; other shapes ignore them), a Weight drag queued as one

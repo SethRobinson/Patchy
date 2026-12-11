@@ -2,6 +2,7 @@
 #include "ui/script_api.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/vector_live_shapes.hpp"
+#include "ui/appearance_properties.hpp"
 #include "ui/custom_shape_library.hpp"
 #include <QJSValueIterator>
 #include <QColor>
@@ -242,10 +243,13 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     if (std::hypot(params.line_end_x - params.line_start_x, params.line_end_y - params.line_start_y) < 0.001) { invalid("line.length"); }
     params.line_weight = number(value, "weight", 1, 0.001, 30000);
     params.arrow_start = boolean(value, "arrowStart", false); params.arrow_end = boolean(value, "arrowEnd", false);
-    params.arrow_width = number(value, "arrowWidth", std::min(params.line_weight * 5, kLiveLineArrowMaxSize), 0,
-                                kLiveLineArrowMaxSize);
-    params.arrow_length = number(value, "arrowLength", std::min(params.line_weight * 10, kLiveLineArrowMaxSize), 0,
-                                 kLiveLineArrowMaxSize);
+    // The Line tool's default head (GitHub #813): 2 and 1.5 times the weight.
+    params.arrow_width = number(value, "arrowWidth",
+                                std::min(params.line_weight * kLineArrowDefaultWidthPercent / 100.0, kLiveLineArrowMaxSize),
+                                0, kLiveLineArrowMaxSize);
+    params.arrow_length = number(value, "arrowLength",
+                                 std::min(params.line_weight * kLineArrowDefaultLengthPercent / 100.0, kLiveLineArrowMaxSize),
+                                 0, kLiveLineArrowMaxSize);
     params.arrow_concavity = integer(value, "arrowConcavity", 0, -50, 50);
     params.left = std::min(params.line_start_x, params.line_end_x); params.right = std::max(params.line_start_x, params.line_end_x);
     params.top = std::min(params.line_start_y, params.line_end_y); params.bottom = std::max(params.line_start_y, params.line_end_y);

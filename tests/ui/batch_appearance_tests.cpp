@@ -807,6 +807,13 @@ void ui_batch_shape_toolbar_undo_selection_and_psd() {
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == radius_before);
 }
 
+// The heads these fixture lines carry are stored sizes, 5 and 10 times the weight (the default
+// before GitHub #813), so the tests that edit them also show a stored size outliving the default.
+void give_stored_line_heads(LiveShapeParams& params) {
+  if (!params.arrow_start && !params.arrow_end) return;
+  params.arrow_width = params.line_weight * 5.0; params.arrow_length = params.line_weight * 10.0;
+}
+
 Layer line_layer(LayerId id, double weight, bool arrow_start, bool arrow_end) {
   Layer layer(id, "Line " + std::to_string(id), PixelBuffer());
   LiveShapeParams params;
@@ -814,7 +821,7 @@ Layer line_layer(LayerId id, double weight, bool arrow_start, bool arrow_end) {
   params.line_start_x = 60; params.line_start_y = 80.0 * static_cast<double>(id);
   params.line_end_x = 400; params.line_end_y = params.line_start_y;
   params.line_weight = weight; params.arrow_start = arrow_start; params.arrow_end = arrow_end;
-  give_line_arrowheads_default_size(params);
+  give_stored_line_heads(params);
   params.index = static_cast<int>(id);
   VectorShapeContent content;
   content.path.subpaths = generate_live_shape_subpaths(params);
@@ -870,13 +877,14 @@ void ui_line_options_bar_edits_selected_line() {
 
   arrow_end->click();
   CHECK(line_params(doc, first).arrow_end && !line_params(doc, first).arrow_start);
-  CHECK(line_params(doc, first).arrow_width == 80 && line_params(doc, first).arrow_length == 160);
+  // A head switched on for a line that stores no size: 200% by 150% of the weight (GitHub #813).
+  CHECK(line_params(doc, first).arrow_width == 32 && line_params(doc, first).arrow_length == 24);
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 2);
   // A weight change rescales the heads.
   weight->setValue(8);
   QMetaObject::invokeMethod(weight, "editingFinished", Qt::DirectConnection);
   CHECK(line_params(doc, first).line_weight == 8);
-  CHECK(line_params(doc, first).arrow_width == 40 && line_params(doc, first).arrow_length == 80);
+  CHECK(line_params(doc, first).arrow_width == 16 && line_params(doc, first).arrow_length == 12);
   arrow_start->click();
   CHECK(line_params(doc, first).arrow_start && line_params(doc, first).arrow_end);
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 4);
@@ -891,7 +899,7 @@ void ui_line_options_bar_edits_selected_line() {
   MainWindowTestAccess::undo(window);
   CHECK(!line_params(doc, first).arrow_start && line_params(doc, first).arrow_end);
   MainWindowTestAccess::undo(window);
-  CHECK(line_params(doc, first).line_weight == 16 && line_params(doc, first).arrow_width == 80);
+  CHECK(line_params(doc, first).line_weight == 16 && line_params(doc, first).arrow_width == 32);
   MainWindowTestAccess::undo(window);
   CHECK(!line_params(doc, first).arrow_end);
   MainWindowTestAccess::undo(window);
@@ -1935,6 +1943,123 @@ void ui_line_tool_new_line_stroke_is_centered() {
   CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Weight")));
 }
 
+// GitHub #813: a new arrowhead is 200% of the line's Weight wide and 150% long (it was 500%
+// and 1000%), on a line drawn with a head and on a head switched on later. A size a line
+// already stores is kept: through a head switched off and on and a PSD save, and a weight
+// change scales the line's own proportions. The artifacts are the issue shots: arrowed
+// lines at Weight 1, 4, 10 and 30 px.
+void ui_line_tool_new_arrowheads_default_size() {
+  SettingsValueRestorer arrow_start_setting(QStringLiteral("tools/lineArrowStart"));
+  SettingsValueRestorer arrow_end_setting(QStringLiteral("tools/lineArrowEnd"));
+  VectorSettingsGuard guard;
+  MainWindow window; show_window(window);
+  auto* canvas = require_canvas(window);
+  auto& doc = MainWindowTestAccess::document(window);
+  CHECK(!doc.layers().empty());
+  if (doc.layers().empty()) return;
+  const auto base = doc.layers().front().id();
+  require_action_by_text(window, QStringLiteral("Line"))->trigger();
+  QApplication::processEvents();
+  canvas->setFocus(Qt::MouseFocusReason);
+  canvas->set_snap_enabled(false);
+  auto* weight = field<QDoubleSpinBox>(window, "vectorLineWeightSpin");
+  auto* arrow_start = field<QPushButton>(window, "lineArrowStartButton");
+  auto* arrow_end = field<QPushButton>(window, "lineArrowEndButton");
+  if (arrow_start->isChecked()) arrow_start->click();
+  if (!arrow_end->isChecked()) arrow_end->click();
+  auto& fill = MainWindowTestAccess::current_vector_fill(window);
+  fill.kind = VectorFillKind::Solid; fill.color = {0, 0, 0};
+  field<QDoubleSpinBox>(window, "vectorStrokeWidthSpin")->setValue(0.0);  // no stroke
+  QApplication::processEvents();
+  const auto widget = [&](int x, int y) { return canvas->widget_position_for_document_point(QPoint(x, y)); };
+  const auto settle = [&] { return process_events_until([&] { return !canvas->processing_operation_active(); }); };
+  CHECK(kLineArrowDefaultWidthPercent == 200.0 && kLineArrowDefaultLengthPercent == 150.0);
+
+  struct Drawn {
+    double weight;
+    int y;
+    LayerId id;
+  };
+  std::vector<Drawn> lines{{1.0, 60, 0}, {4.0, 110, 0}, {10.0, 180, 0}, {30.0, 290, 0}};
+  for (auto& line : lines) {
+    // With a line selected the Weight field edits that line, so each one is drawn from
+    // another layer.
+    select_batch_layers(window, {base});
+    weight->setValue(line.weight);
+    QMetaObject::invokeMethod(weight, "editingFinished", Qt::DirectConnection);
+    drag(*canvas, widget(80, line.y), widget(420, line.y));
+    CHECK(settle());
+    CHECK(doc.active_layer_id().has_value() && *doc.active_layer_id() != base);
+    line.id = *doc.active_layer_id();
+    const auto& params = line_params(doc, line.id);
+    CHECK(params.line_weight == line.weight && params.arrow_end && !params.arrow_start);
+    CHECK(std::abs(params.arrow_width - line.weight * kLineArrowDefaultWidthPercent / 100.0) < 1e-9);
+    CHECK(std::abs(params.arrow_length - line.weight * kLineArrowDefaultLengthPercent / 100.0) < 1e-9);
+    const auto bounds = std::as_const(doc).find_layer(line.id)->bounds();
+    std::printf("  weight %g px: head %g x %g px, layer %d x %d px\n", line.weight, params.arrow_width,
+                params.arrow_length, bounds.width, bounds.height);
+    // The head is wider than the shaft it ends, also on a 1 px line.
+    CHECK(bounds.height > static_cast<int>(line.weight));
+  }
+  {
+    // For the review: the four lines, and the 1 px line's head close up. Another tool, so no
+    // line shows its end points.
+    select_batch_layers(window, {base});
+    require_action(window, "toolPickAction")->trigger();
+    QApplication::processEvents();
+    const auto zoom = canvas->zoom();
+    canvas->zoom_to_document_rect(QRect(40, 20, 440, 330));
+    QApplication::processEvents();
+    save_widget_artifact("issue_813_line_arrowheads_by_weight", *canvas);
+    canvas->zoom_to_document_rect(QRect(396, 52, 32, 16));
+    QApplication::processEvents();
+    save_widget_artifact("issue_813_line_arrowhead_weight_1", *canvas);
+    canvas->set_zoom(zoom);
+    require_action_by_text(window, QStringLiteral("Line"))->trigger();
+    QApplication::processEvents();
+  }
+
+  // A head switched on later gets the same size.
+  select_batch_layers(window, {base});
+  const auto bare = doc.allocate_layer_id(), stored = doc.allocate_layer_id();
+  doc.add_layer(line_layer(bare, 4, false, false));
+  select_batch_layers(window, {bare});
+  CHECK(!arrow_end->isChecked() && line_params(doc, bare).arrow_width == 0);
+  arrow_end->click();
+  CHECK(line_params(doc, bare).arrow_end);
+  CHECK(std::abs(line_params(doc, bare).arrow_width - 4 * kLineArrowDefaultWidthPercent / 100.0) < 1e-9);
+  CHECK(std::abs(line_params(doc, bare).arrow_length - 4 * kLineArrowDefaultLengthPercent / 100.0) < 1e-9);
+
+  // A line that stores a head size (the old 500% by 1000%: 20 by 40 px at Weight 4) keeps it.
+  doc.add_layer(line_layer(stored, 4, false, true));
+  CHECK(line_params(doc, stored).arrow_width == 20 && line_params(doc, stored).arrow_length == 40);
+  select_batch_layers(window, {stored});
+  CHECK(arrow_end->isChecked());
+  arrow_end->click();
+  CHECK(!line_params(doc, stored).arrow_end);
+  arrow_end->click();
+  CHECK(line_params(doc, stored).arrow_end);
+  CHECK(line_params(doc, stored).arrow_width == 20 && line_params(doc, stored).arrow_length == 40);
+  {
+    const auto reopened = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(doc, {}));
+    const auto found = std::find_if(reopened.layers().begin(), reopened.layers().end(), [&](const auto& layer) {
+      return layer.name() == "Line " + std::to_string(stored);
+    });
+    CHECK(found != reopened.layers().end() && found->vector_shape() && found->vector_shape()->origination.size() == 1);
+    if (found != reopened.layers().end() && found->vector_shape() && !found->vector_shape()->origination.empty()) {
+      const auto& saved = found->vector_shape()->origination.front();
+      CHECK(saved.arrow_end && saved.arrow_width == 20 && saved.arrow_length == 40);
+      // The reopened line shows its own 500% and 1000%, not the defaults.
+      CHECK(std::abs(line_arrow_width_percent(saved) - 500.0) < 1e-9);
+      CHECK(std::abs(line_arrow_length_percent(saved) - 1000.0) < 1e-9);
+    }
+  }
+  weight->setValue(8);
+  QMetaObject::invokeMethod(weight, "editingFinished", Qt::DirectConnection);
+  CHECK(line_params(doc, stored).line_weight == 8);
+  CHECK(line_params(doc, stored).arrow_width == 40 && line_params(doc, stored).arrow_length == 80);
+}
+
 Layer stroked_line_layer(LayerId id, const Document& doc, double x1, double x2, double y, double weight,
                          bool arrow_end, double stroke_width, VectorStrokeAlignment alignment) {
   Layer layer(id, "Line " + std::to_string(id), PixelBuffer());
@@ -1943,7 +2068,7 @@ Layer stroked_line_layer(LayerId id, const Document& doc, double x1, double x2, 
   params.line_start_x = x1; params.line_start_y = y;
   params.line_end_x = x2; params.line_end_y = y;
   params.line_weight = weight; params.arrow_end = arrow_end;
-  give_line_arrowheads_default_size(params);
+  give_stored_line_heads(params);
   params.index = static_cast<int>(id);
   VectorShapeContent content;
   content.path.subpaths = generate_live_shape_subpaths(params);
@@ -2572,6 +2697,7 @@ std::vector<patchy::test::TestCase> batch_appearance_tests() {
     {"ui_shape_appearance_radius_section_layout", ui_shape_appearance_radius_section_layout},
     {"ui_shape_appearance_line_weight_in_geometry", ui_shape_appearance_line_weight_in_geometry},
     {"ui_line_tool_new_line_stroke_is_centered", ui_line_tool_new_line_stroke_is_centered},
+    {"ui_line_tool_new_arrowheads_default_size", ui_line_tool_new_arrowheads_default_size},
     {"ui_shape_appearance_inside_stroke_hint_on_lines", ui_shape_appearance_inside_stroke_hint_on_lines},
     {"ui_shape_appearance_density_note_names_what_spreads", ui_shape_appearance_density_note_names_what_spreads},
     {"ui_shape_appearance_arrowheads_grow_large", ui_shape_appearance_arrowheads_grow_large},

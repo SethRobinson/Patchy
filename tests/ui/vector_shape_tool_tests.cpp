@@ -2648,8 +2648,9 @@ void ui_line_arrowheads_extend_the_shape() {
   CHECK(content->path.subpaths.size() == 1);  // body and arrowhead as one outline
   CHECK(content->origination.size() == 1);
   CHECK(content->origination[0].arrow_end);
-  // The head is wider than the 6 px body: bounds reach ~15 px from the axis.
-  CHECK(layer->bounds().height > 20);
+  // The head is twice as wide as the 6 px body (GitHub #813): bounds reach 6 px from the axis.
+  CHECK(content->origination[0].arrow_width == 12 && content->origination[0].arrow_length == 9);
+  CHECK(layer->bounds().height > 10 && layer->bounds().height < 16);
   CHECK(color_close(canvas_pixel(*canvas, QPoint(200, 200)), Qt::black, 8));
 }
 
