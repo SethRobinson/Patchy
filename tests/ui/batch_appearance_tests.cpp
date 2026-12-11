@@ -878,14 +878,14 @@ void ui_line_options_bar_edits_selected_line() {
 
   arrow_end->click();
   CHECK(line_params(doc, first).arrow_end && !line_params(doc, first).arrow_start);
-  // A head switched on for a line that stores no size: 200% by 150% of the weight (GitHub #813).
-  CHECK(line_params(doc, first).arrow_width == 32 && line_params(doc, first).arrow_length == 24);
+  // A head switched on for a line that stores no size: 400% by 500% of the weight (GitHub #813).
+  CHECK(line_params(doc, first).arrow_width == 64 && line_params(doc, first).arrow_length == 80);
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 2);
   // A weight change rescales the heads.
   weight->setValue(8);
   QMetaObject::invokeMethod(weight, "editingFinished", Qt::DirectConnection);
   CHECK(line_params(doc, first).line_weight == 8);
-  CHECK(line_params(doc, first).arrow_width == 16 && line_params(doc, first).arrow_length == 12);
+  CHECK(line_params(doc, first).arrow_width == 32 && line_params(doc, first).arrow_length == 40);
   arrow_start->click();
   CHECK(line_params(doc, first).arrow_start && line_params(doc, first).arrow_end);
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == before + 4);
@@ -900,7 +900,7 @@ void ui_line_options_bar_edits_selected_line() {
   MainWindowTestAccess::undo(window);
   CHECK(!line_params(doc, first).arrow_start && line_params(doc, first).arrow_end);
   MainWindowTestAccess::undo(window);
-  CHECK(line_params(doc, first).line_weight == 16 && line_params(doc, first).arrow_width == 32);
+  CHECK(line_params(doc, first).line_weight == 16 && line_params(doc, first).arrow_width == 64);
   MainWindowTestAccess::undo(window);
   CHECK(!line_params(doc, first).arrow_end);
   MainWindowTestAccess::undo(window);
@@ -2103,7 +2103,7 @@ void ui_line_tool_new_line_stroke_is_centered() {
   CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Weight")));
 }
 
-// GitHub #813: a new arrowhead is 200% of the line's Weight wide and 150% long (it was 500%
+// GitHub #813: a new arrowhead is 400% of the line's Weight wide and 500% long (it was 500%
 // and 1000%), on a line drawn with a head and on a head switched on later. A size a line
 // already stores is kept: through a head switched off and on and a PSD save, and a weight
 // change scales the line's own proportions. The artifacts are the issue shots: arrowed
@@ -2133,14 +2133,14 @@ void ui_line_tool_new_arrowheads_default_size() {
   QApplication::processEvents();
   const auto widget = [&](int x, int y) { return canvas->widget_position_for_document_point(QPoint(x, y)); };
   const auto settle = [&] { return process_events_until([&] { return !canvas->processing_operation_active(); }); };
-  CHECK(kLineArrowDefaultWidthPercent == 200.0 && kLineArrowDefaultLengthPercent == 150.0);
+  CHECK(kLineArrowDefaultWidthPercent == 400.0 && kLineArrowDefaultLengthPercent == 500.0);
 
   struct Drawn {
     double weight;
     int y;
     LayerId id;
   };
-  std::vector<Drawn> lines{{1.0, 60, 0}, {4.0, 110, 0}, {10.0, 180, 0}, {30.0, 290, 0}};
+  std::vector<Drawn> lines{{1.0, 60, 0}, {4.0, 110, 0}, {10.0, 180, 0}, {30.0, 300, 0}};
   for (auto& line : lines) {
     // With a line selected the Weight field edits that line, so each one is drawn from
     // another layer.
@@ -2168,7 +2168,7 @@ void ui_line_tool_new_arrowheads_default_size() {
     require_action(window, "toolPickAction")->trigger();
     QApplication::processEvents();
     const auto zoom = canvas->zoom();
-    canvas->zoom_to_document_rect(QRect(40, 20, 440, 330));
+    canvas->zoom_to_document_rect(QRect(40, 20, 440, 370));
     QApplication::processEvents();
     save_widget_artifact("issue_813_line_arrowheads_by_weight", *canvas);
     canvas->zoom_to_document_rect(QRect(396, 52, 32, 16));

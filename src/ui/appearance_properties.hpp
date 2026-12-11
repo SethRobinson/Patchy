@@ -23,13 +23,14 @@ void fit_vector_path_to_box(VectorPath& path, const ShapePathBox& box);
 // Custom Shape tool's stamp, moved or resized), within a small tolerance (GitHub #644).
 [[nodiscard]] bool vector_path_is_fitted_shape(const VectorPath& outline, const VectorPath& shape);
 // Arrowhead width and length are stored in pixels and shown as a percent of the line
-// weight (GitHub #622 follow-up). A new head is 200% wide and 150% long (GitHub #813; it
-// was 500% and 1000%): the default only sizes a head that has no size yet, so a line that
-// stores one keeps it. Concavity is -50% to 50%. Width and Length take 10% to 100000%, so a
+// weight (GitHub #622 follow-up). A new head is 400% wide and 500% long (GitHub #813; it
+// was 500% and 1000%): large enough to show on a 1 or 2 px line (4 by 5 and 8 by 10 px),
+// where a 200% by 150% head is a pixel or two, and not oversized on a thick one. The
+// default only sizes a head that has no size yet, so a line that stores one keeps it. Concavity is -50% to 50%. Width and Length take 10% to 100000%, so a
 // 1 px line can carry a 1000 px head, and a head is at most kLiveLineArrowMaxSize pixels
 // whatever the weight.
-inline constexpr double kLineArrowDefaultWidthPercent = 200.0;
-inline constexpr double kLineArrowDefaultLengthPercent = 150.0;
+inline constexpr double kLineArrowDefaultWidthPercent = 400.0;
+inline constexpr double kLineArrowDefaultLengthPercent = 500.0;
 inline constexpr int kLineArrowMinPercent = 10;
 inline constexpr int kLineArrowMaxPercent = 100000;
 // `percent` of `weight` as a head size in pixels, inside both limits: the one rule Shape

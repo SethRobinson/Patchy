@@ -420,7 +420,7 @@ void ui_script_vector_line_arrowheads_keep_proportions() {
     reject(function(){l.updateShape({geometry:{type:'line',x1:0,y1:0,x2:10,y2:0,arrowConcavity:2.5}});});
     var n=d.addShape('Plain',{type:'line',x1:20,y1:20,x2:180,y2:20,weight:2,arrowStart:true});
     g=n.getShape().liveShapes[0].geometry;
-    check(g.arrowWidth===4 && g.arrowLength===3 && g.arrowConcavity===0, 'defaults '+JSON.stringify(g));
+    check(g.arrowWidth===8 && g.arrowLength===10 && g.arrowConcavity===0, 'defaults '+JSON.stringify(g));
   )JS");
 }
 // local-051: a scripted line's stroke is centered unless the style names an alignment (an

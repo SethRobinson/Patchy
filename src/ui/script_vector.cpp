@@ -246,7 +246,7 @@ VectorShapeContent geometry(ScriptEngineHost& host, const QJsonObject& value, do
     if (std::hypot(params.line_end_x - params.line_start_x, params.line_end_y - params.line_start_y) < 0.001) { invalid("line.length"); }
     params.line_weight = number(value, "weight", 1, 0.001, 30000);
     params.arrow_start = boolean(value, "arrowStart", false); params.arrow_end = boolean(value, "arrowEnd", false);
-    // The Line tool's default head (GitHub #813): 2 and 1.5 times the weight.
+    // The Line tool's default head (GitHub #813): 4 and 5 times the weight.
     params.arrow_width = number(value, "arrowWidth",
                                 std::min(params.line_weight * kLineArrowDefaultWidthPercent / 100.0, kLiveLineArrowMaxSize),
                                 0, kLiveLineArrowMaxSize);

@@ -25,10 +25,14 @@ Photoshop without a dialog and its redraw there matches pixel for pixel. Test:
 ## Weight and arrowheads
 
 The Line tool has
-start/end arrowhead glyph toggles; a new head is 200% of the weight wide and 150% long
+start/end arrowhead glyph toggles; a new head is 400% of the weight wide and 500% long
 (`kLineArrowDefaultWidthPercent` / `LengthPercent`, `give_line_arrowheads_default_size`;
 GitHub #813: Photoshop's 500% by 1000%, the default until then, made a head too large to
-use as drawn), encoded through the probed keyOriginLine arrow keys. The default only sizes
+use as drawn), encoded through the probed keyOriginLine arrow keys. The pair was chosen
+from renders at Weight 1 to 30 px: the head shows on thin annotation lines (4 by 5 px at
+1 px, 8 by 10 px at 2 px; the 200% by 150% the issue asked for is a pixel or two there
+and cannot be seen) and is not oversized on thick ones (120 by 150 px at 30 px), and a
+head longer than it is wide does not look stubby. The default only sizes
 a head that has no size: a line drawn with a head, a head switched on for a line that
 stores none, and a script line that names none. A line that stores a size, a 500% by 1000%
 one from an older Patchy or from Photoshop included, keeps it through a file open, a head

@@ -250,7 +250,7 @@ void MainWindow::handle_vector_shape_drawn(LiveShapeKind kind, QRectF bounds, QP
     params.line_end_x = line_end.x();
     params.line_end_y = line_end.y();
     params.line_weight = std::max(1.0, current_vector_line_weight_);
-    // A new head gets the default proportions (width 200%, length 150% of the weight;
+    // A new head gets the default proportions (width 400%, length 500% of the weight;
     // GitHub #813), the values Shape Appearance's Arrowheads section shows for a new head.
     params.arrow_start = current_line_arrow_start_;
     params.arrow_end = current_line_arrow_end_;

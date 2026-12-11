@@ -2625,7 +2625,7 @@ type PatchyVectorGeometry =
       radius?: number; /** TL, TR, BR, BL */ radii?: [number, number, number, number]}
   | {type: "ellipse"; x: number; y: number; width: number; height: number}
   | {type: "line"; x1: number; y1: number; x2: number; y2: number; weight?: number;
-      /** Head width and length in px, 0..30000: default 2 and 1.5 times the weight. In updateShape
+      /** Head width and length in px, 0..30000: default 4 and 5 times the weight. In updateShape
        * a line replacing a line keeps its head proportions (scaled with the weight, up to 30000 px)
        * and concavity unless given. A head longer than the line keeps its size. */
       arrowStart?: boolean; arrowEnd?: boolean; arrowWidth?: number; arrowLength?: number;
