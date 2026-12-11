@@ -35,6 +35,7 @@
 #include "ui/preferences_themes_page.hpp"
 #include "ui/script_stroke.hpp"
 #include "ui/painted_pixel_outline.hpp"
+#include "ui/quick_mask_options.hpp"
 #include "ui/view_extras.hpp"
 #include "ui/wheel_input.hpp"
 #include "ui/stress_test.hpp"
@@ -3208,7 +3209,11 @@ private:
   // Select > Color Range... (GitHub issue 709; main_window_color_range.cpp, docs/color-range.md).
   void color_range_dialog();
   void toggle_quick_mask_mode();
-  bool quick_mask_selected_areas_{false};
+  // Quick Mask Options (docs/selection-tools.md, "Quick Mask"): the dialog previews on every
+  // canvas and saves on OK. `parent` is Preferences when its button opens it.
+  void quick_mask_options_dialog(QWidget* parent = nullptr);
+  void apply_quick_mask_options(const QuickMaskOptions& options);
+  QuickMaskOptions quick_mask_options_;
   void refresh_quick_mask_ui();
   void flip_active_layer_horizontal();
   void flip_active_layer_vertical();

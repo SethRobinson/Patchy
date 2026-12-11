@@ -3,6 +3,8 @@
 #include "ui/filter_workflows.hpp"
 #include "ui/main_window.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/color_panel.hpp"
+#include "ui/quick_mask_options.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
 #include "ui/qt_paths.hpp"
@@ -13,6 +15,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -20,7 +24,10 @@
 #include <QImage>
 #include <QLabel>
 #include <QPainter>
+#include <QPushButton>
+#include <QRadioButton>
 #include <QScrollBar>
+#include <QSlider>
 #include <QAbstractItemView>
 #include <QListWidget>
 #include <QMenu>
@@ -834,9 +841,145 @@ void ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle() {
   QApplication::processEvents();
 }
 
-void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
-  const SettingsValueRestorer restore(QStringLiteral("tools/quickMaskSelectedAreas"));
-  patchy::ui::app_settings().remove(QStringLiteral("tools/quickMaskSelectedAreas"));
+// Quick Mask Options (GitHub issue 801 follow-up): the three settings keys, cleared for a test
+// and put back after it.
+struct QuickMaskOptionsSettingsGuard {
+  SettingsValueRestorer mode{QStringLiteral("tools/quickMaskSelectedAreas")};
+  SettingsValueRestorer color{QStringLiteral("tools/quickMaskColor")};
+  SettingsValueRestorer opacity{QStringLiteral("tools/quickMaskOpacity")};
+  QuickMaskOptionsSettingsGuard() {
+    auto settings = patchy::ui::app_settings();
+    for (const char* key : {"tools/quickMaskSelectedAreas", "tools/quickMaskColor", "tools/quickMaskOpacity"}) {
+      settings.remove(QLatin1String(key));
+    }
+    settings.sync();
+  }
+};
+
+// The dialog's controls. A missing one throws, which when_dialog_visible records and answers
+// by rejecting the dialog.
+struct QuickMaskOptionsControls {
+  QRadioButton* masked{};
+  QRadioButton* selected{};
+  QPushButton* color{};
+  QSpinBox* opacity{};
+  QSlider* opacity_slider{};
+  QLabel* hint{};
+  QDialogButtonBox* buttons{};
+
+  explicit QuickMaskOptionsControls(QDialog& dialog)
+      : masked(dialog.findChild<QRadioButton*>(QStringLiteral("quickMaskOptionsMaskedRadio"))),
+        selected(dialog.findChild<QRadioButton*>(QStringLiteral("quickMaskOptionsSelectedRadio"))),
+        color(dialog.findChild<QPushButton*>(QStringLiteral("quickMaskOptionsColorButton"))),
+        opacity(dialog.findChild<QSpinBox*>(QStringLiteral("quickMaskOptionsOpacitySpin"))),
+        opacity_slider(dialog.findChild<QSlider*>(QStringLiteral("quickMaskOptionsOpacitySlider"))),
+        hint(dialog.findChild<QLabel*>(QStringLiteral("quickMaskOptionsHint"))),
+        buttons(dialog.findChild<QDialogButtonBox*>(QStringLiteral("quickMaskOptionsButtonBox"))) {
+    if (masked == nullptr || selected == nullptr || color == nullptr || opacity == nullptr ||
+        opacity_slider == nullptr || hint == nullptr || buttons == nullptr) {
+      throw std::runtime_error("a Quick Mask Options control is missing");
+    }
+  }
+
+  // Picks a color through Patchy's picker, as a click on the color button does.
+  void pick_color(QColor picked, bool accept) const {
+    when_dialog_visible(QStringLiteral("patchyColorDialog"), [picked, accept](QDialog& picker_dialog) {
+      auto* picker = picker_dialog.findChild<patchy::ui::PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"));
+      CHECK(picker != nullptr);
+      if (picker != nullptr) {
+        picker->setCurrentColor(picked);
+      }
+      if (accept) {
+        picker_dialog.accept();
+      } else {
+        picker_dialog.reject();
+      }
+    });
+    color->click();
+  }
+};
+
+const QString kQuickMaskOptionsDialog = QStringLiteral("quickMaskOptionsDialog");
+const QString kPaintWhiteSelects = QStringLiteral("Paint white to select, black to mask, or gray for partial selection.");
+const QString kPaintBlackSelects = QStringLiteral("Paint black to select, white to mask, or gray for partial selection.");
+
+// The toolbox icon: one click still toggles Quick Mask after the system double-click interval,
+// and a double-click opens Quick Mask Options without toggling (it used to reverse the paint
+// direction at once). Q is covered by ui_quick_mask_q_toggles_once_per_press.
+void ui_quick_mask_icon_double_click_opens_options_and_single_click_toggles() {
+  const QuickMaskOptionsSettingsGuard settings_guard;
+  {
+    // App-wide settings: the command needs no document.
+    patchy::ui::MainWindow empty;
+    show_window_empty(empty);
+    auto* action = require_action(empty, "selectQuickMaskOptionsAction");
+    CHECK(action->isEnabled());
+    CHECK(action->shortcut().isEmpty());
+    CHECK(require_hotkey_action(empty, QStringLiteral("select.quick_mask_options")) == action);
+  }
+  patchy::Document document(180, 120, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Art", solid_pixels(180, 120, patchy::PixelFormat::rgba8(), Qt::white));
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(document), QStringLiteral("Quick Mask"));
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* button = window.findChild<QToolButton*>(QStringLiteral("quickMaskButton"));
+  CHECK(button != nullptr);
+  if (button == nullptr) {
+    return;
+  }
+  CHECK(button->toolTip().contains(QStringLiteral("Double-click to open Quick Mask Options")));
+  const auto wait_out_double_click = [] { process_events_for(QApplication::doubleClickInterval() + 30); };
+
+  QTest::mouseClick(button, Qt::LeftButton);
+  CHECK(!canvas->quick_mask_active());  // still waiting for a possible second click
+  wait_out_double_click();
+  CHECK(canvas->quick_mask_active());
+  QTest::mouseClick(button, Qt::LeftButton);
+  wait_out_double_click();
+  CHECK(!canvas->quick_mask_active());
+
+  const auto double_click = [&] {
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTest::mouseDClick(button, Qt::LeftButton);
+    QTest::mouseRelease(button, Qt::LeftButton);
+    wait_out_double_click();
+  };
+  for (const bool active : {false, true}) {
+    if (active) {
+      require_hotkey_action(window, QStringLiteral("select.quick_mask"))->trigger();
+    }
+    CHECK(canvas->quick_mask_active() == active);
+    bool seen = false;
+    when_dialog_visible(kQuickMaskOptionsDialog, [&](QDialog& dialog) {
+      seen = true;
+      const QuickMaskOptionsControls controls(dialog);
+      CHECK(dialog.parentWidget() == &window);
+      CHECK(controls.masked->isChecked());
+      CHECK(!controls.selected->isChecked());
+      CHECK(controls.opacity->value() == 50);
+      CHECK(controls.opacity_slider->value() == 50);
+      CHECK(controls.hint->text() == kPaintWhiteSelects);
+      // The double-click neither toggled the mode nor left the button pressed.
+      CHECK(canvas->quick_mask_active() == active);
+      CHECK(!button->isDown());
+      dialog.reject();
+    });
+    double_click();
+    CHECK(seen);
+    CHECK(canvas->quick_mask_active() == active);
+    CHECK(button->isChecked() == active);
+  }
+  // Cancel wrote nothing.
+  CHECK(!patchy::ui::app_settings().contains(QStringLiteral("tools/quickMaskSelectedAreas")));
+  CHECK(!patchy::ui::app_settings().contains(QStringLiteral("tools/quickMaskColor")));
+  CHECK(!patchy::ui::app_settings().contains(QStringLiteral("tools/quickMaskOpacity")));
+}
+
+// Quick Mask Options' paint direction: black paint selects in "Tint the selected areas". A
+// change keeps soft coverage, the selection history and whether Quick Mask is on.
+void ui_quick_mask_options_reverse_paint_and_preserve_coverage() {
+  const QuickMaskOptionsSettingsGuard settings_guard;
   patchy::Document document(180, 120, patchy::PixelFormat::rgba8());
   document.add_pixel_layer("Art", solid_pixels(180, 120, patchy::PixelFormat::rgba8(), Qt::white));
   patchy::ui::MainWindow window;
@@ -846,11 +989,15 @@ void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
   canvas->set_zoom(2);
   auto* button = window.findChild<QToolButton*>(QStringLiteral("quickMaskButton"));
   CHECK(button != nullptr);
-  const auto double_click = [&] {
-    QTest::mouseClick(button, Qt::LeftButton);
-    QTest::mouseDClick(button, Qt::LeftButton);
-    QTest::mouseRelease(button, Qt::LeftButton);
-    process_events_for(QApplication::doubleClickInterval() + 30);
+  auto* options_action = require_action(window, "selectQuickMaskOptionsAction");
+  // Switches to the other direction through the dialog, OK.
+  const auto reverse = [&] {
+    when_dialog_visible(kQuickMaskOptionsDialog, [](QDialog& dialog) {
+      const QuickMaskOptionsControls controls(dialog);
+      (controls.masked->isChecked() ? controls.selected : controls.masked)->click();
+      dialog.accept();
+    });
+    options_action->trigger();
   };
   patchy::PixelBuffer base(180, 120, patchy::PixelFormat::gray8());
   base.clear(0);
@@ -860,11 +1007,12 @@ void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
   }
   canvas->replace_selection_from_grayscale(base, QStringLiteral("Base"));
   const QPoint partial(60, 60), dab(130, 60);
-  double_click();
+  reverse();
   CHECK(!canvas->quick_mask_active());
   CHECK(canvas->selection_alpha_at(partial) == 85);
-  QTest::mouseClick(button, Qt::LeftButton);
-  process_events_for(QApplication::doubleClickInterval() + 30);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("tools/quickMaskSelectedAreas")).toBool());
+  CHECK(window.statusBar()->currentMessage() == kPaintBlackSelects);
+  button->click();
   CHECK(canvas->quick_mask_active());
   CHECK(canvas_pixel_center(*canvas, partial).green() < canvas_pixel_center(*canvas, dab).green());
   canvas->set_tool(patchy::ui::CanvasTool::Brush);
@@ -883,13 +1031,19 @@ void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
   paint(Qt::white);
   CHECK(*canvas->selection_as_grayscale().pixel(dab.x(), dab.y()) == 0);
   const auto history = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
-  double_click();
+  reverse();
   CHECK(canvas->quick_mask_active());
+  CHECK(!patchy::ui::app_settings().value(QStringLiteral("tools/quickMaskSelectedAreas")).toBool());
   CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == history);
   CHECK(*canvas->selection_as_grayscale().pixel(partial.x(), partial.y()) == 85);
   CHECK(canvas_pixel_center(*canvas, partial).green() > canvas_pixel_center(*canvas, dab).green());
   require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
   CHECK(*canvas->selection_as_grayscale().pixel(dab.x(), dab.y()) == 255);
+  // The offscreen platform does not hand the window its activation back when the dialog
+  // closes, and Q is a shortcut of the active window.
+  window.activateWindow();
+  canvas->setFocus();
+  QApplication::processEvents();
   QTest::keyClick(canvas, Qt::Key_Q);
   QApplication::processEvents();
   CHECK(!canvas->quick_mask_active());
@@ -899,7 +1053,7 @@ void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
   CHECK(canvas->selection_alpha_at(partial) == 85);
 
   // Fill targets the same encoded mask as brush and gradient. Undo the fill after exit.
-  double_click();
+  reverse();
   button->click();
   CHECK(canvas->quick_mask_active());
   CHECK(!canvas->fill_quick_mask(QColor(32, 32, 32), QStringLiteral("Fill")).isEmpty());
@@ -907,6 +1061,208 @@ void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
   CHECK(canvas->selection_alpha_at(partial) == 223);
   require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
   CHECK(canvas->selection_alpha_at(partial) == 85);
+}
+
+// Quick Mask Options with Quick Mask on: every choice shows on the canvas at once, Cancel puts
+// the overlay, the paint direction and the mask back exactly, OK saves, the next start loads
+// the saved options, and Restore Defaults returns to masked areas in red at 50%.
+void ui_quick_mask_options_preview_cancel_ok_defaults_and_persistence() {
+  const QuickMaskOptionsSettingsGuard settings_guard;
+  const QColor blue(0, 90, 255);
+  const QPoint partial(60, 60), masked(130, 60);
+  const auto make_document = [] {
+    patchy::Document document(180, 120, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Art", solid_pixels(180, 120, patchy::PixelFormat::rgba8(), Qt::white));
+    return document;
+  };
+  const auto select_partial_square = [](patchy::ui::CanvasWidget& canvas) {
+    patchy::PixelBuffer base(180, 120, patchy::PixelFormat::gray8());
+    base.clear(0);
+    for (int y = 30; y < 90; ++y) {
+      auto row = base.row(y);
+      std::fill(row.begin() + 30, row.begin() + 90, std::uint8_t{85});
+    }
+    canvas.replace_selection_from_grayscale(base, QStringLiteral("Base"));
+  };
+  const auto settings_value = [](const char* key) { return patchy::ui::app_settings().value(QLatin1String(key)); };
+  {
+    patchy::ui::MainWindow window;
+    window.add_document_session(make_document(), QStringLiteral("Quick Mask"));
+    show_window(window);
+    auto* canvas = require_canvas(window);
+    canvas->set_zoom(2);
+    select_partial_square(*canvas);
+    auto* options_action = require_action(window, "selectQuickMaskOptionsAction");
+    require_hotkey_action(window, QStringLiteral("select.quick_mask"))->trigger();
+    CHECK(canvas->quick_mask_active());
+    CHECK(canvas->quick_mask_overlay_color() == QColor(255, 0, 0));
+    CHECK(canvas->quick_mask_overlay_opacity() == 50);
+    // The default overlay: red at half strength over the unselected white.
+    const auto default_overlay = canvas->mask_display_overlay_for_testing();
+    CHECK(default_overlay.pixel(masked) == qRgba(128, 0, 0, 128));
+    const auto default_masked = canvas_pixel_center(*canvas, masked);
+    const auto default_partial = canvas_pixel_center(*canvas, partial);
+    CHECK(default_masked.red() > 240 && default_masked.green() < 140 && default_masked.blue() < 140);
+    const auto history = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+    const auto mask_before = canvas->quick_mask_pixels();
+
+    // Live preview, then Cancel.
+    bool previewed = false;
+    when_dialog_visible(kQuickMaskOptionsDialog, [&](QDialog& dialog) {
+      const QuickMaskOptionsControls controls(dialog);
+      controls.opacity->setValue(80);
+      CHECK(controls.opacity_slider->value() == 80);
+      CHECK(canvas->quick_mask_overlay_opacity() == 80);
+      CHECK(canvas->mask_display_overlay_for_testing().pixel(masked) == qRgba(204, 0, 0, 204));
+      // The picker previews while it is open and its Cancel puts the color back.
+      controls.pick_color(QColor(10, 200, 30), false);
+      CHECK(canvas->quick_mask_overlay_color() == QColor(255, 0, 0));
+      controls.pick_color(blue, true);
+      CHECK(canvas->quick_mask_overlay_color() == blue);
+      // 80% of 255 is 204; the stored pixel is premultiplied.
+      CHECK(canvas->mask_display_overlay_for_testing().pixel(masked) == qRgba(0, 72, 204, 204));
+      QApplication::processEvents();
+      const auto blue_masked = canvas_pixel_center(*canvas, masked);
+      CHECK(blue_masked.blue() > 240 && blue_masked.red() < 70 && blue_masked.green() < 140);
+      (void)capture_widget_artifact("ui_quick_mask_options_dialog", dialog);
+      (void)capture_widget_artifact("ui_quick_mask_options_preview", window);
+      // The other direction: the tint moves to the selected square, the mode stays on.
+      controls.selected->click();
+      CHECK(controls.hint->text() == kPaintBlackSelects);
+      CHECK(canvas->quick_mask_active());
+      QApplication::processEvents();
+      CHECK(canvas_pixel_center(*canvas, masked) == QColor(Qt::white));
+      CHECK(canvas_pixel_center(*canvas, partial).blue() > canvas_pixel_center(*canvas, partial).red());
+      CHECK(*canvas->selection_as_grayscale().pixel(partial.x(), partial.y()) == 85);
+      // The Quick Mask chip's tooltip follows the direction.
+      if (auto* chip = window.findChild<QWidget*>(QStringLiteral("maskEditModeChip")); chip != nullptr) {
+        CHECK(chip->toolTip() == kPaintBlackSelects);
+      }
+      (void)capture_widget_artifact("ui_quick_mask_options_selected_areas", window);
+      previewed = true;
+      dialog.reject();
+    });
+    options_action->trigger();
+    CHECK(previewed);
+    CHECK(canvas->quick_mask_active());
+    CHECK(canvas->quick_mask_overlay_color() == QColor(255, 0, 0));
+    CHECK(canvas->quick_mask_overlay_opacity() == 50);
+    CHECK(canvas->mask_display_overlay_for_testing() == default_overlay);
+    const auto mask_now = canvas->quick_mask_pixels().data();
+    const auto mask_then = mask_before.data();
+    CHECK(std::equal(mask_now.begin(), mask_now.end(), mask_then.begin(), mask_then.end()));
+    QApplication::processEvents();
+    CHECK(canvas_pixel_center(*canvas, masked) == default_masked);
+    CHECK(canvas_pixel_center(*canvas, partial) == default_partial);
+    CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == history);
+    CHECK(!settings_value("tools/quickMaskSelectedAreas").isValid());
+    CHECK(!settings_value("tools/quickMaskColor").isValid());
+    CHECK(!settings_value("tools/quickMaskOpacity").isValid());
+
+    // OK keeps and saves all three.
+    when_dialog_visible(kQuickMaskOptionsDialog, [&](QDialog& dialog) {
+      const QuickMaskOptionsControls controls(dialog);
+      controls.selected->click();
+      controls.pick_color(blue, true);
+      controls.opacity_slider->setValue(30);
+      CHECK(controls.opacity->value() == 30);
+      controls.buttons->button(QDialogButtonBox::Ok)->click();
+    });
+    options_action->trigger();
+    CHECK(canvas->quick_mask_active());
+    CHECK(canvas->quick_mask_overlay_color() == blue);
+    CHECK(canvas->quick_mask_overlay_opacity() == 30);
+    CHECK(settings_value("tools/quickMaskSelectedAreas").toBool());
+    CHECK(settings_value("tools/quickMaskColor").toString() == QStringLiteral("#005aff"));
+    CHECK(settings_value("tools/quickMaskOpacity").toInt() == 30);
+    CHECK((patchy::ui::load_quick_mask_options() == patchy::ui::QuickMaskOptions{true, blue, 30}));
+    CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == history);
+    // A second document opened later gets the same options.
+    window.add_document_session(make_document(), QStringLiteral("Second"));
+    auto* second = require_canvas(window);
+    CHECK(second != canvas);
+    CHECK(second->quick_mask_overlay_color() == blue);
+    CHECK(second->quick_mask_overlay_opacity() == 30);
+  }
+  {
+    patchy::ui::MainWindow window;  // the next start
+    window.add_document_session(make_document(), QStringLiteral("Quick Mask"));
+    show_window(window);
+    auto* canvas = require_canvas(window);
+    canvas->set_zoom(2);
+    select_partial_square(*canvas);
+    CHECK(canvas->quick_mask_overlay_color() == blue);
+    CHECK(canvas->quick_mask_overlay_opacity() == 30);
+    require_hotkey_action(window, QStringLiteral("select.quick_mask"))->trigger();
+    QApplication::processEvents();
+    // Selected areas are tinted, in the saved blue: the unselected rest is clear.
+    CHECK(canvas_pixel_center(*canvas, masked) == QColor(Qt::white));
+    const auto tinted = canvas_pixel_center(*canvas, partial);
+    CHECK(tinted.blue() > tinted.red() && tinted != QColor(Qt::white));
+    (void)capture_widget_artifact("ui_quick_mask_options_saved_color", window);
+
+    // Restore Defaults shows at once and OK saves the defaults.
+    when_dialog_visible(kQuickMaskOptionsDialog, [&](QDialog& dialog) {
+      const QuickMaskOptionsControls controls(dialog);
+      CHECK(controls.selected->isChecked());
+      CHECK(controls.opacity->value() == 30);
+      controls.buttons->button(QDialogButtonBox::RestoreDefaults)->click();
+      CHECK(controls.masked->isChecked());
+      CHECK(controls.opacity->value() == 50);
+      CHECK(controls.opacity_slider->value() == 50);
+      CHECK(controls.hint->text() == kPaintWhiteSelects);
+      CHECK(canvas->quick_mask_overlay_color() == QColor(255, 0, 0));
+      CHECK(canvas->quick_mask_overlay_opacity() == 50);
+      CHECK(canvas->mask_display_overlay_for_testing().pixel(masked) == qRgba(128, 0, 0, 128));
+      controls.buttons->button(QDialogButtonBox::Ok)->click();
+    });
+    require_action(window, "selectQuickMaskOptionsAction")->trigger();
+    CHECK(canvas->quick_mask_active());
+    CHECK(*canvas->selection_as_grayscale().pixel(partial.x(), partial.y()) == 85);
+    CHECK(!settings_value("tools/quickMaskSelectedAreas").toBool());
+    CHECK(settings_value("tools/quickMaskColor").toString() == QStringLiteral("#ff0000"));
+    CHECK(settings_value("tools/quickMaskOpacity").toInt() == 50);
+    CHECK(patchy::ui::load_quick_mask_options() == patchy::ui::QuickMaskOptions{});
+  }
+}
+
+// Preferences > Tools has a Quick Mask Options button that opens the same dialog as a child of
+// Preferences. Its own OK applies and saves, so Cancel on Preferences keeps the change.
+void ui_preferences_opens_quick_mask_options() {
+  const QuickMaskOptionsSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  bool saw_preferences = false;
+  bool saw_options = false;
+  when_dialog_visible(QStringLiteral("patchyPreferencesDialog"), [&](QDialog& preferences) {
+    saw_preferences = true;
+    CHECK(select_preferences_page(preferences, QStringLiteral("Tools")));
+    auto* button = preferences.findChild<QPushButton*>(QStringLiteral("preferencesQuickMaskOptionsButton"));
+    CHECK(button != nullptr);
+    if (button == nullptr) {
+      preferences.reject();
+      return;
+    }
+    CHECK(button->isVisible());
+    CHECK(!button->autoDefault());
+    (void)capture_widget_artifact("ui_preferences_quick_mask_options_button", preferences);
+    when_dialog_visible(kQuickMaskOptionsDialog, [&](QDialog& dialog) {
+      saw_options = true;
+      CHECK(dialog.parentWidget() == &preferences);
+      const QuickMaskOptionsControls controls(dialog);
+      controls.opacity->setValue(65);
+      CHECK(canvas->quick_mask_overlay_opacity() == 65);
+      controls.buttons->button(QDialogButtonBox::Ok)->click();
+    });
+    button->click();
+    preferences.reject();
+  });
+  patchy::ui::MainWindowTestAccess::show_preferences(window);
+  CHECK(saw_preferences);
+  CHECK(saw_options);
+  CHECK(canvas->quick_mask_overlay_opacity() == 65);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("tools/quickMaskOpacity")).toInt() == 65);
 }
 
 void ui_quick_mask_overlay_channels_and_tab_state_are_temporary() {
@@ -2579,8 +2935,13 @@ std::vector<patchy::test::TestCase> selection_engines_tests() {
       {"ui_quick_mask_q_toggles_once_per_press", ui_quick_mask_q_toggles_once_per_press},
       {"ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle",
        ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle},
-      {"ui_quick_mask_double_click_reverses_paint_and_preserves_coverage",
-       ui_quick_mask_double_click_reverses_paint_and_preserves_coverage},
+      {"ui_quick_mask_icon_double_click_opens_options_and_single_click_toggles",
+       ui_quick_mask_icon_double_click_opens_options_and_single_click_toggles},
+      {"ui_quick_mask_options_reverse_paint_and_preserve_coverage",
+       ui_quick_mask_options_reverse_paint_and_preserve_coverage},
+      {"ui_quick_mask_options_preview_cancel_ok_defaults_and_persistence",
+       ui_quick_mask_options_preview_cancel_ok_defaults_and_persistence},
+      {"ui_preferences_opens_quick_mask_options", ui_preferences_opens_quick_mask_options},
       {"ui_quick_mask_overlay_channels_and_tab_state_are_temporary",
        ui_quick_mask_overlay_channels_and_tab_state_are_temporary},
       {"ui_quick_mask_brush_gestures_edit_outside_selection_with_selection_history",

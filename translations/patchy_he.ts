@@ -16913,6 +16913,26 @@ Each item&apos;s own View setting still applies.</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>חיוניות: חיוניות %1, רוויה %2, טמפרטורה %3, גוון משני %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>אפשרויות מסכה מהירה</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>גיוון האזורים הממוסכים</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>גיוון האזורים הנבחרים</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>צבע המסכה המהירה</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>צבע המסכה המהירה</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23676,6 +23696,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>חיזוק צבעים עמומים, הניתן לעריכה, עם טמפרטורה וגוון משני</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>בחירת האזורים שהמסכה המהירה מגוונת, וכן צבע הגיוון והאטימות שלו</translation>
     </message>
 </context>
 <context>
@@ -38858,12 +38882,28 @@ Y: %2
         <translation>הצבע המוצג מעל הבחירה</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>לחיצה מפעילה או מכבה את המסכה המהירה. לחיצה כפולה מחליפה בין צביעת האזורים הממוסכים לצביעת האזורים הנבחרים.</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>יש לצבוע בשחור לבחירה, בלבן למיסוך או באפור לבחירה חלקית.</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>לחיצה מפעילה או מכבה את המסכה המהירה. לחיצה כפולה פותחת את אפשרויות המסכה המהירה.</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>אפשרויות מסכה מהירה (&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>בחירת האזורים שהמסכה המהירה מגוונת, וכן צבע הגיוון והאטימות שלו</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>אפשרויות מסכה מהירה...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>האזורים שהמסכה המהירה מגוונת, וכן צבע הגיוון והאטימות שלו. לחיצה כפולה על סמל המסכה המהירה בלוח הכלים פותחת את אותן אפשרויות.</translation>
     </message>
 </context>
 <context>

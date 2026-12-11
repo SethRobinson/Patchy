@@ -4162,6 +4162,10 @@ void CanvasWidget::refresh_mask_display_image(QRegion document_region) {
   if (quick_mask_active_) {
     pixels = &quick_mask_pixels_;
     bounds = QRect(0, 0, pixels->width(), pixels->height());
+    // Quick Mask Options: the user's color and opacity. The buffer already carries the
+    // paint direction, so the tint always marks its dark values.
+    overlay_color = quick_mask_overlay_color_;
+    overlay_opacity = static_cast<float>(quick_mask_overlay_opacity_) / 100.0F;
   } else if (smart_filter_mask) {
     pixels = &smart_filter_mask_pixels_;
     bounds = QRect(0, 0, pixels->width(), pixels->height());
@@ -4321,7 +4325,7 @@ const QImage* CanvasWidget::mask_display_overlay_image() {
   }
   LayerId expected_layer_id = 0;
   if (quick_mask_active_) {
-    // The temporary mask is always shown as a red masked-area overlay.
+    // The temporary mask is always shown as an overlay, in the Quick Mask Options color.
   } else if (layer_edit_target_ == LayerEditTarget::SmartFilterMask) {
     if (!editing_smart_filter_mask()) {
       return nullptr;

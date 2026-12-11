@@ -16973,6 +16973,26 @@ Czy chcesz go zastąpić?</translation>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>Jaskrawość: jaskrawość %1, nasycenie %2, temperatura %3, odcień %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>Opcje szybkiej maski</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>Zabarwiaj obszary zamaskowane</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>Zabarwiaj obszary zaznaczone</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>Kolor szybkiej maski</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>Kolor szybkiej maski</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23759,6 +23779,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>Edytowalne wzmocnienie stonowanych kolorów, z temperaturą i odcieniem</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>Wybierz, które obszary zabarwia szybka maska, oraz kolor i krycie zabarwienia</translation>
     </message>
 </context>
 <context>
@@ -39004,12 +39028,28 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>Kolor wyświetlany na zaznaczeniu</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>Kliknij, aby włączyć lub wyłączyć szybką maskę. Kliknij dwukrotnie, aby przełączyć między malowaniem obszarów zamaskowanych i zaznaczonych.</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>Maluj czernią, aby zaznaczać, bielą, aby maskować, lub szarością, aby zaznaczać częściowo.</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>Kliknij, aby włączyć lub wyłączyć szybką maskę. Kliknij dwukrotnie, aby otworzyć opcje szybkiej maski.</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>O&amp;pcje szybkiej maski...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>Wybierz, które obszary zabarwia szybka maska, oraz kolor i krycie zabarwienia</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>Opcje szybkiej maski...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>Które obszary zabarwia szybka maska oraz kolor i krycie zabarwienia. Dwukrotne kliknięcie ikony szybkiej maski na palecie narzędzi otwiera te same opcje.</translation>
     </message>
 </context>
 <context>

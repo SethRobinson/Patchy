@@ -365,6 +365,32 @@ void CanvasWidget::set_quick_mask_selected_areas(bool selected) {
   }
 }
 
+void CanvasWidget::set_quick_mask_overlay(QColor color, int opacity_percent) {
+  if (!color.isValid()) {
+    color = quick_mask_overlay_color_;
+  }
+  color.setAlpha(255);
+  const int opacity = std::clamp(opacity_percent, 0, 100);
+  if (quick_mask_overlay_color_ == color && quick_mask_overlay_opacity_ == opacity) {
+    return;
+  }
+  quick_mask_overlay_color_ = color;
+  quick_mask_overlay_opacity_ = opacity;
+  if (quick_mask_active_) {
+    // Only the cached overlay depends on these: the mask and its history stay as they are.
+    invalidate_quick_mask_display();
+    update();
+  }
+}
+
+QColor CanvasWidget::quick_mask_overlay_color() const noexcept {
+  return quick_mask_overlay_color_;
+}
+
+int CanvasWidget::quick_mask_overlay_opacity() const noexcept {
+  return quick_mask_overlay_opacity_;
+}
+
 void CanvasWidget::set_quick_mask_active(bool active) {
   if (quick_mask_active_ == active || document_ == nullptr) {
     return;

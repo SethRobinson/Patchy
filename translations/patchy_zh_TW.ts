@@ -16853,6 +16853,26 @@ Do you want to replace it?</source>
         <source>Vibrance: vibrance %1, saturation %2, temperature %3, tint %4</source>
         <translation>自然飽和度: 自然飽和度 %1，飽和度 %2，色溫 %3，色調 %4</translation>
     </message>
+    <message>
+        <source>Quick Mask Options</source>
+        <translation>快速遮色片選項</translation>
+    </message>
+    <message>
+        <source>Tint the masked areas</source>
+        <translation>為遮色區域著色</translation>
+    </message>
+    <message>
+        <source>Tint the selected areas</source>
+        <translation>為選取範圍著色</translation>
+    </message>
+    <message>
+        <source>Quick Mask color</source>
+        <translation>快速遮色片顏色</translation>
+    </message>
+    <message>
+        <source>Quick Mask Color</source>
+        <translation>快速遮色片顏色</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23593,6 +23613,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable boost for muted colors, with temperature and tint</source>
         <translation>可編輯的黯淡色彩增強，含色溫和色調</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>選擇快速遮色片為哪些區域著色，以及著色的顏色和不透明度</translation>
     </message>
 </context>
 <context>
@@ -38712,12 +38736,28 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>疊加在選取範圍上的顏色</translation>
     </message>
     <message>
-        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
-        <translation>按一下可切換快速遮色片。按兩下可切換要繪製遮色區域或選取範圍。</translation>
-    </message>
-    <message>
         <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation>以黑色繪製可選取區域，以白色繪製可遮蔽區域，以灰色繪製可部分選取區域。</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to open Quick Mask Options.</source>
+        <translation>按一下可切換快速遮色片。按兩下可開啟快速遮色片選項。</translation>
+    </message>
+    <message>
+        <source>Quick Mask O&amp;ptions...</source>
+        <translation>快速遮色片選項(&amp;P)...</translation>
+    </message>
+    <message>
+        <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
+        <translation>選擇快速遮色片為哪些區域著色，以及著色的顏色和不透明度</translation>
+    </message>
+    <message>
+        <source>Quick Mask Options...</source>
+        <translation>快速遮色片選項...</translation>
+    </message>
+    <message>
+        <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
+        <translation>快速遮色片為哪些區域著色，以及著色的顏色和不透明度。按兩下工具面板中的快速遮色片圖示可開啟相同的選項。</translation>
     </message>
 </context>
 <context>
