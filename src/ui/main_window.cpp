@@ -7332,8 +7332,10 @@ void MainWindow::sync_import_note_status() {
   if (current != nullptr && !current->import_status_note.isEmpty()) {
     zoom_status_bar_->show_notice_message(current->import_status_note);
   } else if (zoom_status_bar_->notice_message_active()) {
-    // Another tab's note, or a batch's (show_open_batch_import_note). Only import notes
-    // use the notice presentation, so every other message stays.
+    // Another tab's note, or a batch's (show_open_batch_import_note), when the active
+    // session's own note is dropped (a save). Only import notes use the notice
+    // presentation, so every other message stays. A document switch has already cleared
+    // the bar by then (activate_document_canvas).
     zoom_status_bar_->clearMessage();
   }
 }

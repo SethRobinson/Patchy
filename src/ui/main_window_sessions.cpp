@@ -39,6 +39,7 @@
 #include "ui/animation_preview_window.hpp"
 #include "ui/tile_preview_window.hpp"
 #include "ui/warp_text_dialog.hpp"
+#include "ui/zoom_status_bar.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -480,6 +481,13 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   if (canvas != canvas_) finish_pending_shape_appearance_edit();
   const auto canvas_changed = canvas != canvas_;
   if (canvas_changed) {
+    // A status message is about the document that was active when it showed ("Created
+    // 800 x 600 document", "Canvas 640 x 480"): it does not stay under another document
+    // (GitHub issue 817). Cleared first, so whatever this activation or its caller shows
+    // next (the incoming tab's import note, "x.png is already open") is kept.
+    if (zoom_status_bar_ != nullptr) {
+      zoom_status_bar_->clearMessage();
+    }
     // Animation-preview playback belongs to the outgoing document: stop it and restore
     // the captured visibility while that document is still the active one.
     if (animation_preview_window_ != nullptr && has_active_document()) {
@@ -1430,7 +1438,7 @@ void MainWindow::duplicate_document_session(std::int64_t session_id) {
   update_undo_redo_actions();
   refresh_document_tab_titles();
   refresh_document_info();
-  statusBar()->showMessage(tr("Duplicated %1 as %2").arg(source_title, title));
+  statusBar()->showMessage(tr("Duplicated %1 as %2").arg(source_title, title), kBriefStatusMessageMs);
 }
 
 void MainWindow::show_document_tab_context_menu(const QPoint& position) {
