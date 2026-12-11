@@ -42618,6 +42618,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>%1 TB</source>
         <translation>%1 To</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>Déposez des images n’importe où sur cette page pour les ouvrir.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

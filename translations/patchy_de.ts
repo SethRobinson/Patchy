@@ -42618,6 +42618,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>Ziehen Sie Bilder an eine beliebige Stelle auf dieser Seite, um sie zu öffnen.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

@@ -304,8 +304,8 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
 
 ### Browser UI fit
 
-- **Desktop download card** (web start panel only): below New Document / Open;
-  its button opens the GitHub README's download section in a new tab. Text
+- The **desktop download card** sits below the New and Open buttons and their
+  image-drop hint on the web Home screen. Its button opens the GitHub README's download section in a new tab. Text
   retranslates live and wraps; short windows scroll the content above a fixed
   footer. Privacy and font-upload guidance follows the card.
 - **Interface scale comes from the shell page, never QT_SCALE_FACTOR.** The

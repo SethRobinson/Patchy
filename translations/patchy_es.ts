@@ -42618,6 +42618,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>Suelta las imágenes en cualquier parte de esta página para abrirlas.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

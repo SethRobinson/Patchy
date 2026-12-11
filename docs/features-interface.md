@@ -16,6 +16,7 @@ For editing tools, files and formats, see the [full feature list](features.md).
 
 ## Home Screen and About
 
+- On the web, a hint below New and Open explains that dropping images anywhere on the page opens them.
 - The Home Screen and Help > About play a short logo intro. The P appears on the tile, the paper patch flips into place and a glint crosses the finished logo.
 - Help > About Patchy shows the version and project link, creator and contributor credits, the RTsoft logo above a link to rtsoft.com, and paths to user files with buttons to open their folders. Contributors appear by GitHub handle and accepted pull request and issue count, most first.
 

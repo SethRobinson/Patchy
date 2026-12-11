@@ -42618,6 +42618,10 @@ Y: %2
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>כדי לפתוח תמונות, יש לגרור ולשחרר אותן בכל מקום בדף הזה.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

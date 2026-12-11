@@ -42467,6 +42467,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>将图像拖放到此页面的任意位置即可打开。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>

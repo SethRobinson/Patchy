@@ -43222,6 +43222,10 @@ Y: %2
         <source>%1 TB</source>
         <translation>%1 ت.ب</translation>
     </message>
+    <message>
+        <source>Drop images anywhere on this page to open them.</source>
+        <translation>أفلت الصور في أي مكان على هذه الصفحة لفتحها.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::StatusDocumentInfoLabel</name>
