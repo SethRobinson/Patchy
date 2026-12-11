@@ -217,6 +217,9 @@ public:
   // File > Place Linked without the file dialog (docs/smart-object-editing.md).
   static void place_linked_file_with_path(MainWindow& window, const QString& path);
 
+  // Either Place command after its dialog returned several files (GitHub issue 796).
+  static void place_files_with_paths(MainWindow& window, const QStringList& paths, bool linked);
+
   // File > Import > Files as Layers without the file dialog (docs/import.md).
   static void import_files_as_layers_with_paths(MainWindow& window, const QStringList& paths);
 

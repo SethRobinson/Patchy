@@ -315,6 +315,10 @@ void MainWindowTestAccess::place_linked_file_with_path(MainWindow& window, const
   window.place_linked_file_with_path(path);
 }
 
+void MainWindowTestAccess::place_files_with_paths(MainWindow& window, const QStringList& paths, bool linked) {
+  window.place_picked_files_as_smart_objects(paths, linked);
+}
+
 void MainWindowTestAccess::import_files_as_layers_with_paths(MainWindow& window, const QStringList& paths) {
   window.import_files_as_layers_with_paths(paths);
 }

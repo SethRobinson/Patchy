@@ -1431,8 +1431,9 @@ interface PatchyDocument {
    * refreshes the layer, and placing the same file linked again shares that
    * reference (one update refreshes every layer placed from it). Without a
    * position or size the file lands at its physical size (its pixels scaled by
-   * the document's resolution over the file's), centered, and scaled down to fit
-   * a smaller canvas, like the menu commands. `x`/`y` place the top-left corner
+   * the document's resolution over the file's), centered on the canvas, and
+   * scaled down to fit a smaller canvas, like the menu commands; unlike them it
+   * never centers on a selection. `x`/`y` place the top-left corner
    * (an omitted axis centers); `width`/`height` set the placed size in document
    * pixels, one of them alone keeping the aspect ratio; `scale` multiplies the
    * physical size (1 = 100%) and is ignored when a size is given. SVG contents

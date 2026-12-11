@@ -2938,6 +2938,10 @@ private:
     // Top-left corner of the placed rectangle in document pixels; an unset axis centers.
     std::optional<double> x;
     std::optional<double> y;
+    // Where the placed rectangle's center lands when an axis has no x or y, in document
+    // pixels; unset is the canvas center. The Place commands and the canvas drop pass the
+    // selection's center here (selection_place_center, GitHub issue 814); scripts never do.
+    std::optional<QPointF> center;
     // Placed size in document pixels; one of them alone keeps the aspect ratio.
     std::optional<double> width;
     std::optional<double> height;
@@ -2946,6 +2950,11 @@ private:
     // Layer name; the file's base name when empty.
     QString name;
   };
+  // The center of the bounding rectangle of `target`'s selection, in document pixels, or
+  // nullopt with no selection: where File > Place Embedded, Place Linked and a canvas drop
+  // center what they place (GitHub issue 814). The rectangle is Edit > Paste's
+  // (CanvasWidget::selected_document_rect), so an irregular selection uses its bounds.
+  [[nodiscard]] std::optional<QPointF> selection_place_center(const DocumentSession& target) const;
   // The Place Embedded / Place Linked core, shared with doc.addSmartObject: adds
   // `path` to `target` as a smart-object layer on top and makes it active. A linked
   // placement of a file the document already links shares that element. before_mutation

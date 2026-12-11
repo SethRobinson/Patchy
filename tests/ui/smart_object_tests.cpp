@@ -4,6 +4,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/qt_paths.hpp"
 #include "core/adjustment_layer.hpp"
+#include "core/artboard.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/smart_filter_effects.hpp"
 #include "core/smart_object.hpp"
@@ -3272,6 +3273,183 @@ void ui_smart_object_place_commands_take_several_files() {
   CHECK(std::as_const(document).layers().size() == layers_before);
 }
 
+// The center of a placed smart object's quad, in document pixels.
+QPointF placed_quad_center(const patchy::Layer& layer) {
+  const auto placement = patchy::smart_object_placement_from_layer(layer);
+  CHECK(placement.has_value());
+  return QPointF((placement->transform[0] + placement->transform[4]) / 2.0,
+                 (placement->transform[1] + placement->transform[5]) / 2.0);
+}
+
+bool near_point(QPointF point, double x, double y) {
+  return std::abs(point.x() - x) < 0.01 && std::abs(point.y() - y) < 0.01;
+}
+
+// GitHub issue 814: File > Place Embedded and Place Linked center what they place on the
+// bounding rectangle of the selection, an irregular one included, every file of a pick on
+// the same point, with the size rules unchanged. No selection (and an inverted one, whose
+// bounds are the canvas) keeps the canvas center; doc.addSmartObject never follows the
+// selection; the view's rotation and an artboard under the selection change nothing.
+void ui_smart_object_place_centers_on_selection() {
+  const auto dir = linked_test_dir(QStringLiteral("place-on-selection"));
+  const auto art = write_linked_test_png(dir + QStringLiteral("/art.png"), QColor(220, 30, 30, 255), 40, 20);
+  const auto tall = write_linked_test_png(dir + QStringLiteral("/tall.png"), QColor(30, 40, 220, 255), 20, 40);
+  const auto big = write_linked_test_png(dir + QStringLiteral("/big.png"), QColor(20, 200, 40, 255), 800, 600);
+  const auto mark = dir + QStringLiteral("/mark.svg");
+  write_linked_test_file(mark, linked_test_svg("#0a7a3c"));
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  add_linked_test_document(window, 400, 300);
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  auto* canvas = patchy::ui::MainWindowTestAccess::canvas(window);
+  CHECK(canvas != nullptr);
+  const auto layers_before = std::as_const(document).layers().size();
+  const auto top = [&document]() -> const patchy::Layer& { return std::as_const(document).layers().back(); };
+  const auto placed_width = [&top] {
+    const auto placement = patchy::smart_object_placement_from_layer(top());
+    CHECK(placement.has_value());
+    return placement->transform[4] - placement->transform[0];
+  };
+
+  // An ellipse away from the canvas center (200, 150): pixels 220..340 by 40..120, so its
+  // bounds center on the half pixel (280.5, 80.5).
+  patchy::PixelBuffer coverage(400, 300, patchy::PixelFormat::gray8());
+  coverage.clear(0);
+  for (int y = 40; y <= 120; ++y) {
+    for (int x = 220; x <= 340; ++x) {
+      const double dx = (x + 0.5 - 280.5) / 60.5;
+      const double dy = (y + 0.5 - 80.5) / 40.5;
+      if (dx * dx + dy * dy <= 1.0) {
+        coverage.pixel(x, y)[0] = 255;
+      }
+    }
+  }
+  canvas->apply_grayscale_to_selection(coverage);
+  QApplication::processEvents();
+  CHECK(canvas->selected_document_rect() == QRect(220, 40, 121, 81));
+
+  patchy::ui::MainWindowTestAccess::place_embedded_file_with_path(window, art);
+  QApplication::processEvents();
+  save_widget_artifact("smart_object_place_centers_on_selection", *canvas);
+  CHECK(std::as_const(document).layers().size() == layers_before + 1);
+  CHECK(near_point(placed_quad_center(top()), 280.5, 80.5));
+  CHECK(std::abs(placed_width() - 40.0) < 1.0);  // its physical size, as without a selection
+  CHECK(layer_has_block(top(), "SoLd"));
+  // The selection stays as it was.
+  CHECK(canvas->selected_document_rect() == QRect(220, 40, 121, 81));
+
+  // A second region far from the first: the bounds of both decide, pixels 220..359 by
+  // 40..200, center (290, 120.5).
+  for (int y = 150; y <= 200; ++y) {
+    for (int x = 310; x <= 359; ++x) {
+      coverage.pixel(x, y)[0] = 255;
+    }
+  }
+  canvas->apply_grayscale_to_selection(coverage);
+  QApplication::processEvents();
+  const QRect bounds(220, 40, 140, 161);
+  CHECK(canvas->selected_document_rect() == bounds);
+
+  // Place Linked, vector contents.
+  patchy::ui::MainWindowTestAccess::place_linked_file_with_path(window, mark);
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before + 2);
+  CHECK(near_point(placed_quad_center(top()), 290.0, 120.5));
+  CHECK(std::abs(placed_width() - 64.0) < 0.01);
+  CHECK(layer_has_block(top(), "SoLE"));
+
+  // Several files in one pick: each centers on that point, and one Undo removes them all.
+  for (const bool linked : {false, true}) {
+    const auto undo_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+    patchy::ui::MainWindowTestAccess::place_files_with_paths(window, {art, tall}, linked);
+    QApplication::processEvents();
+    const auto& layers = std::as_const(document).layers();
+    CHECK(layers.size() == layers_before + 4);
+    CHECK(layers[layers.size() - 2].name() == "art" && layers.back().name() == "tall");
+    CHECK(near_point(placed_quad_center(layers[layers.size() - 2]), 290.0, 120.5));
+    CHECK(near_point(placed_quad_center(layers.back()), 290.0, 120.5));
+    CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
+    require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+    QApplication::processEvents();
+    CHECK(std::as_const(document).layers().size() == layers_before + 2);
+    CHECK(canvas->selected_document_rect() == bounds);
+  }
+
+  // A file larger than the canvas still fits the canvas (800 x 600 into 400 x 300), and its
+  // center goes to the selection, so it hangs over the canvas edge: no clamp.
+  patchy::ui::MainWindowTestAccess::place_embedded_file_with_path(window, big);
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before + 3);
+  CHECK(near_point(placed_quad_center(top()), 290.0, 120.5));
+  CHECK(std::abs(placed_width() - 400.0) < 0.5);
+
+  // A rotated view: the placement is document pixels, so nothing moves.
+  canvas->set_view_rotation(30.0);
+  QApplication::processEvents();
+  patchy::ui::MainWindowTestAccess::place_embedded_file_with_path(window, tall);
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before + 4);
+  CHECK(near_point(placed_quad_center(top()), 290.0, 120.5));
+  canvas->set_view_rotation(0.0);
+  QApplication::processEvents();
+
+  // doc.addSmartObject keeps its canvas center whatever is selected.
+  CHECK(run_smart_object_script(
+      window, QStringLiteral("app.activeDocument.addSmartObject(%1, {name: 'scripted'});").arg(js_string(art))));
+  CHECK(top().name() == "scripted");
+  CHECK(near_point(placed_quad_center(top()), 200.0, 150.0));
+  CHECK(canvas->selected_document_rect() == bounds);
+
+  // Select > Inverse: the bounds are the whole canvas, so the file lands at its center.
+  canvas->invert_selection();
+  QApplication::processEvents();
+  CHECK(canvas->selected_document_rect() == QRect(0, 0, 400, 300));
+  patchy::ui::MainWindowTestAccess::place_embedded_file_with_path(window, art);
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before + 6);
+  CHECK(near_point(placed_quad_center(top()), 200.0, 150.0));
+
+  // No selection: the canvas center, as before.
+  canvas->clear_selection();
+  QApplication::processEvents();
+  CHECK(!canvas->selected_document_rect().has_value());
+  patchy::ui::MainWindowTestAccess::place_linked_file_with_path(window, mark);
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == layers_before + 7);
+  CHECK(near_point(placed_quad_center(top()), 200.0, 150.0));
+
+  // A selection on an artboard (the right half of a second document): still the bounds'
+  // center in document pixels, the layer on top at the root as without a selection.
+  patchy::Document boards(400, 300, patchy::PixelFormat::rgba8());
+  boards.add_pixel_layer("base", solid_pixels(400, 300, patchy::PixelFormat::rgba8(), QColor(255, 255, 255, 255)));
+  boards.print_settings().horizontal_ppi = 72.0;
+  boards.print_settings().vertical_ppi = 72.0;
+  boards.add_layer(patchy::make_artboard_group(boards.allocate_layer_id(), "Board", patchy::Rect{200, 0, 200, 300}));
+  window.add_document_session(std::move(boards), QStringLiteral("Boards"));
+  QApplication::processEvents();
+  auto& board_document = patchy::ui::MainWindowTestAccess::document(window);
+  auto* board_canvas = patchy::ui::MainWindowTestAccess::canvas(window);
+  CHECK(board_canvas != nullptr && board_canvas != canvas);
+  CHECK(std::as_const(board_document).layers().size() == 2U);
+  patchy::PixelBuffer board_coverage(400, 300, patchy::PixelFormat::gray8());
+  board_coverage.clear(0);
+  for (int y = 30; y < 90; ++y) {
+    for (int x = 250; x < 350; ++x) {
+      board_coverage.pixel(x, y)[0] = 255;
+    }
+  }
+  board_canvas->apply_grayscale_to_selection(board_coverage);
+  QApplication::processEvents();
+  CHECK(board_canvas->selected_document_rect() == QRect(250, 30, 100, 60));
+  patchy::ui::MainWindowTestAccess::place_embedded_file_with_path(window, art);
+  QApplication::processEvents();
+  const auto& board_layers = std::as_const(board_document).layers();
+  CHECK(board_layers.size() == 3U);
+  CHECK(patchy::layer_is_smart_object(board_layers.back()));
+  CHECK(near_point(placed_quad_center(board_layers.back()), 300.0, 60.0));
+}
+
 // GitHub issue 620: Edit Contents on embedded contents Patchy can't re-encode (an SVG)
 // offers Edit in Default App. The copy is written under the element's own name and
 // watched; each save re-embeds the bytes and re-renders the layer as one undo step,
@@ -4612,6 +4790,7 @@ std::vector<patchy::test::TestCase> smart_object_tests() {
       {"ui_linked_layer_transfers_keep_the_source_file", ui_linked_layer_transfers_keep_the_source_file},
       {"ui_smart_object_place_dialogs_remember_folder", ui_smart_object_place_dialogs_remember_folder},
       {"ui_smart_object_place_commands_take_several_files", ui_smart_object_place_commands_take_several_files},
+      {"ui_smart_object_place_centers_on_selection", ui_smart_object_place_centers_on_selection},
       {"ui_smart_object_edit_in_default_app_reembeds_saves", ui_smart_object_edit_in_default_app_reembeds_saves},
       {"ui_smart_object_linked_svg_child_saves_vectors_without_warning",
        ui_smart_object_linked_svg_child_saves_vectors_without_warning},
