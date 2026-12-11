@@ -287,12 +287,10 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   session->canvas->set_shape_corner_radius(current_shape_corner_radius_);
   session->canvas->set_vector_tool_mode(current_vector_tool_mode_);
   session->canvas->set_pen_auto_add_delete(current_pen_auto_add_delete_);
-  if (auto* sides = findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")); sides != nullptr) {
-    session->canvas->set_polygon_sides(sides->value());
-  }
-  if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
-    session->canvas->set_polygon_star_inset(inset->value());
-  }
+  // The tool's own settings: the fields may be showing a selected polygon's (GitHub #810).
+  session->canvas->set_polygon_sides(canvas_ != nullptr ? canvas_->polygon_sides() : current_polygon_sides_);
+  session->canvas->set_polygon_star_inset(canvas_ != nullptr ? canvas_->polygon_star_inset()
+                                                             : current_polygon_star_inset_);
   session->canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   if (custom_shape_combo_ != nullptr) {
     const auto shape_id = custom_shape_combo_->currentData().toString();

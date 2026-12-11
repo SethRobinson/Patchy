@@ -259,7 +259,12 @@ found on arbitrary paths or text outlines.
   service did not answer class or claim-text queries in the forms tried. Read them before the
   points gain any further behaviour. Held by this item on 2026-11-27 (GitHub #754): a Shift
   step of 15 degrees on the polygon's vertex point. The Polygon drawing drag got that step;
-  it is a modifier on the tool's own drag and adds nothing to the points.
+  it is a modifier on the tool's own drag and adds nothing to the points. Still held on
+  2026-12-12 (GitHub #815): the same request for the vertex point, now with a stop where the
+  bottom side lies flat. The drawing drag got that stop too, and while a new polygon is
+  dragged out in Shape mode it shows the path outline every shape layer shows under the
+  shape tools (the outline Path mode's drag already previewed). Both are parts of the
+  drawing drag: the points are not shown during it and gained nothing.
 - Adobe filings from 2019 to 2021 around Photoshop 22's shape controls (October 2020: a line
   defined by two control points with two end handles, on-canvas controls for polygons) were
   searched by keyword only.

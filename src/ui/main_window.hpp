@@ -2614,6 +2614,11 @@ private:
   // Rewrites the target's live parameters and regenerates its component; one undo step.
   bool apply_live_shape_component_edit(const std::function<void(patchy::LiveShapeParams&)>& edit);
   void refresh_properties_live_shape_panel();
+  // The Polygon bar's Sides, Star inset and Radius show the selected live polygon's values
+  // (the component a bar edit changes), or the tool's own settings when none is selected
+  // (GitHub #810). Showing them edits nothing and leaves the tool's settings alone.
+  void sync_polygon_options_from_selection();
+  void show_polygon_options(const std::optional<patchy::LiveShapeParams>& selected);
   // Path selection changes: the size fields and live rows follow the selected components.
   void refresh_path_component_controls();
   void schedule_vector_shape_size_apply();
@@ -5224,6 +5229,12 @@ private:
   int current_polygon_sides_{5};
   int current_polygon_star_inset_{0};
   int current_polygon_corner_radius_{0};
+  // The Polygon bar's three fields, and whether one of them is applying its own edit (the
+  // fields are then not read back from the selected polygon, GitHub #810).
+  QSpinBox* polygon_sides_spin_{nullptr};
+  QSpinBox* polygon_star_inset_spin_{nullptr};
+  QSpinBox* polygon_corner_radius_spin_{nullptr};
+  bool polygon_option_edit_active_{false};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the

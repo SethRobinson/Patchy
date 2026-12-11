@@ -355,11 +355,9 @@ void MainWindow::handle_shape_create_requested(CanvasTool tool, QPointF document
   // Sides spin's handler also reshapes the selected live polygon, which must
   // keep its own count, so its signal is blocked and the tool updated here.
   if (tool == CanvasTool::Polygon && result->polygon_sides != canvas_->polygon_sides()) {
-    if (auto* sides = findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")); sides != nullptr) {
-      QSignalBlocker blocker(sides);
-      sides->setValue(result->polygon_sides);
-    }
     canvas_->set_polygon_sides(result->polygon_sides);
+    current_polygon_sides_ = canvas_->polygon_sides();
+    sync_polygon_options_from_selection();
     schedule_save_tool_settings();
   }
   if (tool == CanvasTool::CustomShape && custom_shape_combo_ != nullptr &&
@@ -728,7 +726,7 @@ LiveShapeParams MainWindow::polygon_live_shape_params(QRectF box, double angle_r
   params.polygon_star_inset = canvas_ != nullptr ? canvas_->polygon_star_inset() : 0;
   params.polygon_angle = angle_radians;
   params.polygon_corner_radius = std::min<double>(canvas_ != nullptr ? canvas_->polygon_corner_radius() : 0,
-                                                  live_polygon_max_corner_radius(params));
+                                                  live_polygon_edit_corner_radius_limit(params));
   return params;
 }
 
@@ -3674,13 +3672,45 @@ void MainWindow::refresh_path_component_controls() {
   sync_vector_shape_size_spins();
 }
 
-void MainWindow::refresh_properties_live_shape_panel() {
-  if (properties_live_shape_panel_ == nullptr) {
+void MainWindow::sync_polygon_options_from_selection() {
+  std::optional<LiveShapeParams> params;
+  if (canvas_ != nullptr && has_active_document()) {
+    if (const auto target = path_component_target(); target.has_value()) {
+      params = path_component_live_shape(*target);
+    }
+  }
+  show_polygon_options(params);
+}
+
+void MainWindow::show_polygon_options(const std::optional<LiveShapeParams>& selected) {
+  // Like the Line's Weight (sync_line_options_from_selection): the fields show the selected
+  // live polygon's values, the one a bar edit changes, and the tool's own when none is
+  // selected. Nothing is edited and the tool's settings stay as they are, so the next
+  // polygon is drawn with them (GitHub #810).
+  if (canvas_ == nullptr || polygon_option_edit_active_) {
     return;
   }
+  const bool polygon = selected.has_value() && selected->kind == LiveShapeKind::Polygon;
+  const auto show = [](QSpinBox* spin, int value) {
+    if (spin != nullptr && spin->value() != value) {
+      const QSignalBlocker blocker(spin);
+      spin->setValue(value);
+    }
+  };
+  show(polygon_sides_spin_, polygon ? selected->polygon_sides : canvas_->polygon_sides());
+  show(polygon_star_inset_spin_, polygon ? selected->polygon_star_inset : canvas_->polygon_star_inset());
+  show(polygon_corner_radius_spin_, polygon ? static_cast<int>(std::lround(selected->polygon_corner_radius))
+                                            : canvas_->polygon_corner_radius());
+}
+
+void MainWindow::refresh_properties_live_shape_panel() {
   std::optional<LiveShapeParams> params;
   if (const auto target = path_component_target(); target.has_value()) {
     params = path_component_live_shape(*target);
+  }
+  show_polygon_options(params);  // the options bar's fields follow the same component
+  if (properties_live_shape_panel_ == nullptr) {
+    return;
   }
   const bool rect = params.has_value() &&
                     (params->kind == LiveShapeKind::Rectangle || params->kind == LiveShapeKind::RoundedRectangle);

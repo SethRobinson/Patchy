@@ -1190,17 +1190,12 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
        false},
       {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, true},
   };
-  // The labels that only name the control beside them drop before a row wraps (Radius only
-  // before the Polygon's field: the Rectangle's Radius label always shows).
+  // The labels that only name the control beside them drop before a row wraps. A Radius
+  // label never does (GitHub #798 follow-up); the Polygon bar drops its Mode label instead,
+  // checked with the selected polygon's row below.
   const auto without_droppable_labels = [](std::vector<QString> tokens) {
     for (const char* label : {"Style", "Width", "Height", "Shape", "Combine"}) {
       tokens.erase(std::remove(tokens.begin(), tokens.end(), QLatin1String(label)), tokens.end());
-    }
-    for (auto it = tokens.begin(); it != tokens.end();) {
-      const auto next = std::next(it);
-      it = *it == QLatin1String("Radius") && next != tokens.end() && *next == QLatin1String("polygonCornerRadiusSpin")
-               ? tokens.erase(it)
-               : next;
     }
     return tokens;
   };
@@ -1395,6 +1390,27 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
                  QStringLiteral("shapeFixedSizeSwapButton"), QStringLiteral("Height"),
                  QStringLiteral("shapeFixedHeightSpin"), QStringLiteral("|"), QStringLiteral("vectorAppearanceButton")},
                 Match::Contains);
+      // GitHub #798 follow-up: at 1366 px that row keeps the names of its three number
+      // fields, Radius included, and gives up its Mode label (the list reads Shape by itself).
+      window.resize(1366, 738);
+      settle();
+      {
+        const auto tokens = options_row_tokens(*options_content);
+        if (!contains_run(tokens, rows[2].own)) {
+          problems.push_back("polygon_shape_selected_1366" + suffix + ": Sides, Star inset and Radius are not all named");
+        }
+        if (tokens.empty() || tokens.front() != QStringLiteral("vectorModeCombo")) {
+          problems.push_back("polygon_shape_selected_1366" + suffix + ": the Mode label did not drop");
+        }
+        if (options_row_extent(*options_content).second != 1) {
+          problems.push_back("polygon_shape_selected_1366" + suffix + ": the row wraps");
+        }
+      }
+      window.resize(1600, 738);
+      settle();
+      if (options_row_tokens(*options_content).front() != QStringLiteral("Mode")) {
+        problems.push_back("polygon_shape_selected" + suffix + ": the Mode label is missing at 1600 px");
+      }
       mode->setCurrentIndex(2);
       settle();
       // A shape layer takes no pixels: the press is refused there, as before. Back on the

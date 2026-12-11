@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-12 (behavior): the `polygon` geometry's `cornerRadius` now stops where each side still has a quarter of
+its length straight (three quarters of the radius at which neighbouring arcs meet; a star's outer arcs take at
+most three eighths of a side), as every other place that sets the radius does (GitHub issue 798,
+[vector-tools.md](vector-tools.md)). Before, a large value rounded a plain polygon into its inscribed circle.
+Values under the limit are unchanged. Pinned by `ui_script_vector_polygon_corner_radius`.
+
 2026-12-10 (addition and behavior): the `polygon` shape geometry takes `cornerRadius` (px, 0..30000, default
 0), one radius that rounds every outer corner, at most what the sides leave room for (GitHub issues 797, 798,
 [vector-tools.md](vector-tools.md)). A permanent identifier. Behavior: a polygon a PSD carries as Photoshop's own
