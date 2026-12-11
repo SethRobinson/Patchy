@@ -91,7 +91,9 @@ in an open session seeds Find.
   ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#missing-fonts), the pass's
   refresh rule). The active layer, the selected rows, the scroll position and the filter come
   out as they went in. Before, the panel was rebuilt twice: 0.87 s of a 1.0 s Replace All on the
-  375 rows of issue 778's imported Illustrator page. Test:
+  375 rows of issue 778's imported Illustrator page. Measured on one host in one build with
+  both orders (December 2026, two matches in one layer): 1.6 s with the two rebuilds, 0.08 s
+  with the one row in place; with the Text filter on (27 rows) 0.13 s and 0.08 s. Test:
   `ui_find_replace_text_replace_all_refreshes_only_the_changed_rows`.
 - A changed layer is laid out and rendered by Patchy, as retyping does: a layer still showing the
   pixels a PSD saved gets Patchy's render, a missing font is replaced by the face the session
