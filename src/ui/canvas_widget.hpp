@@ -4300,9 +4300,21 @@ private:
   };
   ZoomAnimation zoom_animation_;
   QBasicTimer zoom_animation_timer_;
-  // The window whose update requests pace the glide; null while the timer does.
-  QPointer<QWindow> zoom_animation_window_;
-  [[nodiscard]] static int zoom_animation_duration_ms();
+  // The window with an outstanding frame request for a wheel glide or hand drag.
+  QPointer<QWindow> navigation_frame_window_;
+  bool request_navigation_frame();
+#ifdef Q_OS_WASM
+  qint64 last_view_paint_ms_{0};
+  struct PanDisplayImage {
+    QImage pixels;
+    qint64 source_key{0};
+    QSizeF extent;
+    QRect region;
+  };
+  PanDisplayImage pan_display_image_;
+  bool draw_cached_pan_image(QPainter& painter, const QRectF& target, const QImage& source);
+#endif
+  [[nodiscard]] int zoom_animation_duration_ms() const;
   [[nodiscard]] static ZoomAnimationDriver zoom_animation_driver();
   void schedule_zoom_animation_frame();
   void advance_zoom_animation();

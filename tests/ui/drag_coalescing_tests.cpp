@@ -19,6 +19,7 @@
 #include <QScopeGuard>
 #include <QSpinBox>
 #include <QTextEdit>
+#include <QWindow>
 
 #include <cmath>
 #include <cstdint>
@@ -48,6 +49,52 @@ void deliver_move(QWidget& widget, QPoint position, QPoint global) {
   QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(global), Qt::NoButton, Qt::LeftButton,
                     Qt::NoModifier);
   QApplication::sendEvent(&widget, &event);
+}
+
+void ui_canvas_frame_paced_pan_applies_latest_position_and_flushes_release() {
+  CanvasWidget::set_zoom_animation_driver_for_testing(CanvasWidget::ZoomAnimationDriver::WindowUpdates);
+  const auto restore_driver = qScopeGuard([] { CanvasWidget::set_zoom_animation_driver_for_testing(std::nullopt); });
+  patchy::Document document(800, 600, patchy::PixelFormat::rgba8());
+  CanvasWidget canvas;
+  canvas.resize(500, 400);
+  canvas.set_document(&document);
+  canvas.center_document_in_view();
+  canvas.set_tool(CanvasTool::Pan);
+  canvas.set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::AllMoves);
+  canvas.show();
+  QApplication::processEvents();
+  const auto origin = canvas.widget_position_for_document_point(QPoint());
+  const QPoint start(200, 150);
+  send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+  const auto move = [&](QPoint delta) {
+    const auto position = start + delta;
+    deliver_move(canvas, position, canvas.mapToGlobal(position));
+  };
+  move(QPoint(10, 4));
+  move(QPoint(30, 12));
+  CHECK(canvas.widget_position_for_document_point(QPoint()) == origin);
+  QEvent frame(QEvent::UpdateRequest);
+  QApplication::sendEvent(canvas.windowHandle(), &frame);
+  CHECK(canvas.widget_position_for_document_point(QPoint()) == origin + QPoint(30, 12));
+  move(QPoint(-15, 6));
+  send_mouse(canvas, QEvent::MouseButtonRelease, start + QPoint(-15, 6), Qt::LeftButton, Qt::NoButton);
+  CHECK(canvas.widget_position_for_document_point(QPoint()) == origin + QPoint(-15, 6));
+  QApplication::sendEvent(canvas.windowHandle(), &frame);
+  CHECK(canvas.widget_position_for_document_point(QPoint()) == origin + QPoint(-15, 6));
+
+  // A turn beyond the pan limit must come back from the same constrained view
+  // even when both positions arrive between frames.
+  const auto turn_at_limit = [&](CanvasWidget::DragMoveCoalescing mode) {
+    canvas.center_document_in_view();
+    canvas.set_drag_move_coalescing_for_testing(mode);
+    send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    move(QPoint(1600, 0));
+    move(QPoint(1560, 0));
+    send_mouse(canvas, QEvent::MouseButtonRelease, start + QPoint(1560, 0), Qt::LeftButton, Qt::NoButton);
+    return canvas.widget_position_for_document_point(QPoint());
+  };
+  const auto plain = turn_at_limit(CanvasWidget::DragMoveCoalescing::Off);
+  CHECK(turn_at_limit(CanvasWidget::DragMoveCoalescing::AllMoves) == plain);
 }
 
 const patchy::PathAnchor& first_anchor(patchy::Document& document, patchy::LayerId id) {
@@ -847,6 +894,8 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
 
 std::vector<patchy::test::TestCase> drag_coalescing_tests() {
   return {
+      {"ui_canvas_frame_paced_pan_applies_latest_position_and_flushes_release",
+       ui_canvas_frame_paced_pan_applies_latest_position_and_flushes_release},
       {"ui_path_transform_drag_coalesces_queued_moves", ui_path_transform_drag_coalesces_queued_moves},
       {"ui_text_selection_drags_coalesce_queued_moves", ui_text_selection_drags_coalesce_queued_moves},
       {"ui_mixer_and_pattern_stamp_strokes_coalesce_queued_moves_and_keep_bytes",

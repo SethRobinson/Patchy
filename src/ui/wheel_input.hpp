@@ -109,6 +109,9 @@ class WheelBurstClassifier {
                                               ScrollDevicePreference preference, bool platform_reports_phases,
                                               WheelBurstClassifier::Clock::time_point now) noexcept;
 
+// A stepped wheel zoom, including whole mouse ticks a browser combined in one report.
+[[nodiscard]] double stepped_wheel_zoom_factor(const QWheelEvent& event, int primary_delta) noexcept;
+
 // The pan for such an event in widget pixels: the browser's exact pixels when the page
 // hook has them, Qt's pixel delta when there is one, else the angle delta at the
 // 100 px per 120 units a browser scrolls by. Call once per event: in the web build it

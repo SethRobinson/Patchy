@@ -242,21 +242,20 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
-  if (event->type() == QEvent::UpdateRequest && !zoom_animation_window_.isNull() &&
-      watched == zoom_animation_window_.data()) {
-    // The frame the wheel glide asked its window for (schedule_zoom_animation_frame): one
-    // step, and the next frame for the one after it. The request stops here: a widget
-    // window answers one by repainting every widget in it (QWidgetWindow::event), which
-    // in the web build cost as much again as the canvas's own repaint (measured: 130 ms a
-    // frame against 60). Widgets never ask their window for updates themselves, so the
-    // only requests are the glide's, the last one after it has finished included.
+  if (event->type() == QEvent::UpdateRequest && !navigation_frame_window_.isNull() &&
+      watched == navigation_frame_window_.data()) {
+    // Service the newest pan or the next wheel step. Widgets schedule their paints
+    // separately. Passing our request to QWidgetWindow would repaint the entire window.
+    if (panning_) {
+      flush_pending_drag_move();
+    }
     if (zoom_animation_.active) {
       advance_zoom_animation();
     }
     if (zoom_animation_.active) {
-      zoom_animation_window_->requestUpdate();
+      navigation_frame_window_->requestUpdate();
     } else {
-      zoom_animation_window_ = nullptr;
+      navigation_frame_window_ = nullptr;
     }
     return true;
   }
@@ -598,7 +597,7 @@ double CanvasWidget::wheel_zoom_factor(const QWheelEvent& event) noexcept {
   if (wheel_event_is_continuous_scroll(event)) {
     return continuous_scroll_zoom_factor(static_cast<double>(primary_delta));
   }
-  return primary_delta > 0 ? 1.1 : 0.9;
+  return stepped_wheel_zoom_factor(event, primary_delta);
 }
 
 double CanvasWidget::continuous_scroll_zoom_factor(double pixels) noexcept {
@@ -743,7 +742,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
   if (wheel_zooms_) {
     const auto modifiers = wheel_modifiers;
     if ((modifiers & Qt::ControlModifier) == 0 && (modifiers & Qt::ShiftModifier) == 0) {
-      zoom_at_widget_point_animated(event->position(), primary_delta > 0 ? 1.1 : 0.9);
+      zoom_at_widget_point_animated(event->position(), stepped_wheel_zoom_factor(*event, primary_delta));
       event->accept();
       return;
     }
@@ -3361,8 +3360,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     return;
   }
   if (panning_) {
-    panning_ = false;
-    update_tool_cursor();
+    (void)end_pan();
     return;
   }
   if (rotating_view_ && (event->button() == Qt::LeftButton || (event->buttons() & Qt::LeftButton) == 0)) {
@@ -5654,6 +5652,23 @@ bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
   // one are applied one by one, as before.
   if (!event.spontaneous() && drag_move_coalescing_mode_ != DragMoveCoalescing::AllMoves) {
     return false;
+  }
+  if (panning_ && zoom_animation_driver() == ZoomAnimationDriver::WindowUpdates && request_navigation_frame()) {
+    // A Qt event-loop pass can paint several times before the browser presents once.
+    // Keep the newest point for that frame. Keep turns too: a move back from a pan
+    // limit starts at the constrained position. Releases and modifiers flush the tail.
+    if (pending_drag_move_.has_value()) {
+      const QPoint pending = pending_drag_move_->position.toPoint();
+      const QPoint previous_delta = pending - last_mouse_position_;
+      const QPoint next_delta = event.pos() - pending;
+      if (qint64(previous_delta.x()) * next_delta.x() < 0 || qint64(previous_delta.y()) * next_delta.y() < 0) {
+        flush_pending_drag_move();
+      } else {
+        ++render_cache_diagnostics_.drag_moves_coalesced;
+      }
+    }
+    pending_drag_move_ = PendingDragMove{event.position(), event.globalPosition(), event.buttons(), event.modifiers()};
+    return true;
   }
   if (!drag_move_pass_active_) {
     // The first move of this pass is applied now.

@@ -14,6 +14,7 @@
 #include <QWheelEvent>
 #include <QtGlobal>
 
+#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -329,6 +330,18 @@ std::optional<QPointF> take_wasm_exact_pixel_delta(const QWheelEvent& event) {
   return exact;
 }
 
+BrowserWheelEvent latest_browser_wheel_event() {
+  BrowserWheelEvent browser;
+  browser.delta_mode = static_cast<int>(patchy_js_wheel_source_field(0));
+  browser.delta_x = patchy_js_wheel_source_field(1);
+  browser.delta_y = patchy_js_wheel_source_field(2);
+  browser.wheel_delta_x = patchy_js_wheel_source_field(3);
+  browser.wheel_delta_y = patchy_js_wheel_source_field(4);
+  browser.has_wheel_delta = patchy_js_wheel_source_field(5) != 0.0;
+  browser.ctrl = patchy_js_wheel_source_field(6) != 0.0;
+  return browser;
+}
+
 #endif
 
 }  // namespace
@@ -496,15 +509,7 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
 WheelEvidence current_wheel_evidence(const QWheelEvent& event) {
 #if defined(Q_OS_WASM)
   Q_UNUSED(event);
-  BrowserWheelEvent browser;
-  browser.delta_mode = static_cast<int>(patchy_js_wheel_source_field(0));
-  browser.delta_x = patchy_js_wheel_source_field(1);
-  browser.delta_y = patchy_js_wheel_source_field(2);
-  browser.wheel_delta_x = patchy_js_wheel_source_field(3);
-  browser.wheel_delta_y = patchy_js_wheel_source_field(4);
-  browser.has_wheel_delta = patchy_js_wheel_source_field(5) != 0.0;
-  browser.ctrl = patchy_js_wheel_source_field(6) != 0.0;
-  return classify_browser_wheel_event(browser);
+  return classify_browser_wheel_event(latest_browser_wheel_event());
 #else
   WheelEvidence evidence;
   evidence.whole_notch = WheelBurstClassifier::whole_notches(event.angleDelta());
@@ -523,15 +528,7 @@ WheelEvidence current_wheel_evidence(const QWheelEvent& event) {
 
 WheelSourceHint current_wheel_source_hint() {
 #if defined(Q_OS_WASM)
-  BrowserWheelEvent browser;
-  browser.delta_mode = static_cast<int>(patchy_js_wheel_source_field(0));
-  browser.delta_x = patchy_js_wheel_source_field(1);
-  browser.delta_y = patchy_js_wheel_source_field(2);
-  browser.wheel_delta_x = patchy_js_wheel_source_field(3);
-  browser.wheel_delta_y = patchy_js_wheel_source_field(4);
-  browser.has_wheel_delta = patchy_js_wheel_source_field(5) != 0.0;
-  browser.ctrl = patchy_js_wheel_source_field(6) != 0.0;
-  return classify_browser_wheel_event(browser).hint;
+  return classify_browser_wheel_event(latest_browser_wheel_event()).hint;
 #elif defined(Q_OS_WIN)
   WheelEvidence evidence;
   apply_windows_wheel_evidence(evidence);
@@ -575,6 +572,25 @@ bool unphased_wheel_event_is_trackpad(const QWheelEvent& event, ScrollDevicePref
   }
   return wheel_evidence_is_trackpad(shared_classifier(), current_wheel_evidence(event), preference,
                                     platform_reports_scroll_phases(), WheelBurstClassifier::Clock::now());
+}
+
+double stepped_wheel_zoom_factor(const QWheelEvent& event, int primary_delta) noexcept {
+  const double step = primary_delta > 0 ? 1.1 : 0.9;
+#ifdef Q_OS_WASM
+  // Chromium can combine several notches while the view paints. Qt carries their
+  // pixels; the matching DOM report also carries the mouse's ticks in units of 120.
+  const auto browser = latest_browser_wheel_event();
+  const double ticks = std::abs(event.pixelDelta().y() != 0 ? browser.wheel_delta_y : browser.wheel_delta_x) / 120.0;
+  if (browser.delta_mode == 0 && browser.has_wheel_delta && ticks >= 2.0 && ticks == std::floor(ticks) &&
+      QPointF(-browser.delta_x, -browser.delta_y).toPoint() == event.pixelDelta() &&
+      classify_browser_wheel_event(browser).hint == WheelSourceHint::MouseWheel) {
+    // Long before this exponent the view has reached either zoom limit.
+    return std::pow(step, std::min(ticks, 1024.0));
+  }
+#else
+  Q_UNUSED(event);
+#endif
+  return step;
 }
 
 QPointF unphased_scroll_pixel_delta(const QWheelEvent& event) {

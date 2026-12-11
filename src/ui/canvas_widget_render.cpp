@@ -1319,8 +1319,61 @@ void CanvasWidget::draw_outside_canvas(QPainter& painter, QRect exposed) {
   painter.restore();
 }
 
+#ifdef Q_OS_WASM
+bool CanvasWidget::draw_cached_pan_image(QPainter& painter, const QRectF& target, const QImage& source) {
+  // Reuse the filtered pixels during a translation. Cache only the visible part plus
+  // a margin to pan into, even when the document extends far outside the viewport.
+  const auto transform = painter.deviceTransform();
+  const auto device_target = transform.mapRect(target);
+  const auto origin = device_target.topLeft().toPoint();
+  const auto extent = device_target.size();
+  const QRect bounds(QPoint(), extent.toSize());
+  const auto visible = transform.mapRect(QRectF(rect())).toAlignedRect().translated(-origin).intersected(bounds);
+  if (visible.isEmpty()) {
+    return false;
+  }
+
+  auto& cache = pan_display_image_;
+  if (cache.source_key != source.cacheKey() || cache.extent != extent || !cache.region.contains(visible)) {
+    constexpr int margin = 128;
+    constexpr qint64 max_pixels = 8 * 1024 * 1024;
+    const auto region = visible.adjusted(-margin, -margin, margin, margin).intersected(bounds);
+    if (static_cast<qint64>(region.width()) * region.height() > max_pixels) {
+      return false;
+    }
+    QImage pixels(region.size(), QImage::Format_ARGB32_Premultiplied);
+    if (pixels.isNull()) {
+      return false;
+    }
+    pixels.fill(Qt::transparent);
+    QPainter sample(&pixels);
+    sample.setCompositionMode(QPainter::CompositionMode_Source);
+    sample.setRenderHint(QPainter::SmoothPixmapTransform);
+    const double sx = source.width() / extent.width();
+    const double sy = source.height() / extent.height();
+    sample.drawImage(QRectF(pixels.rect()), source,
+                     QRectF(region.x() * sx, region.y() * sy, region.width() * sx, region.height() * sy));
+    sample.end();
+    cache = {std::move(pixels), source.cacheKey(), extent, region};
+  }
+
+  painter.save();
+  painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+  painter.drawImage(transform.inverted().mapRect(QRectF(cache.region.translated(origin))), cache.pixels);
+  painter.restore();
+  return true;
+}
+#endif
+
 void CanvasWidget::paintEvent(QPaintEvent* event) {
   ZoomTraceScope trace("paint", zoom_);
+#ifdef Q_OS_WASM
+  QElapsedTimer paint_clock;
+  paint_clock.start();
+  if (!panning_ && !pan_display_image_.pixels.isNull()) {
+    pan_display_image_ = {};
+  }
+#endif
   QPainter painter(this);
   const auto exposed_rect = event != nullptr ? event->rect() : rect();
   fill_pasteboard(painter, QRectF(exposed_rect));
@@ -1416,6 +1469,12 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
       } else if (pixel_aligned_view) {
         painter.drawImage(pixel_aligned_target_rect, display_image, display_image.rect());
       } else {
+#ifdef Q_OS_WASM
+        if (panning_ && &image == &render_cache_ && painter.testRenderHint(QPainter::SmoothPixmapTransform) &&
+            draw_cached_pan_image(painter, target_rect, display_image)) {
+          return;
+        }
+#endif
         painter.drawImage(target_rect, display_image, QRectF(display_image.rect()));
       }
     }
@@ -1852,6 +1911,12 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
                            vertical_scroll_bar_->width(), horizontal_scroll_bar_->height()),
                      theme().canvas_scrollbar_track);
   }
+#ifdef Q_OS_WASM
+  // Cursor and overlay repaints say little about the cost of showing a new view.
+  if (exposed_rect.contains(rect().adjusted(width() / 4, height() / 4, -width() / 4, -height() / 4))) {
+    last_view_paint_ms_ = paint_clock.elapsed();
+  }
+#endif
 }
 
 const QImage& CanvasWidget::display_source_for_zoom(const QImage& image) {
@@ -3221,6 +3286,21 @@ void CanvasWidget::draw_checkerboard(QPainter& painter, const QRectF& rect, QRec
   // excludes the center tile (all pre-existing callers pass rects already inside any
   // active clip, so intersecting changes nothing for them).
   painter.setClipRect(QRectF(visible).intersected(rect), Qt::IntersectClip);
+#ifdef Q_OS_WASM
+  // A single texture fill replaces thousands of painter calls at a fitted zoom.
+  static const QBrush squares = [] {
+    QImage tile(square * 2, square * 2, QImage::Format_RGB32);
+    tile.fill(checkerboard_light_square());
+    QPainter brush_painter(&tile);
+    brush_painter.fillRect(0, 0, square, square, checkerboard_dark_square());
+    brush_painter.fillRect(square, square, square, square, checkerboard_dark_square());
+    brush_painter.end();
+    return QBrush(tile);
+  }();
+  painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+  painter.setBrushOrigin(aligned.topLeft());
+  painter.fillRect(visible, squares);
+#else
   const auto start_y = aligned.y() + ((visible.y() - aligned.y()) / square) * square;
   const auto start_x = aligned.x() + ((visible.x() - aligned.x()) / square) * square;
   for (int y = start_y; y < visible.y() + visible.height(); y += square) {
@@ -3229,6 +3309,7 @@ void CanvasWidget::draw_checkerboard(QPainter& painter, const QRectF& rect, QRec
       painter.fillRect(QRect(x, y, square, square), dark ? checkerboard_dark_square() : checkerboard_light_square());
     }
   }
+#endif
   painter.restore();
 }
 

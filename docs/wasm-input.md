@@ -57,6 +57,14 @@ the loop never returns and nothing is shown until the animation ends (GitHub iss
 wheel zoom glide showed one frame after about 220 ms). Drive each step from
 `QWindow::requestUpdate` instead, as `CanvasWidget::schedule_zoom_animation_frame` does: one
 step per frame the browser shows ([view-navigation-wheel.md](view-navigation-wheel.md#smooth-wheel-zoom)).
+Hand and Space-drag use the same window updates. A drag keeps its newest pointer
+position until the update, with the normal release and modifier handling flushing
+the pending move. Coalescing only within one Qt event-loop pass can still paint
+several intermediate positions before the page receives one. Turning back at a pan
+limit keeps the distance from the limit. During an upright drag the filtered composite
+can reuse a viewport-sized raster with a margin for newly exposed content (8 Mpx cap).
+Release repaints with the final view's exact sampling. Layers and overlays keep their
+normal rendering paths.
 
 ## Keyboard focus: how hotkeys die and how they heal
 
