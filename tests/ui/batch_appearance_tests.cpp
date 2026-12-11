@@ -1634,7 +1634,7 @@ void ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side() {
   {
     const QColor fill(0xf2, 0xa3, 0x3a);
     const CanvasGrab grab(*canvas);
-    CHECK(color_close(grab.pixel(QPoint(540, 300)), fill, 12));
+    CHECK(color_close(grab.pixel(QPoint(570, 330)), fill, 12));  // clear of the center point's disc
     CHECK(color_close(grab.pixel(QPoint(540, 300 - 83)), fill, 12));
     CHECK(color_close(grab.pixel(QPoint(540, 300 - 88)), QColor(Qt::white), 12));
   }
