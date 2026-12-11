@@ -22,10 +22,13 @@
 #include <patchy_version.hpp>
 #include <QApplication>
 #include <QFile>
+#include <QElapsedTimer>
+#include <QEvent>
 #include <QFileInfo>
 #include <QImage>
 #include <QPalette>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QToolTip>
 #include <QDialog>
 #include <QLabel>
@@ -885,12 +888,12 @@ void ui_import_note_follows_its_tab_until_a_save() {
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
 
-  // Another message replaces the note on screen, and is not a note: a switch to the clean
-  // tab leaves it alone. Back on its tab, the note shows again.
+  // Another message replaces the note on screen. It was about this document, so a switch
+  // to the clean tab clears it (GitHub issue 817). Back on its tab, the note shows again.
   fixture.select_tab(0);
   fixture.window.statusBar()->showMessage(QStringLiteral("Applied Levels"));
   fixture.select_tab(1);
-  CHECK(fixture.message() == QStringLiteral("Applied Levels"));
+  CHECK(fixture.message().isEmpty());
   fixture.select_tab(0);
   CHECK(fixture.message() == note);
   CHECK(fixture.bar->notice_message_active());
@@ -906,6 +909,109 @@ void ui_import_note_follows_its_tab_until_a_save() {
   fixture.select_tab(0);
   CHECK(fixture.message() != note);
   CHECK(!fixture.bar->notice_message_active());
+}
+
+// A status message is about the document that was active when it showed: File > New's
+// "Created 320 x 200 document" stays while that document is in front and is gone under
+// any other one, whether the switch is a tab click, a close of the active tab or a click
+// on a tab while a float window holds the active document (GitHub issue 817).
+void ui_status_message_does_not_follow_to_another_document() {
+  const auto clean = import_note_test_file(QStringLiteral("clean.png"), false);
+  ImportNoteWindow fixture;
+  if (fixture.bar == nullptr || fixture.tabs == nullptr) {
+    return;
+  }
+  using Access = patchy::ui::MainWindowTestAccess;
+  Access::open_document_path(fixture.window, clean);
+  fixture.settle();
+  CHECK(fixture.message().isEmpty());
+
+  // The notice survives the new document's own activation and the event-loop turns after it.
+  accept_new_document_dialog(320, 200);
+  require_action(fixture.window, "fileNewAction")->trigger();
+  fixture.settle();
+  CHECK(fixture.tabs->count() == 2);
+  CHECK(fixture.tabs->currentIndex() == 1);
+  const auto created = QStringLiteral("Created 320 x 200 document");
+  CHECK(fixture.message() == created);
+  save_widget_artifact("status_message_created_document", fixture.window);
+
+  // The reporter's steps: back on the file's tab, the notice does not describe that file.
+  fixture.select_tab(0);
+  CHECK(Access::active_session_title(fixture.window) == QStringLiteral("clean.png"));
+  save_widget_artifact("status_message_after_switching_tabs", fixture.window);
+  CHECK(fixture.message().isEmpty());
+  // It was shown once: returning to the new document does not bring it back.
+  fixture.select_tab(1);
+  CHECK(fixture.message().isEmpty());
+
+  // Any message, and an error with its red presentation, goes the same way.
+  fixture.window.statusBar()->showMessage(QStringLiteral("Canvas 640 x 480"));
+  fixture.select_tab(0);
+  CHECK(fixture.message().isEmpty());
+  fixture.bar->show_error_message(QStringLiteral("Layer is locked"));
+  CHECK(fixture.bar->error_message_active());
+  fixture.select_tab(1);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->error_message_active());
+
+  // Selecting the tab that is already current is not a switch.
+  fixture.window.statusBar()->showMessage(QStringLiteral("Trimmed to 300 x 180"));
+  fixture.select_tab(1);
+  CHECK(fixture.message() == QStringLiteral("Trimmed to 300 x 180"));
+
+  // Floating the active document keeps it active, and its message. A click on the tab
+  // left behind makes that document active, and the message goes.
+  Access::float_active_document(fixture.window);
+  fixture.settle();
+  CHECK(fixture.tabs->count() == 1);
+  fixture.window.statusBar()->showMessage(QStringLiteral("Trimmed to 300 x 180"));
+  fixture.settle();
+  CHECK(fixture.message() == QStringLiteral("Trimmed to 300 x 180"));
+  auto* tab_bar = fixture.tabs->tabBar();
+  CHECK(QMetaObject::invokeMethod(tab_bar, "tabBarClicked", Qt::DirectConnection, Q_ARG(int, 0)));
+  fixture.settle();
+  CHECK(Access::active_session_title(fixture.window) == QStringLiteral("clean.png"));
+  CHECK(fixture.message().isEmpty());
+  Access::consolidate_all_to_tabs(fixture.window);
+  fixture.settle();
+  QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // the float window
+  QApplication::processEvents();
+  CHECK(fixture.tabs->count() == 2);
+
+  // Closing the active tab makes its neighbor active: the closed document's message goes too.
+  const auto active_tab = fixture.tabs->currentIndex();
+  fixture.window.statusBar()->showMessage(QStringLiteral("Canvas 640 x 480"));
+  CHECK(Access::close_document_tab(fixture.window, active_tab));
+  fixture.settle();
+  CHECK(fixture.tabs->count() == 1);
+  CHECK(fixture.message().isEmpty());
+}
+
+// "Created W x H document" is a one-off notice: left alone, it clears by itself after
+// kBriefStatusMessageMs instead of staying until another message replaces it (GitHub issue 817).
+void ui_created_document_notice_clears_by_itself() {
+  patchy::ui::MainWindow window;
+  show_window_empty(window);
+  auto* bar = qobject_cast<patchy::ui::ZoomStatusBar*>(window.statusBar());
+  CHECK(bar != nullptr);
+  if (bar == nullptr) {
+    return;
+  }
+  accept_new_document_dialog(320, 200);
+  QElapsedTimer shown;
+  shown.start();
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(patchy::ui::MainWindowTestAccess::session_count(window) == 1);
+  CHECK(bar->currentMessage() == QStringLiteral("Created 320 x 200 document"));
+  // Still readable a second later, then gone on its own with the document still open.
+  process_events_for(1000);
+  CHECK(bar->currentMessage() == QStringLiteral("Created 320 x 200 document"));
+  CHECK(process_events_until([bar] { return bar->currentMessage().isEmpty(); },
+                             patchy::ui::kBriefStatusMessageMs + 3000));
+  CHECK(shown.elapsed() >= patchy::ui::kBriefStatusMessageMs - 500);
+  CHECK(patchy::ui::MainWindowTestAccess::session_count(window) == 1);
 }
 
 void ui_blocking_refusal_shows_error_status_and_info_clears_it() {
@@ -1078,6 +1184,8 @@ std::vector<patchy::test::TestCase> app_shell_tests_part4() {
       {"ui_import_note_leaves_the_status_bar_with_its_closed_tab", ui_import_note_leaves_the_status_bar_with_its_closed_tab},
       {"ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab", ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab},
       {"ui_import_note_follows_its_tab_until_a_save", ui_import_note_follows_its_tab_until_a_save},
+      {"ui_status_message_does_not_follow_to_another_document", ui_status_message_does_not_follow_to_another_document},
+      {"ui_created_document_notice_clears_by_itself", ui_created_document_notice_clears_by_itself},
       {"ui_blocking_refusal_shows_error_status_and_info_clears_it", ui_blocking_refusal_shows_error_status_and_info_clears_it},
       {"ui_session_commit_cancel_icons_read_in_both_schemes", ui_session_commit_cancel_icons_read_in_both_schemes},
   };

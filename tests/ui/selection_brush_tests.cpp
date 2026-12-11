@@ -3,6 +3,8 @@
 // the flyout and its options, strokes that add and subtract as one undo step each, the soft
 // edge, the tint shown while a stroke is painted, queued moves and the stored options.
 #include "core/document_depth.hpp"
+#include "local_psd_fixtures.hpp"
+#include "ui/qt_paths.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/main_window.hpp"
@@ -14,7 +16,9 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QImage>
+#include <QPainter>
 #include <QListWidget>
 #include <QMenu>
 #include <QMouseEvent>
@@ -25,6 +29,7 @@
 #include <QToolButton>
 
 #include <cstdint>
+#include <iostream>
 #include <list>
 #include <utility>
 #include <vector>
@@ -40,7 +45,7 @@ using SelectionMode = patchy::ui::CanvasWidget::SelectionMode;
 
 constexpr const char* kSelectionBrushSettingsKeys[] = {
     "tools/selectionBrushSize", "tools/selectionBrushHardness", "tools/selectionBrushOverlayColor",
-    "tools/selectionBrushOverlayOpacity", "tools/activeTool"};
+    "tools/selectionBrushOverlayOpacity", "tools/selectionBrushOpacity", "tools/activeTool"};
 
 std::list<SettingsValueRestorer> clear_selection_brush_settings() {
   std::list<SettingsValueRestorer> restorers;
@@ -445,9 +450,9 @@ void ui_selection_brush_soft_edge_selects_partly_at_every_depth() {
   }
 }
 
-// While a stroke is painted its footprint shows as the overlay tint; the release removes the
-// tint and the outline shows the new selection. The overlay's size follows the stroke.
+// The selected coverage stays tinted through release. Another tool shows the outline.
 void ui_selection_brush_shows_overlay_while_painting() {
+  const auto restorers = clear_selection_brush_settings();
   // White, with one colored block the stroke runs onto (the sampled points stay on white).
   patchy::Document document(2400, 1800, patchy::PixelFormat::rgba8());
   auto pixels = solid_pixels(2400, 1800, patchy::PixelFormat::rgba8(), QColor(Qt::white));
@@ -494,7 +499,7 @@ void ui_selection_brush_shows_overlay_while_painting() {
   CHECK(tinted.blue() > 100 && tinted.blue() < 160);
   const auto untouched = pixel(outside);
   CHECK(untouched.red() > 240 && untouched.green() > 240 && untouched.blue() > 240);
-  // The overlay holds the stroke's own area, not the 2400 x 1800 canvas.
+  // A stroke on an empty selection allocates tiles only around its path.
   CHECK(canvas->selection_brush_overlay_pixels() > 0);
   CHECK(canvas->selection_brush_overlay_pixels() < 2400LL * 1800LL * 3 / 4);
   CHECK(!canvas->has_selection());
@@ -504,10 +509,15 @@ void ui_selection_brush_shows_overlay_while_painting() {
              Qt::NoButton);
   QApplication::processEvents();
   CHECK(canvas->has_selection());
-  CHECK(canvas->selection_brush_overlay_pixels() == 0);
+  CHECK(!canvas->selection_brush_stroke_active());
   const auto after = pixel(inside);
-  CHECK(after.red() > 240 && after.green() > 240 && after.blue() > 240);
+  CHECK(after == tinted);
+  (void)capture_widget_artifact("ui_selection_brush_result_with_tint", window);
+  require_action(window, "toolLassoAction")->trigger();
+  CHECK(pixel(inside) == plain);
   (void)capture_widget_artifact("ui_selection_brush_result_with_outline", window);
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  CHECK(pixel(inside) == tinted);
 
   // The overlay takes the color and opacity the options give it.
   window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(100);
@@ -520,6 +530,186 @@ void ui_selection_brush_shows_overlay_while_painting() {
   send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(*canvas, QPoint(1900, 500)), Qt::LeftButton,
              Qt::NoButton);
   QApplication::processEvents();
+}
+
+// Follow the same document points across a bend, including a release beyond the last move.
+void ui_selection_brush_path_through_release() {
+  const auto restorers = clear_selection_brush_settings();
+  for (const bool fit : {true, false}) {
+    auto document = white_document(1200, 900);
+    patchy::ui::MainWindow window;
+    show_window(window);
+    window.add_document_session(std::move(document), QStringLiteral("Selection"));
+    auto* canvas = require_canvas(window);
+    require_action(window, "toolSelectionBrushAction")->trigger();
+    if (fit) {
+      canvas->fit_to_view();
+    } else {
+      canvas->set_zoom(1.0);
+    }
+    QApplication::processEvents();
+    window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(100);
+    window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(100);
+    wait_for_render(*canvas);
+    const QPoint start(500, 410), bend(555, 465), last(620, 415), end(642, 420);
+    for (const bool subtract : {false, true}) {
+      window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"))->setValue(subtract ? 20 : 40);
+      const auto modifiers = subtract ? Qt::AltModifier : Qt::NoModifier;
+      const auto at = [&](QPoint point) { return widget_point(*canvas, point); };
+      const auto pixel = [&](QPoint point) {
+        const auto image = canvas->grab().toImage();
+        return image.pixelColor(at(point) * image.devicePixelRatio());
+      };
+      const auto start_screen = at(start), end_screen = at(end);
+      const auto cursor = canvas->cursor();
+      CHECK(!cursor.pixmap().isNull());
+      CHECK((cursor.hotSpot() - cursor.pixmap().rect().center()).manhattanLength() <= 2);
+      send_mouse(*canvas, QEvent::MouseButtonPress, start_screen, Qt::LeftButton, Qt::LeftButton, modifiers);
+      send_mouse(*canvas, QEvent::MouseMove, at(bend), Qt::NoButton, Qt::LeftButton, modifiers);
+      send_mouse(*canvas, QEvent::MouseMove, at(last), Qt::NoButton, Qt::LeftButton, modifiers);
+      CHECK(canvas->selection_brush_stroke_active());
+      CHECK(at(start) == start_screen);
+      CHECK(at(end) == end_screen);
+      for (QPoint point : {start, bend, last}) {
+        CHECK(subtract ? pixel(point).green() > 245 : pixel(point).green() < 10);
+      }
+      CHECK(pixel(QPoint(540, 395)).green() > 245);
+      if (fit && subtract) {
+        (void)capture_widget_artifact("ui_selection_brush_subtract_drag", window);
+      }
+      // The release adds a short final segment at the far end. Every rendered pixel
+      // around the first bend, including its edge, should stay exactly where it was.
+      const QRect bend_box(at(start - QPoint(25, 25)), at(bend + QPoint(20, 25)));
+      const auto drag_image = canvas->grab(bend_box.normalized()).toImage();
+      send_mouse(*canvas, QEvent::MouseButtonRelease, end_screen, Qt::LeftButton, Qt::NoButton, modifiers);
+      CHECK(canvas->grab(bend_box.normalized()).toImage() == drag_image);
+      for (QPoint point : {start, bend, last, end}) {
+        CHECK(canvas->selection_alpha_at(point) == (subtract ? 0 : 255));
+        CHECK(subtract ? pixel(point).green() > 245 : pixel(point).green() < 10);
+      }
+      CHECK(at(start) == start_screen);
+      CHECK(at(end) == end_screen);
+      CHECK(canvas->selection_alpha_at(QPoint(540, 395)) == 0);
+      if (fit && subtract) {
+        (void)capture_widget_artifact("ui_selection_brush_subtract_result", window);
+      }
+    }
+  }
+}
+
+void ui_selection_brush_strength_and_visibility() {
+  const auto restorers = clear_selection_brush_settings();
+  auto document = white_document(440, 300);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Soft selection"));
+  auto* canvas = require_canvas(window);
+  canvas->set_zoom(1);
+  QImage alpha(100, 80, QImage::Format_Grayscale8);
+  alpha.fill(96);
+  canvas->apply_selection_mask(QRect(120, 110, 100, 80), alpha, SelectionMode::Replace, QStringLiteral("Base"));
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"))->setValue(80);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(50);
+  auto* opacity = window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOpacitySpin"));
+  CHECK(opacity != nullptr);
+  opacity->setValue(50);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(100);
+  wait_for_render(*canvas);
+  const auto green = [&](QPoint p) {
+    const auto image = canvas->grab().toImage();
+    return image.pixelColor(widget_point(*canvas, p) * image.devicePixelRatio()).green();
+  };
+  const QPoint center(225, 150), edge(255, 150), base(150, 150);
+  CHECK(green(base) == 159);
+  opacity->setValue(0);
+  const auto history = history_count(window);
+  paint_stroke(*canvas, {center});
+  CHECK(history_count(window) == history);
+  CHECK(canvas->selection_alpha_at(center) == 0);
+  opacity->setValue(50);
+  paint_stroke(*canvas, {center});
+  CHECK(canvas->selection_alpha_at(center) == 128);
+  CHECK(canvas->selection_alpha_at(edge) > 0 && canvas->selection_alpha_at(edge) < 128);
+  CHECK(green(edge) == 255 - canvas->selection_alpha_at(edge));
+  (void)capture_widget_artifact("ui_selection_brush_soft_result", window);
+  canvas->set_selection_brush_overlay(Qt::red, 0);
+  CHECK(green(center) == 255);
+  CHECK(canvas->selection_alpha_at(center) == 128);
+  paint_stroke(*canvas, {center}, Qt::AltModifier);
+  CHECK(canvas->selection_alpha_at(center) == 128 * 127 / 255);
+  canvas->set_selection_brush_overlay(Qt::red, 100);
+  canvas->set_view_rotation(30);
+  CHECK(green(base) == 159);
+  CHECK(green(center) == 255 - canvas->selection_alpha_at(center));
+  canvas->set_view_rotation(0);
+  canvas->set_extras_visible(false);
+  CHECK(green(base) == 255);
+  require_action(window, "toolLassoAction")->trigger();
+  CHECK(!canvas->selection_edges_drawn());
+  canvas->set_extras_visible(true);
+  CHECK(canvas->selection_edges_drawn());
+}
+
+void ui_selection_brush_large_photo_preview() {
+  const auto restorers = clear_selection_brush_settings();
+  const auto file = patchy::test::local_format_fixture_path("selection", "801-selection-8000x6000.jpg");
+  patchy::test::skip_unless_exists(file);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  MainWindowTestAccess::open_document_path(window, patchy::ui::to_qstring(file));
+  auto* canvas = require_canvas(window);
+  CHECK(MainWindowTestAccess::document(window).width() == 8000);
+  QImage base(5800, 4400, QImage::Format_Grayscale8);
+  base.fill(0);
+  {
+    QPainter mask(&base);
+    mask.setPen(Qt::NoPen);
+    mask.setBrush(Qt::white);
+    mask.drawEllipse(QRect(1450, 1700, 1550, 1560));
+    mask.setBrush(QColor(128, 128, 128));
+    mask.drawEllipse(QRect(4950, 1220, 700, 700));
+  }
+  canvas->apply_selection_mask(QRect(540, 700, base.width(), base.height()), base, SelectionMode::Replace,
+                               QStringLiteral("Base"));
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  auto* size = window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"));
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(60);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOpacitySpin"))->setValue(75);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(70);
+  for (const bool fit : {true, false}) {
+    if (fit) {
+      canvas->fit_to_view();
+    } else {
+      canvas->center_view_on_document_point(QPointF(4000, 3000), 1.0);
+    }
+    size->setValue(fit ? 420 : 64);
+    QApplication::processEvents();
+    wait_for_render(*canvas);
+    const QPoint center(4000, 3000);
+    const QPoint start = center + (fit ? QPoint(-900, -300) : QPoint(-90, -35));
+    const QPoint end = center + (fit ? QPoint(300, -400) : QPoint(70, -40));
+    for (const bool subtract : {false, true}) {
+      const auto modifiers = subtract ? Qt::AltModifier : Qt::NoModifier;
+      const auto at = [&](QPoint p) { return widget_point(*canvas, p); };
+      CHECK(canvas->rect().contains(at(start)) && canvas->rect().contains(at(end)));
+      send_mouse(*canvas, QEvent::MouseButtonPress, at(start), Qt::LeftButton, Qt::LeftButton, modifiers);
+      QElapsedTimer timer;
+      timer.start();
+      send_mouse(*canvas, QEvent::MouseMove, at(center), Qt::NoButton, Qt::LeftButton, modifiers);
+      send_mouse(*canvas, QEvent::MouseMove, at(end), Qt::NoButton, Qt::LeftButton, modifiers);
+      const auto drag_ms = timer.restart();
+      send_mouse(*canvas, QEvent::MouseButtonRelease, at(end), Qt::LeftButton, Qt::NoButton, modifiers);
+      canvas->repaint();
+      const auto release_ms = timer.elapsed();
+      std::cout << "[TIMING] Selection Brush " << (fit ? "fit" : "100%") << (subtract ? " Subtract" : " Add")
+                << " two moves=" << drag_ms << " ms release and repaint=" << release_ms << " ms\n";
+      if (fit && !subtract) {
+        (void)capture_widget_artifact("ui_selection_brush_large_photo_result", *canvas);
+      }
+      CHECK(canvas->selection_alpha_at(center) == (subtract ? 47 : 191));
+    }
+  }
 }
 
 // The Wayland drag rule: queued moves coalesce, every point stays on the stroke's path, and
@@ -595,6 +785,7 @@ void ui_selection_brush_options_persist_across_windows() {
     if (size == nullptr || hardness == nullptr || overlay_opacity == nullptr) {
       return;
     }
+    window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOpacitySpin"))->setValue(37);
     size->setValue(133);
     hardness->setValue(35);
     overlay_opacity->setValue(80);
@@ -611,6 +802,7 @@ void ui_selection_brush_options_persist_across_windows() {
   {
     auto&& [window, canvas] = ShownWindowFixture{};
     CHECK(canvas->tool() == CanvasTool::SelectionBrush);
+    CHECK(canvas->selection_brush_opacity() == 37);
     CHECK(canvas->selection_brush_size() == 133);
     CHECK(canvas->selection_brush_hardness() == 35);
     CHECK(canvas->selection_brush_overlay_opacity() == 80);
@@ -697,6 +889,9 @@ std::vector<patchy::test::TestCase> selection_brush_ui_tests() {
       {"ui_selection_brush_soft_edge_selects_partly_at_every_depth",
        ui_selection_brush_soft_edge_selects_partly_at_every_depth},
       {"ui_selection_brush_shows_overlay_while_painting", ui_selection_brush_shows_overlay_while_painting},
+      {"ui_selection_brush_strength_and_visibility", ui_selection_brush_strength_and_visibility},
+      {"ui_selection_brush_large_photo_preview", ui_selection_brush_large_photo_preview},
+      {"ui_selection_brush_path_through_release", ui_selection_brush_path_through_release},
       {"ui_selection_brush_stroke_coalesces_queued_moves_and_keeps_its_path",
        ui_selection_brush_stroke_coalesces_queued_moves_and_keeps_its_path},
       {"ui_selection_brush_options_persist_across_windows", ui_selection_brush_options_persist_across_windows},

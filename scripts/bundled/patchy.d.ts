@@ -2632,8 +2632,8 @@ type PatchyVectorGeometry =
       arrowConcavity?: number}
   | {type: "polygon"; cx: number; cy: number; radius: number; sides?: number;
       /** 0..99 percent, default 0 */ starInset?: number; /** degrees, default -90 */ angle?: number;
-      /** px, default 0: rounds every outer corner (a star's inner corners stay sharp), at most
-       * as much as the sides leave room for. */ cornerRadius?: number}
+      /** px, default 0: rounds every outer corner (a star's inner corners stay sharp). A large
+       * value stops where each side still has a quarter of its length straight. */ cornerRadius?: number}
   | {type: "custom"; resourceId: string; x: number; y: number; width: number; height: number}
   | {type: "path"; path: PatchyVectorPath};
 /** RGB colors use #rrggbb or named colors. Solid alpha belongs to layer opacity/stroke opacity.

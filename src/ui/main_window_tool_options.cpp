@@ -3056,9 +3056,10 @@ void MainWindow::load_tool_settings() {
   canvas_->set_quick_select_sample_all_layers(
       settings.value(QStringLiteral("tools/quickSelectSampleAllLayers"), canvas_->quick_select_sample_all_layers())
           .toBool());
-  // Selection Brush (GitHub issue 801): Size, Hardness and the stroke tint.
+  // Selection Brush (GitHub issue 801): Size, Hardness, Opacity and the selection tint.
   canvas_->set_selection_brush_size(stored_int(settings, "tools/selectionBrushSize", canvas_->selection_brush_size(),
                                                patchy::kMinSelectionBrushSize, patchy::kMaxSelectionBrushSize));
+  canvas_->set_selection_brush_opacity(stored_int(settings, "tools/selectionBrushOpacity", 100, 0, 100));
   canvas_->set_selection_brush_hardness(
       stored_int(settings, "tools/selectionBrushHardness", canvas_->selection_brush_hardness(), 0, 100));
   {
@@ -3540,12 +3541,14 @@ void MainWindow::load_tool_settings() {
     sides->setValue(
         std::clamp(settings.value(QStringLiteral("tools/polygonSides"), sides->value()).toInt(), 3, 100));
     canvas_->set_polygon_sides(sides->value());
+    current_polygon_sides_ = canvas_->polygon_sides();
   }
   if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
     QSignalBlocker blocker(inset);
     inset->setValue(std::clamp(
         settings.value(QStringLiteral("tools/polygonStarInset"), inset->value()).toInt(), 0, 99));
     canvas_->set_polygon_star_inset(inset->value());
+    current_polygon_star_inset_ = canvas_->polygon_star_inset();
   }
   // The Polygon tool's Corner radius (GitHub #798), kept like the Rectangle's Radius.
   canvas_->set_polygon_corner_radius(
@@ -4008,6 +4011,7 @@ void MainWindow::save_tool_settings() const {
   }
   settings.setValue(QStringLiteral("tools/quickSelectSize"), canvas_->quick_select_size());
   settings.setValue(QStringLiteral("tools/selectionBrushSize"), canvas_->selection_brush_size());
+  settings.setValue(QStringLiteral("tools/selectionBrushOpacity"), canvas_->selection_brush_opacity());
   settings.setValue(QStringLiteral("tools/selectionBrushHardness"), canvas_->selection_brush_hardness());
   settings.setValue(QStringLiteral("tools/selectionBrushOverlayColor"),
                     canvas_->selection_brush_overlay_color().name(QColor::HexRgb));
@@ -4162,12 +4166,10 @@ void MainWindow::save_tool_settings() const {
   }
   settings.setValue(QStringLiteral("tools/lineArrowStart"), current_line_arrow_start_);
   settings.setValue(QStringLiteral("tools/lineArrowEnd"), current_line_arrow_end_);
-  if (auto* sides = findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")); sides != nullptr) {
-    settings.setValue(QStringLiteral("tools/polygonSides"), sides->value());
-  }
-  if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
-    settings.setValue(QStringLiteral("tools/polygonStarInset"), inset->value());
-  }
+  // The tool's own settings, from the canvas: the fields may be showing a selected polygon's
+  // values (GitHub #810).
+  settings.setValue(QStringLiteral("tools/polygonSides"), canvas_->polygon_sides());
+  settings.setValue(QStringLiteral("tools/polygonStarInset"), canvas_->polygon_star_inset());
   settings.setValue(QStringLiteral("tools/polygonCornerRadius"), canvas_->polygon_corner_radius());
   if (custom_shape_combo_ != nullptr) {
     settings.setValue(QStringLiteral("tools/customShapeId"),
@@ -4218,6 +4220,7 @@ void MainWindow::stash_active_brush_settings() {
   current_zoom_tool_zooms_out_ = canvas_->zoom_tool_zooms_out();
   current_quick_select_size_ = canvas_->quick_select_size();
   current_selection_brush_size_ = canvas_->selection_brush_size();
+  current_selection_brush_opacity_ = canvas_->selection_brush_opacity();
   current_selection_brush_hardness_ = canvas_->selection_brush_hardness();
   current_selection_brush_overlay_color_ = canvas_->selection_brush_overlay_color();
   current_selection_brush_overlay_opacity_ = canvas_->selection_brush_overlay_opacity();
@@ -4556,6 +4559,12 @@ void MainWindow::sync_selection_brush_controls() {
       slider != nullptr) {
     QSignalBlocker blocker(slider);
     set_slider_to_value(*slider, canvas_->selection_brush_size());
+  }
+  if (auto* spin = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
+                                                     QStringLiteral("selectionBrushOpacitySpin"));
+      spin != nullptr) {
+    const QSignalBlocker blocker(spin);
+    spin->setValue(canvas_->selection_brush_opacity());
   }
   if (auto* spin = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
                                                      QStringLiteral("selectionBrushHardnessSpin"));
@@ -5289,10 +5298,7 @@ void MainWindow::refresh_options_bar() {
   if (canvas_ != nullptr) {
     for (const auto& [name, value] : {
              std::pair{"fillOpacitySpin", canvas_->fill_opacity()},
-             std::pair{"fillSoftnessSpin", canvas_->fill_softness()},
-             std::pair{"polygonSidesSpin", canvas_->polygon_sides()},
-             std::pair{"polygonStarInsetSpin", canvas_->polygon_star_inset()},
-             std::pair{"polygonCornerRadiusSpin", canvas_->polygon_corner_radius()}}) {
+             std::pair{"fillSoftnessSpin", canvas_->fill_softness()}}) {
       if (auto* spin = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
                                                          QString::fromLatin1(name));
           spin != nullptr) {
@@ -5310,6 +5316,8 @@ void MainWindow::refresh_options_bar() {
         slider->setValue(value);
       }
     }
+    // Sides, Star inset and Radius: the selected live polygon's, else the tool's own.
+    sync_polygon_options_from_selection();
   }
   // Show the active tool's stored combine mode. The temporary Shift/Alt override
   // is applied live from the canvas's key event filter (see

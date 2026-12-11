@@ -38660,10 +38660,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>叠加:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>显示绘制位置的颜色</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>该颜色的不透明度</translation>
     </message>
@@ -38706,6 +38702,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。选择触控板时，鼠标滚轮的每一格仍按滚轮处理。</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>每次笔画的选取强度</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>叠加在选区上的颜色</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>单击可切换快速蒙版。双击可在绘制蒙版区域和绘制选区之间切换。</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>用黑色绘制可选中区域，用白色绘制可遮住区域，用灰色绘制可部分选中区域。</translation>
     </message>
 </context>
 <context>
@@ -42720,6 +42732,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>无法加载发行说明。</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>不再显示</translation>
     </message>
 </context>
 </TS>

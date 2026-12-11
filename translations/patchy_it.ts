@@ -38806,10 +38806,6 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <translation>Sovrapposizione:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Colore che mostra dove stai dipingendo</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Opacità di quel colore</translation>
     </message>
@@ -38852,6 +38848,22 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Come viene interpretato lo scorrimento quando il sistema non indica da quale dispositivo proviene: Windows, X11 e la versione web. Un trackpad sposta la vista in qualsiasi direzione ed esegue lo zoom con un pizzico. La rotellina del mouse segue l&apos;opzione qui sopra. Scegli il tuo dispositivo se il rilevamento automatico sbaglia. Con Trackpad selezionato, gli scatti della rotellina del mouse continuano a funzionare come rotellina.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Intensità della selezione per ogni pennellata</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Colore visualizzato sulla selezione</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Fai clic per attivare o disattivare la maschera veloce. Fai doppio clic per scegliere se dipingere le aree mascherate o quelle selezionate.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Dipingi con il nero per selezionare, con il bianco per mascherare o con il grigio per selezionare parzialmente.</translation>
     </message>
 </context>
 <context>
@@ -42872,6 +42884,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>Impossibile caricare le note di rilascio.</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Non mostrare più</translation>
     </message>
 </context>
 </TS>

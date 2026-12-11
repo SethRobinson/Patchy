@@ -531,6 +531,9 @@ void CanvasWidget::draw_shape_preview(QPainter& painter, QRect exposed_rect) {
       !editing_smart_filter_mask() && shape_preview_appearance_callback_) {
     if (const auto appearance = shape_preview_appearance_callback_();
         appearance.has_value() && draw_shape_appearance_preview(painter, *appearance)) {
+      if (shape_drag_fill_shows_outline()) {
+        draw_path_preview_outline(painter, shape_drag_preview_path(static_cast<double>(appearance->line_weight)));
+      }
       return;
     }
   }
@@ -883,11 +886,21 @@ QPainterPath CanvasWidget::shape_drag_preview_path(double line_weight) const {
       if (subpath.anchors.size() < 3) {
         return {};
       }
-      QPolygonF outline;
-      for (const auto& anchor : subpath.anchors) {
-        outline << to_widget(QPointF(anchor.anchor_x, anchor.anchor_y));
+      // Every segment with its handles, so rounded corners preview as the arcs the release
+      // commits (GitHub #798: joined anchor to anchor they showed as bevels).
+      const auto& anchors = subpath.anchors;
+      path.moveTo(to_widget(QPointF(anchors[0].anchor_x, anchors[0].anchor_y)));
+      for (std::size_t i = 0; i < anchors.size(); ++i) {
+        const auto& from = anchors[i];
+        const auto& to = anchors[(i + 1) % anchors.size()];
+        if (from.out_x == from.anchor_x && from.out_y == from.anchor_y && to.in_x == to.anchor_x &&
+            to.in_y == to.anchor_y) {
+          path.lineTo(to_widget(QPointF(to.anchor_x, to.anchor_y)));
+        } else {
+          path.cubicTo(to_widget(QPointF(from.out_x, from.out_y)), to_widget(QPointF(to.in_x, to.in_y)),
+                       to_widget(QPointF(to.anchor_x, to.anchor_y)));
+        }
       }
-      path.addPolygon(outline);
       path.closeSubpath();
       break;
     }
@@ -923,6 +936,15 @@ QPainterPath CanvasWidget::shape_drag_preview_path(double line_weight) const {
       break;
   }
   return path;
+}
+
+QPainterPath CanvasWidget::shape_drag_preview_outline() const {
+  return drawing_shape_ ? shape_drag_preview_path(1.0) : QPainterPath();
+}
+
+bool CanvasWidget::shape_drag_fill_shows_outline() const {
+  return drawing_shape_ && tool_ == CanvasTool::Polygon && vector_tool_mode_ == VectorToolMode::Shape &&
+         target_path_visible_ && extra_shown(ViewExtra::TargetPath);
 }
 
 bool CanvasWidget::draw_shape_appearance_preview(QPainter& painter,
@@ -2299,7 +2321,8 @@ patchy::VectorPath CanvasWidget::pending_pixel_shape_path(const PendingPixelShap
       params.polygon_sides = polygon_sides_;
       params.polygon_star_inset = polygon_star_inset_;
       params.polygon_angle = shape.polygon_angle;
-      params.polygon_corner_radius = polygon_corner_radius_;
+      params.polygon_corner_radius =
+          std::min<double>(polygon_corner_radius_, patchy::live_polygon_edit_corner_radius_limit(params));
       patchy::VectorPath path;
       path.subpaths = patchy::generate_live_shape_subpaths(params);
       return turn(std::move(path), box.center());

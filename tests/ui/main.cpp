@@ -436,6 +436,7 @@ int main(int argc, char* argv[]) {
   std::vector<TestCase> tests;
   for (const auto& registration : {
            app_shell_tests,
+           post_upgrade_notes_tests,
            localization_tests,
            font_coverage_tests,
            missing_fonts_tests,

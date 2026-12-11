@@ -270,10 +270,7 @@ void CanvasWidget::invert_selection() {
     return;
   }
   if (quick_mask_active_) {
-    auto bytes = quick_mask_pixels_.data();
-    for (auto& value : bytes) {
-      value = static_cast<std::uint8_t>(255U - value);
-    }
+    invert_coverage(quick_mask_pixels_);
     ++quick_mask_revision_;
     refresh_mask_display_image(
         QRegion(QRect(0, 0, document_->width(), document_->height())));
@@ -291,9 +288,7 @@ void CanvasWidget::invert_selection() {
     // 255 - alpha, so the soft edge carries over (GitHub issue 430). Subtracting the region
     // dropped the alpha and left the whole partly selected band unselected.
     auto pixels = selection_as_grayscale();
-    for (auto& value : pixels.data()) {
-      value = static_cast<std::uint8_t>(255U - value);
-    }
+    invert_coverage(pixels);
     apply_grayscale_to_selection(pixels);
   } else {
     const QRegion canvas_region(QRect(0, 0, document_->width(), document_->height()));
@@ -350,6 +345,26 @@ void CanvasWidget::invalidate_quick_mask_display() noexcept {
   mask_display_image_revision_ = 0;
 }
 
+void CanvasWidget::set_quick_mask_selected_areas(bool selected) {
+  if (quick_mask_selected_areas_ == selected) {
+    return;
+  }
+  if (quick_mask_active_) {
+    commit_pending_pixel_shape();
+    finish_quick_mask_edit();
+    invert_coverage(quick_mask_pixels_);
+    ++quick_mask_revision_;
+    invalidate_quick_mask_display();
+  }
+  quick_mask_selected_areas_ = selected;
+  if (quick_mask_active_) {
+    update();
+    if (quick_mask_changed_callback_) {
+      quick_mask_changed_callback_();
+    }
+  }
+}
+
 void CanvasWidget::set_quick_mask_active(bool active) {
   if (quick_mask_active_ == active || document_ == nullptr) {
     return;
@@ -360,6 +375,9 @@ void CanvasWidget::set_quick_mask_active(bool active) {
       clear_smart_filter_mask_edit_target();
     }
     quick_mask_pixels_ = selection_as_grayscale();
+    if (quick_mask_selected_areas_) {
+      invert_coverage(quick_mask_pixels_);
+    }
     quick_mask_saved_primary_ = primary_color_;
     quick_mask_saved_secondary_ = secondary_color_;
     primary_color_ = Qt::black;
@@ -376,7 +394,7 @@ void CanvasWidget::set_quick_mask_active(bool active) {
     mask_display_mode_ = MaskDisplayMode::None;
   } else {
     finish_quick_mask_edit();
-    apply_grayscale_to_selection(quick_mask_pixels_);
+    apply_grayscale_to_selection(selection_as_grayscale());
     quick_mask_active_ = false;
     quick_mask_pixels_ = {};
     primary_color_ = quick_mask_saved_primary_;
@@ -680,7 +698,11 @@ PixelBuffer CanvasWidget::selection_as_grayscale() const {
     return {};
   }
   if (quick_mask_active_ && !quick_mask_pixels_.empty()) {
-    return quick_mask_pixels_;
+    auto selection = quick_mask_pixels_;
+    if (quick_mask_selected_areas_) {
+      invert_coverage(selection);
+    }
+    return selection;
   }
   PixelBuffer pixels(document_->width(), document_->height(), PixelFormat::gray8());
   pixels.clear(0);
@@ -1039,6 +1061,9 @@ std::uint8_t CanvasWidget::selection_alpha_at(QPoint point) const noexcept {
 }
 
 void CanvasWidget::invalidate_selection_lookup() noexcept {
+  if (!committing_selection_brush_) {
+    selection_brush_tiles_.clear();
+  }
   selection_lookup_valid_.store(false, std::memory_order_release);
   std::vector<std::uint8_t>().swap(selection_lookup_bits_);
   selection_lookup_bounds_ = QRect();
@@ -1288,7 +1313,7 @@ void CanvasWidget::draw_selection_overlay(QPainter& painter) const {
   if (free_transform_targets_selection() && selection_edges_drawn()) {
     draw_transform_selection_outline(painter);
   }
-  if (!quick_mask_active_ && !selection_.isEmpty() &&
+  if (tool_ != CanvasTool::SelectionBrush && !quick_mask_active_ && !selection_.isEmpty() &&
       selection_edges_drawn() && !hidden_by_crop && !hidden_by_transform) {
     ensure_selection_outline_screen_path();
     if (!selection_outline_screen_paths_.marching.isEmpty()) {
@@ -2046,7 +2071,7 @@ CanvasWidget::SelectionSnapshot CanvasWidget::capture_selection_snapshot() const
       selection_, selection_display_region_, selection_mask_bounds_,
       selection_mask_alpha_, marquee_shape_,
       quick_mask_active_ ? std::optional<PixelBuffer>{quick_mask_pixels_}
-                         : std::nullopt};
+                         : std::nullopt, quick_mask_active_ && quick_mask_selected_areas_};
 }
 
 void CanvasWidget::apply_selection_snapshot(const SelectionSnapshot& snapshot) {
@@ -2062,9 +2087,15 @@ void CanvasWidget::apply_selection_snapshot(const SelectionSnapshot& snapshot) {
   if (quick_mask_active_) {
     if (snapshot.quick_mask_pixels.has_value()) {
       quick_mask_pixels_ = *snapshot.quick_mask_pixels;
+      if (snapshot.quick_mask_selected_areas != quick_mask_selected_areas_) {
+        invert_coverage(quick_mask_pixels_);
+      }
     } else {
       quick_mask_active_ = false;
       quick_mask_pixels_ = selection_as_grayscale();
+      if (quick_mask_selected_areas_) {
+        invert_coverage(quick_mask_pixels_);
+      }
       quick_mask_active_ = true;
     }
     ++quick_mask_revision_;
@@ -2073,7 +2104,11 @@ void CanvasWidget::apply_selection_snapshot(const SelectionSnapshot& snapshot) {
       quick_mask_changed_callback_();
     }
   } else if (snapshot.quick_mask_pixels.has_value()) {
-    apply_grayscale_to_selection(*snapshot.quick_mask_pixels);
+    auto selection = *snapshot.quick_mask_pixels;
+    if (snapshot.quick_mask_selected_areas) {
+      invert_coverage(selection);
+    }
+    apply_grayscale_to_selection(selection);
   }
   refresh_info_display();
   update();

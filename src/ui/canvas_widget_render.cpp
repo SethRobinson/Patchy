@@ -1735,7 +1735,7 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
       draw_mask_display_overlay(painter, target_rect, pixel_aligned_view, pixel_aligned_target_rect);
     }
     draw_type_mask_overlay(painter, target_rect);
-    draw_selection_brush_overlay(painter, target_rect);
+    draw_selection_brush_overlay(painter, target_rect, exposed_rect);
     painter.restore();
   }
 

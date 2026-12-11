@@ -38806,10 +38806,6 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <translation>Superposition :</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Couleur qui montre où vous peignez</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Opacité de cette couleur</translation>
     </message>
@@ -38852,6 +38848,22 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe. Avec Trackpad choisi, les crans d&apos;une molette de souris fonctionnent toujours comme une molette.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Intensité de la sélection pour chaque coup de pinceau</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Couleur affichée sur la sélection</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Cliquez pour activer ou désactiver le masque rapide. Double-cliquez pour choisir de peindre les zones masquées ou les zones sélectionnées.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Peignez en noir pour sélectionner, en blanc pour masquer ou en gris pour sélectionner partiellement.</translation>
     </message>
 </context>
 <context>
@@ -42872,6 +42884,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>Impossible de charger les notes de version.</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>Ne plus afficher</translation>
     </message>
 </context>
 </TS>

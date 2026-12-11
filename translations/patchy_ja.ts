@@ -38660,10 +38660,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>オーバーレイ:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>塗っている場所を示すカラー</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>そのカラーの不透明度</translation>
     </message>
@@ -38706,6 +38702,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します。</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>ストロークごとの選択の強さ</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>選択範囲に重ねて表示する色</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>クリックでクイックマスクを切り替えます。ダブルクリックで、マスク範囲を塗るか選択範囲を塗るかを切り替えます。</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>黒で塗ると選択され、白で塗るとマスクされます。グレーで塗ると部分的に選択されます。</translation>
     </message>
 </context>
 <context>
@@ -42720,6 +42732,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>リリースノートを読み込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>今後は表示しない</translation>
     </message>
 </context>
 </TS>

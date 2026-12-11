@@ -38720,10 +38720,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38765,6 +38761,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -42785,6 +42797,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Release notes could not be loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Never show again</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

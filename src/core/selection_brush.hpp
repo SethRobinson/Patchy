@@ -6,7 +6,7 @@
 // never compound. The owner then adds the plane to the selection or subtracts it.
 //
 // Legal boundary (docs/legal-constraints-selection.md, "Selection Brush"): the coverage is a
-// function of the stroke's own geometry only (the pointer path, Size and Hardness). Nothing
+// function of the pointer path, Size and Hardness, scaled by the stroke opacity. Nothing
 // here reads image pixels, and it must stay that way: no color or edge test, no region
 // growing, no segmentation or classification, no snapping. The tool shows no icon, pin or
 // other clickable marker for a painted selection, and keeps no per-stroke mask after the
@@ -34,7 +34,8 @@ inline constexpr int kDefaultSelectionBrushHardness = 100;  // percent; 100 is a
 // what was painted and grows with the stroke, so its memory follows the stroke, not the canvas.
 class SelectionBrushStroke {
  public:
-  SelectionBrushStroke(std::int32_t canvas_width, std::int32_t canvas_height, int diameter, int hardness);
+  SelectionBrushStroke(std::int32_t canvas_width, std::int32_t canvas_height, int diameter, int hardness,
+                       int opacity = 100);
 
   // Paints the capsule around the segment from..to (canvas pixel coordinates; the same point
   // twice is one dab). Returns the canvas rect whose coverage may have changed (empty when the
@@ -64,6 +65,7 @@ class SelectionBrushStroke {
   std::int32_t canvas_height_{0};
   int diameter_{kDefaultSelectionBrushSize};
   int hardness_{kDefaultSelectionBrushHardness};
+  int opacity_{100};
   Rect plane_{};
   Rect painted_{};
   std::vector<std::uint8_t> bytes_;

@@ -834,6 +834,81 @@ void ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle() {
   QApplication::processEvents();
 }
 
+void ui_quick_mask_double_click_reverses_paint_and_preserves_coverage() {
+  const SettingsValueRestorer restore(QStringLiteral("tools/quickMaskSelectedAreas"));
+  patchy::ui::app_settings().remove(QStringLiteral("tools/quickMaskSelectedAreas"));
+  patchy::Document document(180, 120, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Art", solid_pixels(180, 120, patchy::PixelFormat::rgba8(), Qt::white));
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(document), QStringLiteral("Quick Mask"));
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  canvas->set_zoom(2);
+  auto* button = window.findChild<QToolButton*>(QStringLiteral("quickMaskButton"));
+  CHECK(button != nullptr);
+  const auto double_click = [&] {
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTest::mouseDClick(button, Qt::LeftButton);
+    QTest::mouseRelease(button, Qt::LeftButton);
+    process_events_for(QApplication::doubleClickInterval() + 30);
+  };
+  patchy::PixelBuffer base(180, 120, patchy::PixelFormat::gray8());
+  base.clear(0);
+  for (int y = 30; y < 90; ++y) {
+    auto row = base.row(y);
+    std::fill(row.begin() + 30, row.begin() + 90, std::uint8_t{85});
+  }
+  canvas->replace_selection_from_grayscale(base, QStringLiteral("Base"));
+  const QPoint partial(60, 60), dab(130, 60);
+  double_click();
+  CHECK(!canvas->quick_mask_active());
+  CHECK(canvas->selection_alpha_at(partial) == 85);
+  QTest::mouseClick(button, Qt::LeftButton);
+  process_events_for(QApplication::doubleClickInterval() + 30);
+  CHECK(canvas->quick_mask_active());
+  CHECK(canvas_pixel_center(*canvas, partial).green() < canvas_pixel_center(*canvas, dab).green());
+  canvas->set_tool(patchy::ui::CanvasTool::Brush);
+  canvas->set_brush_size(24);
+  canvas->set_brush_softness(0);
+  canvas->set_brush_opacity(100);
+  const auto paint = [&](QColor color) {
+    canvas->set_primary_color(color);
+    const auto point = canvas->widget_position_for_document_point(dab);
+    send_mouse(*canvas, QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, point, Qt::LeftButton, Qt::NoButton);
+  };
+  paint(Qt::black);
+  CHECK(*canvas->selection_as_grayscale().pixel(dab.x(), dab.y()) == 255);
+  (void)capture_widget_artifact("ui_quick_mask_selected_areas", window);
+  paint(Qt::white);
+  CHECK(*canvas->selection_as_grayscale().pixel(dab.x(), dab.y()) == 0);
+  const auto history = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  double_click();
+  CHECK(canvas->quick_mask_active());
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == history);
+  CHECK(*canvas->selection_as_grayscale().pixel(partial.x(), partial.y()) == 85);
+  CHECK(canvas_pixel_center(*canvas, partial).green() > canvas_pixel_center(*canvas, dab).green());
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  CHECK(*canvas->selection_as_grayscale().pixel(dab.x(), dab.y()) == 255);
+  QTest::keyClick(canvas, Qt::Key_Q);
+  QApplication::processEvents();
+  CHECK(!canvas->quick_mask_active());
+  CHECK(canvas->selection_alpha_at(dab) == 255);
+  require_hotkey_action(window, QStringLiteral("edit.redo"))->trigger();
+  CHECK(canvas->selection_alpha_at(dab) == 0);
+  CHECK(canvas->selection_alpha_at(partial) == 85);
+
+  // Fill targets the same encoded mask as brush and gradient. Undo the fill after exit.
+  double_click();
+  button->click();
+  CHECK(canvas->quick_mask_active());
+  CHECK(!canvas->fill_quick_mask(QColor(32, 32, 32), QStringLiteral("Fill")).isEmpty());
+  button->click();
+  CHECK(canvas->selection_alpha_at(partial) == 223);
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  CHECK(canvas->selection_alpha_at(partial) == 85);
+}
+
 void ui_quick_mask_overlay_channels_and_tab_state_are_temporary() {
   const auto make_document = [](QColor color) {
     patchy::Document document(80, 60, patchy::PixelFormat::rgba8());
@@ -2504,6 +2579,8 @@ std::vector<patchy::test::TestCase> selection_engines_tests() {
       {"ui_quick_mask_q_toggles_once_per_press", ui_quick_mask_q_toggles_once_per_press},
       {"ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle",
        ui_quick_mask_q_ignores_a_doubled_press_after_a_slow_toggle},
+      {"ui_quick_mask_double_click_reverses_paint_and_preserves_coverage",
+       ui_quick_mask_double_click_reverses_paint_and_preserves_coverage},
       {"ui_quick_mask_overlay_channels_and_tab_state_are_temporary",
        ui_quick_mask_overlay_channels_and_tab_state_are_temporary},
       {"ui_quick_mask_brush_gestures_edit_outside_selection_with_selection_history",

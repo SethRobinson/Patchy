@@ -1061,6 +1061,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // Photoshop's Shift+F7 as a second key (GitHub issue 645).
   register_hotkey(inverse_selection_action, "select.inverse",
                   QList<QKeySequence>{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I), QKeySequence(Qt::SHIFT | Qt::Key_F7)});
+  quick_mask_action_->setProperty(
+      kActionTooltipDetailProperty,
+      QString::fromLatin1(QT_TRANSLATE_NOOP("patchy::ui::MainWindow",
+                            "Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.")));
   register_hotkey(quick_mask_action_, "select.quick_mask",
                   QKeySequence(Qt::Key_Q));
   // Holding Q must not flicker the mode, and one press toggles it once (issue 437).

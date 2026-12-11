@@ -7332,8 +7332,10 @@ void MainWindow::sync_import_note_status() {
   if (current != nullptr && !current->import_status_note.isEmpty()) {
     zoom_status_bar_->show_notice_message(current->import_status_note);
   } else if (zoom_status_bar_->notice_message_active()) {
-    // Another tab's note, or a batch's (show_open_batch_import_note). Only import notes
-    // use the notice presentation, so every other message stays.
+    // Another tab's note, or a batch's (show_open_batch_import_note), when the active
+    // session's own note is dropped (a save). Only import notes use the notice
+    // presentation, so every other message stays. A document switch has already cleared
+    // the bar by then (activate_document_canvas).
     zoom_status_bar_->clearMessage();
   }
 }
@@ -7707,14 +7709,10 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
         appearance.line_weight = static_cast<int>(std::lround(current_vector_line_weight_));
         return appearance;
       });
-  canvas->set_polygon_sides(
-      findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")) != nullptr
-          ? findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"))->value()
-          : 5);
-  canvas->set_polygon_star_inset(
-      findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")) != nullptr
-          ? findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"))->value()
-          : 0);
+  // The tool's own settings, not the fields: those may be showing a selected polygon's
+  // values (GitHub #810).
+  canvas->set_polygon_sides(current_polygon_sides_);
+  canvas->set_polygon_star_inset(current_polygon_star_inset_);
   canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   canvas->set_layer_opacity_digit_callback([this, canvas](int percent) {
     if (canvas == canvas_) {

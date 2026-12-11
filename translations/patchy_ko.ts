@@ -38660,10 +38660,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>오버레이:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>칠하는 위치를 보여 주는 색상</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>해당 색상의 불투명도</translation>
     </message>
@@ -38706,6 +38702,22 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요. 트랙패드를 선택해도 마우스 휠을 한 칸씩 돌리면 계속 휠로 작동합니다.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>획마다 적용할 선택 강도</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>선택 영역 위에 표시할 색상</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>클릭하면 빠른 마스크를 켜거나 끕니다. 두 번 클릭하면 마스크 영역 칠하기와 선택 영역 칠하기 사이를 전환합니다.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>검은색으로 칠하면 선택하고 흰색으로 칠하면 마스크를 씌웁니다. 회색으로 칠하면 부분적으로 선택합니다.</translation>
     </message>
 </context>
 <context>
@@ -42720,6 +42732,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>릴리스 노트를 불러올 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>다시 표시하지 않음</translation>
     </message>
 </context>
 </TS>

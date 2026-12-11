@@ -39,6 +39,7 @@
 #include "ui/animation_preview_window.hpp"
 #include "ui/tile_preview_window.hpp"
 #include "ui/warp_text_dialog.hpp"
+#include "ui/zoom_status_bar.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -286,12 +287,10 @@ void MainWindow::add_document_session(Document document, QString title, QString 
   session->canvas->set_shape_corner_radius(current_shape_corner_radius_);
   session->canvas->set_vector_tool_mode(current_vector_tool_mode_);
   session->canvas->set_pen_auto_add_delete(current_pen_auto_add_delete_);
-  if (auto* sides = findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")); sides != nullptr) {
-    session->canvas->set_polygon_sides(sides->value());
-  }
-  if (auto* inset = findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin")); inset != nullptr) {
-    session->canvas->set_polygon_star_inset(inset->value());
-  }
+  // The tool's own settings: the fields may be showing a selected polygon's (GitHub #810).
+  session->canvas->set_polygon_sides(canvas_ != nullptr ? canvas_->polygon_sides() : current_polygon_sides_);
+  session->canvas->set_polygon_star_inset(canvas_ != nullptr ? canvas_->polygon_star_inset()
+                                                             : current_polygon_star_inset_);
   session->canvas->set_polygon_corner_radius(current_polygon_corner_radius_);
   if (custom_shape_combo_ != nullptr) {
     const auto shape_id = custom_shape_combo_->currentData().toString();
@@ -480,6 +479,13 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   if (canvas != canvas_) finish_pending_shape_appearance_edit();
   const auto canvas_changed = canvas != canvas_;
   if (canvas_changed) {
+    // A status message is about the document that was active when it showed ("Created
+    // 800 x 600 document", "Canvas 640 x 480"): it does not stay under another document
+    // (GitHub issue 817). Cleared first, so whatever this activation or its caller shows
+    // next (the incoming tab's import note, "x.png is already open") is kept.
+    if (zoom_status_bar_ != nullptr) {
+      zoom_status_bar_->clearMessage();
+    }
     // Animation-preview playback belongs to the outgoing document: stop it and restore
     // the captured visibility while that document is still the active one.
     if (animation_preview_window_ != nullptr && has_active_document()) {
@@ -542,6 +548,8 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
     canvas_->set_quick_select_size(current_quick_select_size_);
     canvas_->set_selection_brush_size(current_selection_brush_size_);
     canvas_->set_selection_brush_hardness(current_selection_brush_hardness_);
+    canvas_->set_selection_brush_opacity(current_selection_brush_opacity_);
+    canvas_->set_quick_mask_selected_areas(quick_mask_selected_areas_);
     canvas_->set_selection_brush_overlay(current_selection_brush_overlay_color_,
                                          current_selection_brush_overlay_opacity_);
     canvas_->set_quick_select_sample_all_layers(current_quick_select_sample_all_layers_);
@@ -1428,7 +1436,7 @@ void MainWindow::duplicate_document_session(std::int64_t session_id) {
   update_undo_redo_actions();
   refresh_document_tab_titles();
   refresh_document_info();
-  statusBar()->showMessage(tr("Duplicated %1 as %2").arg(source_title, title));
+  statusBar()->showMessage(tr("Duplicated %1 as %2").arg(source_title, title), kBriefStatusMessageMs);
 }
 
 void MainWindow::show_document_tab_context_menu(const QPoint& position) {

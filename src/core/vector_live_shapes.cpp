@@ -709,6 +709,17 @@ double snap_polygon_angle(double radians) noexcept {
   return std::round(degrees / kPolygonAngleSnapDegrees) * kPolygonAngleSnapDegrees * std::numbers::pi / 180.0;
 }
 
+double snap_polygon_drag_angle(double radians, int sides) noexcept {
+  const double stepped = snap_polygon_angle(radians);
+  const int count = std::clamp(sides, 3, 100);
+  // The bottom side is flat when a side's middle points straight down (y grows downward):
+  // first vertex + half a side step = 90 degrees, or any whole side step from there.
+  const double side_step = 2.0 * std::numbers::pi / count;
+  const double flat_base = (std::numbers::pi / 2.0) - (side_step / 2.0);
+  const double flat = flat_base + (std::round((radians - flat_base) / side_step) * side_step);
+  return std::abs(flat - radians) < std::abs(stepped - radians) ? flat : stepped;
+}
+
 bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y) noexcept {
   const auto center = live_polygon_center(params);
   const double dx = x - center.x;
@@ -848,6 +859,14 @@ double live_polygon_max_corner_radius(const LiveShapeParams& params) {
     return 0.0;
   }
   return polygon_max_corner_radius(generated.front(), std::clamp(params.polygon_star_inset, 0, 99) > 0);
+}
+
+double polygon_edit_corner_radius_limit(const PathSubpath& subpath, bool star) {
+  return polygon_max_corner_radius(subpath, star) * kPolygonEditCornerRadiusShare;
+}
+
+double live_polygon_edit_corner_radius_limit(const LiveShapeParams& params) {
+  return live_polygon_max_corner_radius(params) * kPolygonEditCornerRadiusShare;
 }
 
 void round_polygon_corners(PathSubpath& subpath, double corner_radius, bool star) {

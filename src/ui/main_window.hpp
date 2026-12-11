@@ -2614,6 +2614,11 @@ private:
   // Rewrites the target's live parameters and regenerates its component; one undo step.
   bool apply_live_shape_component_edit(const std::function<void(patchy::LiveShapeParams&)>& edit);
   void refresh_properties_live_shape_panel();
+  // The Polygon bar's Sides, Star inset and Radius show the selected live polygon's values
+  // (the component a bar edit changes), or the tool's own settings when none is selected
+  // (GitHub #810). Showing them edits nothing and leaves the tool's settings alone.
+  void sync_polygon_options_from_selection();
+  void show_polygon_options(const std::optional<patchy::LiveShapeParams>& selected);
   // Path selection changes: the size fields and live rows follow the selected components.
   void refresh_path_component_controls();
   void schedule_vector_shape_size_apply();
@@ -3194,6 +3199,7 @@ private:
   // Select > Color Range... (GitHub issue 709; main_window_color_range.cpp, docs/color-range.md).
   void color_range_dialog();
   void toggle_quick_mask_mode();
+  bool quick_mask_selected_areas_{false};
   void refresh_quick_mask_ui();
   void flip_active_layer_horizontal();
   void flip_active_layer_vertical();
@@ -4059,7 +4065,7 @@ private:
   void apply_crop_overlay_options(const CropOverlayOptions& options);
   void sync_crop_overlay_controls();
   void choose_crop_shield_color();
-  // The Selection Brush's stroke tint (docs/selection-brush.md): stored, shown on its
+  // The Selection Brush's selection tint (docs/selection-brush.md): stored, shown on its
   // options-bar swatch and pushed to every canvas.
   void apply_selection_brush_overlay(QColor color, int opacity_percent);
   void choose_selection_brush_overlay_color();
@@ -5208,12 +5214,13 @@ private:
   bool current_zoom_scrubby_{false};
   bool current_zoom_tool_zooms_out_{false};
   int current_quick_select_size_{30};
-  // Selection Brush (GitHub issue 801): Size, Hardness and the stroke tint, pushed to every
+  // Selection Brush (GitHub issue 801): Size, Hardness, Opacity and the selection tint, pushed to every
   // canvas. The tint's default is Quick Mask's red at 50%.
   int current_selection_brush_size_{patchy::kDefaultSelectionBrushSize};
   int current_selection_brush_hardness_{patchy::kDefaultSelectionBrushHardness};
   QColor current_selection_brush_overlay_color_{255, 0, 0};  // color-literal-ok: the user's overlay color
   int current_selection_brush_overlay_opacity_{50};
+  int current_selection_brush_opacity_{100};
   bool current_quick_select_sample_all_layers_{false};
   bool current_quick_select_enhance_edge_{false};
   bool current_object_select_sample_all_layers_{true};
@@ -5222,6 +5229,12 @@ private:
   int current_polygon_sides_{5};
   int current_polygon_star_inset_{0};
   int current_polygon_corner_radius_{0};
+  // The Polygon bar's three fields, and whether one of them is applying its own edit (the
+  // fields are then not read back from the selected polygon, GitHub #810).
+  QSpinBox* polygon_sides_spin_{nullptr};
+  QSpinBox* polygon_star_inset_spin_{nullptr};
+  QSpinBox* polygon_corner_radius_spin_{nullptr};
+  bool polygon_option_edit_active_{false};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the

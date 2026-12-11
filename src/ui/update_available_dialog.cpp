@@ -11,10 +11,12 @@
 
 #include <QCheckBox>
 #include <QDesktopServices>
+#include <QFile>
 #include <QFontMetricsF>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
+#include <QSettings>
 #include <QSizeGrip>
 #include <QTextBlock>
 #include <QTextBlockFormat>
@@ -29,6 +31,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+
+int qInitResources_release_history();
 
 namespace patchy::ui {
 
@@ -96,7 +101,27 @@ void space_list_items(QTextDocument& document) {
   }
 }
 
+void add_all_notes_link(QVBoxLayout& layout) {
+  auto* all_notes = new QLabel(layout.parentWidget());
+  all_notes->setObjectName(QStringLiteral("updateAllReleaseNotesLink"));
+  all_notes->setTextFormat(Qt::RichText);
+  all_notes->setTextInteractionFlags(Qt::TextBrowserInteraction);
+  all_notes->setOpenExternalLinks(true);
+  set_themed_label_text(*all_notes, QStringLiteral("<a style=\"color:@link_text\" href=\"%1\">%2</a>")
+                                        .arg(QString::fromLatin1(kAllReleaseNotesUrl),
+                                             UpdateAvailableDialog::tr("All release notes").toHtmlEscaped()));
+  layout.addWidget(all_notes);
+}
+
 }  // namespace
+
+ReleaseNotesBrowser::ReleaseNotesBrowser(QWidget* parent) : QTextBrowser(parent) {
+  setObjectName(QStringLiteral("updateReleaseNotesBrowser"));
+  setOpenLinks(false);
+  setOpenExternalLinks(false);
+  document()->setDocumentMargin(10);
+  connect(this, &QTextBrowser::anchorClicked, this, open_note_link);
+}
 
 QVariant ReleaseNotesBrowser::loadResource(int type, const QUrl& name) {
   // Images and style sheets named by the notes are never fetched: a file:// or UNC (\\server) path
@@ -149,22 +174,9 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& text, const QString&
   layout->addWidget(heading);
 
   notes_ = new ReleaseNotesBrowser(this);
-  notes_->setObjectName(QStringLiteral("updateReleaseNotesBrowser"));
-  notes_->setOpenLinks(false);
-  notes_->setOpenExternalLinks(false);
   notes_->setPlainText(tr("Loading release notes..."));
-  notes_->document()->setDocumentMargin(10);
-  connect(notes_, &QTextBrowser::anchorClicked, this, [](const QUrl& link) { open_note_link(link); });
   layout->addWidget(notes_, 1);
-
-  auto* all_notes = new QLabel(this);
-  all_notes->setObjectName(QStringLiteral("updateAllReleaseNotesLink"));
-  all_notes->setTextFormat(Qt::RichText);
-  all_notes->setTextInteractionFlags(Qt::TextBrowserInteraction);
-  all_notes->setOpenExternalLinks(true);
-  set_themed_label_text(*all_notes, QStringLiteral("<a style=\"color:@link_text\" href=\"%1\">%2</a>")
-                                        .arg(QString::fromLatin1(kAllReleaseNotesUrl), tr("All release notes").toHtmlEscaped()));
-  layout->addWidget(all_notes);
+  add_all_notes_link(*layout);
 
   skip_check_ = new QCheckBox(skip_version_text, this);
   skip_check_->setObjectName(QStringLiteral("updateSkipVersionCheck"));
@@ -216,16 +228,66 @@ void UpdateAvailableDialog::set_release_notes(const ReleaseNotesResult& result) 
     notes_->setPlainText(tr("Release notes could not be loaded."));
     return;
   }
+  notes_->show_notes(result);
+}
+
+void ReleaseNotesBrowser::show_notes(const ReleaseNotesResult& result) {
   // GitHub's dialect without raw HTML: the notes are Markdown text, never markup that could
   // ask the box for a resource (ReleaseNotesBrowser loads none anyway).
   const QLocale ui_locale(LocalizationManager::instance().current_language());
-  notes_->document()->setMarkdown(release_notes_markdown(result, ui_locale),
-                                  QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub |
-                                                                  QTextDocument::MarkdownNoHTML));
-  recolor_note_links(*notes_->document());
-  space_version_headings(*notes_->document());
-  space_list_items(*notes_->document());
-  notes_->moveCursor(QTextCursor::Start);
+  document()->setMarkdown(release_notes_markdown(result, ui_locale),
+                          QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub |
+                                                          QTextDocument::MarkdownNoHTML));
+  recolor_note_links(*document());
+  space_version_headings(*document());
+  space_list_items(*document());
+  moveCursor(QTextCursor::Start);
+}
+
+void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version) {
+  const auto version_key = QStringLiteral("updates/lastRunVersion");
+  const auto never_key = QStringLiteral("updates/neverShowReleaseNotes");
+  const auto previous = settings.value(version_key).toString();
+  if (previous == running_version || update_version_is_newer(previous, running_version)) {
+    return;
+  }
+  // Remember the highest observed version before entering the dialog's event loop.
+  settings.setValue(version_key, running_version);
+  settings.sync();
+  if (!update_version_is_newer(running_version, previous) || settings.value(never_key, false).toBool()) {
+    return;
+  }
+  static const int registered = ::qInitResources_release_history();
+  (void)registered;
+  QFile file(QStringLiteral(":/patchy/update_info.json"));
+  if (!file.open(QIODevice::ReadOnly)) {
+    return;
+  }
+  const auto sections = parse_update_info(file.readAll(), LocalizationManager::instance().current_language());
+  auto selection = select_release_notes(sections, previous, running_version, static_cast<int>(sections.size()));
+  if (selection.sections.empty()) {
+    return;
+  }
+  QDialog dialog(&parent);
+  dialog.setObjectName(QStringLiteral("postUpgradeNotesDialog"));
+  dialog.setWindowTitle(UpdateAvailableDialog::tr("What's New"));
+  mark_dialog_always_centered(dialog);
+  auto* layout = new QVBoxLayout(&dialog);
+  auto* notes = new ReleaseNotesBrowser(&dialog);
+  notes->show_notes({true, std::move(selection)});
+  layout->addWidget(notes, 1);
+  add_all_notes_link(*layout);
+  auto* never = new QCheckBox(UpdateAvailableDialog::tr("Never show again"), &dialog);
+  layout->addWidget(never);
+  QObject::connect(never, &QCheckBox::toggled, &dialog, [&](bool checked) {
+    settings.setValue(never_key, checked);
+    settings.sync();
+  });
+  auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  layout->addWidget(buttons);
+  dialog.resize(560, 480);
+  exec_dialog(dialog);
 }
 
 }  // namespace patchy::ui

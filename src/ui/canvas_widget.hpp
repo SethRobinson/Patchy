@@ -44,6 +44,7 @@
 #include <QCursor>
 #include <QElapsedTimer>
 #include <QEvent>
+#include <QHash>
 #include <QImage>
 #include <QLine>
 #include <QList>
@@ -599,6 +600,15 @@ public:
     QPointF second;                  // document: a polygon's first vertex, a line's end
   };
   [[nodiscard]] std::optional<ShapeLivePoints> shape_live_points() const;
+  // The outline the shape drag in progress previews, in widget coordinates: the geometry its
+  // release commits, a Polygon's rounded corners included (GitHub #798). Empty when no shape
+  // is being dragged out.
+  [[nodiscard]] QPainterPath shape_drag_preview_outline() const;
+  // Whether that drag draws its outline in the path accent over the previewed fill: a new
+  // Polygon in Shape mode, which shows the same outline once it is drawn and while its
+  // vertex point is dragged (GitHub #815). It hides with the target path (View > Show >
+  // Target Path, View > Extras).
+  [[nodiscard]] bool shape_drag_fill_shows_outline() const;
   using ShapePointCallback =
       std::function<void(LayerId, const patchy::LiveShapeParams& to, ShapeResizePhase, std::uint64_t serial)>;
   void set_shape_point_callback(ShapePointCallback callback);
@@ -930,17 +940,19 @@ public:
   void set_quick_select_enhance_edge(bool enabled) noexcept;
   [[nodiscard]] bool quick_select_enhance_edge() const noexcept;
   // Selection Brush (GitHub issue 801, docs/selection-brush.md): its own Size in document
-  // pixels and Hardness in percent, and the tint a stroke shows while it is painted.
+  // pixels, Hardness and Opacity in percent, and the tint for the resulting selection.
   void set_selection_brush_size(int size);
   [[nodiscard]] int selection_brush_size() const noexcept;
   void set_selection_brush_hardness(int percent);
   [[nodiscard]] int selection_brush_hardness() const noexcept;
+  void set_selection_brush_opacity(int percent);
+  [[nodiscard]] int selection_brush_opacity() const noexcept;
   void set_selection_brush_overlay(QColor color, int opacity_percent);
   [[nodiscard]] QColor selection_brush_overlay_color() const noexcept;
   [[nodiscard]] int selection_brush_overlay_opacity() const noexcept;
   // True while a Selection Brush stroke is being painted (its overlay shows).
   [[nodiscard]] bool selection_brush_stroke_active() const noexcept;
-  // The pixels of the stroke overlay built so far (tests: its cost follows the stroke).
+  // Allocated overlay tile pixels, including the committed selection.
   [[nodiscard]] std::int64_t selection_brush_overlay_pixels() const noexcept;
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
@@ -1816,6 +1828,7 @@ public:
   void reselect();
   [[nodiscard]] bool quick_mask_active() const noexcept;
   void set_quick_mask_active(bool active);
+  void set_quick_mask_selected_areas(bool selected);
   [[nodiscard]] const PixelBuffer& quick_mask_pixels() const noexcept;
   [[nodiscard]] std::uint64_t quick_mask_revision() const noexcept;
   [[nodiscard]] QRect fill_quick_mask(QColor color, QString history_label);
@@ -3437,6 +3450,7 @@ private:
   // is held (shape_shift_constrained_). The preview, the committed shape and Pixels mode all
   // read it, so they agree.
   [[nodiscard]] double polygon_drag_angle(QPointF center, QPointF radius_point) const;
+  [[nodiscard]] patchy::LiveShapeParams polygon_drag_params(QPointF center, QPointF radius_point) const;
   [[nodiscard]] patchy::PathSubpath polygon_drag_subpath(QPointF center, QPointF radius_point) const;
   void commit_polygon_drag(QPointF center, QPointF radius_point);
   void commit_custom_shape_drag(QRectF bounds);
@@ -3471,7 +3485,9 @@ private:
   void finish_selection_brush_stroke();
   void cancel_selection_brush_stroke();
   void stamp_selection_brush_segment(QPoint from, QPoint to);
-  void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect) const;
+  void invalidate_selection_brush_tiles(QRect dirty);
+  QImage selection_brush_tile(QRect bounds, const std::array<QRgb, 256>& colors) const;
+  void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect, QRect exposed);
   [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
   // drag only draws a plain rectangle outline; the network solves ONCE on release from ONE
@@ -4698,9 +4714,10 @@ private:
   bool quick_select_enhance_edge_{false};
   int selection_brush_size_{patchy::kDefaultSelectionBrushSize};
   int selection_brush_hardness_{patchy::kDefaultSelectionBrushHardness};
-  // The stroke tint: Quick Mask's red at 50% by default (tools/selectionBrushOverlayColor).
+  // The selection tint: Quick Mask's red at 50% by default (tools/selectionBrushOverlayColor).
   QColor selection_brush_overlay_color_{255, 0, 0};  // color-literal-ok: the user's overlay color, not chrome
   int selection_brush_overlay_opacity_{50};
+  int selection_brush_opacity_{100};
   bool show_transform_controls_{true};
   bool move_transform_box_awaits_layer_pick_{false};
   ShapePixelStyle shape_pixel_style_;
@@ -4859,13 +4876,13 @@ private:
   QRect quick_select_seed_bounds_;
   QPolygonF quick_select_stroke_points_;
   QPoint quick_select_last_document_point_;
-  // A Selection Brush stroke in progress: its coverage (a plane around the stroke only) and
-  // the tinted copy of that plane the canvas draws, patched per segment.
+  // The coverage plane belongs to one stroke. The display tiles show the combined selection
+  // during the gesture and read from the committed selection between strokes.
   bool selection_brushing_{false};
   std::optional<patchy::SelectionBrushStroke> selection_brush_stroke_;
   QPoint selection_brush_last_document_point_;
-  QImage selection_brush_overlay_image_;
-  QRect selection_brush_overlay_rect_;
+  QHash<QPoint, QImage> selection_brush_tiles_;
+  bool committing_selection_brush_{false};
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
   QPoint object_select_release_widget_{};
@@ -5322,6 +5339,7 @@ private:
   bool extras_visible_{true};
   std::uint32_t extras_covered_{kAllViewExtras};
   bool quick_mask_active_{false};
+  bool quick_mask_selected_areas_{false};
   PixelBuffer quick_mask_pixels_;
   std::uint64_t quick_mask_revision_{0};
   QColor quick_mask_saved_primary_{Qt::black};

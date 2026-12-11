@@ -420,6 +420,7 @@ struct SelectionSnapshot {
   // serializing the document, and can still restore the resulting selection
   // after Quick Mask has been exited.
   std::optional<PixelBuffer> quick_mask_pixels;
+  bool quick_mask_selected_areas{false};
 };
 
 enum class LayerEditTarget {

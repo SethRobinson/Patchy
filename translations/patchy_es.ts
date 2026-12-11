@@ -38806,10 +38806,6 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <translation>Superposición:</translation>
     </message>
     <message>
-        <source>Color that shows where you are painting</source>
-        <translation>Color que muestra dónde está pintando</translation>
-    </message>
-    <message>
         <source>Opacity of that color</source>
         <translation>Opacidad de ese color</translation>
     </message>
@@ -38852,6 +38848,22 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
         <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca. Con Trackpad elegido, los pasos de la rueda del ratón siguen funcionando como rueda.</translation>
+    </message>
+    <message>
+        <source>Selection strength of each stroke</source>
+        <translation>Intensidad de selección de cada trazo</translation>
+    </message>
+    <message>
+        <source>Color shown over the selection</source>
+        <translation>Color que se muestra sobre la selección</translation>
+    </message>
+    <message>
+        <source>Click to toggle Quick Mask. Double-click to switch between painting masked and selected areas.</source>
+        <translation>Haz clic para activar o desactivar la máscara rápida. Haz doble clic para alternar entre pintar áreas enmascaradas y áreas seleccionadas.</translation>
+    </message>
+    <message>
+        <source>Paint black to select, white to mask, or gray for partial selection.</source>
+        <translation>Pinta con negro para seleccionar, con blanco para enmascarar o con gris para seleccionar parcialmente.</translation>
     </message>
 </context>
 <context>
@@ -42872,6 +42884,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>Release notes could not be loaded.</source>
         <translation>No se pudieron cargar las notas de versión.</translation>
+    </message>
+    <message>
+        <source>Never show again</source>
+        <translation>No volver a mostrar</translation>
     </message>
 </context>
 </TS>

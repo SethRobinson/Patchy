@@ -6,6 +6,7 @@
 #include "core/gradient_presets.hpp"
 #include "core/pattern_presets.hpp"
 #include "ui/hdr_color_controls.hpp"
+#include "ui/update_available_dialog.hpp"
 #include "ui/web_export.hpp"
 #include "ui/tool_palette_customization.hpp"
 #include "ui/fill_dialog.hpp"
@@ -2360,6 +2361,11 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     layer.layer_style() = style_test_shadow_recipe();
     grab_dialog(QStringLiteral("patchyLayerStyleDialog"), "layer_style");
     (void)patchy::ui::request_layer_style_settings(nullptr, layer, {});
+    QWidget notes_parent;
+    QSettings notes_profile(directory.filePath(QStringLiteral("upgrade.ini")), QSettings::IniFormat);
+    notes_profile.setValue(QStringLiteral("updates/lastRunVersion"), QStringLiteral("1.50"));
+    grab_dialog(QStringLiteral("postUpgradeNotesDialog"), "post_upgrade_notes");
+    patchy::ui::show_upgrade_notes_if_due(notes_parent, notes_profile, QStringLiteral("1.51"));
     grab_dialog(QStringLiteral("gradientManagerDialog"), "gradient_manager");
     (void)patchy::ui::request_gradient_manager(nullptr, gradients, gradients.entries().front().storage_id,
                                                patchy::builtin_gradient_presets().front().definition);
@@ -2511,7 +2517,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 64);
+  CHECK(captured == 66);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

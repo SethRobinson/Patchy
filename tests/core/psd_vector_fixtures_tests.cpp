@@ -1743,6 +1743,142 @@ void polygon_drag_angle_snaps_to_fifteen_degree_steps() {
   CHECK(std::fabs(anchors[1].anchor_y - anchors[2].anchor_y) < 1e-9);  // a level base
 }
 
+// GitHub #815: Shift on the drawing drag also stops where the bottom side lies flat, which
+// for some side counts (8 and 10 near upright, for example) is on no 15 degree step. The
+// nearer of the two kinds of stop wins, every 15 degree step is still a stop, and a polygon
+// or a star generated at a flat-bottom stop has its two lowest outer points level.
+void polygon_drag_angle_shift_also_stops_at_a_flat_bottom() {
+  const double pi = std::numbers::pi;
+  const double degree = pi / 180.0;
+  const auto lowest_two_level = [](int sides, int star_inset, double angle) {
+    patchy::LiveShapeParams polygon;
+    polygon.kind = patchy::LiveShapeKind::Polygon;
+    polygon.left = 0.0;
+    polygon.top = 0.0;
+    polygon.right = 200.0;
+    polygon.bottom = 200.0;
+    polygon.polygon_sides = sides;
+    polygon.polygon_star_inset = star_inset;
+    polygon.polygon_angle = angle;
+    const auto anchors = patchy::generate_live_shape_subpaths(polygon).front().anchors;
+    // The outer points: every one of a polygon, every other one of a star.
+    std::vector<double> ys;
+    for (std::size_t i = 0; i < anchors.size(); i += star_inset > 0 ? 2 : 1) {
+      ys.push_back(anchors[i].anchor_y);
+    }
+    std::sort(ys.begin(), ys.end());
+    return ys.size() >= 2 && std::fabs(ys[ys.size() - 1] - ys[ys.size() - 2]) < 1e-9;
+  };
+  for (const int sides : {3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 100}) {
+    const double side_step = 2.0 * pi / sides;
+    const double flat_base = (pi / 2.0) - (side_step / 2.0);
+    for (int k = -sides; k <= sides; ++k) {
+      const double flat = flat_base + (k * side_step);
+      // A flat-bottom direction stays, and it is one: the bottom side is level.
+      CHECK(std::fabs(patchy::snap_polygon_drag_angle(flat, sides) - flat) < 1e-12);
+      CHECK(lowest_two_level(sides, 0, patchy::snap_polygon_drag_angle(flat + (0.2 * degree), sides)));
+      CHECK(lowest_two_level(sides, 45, patchy::snap_polygon_drag_angle(flat - (0.2 * degree), sides)));
+    }
+    // Every 15 degree step is still a stop, and the result is never further than the step was.
+    for (int k = -24; k <= 24; ++k) {
+      const double step = k * 15.0 * degree;
+      CHECK(std::fabs(patchy::snap_polygon_drag_angle(step, sides) - step) < 1e-12);
+      const double near = step + (3.1 * degree);
+      CHECK(std::fabs(patchy::snap_polygon_drag_angle(near, sides) - near) <= (3.1 * degree) + 1e-12);
+    }
+  }
+  // An octagon dragged 70 degrees above the right: 15 degree steps alone gave -75 (a corner
+  // at the bottom); the flat-bottom stop at -67.5 is nearer.
+  CHECK(std::fabs(patchy::snap_polygon_angle(-70.0 * degree) + (75.0 * degree)) < 1e-12);
+  CHECK(std::fabs(patchy::snap_polygon_drag_angle(-70.0 * degree, 8) + (67.5 * degree)) < 1e-12);
+  CHECK(!lowest_two_level(8, 0, -75.0 * degree));
+  CHECK(lowest_two_level(8, 0, -67.5 * degree));
+  // Ten sides just off upright: -108 and -72 lay it flat, -90 stays a stop (a corner down).
+  CHECK(std::fabs(patchy::snap_polygon_drag_angle(-107.0 * degree, 10) + (108.0 * degree)) < 1e-12);
+  CHECK(std::fabs(patchy::snap_polygon_drag_angle(-73.0 * degree, 10) + (72.0 * degree)) < 1e-12);
+  CHECK(std::fabs(patchy::snap_polygon_drag_angle(-91.0 * degree, 10) + (90.0 * degree)) < 1e-12);
+  // A triangle's flat-bottom directions are 15 degree steps already: nothing changes for it.
+  for (int tenth = -1800; tenth <= 1800; tenth += 7) {
+    const double angle = tenth * 0.1 * degree;
+    CHECK(std::fabs(patchy::snap_polygon_drag_angle(angle, 3) - patchy::snap_polygon_angle(angle)) < 1e-12);
+  }
+}
+
+// GitHub #798 follow-up: a new Corner radius stops at three quarters of the generator's limit,
+// so every side of a plain polygon keeps a quarter of its length straight, and a stored radius
+// past that (an older document, a Photoshop polygon) still generates what it always did.
+void live_polygon_edit_radius_limit_keeps_a_straight_part_of_every_side() {
+  CHECK(patchy::kPolygonEditCornerRadiusShare == 0.75);
+  for (const int sides : {3, 5, 6, 8, 12}) {
+    patchy::LiveShapeParams params;
+    params.kind = patchy::LiveShapeKind::Polygon;
+    params.left = 100.0;
+    params.top = 100.0;
+    params.right = 300.0;
+    params.bottom = 300.0;
+    params.polygon_sides = sides;
+    params.polygon_angle = -std::numbers::pi / 2.0;
+    const double generator_limit = patchy::live_polygon_max_corner_radius(params);
+    const double edit_limit = patchy::live_polygon_edit_corner_radius_limit(params);
+    CHECK(generator_limit > 0.0 && std::fabs(edit_limit - (0.75 * generator_limit)) < 1e-12);
+    // A regular polygon's generator limit is its inscribed circle: every arc meets the next.
+    CHECK(std::fabs(generator_limit - (100.0 * std::cos(std::numbers::pi / sides))) < 1e-9);
+
+    auto sharp = params;
+    const auto corners = patchy::generate_live_shape_subpaths(sharp).front().anchors;
+    const double side =
+        std::hypot(corners[1].anchor_x - corners[0].anchor_x, corners[1].anchor_y - corners[0].anchor_y);
+    auto at_limit = params;
+    at_limit.polygon_corner_radius = edit_limit;
+    const auto rounded = patchy::generate_live_shape_subpaths(at_limit).front().anchors;
+    CHECK(rounded.size() == static_cast<std::size_t>(sides) * 2);
+    for (int corner = 0; corner < sides; ++corner) {
+      // From one corner's arc end to the next corner's arc start: the straight part.
+      const auto& arc_end = rounded[static_cast<std::size_t>((corner * 2) + 1)];
+      const auto& next_start = rounded[static_cast<std::size_t>(((corner * 2) + 2) % (sides * 2))];
+      const double straight =
+          std::hypot(next_start.anchor_x - arc_end.anchor_x, next_start.anchor_y - arc_end.anchor_y);
+      CHECK(std::fabs(straight - (0.25 * side)) < 1e-9);
+      CHECK(arc_end.out_x == arc_end.anchor_x && next_start.in_y == next_start.anchor_y);  // a straight segment
+    }
+
+    // A stored radius past the edit limit is not touched by the generator: at the generator's
+    // limit the arcs still meet (the circle of before), and anything larger draws the same.
+    auto stored = params;
+    stored.polygon_corner_radius = generator_limit;
+    auto huge = params;
+    huge.polygon_corner_radius = 5000.0;
+    const auto stored_path = patchy::generate_live_shape_subpaths(stored);
+    CHECK(stored_path == patchy::generate_live_shape_subpaths(huge));
+    const auto& first_end = stored_path.front().anchors[1];
+    const auto& second_start = stored_path.front().anchors[2];
+    CHECK(std::hypot(second_start.anchor_x - first_end.anchor_x, second_start.anchor_y - first_end.anchor_y) < 1e-6);
+    // And the reader's recognizer gives that stored radius back as it is.
+    patchy::VectorPath path;
+    path.subpaths = stored_path;
+    const auto back = patchy::recognize_live_polygon(path);
+    CHECK(back.has_value() && std::fabs(back->polygon_corner_radius - generator_limit) < 1e-6);
+  }
+  // A star's outer arcs: three quarters of the half side the generator allows.
+  patchy::LiveShapeParams star;
+  star.kind = patchy::LiveShapeKind::Polygon;
+  star.right = 200.0;
+  star.bottom = 200.0;
+  star.polygon_sides = 5;
+  star.polygon_star_inset = 50;
+  CHECK(std::fabs(patchy::live_polygon_edit_corner_radius_limit(star) -
+                  (0.75 * patchy::live_polygon_max_corner_radius(star))) < 1e-12);
+  const auto star_outline = patchy::generate_polygon_subpath(100.0, 100.0, 100.0, 0.0, 5, 50);
+  CHECK(std::fabs(patchy::polygon_edit_corner_radius_limit(star_outline, true) -
+                  (0.75 * patchy::polygon_max_corner_radius(star_outline, true))) < 1e-12);
+  // Other kinds have no polygon radius to limit.
+  patchy::LiveShapeParams rectangle;
+  rectangle.kind = patchy::LiveShapeKind::Rectangle;
+  rectangle.right = 80.0;
+  rectangle.bottom = 50.0;
+  CHECK(patchy::live_polygon_edit_corner_radius_limit(rectangle) == 0.0);
+}
+
 // GitHub #690 follow-up: the two drag points of a live Polygon (center, first vertex) and of
 // a live Line (its ends) edit the parameters the way the drawing drag sets them, the shape
 // regenerates from them, and both reopen from a PSD as live shapes.
@@ -4334,6 +4470,9 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
       {"psd_photoshop_polygon_record_opens_live_and_round_trips",
        psd_photoshop_polygon_record_opens_live_and_round_trips},
       {"polygon_drag_angle_snaps_to_fifteen_degree_steps", polygon_drag_angle_snaps_to_fifteen_degree_steps},
+      {"polygon_drag_angle_shift_also_stops_at_a_flat_bottom", polygon_drag_angle_shift_also_stops_at_a_flat_bottom},
+      {"live_polygon_edit_radius_limit_keeps_a_straight_part_of_every_side",
+       live_polygon_edit_radius_limit_keeps_a_straight_part_of_every_side},
       {"live_shape_drag_points_edit_polygon_and_line_parameters",
        live_shape_drag_points_edit_polygon_and_line_parameters},
       {"live_shape_rotation_keeps_what_its_parameters_can_say",

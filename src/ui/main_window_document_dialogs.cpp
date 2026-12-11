@@ -44,6 +44,7 @@
 #include "ui/tile_preview_window.hpp"
 #include "ui/unit_spin_box.hpp"
 #include "ui/warp_text_dialog.hpp"
+#include "ui/zoom_status_bar.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/theme_qss.hpp"
@@ -1496,7 +1497,7 @@ void MainWindow::reset_document(std::int32_t width, std::int32_t height, QColor 
   refresh_layer_list();
   refresh_layer_controls();
   update_undo_redo_actions();
-  statusBar()->showMessage(tr("Created %1 x %2 document").arg(width).arg(height));
+  statusBar()->showMessage(tr("Created %1 x %2 document").arg(width).arg(height), kBriefStatusMessageMs);
 }
 
 void MainWindow::create_clipboard_document(const QImage& image, QString history_label, QString title) {
@@ -1521,7 +1522,8 @@ void MainWindow::create_clipboard_document(const QImage& image, QString history_
   refresh_layer_list();
   refresh_layer_controls();
   update_undo_redo_actions();
-  statusBar()->showMessage(tr("Created %1 x %2 document").arg(image.width()).arg(image.height()));
+  statusBar()->showMessage(tr("Created %1 x %2 document").arg(image.width()).arg(image.height()),
+                           kBriefStatusMessageMs);
 }
 
 void MainWindow::create_new_document() {

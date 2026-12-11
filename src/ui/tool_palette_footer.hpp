@@ -14,6 +14,7 @@
 #include <QToolButton>
 #include <QWidget>
 
+class QTimer;
 class QAction;
 class QPaintEvent;
 class QResizeEvent;
@@ -111,11 +112,16 @@ public:
   [[nodiscard]] int well_height() const noexcept { return well_height_; }
   [[nodiscard]] int footer_height() const noexcept { return height_; }
 
+signals:
+  void quick_mask_double_clicked();
+
 protected:
   void resizeEvent(QResizeEvent* event) override;
   bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+  QTimer* quick_mask_click_timer_{};
+
   // Places the controls in the column's cell, measured from the palette's right border: the
   // swap glyph 2 px clear of it (GitHub issue 251) and the Quick Mask button centered under
   // the well (224). Centered on set_center_x's x, the cell moves there whole (499).
