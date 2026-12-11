@@ -38759,6 +38759,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>クイックマスクで色を付ける範囲と、その色と不透明度です。ツールパレットのクイックマスクアイコンをダブルクリックしても同じオプションが開きます。</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>内側の半径:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>星の内側の角をすべて同じ半径で丸めます（0 = 角を丸めない）</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>左カーブ:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>星の各頂点の左側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>右カーブ:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

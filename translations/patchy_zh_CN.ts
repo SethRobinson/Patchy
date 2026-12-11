@@ -38759,6 +38759,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>快速蒙版为哪些区域着色，以及着色的颜色和不透明度。双击工具面板中的快速蒙版图标可打开相同的选项。</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>内半径:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>以相同半径圆化星形的所有内角 (0 = 尖角)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>左曲线:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>使每个星角左侧的边向外弯曲；小于 0 时向内弯曲</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>右曲线:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>使每个星角右侧的边向外弯曲；小于 0 时向内弯曲</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

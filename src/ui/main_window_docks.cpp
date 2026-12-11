@@ -2918,6 +2918,84 @@ void MainWindow::create_docks() {
       });
     });
   }
+  // A star's Inner radius and the Left / Right curve of its sides (GitHub #820): generator
+  // values every point shares, set in these fields and Shape Appearance only, never per
+  // point and never by a canvas handle (docs/legal-constraints-interface.md, "Shape drag
+  // points"). The Polygon bar has no room for them, so while the Polygon tool is active an
+  // edit here is also the tool's setting for the next star.
+  {
+    auto [row, layout] = make_live_row("propertiesPolygonInnerRadiusRow");
+    properties_polygon_inner_radius_row_ = row;
+    add_live_label(row, layout, QT_TR_NOOP("Inner radius:"));
+    properties_polygon_inner_radius_spin_ = new UnitSpinBox(SpinUnit::Pixels, row);
+    properties_polygon_inner_radius_spin_->setObjectName(QStringLiteral("propertiesPolygonInnerRadiusSpin"));
+    properties_polygon_inner_radius_spin_->setRange(0.0, 30000.0);
+    properties_polygon_inner_radius_spin_->setDecimals(1);
+    properties_polygon_inner_radius_spin_->setKeyboardTracking(false);
+    properties_polygon_inner_radius_spin_->set_context_provider(document_unit_context_provider(true));
+    register_ruler_unit_field(properties_polygon_inner_radius_spin_);
+    bind_tooltip(properties_polygon_inner_radius_spin_,
+                 QT_TR_NOOP("Rounds every inner corner of a star by the same radius (0 = sharp corners)"));
+    configure_dialog_spinbox(properties_polygon_inner_radius_spin_, 96);
+    properties_polygon_inner_radius_spin_->setFixedWidth(96);
+    layout->addWidget(properties_polygon_inner_radius_spin_);
+    layout->addStretch(1);
+    connect(properties_polygon_inner_radius_spin_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+      if (canvas_ != nullptr && current_tool_ == CanvasTool::Polygon) {
+        canvas_->set_polygon_inner_radius(static_cast<int>(std::lround(value)));
+        current_polygon_inner_radius_ = canvas_->polygon_inner_radius();
+      }
+      apply_live_shape_component_edit([value](LiveShapeParams& params) {
+        set_live_polygon_inner_radius(params, value);
+      });
+      refresh_properties_live_shape_panel();  // the field settles on the stored (limited) value
+    });
+  }
+  {
+    auto [row, layout] = make_live_row("propertiesPolygonCurveRow");
+    properties_polygon_curve_row_ = row;
+    const auto make_curve_spin = [row = row](const char* object_name, const char* tooltip) {
+      auto* spin = new QSpinBox(row);
+      spin->setObjectName(QLatin1String(object_name));
+      spin->setRange(kPolygonCurveMin, kPolygonCurveMax);
+      spin->setSuffix(percent_suffix());
+      spin->setKeyboardTracking(false);
+      bind_tooltip(spin, tooltip);
+      configure_dialog_spinbox(spin, 64);
+      return spin;
+    };
+    add_live_label(row, layout, QT_TR_NOOP("Left curve:"));
+    properties_polygon_left_curve_spin_ = make_curve_spin(
+        "propertiesPolygonLeftCurveSpin",
+        QT_TR_NOOP("Bows the side on the left of every star point; below 0 it curves inward"));
+    layout->addWidget(properties_polygon_left_curve_spin_);
+    add_live_label(row, layout, QT_TR_NOOP("Right curve:"));
+    properties_polygon_right_curve_spin_ = make_curve_spin(
+        "propertiesPolygonRightCurveSpin",
+        QT_TR_NOOP("Bows the side on the right of every star point; below 0 it curves inward"));
+    layout->addWidget(properties_polygon_right_curve_spin_);
+    layout->addStretch(1);
+    for (const bool right : {false, true}) {
+      connect(right ? properties_polygon_right_curve_spin_ : properties_polygon_left_curve_spin_,
+              &QSpinBox::valueChanged, this, [this, right](int value) {
+        if (canvas_ != nullptr && current_tool_ == CanvasTool::Polygon) {
+          if (right) {
+            canvas_->set_polygon_right_curve(value);
+            current_polygon_right_curve_ = canvas_->polygon_right_curve();
+          } else {
+            canvas_->set_polygon_left_curve(value);
+            current_polygon_left_curve_ = canvas_->polygon_left_curve();
+          }
+        }
+        apply_live_shape_component_edit([value, right](LiveShapeParams& params) {
+          if (params.kind == LiveShapeKind::Polygon) {
+            (right ? params.polygon_right_curve : params.polygon_left_curve) =
+                std::clamp(value, kPolygonCurveMin, kPolygonCurveMax);
+          }
+        });
+      });
+    }
+  }
   properties_layout->addWidget(properties_live_shape_panel_);
   connect(properties_shape_link_size_button_, &QPushButton::toggled, this, [this](bool checked) {
     if (vector_shape_link_size_button_ != nullptr) {

@@ -38905,6 +38905,30 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>Welche Bereiche die Schnellmaske einfärbt, sowie Farbe und Deckkraft der Tönung. Ein Doppelklick auf das Schnellmasken-Symbol in der Werkzeugpalette öffnet dieselben Optionen.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Innenradius:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Rundet alle Innenecken eines Sterns mit demselben Radius ab (0 = scharfe Ecken)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Kurve links:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Wölbt die linke Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Kurve rechts:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

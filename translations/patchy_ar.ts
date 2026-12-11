@@ -39489,6 +39489,30 @@ Y: %2
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>المناطق التي يلوّنها القناع السريع، ولون التلوين وعتامته. النقر المزدوج على أيقونة القناع السريع في لوحة الأدوات يفتح الخيارات نفسها.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>نصف القطر الداخلي:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>يدوّر كل الزوايا الداخلية للنجمة بنصف القطر نفسه (0 = زوايا حادة)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>المنحنى الأيسر:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>يقوّس الضلع الأيسر لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>المنحنى الأيمن:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

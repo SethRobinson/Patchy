@@ -17,6 +17,15 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-12 (addition): the `polygon` shape geometry takes `innerRadius` (px, 0..30000, default 0), one radius
+for every inner corner of a star, and `leftCurve` / `rightCurve` (-100..100 percent of half a side's length,
+default 0), which bow the side on the left and on the right of every point (GitHub issue 820,
+[vector-tools-polygons.md](vector-tools-polygons.md#a-stars-inner-radius-and-curved-sides)). Permanent
+identifiers. They shape stars only (`starInset` above 0); a star that uses one keeps its live parameters, so the
+Properties panel edits it and a PSD carries the values, while `getShape().liveShapes` leaves it out like every
+live polygon. With all three absent or 0 a polygon is the plain path it was. Pinned by
+`ui_script_vector_star_inner_radius_and_curves`.
+
 2026-12-12 (behavior): the `polygon` geometry's `cornerRadius` now stops where each side still has a quarter of
 its length straight (three quarters of the radius at which neighbouring arcs meet; a star's outer arcs take at
 most three eighths of a side), as every other place that sets the radius does (GitHub issue 798,

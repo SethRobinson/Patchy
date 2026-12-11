@@ -38759,6 +38759,30 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>빠른 마스크가 색조를 표시할 영역과 색조의 색상 및 불투명도입니다. 도구 팔레트의 빠른 마스크 아이콘을 두 번 클릭해도 같은 옵션이 열립니다.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>안쪽 반지름:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>별의 모든 안쪽 모서리를 같은 반경으로 둥글게 합니다(0 = 날카로운 모서리)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>왼쪽 곡선:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>별의 각 꼭짓점 왼쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>오른쪽 곡선:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

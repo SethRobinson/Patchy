@@ -39051,6 +39051,30 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>Które obszary zabarwia szybka maska oraz kolor i krycie zabarwienia. Dwukrotne kliknięcie ikony szybkiej maski na palecie narzędzi otwiera te same opcje.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Promień wewnętrzny:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Zaokrągla wszystkie wewnętrzne narożniki gwiazdy tym samym promieniem (0 = ostre narożniki)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Krzywa lewa:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Wygina lewy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Krzywa prawa:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Wygina prawy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

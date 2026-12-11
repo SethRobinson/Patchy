@@ -38905,6 +38905,30 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>Quais áreas a máscara rápida tinge, e a cor e a opacidade da coloração. Um clique duplo no ícone da máscara rápida na paleta de ferramentas abre as mesmas opções.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Raio interno:</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Arredonda todos os cantos internos de uma estrela com o mesmo raio (0 = cantos vivos)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Curva esquerda:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Curva o lado esquerdo de cada ponta da estrela; abaixo de 0, ele se curva para dentro</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Curva direita:</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Curva o lado direito de cada ponta da estrela; abaixo de 0, ele se curva para dentro</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

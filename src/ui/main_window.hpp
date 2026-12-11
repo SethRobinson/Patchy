@@ -4758,6 +4758,12 @@ private:
   UnitSpinBox* properties_shape_radius_spin_{nullptr};
   QSpinBox* properties_polygon_sides_spin_{nullptr};
   QSpinBox* properties_polygon_star_inset_spin_{nullptr};
+  // A star's Inner radius and the Left / Right curve of its sides (GitHub #820).
+  QWidget* properties_polygon_inner_radius_row_{nullptr};
+  QWidget* properties_polygon_curve_row_{nullptr};
+  UnitSpinBox* properties_polygon_inner_radius_spin_{nullptr};
+  QSpinBox* properties_polygon_left_curve_spin_{nullptr};
+  QSpinBox* properties_polygon_right_curve_spin_{nullptr};
   QPushButton* properties_shape_link_size_button_{nullptr};
   QWidget* properties_layer_size_panel_{nullptr};
   UnitSpinBox* properties_layer_width_spin_{nullptr};
@@ -5252,6 +5258,11 @@ private:
   int current_polygon_sides_{5};
   int current_polygon_star_inset_{0};
   int current_polygon_corner_radius_{0};
+  // The Polygon tool's star values (GitHub #820): no options-bar field, set from the
+  // Properties rows of a selected star while the Polygon tool is active.
+  int current_polygon_inner_radius_{0};
+  int current_polygon_left_curve_{0};
+  int current_polygon_right_curve_{0};
   // The Polygon bar's three fields, and whether one of them is applying its own edit (the
   // fields are then not read back from the selected polygon, GitHub #810).
   QSpinBox* polygon_sides_spin_{nullptr};

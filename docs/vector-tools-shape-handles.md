@@ -48,8 +48,8 @@ it. A Line resized unevenly is stretched like any path and stops being a live li
 
 The handles are the same plain bounding-box resize as the Move tool's transform
 controls, not a live-shape gizmo: a drag changes the box and nothing else. No
-handle edits a corner radius, a side count or a star inset; those stay in the
-options bar and the Properties panel
+handle edits a corner radius, a side count, a star inset, a star's inner radius or the
+curve of its sides; those stay in the options bar, the Properties panel and Shape Appearance
 ([Patents and trademarks](vector-tools.md#patents-and-trademarks-assessed-july-2026)).
 
 ## The box in Path mode
@@ -129,7 +129,8 @@ drawing points are corners it already has.
   does without Shift (`set_live_polygon_first_vertex`, the math of `commit_polygon_drag`), so the
   polygon turns and resizes about its center. Dragging the center moves it by the
   pointer's travel on whole pixels and snaps it like a whole-shape drag (below).
-  Sides and Star inset never change.
+  Sides, Star inset, both radii and a star's curves never change
+  ([vector-tools-polygons.md](vector-tools-polygons.md#a-stars-inner-radius-and-curved-sides)).
 - **Line**: its two ends. Dragging one moves that end and leaves the other
   (`set_live_line_point`); the weight and the arrowheads stay and the box is
   refitted to the hull of the regenerated line, as when a line is drawn.

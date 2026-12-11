@@ -3,6 +3,7 @@
 #include "core/document.hpp"
 #include "core/vector_compound.hpp"
 #include "core/vector_live_shapes.hpp"
+#include "core/vector_raster.hpp"
 #include "psd/psd_io_internal.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
@@ -35,6 +36,7 @@
 #include <iostream>
 #include <iterator>
 #include <limits>
+#include <numbers>
 #include <numeric>
 #include <optional>
 #include <set>
@@ -414,6 +416,177 @@ void psd_recognized_text_group_marker_uses_plugin_resource() {
   unmarked.layers()[1].metadata().erase(kLayerMetadataOcrGroup);
   CHECK(!psd::find_image_resource_payload(image_resources_of(psd::DocumentIo::write_layered_rgb8(unmarked)), 4214)
              .has_value());
+}
+
+// GitHub #820: a star with an Inner radius or curved sides is written as its ordinary path
+// plus Patchy's own image resource 4215 (its live parameters, keyed by the layer's lyid), so
+// it reopens live. Stars without those values, and plain polygons that only keep them, write
+// no resource and the bytes they always wrote. A malformed record is ignored as a whole, and
+// an entry whose path is no longer the star it describes is skipped.
+void psd_star_inner_radius_and_curves_use_plugin_resource() {
+  using namespace patchy;
+  const auto image_resources_of = [](const std::vector<std::uint8_t>& bytes) {
+    psd::BigEndianReader reader(bytes);
+    (void)psd::read_header(reader);
+    reader.skip(reader.read_u32());
+    return reader.read_bytes(reader.read_u32());
+  };
+  const auto polygon = [](double left, double top, double right, double bottom, int inset, double angle) {
+    LiveShapeParams params;
+    params.kind = LiveShapeKind::Polygon;
+    params.left = left;
+    params.top = top;
+    params.right = right;
+    params.bottom = bottom;
+    params.polygon_sides = 6;
+    params.polygon_star_inset = inset;
+    params.polygon_angle = angle;
+    populate_live_shape_box_corners(params);
+    return params;
+  };
+  const auto make_document = [](const std::vector<LiveShapeParams>& shapes) {
+    Document document(400, 300, PixelFormat::rgb8());
+    document.add_pixel_layer("bg", solid_rgb(400, 300, 255, 255, 255));
+    for (std::size_t i = 0; i < shapes.size(); ++i) {
+      Layer shape(document.allocate_layer_id(), "Polygon " + std::to_string(i + 1), PixelBuffer());
+      VectorShapeContent content;
+      content.path.subpaths = generate_live_shape_subpaths(shapes[i]);
+      content.origination = {shapes[i]};
+      content.fill.kind = VectorFillKind::Solid;
+      content.fill.color = RgbColor{130, 20, 240};
+      shape.set_vector_shape(content);
+      shape.metadata()[kLayerMetadataVectorShape] = "1";
+      update_vector_shape_raster(shape, Rect::from_size(400, 300), nullptr);
+      document.add_layer(std::move(shape));
+    }
+    return document;
+  };
+  const auto plain = polygon(20.0, 20.0, 120.0, 120.0, 45, -std::numbers::pi / 2.0);
+  auto petals = polygon(140.5, 20.25, 260.5, 140.25, 45, 0.4);
+  petals.polygon_corner_radius = 3.0;
+  petals.polygon_inner_radius = 4.5;
+  petals.polygon_left_curve = 55;
+  petals.polygon_right_curve = 55;
+  auto wheel = polygon(280.0, 30.0, 380.0, 110.0, 60, -std::numbers::pi / 2.0);  // a stretched box
+  wheel.polygon_right_curve = -70;
+  auto indents = polygon(30.0, 160.0, 150.0, 280.0, 50, -std::numbers::pi / 2.0);
+  indents.polygon_inner_radius = 9.0;
+  const std::vector<LiveShapeParams> shapes{plain, petals, wheel, indents};
+  const auto document = make_document(shapes);
+
+  const auto bytes = psd::DocumentIo::write_layered_rgb8(document);
+  // The artifact for the Photoshop open check (docs/ps-compat.md).
+  {
+    std::ofstream file(std::filesystem::path("test-artifacts") / "star_inner_radius_curves.psd", std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  }
+  CHECK(std::string(bytes.begin(), bytes.end()).find("vogk") == std::string::npos);
+  const auto resource = psd::find_image_resource_payload(image_resources_of(bytes), 4215);
+  CHECK(resource.has_value());
+  if (!resource.has_value()) {
+    return;
+  }
+  // Header, then one 76-byte entry for each of the three shaped stars.
+  CHECK(resource->size() == 12U + (3U * psd::kPatchyStarShapeEntryBytes));
+  const auto reread = psd::DocumentIo::read(bytes);
+  CHECK(reread.layers().size() == 5);
+  if (reread.layers().size() != 5) {
+    return;
+  }
+  for (std::size_t i = 0; i < shapes.size(); ++i) {
+    const auto* content = reread.layers()[i + 1].vector_shape();
+    CHECK(content != nullptr && content->origination.size() == 1);
+    if (content == nullptr || content->origination.size() != 1) continue;
+    const auto& found = content->origination.front();
+    CHECK(found.kind == LiveShapeKind::Polygon);
+    CHECK(found.polygon_sides == shapes[i].polygon_sides && found.polygon_star_inset == shapes[i].polygon_star_inset);
+    CHECK(found.polygon_inner_radius == shapes[i].polygon_inner_radius);
+    CHECK(found.polygon_left_curve == shapes[i].polygon_left_curve);
+    CHECK(found.polygon_right_curve == shapes[i].polygon_right_curve);
+    if (i > 0) {
+      // From the resource: the exact numbers.
+      CHECK(found.left == shapes[i].left && found.top == shapes[i].top && found.right == shapes[i].right &&
+            found.bottom == shapes[i].bottom);
+      CHECK(found.polygon_angle == shapes[i].polygon_angle);
+      CHECK(found.polygon_corner_radius == shapes[i].polygon_corner_radius);
+      CHECK(live_polygon_star_shaping_active(found));
+    }
+    CHECK(resolve_live_shape_group(content->path, content->origination, found.index).has_value());
+  }
+  // A resave keeps the resource and its bytes.
+  const auto resaved = psd::DocumentIo::write_layered_rgb8(reread);
+  CHECK(psd::find_image_resource_payload(image_resources_of(resaved), 4215) == resource);
+
+  // No shaped star, no resource: a star at 0 and a plain polygon that only keeps the values
+  // write exactly the bytes they write without them.
+  auto pentagon = polygon(200.0, 160.0, 320.0, 280.0, 0, -std::numbers::pi / 2.0);
+  const auto without = psd::DocumentIo::write_layered_rgb8(make_document({plain, pentagon}));
+  pentagon.polygon_inner_radius = 9.0;
+  pentagon.polygon_left_curve = 40;
+  pentagon.polygon_right_curve = -40;
+  const auto kept = psd::DocumentIo::write_layered_rgb8(make_document({plain, pentagon}));
+  CHECK(!psd::find_image_resource_payload(image_resources_of(kept), 4215).has_value());
+  CHECK(kept == without);
+
+  // Malformed records are ignored as a whole.
+  const auto live_count = [](const Document& target) {
+    std::size_t count = 0;
+    for (const std::size_t index : {std::size_t{2}, std::size_t{3}, std::size_t{4}}) {
+      const auto* content = target.layers()[index].vector_shape();
+      count += content != nullptr && content->origination.size() == 1 ? 1U : 0U;
+    }
+    return count;
+  };
+  const auto drop = [](Document& target) {
+    for (const std::size_t index : {std::size_t{2}, std::size_t{3}, std::size_t{4}}) {
+      auto content = *std::as_const(target).layers()[index].vector_shape();
+      content.origination.clear();
+      target.layers()[index].set_vector_shape(std::move(content));
+    }
+  };
+  auto probe = psd::DocumentIo::read(bytes);
+  drop(probe);
+  CHECK(live_count(std::as_const(probe)) == 0);
+  psd::apply_star_shape_resource(probe, *resource);
+  CHECK(live_count(std::as_const(probe)) == 3);
+  // Entry layout from offset 12: lyid 4, box 32, sides 4, inset 4, angle 8, radius 8, inner
+  // radius 8, left curve 4, right curve 4.
+  for (const auto& [offset, value, why] :
+       {std::tuple{5, 2, "future version"}, std::tuple{11, 9, "count past the data"},
+        std::tuple{12 + 4 + 32 + 3, 2, "two sides"}, std::tuple{12 + 4 + 32 + 4 + 3, 0, "no star inset"},
+        std::tuple{12 + 4 + 32 + 8, 0x7F, "an angle that is not a number"},
+        std::tuple{12 + 4 + 32 + 8 + 8 + 8 + 8, 0x7F, "a curve past its range"}}) {
+    drop(probe);
+    auto corrupt = *resource;
+    corrupt[static_cast<std::size_t>(offset)] = static_cast<std::uint8_t>(value);
+    if (offset == 12 + 4 + 32 + 8) {
+      corrupt[static_cast<std::size_t>(offset) + 1] = 0xF8;  // 7FF8...: a quiet NaN
+    }
+    psd::apply_star_shape_resource(probe, corrupt);
+    CHECK(live_count(std::as_const(probe)) == 0);
+    (void)why;
+  }
+  {
+    drop(probe);
+    auto longer = *resource;
+    longer.push_back(0);
+    psd::apply_star_shape_resource(probe, longer);
+    CHECK(live_count(std::as_const(probe)) == 0);
+  }
+  // A star whose path was edited elsewhere is a plain path: its entry is skipped, the
+  // others still apply.
+  {
+    drop(probe);
+    auto content = *std::as_const(probe).layers()[2].vector_shape();
+    auto& knot = content.path.subpaths.front().anchors.front();
+    knot.anchor_x += 1.0;
+    knot.in_x += 1.0;
+    knot.out_x += 1.0;
+    probe.layers()[2].set_vector_shape(std::move(content));
+    psd::apply_star_shape_resource(probe, *resource);
+    CHECK(std::as_const(probe).layers()[2].vector_shape()->origination.empty());
+    CHECK(live_count(std::as_const(probe)) == 2);
+  }
 }
 
 std::vector<std::uint8_t> psd_with_stale_linked_shadow_angle() {
@@ -1890,6 +2063,8 @@ std::vector<patchy::test::TestCase> psd_writer_stability_tests() {
       {"psd_continuous_drop_shadow_uses_plugin_resource", psd_continuous_drop_shadow_uses_plugin_resource},
       {"psd_recognized_text_group_marker_uses_plugin_resource",
        psd_recognized_text_group_marker_uses_plugin_resource},
+      {"psd_star_inner_radius_and_curves_use_plugin_resource",
+       psd_star_inner_radius_and_curves_use_plugin_resource},
       {"psd_drop_shadow_resolves_photoshop_global_light",
        psd_drop_shadow_resolves_photoshop_global_light},
       {"psd_global_light_updates_preserved_lagl_and_transferred_layers",

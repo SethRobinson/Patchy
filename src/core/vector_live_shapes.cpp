@@ -413,8 +413,14 @@ std::vector<PathSubpath> polygon_subpaths(const LiveShapeParams& params) {
     anchor.out_y = anchor.anchor_y;
   }
   // The corners round after the stretch: each is a circular arc in document space, as
-  // Photoshop draws them (GitHub #797).
-  round_polygon_corners(subpath, params.polygon_corner_radius, star_inset > 0);
+  // Photoshop draws them (GitHub #797). A star with an Inner radius or curved sides takes
+  // its own outline (GitHub #820); with those at 0 the path is the one it always was.
+  if (live_polygon_star_shaping_active(params)) {
+    shape_star_outline(subpath, params.polygon_corner_radius, params.polygon_inner_radius,
+                       params.polygon_left_curve, params.polygon_right_curve);
+  } else {
+    round_polygon_corners(subpath, params.polygon_corner_radius, star_inset > 0);
+  }
   subpath.closed = true;
   subpath.op = PathCombineOp::Add;
   subpath.shape_group = params.index;
@@ -461,6 +467,7 @@ void scale_live_shape_params(LiveShapeParams& params, double sx, double sy, doub
     radius *= uniform_scale;
   }
   params.polygon_corner_radius *= uniform_scale;
+  params.polygon_inner_radius *= uniform_scale;
   params.line_start_x = params.line_start_x * sx + tx;
   params.line_end_x = params.line_end_x * sx + tx;
   params.line_start_y = params.line_start_y * sy + ty;
@@ -838,7 +845,200 @@ double max_corner_radius(const std::vector<PathAnchor>& vertices, const std::vec
   return std::isfinite(best) ? best : 0.0;
 }
 
+// A star whose sides may bow (GitHub #820). Side i runs from vertex i to vertex i + 1;
+// even vertices are the points, odd ones the indents, in the generator's order (clockwise
+// on screen), so the side leaving a point is the one on its right when the point is up.
+// A bowed side is the quadratic curve between its two vertices whose control point, the
+// apex, sits over the side's middle, off the side by the bow (outward above 0); a straight
+// side's apex is its middle. Each vertex then has two straight legs, toward the apex of
+// the side coming in and of the side going out, which are the curves' tangents there. A
+// corner rounds between its legs exactly as round_polygon_corners rounds between two
+// sides, and may use at most the whole of both legs: a point's arc and an indent's arc
+// never share a leg, so they cannot overlap. Only +, *, / and sqrt.
+struct StarSide {
+  double apex_x{0.0};
+  double apex_y{0.0};
+  bool curved{false};
+};
+
+struct StarVertex {
+  double to_previous_x{0.0};
+  double to_previous_y{0.0};
+  double to_next_x{0.0};
+  double to_next_y{0.0};
+  double shorter_leg{0.0};
+  double cot_half{0.0};
+  bool roundable{false};
+};
+
+struct StarFrame {
+  std::vector<StarSide> sides;
+  std::vector<StarVertex> vertices;
+  bool valid{false};
+};
+
+// How far a bow may go toward the place where two sides would touch: outward bows close
+// the gap at an indent, inward ones the point itself. Each side takes at most this share
+// of half that angle's tangent, so neighbouring sides never cross.
+constexpr double kStarBowShare = 0.9;
+
+StarFrame star_frame(const std::vector<PathAnchor>& vertices, int left_curve, int right_curve) {
+  StarFrame frame;
+  const auto count = vertices.size();
+  if (count < 6 || count % 2 != 0) {
+    return frame;
+  }
+  const auto sharp = polygon_corners(vertices);
+  if (!std::all_of(sharp.begin(), sharp.end(), [](const PolygonCorner& corner) { return corner.valid; })) {
+    return frame;
+  }
+  frame.sides.resize(count);
+  frame.vertices.resize(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto j = (i + 1) % count;
+    const double dx = vertices[j].anchor_x - vertices[i].anchor_x;
+    const double dy = vertices[j].anchor_y - vertices[i].anchor_y;
+    const double length = std::sqrt((dx * dx) + (dy * dy));
+    if (!(length > 1e-9)) {
+      return frame;
+    }
+    const bool leaves_point = i % 2 == 0;
+    const int percent = std::clamp(leaves_point ? right_curve : left_curve, kPolygonCurveMin, kPolygonCurveMax);
+    double bow = (percent / 100.0) * (length / 2.0);
+    // Outward the limit is the indent's angle, inward the point's.
+    const auto& limiting = (bow > 0.0) == leaves_point ? sharp[j] : sharp[i];
+    if (limiting.cot_half > 1e-12) {
+      const double limit = kStarBowShare * (length / 2.0) / limiting.cot_half;
+      bow = std::clamp(bow, -limit, limit);
+    }
+    auto& side = frame.sides[i];
+    side.curved = percent != 0;
+    // The outline runs clockwise on screen (y down), so (dy, -dx) points out of the shape.
+    side.apex_x = ((vertices[i].anchor_x + vertices[j].anchor_x) / 2.0) + ((dy / length) * bow);
+    side.apex_y = ((vertices[i].anchor_y + vertices[j].anchor_y) / 2.0) - ((dx / length) * bow);
+  }
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& coming_in = frame.sides[(i + count - 1) % count];
+    const auto& going_out = frame.sides[i];
+    const double px = coming_in.apex_x - vertices[i].anchor_x;
+    const double py = coming_in.apex_y - vertices[i].anchor_y;
+    const double nx = going_out.apex_x - vertices[i].anchor_x;
+    const double ny = going_out.apex_y - vertices[i].anchor_y;
+    const double previous_leg = std::sqrt((px * px) + (py * py));
+    const double next_leg = std::sqrt((nx * nx) + (ny * ny));
+    if (!(previous_leg > 1e-9) || !(next_leg > 1e-9)) {
+      return frame;
+    }
+    auto& vertex = frame.vertices[i];
+    vertex.to_previous_x = px / previous_leg;
+    vertex.to_previous_y = py / previous_leg;
+    vertex.to_next_x = nx / next_leg;
+    vertex.to_next_y = ny / next_leg;
+    vertex.shorter_leg = std::min(previous_leg, next_leg);
+    const double cosine = std::clamp(
+        (vertex.to_previous_x * vertex.to_next_x) + (vertex.to_previous_y * vertex.to_next_y), -1.0, 1.0);
+    if (1.0 - cosine < 1e-12) {
+      continue;  // the two sides leave together: nothing to round
+    }
+    vertex.cot_half = std::sqrt((1.0 + cosine) / (1.0 - cosine));
+    vertex.roundable = vertex.cot_half > 1e-9;  // a flat vertex is already smooth
+  }
+  frame.valid = true;
+  return frame;
+}
+
+// The largest radius every point (`points`) or every indent of the frame can take.
+double star_max_radius(const StarFrame& frame, bool points) {
+  double best = std::numeric_limits<double>::infinity();
+  for (std::size_t i = points ? 0 : 1; i < frame.vertices.size(); i += 2) {
+    const auto& vertex = frame.vertices[i];
+    if (vertex.roundable) {
+      best = std::min(best, vertex.shorter_leg / vertex.cot_half);
+    }
+  }
+  return std::isfinite(best) ? best : 0.0;
+}
+
+// A live star's sharp, stretched outline (no radius, straight sides), or nothing.
+std::optional<PathSubpath> live_star_skeleton(const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon || std::clamp(params.polygon_star_inset, 0, 99) <= 0) {
+    return std::nullopt;
+  }
+  auto sharp = params;
+  sharp.polygon_corner_radius = 0.0;
+  sharp.polygon_inner_radius = 0.0;
+  sharp.polygon_left_curve = 0;
+  sharp.polygon_right_curve = 0;
+  auto generated = generate_live_shape_subpaths(sharp);
+  if (generated.size() != 1) {
+    return std::nullopt;
+  }
+  return std::move(generated.front());
+}
+
 }  // namespace
+
+bool live_polygon_star_shaping_active(const LiveShapeParams& params) noexcept {
+  return params.kind == LiveShapeKind::Polygon && std::clamp(params.polygon_star_inset, 0, 99) > 0 &&
+         (params.polygon_inner_radius > 0.0 || params.polygon_left_curve != 0 || params.polygon_right_curve != 0);
+}
+
+void shape_star_outline(PathSubpath& subpath, double corner_radius, double inner_radius, int left_curve,
+                        int right_curve) {
+  if (!corner_only(subpath)) {
+    return;
+  }
+  const auto vertices = subpath.anchors;
+  const auto frame = star_frame(vertices, left_curve, right_curve);
+  if (!frame.valid) {
+    round_polygon_corners(subpath, corner_radius, true);
+    return;
+  }
+  const auto count = vertices.size();
+  const double point_radius = std::min(std::max(corner_radius, 0.0), star_max_radius(frame, true));
+  const double indent_radius = std::min(std::max(inner_radius, 0.0), star_max_radius(frame, false));
+  // A curved side's cubic handle: two thirds of the way from the knot to the side's apex.
+  const auto toward_apex = [](double from_x, double from_y, const StarSide& side, double& handle_x,
+                              double& handle_y) {
+    if (side.curved) {
+      handle_x = from_x + ((2.0 / 3.0) * (side.apex_x - from_x));
+      handle_y = from_y + ((2.0 / 3.0) * (side.apex_y - from_y));
+    }
+  };
+  std::vector<PathAnchor> shaped;
+  shaped.reserve(count * 2);
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& here = vertices[i];
+    const auto& vertex = frame.vertices[i];
+    const auto& coming_in = frame.sides[(i + count - 1) % count];
+    const auto& going_out = frame.sides[i];
+    const double radius = i % 2 == 0 ? point_radius : indent_radius;
+    if (!vertex.roundable || !(radius > 1e-9)) {
+      auto knot = corner_anchor(here.anchor_x, here.anchor_y);
+      toward_apex(knot.anchor_x, knot.anchor_y, coming_in, knot.in_x, knot.in_y);
+      toward_apex(knot.anchor_x, knot.anchor_y, going_out, knot.out_x, knot.out_y);
+      shaped.push_back(knot);
+      continue;
+    }
+    // The arc of round_polygon_corners, between the vertex's two legs.
+    const double tangent = radius * vertex.cot_half;
+    const double handle =
+        (4.0 / 3.0) * radius * vertex.cot_half / (1.0 + std::sqrt(1.0 + (vertex.cot_half * vertex.cot_half)));
+    auto arc_start = smooth_anchor(here.anchor_x + (vertex.to_previous_x * tangent),
+                                   here.anchor_y + (vertex.to_previous_y * tangent));
+    arc_start.out_x = arc_start.anchor_x - (vertex.to_previous_x * handle);
+    arc_start.out_y = arc_start.anchor_y - (vertex.to_previous_y * handle);
+    toward_apex(arc_start.anchor_x, arc_start.anchor_y, coming_in, arc_start.in_x, arc_start.in_y);
+    auto arc_end = smooth_anchor(here.anchor_x + (vertex.to_next_x * tangent),
+                                 here.anchor_y + (vertex.to_next_y * tangent));
+    arc_end.in_x = arc_end.anchor_x - (vertex.to_next_x * handle);
+    arc_end.in_y = arc_end.anchor_y - (vertex.to_next_y * handle);
+    toward_apex(arc_end.anchor_x, arc_end.anchor_y, going_out, arc_end.out_x, arc_end.out_y);
+    shaped.push_back(arc_start);
+    shaped.push_back(arc_end);
+  }
+  subpath.anchors = std::move(shaped);
+}
 
 double polygon_max_corner_radius(const PathSubpath& subpath, bool star) {
   const auto count = subpath.anchors.size();
@@ -852,13 +1052,47 @@ double live_polygon_max_corner_radius(const LiveShapeParams& params) {
   if (params.kind != LiveShapeKind::Polygon) {
     return 0.0;
   }
+  const bool star = std::clamp(params.polygon_star_inset, 0, 99) > 0;
+  if (star && (params.polygon_left_curve != 0 || params.polygon_right_curve != 0)) {
+    // Curved sides (GitHub #820): a point's arc sits between the tangents of its two sides.
+    const auto skeleton = live_star_skeleton(params);
+    if (!skeleton.has_value()) {
+      return 0.0;
+    }
+    const auto frame = star_frame(skeleton->anchors, params.polygon_left_curve, params.polygon_right_curve);
+    return frame.valid ? star_max_radius(frame, true) : polygon_max_corner_radius(*skeleton, true);
+  }
   auto sharp = params;
   sharp.polygon_corner_radius = 0.0;
+  sharp.polygon_inner_radius = 0.0;
   const auto generated = generate_live_shape_subpaths(sharp);
   if (generated.size() != 1) {
     return 0.0;
   }
-  return polygon_max_corner_radius(generated.front(), std::clamp(params.polygon_star_inset, 0, 99) > 0);
+  return polygon_max_corner_radius(generated.front(), star);
+}
+
+double live_polygon_max_inner_radius(const LiveShapeParams& params) {
+  const auto skeleton = live_star_skeleton(params);
+  if (!skeleton.has_value()) {
+    return 0.0;
+  }
+  const auto frame = star_frame(skeleton->anchors, params.polygon_left_curve, params.polygon_right_curve);
+  return frame.valid ? star_max_radius(frame, false) : 0.0;
+}
+
+double live_polygon_edit_inner_radius_limit(const LiveShapeParams& params) {
+  return live_polygon_max_inner_radius(params) * kPolygonEditCornerRadiusShare;
+}
+
+void set_live_polygon_inner_radius(LiveShapeParams& params, double radius) {
+  if (params.kind != LiveShapeKind::Polygon || !std::isfinite(radius)) {
+    return;
+  }
+  // A plain polygon has no indents to measure: the value waits, as typed, for a star.
+  const bool star = std::clamp(params.polygon_star_inset, 0, 99) > 0;
+  params.polygon_inner_radius =
+      star ? std::clamp(radius, 0.0, live_polygon_edit_inner_radius_limit(params)) : std::clamp(radius, 0.0, 30000.0);
 }
 
 double polygon_edit_corner_radius_limit(const PathSubpath& subpath, bool star) {

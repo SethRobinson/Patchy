@@ -38905,6 +38905,30 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Which areas Quick Mask tints, and the tint&apos;s color and opacity. Double-clicking the Quick Mask icon in the tool palette opens the same options.</source>
         <translation>Les zones que le masque rapide teinte, ainsi que la couleur et l&apos;opacité de la teinte. Un double-clic sur l&apos;icône du masque rapide dans la palette d&apos;outils ouvre les mêmes options.</translation>
     </message>
+    <message>
+        <source>Inner radius:</source>
+        <translation>Rayon intérieur :</translation>
+    </message>
+    <message>
+        <source>Rounds every inner corner of a star by the same radius (0 = sharp corners)</source>
+        <translation>Arrondit tous les angles intérieurs d&apos;une étoile avec le même rayon (0 = angles vifs)</translation>
+    </message>
+    <message>
+        <source>Left curve:</source>
+        <translation>Courbe gauche :</translation>
+    </message>
+    <message>
+        <source>Bows the side on the left of every star point; below 0 it curves inward</source>
+        <translation>Bombe le côté gauche de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
+    </message>
+    <message>
+        <source>Right curve:</source>
+        <translation>Courbe droite :</translation>
+    </message>
+    <message>
+        <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation>Bombe le côté droit de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
