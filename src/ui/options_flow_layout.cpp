@@ -1,5 +1,7 @@
 #include "ui/options_flow_layout.hpp"
 
+#include <atomic>
+
 #include <QEvent>
 #include <QResizeEvent>
 
@@ -33,7 +35,18 @@ bool is_collapsible(const QWidget* widget) {
   return widget != nullptr && widget->property(kOptionsBarCollapsibleProperty).toBool();
 }
 
+std::atomic<std::uint64_t> g_rows_measured{0};
+std::atomic<std::uint64_t> g_window_searches{0};
+
 }  // namespace
+
+void note_options_bar_window_search() {
+  g_window_searches.fetch_add(1, std::memory_order_relaxed);
+}
+
+std::uint64_t options_bar_window_searches_for_testing() {
+  return g_window_searches.load(std::memory_order_relaxed);
+}
 
 FlowLayout::FlowLayout(QWidget* parent, int horizontal_spacing, int vertical_spacing)
     : QLayout(parent), horizontal_spacing_(horizontal_spacing), vertical_spacing_(vertical_spacing) {
@@ -109,8 +122,24 @@ QSize FlowLayout::minimumSize() const {
 }
 
 void FlowLayout::invalidate() {
-  cached_width_ = -1;
+  if (!measure_held_) {
+    cached_width_ = -1;
+  }
   QLayout::invalidate();
+}
+
+void FlowLayout::set_measure_held(bool held) {
+  if (measure_held_ == held) {
+    return;
+  }
+  measure_held_ = held;
+  if (!held) {
+    cached_width_ = -1;  // whatever changed a size during the hold counts from here
+  }
+}
+
+std::uint64_t FlowLayout::rows_measured_for_testing() {
+  return g_rows_measured.load(std::memory_order_relaxed);
 }
 
 void FlowLayout::set_rows(std::vector<QSet<QWidget*>> rows) {
@@ -126,6 +155,7 @@ FlowLayout::RowsMeasure FlowLayout::measure_rows(int width) const {
   if (width == cached_width_) {
     return cached_measure_;
   }
+  g_rows_measured.fetch_add(1, std::memory_order_relaxed);
   RowsMeasure measure;
   measure.collapse.reserve(rows_.size());
   const QRect rect(0, 0, width, 0);
@@ -247,6 +277,13 @@ OptionsBarSeparator::OptionsBarSeparator(QWidget* parent) : QFrame(parent) {
 // and the wrapped height at that width (every control on its own row, about 470 px)
 // would hold the window that tall: the bar is Fixed vertically, so the window's layout
 // takes its size hint as its minimum. Both hints read one row then.
+void OptionsFlowContainer::set_updating(bool updating) {
+  updating_ = updating;
+  if (auto* flow = dynamic_cast<FlowLayout*>(layout()); flow != nullptr) {
+    flow->set_measure_held(updating);
+  }
+}
+
 bool OptionsFlowContainer::laid_out() const { return isVisible() && width() > 0; }
 
 QSize OptionsFlowContainer::sizeHint() const {

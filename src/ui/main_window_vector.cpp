@@ -45,6 +45,7 @@
 #include "ui/gradient_manager_dialog.hpp"
 #include "ui/layer_menu_icons.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/options_flow_layout.hpp"
 #include "ui/pattern_library.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/photo_pattern_presets.hpp"
@@ -2906,7 +2907,8 @@ bool MainWindow::sync_shape_bar_state() {
   // A width being typed keeps its field: 0 on the way to 0.5 must not take the box away.
   // Leaving the field settles it.
   if (!draws_stroke && options.shown_stroke) {
-    if (const auto* width = findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
+    if (const auto* width = find_options_bar_child<QDoubleSpinBox*>(options_flow_container_, *this,
+                                                                    QStringLiteral("vectorStrokeWidthSpin"));
         width != nullptr && width->hasFocus()) {
       draws_stroke = true;
     }
@@ -3736,8 +3738,9 @@ void MainWindow::refresh_vector_stroke_controls() {
   // stay usable whether or not a stroke is on.
   const bool enabled = has_active_document() && !preview_dialog_edit_locked();
   for (const char* name : {"vectorStrokeSwatchButton", "vectorStrokeWidthLabel", "vectorStrokeWidthSpin",
-                           "vectorStrokeDashCombo", "vectorStrokePresetButton"}) {
-    if (auto* widget = findChild<QWidget*>(QLatin1String(name)); widget != nullptr) {
+                           "vectorStrokeDashCombo"}) {
+    if (auto* widget = find_options_bar_child<QWidget*>(options_flow_container_, *this, QLatin1String(name));
+        widget != nullptr) {
       widget->setEnabled(enabled);
     }
   }
@@ -3882,9 +3885,11 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
   if (layer == nullptr) {
     for (const char* name : {"vectorFillSwatchButton", "vectorStrokeSwatchButton", "vectorStrokeWidthSpin",
                              "vectorStrokeDashCombo", "shapeCornerRadiusSpin"})
-      set_appearance_mixed(findChild<QWidget*>(QLatin1String(name)), false);
+      set_appearance_mixed(find_options_bar_child<QWidget*>(options_flow_container_, *this, QLatin1String(name)),
+                           false);
     refresh_vector_stroke_dash_combo();
-    if (auto* spin = findChild<QSpinBox*>(QStringLiteral("shapeCornerRadiusSpin"))) {
+    if (auto* spin = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
+                                                       QStringLiteral("shapeCornerRadiusSpin"))) {
       const QSignalBlocker blocker(spin);
       spin->setValue(current_shape_corner_radius_);
     }
@@ -3915,7 +3920,8 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
   if (dash_preset.has_value()) set_new_shape_stroke_dash_preset(*dash_preset);
   refresh_vector_stroke_dash_combo(content->stroke);
   refresh_vector_stroke_controls();
-  if (auto* stroke_width = findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
+  if (auto* stroke_width = find_options_bar_child<QDoubleSpinBox*>(options_flow_container_, *this,
+                                                                   QStringLiteral("vectorStrokeWidthSpin"));
       stroke_width != nullptr) {
     QSignalBlocker blocker(stroke_width);
     stroke_width->setValue(vector_stroke_field_value());  // a disabled stroke reads 0
@@ -3930,13 +3936,14 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
   // Every compared layer has a path: these are the layers a bar edit reaches.
   set_appearance_mixed(vector_fill_swatch_button_, mixed([](const auto& value) { return value.fill; }));
   set_appearance_mixed(vector_stroke_swatch_button_, mixed([](const auto& value) { return value.stroke.content; }));
-  set_appearance_mixed(findChild<QWidget*>(QStringLiteral("vectorStrokeWidthSpin")), mixed([](const auto& value) {
-                         return value.stroke.enabled ? value.stroke.width : 0.0;
-                       }));
+  set_appearance_mixed(find_options_bar_child<QWidget*>(options_flow_container_, *this,
+                                                        QStringLiteral("vectorStrokeWidthSpin")),
+                       mixed([](const auto& value) { return value.stroke.enabled ? value.stroke.width : 0.0; }));
   set_appearance_mixed(vector_stroke_dash_combo_, mixed([](const auto& value) {
                          return stroke_dash_preset_for(value.stroke.dashes, value.stroke.cap);
                        }));
-  if (auto* spin = findChild<QSpinBox*>(QStringLiteral("shapeCornerRadiusSpin"))) {
+  if (auto* spin = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
+                                                     QStringLiteral("shapeCornerRadiusSpin"))) {
     std::optional<double> radius;
     bool different = false;
     for (const auto id : ids) {
@@ -4182,14 +4189,16 @@ void MainWindow::sync_line_options_from_selection(const std::vector<LayerId>& id
     if (!line) line = value.geometry;
     else weight_mixed |= value.geometry->line_weight != line->line_weight;
   }
-  if (auto* spin = findChild<QDoubleSpinBox*>(QStringLiteral("vectorLineWeightSpin"))) {
+  if (auto* spin = find_options_bar_child<QDoubleSpinBox*>(options_flow_container_, *this,
+                                                           QStringLiteral("vectorLineWeightSpin"))) {
     const QSignalBlocker blocker(spin);
     spin->setValue(line ? line->line_weight : current_vector_line_weight_);
     set_appearance_mixed(spin, weight_mixed);
   }
   for (const bool at_end : {false, true}) {
-    auto* button = findChild<QAbstractButton*>(at_end ? QStringLiteral("lineArrowEndButton")
-                                                      : QStringLiteral("lineArrowStartButton"));
+    auto* button = find_options_bar_child<QAbstractButton*>(
+        options_flow_container_, *this,
+        at_end ? QStringLiteral("lineArrowEndButton") : QStringLiteral("lineArrowStartButton"));
     if (button == nullptr) continue;
     const QSignalBlocker blocker(button);
     button->setChecked(line ? (at_end ? line->arrow_end : line->arrow_start)

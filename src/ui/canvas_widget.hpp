@@ -1350,6 +1350,16 @@ public:
   // shape layer's path or the work path.
   [[nodiscard]] bool path_edit_has_selection() const noexcept;
   [[nodiscard]] int path_edit_selected_anchor_count() const noexcept;
+  // The arrow tools' hit tests, for tests (GitHub #818). They answer for a shape, a subpath or
+  // a segment from the box of its anchors and handles before sampling a curve; `false` turns
+  // that off, the reference the same questions must agree with. The counter is the number of
+  // segments sampled since the process started. The two questions are what a hover asks on
+  // every move: the shape layer a press would pick (0 for none) and the part of the target
+  // path under the pointer (0 none, 1 anchor, 2 handle, 3 segment, 4 fill).
+  static void set_path_hit_box_rejection_for_testing(bool enabled) noexcept;
+  [[nodiscard]] static std::uint64_t path_hit_segments_sampled_for_testing() noexcept;
+  [[nodiscard]] LayerId path_pick_layer_for_testing(QPointF widget_point) const;
+  [[nodiscard]] int path_hover_target_for_testing(QPointF widget_point) const;
   // The shape groups (components) with a selected anchor on the target path, ascending
   // (GitHub #521: the Properties panel sizes and edits them).
   [[nodiscard]] std::vector<int> path_edit_selected_groups() const;
@@ -2252,11 +2262,14 @@ protected:
   // the cursor, and the drag that follows the press that opened a line selects text, which
   // lays the caret and highlight out again and syncs the options bar. On a page of 375 layers
   // each took milliseconds, and the moves of a fast mouse held the repaint back for seconds.
+  // Every move of Path Select and Direct Select coalesces as well (GitHub #818): their hover
+  // asks which shape of the document a press would pick, a walk over every shape layer.
   [[nodiscard]] bool coalescing_drag_active() const noexcept {
     return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
            path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke() || tool_ == CanvasTool::Text;
+           (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke() || tool_ == CanvasTool::Text ||
+           tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
   }
   [[nodiscard]] bool path_edit_drag_moves_points() const noexcept {
     return path_drag_mode_ == PathEditDrag::Anchors || path_drag_mode_ == PathEditDrag::HandleIn ||

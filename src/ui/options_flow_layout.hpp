@@ -14,6 +14,7 @@
 #include <QSet>
 #include <QWidget>
 
+#include <cstdint>
 #include <functional>
 #include <vector>
 
@@ -32,6 +33,25 @@ inline constexpr char kOptionsBarCollapsibleProperty[] = "optionsBarCollapsible"
 // Backtab; the bar's QSS draws its focus outline only then, so a click shows no mark
 // (GitHub issue 440; MainWindow::handle_options_bar_focus_event keeps it).
 inline constexpr char kOptionsBarKeyboardFocusProperty[] = "optionsKeyboardFocus";
+
+// A control of the Options bar by object name, looked up inside the bar (`bar`, the
+// OptionsFlowContainer) before the rest of the window. MainWindow::refresh_options_bar syncs
+// two dozen controls by name on every tool switch, and a search from the window walks every
+// widget it holds first, the Layers panel's rows included: a third of a tool switch on a page
+// of 375 layers (GitHub #818). `window` still answers for a control that lives elsewhere.
+void note_options_bar_window_search();
+// How often that fallback ran since the process started, for tests.
+[[nodiscard]] std::uint64_t options_bar_window_searches_for_testing();
+template <typename T>
+[[nodiscard]] T find_options_bar_child(const QWidget* bar, const QWidget& window, const QString& name) {
+  if (bar != nullptr) {
+    if (auto found = bar->findChild<T>(name); found != nullptr) {
+      return found;
+    }
+  }
+  note_options_bar_window_search();
+  return window.findChild<T>(name);
+}
 
 // An Options-bar separator (object name "optionSeparator"): a QFrame line that
 // FlowLayout places so the line sits in the middle of the clear space between the
@@ -96,6 +116,15 @@ public:
   };
   // Cached per width until the next invalidate() or set_rows().
   [[nodiscard]] RowsMeasure measure_rows(int width) const;
+  // While held, invalidate() keeps the measure. MainWindow::refresh_options_bar shows and
+  // hides the bar's controls one at a time and each show lays the bar out at once; measuring
+  // every tool's row for each of them made a tool switch take 150 ms with a shape layer
+  // active, whose Path Select row holds the shape controls (GitHub #818). The rows are the
+  // same widgets whichever of them are shown, so the measure stands through the swap.
+  // Releasing the hold drops it: the next layout measures the bar as the refresh left it.
+  void set_measure_held(bool held);
+  // Full measures (cache misses) since the process started, for tests.
+  [[nodiscard]] static std::uint64_t rows_measured_for_testing();
   // Whether the active row drops its duplicate sliders at this width.
   [[nodiscard]] bool active_row_collapses(int width) const;
 
@@ -117,6 +146,7 @@ private:
   int active_row_ = -1;
   mutable int cached_width_ = -1;
   mutable RowsMeasure cached_measure_;
+  bool measure_held_ = false;
 };
 
 // Hosts the Options bar controls in a FlowLayout and reports the height for its
@@ -146,7 +176,8 @@ public:
   // While MainWindow::refresh_options_bar swaps control visibility, a layout pass
   // can see both the old and the new controls at once; the reservation must not
   // grow from that transient, so it is frozen until the swap is done.
-  void set_updating(bool updating) { updating_ = updating; }
+  // The rows' measure is held for as long (FlowLayout::set_measure_held).
+  void set_updating(bool updating);
 
 protected:
   bool event(QEvent* event) override;
