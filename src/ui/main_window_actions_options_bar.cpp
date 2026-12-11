@@ -5045,6 +5045,45 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     });
   }
   add_option_separator(shape_draw_tools);
+  // A thickness has no percent basis: the document extent means nothing to it.
+  const auto thickness_context = [this]() -> UnitConversionContext {
+    auto context = document_unit_context(true);
+    context.percent_reference_pixels = 0.0;
+    return context;
+  };
+  // Line's Weight is the bar's size field: Mode | Weight | Fill | Stroke (GitHub #812; it
+  // used to follow Combine beside the arrowheads). In the vector modes only: Pixels mode
+  // draws with the brush Size.
+  vector_vector_mode_option_widgets_.push_back(
+      add_option_label(QT_TR_NOOP("Weight:"), {CanvasTool::Line}));
+  // Fractional so a 0.5 mm hairline survives a ruler unit of mm; the shape
+  // model's line_weight is a double already.
+  auto* vector_line_weight = new UnitSpinBox(SpinUnit::Pixels, toolbar);
+  vector_line_weight->setObjectName(QStringLiteral("vectorLineWeightSpin"));
+  vector_line_weight->setRange(1.0, 1000.0);
+  vector_line_weight->setDecimals(1);
+  vector_line_weight->setValue(current_vector_line_weight_);
+  vector_line_weight->set_context_provider(thickness_context);
+  bind_tooltip(vector_line_weight, QT_TR_NOOP("Line thickness"));
+  vector_line_weight->setProperty(kToolbarSpinboxSliderCurvedProperty, true);
+  configure_toolbar_spinbox(vector_line_weight, 58);
+  add_option_widget(vector_line_weight, {CanvasTool::Line});
+  vector_vector_mode_option_widgets_.push_back(vector_line_weight);
+  register_ruler_unit_field(vector_line_weight);
+  // A selected line follows, one undo step per edit like Radius (GitHub #622).
+  connect(vector_line_weight, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+    current_vector_line_weight_ = value;
+    apply_selected_line_weight(value);
+    schedule_save_tool_settings();
+  });
+  install_appearance_edit_intent(vector_line_weight, [this, vector_line_weight] {
+    current_vector_line_weight_ = vector_line_weight->value();
+    apply_selected_line_weight(current_vector_line_weight_);
+    schedule_save_tool_settings();
+  });
+  connect(vector_line_weight, &QDoubleSpinBox::editingFinished, this,
+          [this] { finish_pending_shape_appearance_edit(); });
+  add_option_separator({CanvasTool::Line});
   shape_pixel.fill_widgets.push_back(
       add_appearance_widget(add_option_label(QT_TR_NOOP("Fill:"), vector_appearance_tools)));
   // The Fill and Stroke swatches are framed buttons with a wide chip, so they read as
@@ -5070,12 +5109,6 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // The separators between these groups serve the path-select tools too (GitHub issue 689);
   // with no editable shape layer there the groups hide and stray_option_separators drops them.
   add_option_separator(vector_appearance_tools);
-  // A thickness has no percent basis: the document extent means nothing to it.
-  const auto thickness_context = [this]() -> UnitConversionContext {
-    auto context = document_unit_context(true);
-    context.percent_reference_pixels = 0.0;
-    return context;
-  };
   auto* vector_stroke_width_label = add_option_label(QT_TR_NOOP("Stroke:"), vector_appearance_tools);
   vector_stroke_width_label->setObjectName(QStringLiteral("vectorStrokeWidthLabel"));
   shape_pixel.stroke_widgets.push_back(add_appearance_widget(vector_stroke_width_label));
@@ -5336,39 +5369,10 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   });
   update_vector_swatch_icons();
 
-  // Each tool's own settings follow Combine as one group (GitHub issue 311): Line's Weight
-  // and arrowheads, Pen's Auto Add/Delete, Polygon's Sides and Star inset, Custom Shape's
-  // Shape, and Rectangle's Radius. The Line bar used to put Weight before Combine.
+  // Each tool's own settings follow Combine as one group (GitHub issue 311): Line's
+  // arrowheads, Pen's Auto Add/Delete, Polygon's Sides and Star inset, Custom Shape's
+  // Shape, and Rectangle's Radius. Line's Weight is its size field, before Fill (GitHub #812).
   add_option_separator({CanvasTool::Line, CanvasTool::Pen, CanvasTool::Polygon, CanvasTool::CustomShape});
-  vector_vector_mode_option_widgets_.push_back(
-      add_option_label(QT_TR_NOOP("Weight:"), {CanvasTool::Line}));
-  // Fractional so a 0.5 mm hairline survives a ruler unit of mm; the shape
-  // model's line_weight is a double already.
-  auto* vector_line_weight = new UnitSpinBox(SpinUnit::Pixels, toolbar);
-  vector_line_weight->setObjectName(QStringLiteral("vectorLineWeightSpin"));
-  vector_line_weight->setRange(1.0, 1000.0);
-  vector_line_weight->setDecimals(1);
-  vector_line_weight->setValue(current_vector_line_weight_);
-  vector_line_weight->set_context_provider(thickness_context);
-  bind_tooltip(vector_line_weight, QT_TR_NOOP("Line thickness"));
-  vector_line_weight->setProperty(kToolbarSpinboxSliderCurvedProperty, true);
-  configure_toolbar_spinbox(vector_line_weight, 58);
-  add_option_widget(vector_line_weight, {CanvasTool::Line});
-  vector_vector_mode_option_widgets_.push_back(vector_line_weight);
-  register_ruler_unit_field(vector_line_weight);
-  // A selected line follows, one undo step per edit like Radius (GitHub #622).
-  connect(vector_line_weight, &QDoubleSpinBox::valueChanged, this, [this](double value) {
-    current_vector_line_weight_ = value;
-    apply_selected_line_weight(value);
-    schedule_save_tool_settings();
-  });
-  install_appearance_edit_intent(vector_line_weight, [this, vector_line_weight] {
-    current_vector_line_weight_ = vector_line_weight->value();
-    apply_selected_line_weight(current_vector_line_weight_);
-    schedule_save_tool_settings();
-  });
-  connect(vector_line_weight, &QDoubleSpinBox::editingFinished, this,
-          [this] { finish_pending_shape_appearance_edit(); });
 
   // Photoshop's Pen "Auto Add/Delete": on, a click on the target path edits
   // its anchors (add on a segment, delete on a point); off, every click draws.

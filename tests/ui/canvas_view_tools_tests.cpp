@@ -2020,7 +2020,8 @@ void ui_shape_pixel_styled_shape_is_one_undo_step() {
 // GitHub issue 311: the shape bars follow the grouping rules (docs/options-bar.md). In Shape
 // mode each reads mode | the draw-mode buttons (GitHub issue 716; not on Line) | Fill | Stroke,
 // its width, swatch, dashes and alignment | W/H | Combine | the tool's own settings |
-// Appearance, Line's Weight now follows Combine beside the arrowheads, the Fill and Stroke
+// Appearance, Line's Weight is a group of its own between Mode and Fill (GitHub issue 812;
+// it followed Combine beside the arrowheads, which stay there), the Fill and Stroke
 // swatches are framed buttons with a wide chip, and the keep-proportions toggle sits evenly
 // between the W field and the H label. Every bar fits one row at 1366 px (the longest drop
 // the Combine and Shape labels to do it). The artifacts are the issue shots, in both schemes.
@@ -2038,7 +2039,7 @@ void ui_shape_options_bars_group_their_controls() {
       {"toolRectAction", "rectangle", "Radius"},
       {"toolEllipseAction", "ellipse", nullptr},
       {"toolPolygonAction", "polygon", "Sides"},
-      {"toolLineAction", "line", "Weight"},
+      {"toolLineAction", "line", "lineArrowStartButton"},
       {"toolCustomShapeAction", "custom_shape", "Shape"},
   }};
   std::vector<std::string> problems;
@@ -2158,10 +2159,38 @@ void ui_shape_options_bars_group_their_controls() {
         problem("still shows the Stroke checkbox");
       }
       if (line) {
+        // Mode | Weight | Fill (GitHub issue 812): the label and its field move together.
+        expect_next_to(QStringLiteral("vectorModeCombo"), separator);
+        expect_separator_before(QStringLiteral("Weight"));
         expect_next_to(QStringLiteral("Weight"), QStringLiteral("vectorLineWeightSpin"));
-        expect_next_to(QStringLiteral("vectorLineWeightSpin"), QStringLiteral("lineArrowStartButton"));
+        expect_next_to(QStringLiteral("vectorLineWeightSpin"), separator);
+        if (at(tokens, QStringLiteral("Fill")) != at(tokens, QStringLiteral("vectorLineWeightSpin")) + 2 ||
+            at(tokens, QStringLiteral("Weight")) != at(tokens, QStringLiteral("vectorModeCombo")) + 2) {
+          problem("Weight does not sit between Mode and Fill");
+        }
         expect_next_to(QStringLiteral("lineArrowStartButton"), QStringLiteral("lineArrowEndButton"));
         expect_next_to(QStringLiteral("lineArrowEndButton"), separator);
+        // Path mode has no Fill or Stroke: Mode | Weight | Combine | the arrowheads.
+        mode->setCurrentIndex(1);
+        QApplication::processEvents();
+        process_events_for(20);
+        const auto path_tokens = options_row_tokens(*options);
+        std::printf("  %-22s", (std::string("line_path") + suffix).c_str());
+        for (const auto& token : path_tokens) {
+          std::printf(" %s", qPrintable(token));
+        }
+        std::printf("\n");
+        const int path_weight = at(path_tokens, QStringLiteral("Weight"));
+        const int path_combine = at(path_tokens, QStringLiteral("vectorCombineCombo"));
+        if (path_weight != at(path_tokens, QStringLiteral("vectorModeCombo")) + 2 || path_combine < path_weight ||
+            at(path_tokens, QStringLiteral("vectorLineWeightSpin")) != path_weight + 1 ||
+            path_tokens[static_cast<std::size_t>(path_weight) + 2] != separator ||
+            at(path_tokens, QStringLiteral("lineArrowStartButton")) < path_combine) {
+          problem("the Path row is not Mode | Weight | Combine | arrowheads");
+        }
+        mode->setCurrentIndex(0);
+        QApplication::processEvents();
+        process_events_for(20);
       }
       if (const auto [right, lines] = options_row_extent(*options); lines != 1) {
         problem("takes " + std::to_string(lines) + " rows at 1366 px (row " + std::to_string(right) + " px)");
@@ -3893,6 +3922,26 @@ void ui_line_options_bar_fits_one_row_with_room_to_spare() {
     CHECK(std::abs(appearance->geometry().center().y() - mode->geometry().center().y()) <= 2);
     const QRect strip(0, 0, appearance->geometry().right() + 8, options->height());
     save_image_artifact("issue174_line_row_1366", options->grab(strip).toImage());
+  }
+
+  // A narrow window (GitHub issue 812: Weight moved up beside Mode): the row wraps onto a
+  // second line with nothing cut off, and Weight stays on the first line with Mode.
+  window.resize(1024, 738);
+  settle();
+  const auto [narrow_right, narrow_lines] = options_row_extent(*options);
+  std::printf("  Line (Shape) at 1024 px: %d rows, right edge %d of %d px\n", narrow_lines, narrow_right,
+              options->width());
+  CHECK(narrow_lines == 2);
+  CHECK(narrow_right <= options->width());
+  auto* line_weight = window.findChild<QWidget*>(QStringLiteral("vectorLineWeightSpin"));
+  CHECK(line_weight != nullptr && line_weight->isVisible());
+  if (line_weight != nullptr) {
+    CHECK(std::abs(line_weight->geometry().center().y() - mode->geometry().center().y()) <= 2);
+    CHECK(line_weight->geometry().left() > mode->geometry().right());
+  }
+  if (appearance != nullptr) {
+    CHECK(appearance->isVisible() && appearance->geometry().top() > mode->geometry().bottom());
+    save_image_artifact("issue812_line_row_1024", options->grab().toImage());
   }
 }
 

@@ -23,6 +23,11 @@ most three eighths of a side), as every other place that sets the radius does (G
 [vector-tools.md](vector-tools.md)). Before, a large value rounded a plain polygon into its inscribed circle.
 Values under the limit are unchanged. Pinned by `ui_script_vector_polygon_corner_radius`.
 
+2026-12-12 (behavior): a `line` geometry that leaves out `arrowWidth` or `arrowLength` gets a head 2 times the
+weight wide and 1.5 times long, the Line tool's new default (GitHub issue 813,
+[vector-tools-lines.md](vector-tools-lines.md#weight-and-arrowheads)); it was 5 and 10 times. Named sizes are
+unchanged, and `updateShape` on a line still keeps that line's own head proportions. Pinned by
+`ui_script_vector_line_arrowheads_keep_proportions`.
 2026-12-10 (addition and behavior): the `polygon` shape geometry takes `cornerRadius` (px, 0..30000, default
 0), one radius that rounds every outer corner, at most what the sides leave room for (GitHub issues 797, 798,
 [vector-tools.md](vector-tools.md)). A permanent identifier. Behavior: a polygon a PSD carries as Photoshop's own
