@@ -15,6 +15,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QPointer>
 #include <QWidget>
 
@@ -92,6 +93,16 @@ public:
   [[nodiscard]] bool can_scroll_down() const;
   // Scrolls by whole items, positive toward the bottom; returns whether anything moved.
   bool scroll_by(int steps);
+  // The wheel over the palette: 120 of angle delta per item, a touchpad's small deltas adding
+  // up. Returns whether the column moved. The palette's own wheel events come here, and so
+  // does a wheel over the palette that an open hover flyout took (GitHub issue 826).
+  bool scroll_by_wheel(int angle_delta);
+  // The layout of a tool palette, or null.
+  [[nodiscard]] static ToolPaletteLayout* of(const QToolBar* palette);
+  // The palette's widgets that still count as under the mouse though the pointer is not on
+  // them (hidden, or somewhere else): Qt updates the flag only when the pointer moves, so a
+  // popup's grab (GitHub issue 799) or a scroll under a resting pointer leaves it behind.
+  [[nodiscard]] static std::vector<QWidget*> stale_hover_widgets(const QToolBar& palette, QPoint pointer);
   // Wheel-scroll mode (GitHub issue 488): the height of the expand row kept clear directly
   // above the footer, 0 when nothing is hidden or the columns are open. The footer placer
   // adds it to the bar's bottom margin and is told through on_footer_room_changed.
@@ -130,6 +141,10 @@ private:
   void apply_scroll();
   void schedule_scroll_update();
   void update_scroll_state();
+  // After a scroll moved the buttons under a pointer that rests (a comment on GitHub issue
+  // 799): the button that had the hover box loses it and the one now under the pointer gets
+  // it, as if the pointer had just arrived there.
+  void sync_hover_to_pointer();
   void update_bottom_reserve();
   void place_arrows();
   [[nodiscard]] bool expanded() const;
@@ -155,6 +170,8 @@ private:
   int wheel_remainder_{0};
   int bottom_reserve_{0};
   bool scroll_update_scheduled_{false};
+  // A scroll moved the buttons: the hover state follows once the bar is laid out again.
+  bool hover_sync_pending_{false};
 };
 
 }  // namespace patchy::ui

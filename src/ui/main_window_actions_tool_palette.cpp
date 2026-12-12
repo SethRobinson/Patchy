@@ -76,6 +76,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QVariant>
+#include <QWheelEvent>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
@@ -826,6 +827,12 @@ protected:
           }
           break;
         }
+        case QEvent::Wheel:
+          // Qt hands every wheel event to the open popup, wherever the pointer is.
+          if (hover_session_ && wheel_scrolls_palette(*static_cast<QWheelEvent*>(event))) {
+            return true;
+          }
+          break;
         case QEvent::Hide:
           clear_stale_palette_hover();
           if (pending_click_ != nullptr) {
@@ -873,7 +880,10 @@ private:
     return button_ != nullptr ? QRect(button_->mapToGlobal(QPoint(0, 0)), button_->size()) : QRect();
   }
 
-  [[nodiscard]] bool pointer_on_button() const { return button_global_rect().contains(QCursor::pos()); }
+  // A button scrolled off the palette is hidden and keeps its last place.
+  [[nodiscard]] bool pointer_on_button() const {
+    return button_ != nullptr && button_->isVisible() && button_global_rect().contains(QCursor::pos());
+  }
 
   // A popup can take the button's Leave without any pointer motion (#799). Its grab
   // also routes later moves to the menu, including moves back over the button.
@@ -910,17 +920,34 @@ private:
     if (bar == nullptr) {
       return;
     }
-    const QPoint pointer = QCursor::pos();
-    for (auto* widget : bar->findChildren<QWidget*>()) {
-      if (!widget->underMouse() ||
-          (widget->isVisible() && QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size()).contains(pointer))) {
-        continue;
-      }
+    for (auto* widget : ToolPaletteLayout::stale_hover_widgets(*bar, QCursor::pos())) {
       // The flag the hover box is drawn from. A Leave event sent here would also clear a
       // status bar tip that belongs to the button the pointer is on now.
       widget->setAttribute(Qt::WA_UnderMouse, false);
       widget->update();
     }
+  }
+
+  // With tool groups opening on hover, a flyout is open nearly any time the pointer rests on
+  // the palette, and the open popup gets the wheel, so an overflowing palette stopped
+  // scrolling (GitHub issue 826). A wheel over the palette, not over the flyout itself,
+  // scrolls the column as the palette's own wheel handling does; once the column moves the
+  // flyout closes, since its button is no longer where it opened. A wheel that moves nothing
+  // (the end of the column, a palette that fits, a touchpad delta short of a step) leaves the
+  // flyout open. Returns whether the wheel was the palette's.
+  [[nodiscard]] bool wheel_scrolls_palette(const QWheelEvent& wheel) {
+    auto* bar = palette();
+    auto* layout = ToolPaletteLayout::of(bar);
+    const QPoint global = wheel.globalPosition().toPoint();
+    if (layout == nullptr || menu_ == nullptr || menu_->geometry().contains(global) || !bar->isVisible() ||
+        !QRect(bar->mapToGlobal(QPoint(0, 0)), bar->size()).contains(global)) {
+      return false;
+    }
+    if (layout->scroll_by_wheel(wheel.angleDelta().y())) {
+      closed_by_wheel_ = true;
+      menu_->close();
+    }
+    return true;
   }
 
   // The other tool palette button (a tool's or a group's) at a global point, or null.
@@ -994,6 +1021,7 @@ private:
     }
     hover_session_ = true;
     clicked_button_ = false;
+    closed_by_wheel_ = false;
     outside_ms_ = 0;
     hand_over_to_ = nullptr;
     close_timer_.start();
@@ -1014,6 +1042,17 @@ private:
     // The flyout closed with the pointer on the button (Escape, a pick): no reopening until
     // the pointer leaves it.
     armed_ = !pointer_on_button();
+    if (closed_by_wheel_) {
+      // A wheel scroll closed it. The hover starts again on whatever button the scroll brings
+      // under the pointer (the palette sends that button its Enter once the bar is laid out),
+      // and on this one when the column moved by less than a row and the pointer is still on it.
+      closed_by_wheel_ = false;
+      armed_ = true;
+      if (pointer_on_button()) {
+        hover_timer_.start();
+      }
+      return;
+    }
     if (clicked_button_) {
       auto* shown = button->defaultAction();
       if (button->isEnabled() && shown != nullptr && shown->isEnabled() && !shown->isChecked()) {
@@ -1066,6 +1105,7 @@ private:
   bool armed_{true};
   bool hover_session_{false};
   bool clicked_button_{false};
+  bool closed_by_wheel_{false};
   int outside_ms_{0};
   QPointer<ToolFlyoutOpener> hand_over_to_;
   QPointer<QToolButton> pending_click_;

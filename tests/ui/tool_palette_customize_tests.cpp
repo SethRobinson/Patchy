@@ -40,6 +40,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPainter>
+#include <QPointer>
 #include <QHeaderView>
 #include <QImage>
 #include <QPushButton>
@@ -47,6 +48,7 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QStatusBar>
+#include <QStatusTipEvent>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QWidgetAction>
@@ -2669,6 +2671,340 @@ void ui_tool_flyout_leaves_hover_only_under_the_pointer() {
   QCursor::setPos(off_palette);
 }
 
+// The visible palette tool buttons Qt holds as under the mouse: the ones drawn with the hover box.
+QString hovered_palette_buttons(const QToolBar& palette) {
+  QStringList names;
+  for (const auto* button : palette.findChildren<QToolButton*>()) {
+    if (button->isVisible() && button->underMouse() && button->defaultAction() != nullptr) {
+      names.push_back(button->objectName());
+    }
+  }
+  names.sort();
+  return names.join(QLatin1Char(','));
+}
+
+// The visible palette tool button (a tool's or a group's) whose rectangle holds a global point.
+QToolButton* palette_tool_button_at(const QToolBar& palette, QPoint global) {
+  for (auto* button : palette.findChildren<QToolButton*>()) {
+    if (button->isVisible() && button->defaultAction() != nullptr &&
+        button->defaultAction()->property(patchy::ui::kToolPaletteToolIdProperty).isValid() &&
+        QRect(button->mapToGlobal(QPoint(0, 0)), button->size()).contains(global)) {
+      return button;
+    }
+  }
+  return nullptr;
+}
+
+// One wheel notch at a global point over the palette, sent to the bar: a wheel Qt did not get
+// from the window system stays with the widget it is sent to, where a real one travels up from
+// the button under the pointer to the bar.
+void send_palette_wheel_at(QToolBar& palette, QPoint global, int angle) {
+  QWheelEvent wheel(QPointF(palette.mapFromGlobal(global)), QPointF(global), QPoint(), QPoint(0, angle),
+                    Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+  QApplication::sendEvent(&palette, &wheel);
+}
+
+// One wheel notch at a global point while a popup is open, sent to the window as the platform
+// delivers it: Qt hands it to the open popup, wherever the point is.
+void send_wheel_at(QWidget& window, QPoint global, int angle) {
+  const QPointF local = window.mapFromGlobal(global);
+  QWheelEvent wheel(local, QPointF(global), QPoint(), QPoint(0, angle), Qt::NoButton, Qt::NoModifier,
+                    Qt::NoScrollPhase, false);
+  QCoreApplication::sendEvent(window.windowHandle(), &wheel);
+}
+
+// The status tips that reach a window (each one a status bar message a QMainWindow shows),
+// recorded from construction until destruction.
+class StatusTipRecorder final : public QObject {
+public:
+  explicit StatusTipRecorder(QWidget& window) : window_(&window) { window.installEventFilter(this); }
+  ~StatusTipRecorder() override {
+    if (window_ != nullptr) {
+      window_->removeEventFilter(this);
+    }
+  }
+  StatusTipRecorder(const StatusTipRecorder&) = delete;
+  StatusTipRecorder& operator=(const StatusTipRecorder&) = delete;
+  [[nodiscard]] const QStringList& tips() const noexcept { return tips_; }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched == window_ && event->type() == QEvent::StatusTip) {
+      tips_.push_back(static_cast<QStatusTipEvent*>(event)->tip());
+    }
+    return false;
+  }
+
+private:
+  QPointer<QWidget> window_;
+  QStringList tips_;
+};
+
+// GitHub issue 799 (comment of December 12, 2026): a wheel scroll moves the palette's buttons
+// under a pointer that rests, and Qt updates a widget's under-mouse flag only when the pointer
+// moves, so the hover box stayed on the button that had it before the scroll (now a different
+// tool, a row up) until the pointer moved. After a scroll only the button now under the pointer
+// is hovered and the scroll shows no status tip that would replace the active tool's name in
+// the status bar; scrolling back returns
+// the box; and the pointer leaving the palette afterwards leaves no box behind. Both layouts.
+void ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer() {
+  CustomizationSettingsGuard settings_guard;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.activateWindow();
+  settle();
+  auto* palette = tool_palette(window);
+  auto* layout = window.tool_palette_layout();
+  CHECK(layout != nullptr);
+  if (palette == nullptr || layout == nullptr) {
+    return;
+  }
+  const auto off_palette = [&] { return window.mapToGlobal(QPoint(window.width() / 2, window.height() / 2)); };
+  for (const bool two_columns : {false, true}) {
+    // Two columns are short: the Biggest icons make them overflow a window its panels keep tall.
+    window.apply_tool_palette_preferences(
+        two_columns ? patchy::ui::ToolbarIconSize::Biggest : patchy::ui::ToolbarIconSize::Normal,
+        patchy::ui::ToolFlyoutOpenMode::Click);
+    auto customization = window.tool_palette_customization();
+    customization.two_columns = two_columns;
+    window.apply_tool_palette_customization(customization);
+    shrink_palette(window, *palette, two_columns ? 120 : 150);
+    CHECK(layout->scroll_offset() == 0);
+    CHECK(layout->can_scroll_down());
+    QCursor::setPos(off_palette());
+    process_events_for(100);
+    CHECK(hovered_palette_buttons(*palette).isEmpty());
+
+    auto* start = button_named(window, two_columns ? "brushToolButton" : "wandToolButton");
+    CHECK(on_palette(*palette, start));
+    const QPoint pointer = start->mapToGlobal(start->rect().center());
+    QCursor::setPos(pointer);
+    process_events_for(100);
+    CHECK(hovered_palette_buttons(*palette) == start->objectName());
+    const std::string layout_name = two_columns ? "two_columns" : "one_column";
+    (void)capture_widget_artifact("ui_tool_palette_wheel_hover_" + layout_name + "_before_scroll", *palette);
+
+    // Down, a notch at a time, the pointer resting where it is (two columns have few rows
+    // to scroll).
+    bool reached_another_button = false;
+    int notches = 0;
+    for (; notches < 3 && layout->can_scroll_down(); ++notches) {
+      const int notch = notches;
+      const int offset = layout->scroll_offset();
+      const QString status_before = window.statusBar()->currentMessage();
+      StatusTipRecorder status_tips(window);
+      send_palette_wheel_at(*palette, pointer, -120);
+      settle();
+      if (layout->scroll_offset() != offset + 1) {
+        std::cerr << layout_name << ", notch " << notch + 1 << ": offset " << offset << " -> "
+                  << layout->scroll_offset() << ", palette " << palette->height() << " of "
+                  << palette->sizeHint().height() << ", window " << window.height() << '\n';
+      }
+      CHECK(layout->scroll_offset() == offset + 1);
+      const auto* under = palette_tool_button_at(*palette, pointer);
+      const QString expected = under != nullptr ? under->objectName() : QString();
+      const QString lit = hovered_palette_buttons(*palette);
+      if (lit != expected) {
+        std::cerr << layout_name << ", notch " << notch + 1 << ": pointer on "
+                  << (expected.isEmpty() ? std::string("no tool") : expected.toStdString()) << ", lit: "
+                  << lit.toStdString() << '\n';
+      }
+      CHECK(lit == expected);
+      reached_another_button = reached_another_button || (under != nullptr && under != start);
+      // The scroll's leave and enter show no status tip of their own: a leave's empty tip
+      // would wipe the active tool's name. Checked on the tips the scroll sends, not on the
+      // bar's text, which a message from elsewhere (a background task ending) may change.
+      for (const auto& tip : status_tips.tips()) {
+        if (tip != status_before) {
+          std::cerr << layout_name << ", notch " << notch + 1 << ": status tip \"" << tip.toStdString()
+                    << "\" over \"" << status_before.toStdString() << "\"\n";
+        }
+        CHECK(tip == status_before);
+      }
+      if (status_tips.tips().isEmpty() && window.statusBar()->currentMessage() != status_before) {
+        std::cout << "[INFO] " << layout_name << ", notch " << notch + 1
+                  << ": the status bar changed without a status tip, \"" << status_before.toStdString()
+                  << "\" -> \"" << window.statusBar()->currentMessage().toStdString() << "\"\n";
+      }
+      if (notch == 0) {
+        (void)capture_widget_artifact("ui_tool_palette_wheel_hover_" + layout_name + "_after_scroll", *palette);
+      }
+    }
+    CHECK(notches >= 1);
+    CHECK(reached_another_button);
+
+    // Off the palette from the button the scroll brought under the pointer: no box stays.
+    QCursor::setPos(off_palette());
+    process_events_for(100);
+    CHECK(hovered_palette_buttons(*palette).isEmpty());
+    QCursor::setPos(pointer);
+    process_events_for(100);
+
+    // Back up: the box is on the first button again.
+    for (int notch = 0; notch < notches; ++notch) {
+      send_palette_wheel_at(*palette, pointer, 120);
+      settle();
+    }
+    CHECK(layout->scroll_offset() == 0);
+    CHECK(palette_tool_button_at(*palette, pointer) == start);
+    CHECK(hovered_palette_buttons(*palette) == start->objectName());
+    QCursor::setPos(off_palette());
+    process_events_for(100);
+    CHECK(hovered_palette_buttons(*palette).isEmpty());
+  }
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hold);
+}
+
+// GitHub issue 826: with tool groups set to open on Hover a flyout is open nearly any time the
+// pointer rests on the palette, and the open menu takes the wheel (Qt hands a wheel to the
+// active popup), so an overflowing palette stopped scrolling. A wheel over the palette now
+// closes the hovered flyout and scrolls the column; the hover then starts again on the button
+// the scroll brought under the pointer, whose flyout opens after the usual rest. A wheel over
+// the menu itself changes nothing, and neither does a wheel while a flyout opened by a click
+// is up.
+void ui_tool_flyout_hover_wheel_scrolls_the_palette() {
+  CustomizationSettingsGuard settings_guard;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.activateWindow();
+  settle();
+  CHECK(window.isActiveWindow());
+  auto* palette = tool_palette(window);
+  auto* layout = window.tool_palette_layout();
+  CHECK(layout != nullptr);
+  if (palette == nullptr || layout == nullptr) {
+    return;
+  }
+  shrink_palette(window, *palette, 150);
+  CHECK(layout->can_scroll_down());
+  require_action(window, "toolMoveAction")->trigger();
+  settle();
+  auto* lasso_button = button_named(window, "lassoToolButton");
+  const QPoint pointer = lasso_button->mapToGlobal(lasso_button->rect().center());
+  const QPoint off_palette = window.mapToGlobal(QPoint(window.width() / 2, window.height() / 2));
+  QCursor::setPos(off_palette);
+  process_events_for(100);
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hover);
+
+  // The flyouts run their own event loops, so a timer drives the steps.
+  enum class Step { FirstFlyout, AfterScroll, Done };
+  Step step = Step::FirstFlyout;
+  bool busy = false;
+  bool wheel_on_menu_changed_nothing = false;
+  bool wheel_on_palette_scrolled = false;
+  bool wheel_on_palette_closed_flyout = false;
+  bool hover_checked = false;
+  QString lit_after_scroll;
+  QString expected_after_scroll;
+  bool next_flyout_opened = false;
+  int ticks_after_scroll = 0;
+  QPointer<QToolButton> next_button;
+  QTimer driver;
+  driver.setInterval(20);
+  QObject::connect(&driver, &QTimer::timeout, &driver, [&] {
+    if (busy || step == Step::Done) {
+      return;
+    }
+    auto* popup = QApplication::activePopupWidget();
+    if (step == Step::FirstFlyout) {
+      auto* menu = lasso_button->menu();
+      if (popup != menu || !menu->isVisible()) {
+        return;
+      }
+      busy = true;
+      process_events_for(100);
+      (void)capture_widget_artifact("ui_tool_flyout_hover_wheel_before", *palette);
+      send_wheel_at(window, menu->geometry().center(), -120);
+      process_events_for(50);
+      wheel_on_menu_changed_nothing = menu->isVisible() && layout->scroll_offset() == 0;
+      send_wheel_at(window, pointer, -120);
+      wheel_on_palette_scrolled = layout->scroll_offset() == 1;
+      wheel_on_palette_closed_flyout = !menu->isVisible();
+      if (menu->isVisible()) {
+        // The wheel went nowhere: stop here rather than wait for a flyout that cannot come.
+        menu->close();
+        step = Step::Done;
+      } else {
+        step = Step::AfterScroll;
+      }
+      busy = false;
+      return;
+    }
+    // After the scroll: first the hover box, before any flyout is back.
+    ++ticks_after_scroll;
+    if (!hover_checked) {
+      if (popup != nullptr || ticks_after_scroll < 4) {
+        return;
+      }
+      next_button = palette_tool_button_at(*palette, pointer);
+      expected_after_scroll = next_button != nullptr ? next_button->objectName() : QString();
+      lit_after_scroll = hovered_palette_buttons(*palette);
+      (void)capture_widget_artifact("ui_tool_flyout_hover_wheel_after", *palette);
+      hover_checked = true;
+      if (next_button == nullptr || next_button->menu() == nullptr) {
+        step = Step::Done;
+      }
+      return;
+    }
+    if (popup == nullptr) {
+      return;
+    }
+    // The flyout of the group the scroll brought under the pointer.
+    next_flyout_opened = next_button != nullptr && popup == next_button->menu();
+    busy = true;
+    QCursor::setPos(off_palette);
+    popup->close();
+    step = Step::Done;
+    busy = false;
+  });
+  driver.start();
+  QCursor::setPos(pointer);
+  const bool finished = process_events_until(
+      [&] { return step == Step::Done && QApplication::activePopupWidget() == nullptr; }, 8000);
+  driver.stop();
+  settle();
+  CHECK(finished);
+  CHECK(wheel_on_menu_changed_nothing);
+  CHECK(wheel_on_palette_scrolled);
+  CHECK(wheel_on_palette_closed_flyout);
+  CHECK(hover_checked);
+  if (lit_after_scroll != expected_after_scroll) {
+    std::cerr << "after the scroll the pointer is on " << expected_after_scroll.toStdString() << ", lit: "
+              << lit_after_scroll.toStdString() << '\n';
+  }
+  CHECK(!expected_after_scroll.isEmpty());
+  CHECK(expected_after_scroll != lasso_button->objectName());
+  CHECK(lit_after_scroll == expected_after_scroll);
+  CHECK(next_flyout_opened);
+  CHECK(require_action(window, "toolMoveAction")->isChecked());
+  if (auto* popup = QApplication::activePopupWidget(); popup != nullptr) {
+    popup->close();
+  }
+  QCursor::setPos(off_palette);
+  process_events_for(100);
+  CHECK(hovered_palette_buttons(*palette).isEmpty());
+
+  // Click: a flyout a press opened keeps the wheel, as before.
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Click);
+  const int offset = layout->scroll_offset();
+  auto* wand_button = button_named(window, "wandToolButton");
+  CHECK(on_palette(*palette, wand_button));
+  bool click_flyout_kept_the_wheel = false;
+  QTimer::singleShot(0, wand_button->menu(), [&] {
+    auto* menu = wand_button->menu();
+    process_events_until([&] { return menu->isVisible(); }, 1000);
+    send_wheel_at(window, wand_button->mapToGlobal(wand_button->rect().center()), -120);
+    process_events_for(50);
+    click_flyout_kept_the_wheel = menu->isVisible() && layout->scroll_offset() == offset;
+    menu->close();
+  });
+  // What the press calls in Click mode.
+  wand_button->showMenu();
+  settle();
+  CHECK(click_flyout_kept_the_wheel);
+  CHECK(layout->scroll_offset() == offset);
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hold);
+  QCursor::setPos(off_palette);
+}
+
 // patchy.ui.toolPalette reads and sets the choice (any subset of keys), applies it live and
 // saves it; unknown ids or layouts throw and change nothing.
 void ui_script_tool_palette_reads_and_sets() {
@@ -4656,6 +4992,9 @@ std::vector<patchy::test::TestCase> tool_palette_customize_tests() {
       {"ui_tool_flyout_keeps_hover_border_on_stationary_opener", ui_tool_flyout_keeps_hover_border_on_stationary_opener},
       {"ui_tool_flyout_hover_waits_for_wayland_input_serial", ui_tool_flyout_hover_waits_for_wayland_input_serial},
       {"ui_tool_flyout_leaves_hover_only_under_the_pointer", ui_tool_flyout_leaves_hover_only_under_the_pointer},
+      {"ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer",
+       ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer},
+      {"ui_tool_flyout_hover_wheel_scrolls_the_palette", ui_tool_flyout_hover_wheel_scrolls_the_palette},
       {"ui_layer_footer_optional_buttons_start_hidden", ui_layer_footer_optional_buttons_start_hidden},
       {"ui_layer_footer_move_and_merge_buttons_follow_modifiers",
        ui_layer_footer_move_and_merge_buttons_follow_modifiers},

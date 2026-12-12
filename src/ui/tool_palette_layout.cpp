@@ -5,6 +5,9 @@
 #include "ui/theme_palette.hpp"
 
 #include <QAction>
+#include <QApplication>
+#include <QCursor>
+#include <QEnterEvent>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLayout>
@@ -12,11 +15,13 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QStatusTipEvent>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QWheelEvent>
 #include <QWidgetAction>
+#include <QWindow>
 
 #include <algorithm>
 #include <limits>
@@ -55,6 +60,9 @@ private:
   QPointer<QToolButton> button_;
   QPointer<QWidget> stash_;
 };
+
+// The layout's object name: ToolPaletteLayout::of finds it among the palette's children.
+constexpr const char* kLayoutObjectName = "toolPaletteLayout";
 
 // The expand row's height, Qt's extension button height (the qt_toolbar_ext_button QSS rule):
 // the scroll-down arrow covers that button's band right above it.
@@ -131,6 +139,7 @@ void ToolPaletteScrollArrow::mousePressEvent(QMouseEvent* event) {
 
 ToolPaletteLayout::ToolPaletteLayout(QToolBar* palette, QWidget* stash)
     : QObject(palette), palette_(palette), stash_(stash) {
+  setObjectName(QLatin1String(kLayoutObjectName));
   extension_ = palette->findChild<QToolButton*>(QStringLiteral("qt_toolbar_ext_button"));
   auto* scroll_up = new ToolPaletteScrollArrow(ToolPaletteScrollArrow::Direction::Up, palette);
   scroll_up->on_click = [this] { scroll_by(-1); };
@@ -415,6 +424,7 @@ void ToolPaletteLayout::expand() {
   }
   // The columns hold every item, so scroll back to the top, then lay the bar out at once:
   // a column scrolled to its last tool did not overflow and Qt had hidden its extension.
+  hover_sync_pending_ = hover_sync_pending_ || scroll_offset_ != 0;
   scroll_offset_ = 0;
   wheel_remainder_ = 0;
   apply_scroll();
@@ -441,9 +451,117 @@ bool ToolPaletteLayout::scroll_by(int steps) {
     moved = true;
   }
   if (moved) {
+    hover_sync_pending_ = true;
     schedule_scroll_update();
   }
   return moved;
+}
+
+bool ToolPaletteLayout::scroll_by_wheel(int angle_delta) {
+  if (!scroll_mode()) {
+    return false;
+  }
+  // A notched wheel sends 120 per step; a touchpad's small deltas add up to steps.
+  wheel_remainder_ += angle_delta;
+  int steps = 0;
+  for (; wheel_remainder_ >= 120; wheel_remainder_ -= 120) {
+    --steps;
+  }
+  for (; wheel_remainder_ <= -120; wheel_remainder_ += 120) {
+    ++steps;
+  }
+  return steps != 0 && scroll_by(steps);
+}
+
+ToolPaletteLayout* ToolPaletteLayout::of(const QToolBar* palette) {
+  if (palette == nullptr) {
+    return nullptr;
+  }
+  return dynamic_cast<ToolPaletteLayout*>(
+      palette->findChild<QObject*>(QLatin1String(kLayoutObjectName), Qt::FindDirectChildrenOnly));
+}
+
+std::vector<QWidget*> ToolPaletteLayout::stale_hover_widgets(const QToolBar& palette, QPoint pointer) {
+  std::vector<QWidget*> stale;
+  for (auto* widget : palette.findChildren<QWidget*>()) {
+    if (widget->underMouse() &&
+        !(widget->isVisible() && QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size()).contains(pointer))) {
+      stale.push_back(widget);
+    }
+  }
+  return stale;
+}
+
+void ToolPaletteLayout::sync_hover_to_pointer() {
+  if (palette_ == nullptr || !palette_->isVisible()) {
+    return;
+  }
+  // An open popup has the pointer, and while a button is down Qt settles enter and leave
+  // itself on the release.
+  if (QApplication::activePopupWidget() != nullptr || QGuiApplication::mouseButtons() != Qt::NoButton ||
+      QWidget::mouseGrabber() != nullptr) {
+    return;
+  }
+  // The buttons' places after the scroll, not the ones a queued layout pass will replace.
+  if (auto* bar_layout = palette_->layout(); bar_layout != nullptr) {
+    bar_layout->activate();
+  }
+  const QPoint pointer = QCursor::pos();
+  auto* window = palette_->window();
+  // The palette widget the pointer is on, when the pointer is on this window's palette.
+  QPointer<QWidget> target;
+  if (QRect(palette_->mapToGlobal(QPoint(0, 0)), palette_->size()).contains(pointer) &&
+      (QApplication::topLevelAt(pointer) == window || window->underMouse())) {
+    target = window->childAt(window->mapFromGlobal(pointer));
+    if (target != nullptr && target != palette_ && !palette_->isAncestorOf(target)) {
+      target = nullptr;
+    }
+  }
+  std::vector<QPointer<QWidget>> stale;
+  for (auto* widget : stale_hover_widgets(*palette_, pointer)) {
+    stale.emplace_back(widget);
+  }
+  if (stale.empty() && (target == nullptr || target->underMouse())) {
+    return;
+  }
+  // Qt first: a pointer move at the place the pointer rests, sent to the window as the
+  // platform's moves are, makes Qt send its own leave and enter and remember the widget the
+  // pointer is on now, so a later move off the palette leaves that widget.
+  if (target != nullptr && window->windowHandle() != nullptr) {
+    const QPointF local = window->mapFromGlobal(pointer);
+    QMouseEvent move(QEvent::MouseMove, local, local, QPointF(pointer), Qt::NoButton, Qt::NoButton,
+                     Qt::NoModifier);
+    QCoreApplication::sendEvent(window->windowHandle(), &move);
+  }
+  // Then whatever that left: after a popup closed Qt holds no widget as the last one the
+  // pointer was on and sends neither event. A leave (not the bare flag) also re-arms a hover
+  // flyout's button; it clears a status tip, so one that belongs to the widget the pointer is
+  // on comes back after it.
+  bool left = false;
+  for (const auto& widget : stale) {
+    if (widget != nullptr && widget->underMouse()) {
+      QEvent leave(QEvent::Leave);
+      QCoreApplication::sendEvent(widget, &leave);
+      left = true;
+    }
+    if (widget != nullptr) {
+      widget->update();
+    }
+  }
+  if (target == nullptr) {
+    return;
+  }
+  if (!target->underMouse()) {
+    QEnterEvent enter(QPointF(target->mapFromGlobal(pointer)), QPointF(window->mapFromGlobal(pointer)),
+                      QPointF(pointer));
+    QCoreApplication::sendEvent(target, &enter);
+  } else if (left && !target->statusTip().isEmpty()) {
+    QStatusTipEvent tip(target->statusTip());
+    QCoreApplication::sendEvent(target, &tip);
+  }
+  if (target != nullptr) {
+    target->update();
+  }
 }
 
 void ToolPaletteLayout::schedule_scroll_update() {
@@ -502,11 +620,16 @@ void ToolPaletteLayout::update_scroll_state() {
     }
     --scroll_offset_;
     apply_scroll();
+    hover_sync_pending_ = true;
   }
   update_bottom_reserve();
   place_arrows();
   if (on_footer_room_changed) {
     on_footer_room_changed();
+  }
+  if (hover_sync_pending_) {
+    hover_sync_pending_ = false;
+    sync_hover_to_pointer();
   }
 }
 
@@ -618,18 +741,7 @@ bool ToolPaletteLayout::eventFilter(QObject* watched, QEvent* event) {
         return false;
       }
       auto* wheel = static_cast<QWheelEvent*>(event);
-      // A notched wheel sends 120 per step; a touchpad's small deltas add up to steps.
-      wheel_remainder_ += wheel->angleDelta().y();
-      int steps = 0;
-      for (; wheel_remainder_ >= 120; wheel_remainder_ -= 120) {
-        --steps;
-      }
-      for (; wheel_remainder_ <= -120; wheel_remainder_ += 120) {
-        ++steps;
-      }
-      if (steps != 0) {
-        scroll_by(steps);
-      }
+      scroll_by_wheel(wheel->angleDelta().y());
       wheel->accept();
       return true;
     }
