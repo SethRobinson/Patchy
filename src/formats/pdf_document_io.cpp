@@ -12,6 +12,7 @@
 #include "formats/pdf_soft_mask.hpp"
 #include "formats/stb/stb_image.h"
 #include "formats/vector_fill_rule.hpp"
+#include "psd/psd_smart_objects.hpp"
 #include "psd/psd_text_runs.hpp"
 #include "support/translate_noop.hpp"
 
@@ -250,7 +251,14 @@ public:
                                                     filetype, shared);
 
     Layer layer(document_.allocate_layer_id(), numbered_name("Image", ++image_count_), LayerKind::Pixel);
-    set_layer_smart_object_metadata(layer, placement, placement.uuid, {}, {}, {});
+    // The placed-layer record a PSD save needs (GitHub #828): without it the saved file
+    // held the image's bytes with no layer that used them, which Photoshop refuses to
+    // open, and the layer came back as plain pixels. It rides the normal
+    // preserve-unless-edited machinery, like a smart object made by Place or Convert.
+    const auto placed_instance = generate_smart_object_uuid();
+    set_layer_smart_object_metadata(layer, placement, placed_instance, "SoLd", {}, {});
+    layer.unknown_psd_blocks().push_back(
+        UnknownPsdBlock{"SoLd", psd::author_placed_layer_sold_payload(placement, placed_instance)});
     layer.metadata()[kLayerMetadataPdfPendingImage] = "1";
     layer.set_blend_mode(image.blend);
     layer.set_opacity(static_cast<float>(image.alpha));

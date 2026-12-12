@@ -210,7 +210,8 @@ explicitly rasterizing some artwork reduces the native record count.
 Associations use image resource **4211**, in Adobe's plug-in resource range, with
 big-endian payload `PtcV`, u16 version 1, u16 reserved 0, u32 count, then count pairs
 `{u32 native lyid, u32 role}`. Roles are 1 for compound content, 2 for the inner
-Fill-opacity boundary, and 3 for [open-stroke compatibility groups](open-path-strokes.md).
+Fill-opacity boundary, 3 for [open-stroke compatibility groups](open-path-strokes.md)
+and 4 for clip groups (below).
 The writer assigns missing or ambiguous native ids on its
 temporary document. The bounded reader validates the entire payload; duplicate ids,
 missing groups and unsupported versions cannot fold arbitrary layers. Other editors
@@ -229,6 +230,29 @@ annotations cannot follow reassigned indices and are dropped during merging;
 the editable curves remain. The existing writer omits incomplete live annotation
 sets. Unparsed vector blocks remain on untouched layers. Pattern resources stay
 in the document and follow the existing PSD embedding rules.
+
+**Clip groups (role 4, GitHub #828).** A shape layer can have a vector mask besides its
+outline: the clip an editable PDF or SVG import gives it (the Layer menu refuses to add
+one). A PSD shape record has one path slot and the outline is in it, so the save
+(`expand_clipped_shapes`, core/vector_compound.cpp, after the two expansions above) moves
+such a shape into a Pass Through group named "Clip Group" that carries the mask as its
+own vector mask, with full opacity and nothing else set; the shape keeps its blend mode
+and opacity. Consecutive shapes whose masks are equal (path, flags, density, feather)
+share one group, so a stamp of 60 clipped shapes is one group in Photoshop. A shape that
+is the base of a clipping run takes its clipped layers into the group with it. A shape
+that is itself clipped cannot move (a PSD group cannot be clipped): its clip is saved as
+a layer mask holding the clip's coverage, and stays a layer mask on open (left alone when
+that mask is disabled, inverted, or the layer already has a layer mask). On read,
+`collapse_compound_vector_groups` gives every unclipped shape in the group the group's
+mask and removes the group, when the group is still a plain Pass Through folder with a
+vector mask whose unclipped layers are shapes without one; a group another editor
+changed stays a folder. Without resource 4211 (a Photoshop resave) the groups are
+ordinary folders with vector masks. Text and image layers hold a vector mask natively.
+A build older than this one does not know role 4 and reads none of the file's 4211
+associations: its groups stay native folders. Pinned by
+`psd_shape_vector_masks_round_trip_as_clip_groups` and, with the local Stamp fixture,
+`ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available` (Photoshop 2027 opens that
+PSD without a prompt, December 2026).
 
 SVG and editable PDF exports expand compound parts into native vector groups
 before their existing format-specific support checks. Flat exports use the

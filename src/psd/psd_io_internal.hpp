@@ -84,7 +84,9 @@ constexpr std::uint16_t kImageResourceDisplayInfoFloat = 1077;
 constexpr std::uint16_t kImageResourcePatchyPalette = 4210;
 constexpr std::uint32_t kPatchyPaletteMagic = 0x50746350U;  // 'PtcP'
 // Plug-in image resource: 'PtcV', u16 version 1, u16 reserved 0, u32 count,
-// then count pairs {u32 Photoshop lyid, u32 CompoundVectorGroupKind}.
+// then count pairs {u32 Photoshop lyid, u32 CompoundVectorGroupKind}: 1 compound
+// content, 2 Fill-opacity boundary, 3 open-path strokes, 4 clip group
+// (docs/layer-merging.md).
 constexpr std::uint16_t kImageResourcePatchyCompoundVectors = 4211;
 constexpr std::uint32_t kPatchyCompoundVectorsMagic = 0x50746356U;  // 'PtcV'
 // Plug-in image resource: 'PtcS', u16 version 1, u16 reserved 0, u32 count,

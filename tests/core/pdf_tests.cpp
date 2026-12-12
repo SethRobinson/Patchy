@@ -2866,6 +2866,53 @@ void pdf_vector_import_places_images_as_smart_objects() {
     // The PNG signature, so this is a real file and not a raw sample dump.
     CHECK(png[0] == 0x89 && png[1] == 'P' && png[2] == 'N' && png[3] == 'G');
   }
+
+  // GitHub #828: the layer has the placed-layer record a PSD needs, so a save keeps the
+  // smart object. Without it the file held the image's bytes with no layer using them,
+  // which Photoshop refuses to open ("program error"), and the layer came back as pixels.
+  const auto has_placed_block = [](const patchy::Layer& candidate) {
+    const auto& blocks = candidate.unknown_psd_blocks();
+    return std::any_of(blocks.begin(), blocks.end(),
+                       [](const patchy::UnknownPsdBlock& block) { return block.key == "SoLd"; });
+  };
+  CHECK(has_placed_block(layer));
+  const auto link_blocks = [](const std::vector<std::uint8_t>& psd) {
+    const std::array<std::uint8_t, 8> key{'8', 'B', 'I', 'M', 'l', 'n', 'k', '2'};
+    return std::search(psd.begin(), psd.end(), key.begin(), key.end()) != psd.end();
+  };
+  auto rendered = result.document;
+  {
+    // What the window's render pass leaves: pixels for the layer, the marker gone.
+    auto* target = rendered.find_layer(layer.id());
+    CHECK(target != nullptr);
+    target->metadata().erase(patchy::kLayerMetadataPdfPendingImage);
+    patchy::PixelBuffer pixels(40, 40, patchy::PixelFormat::rgba8());
+    pixels.clear(180);
+    target->set_pixels(std::move(pixels));
+    target->set_bounds(patchy::Rect{20, 40, 40, 40});
+  }
+  const auto saved = patchy::psd::DocumentIo::write_layered_rgb8(rendered);
+  CHECK(link_blocks(saved));
+  const auto reopened = patchy::psd::DocumentIo::read(saved);
+  CHECK(std::as_const(reopened).layers().size() == 1);
+  if (std::as_const(reopened).layers().size() == 1) {
+    const auto& again = std::as_const(reopened).layers()[0];
+    CHECK(patchy::layer_is_smart_object(again));
+    CHECK(patchy::smart_object_source_uuid(again) == uuid);
+    CHECK(std::as_const(reopened).metadata().smart_objects.find(uuid) != nullptr);
+    const auto placement_again = patchy::smart_object_placement_from_layer(again);
+    CHECK(placement_again.has_value() && placement.has_value());
+    if (placement_again.has_value() && placement.has_value()) {
+      for (std::size_t corner = 0; corner < 8; ++corner) {
+        CHECK(std::abs(placement_again->transform[corner] - placement->transform[corner]) < 1e-6);
+      }
+    }
+  }
+  // A smart object layer that has no placed record (as files this import made before
+  // had) saves without the bytes nothing would point at, so the file still opens.
+  auto bare = rendered;
+  bare.find_layer(layer.id())->unknown_psd_blocks().clear();
+  CHECK(!link_blocks(patchy::psd::DocumentIo::write_layered_rgb8(bare)));
 }
 
 void pdf_vector_import_keeps_jpeg_bytes_untranscoded() {
