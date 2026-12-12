@@ -29,6 +29,7 @@ Comment[pt_BR]=Editor de imagens raster com foco no formato PSD
 Comment[ru]=Редактор растровых изображений с поддержкой формата PSD
 Comment[zh_CN]=以 PSD 为核心的位图图像编辑器
 Comment[zh_TW]=以 PSD 為核心的點陣圖影像編輯器
+Keywords=photo;image;editor;graphic;design;painting;illustration;adobe;photoshop;psd;
 Exec=patchy %F
 Icon=com.rtsoft.patchy
 Terminal=false
