@@ -71,6 +71,7 @@
 #include <QSize>
 #include <QString>
 #include <QStringLiteral>
+#include <QStyle>
 #include <QStyleOptionMenuItem>
 #include <QTextEdit>
 #include <QThread>
@@ -765,6 +766,8 @@ public:
     QObject::connect(&hover_timer_, &QTimer::timeout, this, [this] { open_by_hover(); });
     close_timer_.setInterval(kHoverPollMs);
     QObject::connect(&close_timer_, &QTimer::timeout, this, [this] { poll_hover_close(); });
+    handed_hold_timer_.setSingleShot(true);
+    QObject::connect(&handed_hold_timer_, &QTimer::timeout, this, [this] { open_after_handed_hold(); });
     button->installEventFilter(this);
     menu->installEventFilter(this);
   }
@@ -786,6 +789,7 @@ public:
   void set_mode(ToolFlyoutOpenMode mode) {
     mode_ = mode;
     hover_timer_.stop();
+    handed_hold_timer_.stop();
     if (button_ != nullptr) {
       button_->setPopupMode(mode == ToolFlyoutOpenMode::Click ? QToolButton::InstantPopup
                                                               : QToolButton::DelayedPopup);
@@ -800,6 +804,7 @@ protected:
           // The event loop the menu's own loop runs inside: a click handed on waits for it.
           show_loop_level_ = QThread::currentThread()->loopLevel();
           pending_click_ = nullptr;
+          handed_hold_timer_.stop();
           if (hover_session_) {
             update_opener_hover(QCursor::pos());
           }
@@ -868,6 +873,7 @@ protected:
       case QEvent::Hide:
       case QEvent::EnabledChange:
         hover_timer_.stop();
+        handed_hold_timer_.stop();
         break;
       default:
         break;
@@ -981,13 +987,46 @@ private:
     if (target == nullptr || !target->isVisible() || !target->isEnabled()) {
       return;
     }
-    if (const auto* opener = of(target); opener != nullptr && opener->mode_ == ToolFlyoutOpenMode::Click) {
+    auto* opener = of(target);
+    if (opener != nullptr && opener->mode_ == ToolFlyoutOpenMode::Click) {
       // As the press there would have: its flyout opens and selects the tool it shows.
       target->showMenu();
       return;
     }
     if (auto* action = target->defaultAction(); action != nullptr && action->isEnabled()) {
       action->trigger();
+    }
+    if (target != nullptr && opener != nullptr) {
+      opener->watch_handed_press();
+    }
+  }
+
+  // The press handed to this group's button as a click (above) went to the flyout it closed,
+  // so the button never saw it and QToolButton's hold timer never started: holding the button
+  // down opened nothing until it was pressed a second time (desk card local-081). While that
+  // press is still held on the button, its flyout opens after the delay a hold takes.
+  void watch_handed_press() {
+    if (!handed_press_held()) {
+      return;
+    }
+    handed_hold_timer_.start(
+        std::max(0, button_->style()->styleHint(QStyle::SH_ToolButton_PopupDelay, nullptr, button_)));
+  }
+
+  // Whether the left button is still down on this button since the handed press. The release
+  // reaches no widget (Qt drops it: no widget took the press), so the application's button
+  // state and the pointer's place are what tell. A press the button did get (a second one,
+  // which starts its own timer) or an open popup ends the watch.
+  [[nodiscard]] bool handed_press_held() const {
+    return button_ != nullptr && menu_ != nullptr && mode_ != ToolFlyoutOpenMode::Click && button_->isEnabled() &&
+           !button_->isDown() && QGuiApplication::mouseButtons() == Qt::LeftButton &&
+           QApplication::activePopupWidget() == nullptr && pointer_on_button();
+  }
+
+  void open_after_handed_hold() {
+    if (handed_press_held()) {
+      // As QToolButton's own hold does: the flyout opens and selects the tool the button shows.
+      button_->showMenu();
     }
   }
 
@@ -1102,6 +1141,8 @@ private:
   ToolFlyoutOpenMode mode_{ToolFlyoutOpenMode::Hold};
   QTimer hover_timer_;
   QTimer close_timer_;
+  // Runs while a press handed on from another group's flyout is held on this button.
+  QTimer handed_hold_timer_;
   bool armed_{true};
   bool hover_session_{false};
   bool clicked_button_{false};

@@ -4420,6 +4420,191 @@ void ui_tool_flyout_click_mode_hands_the_click_on() {
   window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hold);
 }
 
+// A left press or release as the window system delivers it: to the window, where Qt routes it
+// (to the open popup while one is up, else to the widget under the point) and keeps the
+// application's button state. send_mouse hands an event to one widget and skips both.
+void window_left_press_at(QWidget& window, QPoint global) {
+  QCursor::setPos(global);
+  QTest::mousePress(window.windowHandle(), Qt::LeftButton, Qt::NoModifier, window.mapFromGlobal(global));
+}
+
+void window_left_release_at(QWidget& window, QPoint global) {
+  QTest::mouseRelease(window.windowHandle(), Qt::LeftButton, Qt::NoModifier, window.mapFromGlobal(global));
+}
+
+// Desk card local-081: with one group's flyout still open, a press held on another group's
+// button closed the first flyout and selected the second tool, but the second flyout never
+// opened, however long the button was held; it took a second press. The press that closes a
+// flyout goes to its menu, so the button under it never sees a press and its hold timer never
+// starts. Held there, the second group's flyout now opens after the usual hold delay; a quick
+// click, or a press dragged off the button, still only selects the tool. A flyout closed first
+// (a click elsewhere) leaves the next hold to the button itself, and a group set to open on
+// click opens once.
+void ui_tool_flyout_hold_opens_after_closing_another_flyout() {
+  CustomizationSettingsGuard settings_guard;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.activateWindow();
+  window.resize(window.width(), 1400);
+  settle();
+  CHECK(window.tool_flyout_open_mode() == patchy::ui::ToolFlyoutOpenMode::Hold);
+  auto* marquee_button = button_named(window, "marqueeToolButton");
+  auto* lasso_button = button_named(window, "lassoToolButton");
+  auto* lasso = require_action(window, "toolLassoAction");
+  auto* hand = require_action(window, "toolHandAction");
+  auto* marquee_menu = marquee_button->menu();
+  auto* lasso_menu = lasso_button->menu();
+  const int delay = lasso_button->style()->styleHint(QStyle::SH_ToolButton_PopupDelay, nullptr, lasso_button);
+  CHECK(delay > 0);
+  const auto center = [](const QWidget* widget) { return widget->mapToGlobal(widget->rect().center()); };
+  const auto off_palette = [&] { return center(window.statusBar()); };
+
+  // Counts the Lasso flyout's openings and closes each one once it is up.
+  int lasso_shows = 0;
+  bool lasso_shown = false;
+  const auto lasso_connection = QObject::connect(lasso_menu, &QMenu::aboutToShow, lasso_menu, [&] {
+    ++lasso_shows;
+    QTimer::singleShot(0, lasso_menu, [&] {
+      process_events_until([&] { return lasso_menu->isVisible(); }, 1000);
+      lasso_shown = lasso_shown || lasso_menu->isVisible();
+      lasso_menu->close();
+    });
+  });
+  // Presses the Marquee group and keeps the button down until its flyout is up (at once when
+  // groups open on click), releases, then runs `then` with the flyout still open: inside the
+  // flyout's own event loop, where a user's next press arrives.
+  const auto open_marquee_flyout_then = [&](const std::function<void()>& then) {
+    bool ran = false;
+    bool stayed_open = false;
+    const auto connection = QObject::connect(marquee_menu, &QMenu::aboutToShow, marquee_menu, [&] {
+      QTimer::singleShot(0, marquee_menu, [&] {
+        process_events_until([&] { return marquee_menu->isVisible(); }, 1000);
+        window_left_release_at(window, center(marquee_button));
+        process_events_for(20);
+        stayed_open = marquee_menu->isVisible();
+        then();
+        ran = true;
+      });
+    });
+    window_left_press_at(window, center(marquee_button));
+    process_events_until([&] { return ran && !marquee_menu->isVisible(); }, delay + 3000);
+    QObject::disconnect(connection);
+    CHECK(ran);
+    CHECK(stayed_open);
+    CHECK(!marquee_menu->isVisible());
+  };
+  const auto reset = [&] {
+    QCursor::setPos(off_palette());
+    hand->trigger();
+    settle();
+    lasso_shows = 0;
+    lasso_shown = false;
+  };
+
+  // The bug: the Marquee flyout is open, and the Lasso group is pressed and held.
+  reset();
+  open_marquee_flyout_then([&] { window_left_press_at(window, center(lasso_button)); });
+  process_events_for(delay / 4);
+  CHECK(lasso_shows == 0);
+  process_events_until([&] { return lasso_shows > 0 && !lasso_menu->isVisible(); }, delay + 1500);
+  CHECK(lasso_shows == 1);
+  CHECK(lasso_shown);
+  CHECK(lasso->isChecked());
+  window_left_release_at(window, center(lasso_button));
+  process_events_for(delay + 200);
+  CHECK(lasso_shows == 1);
+  CHECK(QApplication::activePopupWidget() == nullptr);
+
+  // A quick click there selects the Lasso and opens nothing. One pump hands the press on (the
+  // hold delay starts there); the release follows at once, so a busy machine cannot turn the
+  // click into a hold.
+  reset();
+  open_marquee_flyout_then([&] { window_left_press_at(window, center(lasso_button)); });
+  QApplication::processEvents();
+  window_left_release_at(window, center(lasso_button));
+  process_events_for(delay + 300);
+  CHECK(lasso_shows == 0);
+  CHECK(lasso->isChecked());
+
+  // Pressed there and dragged off the button while still held: nothing opens either.
+  reset();
+  open_marquee_flyout_then([&] { window_left_press_at(window, center(lasso_button)); });
+  QApplication::processEvents();
+  QCursor::setPos(off_palette());
+  process_events_for(delay + 300);
+  CHECK(lasso_shows == 0);
+  CHECK(lasso->isChecked());
+  window_left_release_at(window, off_palette());
+  settle();
+
+  // The flyout closed first by a click elsewhere: the next hold is the button's own.
+  reset();
+  open_marquee_flyout_then([&] {
+    window_left_press_at(window, off_palette());
+    window_left_release_at(window, off_palette());
+  });
+  settle();
+  CHECK(lasso_shows == 0);
+  window_left_press_at(window, center(lasso_button));
+  process_events_until([&] { return lasso_shows > 0 && !lasso_menu->isVisible(); }, delay + 1500);
+  window_left_release_at(window, center(lasso_button));
+  settle();
+  CHECK(lasso_shows == 1);
+  CHECK(lasso_shown);
+  CHECK(lasso->isChecked());
+
+  // Groups that open on click: the press held on the Lasso opens its flyout once, at once.
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Click);
+  reset();
+  open_marquee_flyout_then([&] { window_left_press_at(window, center(lasso_button)); });
+  process_events_until([&] { return lasso_shows > 0 && !lasso_menu->isVisible(); }, 1500);
+  CHECK(lasso_shows == 1);
+  process_events_for(delay + 300);
+  CHECK(lasso_shows == 1);
+  CHECK(lasso->isChecked());
+  window_left_release_at(window, center(lasso_button));
+  settle();
+  CHECK(QApplication::activePopupWidget() == nullptr);
+
+  // Groups that open on hover: the Marquee flyout opened by resting on its button, then a
+  // press held on the Lasso selects it and opens its flyout after the hold delay.
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hover);
+  reset();
+  window.activateWindow();
+  settle();
+  {
+    bool pressed = false;
+    const auto connection = QObject::connect(marquee_menu, &QMenu::aboutToShow, marquee_menu, [&] {
+      QTimer::singleShot(0, marquee_menu, [&] {
+        process_events_until([&] { return marquee_menu->isVisible(); }, 1000);
+        window_left_press_at(window, center(lasso_button));
+        pressed = true;
+        if (marquee_menu->isVisible()) {
+          marquee_menu->close();
+        }
+      });
+    });
+    QCursor::setPos(center(marquee_button));
+    process_events_until([&] { return pressed && !marquee_menu->isVisible(); }, 4000);
+    QObject::disconnect(connection);
+    CHECK(pressed);
+    process_events_until([&] { return lasso_shows > 0 && !lasso_menu->isVisible(); }, delay + 1500);
+    CHECK(lasso_shows == 1);
+    CHECK(lasso_shown);
+    CHECK(lasso->isChecked());
+    window_left_release_at(window, center(lasso_button));
+  }
+
+  // Off the palette before the hover can open anything again.
+  QObject::disconnect(lasso_connection);
+  QCursor::setPos(off_palette());
+  process_events_for(500);
+  if (auto* popup = QApplication::activePopupWidget(); popup != nullptr) {
+    popup->close();
+  }
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, patchy::ui::ToolFlyoutOpenMode::Hold);
+  settle();
+}
+
 // GitHub issue 499: in two columns the footer (color well, Quick Mask, screen mode) is
 // centered under the two tool columns and sits right under the last tool row; one column
 // keeps it at the bottom of the bar, at the column's left.
@@ -5011,6 +5196,8 @@ std::vector<patchy::test::TestCase> tool_palette_customize_tests() {
       {"ui_tool_palette_single_tool_group_is_a_plain_button", ui_tool_palette_single_tool_group_is_a_plain_button},
       {"ui_tool_palette_no_tool_groups_shows_every_tool", ui_tool_palette_no_tool_groups_shows_every_tool},
       {"ui_tool_flyout_click_mode_hands_the_click_on", ui_tool_flyout_click_mode_hands_the_click_on},
+      {"ui_tool_flyout_hold_opens_after_closing_another_flyout",
+       ui_tool_flyout_hold_opens_after_closing_another_flyout},
       {"ui_tool_palette_two_column_footer_sits_centered_under_the_tools",
        ui_tool_palette_two_column_footer_sits_centered_under_the_tools},
       {"ui_tool_flyout_shortcut_keys_start_in_one_column", ui_tool_flyout_shortcut_keys_start_in_one_column},
