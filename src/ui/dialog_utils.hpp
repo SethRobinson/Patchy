@@ -145,6 +145,11 @@ inline constexpr char kScrubLabelExemptProperty[] = "patchy.scrubLabelExempt";
 // X/Y/W/H fields); typed values and arrow steps arrive with it false.
 inline constexpr char kScrubActiveProperty[] = "patchy.scrubActive";
 [[nodiscard]] bool spin_box_scrub_active(const QAbstractSpinBox* spin);
+// True while a scrub of any field is changing its value: from the move that passed the drag
+// distance until just before the scrub's editingFinished. An edit that groups a field's
+// values into one undo step by a pause between them (the shape bars' fields) does not end
+// the group while this holds, so a drag that rests is still one step.
+[[nodiscard]] bool scrub_in_progress();
 void install_scrub_label(QLabel* label, QAbstractSpinBox* spin);
 void install_prefix_scrub(QSpinBox* spin);
 void install_scrub_labels_in(QWidget* container);

@@ -2488,7 +2488,7 @@ private:
   // foreground.
   void apply_picked_color_to_selected_shapes(QColor color);
   // The Foreground color panel while the shape controls are live: the swatch
-  // rule, debounced through queue_shape_appearance_edit (GitHub issue 67).
+  // rule, one undo step a drag through queue_shape_appearance_edit (GitHub issue 67).
   void apply_foreground_color_to_shape_paint(QColor color);
   // Shared body: writes `color` into the options-bar solid Fill (or an enabled
   // solid Stroke when the fill is No Fill) and applies that field to the
@@ -2545,8 +2545,30 @@ private:
   void apply_selected_line_weight(double weight);
   void apply_selected_line_arrowhead(bool at_end, bool on);
   void sync_line_options_from_selection(const std::vector<LayerId>& ids);
-  // `after_commit` runs once the queued edit has been applied.
+  // One value of an options-bar field for the selected shapes (the Stroke width, Rectangle
+  // Radius, Line Weight, a Color panel drag). It shows on the shapes at once and belongs to
+  // a gesture, one undo step: the first value that changes a layer records the step
+  // (commit_shape_appearance_edit), later values of the same field rewrite the same layers
+  // from the gesture's copies, as the Shape Appearance window's run does (GitHub #822; until
+  // then the value waited for a quarter second without another one, so a scrubbed shape
+  // stood still until the drag paused). Only the newest value of an event-loop pass is
+  // applied. The gesture ends a quarter second after its last value (not while a scrub is
+  // still held), on another field, and in finish_pending_shape_appearance_edit.
+  // `after_commit` runs after each value that is applied.
   void queue_shape_appearance_edit(const ShapeAppearanceSettings& settings, std::function<void()> after_commit = {});
+  struct OptionsBarShapeEdit;
+  void open_options_bar_shape_edit_pass(const std::shared_ptr<OptionsBarShapeEdit>& edit);
+  void apply_options_bar_shape_edit_value(const std::shared_ptr<OptionsBarShapeEdit>& edit,
+                                          const ShapeAppearanceSettings& settings);
+  void end_options_bar_shape_edit();
+  // A gesture on shapes too large to bake between two pointer moves bakes on a worker, one
+  // render at a time, and a finished render lands on the layers while the newest value
+  // waits (the modal dialog's preview rule). False when `settings` changes no layer.
+  bool start_options_bar_shape_render(const std::shared_ptr<OptionsBarShapeEdit>& edit,
+                                      const ShapeAppearanceSettings& settings, std::uint64_t value);
+  void land_options_bar_shape_render(const std::shared_ptr<OptionsBarShapeEdit>& edit, std::uint64_t generation,
+                                     std::uint64_t value, bool rendered,
+                                     const std::shared_ptr<std::vector<Layer>>& layers);
   // Says in the status bar why a stroke width does not thicken a selected line whose stroke
   // is aligned Inside.
   void note_inside_stroke_on_selected_lines();
@@ -2613,7 +2635,12 @@ private:
   bool replace_shape_layer_live_component(LayerId layer_id, const patchy::LiveShapeParams& params,
                                           QRect also_changed = {});
   // Rewrites the target's live parameters and regenerates its component; one undo step.
-  bool apply_live_shape_component_edit(const std::function<void(patchy::LiveShapeParams&)>& edit);
+  // With `field` (the spin box the value came from) the values of one scrub, or values less
+  // than a quarter second apart, share one step (GitHub #822): each shows at once and
+  // folds into the step the first one recorded (push_undo_snapshot's edit-run token).
+  bool apply_live_shape_component_edit(const std::function<void(patchy::LiveShapeParams&)>& edit,
+                                       const QObject* field = nullptr);
+  [[nodiscard]] std::uint64_t live_shape_field_run_token(const QObject* field);
   void refresh_properties_live_shape_panel();
   // The Polygon bar's Sides, Star inset and Radius show the selected live polygon's values
   // (the component a bar edit changes), or the tool's own settings when none is selected
@@ -2666,6 +2693,12 @@ private:
   void apply_live_shape_appearance_edit(const ShapeAppearanceSettings& settings);
   void write_live_shape_appearance_step(ShapeAppearanceLiveRun& run, const ShapeAppearanceSettings& settings,
                                         bool draft);
+  // A run is over (the window's or an options-bar gesture's): a draft bake is made exact and
+  // the canvas and panels take the layers as they are now.
+  void finish_live_shape_appearance_run(ShapeAppearanceLiveRun& finished);
+  // The controls that show a shape's values (options bar, Properties, the Layers panel's
+  // Opacity, the Shape Appearance window) follow once the caller that ended a run is done.
+  void queue_shape_appearance_controls_refresh();
   // Ends the window's open gesture. finish_pending_shape_appearance_edit calls it, so every
   // history, selection, document and tab transition ends the gesture first.
   void end_live_shape_appearance_run();
@@ -2682,9 +2715,13 @@ private:
   // pattern store must be the one `originals` use and is left holding what the result needs.
   // `drafted`, when given, allows the draft bake for a large full-canvas gradient fill and
   // reports whether any layer took it (the caller owes an exact bake).
+  // With `unbaked` the changed layers get their new shape but keep their old pixels, and
+  // their places in the result are listed there: the caller bakes them
+  // (update_vector_shape_raster), on a worker when they are large.
   [[nodiscard]] std::vector<Layer> shape_appearance_edit_layers(const std::vector<const Layer*>& originals,
                                                                const ShapeAppearanceSettings& settings,
-                                                               bool keep_unchanged, bool* drafted = nullptr);
+                                                               bool keep_unchanged, bool* drafted = nullptr,
+                                                               std::vector<std::size_t>* unbaked = nullptr);
   void create_fill_layer_with_appearance(const VectorFill& fill, const QString& name);
   // `bake` off leaves the raster for the caller (a background bake).
   [[nodiscard]] Layer build_fill_layer(const patchy::VectorFill& fill, const QString& name, bool bake = true);
@@ -5325,10 +5362,20 @@ private:
   QToolButton* vector_fill_swatch_button_{nullptr};
   QToolButton* vector_stroke_swatch_button_{nullptr};
   QComboBox* vector_stroke_dash_combo_{nullptr};
-  // Debounces live-editing bursts (stroke-width spin / its popup slider) into
-  // one undo entry + one rasterize.
+  // The open options-bar gesture on the selected shapes (queue_shape_appearance_edit) and
+  // the timer that ends it a quarter second after its last value.
+  std::shared_ptr<OptionsBarShapeEdit> options_bar_shape_edit_;
   QTimer* vector_appearance_apply_timer_{nullptr};
-  std::function<void()> pending_shape_appearance_edit_;
+  // Set while the gesture's first value records its undo step: the snapshot flushes pending
+  // edits (push_undo_snapshot), which must not end the gesture that is making it.
+  bool options_bar_shape_edit_committing_{false};
+  // The live-shape field (Polygon Sides and the like) whose values share an undo step.
+  struct LiveShapeFieldRun {
+    QPointer<const QObject> field;
+    std::uint64_t token{0};
+    QElapsedTimer last_value;
+  };
+  LiveShapeFieldRun live_shape_field_run_;
   // The layer as it was before a live Gradient Fill handle drag (GitHub issue 663), for
   // the drag's serial in its session; Commit and Cancel put it back first.
   struct GradientFillHandlePreview {
@@ -5361,7 +5408,6 @@ private:
   };
   std::optional<ShapePathPreview> shape_path_preview_;
   std::uint64_t gradient_fill_stop_color_serial_{0};
-  std::string pending_shape_appearance_property_;
   UnitSpinBox* vector_shape_width_spin_{nullptr};
   UnitSpinBox* vector_shape_height_spin_{nullptr};
   QPushButton* vector_shape_link_size_button_{nullptr};

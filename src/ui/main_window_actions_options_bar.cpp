@@ -5408,12 +5408,13 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       canvas_->set_polygon_sides(value);
       schedule_save_tool_settings();
       const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
-      // Like the rectangle Radius: the selected live polygon follows (GitHub #521).
+      // Like the rectangle Radius: the selected live polygon follows (GitHub #521), a scrub
+      // or held arrow as one undo step (GitHub #822).
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_sides = value;
         }
-      });
+      }, polygon_sides_spin_);
     }
   });
 
@@ -5437,7 +5438,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_star_inset = value;
         }
-      });
+      }, polygon_star_inset_spin_);
     }
   });
 
@@ -5467,7 +5468,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_corner_radius = std::min<double>(value, live_polygon_edit_corner_radius_limit(params));
         }
-      });
+      }, polygon_corner_radius_spin_);
     }
   });
   // A typed radius past the limit is stored at the limit: the field settles on what the

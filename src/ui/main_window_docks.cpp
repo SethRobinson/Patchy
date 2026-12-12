@@ -2879,7 +2879,7 @@ void MainWindow::create_docks() {
         const double radius = std::clamp(value, 0.0, std::max(0.0, limit));
         params.kind = radius > 0.0 ? LiveShapeKind::RoundedRectangle : LiveShapeKind::Rectangle;
         params.corner_radii = {radius, radius, radius, radius};
-      });
+      }, properties_shape_radius_spin_);
     });
   }
   {
@@ -2908,14 +2908,14 @@ void MainWindow::create_docks() {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_sides = value;
         }
-      });
+      }, properties_polygon_sides_spin_);
     });
     connect(properties_polygon_star_inset_spin_, &QSpinBox::valueChanged, this, [this](int value) {
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_star_inset = value;
         }
-      });
+      }, properties_polygon_star_inset_spin_);
     });
   }
   // A star's Inner radius and the Left / Right curve of its sides (GitHub #820): generator
@@ -2947,7 +2947,7 @@ void MainWindow::create_docks() {
       }
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         set_live_polygon_inner_radius(params, value);
-      });
+      }, properties_polygon_inner_radius_spin_);
       refresh_properties_live_shape_panel();  // the field settles on the stored (limited) value
     });
   }
@@ -2992,7 +2992,7 @@ void MainWindow::create_docks() {
             (right ? params.polygon_right_curve : params.polygon_left_curve) =
                 std::clamp(value, kPolygonCurveMin, kPolygonCurveMax);
           }
-        });
+        }, right ? properties_polygon_right_curve_spin_ : properties_polygon_left_curve_spin_);
       });
     }
   }

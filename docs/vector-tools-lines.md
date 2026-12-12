@@ -41,8 +41,9 @@ Weight sits before Fill on the bar (GitHub #812,
 [options-bar-shape-rows.md](options-bar-shape-rows.md)). Weight and the
 toggles also edit the selected live lines (GitHub #622), as Radius does rectangles:
 the `line.weight` / `line.arrow_start` / `line.arrow_end` appearance properties
-(appearance_properties.cpp; other shapes ignore them), a Weight drag queued as one
-undo step, a toggle committed at once. A weight change scales the heads with it, so a
+(appearance_properties.cpp; other shapes ignore them), a Weight drag shown on the line
+value by value as one undo step (GitHub #822,
+[options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)), a toggle committed at once. A weight change scales the heads with it, so a
 line keeps its own head proportions (`tie_line_arrowheads_to_weight`, with the previous
 weight; options bar, Shape Appearance and script `updateShape` alike); a head switched
 on keeps the line's own size if it has one. Selecting a

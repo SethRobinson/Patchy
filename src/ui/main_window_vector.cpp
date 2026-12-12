@@ -94,6 +94,7 @@
 #include <QPoint>
 #include <QPointF>
 #include <QPointer>
+#include <QScopedValueRollback>
 #include <QRadialGradient>
 #include <QRect>
 #include <QRectF>
@@ -1065,34 +1066,42 @@ void MainWindow::write_live_shape_appearance_step(ShapeAppearanceLiveRun& run,
   if (canvas_ != nullptr) canvas_->document_changed_async_preview();
 }
 
+void MainWindow::finish_live_shape_appearance_run(ShapeAppearanceLiveRun& finished) {
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != finished.session_id ||
+      finished.steps <= 1) {
+    return;  // one value: its commit already refreshed everything
+  }
+  // The last value was a draft bake: bake it exactly, unless something else has changed
+  // the layers since (that edit rebaked them).
+  if (finished.drafted && finished.last.has_value() &&
+      finished.written == layer_revisions(std::as_const(document()), finished.ids)) {
+    write_live_shape_appearance_step(finished, *finished.last, false);
+  }
+  canvas_->document_changed();
+  refresh_layer_thumbnails();
+  refresh_paths_panel();
+}
+
+void MainWindow::queue_shape_appearance_controls_refresh() {
+  if (shape_appearance_panel_refresh_queued_) return;
+  shape_appearance_panel_refresh_queued_ = true;
+  QTimer::singleShot(0, this, [this] {
+    shape_appearance_panel_refresh_queued_ = false;
+    refresh_layer_controls();
+    refresh_options_bar();
+  });
+}
+
 void MainWindow::end_live_shape_appearance_run() {
   auto* panel = shape_appearance_panel_;
   if (panel == nullptr || !panel->run().has_value()) return;
   auto finished = std::move(*panel->run());
   panel->run().reset();
-  if (has_active_document() && canvas_ != nullptr && session().session_id == finished.session_id &&
-      finished.steps > 1) {
-    // The last value was a draft bake: bake it exactly, unless something else has changed
-    // the layers since (that edit rebaked them).
-    if (finished.drafted && finished.last.has_value() &&
-        finished.written == layer_revisions(std::as_const(document()), finished.ids)) {
-      write_live_shape_appearance_step(finished, *finished.last, false);
-    }
-    canvas_->document_changed();
-    refresh_layer_thumbnails();
-    refresh_paths_panel();
-  }
+  finish_live_shape_appearance_run(finished);
   panel->run_finished();
   // The other controls that show these values (options bar, Properties, the Layers panel's
   // Opacity) follow once the caller that ended the run is done.
-  if (!shape_appearance_panel_refresh_queued_) {
-    shape_appearance_panel_refresh_queued_ = true;
-    QTimer::singleShot(0, this, [this] {
-      shape_appearance_panel_refresh_queued_ = false;
-      refresh_layer_controls();
-      refresh_options_bar();
-    });
-  }
+  queue_shape_appearance_controls_refresh();
 }
 
 void MainWindow::run_shape_appearance_panel_child_dialog(const std::function<bool()>& body) {
@@ -3601,7 +3610,29 @@ void MainWindow::handle_shape_point_edit(LayerId layer_id, const LiveShapeParams
       });
 }
 
-bool MainWindow::apply_live_shape_component_edit(const std::function<void(LiveShapeParams&)>& edit) {
+std::uint64_t MainWindow::live_shape_field_run_token(const QObject* field) {
+  auto& run = live_shape_field_run_;
+  if (field == nullptr) {
+    run = {};
+    return 0;
+  }
+  // The same field again while its scrub is held, or within a quarter second (a held arrow,
+  // typed digits): the same undo step. The history folds the value in only while that step
+  // is still its newest one (push_undo_snapshot).
+  const bool continues = run.token != 0 && run.field == field &&
+                         (scrub_in_progress() || (run.last_value.isValid() && run.last_value.elapsed() < 250));
+  if (!continues) {
+    // Tokens of their own range: the canvas counts its nudge runs from 1.
+    static std::uint64_t next_token = 0;
+    run.field = field;
+    run.token = (std::uint64_t{1} << 62) + ++next_token;
+  }
+  run.last_value.restart();
+  return run.token;
+}
+
+bool MainWindow::apply_live_shape_component_edit(const std::function<void(LiveShapeParams&)>& edit,
+                                                 const QObject* field) {
   if (canvas_ == nullptr || !has_active_document()) {
     return false;
   }
@@ -3634,7 +3665,7 @@ bool MainWindow::apply_live_shape_component_edit(const std::function<void(LiveSh
     return entries;
   };
   auto& doc = document();
-  push_undo_snapshot(tr("Edit shape"));
+  push_undo_snapshot(session(), tr("Edit shape"), live_shape_field_run_token(field));
   if (target->shape_layer.has_value()) {
     auto* layer = doc.find_layer(*target->shape_layer);
     if (layer == nullptr || layer->vector_shape() == nullptr) {
@@ -3923,10 +3954,10 @@ void MainWindow::refresh_vector_stroke_dash_combo(const VectorStroke& shown) {
 }
 
 void MainWindow::sync_shape_appearance_options_from_active_layer() {
-  // A pending debounced user edit outranks a passive sync; without this guard
-  // a refresh between the spin edit and the apply would revert the mirror and
-  // silently drop the edit.
-  if (vector_appearance_apply_timer_ != nullptr && vector_appearance_apply_timer_->isActive()) {
+  // An open bar gesture outranks a passive sync: the field holds what the user is typing or
+  // dragging (a width on its way to 0.5, a radius past what the shape can take), and a sync
+  // in the middle would write the layer's value over it. The gesture's end syncs.
+  if (options_bar_shape_edit_ != nullptr) {
     return;
   }
   // Only a shape with a path shows in the bar. A fill layer (GitHub #583 for its stroke,
@@ -4014,7 +4045,8 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
 
 std::vector<Layer> MainWindow::shape_appearance_edit_layers(const std::vector<const Layer*>& originals,
                                                             const ShapeAppearanceSettings& settings,
-                                                            bool keep_unchanged, bool* drafted) {
+                                                            bool keep_unchanged, bool* drafted,
+                                                            std::vector<std::size_t>* unbaked) {
   auto& doc = document();
   const auto canvas_rect = Rect::from_size(doc.width(), doc.height());
   // 16 and 32-bit documents render fills from the shape itself, so only 8-bit ones draft.
@@ -4039,10 +4071,12 @@ std::vector<Layer> MainWindow::shape_appearance_edit_layers(const std::vector<co
       const bool gradient_fill = content.fill.kind == VectorFillKind::Gradient;
       layer.set_vector_shape(std::move(content));
       const bool draft =
-          may_draft && gradient_fill &&
+          unbaked == nullptr && may_draft && gradient_fill &&
           update_gradient_fill_draft_raster(layer, canvas_rect, gradient_fill_alignment_bounds(layer, canvas_rect));
       if (draft) {
         *drafted = true;
+      } else if (unbaked != nullptr) {
+        unbaked->push_back(result.size());
       } else {
         update_vector_shape_raster(layer, canvas_rect, &doc.metadata().patterns);
       }
@@ -4117,14 +4151,270 @@ void MainWindow::finish_pending_shape_appearance_edit() {
 }
 
 void MainWindow::finish_pending_shape_appearance_edit_alone() {
-  if (vector_appearance_apply_timer_) vector_appearance_apply_timer_->stop();
-  auto pending = std::move(pending_shape_appearance_edit_);
-  pending_shape_appearance_edit_ = {};
-  pending_shape_appearance_property_.clear();
-  if (pending) pending();
+  // The bar gesture's own first value comes through here (its undo snapshot flushes pending
+  // edits); that is not its end.
+  if (!options_bar_shape_edit_committing_) {
+    if (vector_appearance_apply_timer_) vector_appearance_apply_timer_->stop();
+    end_options_bar_shape_edit();
+  }
   // The stay-open Shape Appearance window's gesture ends wherever a toolbar edit is flushed:
   // before every history, selection, document and tab transition.
   end_live_shape_appearance_run();
+}
+
+// One gesture on an options-bar field that edits the selected shapes (a label scrub, a held
+// arrow, typed digits, a drag through the Color panel): one undo step, every value shown on
+// the shapes as it arrives (GitHub #822).
+struct MainWindow::OptionsBarShapeEdit {
+  std::int64_t session_id{0};
+  std::vector<LayerId> ids;
+  std::string key;  // the property; a value of another one is another gesture
+  // Open once a value has changed a layer. That value recorded the undo step; later ones
+  // rewrite the same layers from the run's copies, so the document never holds a change
+  // that is not in history and a value always applies to the shapes as the gesture found
+  // them (a width scrubbed through 0 leaves each shape the width it had).
+  std::optional<ShapeAppearanceLiveRun> run;
+  // Only the newest value of an event-loop pass is applied: the first at once, a later one
+  // waits here for the end of the pass (or of the gesture). A bake can take longer than
+  // the key repeat or the wheel that asks for the next one.
+  std::optional<ShapeAppearanceSettings> recorded;
+  bool pass_open{false};
+  std::function<void()> after_commit;
+  // Shapes too large to bake between two pointer moves (kWorkerBakePixels, or a bake that
+  // took kWorkerBakeMs) are baked on a worker: the field never waits for a bake. One render
+  // runs at a time; `waiting` is the newest value behind it. `asked` counts the values the
+  // gesture was given and `shown` is the one the layers hold, so the end knows whether it
+  // owes a bake.
+  bool on_worker{false};
+  bool render_in_flight{false};
+  std::uint64_t render_generation{0};  // a landing of an older generation is dropped
+  std::shared_ptr<std::atomic<std::uint64_t>> render_serial{std::make_shared<std::atomic<std::uint64_t>>(0)};
+  std::optional<ShapeAppearanceSettings> waiting;
+  std::uint64_t asked{0};
+  std::uint64_t shown{0};
+};
+
+namespace {
+
+// About 30 ms of baking on a 2021 desktop (25 ms a megapixel, measured December 2026).
+constexpr std::int64_t kWorkerBakePixels = 1'200'000;
+constexpr qint64 kWorkerBakeMs = 40;
+
+std::int64_t layer_raster_pixels(const std::vector<Layer>& layers) {
+  std::int64_t pixels = 0;
+  for (const auto& layer : layers) {
+    const auto bounds = layer.bounds();
+    pixels += std::int64_t{bounds.width} * bounds.height;
+  }
+  return pixels;
+}
+
+}  // namespace
+
+void MainWindow::end_options_bar_shape_edit() {
+  const auto edit = std::exchange(options_bar_shape_edit_, nullptr);
+  if (edit == nullptr) return;
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) return;
+  // A value still waiting for the end of its pass lands now: nothing typed or dragged is lost.
+  if (const auto recorded = std::exchange(edit->recorded, std::nullopt); recorded.has_value()) {
+    apply_options_bar_shape_edit_value(edit, *recorded);
+  }
+  // A render still running is abandoned and never lands.
+  ++*edit->render_serial;
+  ++edit->render_generation;
+  edit->render_in_flight = false;
+  edit->waiting.reset();
+  if (edit->run.has_value()) {
+    auto& run = *edit->run;
+    if (edit->on_worker) {
+      // The layers do not hold the last value yet: it is baked here, once, unless something
+      // else has changed them since.
+      if ((edit->shown != edit->asked || run.drafted) && run.last.has_value() &&
+          run.written == layer_revisions(std::as_const(document()), run.ids)) {
+        write_live_shape_appearance_step(run, *run.last, false);
+      }
+      run.drafted = false;
+      run.steps = std::max(run.steps, 2);  // no value went through the commit's refreshes
+    }
+    finish_live_shape_appearance_run(run);
+  }
+  // The fields settle on what the shapes hold, and the other views of these values follow.
+  queue_shape_appearance_controls_refresh();
+}
+
+void MainWindow::apply_options_bar_shape_edit_value(const std::shared_ptr<OptionsBarShapeEdit>& edit,
+                                                    const ShapeAppearanceSettings& settings) {
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) return;
+  // Runs with every value that was applied, also one that changed nothing.
+  const auto applied = qScopeGuard([&edit] {
+    if (edit->after_commit) edit->after_commit();
+  });
+  const auto value = ++edit->asked;
+  if (edit->run.has_value()) {
+    auto& run = *edit->run;
+    if (run.written == layer_revisions(std::as_const(document()), run.ids)) {
+      if (edit->on_worker) {
+        run.last = settings;
+        ++run.steps;
+        if (edit->render_in_flight) {
+          edit->waiting = settings;
+        } else if (!start_options_bar_shape_render(edit, settings, value)) {
+          // Back at the values the gesture started from: nothing to bake but the layers.
+          write_live_shape_appearance_step(run, settings, false);
+          edit->shown = value;
+        }
+        return;
+      }
+      QElapsedTimer bake;
+      bake.start();
+      write_live_shape_appearance_step(run, settings, true);
+      edit->shown = value;
+      // A bake this slow would hold the field back: the rest of the gesture bakes on a worker.
+      edit->on_worker = !kBackgroundWorkRunsInline && bake.elapsed() >= kWorkerBakeMs;
+      return;
+    }
+    // Something else changed the layers since the last value: this one is a step of its own.
+    ++*edit->render_serial;
+    ++edit->render_generation;
+    edit->render_in_flight = false;
+    edit->waiting.reset();
+    edit->on_worker = false;
+    edit->run.reset();
+  }
+  // The run keeps copies of the layers: the other pending layer edits land before they are
+  // taken (the undo snapshot would land them after).
+  finish_pending_layer_opacity_edit();
+  finish_pending_layer_fill_opacity_edit();
+  finish_pending_layer_blend_edit();
+  ShapeAppearanceLiveRun next;
+  next.session_id = edit->session_id;
+  next.ids = edit->ids;
+  next.key = edit->key;
+  next.base_patterns = std::as_const(document()).metadata().patterns;
+  for (const auto id : edit->ids) {
+    if (const auto* layer = std::as_const(document()).find_layer(id)) next.bases.push_back(*layer);
+  }
+  if (!kBackgroundWorkRunsInline && layer_raster_pixels(next.bases) >= kWorkerBakePixels) {
+    // Large shapes: the undo step now, the pixels when the worker has them. (A build
+    // without worker threads would only bake twice.)
+    next.written = layer_revisions(std::as_const(document()), next.ids);
+    next.last = settings;
+    edit->run = std::move(next);
+    edit->on_worker = true;
+    if (!start_options_bar_shape_render(edit, settings, value)) {
+      edit->run.reset();  // a value that changes nothing starts no run
+      edit->on_worker = false;
+      return;
+    }
+    edit->run->steps = 1;
+    return;
+  }
+  // The undo step, and the first value. A value that changes nothing starts no run.
+  {
+    const QScopedValueRollback<bool> committing(options_bar_shape_edit_committing_, true);
+    if (!commit_shape_appearance_edit(edit->ids, settings)) return;
+  }
+  next.written = layer_revisions(std::as_const(document()), next.ids);
+  next.steps = 1;
+  edit->shown = value;
+  edit->run = std::move(next);
+}
+
+bool MainWindow::start_options_bar_shape_render(const std::shared_ptr<OptionsBarShapeEdit>& edit,
+                                                const ShapeAppearanceSettings& settings, std::uint64_t value) {
+  auto& run = *edit->run;
+  auto& doc = document();
+  // From the layers as the gesture found them, as write_live_shape_appearance_step does.
+  doc.metadata().patterns = run.base_patterns;
+  std::vector<const Layer*> originals;
+  for (const auto& base : run.bases) originals.push_back(&base);
+  std::vector<std::size_t> unbaked;
+  auto layers = std::make_shared<std::vector<Layer>>(
+      shape_appearance_edit_layers(originals, settings, true, nullptr, &unbaked));
+  if (unbaked.empty()) return false;
+  if (run.steps == 0) {
+    // The gesture's first change: its undo step is recorded before anything is written. The
+    // snapshot flushes pending edits, which must not end this gesture.
+    const QScopedValueRollback<bool> committing(options_bar_shape_edit_committing_, true);
+    push_undo_snapshot(tr("Shape appearance"));
+  }
+  edit->render_in_flight = true;
+  const auto generation = ++edit->render_generation;
+  const auto serial = edit->render_serial;
+  const auto started = serial->load();
+  const auto patterns = std::make_shared<PatternStore>(std::as_const(doc).metadata().patterns);
+  const auto bounds = Rect::from_size(doc.width(), doc.height());
+  const QPointer<MainWindow> window(this);
+  const std::weak_ptr<OptionsBarShapeEdit> gesture(edit);
+  auto* app = QCoreApplication::instance();
+  run_tracked_background_worker([app, window, gesture, layers, unbaked = std::move(unbaked), patterns, bounds, serial,
+                                 started, generation, value] {
+    bool rendered = true;
+    try {
+      for (const auto index : unbaked) {
+        if (serial->load() != started) {
+          rendered = false;  // the gesture ended; its end bakes the last value itself
+          break;
+        }
+        update_vector_shape_raster((*layers)[index], bounds, patterns.get());
+      }
+    } catch (...) {
+      rendered = false;
+    }
+    if (app == nullptr) return;
+    QMetaObject::invokeMethod(app, [window, gesture, layers, generation, value, rendered] {
+      const auto open = gesture.lock();
+      if (window != nullptr && open != nullptr) {
+        window->land_options_bar_shape_render(open, generation, value, rendered, layers);
+      }
+    }, Qt::QueuedConnection);
+  });
+  return true;
+}
+
+void MainWindow::land_options_bar_shape_render(const std::shared_ptr<OptionsBarShapeEdit>& edit,
+                                               std::uint64_t generation, std::uint64_t value, bool rendered,
+                                               const std::shared_ptr<std::vector<Layer>>& layers) {
+  // A gesture that ended, or restarted from other layers, dropped this render.
+  if (edit != options_bar_shape_edit_ || generation != edit->render_generation || !edit->run.has_value()) return;
+  edit->render_in_flight = false;
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) return;
+  auto& run = *edit->run;
+  auto& doc = document();
+  if (rendered && run.written == layer_revisions(std::as_const(doc), run.ids)) {
+    // The new outline and the pixels baked from it reach the document together.
+    for (auto& layer : *layers) {
+      const auto id = layer.id();
+      if (auto* target = doc.find_layer(id)) *target = std::move(layer);
+    }
+    run.written = layer_revisions(std::as_const(doc), run.ids);
+    run.drafted = false;
+    edit->shown = value;
+    canvas_->document_changed_async_preview();
+  }
+  // The newest value that arrived meanwhile renders next; the ones between are skipped.
+  if (const auto waiting = std::exchange(edit->waiting, std::nullopt); waiting.has_value()) {
+    if (!start_options_bar_shape_render(edit, *waiting, edit->asked)) {
+      write_live_shape_appearance_step(run, *waiting, false);
+      edit->shown = edit->asked;
+    }
+  }
+}
+
+void MainWindow::open_options_bar_shape_edit_pass(const std::shared_ptr<OptionsBarShapeEdit>& edit) {
+  // Queued behind the input already waiting, so the pass ends once that has been read.
+  edit->pass_open = true;
+  QMetaObject::invokeMethod(this, [this, waiting = std::weak_ptr<OptionsBarShapeEdit>(edit)] {
+    const auto open = waiting.lock();
+    if (open == nullptr) return;
+    open->pass_open = false;
+    if (open != options_bar_shape_edit_ || !open->recorded.has_value()) return;
+    // The newest value of the pass. Applying it opens the next pass, which takes the
+    // values that queue up behind its bake.
+    const auto settings = std::move(*open->recorded);
+    open->recorded.reset();
+    queue_shape_appearance_edit(settings, std::move(open->after_commit));
+  }, Qt::QueuedConnection);
 }
 
 void MainWindow::note_inside_stroke_on_selected_lines() {
@@ -4147,25 +4437,51 @@ void MainWindow::queue_shape_appearance_edit(const ShapeAppearanceSettings& sett
   if (!has_active_document() || !vector_appearance_controls_live()) return;
   const auto property = settings.edits && !settings.edits->operations.empty()
       ? settings.edits->operations.front().key : std::string();
-  if (pending_shape_appearance_edit_ && property != pending_shape_appearance_property_)
-    finish_pending_shape_appearance_edit();
+  const auto session_id = session().session_id;
   const auto ids = options_bar_shape_layer_ids();  // a bar edit: fill layers keep their own values
+  // Another field, another document, other layers, or layers something else has changed
+  // since the gesture's last value: that gesture is over and this value starts the next.
+  if (const auto open = options_bar_shape_edit_;
+      open != nullptr &&
+      (open->key != property || open->session_id != session_id || open->ids != ids ||
+       (open->run.has_value() &&
+        open->run->written != layer_revisions(std::as_const(document()), open->run->ids)))) {
+    finish_pending_shape_appearance_edit();
+  }
   if (ids.empty()) return;
+  auto edit = options_bar_shape_edit_;
+  if (edit == nullptr) {
+    // Whatever else is pending lands first, as its own step (the Shape Appearance window's
+    // gesture, a Gradient Fill bake).
+    finish_pending_shape_appearance_edit();
+    edit = std::make_shared<OptionsBarShapeEdit>();
+    edit->session_id = session_id;
+    edit->ids = ids;
+    edit->key = property;
+    options_bar_shape_edit_ = edit;
+  }
+  edit->after_commit = std::move(after_commit);
+  if (edit->pass_open) {
+    edit->recorded = settings;
+  } else {
+    open_options_bar_shape_edit_pass(edit);
+    apply_options_bar_shape_edit_value(edit, settings);
+  }
   if (!vector_appearance_apply_timer_) {
     vector_appearance_apply_timer_ = new QTimer(this);
     vector_appearance_apply_timer_->setSingleShot(true);
     vector_appearance_apply_timer_->setInterval(250);
-    connect(vector_appearance_apply_timer_, &QTimer::timeout, this,
-            [this] { finish_pending_shape_appearance_edit(); });
+    connect(vector_appearance_apply_timer_, &QTimer::timeout, this, [this] {
+      // A scrub that rests is still one gesture; its release ends it (editingFinished). A
+      // bake still running on the worker is left to land: ending now would bake on this thread.
+      if (const auto& open = options_bar_shape_edit_;
+          open != nullptr && (scrub_in_progress() || open->render_in_flight || open->waiting.has_value())) {
+        vector_appearance_apply_timer_->start();
+        return;
+      }
+      finish_pending_shape_appearance_edit();
+    });
   }
-  const auto session_id = session().session_id;
-  pending_shape_appearance_property_ = property;
-  pending_shape_appearance_edit_ = [this, session_id, ids, settings, after_commit = std::move(after_commit)] {
-    if (has_active_document() && session().session_id == session_id) {
-      commit_shape_appearance_edit(ids, settings);
-      if (after_commit) after_commit();
-    }
-  };
   vector_appearance_apply_timer_->start();
 }
 
@@ -4200,7 +4516,7 @@ void MainWindow::apply_selected_shape_corner_radius(double radius) {
 }
 
 void MainWindow::apply_selected_line_weight(double weight) {
-  // Queued like Radius: a spin drag or held arrow is one undo step.
+  // Like Radius: the line follows every value, and a spin drag or held arrow is one undo step.
   LiveShapeParams shape;
   shape.kind = LiveShapeKind::Line;
   shape.line_weight = weight;
