@@ -2111,14 +2111,16 @@ public:
   // during drags"). The canvas's own drags join by themselves (edge_scroll_drag_active). A drag
   // another object runs over the canvas (the Type tool's selection drags inside an open line,
   // which MainWindow's event filter handles) calls track_external_drag_edge_scroll with the
-  // pointer of each move it applied; `reapply` applies the drag again at a global position
-  // after each scroll step and returns false once the drag is over. The release, or whatever
-  // else ends the drag, calls end_external_drag_edge_scroll.
-  void track_external_drag_edge_scroll(QPointF global_position,
+  // pointer of each move it applied and how far out it scrolls (`reach`: a text selection
+  // drag scrolls wherever the pointer is outside the view); `reapply` applies the drag again at
+  // a global position after each scroll step and returns false once the drag is over. The
+  // release, or whatever else ends the drag, calls end_external_drag_edge_scroll.
+  void track_external_drag_edge_scroll(QPointF global_position, DragEdgeScrollReach reach,
                                        std::function<bool(QPointF global_position)> reapply);
   void end_external_drag_edge_scroll();
   [[nodiscard]] DragEdgeScroller::State drag_edge_scroll_state() const noexcept;
-  // The viewport and the strips beside it that scroll, in widget coordinates.
+  // The viewport and the strips beside it that scroll, in widget coordinates, with the reach
+  // of the drag that is tracked now.
   [[nodiscard]] DragEdgeScrollArea drag_edge_scroll_area() const;
   // Tests: with the timer off the view scrolls only through step_drag_edge_scroll_for_testing,
   // which does what one timer shot would and reports whether the view scrolled.
@@ -2336,6 +2338,9 @@ protected:
   // a line. Each maps its pointer through the view, so a replayed move after a scroll step
   // carries it along.
   [[nodiscard]] bool edge_scroll_drag_active() const noexcept;
+  // How far out the tracked drag scrolls: anywhere outside the view for a text selection drag,
+  // the rulers and scroll bars only for the others.
+  [[nodiscard]] DragEdgeScrollReach drag_edge_scroll_reach() const noexcept;
   // Scrolls by `step` widget pixels; false when the view did not move.
   bool scroll_view_for_drag(QPointF step);
   // After a handled move, a release or a cancel: tracks the canvas drag that is running, or
@@ -4937,6 +4942,7 @@ private:
   DragEdgeScrollOwner drag_edge_scroll_owner_{DragEdgeScrollOwner::None};
   PendingDragMove drag_edge_scroll_move_;
   QPointF drag_edge_scroll_external_pointer_;
+  DragEdgeScrollReach drag_edge_scroll_external_reach_{DragEdgeScrollReach::Band};
   std::function<bool(QPointF)> drag_edge_scroll_external_reapply_;
   DragMoveCoalescing drag_move_coalescing_mode_{DragMoveCoalescing::Default};
   bool color_picking_{false};

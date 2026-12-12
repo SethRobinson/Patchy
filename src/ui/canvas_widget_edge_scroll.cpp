@@ -1,7 +1,9 @@
 // CanvasWidget's edge scrolling during drags (GitHub issue 809; docs/view-navigation.md, "Edge
 // scrolling during drags"): the canvas side of DragEdgeScroller. A Move drag, a Free Transform
 // move and the Type tool's text selection drags scroll the view while the pointer is over the
-// rulers or the scroll bars, and each step applies the drag again where the pointer is.
+// rulers or the scroll bars, and each step applies the drag again where the pointer is. A text
+// selection drag keeps scrolling wherever the pointer is outside the view; the others pause
+// past the rulers and scroll bars.
 
 #include "ui/canvas_widget.hpp"
 
@@ -52,7 +54,17 @@ DragEdgeScrollArea CanvasWidget::drag_edge_scroll_area() const {
   }
   area.view = QRectF(QPointF(left, top), QPointF(right, bottom));
   area.band = QRectF(QPointF(band_left, band_top), QPointF(band_right, band_bottom));
+  area.reach = drag_edge_scroll_reach();
   return area;
+}
+
+DragEdgeScrollReach CanvasWidget::drag_edge_scroll_reach() const noexcept {
+  if (drag_edge_scroll_owner_ == DragEdgeScrollOwner::External) {
+    return drag_edge_scroll_external_reach_;
+  }
+  // Selecting text never pauses: the pointer may be anywhere while the selection grows (the
+  // follow-up on GitHub issue 809). A dragged layer stops at the rulers and scroll bars.
+  return dragging_text_entry_selection_ ? DragEdgeScrollReach::Anywhere : DragEdgeScrollReach::Band;
 }
 
 bool CanvasWidget::edge_scroll_drag_active() const noexcept {
@@ -112,6 +124,7 @@ void CanvasWidget::sync_canvas_drag_edge_scroll(const QMouseEvent* applied_move)
   }
   drag_edge_scroll_owner_ = DragEdgeScrollOwner::Canvas;
   drag_edge_scroll_external_reapply_ = nullptr;
+  drag_edge_scroll_external_reach_ = DragEdgeScrollReach::Band;
   DragEdgeScroller::Client client;
   client.area = [this] { return drag_edge_scroll_area(); };
   client.pointer = [this]() -> std::optional<QPointF> {
@@ -143,9 +156,10 @@ void CanvasWidget::replay_drag_move_after_edge_scroll() {
   mouseMoveEvent(&replay);
 }
 
-void CanvasWidget::track_external_drag_edge_scroll(QPointF global_position,
+void CanvasWidget::track_external_drag_edge_scroll(QPointF global_position, DragEdgeScrollReach reach,
                                                    std::function<bool(QPointF global_position)> reapply) {
   drag_edge_scroll_external_pointer_ = QPointF(mapFromGlobal(global_position));
+  drag_edge_scroll_external_reach_ = reach;
   drag_edge_scroll_external_reapply_ = std::move(reapply);
   if (drag_edge_scroll_owner_ == DragEdgeScrollOwner::External &&
       drag_edge_scroller_.state() != DragEdgeScroller::State::Idle) {
@@ -182,6 +196,7 @@ void CanvasWidget::end_external_drag_edge_scroll() {
 void CanvasWidget::end_drag_edge_scroll() {
   drag_edge_scroll_owner_ = DragEdgeScrollOwner::None;
   drag_edge_scroll_external_reapply_ = nullptr;
+  drag_edge_scroll_external_reach_ = DragEdgeScrollReach::Band;
   drag_edge_scroller_.stop();
 }
 

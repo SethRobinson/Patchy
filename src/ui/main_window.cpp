@@ -13846,10 +13846,12 @@ bool MainWindow::handle_text_editor_viewport_mouse_event(QTextEdit* editor, QEve
   }
   editor->setTextCursor(cursor);
   if (event->type() == QEvent::MouseMove && canvas_ != nullptr) {
-    // Over the rulers or the scroll bars the view scrolls, and each step selects again from
-    // the same anchor to the glyph now under the pointer (GitHub issue 809).
+    // Wherever the pointer is outside the view (a ruler, a panel, another window) the view
+    // scrolls toward it, and each step selects again from the same anchor to the glyph now
+    // under the pointer (GitHub issue 809).
     canvas_->track_external_drag_edge_scroll(
-        mouse_event->globalPosition(), [tracked = QPointer<QTextEdit>(editor)](QPointF global_position) {
+        mouse_event->globalPosition(), DragEdgeScrollReach::Anywhere,
+        [tracked = QPointer<QTextEdit>(editor)](QPointF global_position) {
           if (tracked == nullptr || tracked->viewport() == nullptr ||
               tracked->property(kTextEditorFinishedProperty).toBool() ||
               tracked->property(kTextEditorTransformedOverlayProperty).toBool()) {
@@ -13947,10 +13949,11 @@ bool MainWindow::handle_text_editor_transform_overlay_event(QTextEdit* editor, Q
     canvas_->end_external_drag_edge_scroll();
   } else if (event->type() == QEvent::MouseMove && overlay->selection_drag_active() &&
              (mouse_event->buttons() & Qt::LeftButton) != 0) {
-    // A text selection drag scrolls the view from its edges, and each step hands the overlay
-    // the pointer again so the selection reaches the glyph now under it (GitHub issue 809).
+    // A text selection drag scrolls the view while the pointer is anywhere outside it, and
+    // each step hands the overlay the pointer again so the selection reaches the glyph now
+    // under it (GitHub issue 809).
     canvas_->track_external_drag_edge_scroll(
-        mouse_event->globalPosition(),
+        mouse_event->globalPosition(), DragEdgeScrollReach::Anywhere,
         [canvas = QPointer<CanvasWidget>(canvas_), tracked = QPointer<QTextEdit>(editor)](QPointF global_position) {
           auto* shown = canvas == nullptr ? nullptr : transformed_text_edit_overlay_for_canvas(canvas);
           if (shown == nullptr || tracked == nullptr || shown->editor() != tracked ||
