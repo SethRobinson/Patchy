@@ -4291,6 +4291,14 @@ private:
   [[nodiscard]] static bool hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept;
   // The open hand, or the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus).
   void apply_hand_cursor(Qt::KeyboardModifiers modifiers);
+  // Space held with no button down makes the hover the Hand's (GitHub issue 825): the move
+  // keeps the hand cursor, the tool's hover feedback goes, and this returns true. False when
+  // the move is the tool's: no Space, a button down, or a lasso trace following the pointer.
+  bool space_hand_hover(QMouseEvent* event);
+  // The tool's hover highlights and hints (not its cursor), cleared while the Hand has the hover.
+  void clear_tool_hover_feedback();
+  // Space released: the tool's hover cursor and feedback at the pointer, without a move.
+  void restore_tool_hover(Qt::KeyboardModifiers modifiers);
   void begin_brush_adjust_drag(QPoint widget_position, bool from_tablet = false);
   void update_brush_adjust_drag(QPoint widget_position);
   // Mouse motion during the drag: absolute widget positions from mouse events, relative
@@ -4451,6 +4459,8 @@ private:
   QPoint last_mouse_position_{};
   // The pointer's last move was over the rulers or their corner (GitHub issue 472).
   bool ruler_hover_{false};
+  // The pointer is over the canvas: a move or an enter arrived and no leave since.
+  bool pointer_inside_{false};
   QPoint last_document_position_{};
   QPointF last_document_position_f_{};
   QPointF stroke_constraint_start_{};

@@ -796,6 +796,11 @@ void CanvasWidget::set_spacebar_panning(bool enabled) {
     update_tool_cursor();
   }
   invalidate_brush_overlay();
+  if (enabled) {
+    clear_tool_hover_feedback();
+  } else {
+    restore_tool_hover(QApplication::keyboardModifiers());
+  }
 }
 
 bool CanvasWidget::begin_pan_at_global_position(QPoint global_position) {

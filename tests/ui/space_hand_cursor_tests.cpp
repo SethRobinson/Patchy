@@ -1,0 +1,488 @@
+// Space held is the Hand on every tool (GitHub issue 825): a press pans, so a hover shows the
+// hand cursor and none of the tool's hover cursors, and the tool's cursor returns with the key.
+#include "ui/canvas_widget.hpp"
+#include "ui/main_window.hpp"
+#include "test_harness.hpp"
+#include "ui_test_access.hpp"
+#include "ui_test_groups.hpp"
+#include "ui_test_support.hpp"
+
+#include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QCursor>
+#include <QDir>
+#include <QImage>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPen>
+#include <QPixmap>
+#include <QSpinBox>
+
+#include <cstdio>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace patchy::test::ui;
+
+namespace {
+
+using patchy::ui::CanvasTool;
+using patchy::ui::CanvasWidget;
+using patchy::ui::MainWindowTestAccess;
+
+// What a cursor looks like: its shape, and the pixmap and hot spot of a drawn one.
+struct CursorLook {
+  Qt::CursorShape shape{Qt::ArrowCursor};
+  QImage image;
+  QPoint hot_spot;
+};
+
+CursorLook look_of(const QCursor& cursor) {
+  CursorLook look;
+  look.shape = cursor.shape();
+  if (look.shape == Qt::BitmapCursor) {
+    look.image = cursor.pixmap().toImage();
+    look.hot_spot = cursor.hotSpot();
+  }
+  return look;
+}
+
+bool same_look(const CursorLook& a, const CursorLook& b) {
+  return a.shape == b.shape && a.hot_spot == b.hot_spot && a.image == b.image;
+}
+
+const char* cursor_name(Qt::CursorShape shape) {
+  switch (shape) {
+    case Qt::OpenHandCursor:
+      return "the open hand";
+    case Qt::ClosedHandCursor:
+      return "the closed hand";
+    case Qt::SizeAllCursor:
+      return "the four-way move arrow";
+    case Qt::BitmapCursor:
+      return "the tool's own cursor";
+    case Qt::CrossCursor:
+      return "the crosshair";
+    case Qt::ArrowCursor:
+      return "the arrow";
+    case Qt::IBeamCursor:
+      return "the I-beam";
+    case Qt::SizeFDiagCursor:
+    case Qt::SizeBDiagCursor:
+    case Qt::SizeHorCursor:
+    case Qt::SizeVerCursor:
+      return "a resize arrow";
+    default:
+      return "another cursor";
+  }
+}
+
+void hover(CanvasWidget& canvas, QPoint widget_point) {
+  send_mouse(canvas, QEvent::MouseMove, widget_point, Qt::NoButton, Qt::NoButton);
+}
+
+// A capture for the issue, saved only when PATCHY_TEST_ISSUE_825_SHOTS is set: the window
+// around the pointer at twice the size, with the canvas's cursor drawn in where the pointer is
+// (a window grab shows no pointer) and a line naming it.
+void save_pointer_shot(QWidget& window, CanvasWidget& canvas, QPoint canvas_point, const QString& name,
+                       const QString& caption) {
+  if (!qEnvironmentVariableIsSet("PATCHY_TEST_ISSUE_825_SHOTS")) {
+    return;
+  }
+  QApplication::processEvents();
+  auto image = window.grab().toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+  image.setDevicePixelRatio(1.0);
+  const QPointF tip(canvas.mapTo(&window, canvas_point));
+  const auto cursor = canvas.cursor();
+  {
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.translate(tip);
+    const QColor ink(15, 15, 15);
+    if (cursor.shape() == Qt::BitmapCursor) {
+      auto pixmap = cursor.pixmap();
+      const auto size = pixmap.deviceIndependentSize();
+      painter.drawPixmap(QRectF(QPointF(-cursor.hotSpot().x(), -cursor.hotSpot().y()), size), pixmap,
+                         QRectF(pixmap.rect()));
+    } else if (cursor.shape() == Qt::OpenHandCursor) {
+      // A palm, four fingers and a thumb, about the pointer's size.
+      QPainterPath hand;
+      hand.setFillRule(Qt::WindingFill);
+      hand.addRoundedRect(QRectF(-6, -1, 13, 11), 4, 4);
+      hand.addRoundedRect(QRectF(-6, -8, 3.2, 10), 1.6, 1.6);
+      hand.addRoundedRect(QRectF(-2.7, -10, 3.2, 12), 1.6, 1.6);
+      hand.addRoundedRect(QRectF(0.6, -9, 3.2, 11), 1.6, 1.6);
+      hand.addRoundedRect(QRectF(3.9, -7, 3.2, 9), 1.6, 1.6);
+      QPainterPath thumb;
+      thumb.moveTo(-5.5, 4);
+      thumb.lineTo(-10, -0.5);
+      thumb.lineTo(-8, -2.5);
+      thumb.lineTo(-3, 2);
+      thumb.closeSubpath();
+      hand.addPath(thumb);
+      painter.setPen(QPen(ink, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      painter.setBrush(Qt::white);
+      painter.drawPath(hand.simplified());
+    } else if (cursor.shape() == Qt::SizeAllCursor) {
+      QPainterPath arrows;
+      for (int turn = 0; turn < 4; ++turn) {
+        QTransform spin;
+        spin.rotate(90.0 * turn);
+        QPainterPath arm;
+        arm.moveTo(0, 0);
+        arm.lineTo(0, -10);
+        arm.moveTo(-3.5, -6.5);
+        arm.lineTo(0, -10);
+        arm.lineTo(3.5, -6.5);
+        arrows.addPath(spin.map(arm));
+      }
+      painter.setBrush(Qt::NoBrush);
+      painter.setPen(QPen(Qt::white, 4.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      painter.drawPath(arrows);
+      painter.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      painter.drawPath(arrows);
+    } else {
+      QPolygonF arrow;
+      arrow << QPointF(0, 0) << QPointF(0, 17) << QPointF(4.5, 13) << QPointF(8, 20) << QPointF(10.5, 18.5)
+            << QPointF(7.2, 12) << QPointF(12.5, 12);
+      painter.setPen(QPen(ink, 1.2));
+      painter.setBrush(Qt::white);
+      painter.drawPolygon(arrow);
+    }
+  }
+  const QRect around = QRect(tip.toPoint() - QPoint(190, 130), QSize(380, 260)).intersected(image.rect());
+  const auto zoomed = image.copy(around).scaled(around.size() * 2, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+  constexpr int kCaptionHeight = 34;
+  QImage sheet(zoomed.width(), zoomed.height() + kCaptionHeight, QImage::Format_ARGB32_Premultiplied);
+  sheet.fill(QColor(32, 34, 38));
+  {
+    QPainter painter(&sheet);
+    painter.drawImage(0, 0, zoomed);
+    auto font = painter.font();
+    font.setPixelSize(15);
+    painter.setFont(font);
+    painter.setPen(QColor(235, 238, 242));
+    painter.drawText(QRect(10, zoomed.height(), sheet.width() - 20, kCaptionHeight), Qt::AlignVCenter | Qt::AlignLeft,
+                     caption + QStringLiteral(": ") + QString::fromLatin1(cursor_name(cursor.shape())));
+  }
+  QDir().mkpath(QStringLiteral("test-artifacts/ui_issue_825"));
+  sheet.save(QStringLiteral("test-artifacts/ui_issue_825/%1.png").arg(name));
+}
+
+// A 480x360 document at 100%: a white Background and an opaque "Box" layer at (100,90) 200x140,
+// the active one.
+struct Scene {
+  patchy::ui::MainWindow window;
+  CanvasWidget* canvas{nullptr};
+
+  Scene() {
+    patchy::Document document(480, 360, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Background", solid_pixels(480, 360, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+    patchy::Layer layer(document.allocate_layer_id(), "Box",
+                        solid_pixels(200, 140, patchy::PixelFormat::rgba8(), QColor(230, 120, 40)));
+    layer.set_bounds(patchy::Rect{100, 90, 200, 140});
+    document.add_layer(std::move(layer));
+    window.add_document_session(std::move(document), QStringLiteral("Space hand"));
+    show_window(window);
+    canvas = require_canvas(window);
+    canvas->set_zoom(1.0);
+    canvas->center_document_in_view();
+    canvas->set_snap_enabled(false);
+    canvas->set_show_transform_controls(false);
+    canvas->setFocus();
+    QApplication::processEvents();
+  }
+
+  [[nodiscard]] QPoint at(int x, int y) const { return canvas->widget_position_for_document_point(QPoint(x, y)); }
+
+  void pick(const char* action) {
+    require_action(window, action)->trigger();
+    QApplication::processEvents();
+  }
+};
+
+struct SpaceHandReport {
+  std::vector<std::string> problems;
+  int spots{0};
+
+  void fail(const char* what, const char* step, const QCursor& got) {
+    std::printf("[INFO] %s: %s, the canvas shows %s\n", what, step, cursor_name(got.shape()));
+    problems.push_back(std::string(what) + ": " + step);
+  }
+};
+
+// The pointer rests at `at`, where `what` shows its hover cursor. Space held: the hand, through
+// every move over the spot. Space released: the tool's cursor again, the pointer still.
+void expect_space_hand(SpaceHandReport& report, Scene& scene, const char* what, QPoint at,
+                       const char* shot = nullptr, const char* shot_caption = nullptr) {
+  auto& canvas = *scene.canvas;
+  const QPoint beside = at + QPoint(2, 1);
+  hover(canvas, beside);
+  hover(canvas, at);
+  const auto tool = look_of(canvas.cursor());
+  ++report.spots;
+  if (tool.shape == Qt::OpenHandCursor || tool.shape == Qt::ClosedHandCursor) {
+    report.fail(what, "the tool's own hover cursor is a hand, so the spot checks nothing", canvas.cursor());
+    return;
+  }
+  send_key_press(canvas, Qt::Key_Space);
+  if (canvas.cursor().shape() != Qt::OpenHandCursor) {
+    report.fail(what, "Space pressed", canvas.cursor());
+  }
+  hover(canvas, beside);
+  if (canvas.cursor().shape() != Qt::OpenHandCursor) {
+    report.fail(what, "the first move with Space held", canvas.cursor());
+  }
+  hover(canvas, at);
+  if (canvas.cursor().shape() != Qt::OpenHandCursor) {
+    report.fail(what, "a second move with Space held", canvas.cursor());
+  }
+  if (shot != nullptr) {
+    save_pointer_shot(scene.window, canvas, at, QString::fromLatin1(shot), QString::fromLatin1(shot_caption));
+  }
+  send_key_release(canvas, Qt::Key_Space);
+  if (!same_look(look_of(canvas.cursor()), tool)) {
+    report.fail(what, "Space released with the pointer still", canvas.cursor());
+  }
+  hover(canvas, beside);
+  hover(canvas, at);
+  if (!same_look(look_of(canvas.cursor()), tool)) {
+    report.fail(what, "a move after Space was released", canvas.cursor());
+  }
+}
+
+void finish(const SpaceHandReport& report, int expected_spots) {
+  std::printf("[INFO] %d spots checked, %zu problems\n", report.spots, report.problems.size());
+  CHECK(report.spots == expected_spots);
+  CHECK(report.problems.empty());
+}
+
+// The tools whose mouse-move branches set their hover cursor themselves: over each one's hover
+// spot the hand stays while Space is held (the issue: Crop and Path Select showed their own).
+void ui_space_keeps_hand_cursor_over_tool_hover_spots() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  SettingsValueRestorer gradient_mode(QStringLiteral("tools/gradientMode"));
+  SettingsValueRestorer gradient_method(QStringLiteral("tools/gradientMethod"));
+  SpaceHandReport report;
+  {
+    // Crop: a box is open as soon as the tool is picked; a drag draws the user's own.
+    Scene scene;
+    scene.pick("toolCropAction");
+    scene.canvas->set_crop_ratio(0.0, 0.0);
+    drag(*scene.canvas, scene.at(120, 80), scene.at(360, 280));
+    QApplication::processEvents();
+    const auto box = scene.canvas->crop_session_rect();
+    CHECK(box.has_value());
+    if (box.has_value()) {
+      expect_space_hand(report, scene, "Crop, inside the box", scene.at(box->center().x(), box->center().y()),
+                        "crop", "Crop, Space held over the open crop box. Pointer");
+      expect_space_hand(report, scene, "Crop, a corner handle", scene.at(box->left(), box->top()));
+      expect_space_hand(report, scene, "Crop, outside the box", scene.at(40, 30));
+    }
+  }
+  {
+    // A shape layer, then the tools that work on it.
+    Scene scene;
+    scene.pick("toolRectAction");
+    if (auto* radius = scene.window.findChild<QSpinBox*>(QStringLiteral("shapeCornerRadiusSpin")); radius != nullptr) {
+      radius->setValue(0);
+    }
+    drag(*scene.canvas, scene.at(320, 250), scene.at(440, 330));
+    QApplication::processEvents();
+    const auto& document = std::as_const(MainWindowTestAccess::document(scene.window));
+    const auto active = document.active_layer_id();
+    CHECK(active.has_value());
+    const auto* shape = active.has_value() ? document.find_layer(*active) : nullptr;
+    CHECK(shape != nullptr && shape->vector_shape() != nullptr);
+    expect_space_hand(report, scene, "Rectangle, a resize handle of the shape", scene.at(440, 330));
+    scene.pick("toolPathSelectAction");
+    expect_space_hand(report, scene, "Path Select, over the shape", scene.at(380, 290), "path_select",
+                      "Path Select, Space held over a shape. Pointer");
+    expect_space_hand(report, scene, "Path Select, off the shape", scene.at(60, 40));
+    scene.pick("toolDirectSelectAction");
+    expect_space_hand(report, scene, "Direct Select, a point of the shape", scene.at(320, 250));
+    scene.pick("toolPenAction");
+    expect_space_hand(report, scene, "Pen, a segment of the shape", scene.at(380, 250));
+    // An open path: the first point is down, the next is still to come.
+    const auto first = scene.at(60, 300);
+    drag(*scene.canvas, first, first);
+    QApplication::processEvents();
+    CHECK(scene.canvas->pen_session_active());
+    expect_space_hand(report, scene, "Pen, an open path", scene.at(110, 320));
+    CHECK(scene.canvas->pen_session_active());
+    send_key(*scene.canvas, Qt::Key_Escape);
+  }
+  {
+    Scene scene;
+    scene.pick("toolPerspectiveCropAction");
+    drag(*scene.canvas, scene.at(120, 80), scene.at(360, 280));
+    QApplication::processEvents();
+    CHECK(scene.canvas->perspective_crop_session_pending());
+    expect_space_hand(report, scene, "Perspective Crop, inside the quad", scene.at(240, 180));
+    expect_space_hand(report, scene, "Perspective Crop, a corner", scene.at(120, 80));
+  }
+  {
+    Scene scene;
+    scene.pick("toolRulerAction");
+    drag(*scene.canvas, scene.at(120, 80), scene.at(360, 280));
+    QApplication::processEvents();
+    CHECK(scene.canvas->ruler_line().has_value());
+    expect_space_hand(report, scene, "Ruler, on the line", scene.at(240, 180));
+    expect_space_hand(report, scene, "Ruler, off the line", scene.at(60, 300));
+  }
+  {
+    Scene scene;
+    scene.pick("toolArtboardAction");
+    CHECK(scene.canvas->tool() == CanvasTool::Artboard);
+    expect_space_hand(report, scene, "Artboard", scene.at(240, 180));
+  }
+  {
+    // A Gradient Fill layer shows its handles under the Gradient tool.
+    Scene scene;
+    scene.pick("toolGradientAction");
+    if (auto* mode = scene.window.findChild<QComboBox*>(QStringLiteral("gradientModeCombo")); mode != nullptr) {
+      mode->setCurrentIndex(1);
+    }
+    QApplication::processEvents();
+    CHECK(scene.canvas->gradient_tool_mode() == patchy::ui::GradientToolMode::FillLayer);
+    drag(*scene.canvas, scene.at(100, 150), scene.at(300, 150));
+    QApplication::processEvents();
+    CHECK(scene.canvas->gradient_fill_handles().has_value());
+    using Kind = CanvasWidget::GradientHandlePartKind;
+    const auto end =
+        scene.canvas->gradient_fill_handle_widget_position(CanvasWidget::GradientHandlePart{Kind::End, -1});
+    CHECK(end.has_value());
+    if (end.has_value()) {
+      expect_space_hand(report, scene, "Gradient, the end handle", end->toPoint());
+      CHECK(scene.canvas->gradient_handle_cursor() == CanvasWidget::GradientHandleCursor::Move);
+    }
+    expect_space_hand(report, scene, "Gradient, the line between the handles", scene.at(200, 150) + QPoint(0, 5));
+  }
+  {
+    Scene scene;
+    scene.pick("toolMoveAction");
+    require_action(scene.window, "editWarpTransformAction")->trigger();
+    QApplication::processEvents();
+    CHECK(scene.canvas->warp_transform_active());
+    expect_space_hand(report, scene, "Warp, inside the cage", scene.at(190, 150));
+    expect_space_hand(report, scene, "Warp, a cage corner", scene.at(100, 90));
+    send_key(*scene.canvas, Qt::Key_Escape);
+  }
+  {
+    Scene scene;
+    scene.pick("toolMoveAction");
+    require_action(scene.window, "editFreeTransformAction")->trigger();
+    QApplication::processEvents();
+    CHECK(scene.canvas->free_transform_active());
+    expect_space_hand(report, scene, "Free Transform, a corner handle", scene.at(300, 230));
+    send_key(*scene.canvas, Qt::Key_Escape);
+  }
+  finish(report, 19);
+}
+
+// The tools that take the plain idle path, and its hover zones: the Move box's handles and the
+// inside of a selection. The hand held there before the fix too; they are the controls.
+void ui_space_keeps_hand_cursor_on_idle_path_tools() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  SpaceHandReport report;
+  {
+    Scene scene;
+    scene.pick("toolMoveAction");
+    expect_space_hand(report, scene, "Move, over the layer", scene.at(200, 160));
+    scene.canvas->set_show_transform_controls(true);
+    QApplication::processEvents();
+    expect_space_hand(report, scene, "Move, a handle of the transform box", scene.at(300, 230));
+  }
+  {
+    Scene scene;
+    scene.pick("toolBrushAction");
+    expect_space_hand(report, scene, "Brush", scene.at(200, 160));
+  }
+  {
+    Scene scene;
+    scene.pick("toolTypeAction");
+    expect_space_hand(report, scene, "Type, not editing", scene.at(380, 60));
+  }
+  {
+    Scene scene;
+    scene.pick("toolMarqueeAction");
+    drag(*scene.canvas, scene.at(320, 60), scene.at(440, 160));
+    QApplication::processEvents();
+    CHECK(scene.canvas->has_selection());
+    expect_space_hand(report, scene, "Marquee, inside the selection", scene.at(380, 110));
+    expect_space_hand(report, scene, "Marquee, a corner of the selection", scene.at(320, 60));
+  }
+  finish(report, 6);
+}
+
+// A trace that follows the pointer with the button up keeps following while Space is held:
+// only the cursor and the hover feedback are the Hand's, the tool's state is not frozen.
+void ui_space_hover_leaves_a_polygonal_lasso_trace_following() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  scene.pick("toolPolygonalLassoAction");
+  for (const auto point : {scene.at(60, 60), scene.at(180, 60)}) {
+    send_mouse(canvas, QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(canvas, QEvent::MouseButtonRelease, point, Qt::LeftButton, Qt::NoButton);
+  }
+  CHECK(canvas.polygon_lasso_active());
+  CHECK(canvas.polygon_lasso_vertex_count() == 2);
+  hover(canvas, scene.at(180, 140));
+  CHECK(canvas.polygon_lasso_rubber_band_end() == QPoint(180, 140));
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(canvas.cursor().shape() == Qt::OpenHandCursor);
+  hover(canvas, scene.at(240, 200));
+  CHECK(canvas.cursor().shape() == Qt::OpenHandCursor);
+  CHECK(canvas.polygon_lasso_rubber_band_end() == QPoint(240, 200));
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(canvas.cursor().shape() != Qt::OpenHandCursor);
+  CHECK(canvas.polygon_lasso_active());
+  CHECK(canvas.polygon_lasso_vertex_count() == 2);
+  send_key(canvas, Qt::Key_Escape);
+}
+
+// Space held hides the Move tool's hover outline (a press pans, it selects nothing) and the key
+// release brings it back with the pointer still.
+void ui_space_hover_hides_move_hover_outline_until_release() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  scene.pick("toolMoveAction");
+  canvas.set_auto_select_layer(true);
+  const QColor outline_color(95, 170, 255);
+  const QRect box_edges = QRect(scene.at(100, 90), scene.at(300, 230)).adjusted(-2, -2, 2, 2);
+  const auto outline_pixels = [&] {
+    QApplication::processEvents();
+    return count_pixels_close(canvas.grab().toImage(), box_edges, outline_color, 18);
+  };
+  const auto over_box = scene.at(200, 160);
+  hover(canvas, over_box + QPoint(2, 1));
+  hover(canvas, over_box);
+  const auto outlined = outline_pixels();
+  std::printf("[INFO] hover outline pixels: %d\n", outlined);
+  CHECK(outlined > 40);
+  send_key_press(canvas, Qt::Key_Space);
+  CHECK(outline_pixels() < 6);
+  hover(canvas, over_box + QPoint(2, 1));
+  CHECK(outline_pixels() < 6);
+  CHECK(canvas.cursor().shape() == Qt::OpenHandCursor);
+  send_key_release(canvas, Qt::Key_Space);
+  CHECK(outline_pixels() == outlined);
+}
+
+}  // namespace
+
+std::vector<patchy::test::TestCase> space_hand_cursor_tests() {
+  return {
+      {"ui_space_keeps_hand_cursor_over_tool_hover_spots", ui_space_keeps_hand_cursor_over_tool_hover_spots},
+      {"ui_space_keeps_hand_cursor_on_idle_path_tools", ui_space_keeps_hand_cursor_on_idle_path_tools},
+      {"ui_space_hover_leaves_a_polygonal_lasso_trace_following",
+       ui_space_hover_leaves_a_polygonal_lasso_trace_following},
+      {"ui_space_hover_hides_move_hover_outline_until_release",
+       ui_space_hover_hides_move_hover_outline_until_release},
+  };
+}

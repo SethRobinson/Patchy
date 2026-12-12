@@ -474,6 +474,7 @@ int main(int argc, char* argv[]) {
            shape_appearance_panel_tests,
            drag_coalescing_tests,
            drag_edge_scroll_tests,
+           space_hand_cursor_tests,
            view_shortcut_keys_tests,
            tool_palette_customize_tests,
            layer_row_options_tests,
