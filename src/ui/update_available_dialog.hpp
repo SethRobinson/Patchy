@@ -31,8 +31,24 @@ public:
   QVariant loadResource(int type, const QUrl& name) override;
 };
 
-// Seeds a profile silently or shows all bundled releases crossed on an interactive upgrade.
-void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version);
+// The What's New dialog after an upgrade (docs/auto-update-upgrade-notes.md). Records
+// `running_version` in updates/lastRunVersion, then:
+// - a recorded older version: shows every bundled release crossed, newest first;
+// - no record and `profile_existed` (the profile held settings before this run wrote any, so a
+//   Patchy from before the record existed ran there): shows the running version's notes once;
+// - no record in a new profile: nothing.
+// Nothing is shown while "Show What's New after an update" is off.
+void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version,
+                               bool profile_existed);
+
+// Help > What's New: the same dialog at any time, with the running version and the releases
+// before it (kReleaseNotesMaxVersions in all), whatever the setting says.
+void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version);
+
+// "Show What's New after an update" (Preferences) and the dialog's Never show again box are
+// one setting: the permanent key updates/neverShowReleaseNotes, stored inverted.
+[[nodiscard]] bool release_notes_after_update_enabled(const QSettings& settings);
+void set_release_notes_after_update_enabled(QSettings& settings, bool enabled);
 
 // The Update Available prompt (MainWindow::show_update_available; docs/auto-update.md): the
 // update sentence, a read-only "What's New" box with the release notes of every version

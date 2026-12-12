@@ -23618,6 +23618,10 @@ Do you want to replace it?</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>選擇快速遮色片為哪些區域著色，以及著色的顏色和不透明度</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>閱讀此版本及更早版本的版本資訊</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38782,6 +38786,18 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
         <translation>將檢視轉回正向 (檢視 &gt; 旋轉檢視 &gt; 重設檢視旋轉)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>新功能(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>更新後顯示「新功能」</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>首次啟動較新版本的 Patchy 時顯示一次版本資訊。可隨時透過「說明 &gt; 新功能」開啟。</translation>
     </message>
 </context>
 <context>

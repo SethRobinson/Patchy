@@ -67,6 +67,7 @@
 #include "ui/scanner_import.hpp"
 #include "ui/tile_preview_window.hpp"
 #include "ui/warp_text_dialog.hpp"
+#include "ui/update_available_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -817,6 +818,18 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     update_layout->addStretch(1);
     application_form->addRow(update_row);
   }
+#endif
+  // The What's New dialog after an upgrade (GitHub issue 811; docs/auto-update-upgrade-notes.md).
+  // One setting with that dialog's Never show again box, stored inverted under its permanent
+  // key; the notes are built in, so this row does not depend on the update check above.
+  auto* whats_new_check = new WrappingCheckBox(tr("Show What's New after an update"), application_group);
+  whats_new_check->setObjectName(QStringLiteral("preferencesShowWhatsNewCheck"));
+  whats_new_check->setToolTip(tr("Shows the release notes once, the first time a newer version of Patchy "
+                                 "starts. Help > What's New opens them at any time."));
+  const bool entry_show_whats_new = release_notes_after_update_enabled(settings);
+  whats_new_check->setChecked(entry_show_whats_new);
+  application_form->addRow(whats_new_check);
+#ifndef Q_OS_WASM
   // Automatic document recovery (docs/document-recovery.md): a checkbox and the
   // interval combo on one row, the way Photoshop's File Handling page lays it out.
   auto* recovery_row = new QWidget(application_group);
@@ -2585,6 +2598,9 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     themes_page.commit();
     const auto new_grid_spacing_32 =
         std::clamp(static_cast<int>(std::lround(grid_spacing_spin->value() * 32.0)), 1, 320000);
+    if (whats_new_check->isChecked() != entry_show_whats_new) {
+      set_release_notes_after_update_enabled(settings, whats_new_check->isChecked());
+    }
 #ifndef Q_OS_WASM
     if (update_check != nullptr) {
       settings.setValue(QStringLiteral("updates/checkOnStartup"), update_check->isChecked());

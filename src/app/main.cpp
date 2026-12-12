@@ -479,6 +479,10 @@ int main(int argc, char* argv[]) {
   patchy::startup_trace::Scope application_phase("qt.application");
   PatchyApplication app(argc, argv);
   application_phase.end();
+  // Whether an earlier run left settings here, read before this run writes its first one (the
+  // migration above only moves an older Patchy's file into place). show_upgrade_notes_if_due
+  // tells a profile from before the version record apart from a new one with it.
+  const bool profile_existed_at_startup = !patchy::ui::app_settings().allKeys().isEmpty();
   patchy::startup_trace::Scope identity_phase("app.style_identity");
   // Qt adopts the user's locale for the C runtime on Unix (setlocale(LC_ALL, "")), which turns
   // every strtod/to_string in the file codecs decimal-comma under de_DE and friends and
@@ -999,7 +1003,7 @@ int main(int argc, char* argv[]) {
   }
   if (!headless_mode && !screenshot_mode && !startup_benchmark_mode && !window.unattended_automation()) {
     auto settings = patchy::ui::app_settings();
-    patchy::ui::show_upgrade_notes_if_due(window, settings, app.applicationVersion());
+    patchy::ui::show_upgrade_notes_if_due(window, settings, app.applicationVersion(), profile_existed_at_startup);
   }
   // No startup splash: the start panel carries the branding, and the update-check status
   // lands on its footer (an available update still raises the update dialog).

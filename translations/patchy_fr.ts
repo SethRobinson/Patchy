@@ -23701,6 +23701,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Choisir les zones que le masque rapide teinte, ainsi que la couleur et l&apos;opacité de la teinte</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Lire les notes de version de cette version et des précédentes</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38928,6 +38932,18 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
         <translation>Remettre l&apos;affichage droit (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser la rotation de l&apos;affichage)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Nouveautés</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Afficher les nouveautés après une mise à jour</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Affiche les notes de version une fois, au premier démarrage d&apos;une version plus récente de Patchy. Aide &gt; Nouveautés les ouvre à tout moment.</translation>
     </message>
 </context>
 <context>

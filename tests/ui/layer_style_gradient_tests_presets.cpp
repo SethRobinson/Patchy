@@ -2366,7 +2366,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     QSettings notes_profile(directory.filePath(QStringLiteral("upgrade.ini")), QSettings::IniFormat);
     notes_profile.setValue(QStringLiteral("updates/lastRunVersion"), QStringLiteral("1.50"));
     grab_dialog(QStringLiteral("postUpgradeNotesDialog"), "post_upgrade_notes");
-    patchy::ui::show_upgrade_notes_if_due(notes_parent, notes_profile, QStringLiteral("1.51"));
+    patchy::ui::show_upgrade_notes_if_due(notes_parent, notes_profile, QStringLiteral("1.51"), true);
     grab_dialog(QStringLiteral("gradientManagerDialog"), "gradient_manager");
     (void)patchy::ui::request_gradient_manager(nullptr, gradients, gradients.entries().front().storage_id,
                                                patchy::builtin_gradient_presets().front().definition);

@@ -23784,6 +23784,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Wybierz, które obszary zabarwia szybka maska, oraz kolor i krycie zabarwienia</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Przeczytaj informacje o wydaniu tej wersji i wcześniejszych</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -39074,6 +39078,18 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
         <translation>Wyprostuj widok z powrotem (Widok &gt; Obrót widoku &gt; Wyzeruj obrót widoku)</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>Co &amp;nowego</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Pokazuj „Co nowego” po aktualizacji</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Pokazuje informacje o wydaniu jeden raz, przy pierwszym uruchomieniu nowszej wersji Patchy. Pomoc &gt; Co nowego otwiera je w dowolnej chwili.</translation>
     </message>
 </context>
 <context>
