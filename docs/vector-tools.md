@@ -27,7 +27,7 @@ Pixels mode's brush-size paint (`ui_path_mode_drag_previews_path_outline_only`).
 shape layer from live parameters (rect, rounded rect via Radius, ellipse,
 line with Weight) and the options-bar paints. Stroke alignment is the bar's
 alignment list (`vectorStrokeAlignCombo`, Inside until it is changed, `tools/vectorStrokeAlign`);
-a line gets Center ([why](vector-tools-lines.md#a-lines-stroke)). An open subpath (a two-point Pen line) has no area to clip
+a line has its own value, Center until changed ([why](vector-tools-lines.md#a-lines-stroke)). An open subpath (a two-point Pen line) has no area to clip
 to, so `rasterize_vector_stroke` moves its centered stroke half a width to the
 right of the path's direction for Inside, to the left for Outside, as PS draws
 it (issue 553, measured on a PS file; `offset_open_polyline` first skips steps shorter than

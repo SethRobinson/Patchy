@@ -739,18 +739,24 @@ VectorShapeContent MainWindow::current_shape_appearance_content(bool line) const
   content.stroke.enabled = current_vector_stroke_enabled_;
   content.stroke.width = current_vector_stroke_width_;
   // New shapes: the stroke hugs the inside of the path, unless the bar's alignment list set
-  // another one (GitHub issue 716). A line is a filled outline as wide as its Weight, where an
-  // Inside stroke could only recolour it, so a line's stroke is centered on that outline and
-  // its width makes the line thicker (local-051). A saved stroke preset, below, still sets
-  // the alignment it was saved with.
-  content.stroke.alignment =
-      line ? VectorStrokeAlignment::Center
-           : shape_pixel_options_ != nullptr ? shape_pixel_options_->alignment.value_or(VectorStrokeAlignment::Inside)
-                                             : VectorStrokeAlignment::Inside;
+  // another one (GitHub issue 716). A saved stroke preset, below, still sets the alignment
+  // it was saved with.
+  content.stroke.alignment = shape_pixel_options_ != nullptr
+                                 ? shape_pixel_options_->alignment.value_or(VectorStrokeAlignment::Inside)
+                                 : VectorStrokeAlignment::Inside;
   content.stroke.content = current_vector_stroke_paint_;
   apply_stroke_dash_preset(content.stroke, current_vector_stroke_dash_preset_);
   if (current_vector_stroke_style_.has_value()) {
     apply_stroke_style_preset(content.stroke, stroke_style_preset_from(*current_vector_stroke_style_, {}));
+  }
+  if (line) {
+    // A line is a filled outline as wide as its Weight, where an Inside stroke could only
+    // recolour it, so a line's stroke starts centered on that outline and its width makes the
+    // line thicker (local-051). The Line bar's alignment list keeps its own value (GitHub
+    // #716), which a picked saved stroke preset sets too (apply_vector_stroke_style_preset).
+    content.stroke.alignment = shape_pixel_options_ != nullptr
+                                   ? shape_pixel_options_->line_alignment.value_or(VectorStrokeAlignment::Center)
+                                   : VectorStrokeAlignment::Center;
   }
   return content;
 }
@@ -2880,7 +2886,19 @@ void MainWindow::refresh_shape_draw_controls() {
   auto& options = *shape_pixel_options_;
   const bool draws_fill = current_vector_fill_.kind != VectorFillKind::None;
   const bool draws_stroke = current_vector_stroke_enabled_;
-  options.sync_draw_controls(draws_fill, draws_stroke, current_shape_appearance_content(false).stroke.alignment);
+  // The alignment list shows the selected shape's own alignment (the first one's), a line's
+  // included; with none selected, the one the tool's next shape gets.
+  auto shown_alignment = current_shape_appearance_content(current_tool_ == CanvasTool::Line).stroke.alignment;
+  if (has_active_document() && vector_appearance_controls_live()) {
+    for (const auto id : options_bar_shape_layer_ids()) {
+      const auto* layer = std::as_const(document()).find_layer(id);
+      if (const auto* content = layer != nullptr ? layer->vector_shape() : nullptr; content != nullptr) {
+        shown_alignment = content->stroke.alignment;
+        break;
+      }
+    }
+  }
+  options.sync_draw_controls(draws_fill, draws_stroke, shown_alignment);
   // Stroke only hides the Fill group and Fill only the Stroke group, on the tools with the
   // buttons (sync_shape_bar_state); the bar is laid out again when that changes.
   if (sync_shape_bar_state()) {
@@ -2916,6 +2934,8 @@ bool MainWindow::sync_shape_bar_state() {
     return false;
   }
   auto& options = *shape_pixel_options_;
+  // The Style row's size pair is on the four tools that also paint pixels; the groups a
+  // draw-mode button hides are on Line's bar too (GitHub #716).
   const bool draw_modes = shape_tool_has_draw_modes(current_tool_);
   const bool draws_fill = current_vector_fill_.kind != VectorFillKind::None;
   bool draws_stroke = current_vector_stroke_enabled_;
@@ -2964,7 +2984,7 @@ bool MainWindow::sync_shape_bar_state() {
       }
     }
   }
-  return changed && draw_modes;
+  return changed && shape_tool_has_draw_mode_buttons(current_tool_);
 }
 
 // --- Options-bar paint pickers and live editing of the selected shape ---
@@ -3931,7 +3951,9 @@ void MainWindow::apply_vector_stroke_style_preset(const StrokeStylePreset& prese
   apply_stroke_style_preset(line, preset);
   current_vector_stroke_style_ = line;
   if (shape_pixel_options_ != nullptr) {
+    // A saved preset is a whole line style: new shapes and new lines both take its alignment.
     shape_pixel_options_->alignment = line.alignment;
+    shape_pixel_options_->line_alignment = line.alignment;
   }
   const auto dash_preset = stroke_dash_preset_for(preset.dashes, preset.cap);
   if (dash_preset.has_value()) current_vector_stroke_dash_preset_ = *dash_preset;
@@ -4039,7 +4061,10 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
   current_vector_stroke_paint_ = content->stroke.content;
   if (shape_pixel_options_ != nullptr) {
     auto& options = *shape_pixel_options_;
-    // A line's stroke is centered by rule; its alignment is not the next shape's.
+    // A line's alignment is not the next shape's, and a selected line does not change the
+    // one new lines get either (as with its Weight): the list only shows it
+    // (refresh_shape_draw_controls), so an older line with an Inside stroke never makes the
+    // next line's stroke one that does not show.
     if (!appearance_has_editable_line(shape_appearance_settings(*layer))) {
       options.alignment = content->stroke.alignment;
     }
@@ -4472,8 +4497,10 @@ void MainWindow::note_inside_stroke_on_selected_lines() {
     const auto settings = shape_appearance_settings(*layer);
     if (appearance_has_editable_line(settings) && settings.stroke.enabled &&
         settings.stroke.alignment == VectorStrokeAlignment::Inside) {
-      statusBar()->showMessage(tr("Inside keeps this stroke within the line's Weight. Choose Center or Outside "
-                                  "under Align in Shape Appearance to make the line thicker."));
+      // Shape Appearance's own hint under Align (shapeStrokeInsideLineHint), the same text:
+      // the bar's alignment list has these three entries too (GitHub #716 follow-up 3).
+      statusBar()->showMessage(QObject::tr("Inside keeps the stroke within the line's Weight. Choose Center or "
+                                           "Outside to make the line thicker."));
       return;
     }
   }
@@ -5144,10 +5171,11 @@ void MainWindow::show_vector_paint_menu(bool for_stroke) {
   };
   // No Fill is not on the bars with the Fill only / Stroke only / Both buttons (Seth, November
   // 13, 2026): picked there with the stroke off it left a shape that draws nothing and no
-  // button checked. On those bars Stroke only turns the fill off, and Shape Appearance keeps
-  // its No Fill. The Pen, Line and the path selection tools have no such buttons, so their
-  // Fill menu still leads with it. The stroke has no "none" paint: a width of 0 turns it off.
-  if (!for_stroke && !shape_tool_has_draw_modes(current_tool_)) {
+  // button checked. On those bars (Line's too, since GitHub #716 gave it the buttons) Stroke
+  // only turns the fill off, and Shape Appearance keeps its No Fill. The Pen and the path
+  // selection tools have no such buttons, so their Fill menu still leads with it. The stroke
+  // has no "none" paint: a width of 0 turns it off.
+  if (!for_stroke && !shape_tool_has_draw_mode_buttons(current_tool_)) {
     add_kind(tr("No Fill"), "vectorFillNoneAction", VectorFillKind::None, [this] {
       if (shape_pixel_options_ != nullptr && current_vector_fill_.kind != VectorFillKind::None) {
         shape_pixel_options_->fill_restore_kind = current_vector_fill_.kind;  // what Both brings back

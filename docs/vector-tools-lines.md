@@ -8,19 +8,34 @@ A line is a filled outline as wide as its Weight, in Photoshop too (27.11 over C
 4 px line from 40 to 360 is the quad 40,58 to 360,62). The stroke runs around that
 outline, so an Inside stroke is clipped to it: it only recolours the line, whatever its
 width (Photoshop: bounds 40,178 to 360,182 with a 20 px Inside stroke, 30,228 to 370,252
-with Center). A line drawn with the Line tool therefore gets Center
+with Center). A line drawn with the Line tool therefore starts with Center
 (`current_shape_appearance_content(line)`, the drag preview included), so the Stroke width
 makes it thicker; a script's `addShape` line and Shape Appearance's Reset on a line give
-Center too. A saved stroke preset keeps the
-alignment it was saved with, and the other shapes keep Inside. An existing Inside line
+Center too.
+
+The Line bar's Stroke group has the Align list the other shape bars have (GitHub #716
+follow-up 3, [options-bar-shape-rows.md](options-bar-shape-rows.md#one-row-for-shape-and-pixels-modes)):
+Inside, Center, Outside. It shows and edits the selected line's alignment (one undo step)
+and keeps the value new lines get, apart from the shapes' own: `ShapePixelOptions::line_alignment`,
+saved as `tools/vectorLineStrokeAlign`, Center until it is changed. So the shapes' Inside
+default never reaches a line, a line's Outside never becomes every shape's, and a line
+choice persists for the next line. A saved stroke preset picked from the dash list sets the
+alignment it was saved with, for lines and shapes both; settings from before the list (a
+preset left picked, no line key) keep that preset's alignment for lines. Selecting a line
+shows its alignment without changing the one new lines get (as with its Weight), so an
+older Inside line does not pass Inside on. An existing Inside line
 renders as before (it matches Photoshop for the same file); Shape Appearance says why its
 stroke does not show ([note](vector-tools-appearance.md#appearance-editing-and-fill-layers)),
-and so does the status bar after an options-bar width edit
+and so does the status bar after an options-bar width edit or an Inside pick in the list
 (`note_inside_stroke_on_selected_lines`). Photoshop's `Mk` event gives a shape whose
 stroke names no alignment Center, line and rectangle alike; its Line tool's own default
 is sticky tool state COM does not show. A Patchy line saved with a Center stroke opens in
-Photoshop without a dialog and its redraw there matches pixel for pixel. Test:
-`ui_line_tool_new_line_stroke_is_centered`.
+Photoshop without a dialog and its redraw there matches pixel for pixel. Tests:
+`ui_line_tool_new_line_stroke_is_centered`, `ui_line_bar_draw_mode_buttons_and_alignment_list`.
+
+The bar also has the Fill only / Stroke only / Both buttons in Shape mode, which set the
+fill's none and the stroke's switch as on the other shape bars: Fill only is a plain line,
+Stroke only the outline of one, Both a line with a border.
 
 ## Weight and arrowheads
 
@@ -37,7 +52,7 @@ a head that has no size: a line drawn with a head, a head switched on for a line
 stores none, and a script line that names none. A line that stores a size, a 500% by 1000%
 one from an older Patchy or from Photoshop included, keeps it through a file open, a head
 switched off and on and a weight change (`ui_line_tool_new_arrowheads_default_size`).
-Weight sits before Fill on the bar (GitHub #812,
+Weight sits right after Mode on the bar (GitHub #812,
 [options-bar-shape-rows.md](options-bar-shape-rows.md)). Weight and the
 toggles also edit the selected live lines (GitHub #622), as Radius does rectangles:
 the `line.weight` / `line.arrow_start` / `line.arrow_end` appearance properties

@@ -37848,10 +37848,6 @@ Verrouillé : %1</translation>
         <translation>Finalisation de la page %1 sur %2...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Intérieur garde ce contour dans l&apos;Épaisseur du trait. Choisissez Centre ou Extérieur sous Alignement, dans Aspect de la forme, pour épaissir le trait.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Largeur du calque</translation>
     </message>

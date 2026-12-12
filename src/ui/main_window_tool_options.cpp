@@ -3508,6 +3508,11 @@ void MainWindow::load_tool_settings() {
     }
     options.legacy_fill_foreground = false;
     options.legacy_stroke_foreground = false;
+    // Settings from before the Line bar had its own alignment (no tools/vectorLineStrokeAlign):
+    // a saved stroke preset left picked keeps giving new lines its alignment, as it did.
+    if (!options.line_alignment.has_value() && current_vector_stroke_style_.has_value()) {
+      options.line_alignment = current_vector_stroke_style_->alignment;
+    }
   }
   refresh_vector_stroke_dash_combo();
   // tools/vectorStrokeEnabled keeps its key: a saved "off" shows as 0 in the width field
@@ -4894,6 +4899,13 @@ void MainWindow::refresh_options_bar() {
   // onto a second row and pushed the canvas down for one painted frame.
   const auto mode_rules = vector_option_mode_rules();
   sync_shape_bar_state();  // which of the shape bar's groups show in this pass
+  const auto shape_bar_groups = [this] {
+    return shape_pixel_options_ == nullptr
+               ? 0
+               : (shape_pixel_options_->shown_fill ? 1 : 0) | (shape_pixel_options_->shown_stroke ? 2 : 0) |
+                     (shape_pixel_options_->size_live ? 4 : 0);
+  };
+  const int shape_bar_groups_at_start = shape_bar_groups();
   const QScopedValueRollback<bool> shape_bar_guard(refreshing_shape_bar_, true);
   // GitHub issue 91: the bar takes the height of the tallest tool row at this
   // width, and the inline sliders that duplicate a spin box drop out first when
@@ -5064,6 +5076,19 @@ void MainWindow::refresh_options_bar() {
   }
   refresh_vector_tool_options_visibility();
   refresh_vector_stroke_controls();
+  // The two calls above read the selected shape into the bar, after this pass decided its
+  // rows. When that changed which groups show (the selection went from a Stroke only shape
+  // to one with a fill before the layer controls synced the bar), the rows are laid out once
+  // more: queue_shape_bar_refresh does nothing during a pass, so the change would be lost and
+  // the Fill group stay hidden under a checked Both (GitHub #716 follow-up 3). The next pass
+  // starts from the state this one ended with, so it does not repeat.
+  if (shape_bar_groups() != shape_bar_groups_at_start && !shape_bar_refresh_queued_) {
+    shape_bar_refresh_queued_ = true;
+    QTimer::singleShot(0, this, [this] {
+      shape_bar_refresh_queued_ = false;
+      refresh_options_bar();
+    });
+  }
   if (options_flow_container_ != nullptr) {
     // Visibility changes alter how many controls there are, so recompute the
     // wrapped height and let the toolbar grow or shrink accordingly.

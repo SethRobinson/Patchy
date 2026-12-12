@@ -958,7 +958,7 @@ std::list<SettingsValueRestorer> clear_shape_pixel_settings() {
                           "tools/shapePixelStrokeColor", "tools/shapePixelStrokeDashes",
                           "tools/shapePixelStrokeAlign", "tools/vectorFillFollowsForeground",
                           "tools/vectorStrokeFollowsForeground", "tools/vectorStrokeAlign",
-                          "tools/shapeCornerRadius", "tools/polygonCornerRadius", "tools/brushSize",
+                          "tools/vectorLineStrokeAlign", "tools/shapeCornerRadius", "tools/polygonCornerRadius", "tools/brushSize",
                           "tools/brushOpacity", "tools/brushSoftness", "tools/customShapeId"}) {
     restorers.emplace_back(QString::fromLatin1(key));
     settings.remove(QLatin1String(key));
@@ -1127,32 +1127,50 @@ void ui_shape_draw_mode_buttons_follow_and_set_fill_and_stroke() {
   QApplication::processEvents();
   CHECK(!both->isVisible() && !align->isVisible() && !fill_swatch->isVisible() && separators_ok());
   mode->setCurrentIndex(0);
-  // Polygon and Custom Shape have them; Line and the Pen do not.
-  for (const char* tool : {"toolPolygonAction", "toolCustomShapeAction", "toolEllipseAction"}) {
+  // Polygon, Custom Shape and, in Shape mode, Line have them (GitHub #716 follow-up 3); the
+  // Pen does not.
+  for (const char* tool : {"toolPolygonAction", "toolCustomShapeAction", "toolEllipseAction", "toolLineAction"}) {
     require_action(window, tool)->trigger();
     QApplication::processEvents();
-    CHECK(both->isVisible() && align->isVisible());
+    CHECK(both->isVisible() && both->isChecked() && align->isVisible());
   }
   stroke_width->setValue(0.0);
   QApplication::processEvents();
   CHECK(stroke_group_hidden());
-  for (const char* tool : {"toolLineAction", "toolPenAction"}) {
-    require_action(window, tool)->trigger();
+  // On Line's bar too the group that is not drawn leaves the bar, and the buttons bring it back.
+  CHECK(fill->isVisible() && fill->isChecked() && fill_swatch->isVisible() && separators_ok());
+  stroke->click();
+  QApplication::processEvents();
+  CHECK(stroke->isChecked() && stroke_group_visible() && !fill_swatch->isVisible() && separators_ok());
+  CHECK(fill_paint.kind == patchy::VectorFillKind::None);
+  fill->click();
+  QApplication::processEvents();
+  CHECK(fill->isChecked() && stroke_group_hidden() && fill_swatch->isVisible());
+  // Line's Path and Pixels bars have no draw-mode buttons, Fill or Stroke.
+  for (const int line_mode : {1, 2}) {
+    mode->setCurrentIndex(line_mode);
     QApplication::processEvents();
-    CHECK(!both->isVisible() && !align->isVisible());
-    // Without the buttons the width is the only switch, so its group stays, with no stroke too.
-    CHECK(stroke_swatch->isVisible() && stroke_swatch->isEnabled() && stroke_width->isVisible());
-    CHECK(fill_swatch->isVisible());
+    CHECK(!both->isVisible() && !align->isVisible() && !fill_swatch->isVisible() && !stroke_width->isVisible());
+    CHECK(separators_ok());
   }
+  mode->setCurrentIndex(0);
+  QApplication::processEvents();
+  require_action(window, "toolPenAction")->trigger();
+  QApplication::processEvents();
+  CHECK(!both->isVisible() && !align->isVisible());
+  // Without the buttons the width is the only switch, so its group stays, with no stroke too.
+  CHECK(stroke_swatch->isVisible() && stroke_swatch->isEnabled() && stroke_width->isVisible());
+  CHECK(fill_swatch->isVisible());
 }
 
 // GitHub issue 716: the shape tools' bars read the same in every mode. Shape and Pixels modes
 // share the draw mode | Fill and its swatch | Stroke, its width, swatch, dashes and alignment;
 // Pixels mode adds Opacity and Soft (after the Rectangle's Radius); and every mode ends with
 // Style and its size pair on Rectangle, Ellipse and Custom Shape (GitHub issues 602 and 697;
-// the vector modes keep Combine and the gear). The Polygon's Sides, Star inset and Radius
-// and Custom Shape's Shape are a group right after Mode in every mode, as Line's Weight is
-// (GitHub issue 812 follow-up); the Rectangle's Radius stays after Combine. At 1600 px every
+// the vector modes keep Combine and the gear). The Polygon's Sides and Custom Shape's Shape
+// are a group right after Mode in every mode, as Line's Weight is (GitHub issue 812
+// follow-up); the Polygon's Star inset and Radius follow Combine, where the Rectangle's
+// Radius is (follow-up 2), and Opacity and Soft join them in Pixels mode. At 1600 px every
 // row shows all of it; at 1366 px every row still takes one line, the longest without the
 // labels that drop first. The artifacts are the issue shots, in both schemes.
 void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
@@ -1181,27 +1199,27 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
   struct ShapeRow {
     const char* tool;
     const char* name;
-    std::vector<QString> own;  // the tool's own settings
-    bool own_leads;            // right after Mode (GitHub issue 812 follow-up); else after Combine
+    std::vector<QString> leading;  // the tool's own group right after Mode (GitHub issue 812 follow-up)
+    std::vector<QString> own;      // its own settings after Combine
     bool has_style;
   };
   const std::vector<ShapeRow> rows{
-      {"toolRectAction", "rectangle", {QStringLiteral("Radius"), QStringLiteral("shapeCornerRadiusSpin")}, false,
-       true},
-      {"toolEllipseAction", "ellipse", {}, false, true},
+      {"toolRectAction", "rectangle", {}, {QStringLiteral("Radius"), QStringLiteral("shapeCornerRadiusSpin")}, true},
+      {"toolEllipseAction", "ellipse", {}, {}, true},
       {"toolPolygonAction", "polygon",
-       {QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin"), QStringLiteral("Star inset"),
-        QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"), QStringLiteral("polygonCornerRadiusSpin")},
-       true, false},
-      {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, true,
+       {QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin")},
+       {QStringLiteral("Star inset"), QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"),
+        QStringLiteral("polygonCornerRadiusSpin")},
+       false},
+      {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, {},
        true},
   };
   // Mode | the leading own group, if the tool has one | and, with `paints`, the draw-mode
   // buttons | Fill | Stroke |.
   const auto lead_for = [&](const ShapeRow& row, bool paints) {
     auto lead = mode_group;
-    if (row.own_leads) {
-      lead.insert(lead.end(), row.own.begin(), row.own.end());
+    if (!row.leading.empty()) {
+      lead.insert(lead.end(), row.leading.begin(), row.leading.end());
       lead.push_back(QStringLiteral("|"));
     }
     if (paints) {
@@ -1299,12 +1317,13 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
     for (const auto& row : rows) {
       require_action(window, row.tool)->trigger();
       style->setCurrentIndex(0);
-      // Shape mode: the lead, then Combine, the Rectangle's Radius, Style and the gear.
+      // Shape mode: the lead, then Combine, the tool's own settings (the Rectangle's Radius,
+      // the Polygon's Star inset and Radius), Style and the gear.
       mode->setCurrentIndex(0);
       settle();
       auto shape_lead = lead_for(row, true);
       shape_lead.insert(shape_lead.end(), {QStringLiteral("Combine"), QStringLiteral("vectorCombineCombo")});
-      if (!row.own_leads && !row.own.empty()) {
+      if (!row.own.empty()) {
         shape_lead.push_back(QStringLiteral("|"));
         shape_lead.insert(shape_lead.end(), row.own.begin(), row.own.end());
       }
@@ -1313,11 +1332,15 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
       if (options_row_tokens(*options_content).back() != QStringLiteral("vectorAppearanceButton")) {
         problems.push_back(std::string(row.name) + suffix + ": the gear does not end the Shape row");
       }
-      // Path mode keeps the leading own group where it is: Mode | own | Combine.
+      // Path mode keeps both where they are: Mode | the leading group | Combine | own.
       mode->setCurrentIndex(1);
       settle();
       auto path_lead = lead_for(row, false);
       path_lead.insert(path_lead.end(), {QStringLiteral("Combine"), QStringLiteral("vectorCombineCombo")});
+      if (!row.own.empty()) {
+        path_lead.push_back(QStringLiteral("|"));
+        path_lead.insert(path_lead.end(), row.own.begin(), row.own.end());
+      }
       check_row(std::string(row.name) + "_path", path_lead, Match::Prefix);
       // Shape and Path modes end with the same Style group as Pixels mode.
       for (const int vector_mode : {0, 1}) {
@@ -1350,7 +1373,8 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
           }
         }
       }
-      // Pixels mode: the same lead, Opacity and Soft (after the Rectangle's Radius), and Style.
+      // Pixels mode: the same lead, the tool's own settings with Opacity and Soft as one
+      // group, and Style.
       mode->setCurrentIndex(2);
       settle();
       if (mode->currentIndex() != 2) {
@@ -1358,9 +1382,7 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
         continue;
       }
       auto expected = lead_for(row, true);
-      if (!row.own_leads) {
-        expected.insert(expected.end(), row.own.begin(), row.own.end());
-      }
+      expected.insert(expected.end(), row.own.begin(), row.own.end());
       expected.insert(expected.end(), pixel_options.begin(), pixel_options.end());
       if (!row.has_style) {
         check_row(std::string(row.name) + "_pixels", expected, Match::Exact);
@@ -1426,20 +1448,27 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
                 Match::Contains);
       // GitHub #798 follow-up: at 1366 px that row keeps the names of its three number
       // fields, Radius included, and gives up its Mode label (the list reads Shape by itself).
-      // The three still sit between Mode and the draw-mode buttons (GitHub issue 812 follow-up).
+      // Sides still sits between Mode and the draw-mode buttons (GitHub issue 812 follow-up),
+      // and Star inset and Radius follow Combine (follow-up 2).
       window.resize(1366, 738);
       settle();
       {
         const auto tokens = options_row_tokens(*options_content);
-        if (!contains_run(tokens, rows[2].own)) {
+        if (!contains_run(tokens, rows[2].leading) || !contains_run(tokens, rows[2].own)) {
           problems.push_back("polygon_shape_selected_1366" + suffix + ": Sides, Star inset and Radius are not all named");
         }
         std::vector<QString> after_mode{QStringLiteral("vectorModeCombo"), QStringLiteral("|")};
-        after_mode.insert(after_mode.end(), rows[2].own.begin(), rows[2].own.end());
+        after_mode.insert(after_mode.end(), rows[2].leading.begin(), rows[2].leading.end());
         after_mode.insert(after_mode.end(), {QStringLiteral("|"), QStringLiteral("shapeDrawFillButton")});
         if (!contains_run(tokens, after_mode)) {
           problems.push_back("polygon_shape_selected_1366" + suffix +
-                             ": Sides, Star inset and Radius are not between Mode and the draw-mode buttons");
+                             ": Sides is not between Mode and the draw-mode buttons");
+        }
+        std::vector<QString> after_combine{QStringLiteral("vectorCombineCombo"), QStringLiteral("|")};
+        after_combine.insert(after_combine.end(), rows[2].own.begin(), rows[2].own.end());
+        after_combine.push_back(QStringLiteral("|"));
+        if (!contains_run(tokens, after_combine)) {
+          problems.push_back("polygon_shape_selected_1366" + suffix + ": Star inset and Radius do not follow Combine");
         }
         if (tokens.empty() || tokens.front() != QStringLiteral("vectorModeCombo")) {
           problems.push_back("polygon_shape_selected_1366" + suffix + ": the Mode label did not drop");
@@ -1470,6 +1499,7 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
         problems.push_back("polygon_pixels_pending" + suffix + ": the polygon did not stay pending");
       }
       auto pending_polygon = lead_for(rows[2], true);
+      pending_polygon.insert(pending_polygon.end(), rows[2].own.begin(), rows[2].own.end());
       pending_polygon.insert(pending_polygon.end(), pixel_options.begin(), pixel_options.end());
       check_row("polygon_pixels_pending", pending_polygon, Match::Exact);
       canvas->cancel_pending_pixel_shape();
@@ -2059,13 +2089,13 @@ void ui_shape_pixel_styled_shape_is_one_undo_step() {
 }
 
 // GitHub issue 311: the shape bars follow the grouping rules (docs/options-bar.md). In Shape
-// mode each reads mode | the draw-mode buttons (GitHub issue 716; not on Line) | Fill | Stroke,
-// its width, swatch, dashes and alignment | W/H | Combine | the tool's own settings |
-// Appearance, Line's Weight is a group of its own between Mode and Fill (GitHub issue 812;
-// it followed Combine beside the arrowheads, which stay there), the Polygon's Sides, Star
-// inset and Radius and Custom Shape's Shape are a group between Mode and the draw-mode
-// buttons the same way (the issue 812 follow-up; the Rectangle's Radius stays after
-// Combine), the Fill and Stroke
+// mode each reads mode | the draw-mode buttons (GitHub issue 716; on Line too since its
+// follow-up 3) | Fill | Stroke, its width, swatch, dashes and alignment | W/H | Combine | the
+// tool's own settings | Appearance. Line's Weight is a group of its own between Mode and the
+// draw-mode buttons (GitHub issue 812; it followed Combine beside the arrowheads, which stay
+// there), and the Polygon's Sides and Custom Shape's Shape sit there the same way (the issue
+// 812 follow-up); the Polygon's Star inset and Radius follow Combine like the Rectangle's
+// Radius (follow-up 2). The Fill and Stroke
 // swatches are framed buttons with a wide chip, and the keep-proportions toggle sits evenly
 // between the W field and the H label. Every bar fits one row at 1366 px (the longest drop
 // the Combine and Shape labels to do it). The artifacts are the issue shots, in both schemes.
@@ -2081,10 +2111,11 @@ void ui_shape_options_bars_group_their_controls() {
     const char* own_last;  // its last control
     bool own_leads;        // the group sits right after Mode (GitHub issue 812 follow-up); else after Combine
   };
+  // The Polygon has both: Sides after Mode (below) and Star inset and Radius after Combine.
   const std::array<ShapeBar, 5> bars{{
       {"toolRectAction", "rectangle", "Radius", "shapeCornerRadiusSpin", false},
       {"toolEllipseAction", "ellipse", nullptr, nullptr, false},
-      {"toolPolygonAction", "polygon", "Sides", "polygonCornerRadiusSpin", true},
+      {"toolPolygonAction", "polygon", "Sides", "polygonSidesSpin", true},
       {"toolLineAction", "line", "lineArrowStartButton", "lineArrowEndButton", false},
       {"toolCustomShapeAction", "custom_shape", "Shape", "customShapeCombo", true},
   }};
@@ -2163,17 +2194,14 @@ void ui_shape_options_bars_group_their_controls() {
           }
         }
       }
-      // The draw-mode buttons are a group of their own, on every shape tool but Line.
-      if (line) {
-        if (at(tokens, QStringLiteral("shapeDrawFillButton")) >= 0 ||
-            at(tokens, QStringLiteral("vectorStrokeAlignCombo")) >= 0) {
-          problem("shows the draw-mode buttons or the alignment list");
-        }
-      } else {
-        expect_separator_before(QStringLiteral("shapeDrawFillButton"));
-        expect_next_to(QStringLiteral("shapeDrawFillButton"), QStringLiteral("shapeDrawStrokeButton"));
-        expect_next_to(QStringLiteral("shapeDrawStrokeButton"), QStringLiteral("shapeDrawBothButton"));
-        expect_next_to(QStringLiteral("shapeDrawBothButton"), separator);
+      // The draw-mode buttons are a group of their own, on every shape tool (Line's bar got
+      // them with GitHub issue 716 follow-up 3).
+      expect_separator_before(QStringLiteral("shapeDrawFillButton"));
+      expect_next_to(QStringLiteral("shapeDrawFillButton"), QStringLiteral("shapeDrawStrokeButton"));
+      expect_next_to(QStringLiteral("shapeDrawStrokeButton"), QStringLiteral("shapeDrawBothButton"));
+      expect_next_to(QStringLiteral("shapeDrawBothButton"), separator);
+      if (at(tokens, QStringLiteral("Fill")) != at(tokens, QStringLiteral("shapeDrawBothButton")) + 2) {
+        problem("Fill does not follow the draw-mode buttons");
       }
       if (bar.own != nullptr) {
         const QString own = std::string_view(bar.own) == "Shape" ? group_start("Shape", "customShapeCombo")
@@ -2188,12 +2216,14 @@ void ui_shape_options_bars_group_their_controls() {
           }
           expect_next_to(QStringLiteral("vectorCombineCombo"), separator);
           if (polygon) {
+            // Only Sides leads; Star inset and Radius are the options group after Combine,
+            // where the Rectangle's Radius is (GitHub issue 812 follow-up 2).
             const std::vector<QString> group{
-                QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin"), QStringLiteral("Star inset"),
+                QStringLiteral("vectorCombineCombo"), separator, QStringLiteral("Star inset"),
                 QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"),
-                QStringLiteral("polygonCornerRadiusSpin")};
+                QStringLiteral("polygonCornerRadiusSpin"), separator};
             if (std::search(tokens.begin(), tokens.end(), group.begin(), group.end()) == tokens.end()) {
-              problem("Sides, Star inset and Radius are not one group in that order");
+              problem("Star inset and Radius are not the group after Combine");
             }
           }
         } else if (at(tokens, own) < at(tokens, QStringLiteral("vectorCombineCombo"))) {
@@ -2211,27 +2241,24 @@ void ui_shape_options_bars_group_their_controls() {
       expect_next_to(QStringLiteral("vectorStrokeWidthLabel"), QStringLiteral("vectorStrokeWidthSpin"));
       expect_next_to(QStringLiteral("vectorStrokeWidthSpin"), QStringLiteral("vectorStrokeSwatchButton"));
       // The dash combo, with the saved stroke presets in it (GitHub #556, #557), then the
-      // alignment list (GitHub issue 716; a line's stroke is centered, so Line has none),
-      // close the Stroke group.
+      // alignment list (GitHub issue 716; on Line's bar too since follow-up 3), close the
+      // Stroke group.
       expect_next_to(QStringLiteral("vectorStrokeSwatchButton"), QStringLiteral("vectorStrokeDashCombo"));
-      if (line) {
-        expect_next_to(QStringLiteral("vectorStrokeDashCombo"), separator);
-      } else {
-        expect_next_to(QStringLiteral("vectorStrokeDashCombo"), QStringLiteral("vectorStrokeAlignCombo"));
-        expect_next_to(QStringLiteral("vectorStrokeAlignCombo"), separator);
-      }
+      expect_next_to(QStringLiteral("vectorStrokeDashCombo"), QStringLiteral("vectorStrokeAlignCombo"));
+      expect_next_to(QStringLiteral("vectorStrokeAlignCombo"), separator);
       if (at(tokens, QStringLiteral("vectorStrokeCheck")) >= 0) {
         problem("still shows the Stroke checkbox");
       }
       if (line) {
-        // Mode | Weight | Fill (GitHub issue 812): the label and its field move together.
+        // Mode | Weight | the draw-mode buttons | Fill (GitHub issue 812, and 716 follow-up 3
+        // for the buttons): the label and its field move together.
         expect_next_to(QStringLiteral("vectorModeCombo"), separator);
         expect_separator_before(QStringLiteral("Weight"));
         expect_next_to(QStringLiteral("Weight"), QStringLiteral("vectorLineWeightSpin"));
         expect_next_to(QStringLiteral("vectorLineWeightSpin"), separator);
-        if (at(tokens, QStringLiteral("Fill")) != at(tokens, QStringLiteral("vectorLineWeightSpin")) + 2 ||
+        if (at(tokens, QStringLiteral("shapeDrawFillButton")) != at(tokens, QStringLiteral("vectorLineWeightSpin")) + 2 ||
             at(tokens, QStringLiteral("Weight")) != at(tokens, QStringLiteral("vectorModeCombo")) + 2) {
-          problem("Weight does not sit between Mode and Fill");
+          problem("Weight does not sit between Mode and the draw-mode buttons");
         }
         expect_next_to(QStringLiteral("lineArrowStartButton"), QStringLiteral("lineArrowEndButton"));
         expect_next_to(QStringLiteral("lineArrowEndButton"), separator);
@@ -2250,7 +2277,9 @@ void ui_shape_options_bars_group_their_controls() {
         if (path_weight != at(path_tokens, QStringLiteral("vectorModeCombo")) + 2 || path_combine < path_weight ||
             at(path_tokens, QStringLiteral("vectorLineWeightSpin")) != path_weight + 1 ||
             path_tokens[static_cast<std::size_t>(path_weight) + 2] != separator ||
-            at(path_tokens, QStringLiteral("lineArrowStartButton")) < path_combine) {
+            at(path_tokens, QStringLiteral("lineArrowStartButton")) < path_combine ||
+            at(path_tokens, QStringLiteral("shapeDrawFillButton")) >= 0 ||
+            at(path_tokens, QStringLiteral("vectorStrokeAlignCombo")) >= 0) {
           problem("the Path row is not Mode | Weight | Combine | arrowheads");
         }
         mode->setCurrentIndex(0);
@@ -2278,6 +2307,11 @@ void ui_shape_options_bars_group_their_controls() {
             path_own_last < path_own || path_combine < path_own_last ||
             path_tokens[static_cast<std::size_t>(path_own_last) + 1] != separator) {
           problem("the Path row is not Mode | " + std::string(bar.own) + " | Combine");
+        }
+        // The Polygon's Star inset and Radius follow Combine in Path mode too.
+        if (polygon && (at(path_tokens, QStringLiteral("polygonStarInsetSpin")) < path_combine ||
+                        at(path_tokens, QStringLiteral("polygonCornerRadiusSpin")) < path_combine)) {
+          problem("the Path row does not have Star inset and Radius after Combine");
         }
         mode->setCurrentIndex(0);
         QApplication::processEvents();
@@ -2347,6 +2381,258 @@ void ui_shape_options_bars_group_their_controls() {
     std::fprintf(stderr, "  %s\n", problem.c_str());
   }
   CHECK(problems.empty());
+}
+
+// GitHub issue 716 follow-up 3: the Line bar in Shape mode has the Fill only / Stroke only /
+// Both buttons and the alignment list, as the other shape bars do. The buttons show and set
+// what the selected line draws (one undo step each) and the group that is not drawn leaves
+// the bar. The list shows and edits the selected line's alignment and keeps a value of its
+// own for new lines: Center until it is changed, saved as tools/vectorLineStrokeAlign, apart
+// from the shapes' tools/vectorStrokeAlign (Inside until changed). Selecting a line shows its
+// alignment without changing the one new lines get. The row is one line at 1366 px; the
+// artifacts are the issue shots, in both schemes.
+void ui_line_bar_draw_mode_buttons_and_alignment_list() {
+  using patchy::ui::MainWindowTestAccess;
+  using Align = patchy::VectorStrokeAlignment;
+  VectorSettingsGuard settings_guard;
+  const auto restorers = clear_shape_pixel_settings();
+  SettingsValueRestorer arrow_start_setting(QStringLiteral("tools/lineArrowStart"));
+  SettingsValueRestorer arrow_end_setting(QStringLiteral("tools/lineArrowEnd"));
+  SettingsValueRestorer line_weight_setting(QStringLiteral("tools/vectorLineWeight"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QStringLiteral("tools/lineArrowStart"), false);
+    settings.setValue(QStringLiteral("tools/lineArrowEnd"), false);
+    settings.setValue(QStringLiteral("tools/vectorLineWeight"), 10.0);
+    settings.sync();
+  }
+  const QColor orange(0xf2, 0xa3, 0x3a);
+  store_shape_paints(orange, QColor(0x2f, 0x6f, 0xde), 6.0);
+  for (const auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    ColorSchemeRestorer restore_scheme(scheme);
+    const bool first_pass = scheme == patchy::ui::ColorSchemePreference::Dark;
+    const std::string suffix = first_pass ? "_dark" : "_light";
+    auto&& [window, canvas] = ShownWindowFixture{};
+    window.resize(1366, 738);
+    auto& document = MainWindowTestAccess::document(window);
+    auto* options_bar = window.findChild<QToolBar*>(QStringLiteral("Options"));
+    auto* options = window.findChild<QWidget*>(QStringLiteral("OptionsContent"));
+    auto* mode = window.findChild<QComboBox*>(QStringLiteral("vectorModeCombo"));
+    auto* fill = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawFillButton"));
+    auto* stroke = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawStrokeButton"));
+    auto* both = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawBothButton"));
+    auto* fill_swatch = window.findChild<QWidget*>(QStringLiteral("vectorFillSwatchButton"));
+    auto* stroke_swatch = window.findChild<QWidget*>(QStringLiteral("vectorStrokeSwatchButton"));
+    auto* stroke_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
+    auto* align = window.findChild<QComboBox*>(QStringLiteral("vectorStrokeAlignCombo"));
+    CHECK(options_bar != nullptr && options != nullptr && mode != nullptr && align != nullptr);
+    CHECK(fill != nullptr && stroke != nullptr && both != nullptr);
+    CHECK(fill_swatch != nullptr && stroke_swatch != nullptr && stroke_width != nullptr);
+    if (options_bar == nullptr || options == nullptr || mode == nullptr || align == nullptr || fill == nullptr ||
+        stroke == nullptr || both == nullptr || fill_swatch == nullptr || stroke_swatch == nullptr ||
+        stroke_width == nullptr) {
+      return;
+    }
+    const auto settle = [&] { settle_options_bar(*options_bar, *options); };
+    const auto shown = [&] { return static_cast<Align>(align->currentData().toInt()); };
+    const auto pick = [&](Align alignment) {
+      align->setCurrentIndex(align->findData(static_cast<int>(alignment)));
+      settle();
+    };
+    const auto content_of = [&](patchy::LayerId id) {
+      const auto* layer = std::as_const(document).find_layer(id);
+      CHECK(layer != nullptr && layer->vector_shape() != nullptr);
+      return layer != nullptr && layer->vector_shape() != nullptr ? *layer->vector_shape()
+                                                                   : patchy::VectorShapeContent{};
+    };
+    const auto height_of = [&](patchy::LayerId id) {
+      const auto* layer = std::as_const(document).find_layer(id);
+      return layer != nullptr ? layer->bounds().height : 0;
+    };
+    const auto draw = [&](int y) {
+      drag(*canvas, canvas->widget_position_for_document_point(QPoint(120, y)),
+           canvas->widget_position_for_document_point(QPoint(420, y)));
+      settle();
+      const auto id = document.active_layer_id();
+      CHECK(id.has_value());
+      return id.value_or(patchy::LayerId{});
+    };
+    const auto one_row = [&](const char* what) {
+      const auto [right, lines] = options_row_extent(*options);
+      std::printf("  line bar, %s%s: row %d px of %d, %d line(s)\n", what, suffix.c_str(), right, options->width(),
+                  lines);
+      CHECK(lines == 1);
+    };
+    canvas->set_snap_enabled(false);
+    const auto pixel_layer = document.active_layer_id().value_or(patchy::LayerId{});
+    require_action(window, "toolLineAction")->trigger();
+    mode->setCurrentIndex(0);  // Shape
+    settle();
+
+    // A fill and a stroke: Both, with both groups and the list on the bar. A new profile's
+    // line alignment is Center, whatever the shapes use (Inside); the second pass reads what
+    // the first one saved.
+    CHECK(fill->isVisible() && stroke->isVisible() && both->isVisible() && both->isChecked());
+    CHECK(fill_swatch->isVisible() && stroke_swatch->isVisible() && align->isVisible() && align->isEnabled());
+    CHECK(align->count() == 3);
+    CHECK(shown() == (first_pass ? Align::Center : Align::Outside));
+    one_row("no line selected");
+    if (!first_pass) {
+      // Read back by the next window: the line's Outside, and the shapes' own Center.
+      const auto kept = draw(120);
+      CHECK(content_of(kept).stroke.alignment == Align::Outside);
+      require_action(window, "toolRectAction")->trigger();
+      settle();
+      MainWindowTestAccess::select_layers(window, {pixel_layer}, pixel_layer);
+      settle();
+      CHECK(shown() == Align::Center);
+      require_action(window, "toolLineAction")->trigger();
+      MainWindowTestAccess::select_layers(window, {kept}, kept);
+      settle();
+      CHECK(shown() == Align::Outside && both->isChecked());
+      save_widget_artifact("issue_716_line_bar_selected" + suffix, *options_bar);
+      one_row("a line selected");
+      continue;
+    }
+
+    const auto first = draw(120);
+    {
+      const auto content = content_of(first);
+      CHECK(content.origination.size() == 1 && content.origination.front().kind == patchy::LiveShapeKind::Line);
+      CHECK(content.fill.kind == patchy::VectorFillKind::Solid);
+      CHECK(content.stroke.enabled && content.stroke.width == 6.0);
+      CHECK(content.stroke.alignment == Align::Center);
+    }
+    CHECK(both->isChecked() && shown() == Align::Center);
+    CHECK(std::abs(height_of(first) - 16) <= 2);  // Weight 10 and 3 px of stroke on each side
+    const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+
+    // Stroke only: the selected line's fill is none, one undo step, and the Fill group leaves.
+    stroke->click();
+    settle();
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::None && content_of(first).stroke.enabled);
+    CHECK(stroke->isChecked() && !fill_swatch->isVisible() && stroke_swatch->isVisible() && align->isVisible());
+    // Fill only: the fill is back, the stroke is off with its width kept, and its group leaves.
+    fill->click();
+    settle();
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 2);
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::Solid);
+    CHECK(content_of(first).fill.color ==
+          (patchy::RgbColor{static_cast<std::uint8_t>(orange.red()), static_cast<std::uint8_t>(orange.green()),
+                            static_cast<std::uint8_t>(orange.blue())}));
+    CHECK(!content_of(first).stroke.enabled && content_of(first).stroke.width == 6.0);
+    CHECK(fill->isChecked() && fill_swatch->isVisible() && !stroke_swatch->isVisible() && !align->isVisible());
+    CHECK(!stroke_width->isVisible());
+    CHECK(std::abs(height_of(first) - 10) <= 2);
+    // Undo: the line is Stroke only again and the buttons follow it.
+    require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+    settle();
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::None && content_of(first).stroke.enabled);
+    CHECK(stroke->isChecked() && !fill->isChecked() && !both->isChecked());
+    // Both brings both back.
+    both->click();
+    settle();
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::Solid && content_of(first).stroke.enabled);
+    CHECK(both->isChecked() && fill_swatch->isVisible() && stroke_swatch->isVisible() && align->isVisible());
+
+    // A line drawn as Stroke only (with no shape selected the buttons set up the next one),
+    // then each selected line shows its own button.
+    MainWindowTestAccess::select_layers(window, {pixel_layer}, pixel_layer);
+    settle();
+    stroke->click();
+    settle();
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::Solid);
+    const auto outlined = draw(200);
+    CHECK(outlined != first);
+    CHECK(content_of(outlined).fill.kind == patchy::VectorFillKind::None && content_of(outlined).stroke.enabled);
+    CHECK(content_of(first).fill.kind == patchy::VectorFillKind::Solid);  // untouched
+    MainWindowTestAccess::select_layers(window, {first}, first);
+    settle();
+    CHECK(both->isChecked());
+    CHECK(fill_swatch->isVisible() && stroke_swatch->isVisible());  // and the bar shows both groups again
+    MainWindowTestAccess::select_layers(window, {outlined}, outlined);
+    settle();
+    CHECK(stroke->isChecked() && !both->isChecked());
+    CHECK(!fill_swatch->isVisible() && stroke_swatch->isVisible());
+    MainWindowTestAccess::select_layers(window, {first}, first);
+    settle();
+    CHECK(both->isChecked());
+    CHECK(fill_swatch->isVisible() && stroke_swatch->isVisible());
+
+    // Outside: the selected line's stroke moves outside its outline, one undo step, and the
+    // line gets thicker (Weight 10 and 6 px of stroke on each side).
+    const auto align_depth = MainWindowTestAccess::active_session_undo_depth(window);
+    pick(Align::Outside);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == align_depth + 1);
+    CHECK(content_of(first).stroke.alignment == Align::Outside && content_of(first).stroke.width == 6.0);
+    CHECK(std::abs(height_of(first) - 22) <= 2);
+    CHECK(content_of(outlined).stroke.alignment == Align::Center);  // not selected
+    CHECK(shown() == Align::Outside);
+    CHECK(fill_swatch->isVisible() && stroke_swatch->isVisible() && align->isVisible());
+    save_widget_artifact("issue_716_line_bar_selected" + suffix, *options_bar);
+    one_row("a line selected");
+    // The next line keeps Outside.
+    const auto second = draw(280);
+    CHECK(second != first && content_of(second).stroke.alignment == Align::Outside);
+    CHECK(shown() == Align::Outside);
+
+    // The shapes keep their own value: a rectangle still starts Inside, and a choice made
+    // there does not reach the next line.
+    require_action(window, "toolRectAction")->trigger();
+    settle();
+    drag(*canvas, canvas->widget_position_for_document_point(QPoint(500, 100)),
+         canvas->widget_position_for_document_point(QPoint(700, 220)));
+    settle();
+    const auto box = document.active_layer_id().value_or(patchy::LayerId{});
+    CHECK(box != second && content_of(box).stroke.alignment == Align::Inside);
+    CHECK(shown() == Align::Inside);
+    pick(Align::Center);
+    CHECK(content_of(box).stroke.alignment == Align::Center);
+    require_action(window, "toolLineAction")->trigger();
+    settle();
+    const auto third = draw(360);
+    CHECK(content_of(third).stroke.alignment == Align::Outside);
+
+    // A selected line shows its own alignment without becoming the one new lines get, so an
+    // older line with an Inside stroke does not make the next line's stroke one that only
+    // recolours it.
+    if (auto* layer = document.find_layer(second); layer != nullptr) {
+      auto content = content_of(second);
+      content.stroke.alignment = Align::Inside;
+      layer->set_vector_shape(std::move(content));
+    }
+    MainWindowTestAccess::select_layers(window, {third}, third);
+    settle();
+    MainWindowTestAccess::select_layers(window, {second}, second);
+    settle();
+    CHECK(shown() == Align::Inside);
+    const auto fourth = draw(440);
+    CHECK(content_of(fourth).stroke.alignment == Align::Outside);
+    CHECK(shown() == Align::Outside);
+    // Picking Inside for a line says why its stroke does not make it thicker.
+    pick(Align::Inside);
+    CHECK(content_of(fourth).stroke.alignment == Align::Inside);
+    CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Inside")));
+    CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Weight")));
+    pick(Align::Outside);
+    CHECK(content_of(fourth).stroke.alignment == Align::Outside);
+
+    // Path and Pixels modes keep their rows: no draw-mode buttons, Fill, Stroke or list.
+    for (const int other_mode : {1, 2}) {
+      mode->setCurrentIndex(other_mode);
+      settle();
+      CHECK(!both->isVisible() && !align->isVisible() && !fill_swatch->isVisible() && !stroke_swatch->isVisible());
+    }
+    mode->setCurrentIndex(0);
+    settle();
+
+    // Saved apart from the shapes' value.
+    MainWindowTestAccess::save_tool_settings(window);
+    auto settings = patchy::ui::app_settings();
+    CHECK(settings.value(QStringLiteral("tools/vectorLineStrokeAlign")).toString() == QStringLiteral("outside"));
+    CHECK(settings.value(QStringLiteral("tools/vectorStrokeAlign")).toString() == QStringLiteral("center"));
+  }
 }
 
 // GitHub issue 324: the Crop bar follows the grouping rules (docs/options-bar.md) in both
@@ -3963,12 +4249,23 @@ void ui_options_bar_checkboxes_paint_without_a_frame() {
 void ui_line_options_bar_fits_one_row_with_room_to_spare() {
   // GitHub issue 174: the Line tool's Shape-mode row was about 1330 px with nothing that
   // collapses, so a desktop with slightly wider fonts than the offscreen ones wrapped
-  // Appearance... onto a second line at 1366 px. The arrowheads are glyph toggles now and
-  // the row keeps 100 px of slack under that width.
+  // Appearance... onto a second line at 1366 px. The arrowheads are glyph toggles now. With
+  // the draw-mode buttons and the alignment list (GitHub issue 716 follow-up 3) the row with
+  // a fill and a stroke gives up its Combine label at 1366 px and keeps 30 px or more to
+  // spare there; a new profile's row (Fill only: the Stroke group is off the bar) keeps
+  // 100 px of slack under that width with every label.
+  VectorSettingsGuard settings_guard;
+  const auto restorers = clear_shape_pixel_settings();
+  store_shape_paints(QColor(0xf2, 0xa3, 0x3a), QColor(0x2f, 0x6f, 0xde), 4.0);  // both groups: the widest row
   auto&& [window, canvas] = ShownWindowFixture{};
   auto* options = window.findChild<QWidget*>(QStringLiteral("OptionsContent"));
   auto* mode = window.findChild<QComboBox*>(QStringLiteral("vectorModeCombo"));
-  CHECK(options != nullptr && mode != nullptr);
+  auto* fill_only = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawFillButton"));
+  auto* draw_both = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawBothButton"));
+  CHECK(options != nullptr && mode != nullptr && fill_only != nullptr && draw_both != nullptr);
+  if (options == nullptr || mode == nullptr || fill_only == nullptr || draw_both == nullptr) {
+    return;
+  }
   const auto settle = [] {
     QApplication::processEvents();
     process_events_for(20);
@@ -3978,10 +4275,17 @@ void ui_line_options_bar_fits_one_row_with_room_to_spare() {
   settle();
   mode->setCurrentIndex(0);  // Shape, the widest Line row
   settle();
+  CHECK(draw_both->isVisible() && draw_both->isChecked());
   const auto [right, lines] = options_row_extent(*options);
   std::printf("  Line (Shape) natural row %d px\n", right);
   CHECK(lines == 1);
-  CHECK(right <= 1366 - 100);
+  fill_only->click();
+  settle();
+  const int fill_only_right = options_row_extent(*options).first;
+  std::printf("  Line (Shape), Fill only, natural row %d px\n", fill_only_right);
+  CHECK(fill_only_right <= 1366 - 100);
+  draw_both->click();
+  settle();
 
   // Same height as the bar's other push buttons (the QSS pins them), such as the W/H link.
   auto* link = window.findChild<QPushButton*>(QStringLiteral("vectorShapeLinkSizeButton"));
@@ -4008,7 +4312,12 @@ void ui_line_options_bar_fits_one_row_with_room_to_spare() {
     CHECK(appearance->toolTip() == QStringLiteral("Shape Appearance..."));
     CHECK(appearance->accessibleName() == appearance->toolTip());
   }
-  CHECK(options_row_extent(*options).second == 1);
+  {
+    const auto [row_right, row_lines] = options_row_extent(*options);
+    std::printf("  Line (Shape) at 1366 px: %d rows, right edge %d of %d px\n", row_lines, row_right, options->width());
+    CHECK(row_lines == 1);
+    CHECK(row_right <= options->width() - 30);
+  }
   if (appearance != nullptr) {
     CHECK(std::abs(appearance->geometry().center().y() - mode->geometry().center().y()) <= 2);
     const QRect strip(0, 0, appearance->geometry().right() + 8, options->height());
@@ -15362,6 +15671,7 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
        ui_options_bar_short_row_stays_on_line_one_after_a_wrapped_tool},
       {"ui_selection_options_bars_group_their_controls", ui_selection_options_bars_group_their_controls},
       {"ui_shape_options_bars_group_their_controls", ui_shape_options_bars_group_their_controls},
+      {"ui_line_bar_draw_mode_buttons_and_alignment_list", ui_line_bar_draw_mode_buttons_and_alignment_list},
       {"ui_shape_draw_mode_buttons_follow_and_set_fill_and_stroke",
        ui_shape_draw_mode_buttons_follow_and_set_fill_and_stroke},
       {"ui_shape_pixel_options_bar_follows_the_shape_mode_bar", ui_shape_pixel_options_bar_follows_the_shape_mode_bar},

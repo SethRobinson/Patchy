@@ -38360,10 +38360,6 @@ Y: %2
         <translation>ערכת קו מתאר: %1</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>האפשרות פנימי שומרת את קו המתאר הזה בתוך העובי של הקו. כדי לעבות את הקו יש לבחור מרכז או חיצוני תחת יישור במראה הצורה.</translation>
-    </message>
-    <message>
         <source>No Fill</source>
         <translation>ללא מילוי</translation>
     </message>
