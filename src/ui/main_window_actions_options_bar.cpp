@@ -5402,6 +5402,10 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   connect(vector_shape_height_spin_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
     handle_vector_shape_size_value_changed(false, value);
   });
+  // A scrub's release, Enter or leaving the field ends the size gesture (one undo step).
+  for (auto* spin : {vector_shape_width_spin_, vector_shape_height_spin_}) {
+    connect(spin, &QAbstractSpinBox::editingFinished, this, [this] { finish_pending_shape_appearance_edit(); });
+  }
 
   add_option_separator(vector_appearance_tools);
   // The label drops before a long row wraps (the list's entries and tooltip say what it is):

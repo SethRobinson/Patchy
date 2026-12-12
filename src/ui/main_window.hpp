@@ -2580,6 +2580,7 @@ private:
   void sync_vector_shape_size_spins();
   void handle_vector_shape_size_value_changed(bool width_changed, double value);
   [[nodiscard]] bool vector_shape_size_controls_live();
+  // Applies the fields' size now, as a finished gesture of its own.
   bool apply_options_bar_size_to_active_shape();
   // What the size fields and the Properties panel's live-shape rows act on (GitHub #521): the
   // active shape layer (whole, or the components Path/Direct Select selected), or the selected
@@ -2649,7 +2650,31 @@ private:
   void show_polygon_options(const std::optional<patchy::LiveShapeParams>& selected);
   // Path selection changes: the size fields and live rows follow the selected components.
   void refresh_path_component_controls();
+  // One value of a size field (the bar's W / H, the Style row's pair behind them, the
+  // Properties panel's X / Y / W / H) for the shape being worked on: it shows at once, scaled
+  // from the shape as the gesture found it, and the gesture (a scrub, a held arrow, typed
+  // digits) is one "Shape size" undo step (GitHub #822 follow-up; it used to wait a quarter
+  // second without another value). The rules are the appearance fields' gesture's
+  // (queue_shape_appearance_edit): the newest value of an event-loop pass, a large shape on
+  // a worker, the end a quarter second after the last value (not while a scrub is held or a
+  // bake runs) and in finish_pending_shape_appearance_edit.
   void schedule_vector_shape_size_apply();
+  struct ShapeSizeEdit;
+  // The box a size value asks for, in document pixels.
+  struct ShapeSizeBox {
+    double left{0.0};
+    double top{0.0};
+    double width{0.0};
+    double height{0.0};
+  };
+  void apply_shape_size_edit_value(const std::shared_ptr<ShapeSizeEdit>& edit, const ShapeSizeBox& box);
+  // Puts the gesture's copy back and scales it to `box`, on this thread.
+  void write_shape_size_edit_step(ShapeSizeEdit& edit, const ShapeSizeBox& box);
+  void start_shape_size_render(const std::shared_ptr<ShapeSizeEdit>& edit, const ShapeSizeBox& box,
+                               std::uint64_t value);
+  void land_shape_size_render(const std::shared_ptr<ShapeSizeEdit>& edit, std::uint64_t generation,
+                              std::uint64_t value, bool rendered, const std::shared_ptr<Layer>& layer);
+  void end_shape_size_edit();
   // Per-mode visibility of the shape tools' options widgets, evaluated once
   // per refresh so refresh_options_bar sets each widget's FINAL state in a
   // single setVisible (a show-then-hide pass wrapped the bar for one frame).
@@ -5412,6 +5437,8 @@ private:
   UnitSpinBox* vector_shape_height_spin_{nullptr};
   QPushButton* vector_shape_link_size_button_{nullptr};
   QToolButton* vector_appearance_button_{nullptr};
+  // The open size-field gesture and the timer that ends it a quarter second after its last value.
+  std::shared_ptr<ShapeSizeEdit> shape_size_edit_;
   QTimer* vector_shape_size_apply_timer_{nullptr};
   double vector_shape_size_ratio_{1.0};  // width / height at the last sync (link button)
   // Per-mode refinement of the shape tools' options bar, applied after the
