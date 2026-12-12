@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QColor>
 #include <QCursor>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
@@ -347,6 +348,46 @@ void CanvasWidget::apply_hand_cursor(Qt::KeyboardModifiers modifiers) {
   } else {
     setCursor(Qt::OpenHandCursor);
   }
+}
+
+bool CanvasWidget::space_hand_hover(QMouseEvent* event) {
+  // The Polygonal and Magnetic Lasso trace the pointer with the button up and set no cursor
+  // of their own: their moves stay theirs, and the hand the key press showed stays too.
+  if (!spacebar_panning_ || event->buttons() != Qt::NoButton || polygon_lassoing_ || magnetic_lassoing_) {
+    return false;
+  }
+  if (pen_family_tool_active()) {
+    // An open path's rubber band still follows the pointer.
+    handle_pen_move(event, document_position_f(event->position()));
+  }
+  clear_tool_hover_feedback();
+  last_mouse_position_ = event->pos();
+  apply_hand_cursor(event->modifiers());
+  event->accept();
+  return true;
+}
+
+void CanvasWidget::clear_tool_hover_feedback() {
+  clear_move_hover_outline();
+  set_gradient_fill_handle_hover(GradientHandlePart{});
+  gradient_handle_cursor_ = GradientHandleCursor::None;
+  set_shape_point_hover(ShapePoint::None);
+  // The next hover names its target in the status bar again.
+  path_hover_hint_action_ = PenHoverAction::Draw;
+  path_hover_hint_target_ = PathHoverTarget::None;
+}
+
+void CanvasWidget::restore_tool_hover(Qt::KeyboardModifiers modifiers) {
+  // Only a resting pointer over the canvas: a move without a button reads as a lost release
+  // to a gesture in flight, and a pen's contact is no mouse button.
+  if (!pointer_inside_ || !isVisible() || !rect().contains(last_mouse_position_) ||
+      QApplication::mouseButtons() != Qt::NoButton || view_gesture_blocked_by_pointer() || color_picking_ ||
+      transient_read_dragging_ || dragging_text_entry_selection_ || mouse_pen_action_button_ != Qt::NoButton) {
+    return;
+  }
+  QMouseEvent hover(QEvent::MouseMove, QPointF(last_mouse_position_), QPointF(mapToGlobal(last_mouse_position_)),
+                    Qt::NoButton, Qt::NoButton, modifiers);
+  mouseMoveEvent(&hover);
 }
 
 void CanvasWidget::apply_zoom_cursor(bool zoom_out) {

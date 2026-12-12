@@ -824,6 +824,7 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"dragging_text_entry_selection_", "coalesced (every Type tool move is, GitHub #778)"},
       {"edit_locked_ && !zooming_ && !selection_tool_passes_edit_lock()", "not a drag"},
       {"dragging_guide_", "cheap"},
+      {"space_hand_hover(event)", "not a drag"},
       {"tool_ != CanvasTool::Gradient && (gradient_handle_drag_.has_value() || gradient_handles_enabled()) && "
        "move_gradient_fill_handle(event)",
        "coalesced"},
