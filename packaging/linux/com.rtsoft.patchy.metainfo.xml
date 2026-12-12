@@ -117,8 +117,12 @@
     <keyword>Picture</keyword>
     <keyword>Editor</keyword>
     <keyword>Paint</keyword>
+    <keyword>Painting</keyword>
     <keyword>Draw</keyword>
     <keyword>Drawing</keyword>
+    <keyword>Graphic</keyword>
+    <keyword>Design</keyword>
+    <keyword>Illustration</keyword>
     <keyword>Raster</keyword>
     <keyword>Layers</keyword>
     <keyword>PSD</keyword>
@@ -133,6 +137,9 @@
     <keyword xml:lang="ar">نقطية</keyword>
     <keyword xml:lang="ar">طبقات</keyword>
     <keyword xml:lang="ar">تنقيح</keyword>
+    <keyword xml:lang="ar">رسومات</keyword>
+    <keyword xml:lang="ar">تصميم</keyword>
+    <keyword xml:lang="ar">رسوم توضيحية</keyword>
     <keyword xml:lang="de">Bild</keyword>
     <keyword xml:lang="de">Foto</keyword>
     <keyword xml:lang="de">Grafik</keyword>
@@ -143,6 +150,8 @@
     <keyword xml:lang="de">Rastergrafik</keyword>
     <keyword xml:lang="de">Ebenen</keyword>
     <keyword xml:lang="de">Retusche</keyword>
+    <keyword xml:lang="de">Malerei</keyword>
+    <keyword xml:lang="de">Gestaltung</keyword>
     <keyword xml:lang="es">Imagen</keyword>
     <keyword xml:lang="es">Foto</keyword>
     <keyword xml:lang="es">Fotografía</keyword>
@@ -153,6 +162,9 @@
     <keyword xml:lang="es">Mapa de bits</keyword>
     <keyword xml:lang="es">Capas</keyword>
     <keyword xml:lang="es">Retoque</keyword>
+    <keyword xml:lang="es">Gráficos</keyword>
+    <keyword xml:lang="es">Diseño</keyword>
+    <keyword xml:lang="es">Ilustración</keyword>
     <keyword xml:lang="fr">Photographie</keyword>
     <keyword xml:lang="fr">Éditeur</keyword>
     <keyword xml:lang="fr">Peindre</keyword>
@@ -162,6 +174,8 @@
     <keyword xml:lang="fr">Matriciel</keyword>
     <keyword xml:lang="fr">Calques</keyword>
     <keyword xml:lang="fr">Retouche</keyword>
+    <keyword xml:lang="fr">Graphique</keyword>
+    <keyword xml:lang="fr">Graphisme</keyword>
     <keyword xml:lang="he">תמונה</keyword>
     <keyword xml:lang="he">תצלום</keyword>
     <keyword xml:lang="he">צילום</keyword>
@@ -172,6 +186,9 @@
     <keyword xml:lang="he">רסטר</keyword>
     <keyword xml:lang="he">שכבות</keyword>
     <keyword xml:lang="he">ריטוש</keyword>
+    <keyword xml:lang="he">גרפיקה</keyword>
+    <keyword xml:lang="he">עיצוב</keyword>
+    <keyword xml:lang="he">איור</keyword>
     <keyword xml:lang="it">Immagine</keyword>
     <keyword xml:lang="it">Foto</keyword>
     <keyword xml:lang="it">Fotografia</keyword>
@@ -181,6 +198,8 @@
     <keyword xml:lang="it">Disegno</keyword>
     <keyword xml:lang="it">Livelli</keyword>
     <keyword xml:lang="it">Ritocco</keyword>
+    <keyword xml:lang="it">Grafica</keyword>
+    <keyword xml:lang="it">Illustrazione</keyword>
     <keyword xml:lang="ja">画像</keyword>
     <keyword xml:lang="ja">写真</keyword>
     <keyword xml:lang="ja">イメージ</keyword>
@@ -192,6 +211,9 @@
     <keyword xml:lang="ja">ラスター</keyword>
     <keyword xml:lang="ja">レイヤー</keyword>
     <keyword xml:lang="ja">レタッチ</keyword>
+    <keyword xml:lang="ja">グラフィック</keyword>
+    <keyword xml:lang="ja">デザイン</keyword>
+    <keyword xml:lang="ja">イラスト</keyword>
     <keyword xml:lang="ko">이미지</keyword>
     <keyword xml:lang="ko">사진</keyword>
     <keyword xml:lang="ko">그림</keyword>
@@ -203,6 +225,9 @@
     <keyword xml:lang="ko">래스터</keyword>
     <keyword xml:lang="ko">레이어</keyword>
     <keyword xml:lang="ko">리터칭</keyword>
+    <keyword xml:lang="ko">그래픽</keyword>
+    <keyword xml:lang="ko">디자인</keyword>
+    <keyword xml:lang="ko">일러스트</keyword>
     <keyword xml:lang="pl">Obraz</keyword>
     <keyword xml:lang="pl">Zdjęcie</keyword>
     <keyword xml:lang="pl">Fotografia</keyword>
@@ -213,6 +238,8 @@
     <keyword xml:lang="pl">Rysunek</keyword>
     <keyword xml:lang="pl">Warstwy</keyword>
     <keyword xml:lang="pl">Retusz</keyword>
+    <keyword xml:lang="pl">Projektowanie</keyword>
+    <keyword xml:lang="pl">Ilustracja</keyword>
     <keyword xml:lang="pt_BR">Imagem</keyword>
     <keyword xml:lang="pt_BR">Foto</keyword>
     <keyword xml:lang="pt_BR">Fotografia</keyword>
@@ -222,6 +249,8 @@
     <keyword xml:lang="pt_BR">Desenho</keyword>
     <keyword xml:lang="pt_BR">Camadas</keyword>
     <keyword xml:lang="pt_BR">Retoque</keyword>
+    <keyword xml:lang="pt_BR">Gráficos</keyword>
+    <keyword xml:lang="pt_BR">Ilustração</keyword>
     <keyword xml:lang="ru">Изображение</keyword>
     <keyword xml:lang="ru">Фото</keyword>
     <keyword xml:lang="ru">Фотография</keyword>
@@ -232,6 +261,10 @@
     <keyword xml:lang="ru">Растр</keyword>
     <keyword xml:lang="ru">Слои</keyword>
     <keyword xml:lang="ru">Ретушь</keyword>
+    <keyword xml:lang="ru">Живопись</keyword>
+    <keyword xml:lang="ru">Графика</keyword>
+    <keyword xml:lang="ru">Дизайн</keyword>
+    <keyword xml:lang="ru">Иллюстрация</keyword>
     <keyword xml:lang="zh_CN">图像</keyword>
     <keyword xml:lang="zh_CN">图片</keyword>
     <keyword xml:lang="zh_CN">照片</keyword>
@@ -242,6 +275,9 @@
     <keyword xml:lang="zh_CN">位图</keyword>
     <keyword xml:lang="zh_CN">图层</keyword>
     <keyword xml:lang="zh_CN">修图</keyword>
+    <keyword xml:lang="zh_CN">图形</keyword>
+    <keyword xml:lang="zh_CN">设计</keyword>
+    <keyword xml:lang="zh_CN">插画</keyword>
     <keyword xml:lang="zh_TW">影像</keyword>
     <keyword xml:lang="zh_TW">圖片</keyword>
     <keyword xml:lang="zh_TW">相片</keyword>
@@ -252,6 +288,9 @@
     <keyword xml:lang="zh_TW">點陣圖</keyword>
     <keyword xml:lang="zh_TW">圖層</keyword>
     <keyword xml:lang="zh_TW">修圖</keyword>
+    <keyword xml:lang="zh_TW">圖形</keyword>
+    <keyword xml:lang="zh_TW">設計</keyword>
+    <keyword xml:lang="zh_TW">插畫</keyword>
   </keywords>
   <launchable type="desktop-id">com.rtsoft.patchy.desktop</launchable>
   <url type="homepage">https://github.com/SethRobinson/Patchy</url>
