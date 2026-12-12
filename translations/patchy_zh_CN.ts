@@ -23618,6 +23618,10 @@ Do you want to replace it?</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>选择快速蒙版为哪些区域着色，以及着色的颜色和不透明度</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>阅读此版本及更早版本的发行说明</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38782,6 +38786,18 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>使每个星角右侧的边向外弯曲；小于 0 时向内弯曲</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>新功能(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>更新后显示“新功能”</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>首次启动较新版本的 Patchy 时显示一次发行说明。可随时通过“帮助 &gt; 新功能”打开。</translation>
     </message>
 </context>
 <context>

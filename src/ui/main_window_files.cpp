@@ -8393,6 +8393,13 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   }
 }
 
+void MainWindow::show_whats_new() {
+  // Help > What's New (GitHub issue 811): the bundled notes, so it works offline and with
+  // update checks off.
+  auto settings = app_settings();
+  patchy::ui::show_whats_new(*this, settings, QStringLiteral(PATCHY_VERSION));
+}
+
 void MainWindow::show_connector_restart_notice(const QStringList& apps) {
   if (apps.isEmpty()) {
     return;

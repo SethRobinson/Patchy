@@ -244,43 +244,53 @@ void ReleaseNotesBrowser::show_notes(const ReleaseNotesResult& result) {
   moveCursor(QTextCursor::Start);
 }
 
-void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version) {
-  const auto version_key = QStringLiteral("updates/lastRunVersion");
-  const auto never_key = QStringLiteral("updates/neverShowReleaseNotes");
-  const auto previous = settings.value(version_key).toString();
-  if (previous == running_version || update_version_is_newer(previous, running_version)) {
-    return;
-  }
-  // Remember the highest observed version before entering the dialog's event loop.
-  settings.setValue(version_key, running_version);
-  settings.sync();
-  if (!update_version_is_newer(running_version, previous) || settings.value(never_key, false).toBool()) {
-    return;
-  }
+namespace {
+
+// Permanent settings keys (AGENTS.md, persisted identifiers).
+QString last_run_version_key() { return QStringLiteral("updates/lastRunVersion"); }
+QString never_show_release_notes_key() { return QStringLiteral("updates/neverShowReleaseNotes"); }
+
+// The notes built into the executable (the build's README entry and RELEASE-HISTORY.md) in
+// the UI language; empty when the resource cannot be read.
+std::vector<ReleaseNotesSection> bundled_release_notes() {
   static const int registered = ::qInitResources_release_history();
   (void)registered;
   QFile file(QStringLiteral(":/patchy/update_info.json"));
   if (!file.open(QIODevice::ReadOnly)) {
-    return;
+    return {};
   }
-  const auto sections = parse_update_info(file.readAll(), LocalizationManager::instance().current_language());
-  auto selection = select_release_notes(sections, previous, running_version, static_cast<int>(sections.size()));
-  if (selection.sections.empty()) {
-    return;
-  }
+  return parse_update_info(file.readAll(), LocalizationManager::instance().current_language());
+}
+
+// `running_version` and the releases before it, newest first, at most `count` of them. Every
+// release is newer than version 0, so the selection starts at the oldest bundled one.
+ReleaseNotesSelection releases_through(const std::vector<ReleaseNotesSection>& sections,
+                                       const QString& running_version, int count) {
+  return select_release_notes(sections, QStringLiteral("0"), running_version, count);
+}
+
+// The offline What's New dialog. Its Never show again box shows the stored choice and writes
+// it at once, so it and the Preferences checkbox always agree.
+void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNotesSelection selection) {
   QDialog dialog(&parent);
   dialog.setObjectName(QStringLiteral("postUpgradeNotesDialog"));
   dialog.setWindowTitle(UpdateAvailableDialog::tr("What's New"));
   mark_dialog_always_centered(dialog);
   auto* layout = new QVBoxLayout(&dialog);
   auto* notes = new ReleaseNotesBrowser(&dialog);
-  notes->show_notes({true, std::move(selection)});
+  if (selection.sections.empty()) {
+    notes->setPlainText(UpdateAvailableDialog::tr("Release notes could not be loaded."));
+  } else {
+    notes->show_notes({true, std::move(selection)});
+  }
   layout->addWidget(notes, 1);
   add_all_notes_link(*layout);
   auto* never = new QCheckBox(UpdateAvailableDialog::tr("Never show again"), &dialog);
+  never->setObjectName(QStringLiteral("postUpgradeNotesNeverCheck"));
+  never->setChecked(!release_notes_after_update_enabled(settings));
   layout->addWidget(never);
-  QObject::connect(never, &QCheckBox::toggled, &dialog, [&](bool checked) {
-    settings.setValue(never_key, checked);
+  QObject::connect(never, &QCheckBox::toggled, &dialog, [&settings](bool checked) {
+    set_release_notes_after_update_enabled(settings, !checked);
     settings.sync();
   });
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
@@ -288,6 +298,47 @@ void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QStri
   layout->addWidget(buttons);
   dialog.resize(560, 480);
   exec_dialog(dialog);
+}
+
+}  // namespace
+
+bool release_notes_after_update_enabled(const QSettings& settings) {
+  return !settings.value(never_show_release_notes_key(), false).toBool();
+}
+
+void set_release_notes_after_update_enabled(QSettings& settings, bool enabled) {
+  settings.setValue(never_show_release_notes_key(), !enabled);
+}
+
+void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version,
+                               bool profile_existed) {
+  const auto previous = settings.value(last_run_version_key()).toString();
+  if (previous == running_version || update_version_is_newer(previous, running_version)) {
+    return;
+  }
+  // Remember the highest observed version before entering the dialog's event loop.
+  settings.setValue(last_run_version_key(), running_version);
+  settings.sync();
+  const bool upgraded = update_version_is_newer(running_version, previous);
+  // Patchy 1.51 and earlier kept no version record. A profile that held settings before this
+  // run and has no record was left by such a copy: show this version's notes once. A new
+  // profile has nothing to compare and starts silently.
+  const bool from_unrecorded_copy = previous.isEmpty() && profile_existed;
+  if ((!upgraded && !from_unrecorded_copy) || !release_notes_after_update_enabled(settings)) {
+    return;
+  }
+  const auto sections = bundled_release_notes();
+  auto selection = upgraded ? select_release_notes(sections, previous, running_version, static_cast<int>(sections.size()))
+                            : releases_through(sections, running_version, 1);
+  if (selection.sections.empty()) {
+    return;
+  }
+  exec_release_notes_dialog(parent, settings, std::move(selection));
+}
+
+void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version) {
+  exec_release_notes_dialog(parent, settings,
+                            releases_through(bundled_release_notes(), running_version, kReleaseNotesMaxVersions));
 }
 
 }  // namespace patchy::ui

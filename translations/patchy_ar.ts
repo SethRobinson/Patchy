@@ -24033,6 +24033,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>اختيار المناطق التي يلوّنها القناع السريع، ولون التلوين وعتامته</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>قراءة ملاحظات هذا الإصدار والإصدارات السابقة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -39512,6 +39516,18 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>ما الجديد (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>إظهار &quot;ما الجديد&quot; بعد التحديث</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>يعرض ملاحظات الإصدار مرة واحدة عند أول تشغيل لإصدار أحدث من Patchy. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
     </message>
 </context>
 <context>

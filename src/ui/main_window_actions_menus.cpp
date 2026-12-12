@@ -3582,6 +3582,16 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_retranslation([this] { refresh_appimage_menu_entry_action(); });
   refresh_appimage_menu_entry_action();
 
+  // GitHub issue 811: the offline release notes at any time, whatever "Show What's New after
+  // an update" says. NoRole: macOS must not move it into the application menu.
+  help_menu->addSeparator();
+  auto* whats_new_action = help_menu->addAction(QString());
+  bind_action_text(whats_new_action, QT_TR_NOOP("What's &New"));
+  whats_new_action->setObjectName(QStringLiteral("helpWhatsNewAction"));
+  whats_new_action->setMenuRole(QAction::NoRole);
+  register_hotkey(whats_new_action, "help.whats_new");
+  connect(whats_new_action, &QAction::triggered, this, [this] { show_whats_new(); });
+
   auto* about_action = help_menu->addAction(tr("&About Patchy"));
   about_action->setObjectName(QStringLiteral("helpAboutAction"));
   about_action->setMenuRole(QAction::AboutRole);

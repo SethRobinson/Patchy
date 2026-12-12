@@ -23701,6 +23701,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Wählen, welche Bereiche die Schnellmaske einfärbt, sowie Farbe und Deckkraft der Tönung</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Versionshinweise dieser und der vorherigen Versionen lesen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38928,6 +38932,18 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Neuerungen</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Neuerungen nach einem Update anzeigen</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Zeigt die Versionshinweise einmal an, wenn eine neuere Version von Patchy zum ersten Mal startet. Hilfe &gt; Neuerungen öffnet sie jederzeit.</translation>
     </message>
 </context>
 <context>

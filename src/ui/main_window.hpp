@@ -4068,6 +4068,7 @@ private:
   // or the MainWindowTestAccess seam the comparison tests use).
   bool stroke_patch_history_enabled_{true};
   void update_undo_redo_actions();
+  void show_whats_new();
   void show_about();
 
   QTabWidget* document_tabs_{nullptr};

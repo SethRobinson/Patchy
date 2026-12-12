@@ -23701,6 +23701,10 @@ Do you want to replace it?</source>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
         <translation>Elegir qué áreas tiñe la máscara rápida, y el color y la opacidad del tinte</translation>
     </message>
+    <message>
+        <source>Read the release notes of this version and the ones before it</source>
+        <translation>Leer las notas de versión de esta versión y de las anteriores</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -38928,6 +38932,18 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Curva el lado derecho de cada punta de la estrella; por debajo de 0 se curva hacia dentro</translation>
+    </message>
+    <message>
+        <source>What&apos;s &amp;New</source>
+        <translation>&amp;Novedades</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New after an update</source>
+        <translation>Mostrar Novedades después de una actualización</translation>
+    </message>
+    <message>
+        <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Muestra las notas de versión una vez, la primera vez que se inicia una versión más reciente de Patchy. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
     </message>
 </context>
 <context>

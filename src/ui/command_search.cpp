@@ -589,6 +589,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"help.scripting_guide", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Read how to write scripts")},
     {"help.ai_setup", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Connect an AI assistant to Patchy")},
     {"help.appimage_menu_entry", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Add a launcher to your desktop menu")},
+    {"help.whats_new",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Read the release notes of this version and the ones before it")},
     {"helpAboutAction", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Version and credits")},
     // Tools
     {"tools.move", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Move layers and selections")},
