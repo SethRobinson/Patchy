@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <vector>
 
 namespace {
@@ -198,6 +199,129 @@ void selection_brush_size_and_hardness_are_clamped() {
 
 }  // namespace
 
+// The row-run stamp against the pixel-by-pixel reference (GitHub issue 823): the same plane,
+// byte for byte, after every segment of random strokes, and changed spans that name exactly
+// the first and the last pixel each row raised.
+void selection_brush_stamp_matches_reference() {
+  std::uint64_t state = 0x823ULL;
+  const auto next = [&state]() {
+    state += 0x9E3779B97F4A7C15ULL;
+    auto z = state;
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31U);
+  };
+  const auto pick = [&next](int low, int high) {
+    return low + static_cast<int>(next() % static_cast<std::uint64_t>(high - low + 1));
+  };
+  constexpr int kWidth = 300;
+  constexpr int kHeight = 220;
+  const int diameters[] = {1, 2, 3, 7, 21, 64, 121, 240};
+  const int hardnesses[] = {0, 25, 50, 88, 100};
+  const int opacities[] = {100, 75, 37, 1, 0};
+  int strokes = 0;
+  int changed_rows = 0;
+  for (const int diameter : diameters) {
+    for (const int hardness : hardnesses) {
+      const int opacity = opacities[static_cast<std::size_t>(strokes) % std::size(opacities)];
+      const bool whole_pixels = strokes % 3 != 2;  // the canvas sends whole pixels; fractions must hold too
+      ++strokes;
+      SelectionBrushStroke fast(kWidth, kHeight, diameter, hardness, opacity);
+      SelectionBrushStroke reference(kWidth, kHeight, diameter, hardness, opacity);
+      const auto coordinate = [&](int low, int high) {
+        const auto whole = static_cast<double>(pick(low, high));
+        return whole_pixels ? whole : whole + static_cast<double>(pick(0, 7)) / 8.0;
+      };
+      auto x = coordinate(-40, kWidth + 40);
+      auto y = coordinate(-40, kHeight + 40);
+      for (int segment = 0; segment < 14; ++segment) {
+        auto to_x = x;
+        auto to_y = y;
+        switch (pick(0, 5)) {
+          case 0:  // a dab
+            break;
+          case 1:  // level
+            to_x = coordinate(-40, kWidth + 40);
+            break;
+          case 2:  // upright
+            to_y = coordinate(-40, kHeight + 40);
+            break;
+          case 3:  // a short step, mostly over what the stroke has
+            to_x = x + static_cast<double>(pick(-6, 6));
+            to_y = y + static_cast<double>(pick(-6, 6));
+            break;
+          default:
+            to_x = coordinate(-40, kWidth + 40);
+            to_y = coordinate(-40, kHeight + 40);
+            break;
+        }
+        std::vector<std::uint8_t> before(static_cast<std::size_t>(kWidth) * kHeight);
+        for (int row = 0; row < kHeight; ++row) {
+          for (int column = 0; column < kWidth; ++column) {
+            before[static_cast<std::size_t>(row) * kWidth + static_cast<std::size_t>(column)] =
+                fast.coverage_at(column, row);
+          }
+        }
+        const auto fast_box = fast.stamp(x, y, to_x, to_y);
+        const auto reference_box = reference.stamp_reference(x, y, to_x, to_y);
+        CHECK((fast_box == reference_box));
+        CHECK((fast.painted_rect() == reference.painted_rect()));
+        CHECK((fast.plane_rect() == reference.plane_rect()));
+        bool same = true;
+        std::size_t span_index = 0;
+        const auto spans = fast.changed_spans();
+        Rect changed{};
+        for (int row = 0; row < kHeight; ++row) {
+          int first = -1;
+          int last = -1;
+          for (int column = 0; column < kWidth; ++column) {
+            const auto value = fast.coverage_at(column, row);
+            same = same && value == reference.coverage_at(column, row);
+            if (value != before[static_cast<std::size_t>(row) * kWidth + static_cast<std::size_t>(column)]) {
+              first = first < 0 ? column : first;
+              last = column;
+            }
+          }
+          if (first < 0) {
+            continue;
+          }
+          ++changed_rows;
+          const bool listed = span_index < spans.size() && spans[span_index].y == row &&
+                              spans[span_index].left == first && spans[span_index].right == last + 1;
+          CHECK(listed);
+          ++span_index;
+          changed = patchy::unite_rect(changed, Rect{first, row, last - first + 1, 1});
+        }
+        CHECK(same);
+        CHECK(span_index == spans.size());
+        CHECK((fast.changed_rect() == changed));
+        x = to_x;
+        y = to_y;
+      }
+    }
+  }
+  CHECK(strokes == 40);
+  CHECK(changed_rows > 2000);
+
+  // Long segments (past the length a continued segment may skip behind its start) between
+  // short ones, back and forth over the same ground.
+  SelectionBrushStroke fast(2600, 160, 64, 70);
+  SelectionBrushStroke reference(2600, 160, 64, 70);
+  const double path[][2] = {{40, 80},   {1400, 90}, {1410, 60}, {2500, 70}, {2500, 70}, {1300, 100},
+                            {1290, 100}, {100, 40},  {100, 41},  {1200, 41}, {1180, 60}, {1180, 60}};
+  for (std::size_t index = 1; index < std::size(path); ++index) {
+    (void)fast.stamp(path[index - 1][0], path[index - 1][1], path[index][0], path[index][1]);
+    (void)reference.stamp_reference(path[index - 1][0], path[index - 1][1], path[index][0], path[index][1]);
+    bool same = fast.plane_rect() == reference.plane_rect();
+    for (int row = 0; same && row < 160; ++row) {
+      for (int column = 0; column < 2600; ++column) {
+        same = same && fast.coverage_at(column, row) == reference.coverage_at(column, row);
+      }
+    }
+    CHECK(same);
+  }
+}
+
 std::vector<patchy::test::TestCase> selection_brush_tests() {
   return {
       {"selection_brush_hard_tip_covers_exactly_its_disc", selection_brush_hard_tip_covers_exactly_its_disc},
@@ -208,5 +332,6 @@ std::vector<patchy::test::TestCase> selection_brush_tests() {
       {"selection_brush_plane_follows_the_stroke_and_clips_to_the_canvas",
        selection_brush_plane_follows_the_stroke_and_clips_to_the_canvas},
       {"selection_brush_size_and_hardness_are_clamped", selection_brush_size_and_hardness_are_clamped},
+      {"selection_brush_stamp_matches_reference", selection_brush_stamp_matches_reference},
   };
 }

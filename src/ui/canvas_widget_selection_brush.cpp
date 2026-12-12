@@ -28,13 +28,16 @@
 #include <QRectF>
 #include <QScopedValueRollback>
 #include <QRgb>
+#include <QTransform>
 #include <Qt>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <utility>
+#include <vector>
 
 namespace patchy::ui {
 
@@ -101,6 +104,34 @@ bool CanvasWidget::selection_brush_stroke_active() const noexcept {
 namespace {
 constexpr int kOverlayTileSize = 128;
 
+// The tint is cached in tiles of "tile space": the document scaled by `scale`, which is 1 from
+// 100% up (a tile pixel is a document pixel) and the screen's scale below it (a tile pixel is
+// a screen pixel that averages a block of document pixels). Tile column k starts at the
+// document column block_start(k); the blocks are whole pixels, in order, with no gaps.
+[[nodiscard]] int block_start(int tile_coordinate, double scale) {
+  return scale >= 1.0 ? tile_coordinate : static_cast<int>(std::floor(static_cast<double>(tile_coordinate) / scale));
+}
+
+// The tile column that holds a document column.
+[[nodiscard]] int block_of(int document_coordinate, double scale) {
+  if (scale >= 1.0) {
+    return document_coordinate;
+  }
+  auto block = static_cast<int>(std::floor(static_cast<double>(document_coordinate) * scale));
+  while (block_start(block + 1, scale) <= document_coordinate) {
+    ++block;
+  }
+  while (block > 0 && block_start(block, scale) > document_coordinate) {
+    --block;
+  }
+  return block;
+}
+
+[[nodiscard]] QRect tile_space_rect(QRect document_rect, double scale) {
+  return QRect(QPoint(block_of(document_rect.left(), scale), block_of(document_rect.top(), scale)),
+               QPoint(block_of(document_rect.right(), scale), block_of(document_rect.bottom(), scale)));
+}
+
 template <typename Function>
 void for_selection_tiles(QRect bounds, Function visit) {
   if (bounds.isEmpty()) {
@@ -159,14 +190,83 @@ void CanvasWidget::cancel_selection_brush_stroke() {
 }
 
 void CanvasWidget::invalidate_selection_brush_tiles(QRect dirty) {
-  for_selection_tiles(dirty, [this](QPoint origin) { selection_brush_tiles_.remove(origin); });
+  if (document_ == nullptr || selection_brush_tiles_.isEmpty()) {
+    return;
+  }
+  dirty = dirty.intersected(QRect(0, 0, document_->width(), document_->height()));
+  if (dirty.isEmpty()) {
+    return;
+  }
+  for_selection_tiles(tile_space_rect(dirty, selection_brush_tile_scale_),
+                      [this](QPoint origin) { selection_brush_tiles_.remove(origin); });
 }
 
 void CanvasWidget::stamp_selection_brush_segment(QPoint from, QPoint to) {
-  const auto dirty = to_qrect(selection_brush_stroke_->stamp(from.x(), from.y(), to.x(), to.y()));
-  if (!dirty.isEmpty()) {
-    invalidate_selection_brush_tiles(dirty);
-    update(widget_rect_for_document_rect(dirty));
+  if (!selection_fast_paths_) {
+    // The reference (set_selection_fast_paths_for_testing): the capsule pixel by pixel, and
+    // every tile its box touches dropped and built again at the next paint.
+    const auto dirty = to_qrect(selection_brush_stroke_->stamp_reference(from.x(), from.y(), to.x(), to.y()));
+    if (!dirty.isEmpty()) {
+      invalidate_selection_brush_tiles(dirty);
+      update(widget_rect_for_document_rect(dirty));
+    }
+    return;
+  }
+  (void)selection_brush_stroke_->stamp(from.x(), from.y(), to.x(), to.y());
+  // A segment mostly runs over coverage the stroke already has. Only what it raised is
+  // redrawn: the tiles on screen are patched in place and the repaint covers that rect.
+  const auto changed = to_qrect(selection_brush_stroke_->changed_rect());
+  if (!changed.isEmpty()) {
+    patch_selection_brush_tiles();
+    update(widget_rect_for_document_rect(changed));
+  }
+}
+
+// Redraws, in the tiles the cache holds, the tile rows the last stamp changed: per row, the
+// columns from its first changed document pixel to its last. A tile that was never painted
+// stays out of the cache and is built whole when a paint needs it.
+void CanvasWidget::patch_selection_brush_tiles() {
+  if (selection_brush_tiles_.isEmpty() || document_ == nullptr || !selection_brush_stroke_) {
+    return;
+  }
+  const auto spans = selection_brush_stroke_->changed_spans();
+  const auto changed = to_qrect(selection_brush_stroke_->changed_rect());
+  if (spans.empty() || changed.isEmpty()) {
+    return;
+  }
+  const auto scale = selection_brush_tile_scale_;
+  const QRect canvas(0, 0, document_->width(), document_->height());
+  // The selection under every block the change touches, fetched once.
+  const auto tiles = tile_space_rect(changed, scale);
+  const QRect base_rect =
+      QRect(QPoint(block_start(tiles.left(), scale), block_start(tiles.top(), scale)),
+            QPoint(block_start(tiles.right() + 1, scale) - 1, block_start(tiles.bottom() + 1, scale) - 1))
+          .intersected(canvas);
+  const auto base = selection_coverage_buffer(base_rect);
+  const auto colors = selection_brush_overlay_colors();
+  std::size_t index = 0;
+  while (index < spans.size()) {
+    const auto row = block_of(spans[index].y, scale);
+    const auto next_row_start = block_start(row + 1, scale);
+    auto left = spans[index].left;
+    auto right = spans[index].right;
+    for (++index; index < spans.size() && spans[index].y < next_row_start; ++index) {
+      left = std::min(left, spans[index].left);
+      right = std::max(right, spans[index].right);
+    }
+    const auto first = block_of(left, scale);
+    const auto last = block_of(right - 1, scale);
+    const auto tile_y = row / kOverlayTileSize * kOverlayTileSize;
+    for (auto tile_x = first / kOverlayTileSize * kOverlayTileSize; tile_x <= last; tile_x += kOverlayTileSize) {
+      const auto found = selection_brush_tiles_.find(QPoint(tile_x, tile_y));
+      if (found == selection_brush_tiles_.end()) {
+        continue;
+      }
+      const QRect area(QPoint(std::max(first, tile_x), row),
+                       QPoint(std::min(last, tile_x + kOverlayTileSize - 1), row));
+      render_selection_brush_tint(found.value(), QPoint(tile_x, tile_y), area, colors, base, base_rect);
+      ++selection_brush_tile_patches_;
+    }
   }
 }
 
@@ -212,35 +312,132 @@ void CanvasWidget::finish_selection_brush_stroke() {
   update(widget_rect_for_document_rect(bounds));
 }
 
-QImage CanvasWidget::selection_brush_tile(QRect bounds, const std::array<QRgb, 256>& colors) const {
-  // Use the same document coverage that a commit combines. A hard region is rasterized
-  // only over this tile, and a soft selection is a row copy.
-  const auto base = selection_coverage_buffer(bounds);
-  QImage image(bounds.size(), QImage::Format_ARGB32_Premultiplied);
-  if (image.isNull()) {
-    return {};
+// The scale of tile space: screen pixels below 100% (so a tile is drawn as it is, with no
+// scaling, and a repaint costs the screen area whatever the document's size), document pixels
+// from 100% up.
+double CanvasWidget::selection_brush_overlay_scale() const {
+  if (!selection_fast_paths_) {
+    return 1.0;  // the reference: document pixels at every zoom, scaled when they are drawn
+  }
+  return std::min(1.0, zoom_ * devicePixelRatioF());
+}
+
+std::array<QRgb, 256> CanvasWidget::selection_brush_overlay_colors() const {
+  std::array<QRgb, 256> colors;
+  for (int value = 0; value < 256; ++value) {
+    const int alpha = (value * selection_brush_overlay_opacity_ + 50) / 100;
+    colors[static_cast<std::size_t>(value)] =
+        qPremultiply(qRgba(selection_brush_overlay_color_.red(), selection_brush_overlay_color_.green(),
+                           selection_brush_overlay_color_.blue(), alpha));
+  }
+  return colors;
+}
+
+// Draws `area` (tile space, inside the tile at `tile_origin`) from the selection coverage in
+// `base` (document rect `base_rect`, which holds every block of the area) and the stroke
+// being painted. It uses the same combine a commit does, so a tile painted during a stroke
+// equals the one built from the committed selection afterward. Below 100% a tile pixel is
+// the mean of its block of document pixels.
+void CanvasWidget::render_selection_brush_tint(QImage& tile, QPoint tile_origin, QRect area,
+                                               const std::array<QRgb, 256>& colors, const PixelBuffer& base,
+                                               QRect base_rect) const {
+  if (document_ == nullptr || area.isEmpty() || base_rect.isEmpty() || tile.isNull()) {
+    return;
+  }
+  const auto scale = selection_brush_tile_scale_;
+  // Scratch kept between calls: a stroke's move patches a few hundred tile rows.
+  thread_local std::vector<int> columns;
+  thread_local std::vector<int> rows;
+  thread_local std::vector<std::uint8_t> line;
+  thread_local std::vector<std::uint32_t> sums;
+  // Where each tile column and row of the area starts in the document, clipped to what
+  // `base` holds (the canvas edge cuts the last block short).
+  columns.resize(static_cast<std::size_t>(area.width()) + 1U);
+  for (std::size_t index = 0; index < columns.size(); ++index) {
+    columns[index] = std::clamp(block_start(area.left() + static_cast<int>(index), scale), base_rect.left(),
+                                base_rect.right() + 1);
+  }
+  rows.resize(static_cast<std::size_t>(area.height()) + 1U);
+  for (std::size_t index = 0; index < rows.size(); ++index) {
+    rows[index] = std::clamp(block_start(area.top() + static_cast<int>(index), scale), base_rect.top(),
+                             base_rect.bottom() + 1);
+  }
+  const auto first_column = columns.front();
+  const auto column_count = columns.back() - first_column;
+  if (column_count <= 0) {
+    return;
   }
   const auto plane = selection_brush_stroke_ ? to_qrect(selection_brush_stroke_->plane_rect()) : QRect();
-  const auto overlap = plane.intersected(bounds);
-  for (int y = 0; y < bounds.height(); ++y) {
-    const auto row = base.row(y);
-    auto* out = reinterpret_cast<QRgb*>(image.scanLine(y));
-    for (int x = 0; x < bounds.width(); ++x) {
-      out[x] = colors[row[x]];
-    }
-    const int doc_y = bounds.y() + y;
-    if (!overlap.isEmpty() && doc_y >= overlap.top() && doc_y <= overlap.bottom()) {
-      const auto stroke = selection_brush_stroke_->plane_row(doc_y);
-      for (int doc_x = overlap.left(); doc_x <= overlap.right(); ++doc_x) {
-        const int x = doc_x - bounds.x();
-        const auto value = stroke[doc_x - plane.x()];
-        const int combined = selection_operation_ == SelectionMode::Subtract
-                                 ? row[x] * (255 - value) / 255
-                                 : std::max(row[x], value);
-        out[x] = colors[combined];
+  const auto overlap = plane.intersected(QRect(first_column, rows.front(), column_count, rows.back() - rows.front()));
+  const bool subtract = selection_operation_ == SelectionMode::Subtract;
+  line.resize(static_cast<std::size_t>(column_count));
+  sums.resize(static_cast<std::size_t>(area.width()));
+  for (int row = 0; row < area.height(); ++row) {
+    auto* out = reinterpret_cast<QRgb*>(tile.scanLine(area.top() - tile_origin.y() + row)) +
+                (area.left() - tile_origin.x());
+    std::fill(sums.begin(), sums.end(), 0U);
+    const auto row_start = rows[static_cast<std::size_t>(row)];
+    const auto row_end = rows[static_cast<std::size_t>(row) + 1U];
+    for (int doc_y = row_start; doc_y < row_end; ++doc_y) {
+      const auto* source = base.row(doc_y - base_rect.y()).data() + (first_column - base_rect.x());
+      if (!overlap.isEmpty() && doc_y >= overlap.top() && doc_y <= overlap.bottom()) {
+        std::memcpy(line.data(), source, line.size());
+        const auto stroke = selection_brush_stroke_->plane_row(doc_y);
+        const auto* stroke_row = stroke.data() + (overlap.left() - plane.x());
+        auto* combined = line.data() + (overlap.left() - first_column);
+        const auto count = overlap.width();
+        if (subtract) {
+          for (int x = 0; x < count; ++x) {
+            combined[x] = static_cast<std::uint8_t>(combined[x] * (255 - stroke_row[x]) / 255);
+          }
+        } else {
+          for (int x = 0; x < count; ++x) {
+            combined[x] = std::max(combined[x], stroke_row[x]);
+          }
+        }
+        source = line.data();
+      }
+      for (int column = 0; column < area.width(); ++column) {
+        const auto block_end = columns[static_cast<std::size_t>(column) + 1U] - first_column;
+        std::uint32_t sum = 0;
+        for (auto x = columns[static_cast<std::size_t>(column)] - first_column; x < block_end; ++x) {
+          sum += source[x];
+        }
+        sums[static_cast<std::size_t>(column)] += sum;
       }
     }
+    for (int column = 0; column < area.width(); ++column) {
+      const auto pixels = static_cast<std::uint32_t>(
+          (columns[static_cast<std::size_t>(column) + 1U] - columns[static_cast<std::size_t>(column)]) *
+          (row_end - row_start));
+      out[column] = pixels == 0U
+                        ? QRgb{0}
+                        : colors[(sums[static_cast<std::size_t>(column)] + pixels / 2U) / pixels];
+    }
   }
+}
+
+QImage CanvasWidget::selection_brush_tile(QPoint tile_origin, const std::array<QRgb, 256>& colors) const {
+  QImage image(kOverlayTileSize, kOverlayTileSize, QImage::Format_ARGB32_Premultiplied);
+  if (image.isNull() || document_ == nullptr) {
+    return {};
+  }
+  image.fill(Qt::transparent);
+  const auto scale = selection_brush_tile_scale_;
+  const QRect canvas(0, 0, document_->width(), document_->height());
+  // The tile's part of the canvas. Use the same document coverage that a commit combines:
+  // a hard region is rasterized only over this tile, and a soft selection is a row copy.
+  const QRect area = QRect(tile_origin, QSize(kOverlayTileSize, kOverlayTileSize))
+                         .intersected(tile_space_rect(canvas, scale));
+  if (area.isEmpty()) {
+    return image;
+  }
+  const QRect base_rect =
+      QRect(QPoint(block_start(area.left(), scale), block_start(area.top(), scale)),
+            QPoint(block_start(area.right() + 1, scale) - 1, block_start(area.bottom() + 1, scale) - 1))
+          .intersected(canvas);
+  render_selection_brush_tint(image, tile_origin, area, colors, selection_coverage_buffer(base_rect), base_rect);
+  ++selection_brush_tile_builds_;
   return image;
 }
 
@@ -257,22 +454,38 @@ void CanvasWidget::draw_selection_brush_overlay(QPainter& painter, const QRectF&
   if (bounds.isEmpty()) {
     return;
   }
+  if (const auto scale = selection_brush_overlay_scale(); scale != selection_brush_tile_scale_) {
+    selection_brush_tiles_.clear();  // another zoom: the tiles are in its pixels
+    selection_brush_tile_scale_ = scale;
+  }
+  const auto scale = selection_brush_tile_scale_;
   painter.save();
   painter.translate(target_rect.topLeft());
   painter.scale(target_rect.width() / document_->width(), target_rect.height() / document_->height());
   const auto visible = painter.worldTransform().inverted().mapRect(QRectF(exposed)).toAlignedRect();
-  std::array<QRgb, 256> colors;
-  for (int value = 0; value < 256; ++value) {
-    const int alpha = (value * selection_brush_overlay_opacity_ + 50) / 100;
-    colors[value] = qPremultiply(qRgba(selection_brush_overlay_color_.red(), selection_brush_overlay_color_.green(),
-                                       selection_brush_overlay_color_.blue(), alpha));
+  const auto shown = bounds.intersected(visible).intersected(QRect(0, 0, document_->width(), document_->height()));
+  if (shown.isEmpty()) {
+    painter.restore();
+    return;
   }
-  painter.setRenderHint(QPainter::SmoothPixmapTransform, zoom_ < 1.0);
-  for_selection_tiles(bounds.intersected(visible), [&](QPoint origin) {
+  bool smooth = zoom_ < 1.0;
+  if (scale < 1.0) {
+    // Into tile space. On an upright view that is the screen's own pixel grid, so the tiles
+    // are copied as they are: the scale is set to exactly one screen pixel a tile pixel.
+    painter.scale(1.0 / scale, 1.0 / scale);
+    if (const auto world = painter.worldTransform();
+        world.type() <= QTransform::TxScale && world.m11() > 0.0 && world.m22() > 0.0) {
+      const auto step = 1.0 / devicePixelRatioF();
+      painter.setWorldTransform(QTransform(step, 0.0, 0.0, step, world.dx(), world.dy()));
+      smooth = false;
+    }
+  }
+  painter.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
+  const auto colors = selection_brush_overlay_colors();
+  for_selection_tiles(tile_space_rect(shown, scale), [&](QPoint origin) {
     auto found = selection_brush_tiles_.constFind(origin);
     if (found == selection_brush_tiles_.constEnd()) {
-      const QRect tile(origin, QSize(kOverlayTileSize, kOverlayTileSize));
-      found = selection_brush_tiles_.insert(origin, selection_brush_tile(tile, colors));
+      found = selection_brush_tiles_.insert(origin, selection_brush_tile(origin, colors));
     }
     painter.drawImage(origin, found.value());
   });

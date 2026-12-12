@@ -1339,8 +1339,10 @@ void CanvasWidget::draw_selection_overlay(QPainter& painter) const {
   if (free_transform_targets_selection() && selection_edges_drawn()) {
     draw_transform_selection_outline(painter);
   }
-  if (tool_ != CanvasTool::SelectionBrush && !quick_mask_active_ && !selection_.isEmpty() &&
-      selection_edges_drawn() && !hidden_by_crop && !hidden_by_transform) {
+  // The Selection Brush draws these over its tint (GitHub issue 823). While a stroke is
+  // painted they stay on the committed selection, and the release moves them to the result.
+  if (!quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn() && !hidden_by_crop &&
+      !hidden_by_transform && !selection_outline_hidden_for_testing_) {
     ensure_selection_outline_screen_path();
     if (!selection_outline_screen_paths_.marching.isEmpty()) {
       stroke_marching_ants(painter, selection_outline_screen_paths_.marching, selection_dash_offset_);
