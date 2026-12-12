@@ -1,7 +1,8 @@
 // The Selection Brush (GitHub issue 801; docs/selection-brush.md): a brush in the Lasso
 // flyout that paints selection coverage. These tests drive the real tool through the canvas:
 // the flyout and its options, strokes that add and subtract as one undo step each, the soft
-// edge, the tint shown while a stroke is painted, queued moves and the stored options.
+// edge, the tint shown while a stroke is painted, the marching ants drawn with it, the tint
+// tiles a move patches, queued moves and the stored options.
 #include "core/document_depth.hpp"
 #include "local_psd_fixtures.hpp"
 #include "ui/qt_paths.hpp"
@@ -16,6 +17,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QBrush>
 #include <QElapsedTimer>
 #include <QImage>
 #include <QPainter>
@@ -28,6 +30,7 @@
 #include <QTest>
 #include <QToolButton>
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <list>
@@ -450,7 +453,7 @@ void ui_selection_brush_soft_edge_selects_partly_at_every_depth() {
   }
 }
 
-// The selected coverage stays tinted through release. Another tool shows the outline.
+// The selected coverage stays tinted through release. Another tool shows the outline alone.
 void ui_selection_brush_shows_overlay_while_painting() {
   const auto restorers = clear_selection_brush_settings();
   // White, with one colored block the stroke runs onto (the sampled points stay on white).
@@ -532,6 +535,276 @@ void ui_selection_brush_shows_overlay_while_painting() {
   QApplication::processEvents();
 }
 
+// The marching ants' ink within `radius` pixels of `center`: the dark underlay and the light
+// dash. Nothing else in the frames below is that dark or that light.
+struct AntsInk {
+  bool dark{false};
+  bool light{false};
+};
+
+AntsInk ants_ink_near(const QImage& frame, QPoint center, int radius) {
+  AntsInk ink;
+  for (int dy = -radius; dy <= radius; ++dy) {
+    for (int dx = -radius; dx <= radius; ++dx) {
+      const QPoint at = center + QPoint(dx, dy);
+      if (!frame.rect().contains(at)) {
+        continue;
+      }
+      const QColor color(frame.pixel(at));
+      ink.dark = ink.dark || (color.red() < 70 && color.green() < 70 && color.blue() < 70);
+      ink.light = ink.light || (color.red() > 235 && color.green() > 235 && color.blue() > 235);
+    }
+  }
+  return ink;
+}
+
+// GitHub issue 823: the tool shows the selection's marching ants together with the tint, on
+// the report's setup (a 5001 x 4000 picture at 21%, Size 763, Hardness 88%, overlay red 75%).
+// The ants are there when the tool is picked, stay while a stroke is painted, and follow the
+// result of every Add and Subtract stroke at its release.
+void ui_selection_brush_shows_marching_ants_with_the_tint() {
+  const auto restorers = clear_selection_brush_settings();
+  constexpr int kWidth = 5001;
+  constexpr int kHeight = 4000;
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  {
+    // A stand-in for a photo: no pixel as dark or as light as the ants.
+    QImage art(kWidth, kHeight, QImage::Format_RGBA8888);
+    QPainter painter(&art);
+    QLinearGradient sky(0, 0, 0, kHeight);
+    sky.setColorAt(0.0, QColor(96, 132, 168));
+    sky.setColorAt(1.0, QColor(112, 124, 92));
+    painter.fillRect(art.rect(), sky);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(92, 128, 72));
+    painter.drawRoundedRect(QRect(2380, 1010, 180, 420), 60, 60);
+    QRadialGradient pumpkin(QPointF(2300, 2100), 1150);
+    pumpkin.setColorAt(0.0, QColor(232, 150, 60));
+    pumpkin.setColorAt(1.0, QColor(196, 104, 40));
+    painter.setBrush(pumpkin);
+    painter.drawEllipse(QRect(1400, 1300, 2100, 1700));
+    painter.end();
+    patchy::PixelBuffer pixels(kWidth, kHeight, patchy::PixelFormat::rgba8());
+    for (int y = 0; y < kHeight; ++y) {
+      const auto row = pixels.row(y);
+      std::copy_n(art.constScanLine(y), row.size(), row.begin());
+    }
+    document.add_pixel_layer("Photo", std::move(pixels));
+  }
+  patchy::ui::MainWindow window;
+  window.resize(1600, 1000);
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Pumpkin"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  // The pumpkin's left half, selected before the tool is picked.
+  QImage base(1000, 1700, QImage::Format_Grayscale8);
+  base.fill(0);
+  {
+    QPainter mask(&base);
+    mask.setPen(Qt::NoPen);
+    mask.setBrush(Qt::white);
+    mask.drawEllipse(QRect(0, 0, 2100, 1700));
+  }
+  canvas->apply_selection_mask(QRect(1400, 1300, 1000, 1700), base, SelectionMode::Replace, QStringLiteral("Base"));
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"))->setValue(763);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(88);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(75);
+  canvas->center_view_on_document_point(QPointF(kWidth / 2.0, kHeight / 2.0), 0.21);
+  QApplication::processEvents();
+  wait_for_render(*canvas);
+
+  // The ants march: with the tool active the dash timer repaints the canvas. (Checked first:
+  // the pinned dash phases below stop the timer.)
+  {
+    PaintCounterFilter counter;
+    canvas->installEventFilter(&counter);
+    QTest::qWait(400);
+    canvas->removeEventFilter(&counter);
+    CHECK(counter.paint_events >= 2);
+  }
+
+  const auto frame = [canvas] { return canvas->grab().toImage().convertToFormat(QImage::Format_RGB32); };
+  const auto at = [canvas](QPoint document_point) { return widget_point(*canvas, document_point); };
+  // A point of the outline shows the dark underlay at every dash phase and the light dash at
+  // some; a point off the outline shows neither.
+  const auto outlined = [&](QPoint document_point) {
+    bool dark_always = true;
+    bool light_once = false;
+    for (int offset = 0; offset < 8; ++offset) {
+      canvas->set_selection_dash_offset_for_testing(offset);
+      const auto image = frame();
+      const auto ink = ants_ink_near(image, at(document_point) * image.devicePixelRatio(), 4);
+      dark_always = dark_always && ink.dark;
+      light_once = light_once || ink.light;
+    }
+    return dark_always && light_once;
+  };
+  const auto plain = [&](QPoint document_point) {
+    const auto image = frame();
+    const auto ink = ants_ink_near(image, at(document_point) * image.devicePixelRatio(), 4);
+    return !ink.dark && !ink.light;
+  };
+  const auto tinted = [&](QPoint document_point) {
+    const auto image = frame();
+    const QColor color(image.pixel(at(document_point) * image.devicePixelRatio()));
+    return color.red() > 215 && color.green() < 70 && color.blue() < 50;
+  };
+
+  // Before a stroke: the tint and the ants of the selection made with another tool.
+  const QPoint base_left(1400, 2150);     // the ellipse's leftmost point
+  const QPoint base_cut(2400, 2150);      // on the straight right edge of the half ellipse
+  const QPoint base_inside(1900, 2150);
+  const QPoint outside(3900, 1500);
+  CHECK(tinted(base_inside));
+  CHECK(plain(base_inside));
+  CHECK(plain(outside));
+  CHECK(outlined(base_left));
+  CHECK(outlined(base_cut));
+  (void)capture_widget_artifact("ui_selection_brush_ants_before_stroke", window);
+
+  // An Add stroke over the pumpkin's right half. The tip's edge fades over the last 12% of
+  // its radius, and the outline runs where the coverage crosses one half: at 94% of it.
+  const int reach = 381 * 94 / 100;
+  const QPoint add_start(2300, 2150);
+  const QPoint add_end(3150, 2150);
+  send_mouse(*canvas, QEvent::MouseButtonPress, at(add_start), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseMove, at(QPoint(2700, 2150)), Qt::NoButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseMove, at(add_end), Qt::NoButton, Qt::LeftButton);
+  CHECK(canvas->selection_brush_stroke_active());
+  CHECK(tinted(QPoint(2700, 2150)));
+  // While the stroke is painted the committed outline stays where it was.
+  CHECK(outlined(base_left));
+  CHECK(outlined(QPoint(2400, 1500)));  // the cut edge above the stroke
+  (void)capture_widget_artifact("ui_selection_brush_ants_while_painting", window);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, at(add_end), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(canvas->has_selection());
+  // After the release the outline follows the stroke: along its top edge, not through the
+  // part of the old cut edge the stroke covered.
+  CHECK(outlined(QPoint(2725, 2150 - reach)));
+  CHECK(outlined(QPoint(2725, 2150 + reach)));
+  CHECK(plain(QPoint(2400, 2000)));
+  CHECK(tinted(QPoint(2400, 2000)));
+  CHECK(outlined(base_left));
+  CHECK(plain(outside));
+  (void)capture_widget_artifact("ui_selection_brush_ants_after_stroke", window);
+
+  // A Subtract stroke down the left side: the outline moves to the cut.
+  const QPoint cut_start(1500, 1500);
+  const QPoint cut_end(1500, 2800);
+  send_mouse(*canvas, QEvent::MouseButtonPress, at(cut_start), Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(*canvas, QEvent::MouseMove, at(QPoint(1500, 2150)), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(*canvas, QEvent::MouseMove, at(cut_end), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, at(cut_end), Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+  QApplication::processEvents();
+  CHECK(canvas->selection_alpha_at(base_left + QPoint(40, 0)) == 0);
+  CHECK(plain(base_left));
+  CHECK(outlined(QPoint(1500 + reach, 2150)));
+  (void)capture_widget_artifact("ui_selection_brush_ants_after_subtract", window);
+
+  // View > Extras off hides both, as on every selection tool.
+  canvas->set_extras_visible(false);
+  CHECK(plain(QPoint(1500 + reach, 2150)));
+  CHECK(!tinted(QPoint(2700, 2150)));
+  canvas->set_extras_visible(true);
+  CHECK(outlined(QPoint(1500 + reach, 2150)));
+  // The overlay at 0% leaves the ants alone.
+  canvas->set_selection_brush_overlay(Qt::red, 0);
+  CHECK(!tinted(QPoint(2700, 2150)));
+  CHECK(outlined(QPoint(1500 + reach, 2150)));
+}
+
+// The lag fix of GitHub issue 823: a move redraws only what it changed. The tint tiles on
+// screen are patched in place (none is built twice during a stroke, however often the tip
+// passes over it), and a patched tile equals the one built whole from the selection and the
+// stroke: at 25% (tiles in screen pixels), 100% and 300% (document pixels) and on a turned
+// view, over a soft and a hard selection, adding and subtracting.
+void ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it() {
+  const auto restorers = clear_selection_brush_settings();
+  struct View {
+    double zoom;
+    double rotation;
+  };
+  for (const auto& view : {View{0.25, 0.0}, View{1.0, 0.0}, View{3.0, 0.0}, View{0.25, 30.0}}) {
+    for (const bool soft_base : {true, false}) {
+      auto document = white_document(2400, 1800);
+      CanvasWidget canvas;
+      canvas.resize(900, 700);
+      canvas.set_document(&document);
+      canvas.show();
+      QApplication::processEvents();
+      QImage base(700, 500, QImage::Format_Grayscale8);
+      base.fill(0);
+      {
+        QPainter mask(&base);
+        mask.setRenderHint(QPainter::Antialiasing, soft_base);
+        mask.setPen(Qt::NoPen);
+        mask.setBrush(soft_base ? QColor(150, 150, 150) : QColor(Qt::white));
+        mask.drawEllipse(QRect(20, 20, 660, 460));
+      }
+      canvas.apply_selection_mask(QRect(900, 650, 700, 500), base, SelectionMode::Replace, QStringLiteral("Base"));
+      canvas.set_tool(CanvasTool::SelectionBrush);
+      canvas.set_selection_mode(SelectionMode::Add);
+      // A tip several tiles wide at every zoom here.
+      const int size = view.zoom >= 1.0 ? static_cast<int>(420 / view.zoom) : 600;
+      canvas.set_selection_brush_size(size);
+      canvas.set_selection_brush_hardness(80);
+      canvas.set_selection_brush_overlay(QColor(255, 0, 0), 60);
+      canvas.center_view_on_document_point(QPointF(1200, 900), view.zoom);
+      canvas.set_view_rotation(view.rotation);
+      canvas.set_selection_dash_offset_for_testing(0);
+      QApplication::processEvents();
+      wait_for_render(canvas);
+      for (const bool subtract : {false, true}) {
+        const auto modifiers = subtract ? Qt::AltModifier : Qt::NoModifier;
+        // Back and forth over the same ground: document steps that cross tile borders.
+        const double reach = 260.0 / view.zoom;
+        const auto point = [&](int index) {
+          const int lap = index % 16;
+          const double along = (lap < 8 ? lap : 16 - lap) / 8.0;
+          return QPoint(static_cast<int>(1200 - reach / 2 + reach * along),
+                        static_cast<int>(900 + (index % 3 - 1) * reach / 9));
+        };
+        send_mouse(canvas, QEvent::MouseButtonPress, widget_point(canvas, point(0)), Qt::LeftButton, Qt::LeftButton,
+                   modifiers);
+        canvas.repaint();
+        const auto builds_before = canvas.selection_brush_tile_builds_for_testing();
+        const auto patches_before = canvas.selection_brush_tile_patches_for_testing();
+        const auto tiles_before = canvas.selection_brush_overlay_pixels();
+        constexpr int kMoves = 48;
+        for (int index = 1; index <= kMoves; ++index) {
+          send_mouse(canvas, QEvent::MouseMove, widget_point(canvas, point(index)), Qt::NoButton, Qt::LeftButton,
+                     modifiers);
+          canvas.repaint();
+        }
+        CHECK(canvas.selection_brush_stroke_active());
+        // Every build made a tile the cache did not hold: no tile was built a second time.
+        const auto builds = canvas.selection_brush_tile_builds_for_testing() - builds_before;
+        const auto new_tiles = (canvas.selection_brush_overlay_pixels() - tiles_before) / (128 * 128);
+        CHECK(builds == new_tiles);
+        CHECK(builds <= kMoves);
+        CHECK(canvas.selection_brush_tile_patches_for_testing() - patches_before > kMoves);
+        // What the patches left on screen is what a build from scratch draws.
+        const auto patched = canvas.grab().toImage();
+        canvas.clear_selection_brush_tiles_for_testing();
+        const auto rebuilt = canvas.grab().toImage();
+        CHECK(patched == rebuilt);
+        if (!soft_base && view.rotation == 0.0 && view.zoom < 1.0) {
+          save_widget_artifact(subtract ? "ui_selection_brush_patched_subtract" : "ui_selection_brush_patched_add",
+                               canvas);
+        }
+        send_mouse(canvas, QEvent::MouseButtonRelease, widget_point(canvas, point(kMoves)), Qt::LeftButton,
+                   Qt::NoButton, modifiers);
+        QApplication::processEvents();
+        CHECK(canvas.has_selection());
+      }
+    }
+  }
+}
+
 // Follow the same document points across a bend, including a release beyond the last move.
 void ui_selection_brush_path_through_release() {
   const auto restorers = clear_selection_brush_settings();
@@ -579,10 +852,15 @@ void ui_selection_brush_path_through_release() {
       }
       // The release adds a short final segment at the far end. Every rendered pixel
       // around the first bend, including its edge, should stay exactly where it was.
+      // The marching ants move to the result at the release (GitHub issue 823), so the
+      // tint is compared with the outline left out of both frames.
       const QRect bend_box(at(start - QPoint(25, 25)), at(bend + QPoint(20, 25)));
+      canvas->set_selection_outline_hidden_for_testing(true);
       const auto drag_image = canvas->grab(bend_box.normalized()).toImage();
       send_mouse(*canvas, QEvent::MouseButtonRelease, end_screen, Qt::LeftButton, Qt::NoButton, modifiers);
       CHECK(canvas->grab(bend_box.normalized()).toImage() == drag_image);
+      canvas->set_selection_outline_hidden_for_testing(false);
+      CHECK(canvas->grab(bend_box.normalized()).toImage() != drag_image);
       for (QPoint point : {start, bend, last, end}) {
         CHECK(canvas->selection_alpha_at(point) == (subtract ? 0 : 255));
         CHECK(subtract ? pixel(point).green() > 245 : pixel(point).green() < 10);
@@ -889,6 +1167,9 @@ std::vector<patchy::test::TestCase> selection_brush_ui_tests() {
       {"ui_selection_brush_soft_edge_selects_partly_at_every_depth",
        ui_selection_brush_soft_edge_selects_partly_at_every_depth},
       {"ui_selection_brush_shows_overlay_while_painting", ui_selection_brush_shows_overlay_while_painting},
+      {"ui_selection_brush_shows_marching_ants_with_the_tint", ui_selection_brush_shows_marching_ants_with_the_tint},
+      {"ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it",
+       ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it},
       {"ui_selection_brush_strength_and_visibility", ui_selection_brush_strength_and_visibility},
       {"ui_selection_brush_large_photo_preview", ui_selection_brush_large_photo_preview},
       {"ui_selection_brush_path_through_release", ui_selection_brush_path_through_release},

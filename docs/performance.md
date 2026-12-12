@@ -34,7 +34,7 @@ Layer's mutable accessors bump render/content revisions on ACCESS, so read-only 
 
 ## Selection commits and Quick Mask on large documents
 
-A selection change must cost what changed, not the canvas: the combine touches only the new shape's rect, the region spans and the Quick Mask overlay are built by word-at-a-time scans and a 256-entry table, and every fast routine keeps a reference twin that tests compare byte for byte. Rules, the 8000 x 6000 timings (`patchy_perf_tests selectionbig`) and what is deliberately left: [selection-tools-regions.md](selection-tools-regions.md#large-selections-a-commit-costs-the-change-not-the-canvas).
+A selection change must cost what changed, not the canvas: the combine touches only the new shape's rect, the region spans and the Quick Mask overlay are built by word-at-a-time scans and a 256-entry table, and every fast routine keeps a reference twin that tests compare byte for byte. Rules, the 8000 x 6000 timings (`patchy_perf_tests selectionbig`) and what is deliberately left: [selection-tools-regions.md](selection-tools-regions.md#large-selections-a-commit-costs-the-change-not-the-canvas). A Selection Brush move likewise costs what the segment changed, not the tip's box: [selection-brush.md](selection-brush.md#speed-with-a-large-tip).
 
 ## Interactive drag previews (Move and Free Transform)
 

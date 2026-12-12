@@ -12,9 +12,28 @@ The Selection Brush (`CanvasTool::SelectionBrush`, command id `tools.selection_b
 
 ## Overlay
 
-Selecting the tool tints the whole committed selection. The tint tracks the result of each Add or Subtract stroke and stays in place at release. Partial selection coverage scales the tint, including feathered edges and existing selections. Switching tools restores the selection outline. Both views respect selection visibility.
+Selecting the tool tints the whole committed selection and draws its marching ants over the tint (GitHub issue 823: the tint alone read as "no selection"). The tint tracks the result of each Add or Subtract stroke as it is painted and stays in place at release. Partial selection coverage scales the tint, including feathered edges and existing selections. The ants are the ones every selection tool draws ([selection-tools-regions.md](selection-tools-regions.md)): while a stroke is painted they stay on the committed selection, and the release moves them to the result. They are not redrawn during the stroke because a retrace costs 5 to 18 ms on a 20 Mpx selection, as much as the rest of a frame. Both views respect selection visibility, and the overlay at 0% leaves the ants alone.
 
-The canvas caches the tint in document tiles. A repaint blits visible tiles and builds missing ones from document selection coverage, combined with the active stroke where they overlap. Each move invalidates the touched tiles. Release and cancellation discard the stroke and its affected tiles. The next paint reads those tiles from the committed selection. Other selection edits and tint changes invalidate the cache.
+The canvas caches the tint in 128 px tiles of "tile space" (`selection_brush_overlay_scale`): document pixels from 100% up, screen pixels below it, where a tile pixel is the mean of its block of document pixels and the tiles are copied to the screen unscaled (a turned view draws them through its transform). A repaint blits visible tiles and builds missing ones from document selection coverage, combined with the active stroke where they overlap, by the same combine a commit uses. Each move patches, in the tiles the cache holds, only the spans the stamp raised (`SelectionBrushStroke::changed_spans`, `patch_selection_brush_tiles`) and repaints that rect. Release and cancellation discard the stroke and its affected tiles. The next paint reads those tiles from the committed selection. Other selection edits, tint changes and a new zoom below 100% invalidate the cache.
+
+## Speed with a large tip
+
+The report of issue 823 (a 5001 x 4000 photo at 21%, Size 763, Hardness 88%) trailed the pointer: every move walked the capsule's whole box pixel by pixel, dropped the about 56 document-resolution tiles under it, rebuilt them at the next paint and drew them scaled. What keeps a move cheap now:
+
+- **The stamp fills runs.** Along a row the coverage falls on both sides of the column nearest the segment, so `stamp` finds the ends of the full run and of the covered run by binary search over the same per-pixel coverage, fills the full run and computes only the fading bands, skipping pixels the stroke already covered as far. A segment that starts where the last one ended (on whole pixels, the last one at most 1024 px long) also skips the pixels nearest its own start: the last stamp laid the whole tip there. `stamp_reference` is the pixel-by-pixel walk it must match byte for byte.
+- **A move redraws what it changed.** The stamp reports the spans it raised; the tiles are patched in place and no tile is built twice during a stroke.
+- **Tiles are in screen pixels below 100%.** A repaint of the whole canvas (every marching-ants tick) copies them, whatever the document's size.
+
+`CanvasWidget::set_selection_fast_paths_for_testing(false)` runs the reference: `stamp_reference`, document-resolution tiles at every zoom, every tile under a move's box rebuilt. `patchy_perf_tests selectionbrushlag` replays the report (`PATCHY_PERF_SELECTION_REFERENCE=1` for the reference in the same session, `PATCHY_PERF_SAMPLER=1` for a profile). Timings on a 6-core i7-8700K, medians per pointer move (fast drag of 30 screen pixels a move / slow drag of 4), reference against fast in one session:
+
+| Per move | Reference | Fast |
+| --- | --- | --- |
+| The move (stamp, tiles dropped or patched) | 2.5 / 3.5 ms | 1.8 / 2.6 ms |
+| Repaint of what it changed | 8.5 / 6.2 ms | 0.6 / 0.5 ms |
+| Both (worst frame) | 11.5 / 9.7 ms (25 ms) | 2.5 / 3.1 ms (9 ms) |
+| Repaint of the whole canvas, as on a marching-ants tick | 6.1 to 8.5 ms | 3.5 to 4.2 ms |
+
+What a move still costs is the fading band of the tip ahead of the segment, computed pixel by pixel. A release costs what it did before (12 to 22 ms for the commit) plus the outline trace in its first repaint (19 to 39 ms in all).
 
 ## Options and keys
 
@@ -38,6 +57,7 @@ A stroke builds a path from its points, so it follows the every-point rule of [i
 
 ## Tests
 
-- Core (`tests/core/selection_brush_tests.cpp`): `selection_brush_hard_tip_covers_exactly_its_disc`, `selection_brush_hardness_fades_the_edge`, `selection_brush_segment_is_a_capsule_and_overlaps_do_not_compound`, `selection_brush_one_pixel_tip_draws_a_connected_line`, `selection_brush_plane_follows_the_stroke_and_clips_to_the_canvas`, `selection_brush_size_and_hardness_are_clamped`.
+- Core (`tests/core/selection_brush_tests.cpp`): `selection_brush_hard_tip_covers_exactly_its_disc`, `selection_brush_hardness_fades_the_edge`, `selection_brush_segment_is_a_capsule_and_overlaps_do_not_compound`, `selection_brush_one_pixel_tip_draws_a_connected_line`, `selection_brush_plane_follows_the_stroke_and_clips_to_the_canvas`, `selection_brush_size_and_hardness_are_clamped`, `selection_brush_stamp_matches_reference` (random strokes through both stamps, and the changed spans).
 - UI (`tests/ui/selection_brush_tests.cpp`): `ui_selection_brush_is_in_the_lasso_flyout`, `ui_selection_brush_options_bar_drives_the_tool`, `ui_selection_brush_adds_and_subtracts_one_undo_step_per_stroke` (Alt, Shift, Esc, empty subtract), `ui_selection_brush_soft_edge_selects_partly_at_every_depth`, `ui_selection_brush_shows_overlay_while_painting`, `ui_selection_brush_stroke_coalesces_queued_moves_and_keeps_its_path`, `ui_selection_brush_options_persist_across_windows`, `ui_selection_brush_alt_right_drag_sets_size_and_hardness`.
 - UI coverage also includes `ui_selection_brush_path_through_release` at fit and 100%, `ui_selection_brush_strength_and_visibility`, and `ui_selection_brush_large_photo_preview` on the local 8000 x 6000 fixture.
+- Issue 823: `ui_selection_brush_shows_marching_ants_with_the_tint` (the report's setup: ants when the tool is picked, on the committed selection during a stroke, on the result after an Add and a Subtract release, hidden with Extras) and `ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it` (no tile built twice during a stroke; patched tiles equal rebuilt ones at 25%, 100%, 300% and on a turned view).

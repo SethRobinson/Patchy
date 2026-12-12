@@ -30,6 +30,13 @@ inline constexpr int kDefaultSelectionBrushHardness = 100;  // percent; 100 is a
 // pixels, as the Brush's is; a 1 px tip covers the pixels within half a pixel of the line.
 [[nodiscard]] float selection_brush_coverage(double distance_squared, int diameter, int hardness) noexcept;
 
+// Part of one canvas row: the columns left up to, not including, right.
+struct SelectionBrushSpan {
+  std::int32_t y{0};
+  std::int32_t left{0};
+  std::int32_t right{0};
+};
+
 // One stroke's coverage on a canvas of the given size. The plane covers only a rect around
 // what was painted and grows with the stroke, so its memory follows the stroke, not the canvas.
 class SelectionBrushStroke {
@@ -41,6 +48,16 @@ class SelectionBrushStroke {
   // twice is one dab). Returns the canvas rect whose coverage may have changed (empty when the
   // capsule misses the canvas).
   Rect stamp(double from_x, double from_y, double to_x, double to_y);
+  // The same capsule laid pixel by pixel over its whole box: the reference stamp() must match
+  // byte for byte (selection_brush_stamp_matches_reference). It records no changed spans.
+  Rect stamp_reference(double from_x, double from_y, double to_x, double to_y);
+
+  // What the last stamp() raised: per row, the span from the first to the last pixel whose
+  // coverage grew (rows in order, none for a row it left alone), and the rect that holds them.
+  // A segment that runs over coverage the stroke already has changes only its new crescent,
+  // so a preview can follow these instead of the capsule's whole box.
+  [[nodiscard]] std::span<const SelectionBrushSpan> changed_spans() const noexcept { return changed_spans_; }
+  [[nodiscard]] const Rect& changed_rect() const noexcept { return changed_; }
 
   // The rect the plane covers now (empty before the first stamp that touches the canvas), and
   // the smallest rect that holds every stamp so far.
@@ -68,6 +85,13 @@ class SelectionBrushStroke {
   int opacity_{100};
   Rect plane_{};
   Rect painted_{};
+  Rect changed_{};
+  std::vector<SelectionBrushSpan> changed_spans_;
+  // Where the last stamp() ended, when it was laid on whole pixels with a segment short enough
+  // for the next one to skip the half of the tip behind its own start (see stamp()).
+  bool tip_laid_{false};
+  double tip_x_{0.0};
+  double tip_y_{0.0};
   std::vector<std::uint8_t> bytes_;
 };
 

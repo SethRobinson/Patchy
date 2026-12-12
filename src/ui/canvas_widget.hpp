@@ -955,6 +955,13 @@ public:
   [[nodiscard]] bool selection_brush_stroke_active() const noexcept;
   // Allocated overlay tile pixels, including the committed selection.
   [[nodiscard]] std::int64_t selection_brush_overlay_pixels() const noexcept;
+  // Whole overlay tiles built so far, and tile rows a stroke's moves redrew in place.
+  [[nodiscard]] int selection_brush_tile_builds_for_testing() const noexcept { return selection_brush_tile_builds_; }
+  [[nodiscard]] int selection_brush_tile_patches_for_testing() const noexcept {
+    return selection_brush_tile_patches_;
+  }
+  // Drops the overlay tiles, so the next paint builds each from the selection and the stroke.
+  void clear_selection_brush_tiles_for_testing() { selection_brush_tiles_.clear(); }
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
   // eagerly anchors drop while tracing.
@@ -1127,6 +1134,12 @@ public:
   // Pins the marching-ants dash phase and stops its animation timer so tests
   // can grab deterministic frames at chosen phases.
   void set_selection_dash_offset_for_testing(int offset);
+  // Leaves the committed selection's marching ants out of the frame, so a test can compare
+  // what is under them (the Selection Brush tint across a release).
+  void set_selection_outline_hidden_for_testing(bool hidden) {
+    selection_outline_hidden_for_testing_ = hidden;
+    update();
+  }
   // Marching-ants outline traces so far (document or device space; GitHub issue 603).
   [[nodiscard]] int selection_outline_trace_count_for_testing() const noexcept { return selection_outline_trace_count_; }
   // Off: selection commits, Quick Mask and its overlay take the reference paths (whole-mask
@@ -3532,7 +3545,12 @@ private:
   void cancel_selection_brush_stroke();
   void stamp_selection_brush_segment(QPoint from, QPoint to);
   void invalidate_selection_brush_tiles(QRect dirty);
-  QImage selection_brush_tile(QRect bounds, const std::array<QRgb, 256>& colors) const;
+  void patch_selection_brush_tiles();
+  [[nodiscard]] double selection_brush_overlay_scale() const;
+  [[nodiscard]] std::array<QRgb, 256> selection_brush_overlay_colors() const;
+  void render_selection_brush_tint(QImage& tile, QPoint tile_origin, QRect area, const std::array<QRgb, 256>& colors,
+                                   const PixelBuffer& base, QRect base_rect) const;
+  [[nodiscard]] QImage selection_brush_tile(QPoint tile_origin, const std::array<QRgb, 256>& colors) const;
   void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect, QRect exposed);
   [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
@@ -4949,7 +4967,12 @@ private:
   bool selection_brushing_{false};
   std::optional<patchy::SelectionBrushStroke> selection_brush_stroke_;
   QPoint selection_brush_last_document_point_;
+  // Keyed by a tile's origin in tile space: document pixels times selection_brush_tile_scale_
+  // (screen pixels below 100%, document pixels from 100% up).
   QHash<QPoint, QImage> selection_brush_tiles_;
+  double selection_brush_tile_scale_{1.0};
+  mutable int selection_brush_tile_builds_{0};
+  int selection_brush_tile_patches_{0};
   bool committing_selection_brush_{false};
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
@@ -5506,6 +5529,7 @@ private:
   SelectionMode selection_operation_{SelectionMode::Replace};
   QBasicTimer selection_timer_;
   int selection_dash_offset_{0};
+  bool selection_outline_hidden_for_testing_{false};
   // Marching-ants caches, rebuilt lazily inside const paint code (same pattern
   // as the mutable brush-outline caches above): document-space contour loops
   // (stale when selection_outline_dirty_; only used at zoom >= 1 — below that
