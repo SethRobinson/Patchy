@@ -37978,10 +37978,6 @@ Locked: %1</source>
         <translation>Завершение страницы %1 из %2...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>«Внутри» удерживает эту обводку в пределах толщины линии. Выберите «По центру» или «Снаружи» в поле «Выровнять» окна «Внешний вид фигуры», чтобы сделать линию толще.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Ширина слоя</translation>
     </message>

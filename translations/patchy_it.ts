@@ -37848,10 +37848,6 @@ Bloccato: %1</translation>
         <translation>Completamento della pagina %1 di %2...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Interno mantiene questa traccia entro lo Spessore della linea. Scegli Centro o Esterno in Allinea, in Aspetto forma, per rendere la linea più spessa.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Larghezza del livello</translation>
     </message>

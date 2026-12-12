@@ -37848,10 +37848,6 @@ Bloqueado: %1</translation>
         <translation>Finalizando a página %1 de %2...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Dentro mantém este traçado dentro da Espessura da linha. Escolha Centro ou Fora em Alinhar, em Aparência da forma, para deixar a linha mais grossa.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Largura da camada</translation>
     </message>

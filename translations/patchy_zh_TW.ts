@@ -37718,10 +37718,6 @@ Locked: %1</source>
         <translation>正在完成第 %1 頁，共 %2 頁...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>「內部」會將此筆畫限制在線條的線寬之內。在「形狀外觀」的「對齊」中選擇「置中」或「外部」可讓線條變粗。</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>圖層的寬度</translation>
     </message>

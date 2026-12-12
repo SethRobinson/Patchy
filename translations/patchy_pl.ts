@@ -37978,10 +37978,6 @@ Zablokowano: %1</translation>
         <translation>Kończenie strony %1 z %2...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Wewnątrz utrzymuje ten obrys w granicach Grubości linii. Wybierz Środek lub Na zewnątrz w polu Wyrównanie w oknie Wygląd kształtu, aby pogrubić linię.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Szerokość warstwy</translation>
     </message>

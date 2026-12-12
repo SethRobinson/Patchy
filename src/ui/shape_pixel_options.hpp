@@ -37,8 +37,12 @@ struct ShapePixelOptions {
   bool legacy_fill_foreground{false};
   bool legacy_stroke_foreground{false};
   // The alignment the list set, for new shapes and for Pixels mode. Unset is the default:
-  // Inside (a line's stroke is centered whatever this says, docs/vector-tools-lines.md).
+  // Inside.
   std::optional<patchy::VectorStrokeAlignment> alignment;
+  // The same list on the Line bar keeps a value of its own for new lines (GitHub #716): unset
+  // is Center, since an Inside stroke only recolours a line (docs/vector-tools-lines.md), and
+  // neither value changes the other.
+  std::optional<patchy::VectorStrokeAlignment> line_alignment;
   // The fill paint Fill only and Both bring back after Stroke only set it to none.
   patchy::VectorFillKind fill_restore_kind{patchy::VectorFillKind::Solid};
   // The tiles of the bar's pattern paints for Pixels mode, kept until a paint changes.
@@ -85,8 +89,9 @@ struct ShapePixelOptions {
   QSpinBox* softness_spin{nullptr};
 
   // False for the size pair the Style does not use (Normal shows neither, unless a shape's
-  // size is live), and, on a tool with the draw-mode buttons, for the Fill group while no fill
-  // is drawn and the Stroke group while no stroke is: the buttons are the switch then.
+  // size is live), and, on a tool with the draw-mode buttons (shape_tool_has_draw_mode_buttons),
+  // for the Fill group while no fill is drawn and the Stroke group while no stroke is: the
+  // buttons are the switch then.
   [[nodiscard]] bool widget_visible(const QWidget* widget, CanvasTool tool) const;
   // What CanvasWidget::set_shape_fixed_size takes: the pixel size, or the ratio as a pair of
   // whole numbers (thousandths, so 1.5 : 1 survives).
@@ -94,7 +99,8 @@ struct ShapePixelOptions {
   // The Style and its size on a canvas (the pixel style comes from MainWindow).
   void apply_to_canvas(CanvasWidget& canvas) const;
 
-  // tools/vectorStrokeAlign (token; absent for the default), and the two legacy keys above.
+  // tools/vectorStrokeAlign and tools/vectorLineStrokeAlign (tokens; absent for the default),
+  // and the two legacy keys above.
   void load(const QSettings& settings);
   void save(QSettings& settings) const;
 
@@ -105,10 +111,14 @@ struct ShapePixelOptions {
   void sync_brush_fields(const CanvasWidget& canvas) const;
 };
 
-// The tools with the Fill only / Stroke only / Both buttons, which also paint pixels with the
-// bar's fill and stroke in Pixels mode: Rectangle, Ellipse, Polygon and Custom Shape. Line
-// keeps its brush-like Pixels bar and the Pen is vector only.
+// The tools that paint pixels with the bar's fill and stroke in Pixels mode, with the Fill
+// only / Stroke only / Both buttons there too: Rectangle, Ellipse, Polygon and Custom Shape.
+// Line keeps its brush-like Pixels bar and the Pen is vector only.
 [[nodiscard]] bool shape_tool_has_draw_modes(CanvasTool tool) noexcept;
+// The tools whose Shape-mode bar has the Fill only / Stroke only / Both buttons and the
+// alignment list: the four above and Line (GitHub #716). On these a part that is not drawn
+// leaves the bar and the Fill menu has no No Fill.
+[[nodiscard]] bool shape_tool_has_draw_mode_buttons(CanvasTool tool) noexcept;
 
 // The Pixels-mode values of a settings store written before Shape and Pixels modes shared
 // one fill and stroke: tools/shapeDrawMode (or tools/shapeFill, the Fill checkbox before it:

@@ -37848,10 +37848,6 @@ Fixiert: %1</translation>
         <translation>Seite %1 von %2 wird fertiggestellt...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>Innen hält diese Kontur innerhalb der Stärke der Linie. Wählen Sie unter Ausrichten in der Formdarstellung Mitte oder Außen, um die Linie dicker zu machen.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>Breite der Ebene</translation>
     </message>

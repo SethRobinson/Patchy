@@ -37766,10 +37766,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation type="unfinished"></translation>
     </message>

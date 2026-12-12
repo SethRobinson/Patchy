@@ -37718,10 +37718,6 @@ Locked: %1</source>
         <translation>正在完成第 %1 页，共 %2 页...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>“内部”会将此描边限制在线条粗细之内。在“形状外观”的“对齐”中选择“居中”或“外部”可使线条变粗。</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>图层的宽度</translation>
     </message>

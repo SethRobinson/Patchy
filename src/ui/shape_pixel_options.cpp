@@ -53,12 +53,38 @@ std::optional<bool> flag_from_setting(const QVariant& value) {
 constexpr auto kFillFollowsForegroundKey = "tools/vectorFillFollowsForeground";
 constexpr auto kStrokeFollowsForegroundKey = "tools/vectorStrokeFollowsForeground";
 constexpr auto kStrokeAlignKey = "tools/vectorStrokeAlign";
+constexpr auto kLineStrokeAlignKey = "tools/vectorLineStrokeAlign";
+
+std::optional<patchy::VectorStrokeAlignment> alignment_from_setting(const QSettings& settings, const char* key) {
+  std::optional<patchy::VectorStrokeAlignment> alignment;
+  const auto token = settings.value(QLatin1String(key)).toString().toStdString();
+  for (const auto candidate : {patchy::VectorStrokeAlignment::Inside, patchy::VectorStrokeAlignment::Center,
+                               patchy::VectorStrokeAlignment::Outside}) {
+    if (token == stroke_alignment_token(candidate)) {
+      alignment = candidate;
+    }
+  }
+  return alignment;
+}
+
+void save_alignment_setting(QSettings& settings, const char* key,
+                            const std::optional<patchy::VectorStrokeAlignment>& alignment) {
+  if (alignment.has_value()) {
+    settings.setValue(QLatin1String(key), QString::fromLatin1(stroke_alignment_token(*alignment)));
+  } else {
+    settings.remove(QLatin1String(key));
+  }
+}
 
 }  // namespace
 
 bool shape_tool_has_draw_modes(CanvasTool tool) noexcept {
   return tool == CanvasTool::Rectangle || tool == CanvasTool::Ellipse || tool == CanvasTool::Polygon ||
          tool == CanvasTool::CustomShape;
+}
+
+bool shape_tool_has_draw_mode_buttons(CanvasTool tool) noexcept {
+  return shape_tool_has_draw_modes(tool) || tool == CanvasTool::Line;
 }
 
 const char* shape_draw_mode_token(ShapeDrawMode mode) noexcept {
@@ -138,7 +164,7 @@ bool ShapePixelOptions::widget_visible(const QWidget* widget, CanvasTool tool) c
     }
     return size_style == MarqueeStyle::FixedSize || (size_style == MarqueeStyle::Normal && size_live);
   }
-  if (shape_tool_has_draw_modes(tool)) {
+  if (shape_tool_has_draw_mode_buttons(tool)) {
     if (contains(fill_widgets, widget)) {
       return shown_fill;
     }
@@ -170,25 +196,16 @@ void ShapePixelOptions::load(const QSettings& settings) {
   legacy_fill_foreground = flag_from_setting(settings.value(QLatin1String(kFillFollowsForegroundKey))).value_or(false);
   legacy_stroke_foreground =
       flag_from_setting(settings.value(QLatin1String(kStrokeFollowsForegroundKey))).value_or(false);
-  alignment.reset();
-  const auto token = settings.value(QLatin1String(kStrokeAlignKey)).toString().toStdString();
-  for (const auto candidate : {patchy::VectorStrokeAlignment::Inside, patchy::VectorStrokeAlignment::Center,
-                               patchy::VectorStrokeAlignment::Outside}) {
-    if (token == stroke_alignment_token(candidate)) {
-      alignment = candidate;
-    }
-  }
+  alignment = alignment_from_setting(settings, kStrokeAlignKey);
+  line_alignment = alignment_from_setting(settings, kLineStrokeAlignKey);
 }
 
 void ShapePixelOptions::save(QSettings& settings) const {
   // Written false from now on: they also mark the settings as newer than the shared style.
   settings.setValue(QLatin1String(kFillFollowsForegroundKey), false);
   settings.setValue(QLatin1String(kStrokeFollowsForegroundKey), false);
-  if (alignment.has_value()) {
-    settings.setValue(QLatin1String(kStrokeAlignKey), QString::fromLatin1(stroke_alignment_token(*alignment)));
-  } else {
-    settings.remove(QLatin1String(kStrokeAlignKey));
-  }
+  save_alignment_setting(settings, kStrokeAlignKey, alignment);
+  save_alignment_setting(settings, kLineStrokeAlignKey, line_alignment);
 }
 
 void ShapePixelOptions::sync_draw_controls(bool draws_fill, bool draws_stroke,

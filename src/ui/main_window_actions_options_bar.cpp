@@ -2939,7 +2939,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // The Polygon bar has its own copy, which drops before its row wraps (the list reads Shape,
   // Path or Pixels by itself): a selected polygon's row at 1366 px needs the room, and its
   // Radius label, one of three number fields in a row, has to stay (GitHub #798 follow-up;
-  // docs/options-bar-shape-rows.md, "Widths").
+  // docs/options-bar-shape-rows-widths.md).
   add_option_label(QT_TR_NOOP("Mode:"), {CanvasTool::Polygon})->setProperty(kOptionsBarCollapsibleProperty, true);
   vector_mode_combo_ = new QComboBox(toolbar);
   vector_mode_combo_->setObjectName(QStringLiteral("vectorModeCombo"));
@@ -4953,15 +4953,22 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   auto& shape_pixel = *shape_pixel_options_;
   const std::initializer_list<CanvasTool> shape_draw_tools{CanvasTool::Rectangle, CanvasTool::Ellipse,
                                                            CanvasTool::Polygon, CanvasTool::CustomShape};
+  // The Fill only / Stroke only / Both buttons and the alignment list are on Line's bar too
+  // (GitHub #716; shape_tool_has_draw_mode_buttons). They are Shape-mode widgets there:
+  // Line's Pixels mode keeps its brush-like bar.
+  const std::initializer_list<CanvasTool> shape_draw_button_tools{
+      CanvasTool::Rectangle, CanvasTool::Ellipse, CanvasTool::Polygon, CanvasTool::CustomShape, CanvasTool::Line};
   const auto add_appearance_widget = [this, &shape_pixel](QWidget* widget) {
     vector_shape_mode_option_widgets_.push_back(widget);
     shape_pixel.appearance_widgets.push_back(widget);
     return widget;
   };
-  // Polygon's Sides, Star inset and Radius and Custom Shape's Shape are the bar's own group,
-  // right after Mode and before the draw-mode buttons, as Line's Weight is (GitHub #812
-  // follow-up; they used to follow Combine). They show in every mode: Path and Pixels modes
-  // draw these shapes too (#716), so the group never moves when the mode changes.
+  // Polygon's Sides and Custom Shape's Shape are the bar's own group, right after Mode and
+  // before the draw-mode buttons, as Line's Weight is (GitHub #812 follow-up; they used to
+  // follow Combine). They show in every mode: Path and Pixels modes draw these shapes too
+  // (#716), so the group never moves when the mode changes. The Polygon's Star inset and
+  // Radius stay with the options after Combine, where the Rectangle's Radius is (#812
+  // follow-up 2).
   add_option_label(QT_TR_NOOP("Sides:"), {CanvasTool::Polygon});
   auto* polygon_sides = new QSpinBox(toolbar);
   polygon_sides->setObjectName(QStringLiteral("polygonSidesSpin"));
@@ -4970,9 +4977,9 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   configure_toolbar_spinbox(polygon_sides, 52);
   add_option_widget(polygon_sides, {CanvasTool::Polygon});
   polygon_sides_spin_ = polygon_sides;
-  // The three fields show the selected live polygon's values and the tool's own when none is
-  // selected (sync_polygon_options_from_selection, GitHub #810). An edit sets the tool's
-  // value and the selected polygon's; while it applies, the fields are not read back.
+  // Sides, Star inset and Radius show the selected live polygon's values and the tool's own
+  // when none is selected (sync_polygon_options_from_selection, GitHub #810). An edit sets
+  // the tool's value and the selected polygon's; while it applies, the fields are not read back.
   connect(polygon_sides, &QSpinBox::valueChanged, this, [this](int value) {
     current_polygon_sides_ = value;
     if (canvas_ != nullptr) {
@@ -4988,63 +4995,6 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       }, polygon_sides_spin_);
     }
   });
-
-  add_option_label(QT_TR_NOOP("Star inset:"), {CanvasTool::Polygon});
-  auto* polygon_star_inset = new QSpinBox(toolbar);
-  polygon_star_inset->setObjectName(QStringLiteral("polygonStarInsetSpin"));
-  polygon_star_inset->setRange(0, 99);
-  polygon_star_inset->setValue(0);
-  polygon_star_inset->setSuffix(percent_suffix());
-  bind_tooltip(polygon_star_inset, QT_TR_NOOP("0 makes a plain polygon; higher values pull in star points"));
-  configure_toolbar_spinbox(polygon_star_inset, 56);
-  add_option_widget(polygon_star_inset, {CanvasTool::Polygon});
-  polygon_star_inset_spin_ = polygon_star_inset;
-  connect(polygon_star_inset, &QSpinBox::valueChanged, this, [this](int value) {
-    current_polygon_star_inset_ = value;
-    if (canvas_ != nullptr) {
-      canvas_->set_polygon_star_inset(value);
-      schedule_save_tool_settings();
-      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
-      apply_live_shape_component_edit([value](LiveShapeParams& params) {
-        if (params.kind == LiveShapeKind::Polygon) {
-          params.polygon_star_inset = value;
-        }
-      }, polygon_star_inset_spin_);
-    }
-  });
-
-  // One radius for every corner (GitHub #798), like the Rectangle's Radius: a selected live
-  // polygon follows, rounded at most as far as an edit may round it (every side keeps a
-  // straight part, live_polygon_edit_corner_radius_limit). No canvas handle edits it
-  // (docs/legal-constraints-interface.md, "Shape drag points"). Its label always shows: three
-  // number fields in a row cannot be told apart without their names.
-  add_option_label(QT_TR_NOOP("Radius:"), {CanvasTool::Polygon});
-  auto* polygon_corner_radius = new UnitIntSpinBox(SpinUnit::Pixels, toolbar);
-  polygon_corner_radius->setObjectName(QStringLiteral("polygonCornerRadiusSpin"));
-  polygon_corner_radius->set_context_provider(document_unit_context_provider(true));
-  polygon_corner_radius->setRange(0, 512);
-  polygon_corner_radius->setValue(current_polygon_corner_radius_);
-  bind_tooltip(polygon_corner_radius,
-               QT_TR_NOOP("Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)"));
-  configure_toolbar_spinbox(polygon_corner_radius, 54);
-  add_option_widget(polygon_corner_radius, {CanvasTool::Polygon});
-  polygon_corner_radius_spin_ = polygon_corner_radius;
-  connect(polygon_corner_radius, &QSpinBox::valueChanged, this, [this](int value) {
-    current_polygon_corner_radius_ = value;
-    if (canvas_ != nullptr) {
-      canvas_->set_polygon_corner_radius(value);
-      schedule_save_tool_settings();
-      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
-      apply_live_shape_component_edit([value](LiveShapeParams& params) {
-        if (params.kind == LiveShapeKind::Polygon) {
-          params.polygon_corner_radius = std::min<double>(value, live_polygon_edit_corner_radius_limit(params));
-        }
-      }, polygon_corner_radius_spin_);
-    }
-  });
-  // A typed radius past the limit is stored at the limit: the field settles on what the
-  // selected polygon holds once the edit is done.
-  connect(polygon_corner_radius, &QSpinBox::editingFinished, this, [this] { sync_polygon_options_from_selection(); });
 
   // On the Custom Shape bar's long rows the picker's label drops before the row wraps: the
   // picker shows the shape and its name (docs/options-bar.md, "Duplicate sliders drop first").
@@ -5065,7 +5015,45 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     apply_custom_shape_selection();
     schedule_save_tool_settings();
   });
-  add_option_separator({CanvasTool::Polygon, CanvasTool::CustomShape});
+  // A thickness has no percent basis: the document extent means nothing to it.
+  const auto thickness_context = [this]() -> UnitConversionContext {
+    auto context = document_unit_context(true);
+    context.percent_reference_pixels = 0.0;
+    return context;
+  };
+  // Line's Weight is the bar's size field, right after Mode like the Polygon's Sides (GitHub
+  // #812; it used to follow Combine beside the arrowheads). In the vector modes only: Pixels
+  // mode draws with the brush Size.
+  vector_vector_mode_option_widgets_.push_back(
+      add_option_label(QT_TR_NOOP("Weight:"), {CanvasTool::Line}));
+  // Fractional so a 0.5 mm hairline survives a ruler unit of mm; the shape
+  // model's line_weight is a double already.
+  auto* vector_line_weight = new UnitSpinBox(SpinUnit::Pixels, toolbar);
+  vector_line_weight->setObjectName(QStringLiteral("vectorLineWeightSpin"));
+  vector_line_weight->setRange(1.0, 1000.0);
+  vector_line_weight->setDecimals(1);
+  vector_line_weight->setValue(current_vector_line_weight_);
+  vector_line_weight->set_context_provider(thickness_context);
+  bind_tooltip(vector_line_weight, QT_TR_NOOP("Line thickness"));
+  vector_line_weight->setProperty(kToolbarSpinboxSliderCurvedProperty, true);
+  configure_toolbar_spinbox(vector_line_weight, 58);
+  add_option_widget(vector_line_weight, {CanvasTool::Line});
+  vector_vector_mode_option_widgets_.push_back(vector_line_weight);
+  register_ruler_unit_field(vector_line_weight);
+  // A selected line follows, one undo step per edit like Radius (GitHub #622).
+  connect(vector_line_weight, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+    current_vector_line_weight_ = value;
+    apply_selected_line_weight(value);
+    schedule_save_tool_settings();
+  });
+  install_appearance_edit_intent(vector_line_weight, [this, vector_line_weight] {
+    current_vector_line_weight_ = vector_line_weight->value();
+    apply_selected_line_weight(current_vector_line_weight_);
+    schedule_save_tool_settings();
+  });
+  connect(vector_line_weight, &QDoubleSpinBox::editingFinished, this,
+          [this] { finish_pending_shape_appearance_edit(); });
+  add_option_separator({CanvasTool::Line, CanvasTool::Polygon, CanvasTool::CustomShape});
   {
     // What the shape draws: [Fill only][Stroke only][Both]. They are the fill's "none" and the
     // stroke's switch as buttons: Stroke only sets the fill to none, Fill only turns the stroke
@@ -5113,7 +5101,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       });
       button->setAccessibleName(button->toolTip());
       draw_mode_group->addButton(button, static_cast<int>(entry.mode));
-      add_option_widget(button, shape_draw_tools);
+      add_option_widget(button, shape_draw_button_tools);
       add_appearance_widget(button);
       shape_pixel.mode_buttons[static_cast<std::size_t>(entry.mode)] = button;
     }
@@ -5152,46 +5140,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       update_vector_swatch_icons();  // also refreshes the buttons, the greying and the canvas's style
     });
   }
-  add_option_separator(shape_draw_tools);
-  // A thickness has no percent basis: the document extent means nothing to it.
-  const auto thickness_context = [this]() -> UnitConversionContext {
-    auto context = document_unit_context(true);
-    context.percent_reference_pixels = 0.0;
-    return context;
-  };
-  // Line's Weight is the bar's size field: Mode | Weight | Fill | Stroke (GitHub #812; it
-  // used to follow Combine beside the arrowheads). In the vector modes only: Pixels mode
-  // draws with the brush Size.
-  vector_vector_mode_option_widgets_.push_back(
-      add_option_label(QT_TR_NOOP("Weight:"), {CanvasTool::Line}));
-  // Fractional so a 0.5 mm hairline survives a ruler unit of mm; the shape
-  // model's line_weight is a double already.
-  auto* vector_line_weight = new UnitSpinBox(SpinUnit::Pixels, toolbar);
-  vector_line_weight->setObjectName(QStringLiteral("vectorLineWeightSpin"));
-  vector_line_weight->setRange(1.0, 1000.0);
-  vector_line_weight->setDecimals(1);
-  vector_line_weight->setValue(current_vector_line_weight_);
-  vector_line_weight->set_context_provider(thickness_context);
-  bind_tooltip(vector_line_weight, QT_TR_NOOP("Line thickness"));
-  vector_line_weight->setProperty(kToolbarSpinboxSliderCurvedProperty, true);
-  configure_toolbar_spinbox(vector_line_weight, 58);
-  add_option_widget(vector_line_weight, {CanvasTool::Line});
-  vector_vector_mode_option_widgets_.push_back(vector_line_weight);
-  register_ruler_unit_field(vector_line_weight);
-  // A selected line follows, one undo step per edit like Radius (GitHub #622).
-  connect(vector_line_weight, &QDoubleSpinBox::valueChanged, this, [this](double value) {
-    current_vector_line_weight_ = value;
-    apply_selected_line_weight(value);
-    schedule_save_tool_settings();
-  });
-  install_appearance_edit_intent(vector_line_weight, [this, vector_line_weight] {
-    current_vector_line_weight_ = vector_line_weight->value();
-    apply_selected_line_weight(current_vector_line_weight_);
-    schedule_save_tool_settings();
-  });
-  connect(vector_line_weight, &QDoubleSpinBox::editingFinished, this,
-          [this] { finish_pending_shape_appearance_edit(); });
-  add_option_separator({CanvasTool::Line});
+  add_option_separator(shape_draw_button_tools);
   shape_pixel.fill_widgets.push_back(
       add_appearance_widget(add_option_label(QT_TR_NOOP("Fill:"), vector_appearance_tools)));
   // The Fill and Stroke swatches are framed buttons with a wide chip, so they read as
@@ -5290,7 +5239,10 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   });
   // Where the stroke sits on the outline (GitHub issue 716): the selected shapes' alignment in
   // Shape mode (one undo step, as Shape Appearance's Align does), and the one new shapes and
-  // Pixels mode get. On the tools with the draw-mode buttons; a line's stroke is centered.
+  // Pixels mode get. On the tools with the draw-mode buttons. On Line's bar the list keeps a
+  // value of its own for new lines, Center until it is changed (ShapePixelOptions::
+  // line_alignment): the shapes' Inside would only recolour a line, and a line's Outside
+  // should not become every shape's.
   shape_pixel.align_combo = new QComboBox(toolbar);
   shape_pixel.align_combo->setObjectName(QStringLiteral("vectorStrokeAlignCombo"));
   shape_pixel.align_combo->addItem(tr("Inside"), static_cast<int>(VectorStrokeAlignment::Inside));
@@ -5300,7 +5252,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   widen_combo_popup_to_items(shape_pixel.align_combo);
   bind_tooltip(shape_pixel.align_combo,
                QT_TR_NOOP("Where the stroke sits on the shape's outline: inside it, centered on it, or outside it"));
-  add_option_widget(shape_pixel.align_combo, shape_draw_tools);
+  add_option_widget(shape_pixel.align_combo, shape_draw_button_tools);
   shape_pixel.stroke_widgets.push_back(add_appearance_widget(shape_pixel.align_combo));
   connect(shape_pixel.align_combo, &QComboBox::currentIndexChanged, this, [this](int index) {
     const auto item_data = shape_pixel_options_->align_combo->itemData(index);
@@ -5308,9 +5260,14 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       return;
     }
     const auto alignment = static_cast<VectorStrokeAlignment>(item_data.toInt());
-    shape_pixel_options_->alignment = alignment;
-    if (current_vector_stroke_style_.has_value()) {
-      current_vector_stroke_style_->alignment = alignment;  // a saved preset's line keeps its other settings
+    const bool line_bar = current_tool_ == CanvasTool::Line;
+    if (line_bar) {
+      shape_pixel_options_->line_alignment = alignment;  // new lines only; the shapes' value stays
+    } else {
+      shape_pixel_options_->alignment = alignment;
+      if (current_vector_stroke_style_.has_value()) {
+        current_vector_stroke_style_->alignment = alignment;  // a saved preset's line keeps its other settings
+      }
     }
     schedule_save_tool_settings();
     finish_pending_shape_appearance_edit();
@@ -5325,6 +5282,9 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       }
       settings.edits = std::move(edits);
       commit_shape_appearance_edit(options_bar_shape_layer_ids(), settings);
+      if (alignment == VectorStrokeAlignment::Inside) {
+        note_inside_stroke_on_selected_lines();  // why a line's Inside stroke does not show
+      }
     }
     refresh_vector_stroke_dash_combo();  // a saved preset may no longer match
     refresh_shape_draw_controls();
@@ -5482,9 +5442,11 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   update_vector_swatch_icons();
 
   // These tools' own settings follow Combine as one group (GitHub issue 311): Line's
-  // arrowheads, Pen's Auto Add/Delete and Rectangle's Radius. Line's Weight, Polygon's Sides,
-  // Star inset and Radius and Custom Shape's Shape come right after Mode instead (GitHub #812).
-  add_option_separator({CanvasTool::Line, CanvasTool::Pen});
+  // arrowheads, Pen's Auto Add/Delete, Polygon's Star inset and Radius and Rectangle's Radius.
+  // Line's Weight, Polygon's Sides and Custom Shape's Shape come right after Mode instead
+  // (GitHub #812; Star inset and Radius went there too for a day and came back, #812
+  // follow-up 2).
+  add_option_separator({CanvasTool::Line, CanvasTool::Pen, CanvasTool::Polygon});
 
   // Photoshop's Pen "Auto Add/Delete": on, a click on the target path edits
   // its anchors (add on a segment, delete on a point); off, every click draws.
@@ -5501,6 +5463,63 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
     schedule_save_tool_settings();
   });
+
+  add_option_label(QT_TR_NOOP("Star inset:"), {CanvasTool::Polygon});
+  auto* polygon_star_inset = new QSpinBox(toolbar);
+  polygon_star_inset->setObjectName(QStringLiteral("polygonStarInsetSpin"));
+  polygon_star_inset->setRange(0, 99);
+  polygon_star_inset->setValue(0);
+  polygon_star_inset->setSuffix(percent_suffix());
+  bind_tooltip(polygon_star_inset, QT_TR_NOOP("0 makes a plain polygon; higher values pull in star points"));
+  configure_toolbar_spinbox(polygon_star_inset, 56);
+  add_option_widget(polygon_star_inset, {CanvasTool::Polygon});
+  polygon_star_inset_spin_ = polygon_star_inset;
+  connect(polygon_star_inset, &QSpinBox::valueChanged, this, [this](int value) {
+    current_polygon_star_inset_ = value;
+    if (canvas_ != nullptr) {
+      canvas_->set_polygon_star_inset(value);
+      schedule_save_tool_settings();
+      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
+      apply_live_shape_component_edit([value](LiveShapeParams& params) {
+        if (params.kind == LiveShapeKind::Polygon) {
+          params.polygon_star_inset = value;
+        }
+      }, polygon_star_inset_spin_);
+    }
+  });
+
+  // One radius for every corner (GitHub #798), like the Rectangle's Radius: a selected live
+  // polygon follows, rounded at most as far as an edit may round it (every side keeps a
+  // straight part, live_polygon_edit_corner_radius_limit). No canvas handle edits it
+  // (docs/legal-constraints-interface.md, "Shape drag points"). Its label always shows: three
+  // number fields in a row cannot be told apart without their names.
+  add_option_label(QT_TR_NOOP("Radius:"), {CanvasTool::Polygon});
+  auto* polygon_corner_radius = new UnitIntSpinBox(SpinUnit::Pixels, toolbar);
+  polygon_corner_radius->setObjectName(QStringLiteral("polygonCornerRadiusSpin"));
+  polygon_corner_radius->set_context_provider(document_unit_context_provider(true));
+  polygon_corner_radius->setRange(0, 512);
+  polygon_corner_radius->setValue(current_polygon_corner_radius_);
+  bind_tooltip(polygon_corner_radius,
+               QT_TR_NOOP("Rounded-corner radius for the polygon tool, the same for every corner (0 = sharp corners)"));
+  configure_toolbar_spinbox(polygon_corner_radius, 54);
+  add_option_widget(polygon_corner_radius, {CanvasTool::Polygon});
+  polygon_corner_radius_spin_ = polygon_corner_radius;
+  connect(polygon_corner_radius, &QSpinBox::valueChanged, this, [this](int value) {
+    current_polygon_corner_radius_ = value;
+    if (canvas_ != nullptr) {
+      canvas_->set_polygon_corner_radius(value);
+      schedule_save_tool_settings();
+      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
+      apply_live_shape_component_edit([value](LiveShapeParams& params) {
+        if (params.kind == LiveShapeKind::Polygon) {
+          params.polygon_corner_radius = std::min<double>(value, live_polygon_edit_corner_radius_limit(params));
+        }
+      }, polygon_corner_radius_spin_);
+    }
+  });
+  // A typed radius past the limit is stored at the limit: the field settles on what the
+  // selected polygon holds once the edit is done.
+  connect(polygon_corner_radius, &QSpinBox::editingFinished, this, [this] { sync_polygon_options_from_selection(); });
 
   // Arrowheads are two glyph toggles like the Type bar's align buttons. The old
   // "Arrow start" / "Arrow end" checkboxes made the Line row the widest one that
@@ -5579,12 +5598,12 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   connect(shape_corner_radius, &QSpinBox::editingFinished, this,
           [this] { finish_pending_shape_appearance_edit(); });
 
-  // Opacity and Soft join the Rectangle's Radius as one group in Pixels mode (GitHub issue
-  // 716). The other three have nothing there (the Ellipse has no settings of its own, and
-  // the Polygon's and Custom Shape's sit after Mode), so they get the separator the pair
-  // brings. They are the brush's opacity and softness, mirrored: the number keys and the
-  // hardness keys still set them.
-  add_shape_pixel_separator({CanvasTool::Ellipse, CanvasTool::Polygon, CanvasTool::CustomShape});
+  // Opacity and Soft join the Rectangle's Radius and the Polygon's Star inset and Radius as
+  // one group in Pixels mode (GitHub issue 716). The other two have nothing there (the
+  // Ellipse has no settings of its own, and Custom Shape's Shape sits after Mode), so they
+  // get the separator the pair brings. They are the brush's opacity and softness, mirrored:
+  // the number keys and the hardness keys still set them.
+  add_shape_pixel_separator({CanvasTool::Ellipse, CanvasTool::CustomShape});
   add_shape_pixel_label(QT_TR_NOOP("Opacity:"), shape_draw_tools);
   auto* shape_opacity = new QSpinBox(toolbar);
   shape_opacity->setObjectName(QStringLiteral("shapePixelOpacitySpin"));

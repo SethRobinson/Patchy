@@ -5582,12 +5582,13 @@ void ui_shape_options_group_stroke_controls_and_end_with_appearance() {
              position.x() + widget->width() <= appearance_position.x()));
     }
     // 0 is no stroke and the last real width is kept for when the stroke comes back. On the
-    // tools with the draw-mode buttons that is Fill only, which takes the Stroke group off the
-    // bar (GitHub issue 716); Line and Pen keep it, usable.
+    // tools with the draw-mode buttons (Line's Shape row too, since issue 716 follow-up 3)
+    // that is Fill only, which takes the Stroke group off the bar (GitHub issue 716); the
+    // Pen keeps it, usable.
     stroke_width->setValue(0.0);
     QApplication::processEvents();
     CHECK(!patchy::ui::MainWindowTestAccess::current_shape_appearance(window).stroke.enabled);
-    const bool draw_modes = std::string_view(tool) != "Line" && std::string_view(tool) != "Pen";
+    const bool draw_modes = std::string_view(tool) != "Pen";
     CHECK(stroke_width->isVisible() == !draw_modes && stroke_swatch->isVisible() == !draw_modes &&
           stroke_label->isVisible() == !draw_modes);
     CHECK(stroke_width->isEnabled() && stroke_swatch->isEnabled() && stroke_label->isEnabled());
@@ -9122,10 +9123,12 @@ void ui_shape_mode_alignment_list_edits_and_seeds() {
   MainWindowTestAccess::save_tool_settings(window);
   CHECK(patchy::ui::app_settings().value(QStringLiteral("tools/vectorStrokeAlign")).toString() ==
         QStringLiteral("center"));
-  // A line's stroke is centered whatever the list says, and the Line bar has no list.
+  // The Line bar has the list too, with a value of its own
+  // (ui_line_bar_draw_mode_buttons_and_alignment_list).
   require_action(window, "toolLineAction")->trigger();
+  mode->setCurrentIndex(0);
   QApplication::processEvents();
-  CHECK(!align->isVisible());
+  CHECK(align->isVisible());
 }
 
 // One dash list everywhere: in Pixels mode it is the full list, and a saved stroke preset
@@ -9965,7 +9968,7 @@ void ui_shape_fill_and_stroke_settings_migrate() {
 }
 
 // The bars with the Fill only / Stroke only / Both buttons (Rectangle, Ellipse, Polygon, Custom
-// Shape) have no No Fill in the Fill swatch's menu (Seth, November 13, 2026: picked with the
+// Shape, and Line) have no No Fill in the Fill swatch's menu (Seth, November 13, 2026: picked with the
 // stroke off it left a shape that draws nothing and no button checked): the menu starts with
 // Foreground Color, in Shape and Pixels modes, and the Stroke menu is as it was. The Pen has
 // no such buttons, so its Fill menu still leads with No Fill. A shape that already has no
@@ -9993,7 +9996,7 @@ void ui_shape_fill_menu_has_no_fill_only_without_draw_mode_buttons() {
     CHECK(paint_menu_entry_names(window, false, light ? "issue_716_fill_menu_light" : "issue_716_fill_menu_dark") ==
           paints);
     CHECK(paint_menu_entry_names(window, true) == stroke_order);
-    for (const char* tool : {"toolEllipseAction", "toolPolygonAction", "toolCustomShapeAction"}) {
+    for (const char* tool : {"toolEllipseAction", "toolPolygonAction", "toolCustomShapeAction", "toolLineAction"}) {
       require_action(window, tool)->trigger();
       QApplication::processEvents();
       CHECK(paint_menu_entry_names(window, false) == paints);

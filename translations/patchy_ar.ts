@@ -38912,10 +38912,6 @@ Y: %2
         <translation>الإعداد المسبق للحد: %1</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>الخيار &quot;داخل&quot; يبقي هذا الحد ضمن سمك الخط. اختر &quot;وسط&quot; أو &quot;خارج&quot; من &quot;محاذاة&quot; في &quot;مظهر الشكل&quot; لجعل الخط أكثر سمكا.</translation>
-    </message>
-    <message>
         <source>No Fill</source>
         <translation>بلا تعبئة</translation>
     </message>

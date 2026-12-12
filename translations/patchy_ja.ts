@@ -37718,10 +37718,6 @@ Locked: %1</source>
         <translation>ページ %1 / %2 を仕上げ中...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>「内側」では、この境界線は直線の太さの範囲内に収まります。直線を太くするには、シェイプの外観の「位置」で「中央」または「外側」を選択してください。</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>レイヤーの幅</translation>
     </message>

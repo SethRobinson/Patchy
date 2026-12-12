@@ -37718,10 +37718,6 @@ Locked: %1</source>
         <translation>페이지 %1/%2 마무리 중...</translation>
     </message>
     <message>
-        <source>Inside keeps this stroke within the line&apos;s Weight. Choose Center or Outside under Align in Shape Appearance to make the line thicker.</source>
-        <translation>안쪽은 이 획을 선 두께 안에 유지합니다. 선을 더 두껍게 하려면 모양 외형의 정렬에서 중앙 또는 바깥쪽을 선택하세요.</translation>
-    </message>
-    <message>
         <source>Width of the layer</source>
         <translation>레이어의 너비</translation>
     </message>
