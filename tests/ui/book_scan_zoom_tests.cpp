@@ -17,7 +17,6 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
-#include <QElapsedTimer>
 #include <QFont>
 #include <QImage>
 #include <QImageReader>
@@ -410,16 +409,26 @@ void ui_book_scan_view_zooms_and_pans() {
     center_at_100();
     CHECK(detail_state(editor) == QStringLiteral("ready"));
   }
-  // A repaint draws what is in view, not the scan: far in, it stays quick.
+  // A repaint draws what is in view, not the scan: far in, it reads from the scan's own
+  // pixels only the widget's size at that zoom, with a pixel or two around it.
   {
     for (int i = 0; i < 8; ++i) {
       view.zoom_in->click();
     }
     CHECK(close_to(screen_zoom(editor), 16.0, 1e-9));
-    QElapsedTimer timer;
-    timer.start();
     const QImage far_in = editor.grab().toImage();
-    CHECK(!far_in.isNull() && timer.elapsed() < 1500);
+    CHECK(!far_in.isNull());
+    const double drawn_scale = editor.property("bookScanDrawnScale").toDouble();
+    CHECK(close_to(drawn_scale, 1.0, 1e-12));
+    const QRect drawn = editor.property("bookScanDrawnSource").toRect();
+    // Scan pixels per widget pixel: the scan fills the widget at this zoom.
+    const double per_widget = drawn_scale / view_scale(editor);
+    const double in_view_w = editor.width() * per_widget;
+    const double in_view_h = editor.height() * per_widget;
+    CHECK(drawn.width() >= in_view_w && drawn.width() <= in_view_w + 4.0);
+    CHECK(drawn.height() >= in_view_h && drawn.height() <= in_view_h + 4.0);
+    CHECK(QRect(0, 0, kBedW, kBedH).contains(drawn) &&
+          static_cast<qint64>(drawn.width()) * drawn.height() * 100 < static_cast<qint64>(kBedW) * kBedH);
     view.zoom_100->click();
     CHECK(close_to(screen_zoom(editor), 1.0, 1e-9) && detail_state(editor) == QStringLiteral("ready"));
   }

@@ -475,6 +475,7 @@ protected:
 
   void paint_content(QPainter& painter, const QRectF&) override {
     if (display_.isNull() || full_size_.isEmpty()) {
+      publish_drawn_source(QRect(), 0.0);
       return;
     }
     // A zoom that began while the editor could not read (hidden, a file being replaced).
@@ -834,6 +835,7 @@ private:
   void draw_scan(QPainter& painter, const QRectF& target) {
     const QRectF visible = target.intersected(QRectF(rect()));
     if (visible.isEmpty() || view_scale_ <= 0.0) {
+      publish_drawn_source(QRect(), 0.0);
       return;
     }
     const double device_scale = view_scale_ * devicePixelRatioF();  // screen pixels per scan pixel
@@ -857,6 +859,7 @@ private:
                              .toAlignedRect()
                              .adjusted(-1, -1, 1, 1);
     const QRect from = wanted.intersected(source->rect());
+    publish_drawn_source(from, source_scale);
     if (from.isEmpty()) {
       return;
     }
@@ -867,6 +870,15 @@ private:
     const bool exact = own_pixels && (magnified >= 2.0 - 1e-6 || std::abs(magnified - 1.0) < 1e-3);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, !exact);
     painter.drawImage(to, *source, from);
+  }
+
+  // For tests: the part of the image the last repaint drew from, in that image's pixels, and
+  // its pixels per scan pixel (0 when nothing was drawn). A repaint reads what is in view, so
+  // far in this is the widget's size at that zoom, not the scan. Qt sends no change event for
+  // an unchanged value, so a repaint of the same view costs nothing here.
+  void publish_drawn_source(const QRect& from, double source_scale) {
+    setProperty("bookScanDrawnSource", from);
+    setProperty("bookScanDrawnScale", from.isEmpty() ? 0.0 : source_scale);
   }
 
   // Reads the scan itself once the zoom shows more than the screen-sized copy holds.
