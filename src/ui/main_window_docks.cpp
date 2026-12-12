@@ -2800,6 +2800,11 @@ void MainWindow::create_docks() {
   for (auto* spin : {properties_shape_x_spin_, properties_shape_y_spin_}) {
     connect(spin, &QDoubleSpinBox::valueChanged, this, [this] { schedule_vector_shape_size_apply(); });
   }
+  // A scrub's release, Enter or leaving the field ends the size gesture (one undo step).
+  for (auto* spin : {properties_shape_width_spin_, properties_shape_height_spin_, properties_shape_x_spin_,
+                     properties_shape_y_spin_}) {
+    connect(spin, &QAbstractSpinBox::editingFinished, this, [this] { finish_pending_shape_appearance_edit(); });
+  }
 
   // The same rows for pixel, text and smart object layers and folders (GitHub issue 693):
   // the frame Free Transform would start on, edited through the same session.

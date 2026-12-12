@@ -3130,29 +3130,39 @@ bool MainWindow::apply_path_component_geometry(const PathComponentTarget& target
   return true;
 }
 
-bool MainWindow::transform_path_component_target(const PathComponentTarget& target, double scale_x, double scale_y,
-                                                 double translate_x, double translate_y, QRect also_changed) {
-  if (canvas_ == nullptr || scale_x <= 0.0 || scale_y <= 0.0) {
-    return false;
+namespace {
+
+// An axis-aligned scale and move of the components of a path in `groups` (all of them when
+// empty): what the size fields and the box handles apply.
+struct ComponentScale {
+  std::vector<int> groups;
+  double scale_x{1.0};
+  double scale_y{1.0};
+  double translate_x{0.0};
+  double translate_y{0.0};
+
+  [[nodiscard]] std::array<double, 6> matrix() const {
+    return {scale_x, 0.0, 0.0, scale_y, translate_x, translate_y};
   }
-  auto& doc = document();
-  const std::array<double, 6> matrix{scale_x, 0.0, 0.0, scale_y, translate_x, translate_y};
-  const auto in_groups = [&target](int group) {
-    return target.groups.empty() ||
-           std::find(target.groups.begin(), target.groups.end(), group) != target.groups.end();
-  };
-  const auto transform_components = [&](VectorPath& path) {
+
+  [[nodiscard]] bool in_groups(int group) const {
+    return groups.empty() || std::find(groups.begin(), groups.end(), group) != groups.end();
+  }
+
+  void transform_components(VectorPath& path) const {
     for (auto& subpath : path.subpaths) {
       if (!in_groups(subpath.shape_group)) {
         continue;
       }
       VectorPath one;
       one.subpaths.push_back(std::move(subpath));
-      transform_vector_path(one, matrix);
+      transform_vector_path(one, matrix());
       subpath = std::move(one.subpaths.front());
     }
-  };
-  const auto transform_live = [&](std::vector<LiveShapeParams> entries, const VectorPath& before) {
+  }
+
+  [[nodiscard]] std::vector<LiveShapeParams> transform_live(std::vector<LiveShapeParams> entries,
+                                                            const VectorPath& before) const {
     // Entries the old geometry still matched follow the scale; the rest stay as they were
     // (resolve_live_shape_group drops them on the next read anyway).
     for (auto& entry : entries) {
@@ -3166,14 +3176,14 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
       }
     }
     return entries;
-  };
+  }
+
   // An uneven scale stretches a rounded rectangle's corners into a curve its parameters
   // (the radii follow the mean factor) no longer generate, which would end the live shape.
   // Such a rectangle is rebuilt from its scaled parameters instead: the corners stay round
   // and it stays live (GitHub issue 690). `entries` is the list after the scale.
-  const auto keep_rectangles_round = [&](VectorPath& path, std::vector<LiveShapeParams>& entries,
-                                         const VectorPath& before,
-                                         const std::vector<LiveShapeParams>& entries_before) {
+  bool keep_rectangles_round(VectorPath& path, std::vector<LiveShapeParams>& entries, const VectorPath& before,
+                             const std::vector<LiveShapeParams>& entries_before) const {
     bool rebuilt = false;
     for (auto& entry : entries) {
       if ((entry.kind != LiveShapeKind::Rectangle && entry.kind != LiveShapeKind::RoundedRectangle) ||
@@ -3192,7 +3202,47 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
       }
     }
     return rebuilt;
-  };
+  }
+
+  // The whole of it for a shape layer, geometry and pixels. `patterns_document` only lends
+  // its pattern store, so a worker can run this on a copy of the layer beside a scratch
+  // document (the size fields' gesture on a large shape).
+  void apply_to_shape_layer(Document& patterns_document, Layer& layer, Rect canvas_rect) const {
+    if (groups.empty()) {
+      const auto before = std::as_const(layer).vector_shape()->path;
+      const auto origination_before = std::as_const(layer).vector_shape()->origination;
+      // Top-left anchored axis-aligned scale: transform_layer_vector_data keeps
+      // live-shape annotations for exactly this matrix family.
+      transform_layer_vector_data(patterns_document, layer, matrix(), canvas_rect);
+      auto content = *std::as_const(layer).vector_shape();
+      if (keep_rectangles_round(content.path, content.origination, before, origination_before)) {
+        layer.set_vector_shape(std::move(content));
+        update_vector_shape_raster(layer, canvas_rect, &patterns_document.metadata().patterns);
+      }
+      return;
+    }
+    auto content = *std::as_const(layer).vector_shape();
+    const auto before = content.path;
+    const auto origination_before = content.origination;
+    transform_components(content.path);
+    content.origination = transform_live(content.origination, before);
+    keep_rectangles_round(content.path, content.origination, before, origination_before);
+    layer.set_vector_shape(std::move(content));
+    layer.metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPatchy;
+    mark_layer_vector_block_dirty(layer);
+    update_vector_shape_raster(layer, canvas_rect, &patterns_document.metadata().patterns);
+  }
+};
+
+}  // namespace
+
+bool MainWindow::transform_path_component_target(const PathComponentTarget& target, double scale_x, double scale_y,
+                                                 double translate_x, double translate_y, QRect also_changed) {
+  if (canvas_ == nullptr || scale_x <= 0.0 || scale_y <= 0.0) {
+    return false;
+  }
+  auto& doc = document();
+  const ComponentScale scale{target.groups, scale_x, scale_y, translate_x, translate_y};
   if (target.shape_layer.has_value()) {
     auto* layer = doc.find_layer(*target.shape_layer);
     if (layer == nullptr || layer->vector_shape() == nullptr) {
@@ -3200,30 +3250,7 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
     }
     const auto old_effect_rect =
         to_qrect(layer_bounds_with_effects(std::as_const(*layer), std::as_const(*layer).bounds())).united(also_changed);
-    const auto canvas_rect = Rect::from_size(doc.width(), doc.height());
-    if (target.groups.empty()) {
-      const auto before = std::as_const(*layer).vector_shape()->path;
-      const auto origination_before = std::as_const(*layer).vector_shape()->origination;
-      // Top-left anchored axis-aligned scale: transform_layer_vector_data keeps
-      // live-shape annotations for exactly this matrix family.
-      transform_layer_vector_data(doc, *layer, matrix, canvas_rect);
-      auto content = *std::as_const(*layer).vector_shape();
-      if (keep_rectangles_round(content.path, content.origination, before, origination_before)) {
-        layer->set_vector_shape(std::move(content));
-        update_vector_shape_raster(*layer, canvas_rect, &doc.metadata().patterns);
-      }
-    } else {
-      auto content = *std::as_const(*layer).vector_shape();
-      const auto before = content.path;
-      const auto origination_before = content.origination;
-      transform_components(content.path);
-      content.origination = transform_live(content.origination, before);
-      keep_rectangles_round(content.path, content.origination, before, origination_before);
-      layer->set_vector_shape(std::move(content));
-      layer->metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPatchy;
-      mark_layer_vector_block_dirty(*layer);
-      update_vector_shape_raster(*layer, canvas_rect, &doc.metadata().patterns);
-    }
+    scale.apply_to_shape_layer(doc, *layer, Rect::from_size(doc.width(), doc.height()));
     canvas_->document_changed_effect_bounds(old_effect_rect.united(
         to_qrect(layer_bounds_with_effects(std::as_const(*layer), std::as_const(*layer).bounds()))));
   } else if (target.mask_layer.has_value()) {
@@ -3232,7 +3259,7 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
       return false;
     }
     auto mask = *std::as_const(*layer).vector_mask();
-    transform_components(mask.path);
+    scale.transform_components(mask.path);
     layer->set_vector_mask(std::move(mask));
     mark_layer_vector_block_dirty(*layer);
     update_vector_mask_raster(*layer, Rect::from_size(doc.width(), doc.height()));
@@ -3244,9 +3271,9 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
     }
     auto path = document_path->path();
     const auto before = path;
-    transform_components(path);
-    auto live_shapes = transform_live(document_path->live_shapes(), before);
-    keep_rectangles_round(path, live_shapes, before, document_path->live_shapes());
+    scale.transform_components(path);
+    auto live_shapes = scale.transform_live(document_path->live_shapes(), before);
+    scale.keep_rectangles_round(path, live_shapes, before, document_path->live_shapes());
     document_path->set_path(std::move(path));
     document_path->set_live_shapes(std::move(live_shapes));
     canvas_->update();
@@ -3418,9 +3445,7 @@ void MainWindow::run_path_handle_edit(DocumentPathId path_id, ShapeResizePhase p
       if (path == nullptr) {
         return;
       }
-      if (vector_shape_size_apply_timer_ != nullptr) {
-        vector_shape_size_apply_timer_->stop();  // the drag replaces a W / H edit still waiting
-      }
+      end_shape_size_edit();  // a W / H gesture still open ends before the drag takes its copy
       shape_path_preview_ = ShapePathPreview{session_id, path_id, serial, *path};
     }
     preview();
@@ -3485,11 +3510,8 @@ void MainWindow::run_shape_handle_edit(LayerId layer_id, ShapeResizePhase phase,
       if (layer == nullptr) {
         return;
       }
-      // A W / H edit still waiting on its debounce would land on the preview: the drag
-      // replaces it.
-      if (vector_shape_size_apply_timer_ != nullptr) {
-        vector_shape_size_apply_timer_->stop();
-      }
+      // A W / H gesture still open ends before the drag takes its copy of the layer.
+      end_shape_size_edit();
       shape_resize_preview_ = ShapeResizePreview{session_id, layer_id, serial, *layer};
     }
     preview(covered);
@@ -4156,6 +4178,7 @@ void MainWindow::finish_pending_shape_appearance_edit_alone() {
   if (!options_bar_shape_edit_committing_) {
     if (vector_appearance_apply_timer_) vector_appearance_apply_timer_->stop();
     end_options_bar_shape_edit();
+    end_shape_size_edit();
   }
   // The stay-open Shape Appearance window's gesture ends wherever a toolbar edit is flushed:
   // before every history, selection, document and tab transition.
@@ -4652,8 +4675,10 @@ void MainWindow::sync_vector_shape_size_spins() {
   if (vector_shape_width_spin_ == nullptr || vector_shape_height_spin_ == nullptr) {
     return;
   }
-  // A pending debounced edit outranks a passive sync (see the appearance sync).
-  if (vector_shape_size_apply_timer_ != nullptr && vector_shape_size_apply_timer_->isActive()) {
+  // An open size gesture outranks a passive sync (see the appearance sync): the fields hold
+  // what is being typed or dragged, and the linked proportion stays the one the gesture
+  // began with. The gesture's end syncs.
+  if (shape_size_edit_ != nullptr) {
     return;
   }
   std::optional<VectorPathBounds> bounds;
@@ -4742,51 +4767,337 @@ void MainWindow::handle_vector_shape_size_value_changed(bool width_changed, doub
   schedule_vector_shape_size_apply();
 }
 
+// One gesture on a size field of the shape being worked on (the bar's W and H, the Style
+// row's pair behind them, the Properties panel's X / Y / W / H): a label or field scrub, a
+// held arrow, typed digits. It follows the rules of the appearance fields' gesture
+// (OptionsBarShapeEdit, GitHub #822): every value shows at once, the gesture is one undo
+// step, only the newest value of an event-loop pass is applied, a large shape bakes on a
+// worker, and finish_pending_shape_appearance_edit ends it.
+struct MainWindow::ShapeSizeEdit {
+  using Box = ShapeSizeBox;
+  std::int64_t session_id{0};
+  PathComponentTarget target;
+  // The target's box and the target itself as the gesture found them: every value scales
+  // these, never the previous value's result, so nothing drifts.
+  Box from;
+  std::optional<Layer> base_layer;        // a shape layer, or the layer of a vector mask
+  std::optional<DocumentPath> base_path;  // or a work or saved path
+  // The layer's revisions after the gesture's last write: a layer that no longer has them
+  // was changed by something else, and the gesture ends instead of writing over it.
+  std::vector<LayerId> layer_ids;
+  std::vector<std::pair<std::uint64_t, std::uint64_t>> written;
+  bool recorded_step{false};  // the "Shape size" undo step is in history
+  std::optional<Box> recorded;
+  bool pass_open{false};
+  std::optional<Box> last;  // the newest box that was applied or asked of the worker
+  bool on_worker{false};
+  bool render_in_flight{false};
+  std::uint64_t render_generation{0};
+  std::shared_ptr<std::atomic<std::uint64_t>> render_serial{std::make_shared<std::atomic<std::uint64_t>>(0)};
+  std::optional<Box> waiting;
+  std::uint64_t asked{0};
+  std::uint64_t shown{0};
+
+  [[nodiscard]] bool is_start(const Box& box) const {
+    return std::abs(box.width - from.width) < 0.05 && std::abs(box.height - from.height) < 0.05 &&
+           std::abs(box.left - from.left) < 0.05 && std::abs(box.top - from.top) < 0.05;
+  }
+  // Scales about the box's top-left corner, then moves that corner.
+  [[nodiscard]] ComponentScale scale_to(const Box& box) const {
+    const double scale_x = box.width / from.width;
+    const double scale_y = box.height / from.height;
+    return {target.groups, scale_x, scale_y, box.left - from.left * scale_x, box.top - from.top * scale_y};
+  }
+};
+
 bool MainWindow::apply_options_bar_size_to_active_shape() {
-  if (canvas_ == nullptr || vector_shape_width_spin_ == nullptr || vector_shape_height_spin_ == nullptr) {
-    return false;
-  }
-  const auto target = path_component_target();
-  if (!target.has_value()) {
-    return false;
-  }
-  const auto bounds = path_component_target_bounds(*target);
-  if (!bounds.has_value()) {
-    return false;
-  }
-  const double old_width = bounds->right - bounds->left;
-  const double old_height = bounds->bottom - bounds->top;
-  const double new_width = vector_shape_width_spin_->value();
-  const double new_height = vector_shape_height_spin_->value();
-  const double new_left = properties_shape_x_spin_ != nullptr ? properties_shape_x_spin_->value() : bounds->left;
-  const double new_top = properties_shape_y_spin_ != nullptr ? properties_shape_y_spin_->value() : bounds->top;
-  if (old_width < 1e-6 || old_height < 1e-6 || new_width < 0.5 || new_height < 0.5) {
-    sync_vector_shape_size_spins();  // nothing sensible to scale to; show the truth
-    return false;
-  }
-  if (std::abs(new_width - old_width) < 0.05 && std::abs(new_height - old_height) < 0.05 &&
-      std::abs(new_left - bounds->left) < 0.05 && std::abs(new_top - bounds->top) < 0.05) {
-    return false;  // no-op; also keeps stale debounced applies harmless
-  }
-  const double scale_x = new_width / old_width;
-  const double scale_y = new_height / old_height;
-  // Scale about the old top-left corner, then move it to the X / Y fields.
-  return apply_path_component_geometry(*target, scale_x, scale_y, new_left - bounds->left * scale_x,
-                                       new_top - bounds->top * scale_y);
+  schedule_vector_shape_size_apply();
+  const bool changed = shape_size_edit_ != nullptr && shape_size_edit_->recorded_step;
+  finish_pending_shape_appearance_edit();
+  return changed;
 }
 
 void MainWindow::schedule_vector_shape_size_apply() {
-  if (!vector_shape_size_controls_live()) {
+  if (canvas_ == nullptr || vector_shape_width_spin_ == nullptr || vector_shape_height_spin_ == nullptr) {
     return;
+  }
+  const auto target = path_component_target();
+  if (!target.has_value()) {
+    return;
+  }
+  const auto session_id = session().session_id;
+  // Another target, another document, or a layer something else has changed since the
+  // gesture's last value: that gesture is over and this value starts the next.
+  if (const auto open = shape_size_edit_;
+      open != nullptr &&
+      (open->session_id != session_id || open->target.shape_layer != target->shape_layer ||
+       open->target.mask_layer != target->mask_layer || open->target.document_path != target->document_path ||
+       open->target.groups != target->groups ||
+       open->written != layer_revisions(std::as_const(document()), open->layer_ids))) {
+    finish_pending_shape_appearance_edit();
+  }
+  auto edit = shape_size_edit_;
+  if (edit == nullptr) {
+    // Whatever else is pending lands first, as its own step; the gesture keeps a copy of
+    // the layer, so the other pending layer edits land before it is taken.
+    finish_pending_shape_appearance_edit();
+    finish_pending_layer_opacity_edit();
+    finish_pending_layer_fill_opacity_edit();
+    finish_pending_layer_blend_edit();
+    const auto bounds = path_component_target_bounds(*target);
+    if (!bounds.has_value()) {
+      return;
+    }
+    edit = std::make_shared<ShapeSizeEdit>();
+    edit->session_id = session_id;
+    edit->target = *target;
+    edit->from = {bounds->left, bounds->top, bounds->right - bounds->left, bounds->bottom - bounds->top};
+    const auto& doc = std::as_const(document());
+    if (const auto layer_id = target->shape_layer.has_value() ? target->shape_layer : target->mask_layer;
+        layer_id.has_value()) {
+      const auto* layer = doc.find_layer(*layer_id);
+      if (layer == nullptr) {
+        return;
+      }
+      edit->base_layer = *layer;
+      edit->layer_ids = {*layer_id};
+    } else {
+      const auto* path = doc.find_path(*target->document_path);
+      if (path == nullptr) {
+        return;
+      }
+      edit->base_path = *path;
+    }
+    edit->written = layer_revisions(doc, edit->layer_ids);
+    shape_size_edit_ = edit;
+  }
+  const ShapeSizeBox box{
+      properties_shape_x_spin_ != nullptr ? properties_shape_x_spin_->value() : edit->from.left,
+      properties_shape_y_spin_ != nullptr ? properties_shape_y_spin_->value() : edit->from.top,
+      vector_shape_width_spin_->value(), vector_shape_height_spin_->value()};
+  if (edit->pass_open) {
+    edit->recorded = box;
+  } else {
+    // Queued behind the input already waiting, so the pass ends once that has been read.
+    edit->pass_open = true;
+    QMetaObject::invokeMethod(this, [this, waiting = std::weak_ptr<ShapeSizeEdit>(edit)] {
+      const auto open = waiting.lock();
+      if (open == nullptr) {
+        return;
+      }
+      open->pass_open = false;
+      if (open == shape_size_edit_ && open->recorded.has_value()) {
+        // The fields still hold the newest value of the pass: applying it opens the next.
+        open->recorded.reset();
+        schedule_vector_shape_size_apply();
+      }
+    }, Qt::QueuedConnection);
+    apply_shape_size_edit_value(edit, box);
   }
   if (vector_shape_size_apply_timer_ == nullptr) {
     vector_shape_size_apply_timer_ = new QTimer(this);
     vector_shape_size_apply_timer_->setSingleShot(true);
     vector_shape_size_apply_timer_->setInterval(250);
-    connect(vector_shape_size_apply_timer_, &QTimer::timeout, this,
-            [this] { apply_options_bar_size_to_active_shape(); });
+    connect(vector_shape_size_apply_timer_, &QTimer::timeout, this, [this] {
+      // A scrub that rests is still one gesture; its release ends it (editingFinished). A
+      // bake still running on the worker is left to land: ending now would bake on this thread.
+      if (const auto& open = shape_size_edit_;
+          open != nullptr && (scrub_in_progress() || open->render_in_flight || open->waiting.has_value())) {
+        vector_shape_size_apply_timer_->start();
+        return;
+      }
+      finish_pending_shape_appearance_edit();
+    });
   }
   vector_shape_size_apply_timer_->start();
+}
+
+void MainWindow::apply_shape_size_edit_value(const std::shared_ptr<ShapeSizeEdit>& edit,
+                                             const ShapeSizeBox& box) {
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) {
+    return;
+  }
+  // Nothing sensible to scale from or to (a field on its way to a real size): the shape
+  // keeps the last size, and the gesture's end shows the truth in the fields.
+  if (edit->from.width < 1e-6 || edit->from.height < 1e-6 || box.width < 0.5 || box.height < 0.5) {
+    return;
+  }
+  if (!edit->recorded_step) {
+    if (edit->is_start(box)) {
+      return;  // a value that changes nothing starts no step
+    }
+    // The undo step is recorded before the first write. The snapshot flushes pending edits,
+    // which must not end this gesture.
+    const QScopedValueRollback<bool> committing(options_bar_shape_edit_committing_, true);
+    push_undo_snapshot(tr("Shape size"));
+    edit->recorded_step = true;
+  }
+  const auto value = ++edit->asked;
+  edit->last = box;
+  // A whole shape layer too large to bake between two pointer moves bakes on a worker.
+  const bool can_use_worker = !kBackgroundWorkRunsInline && edit->target.shape_layer.has_value();
+  if (can_use_worker && !edit->on_worker) {
+    const auto bounds = std::as_const(*edit->base_layer).bounds();
+    const auto pixels = std::max<double>(static_cast<double>(bounds.width) * bounds.height, box.width * box.height);
+    edit->on_worker = pixels >= static_cast<double>(kWorkerBakePixels);
+  }
+  if (edit->on_worker) {
+    if (edit->render_in_flight) {
+      edit->waiting = box;
+    } else {
+      start_shape_size_render(edit, box, value);
+    }
+    return;
+  }
+  QElapsedTimer bake;
+  bake.start();
+  write_shape_size_edit_step(*edit, box);
+  edit->shown = value;
+  edit->on_worker = can_use_worker && bake.elapsed() >= kWorkerBakeMs;
+}
+
+void MainWindow::write_shape_size_edit_step(ShapeSizeEdit& edit, const ShapeSizeBox& box) {
+  auto& doc = document();
+  const bool start = edit.is_start(box);  // back at the size the gesture began with: the copy itself
+  const auto scale = edit.scale_to(box);
+  if (edit.base_layer.has_value()) {
+    auto* layer = doc.find_layer(edit.base_layer->id());
+    if (layer == nullptr) {
+      return;
+    }
+    const auto effect_rect = [](const Layer& of) { return to_qrect(layer_bounds_with_effects(of, of.bounds())); };
+    const auto covered = effect_rect(std::as_const(*layer));
+    *layer = *edit.base_layer;
+    if (!start) {
+      transform_path_component_target(edit.target, scale.scale_x, scale.scale_y, scale.translate_x,
+                                      scale.translate_y, covered);
+    } else if (edit.target.mask_layer.has_value()) {
+      canvas_->document_changed();
+    } else {
+      canvas_->document_changed_effect_bounds(covered.united(effect_rect(std::as_const(*layer))));
+    }
+    edit.written = layer_revisions(std::as_const(doc), edit.layer_ids);
+  } else if (edit.base_path.has_value()) {
+    auto* path = doc.find_path(edit.base_path->id());
+    if (path == nullptr) {
+      return;
+    }
+    *path = *edit.base_path;
+    if (!start) {
+      transform_path_component_target(edit.target, scale.scale_x, scale.scale_y, scale.translate_x,
+                                      scale.translate_y);
+    } else {
+      canvas_->update();
+    }
+  }
+}
+
+void MainWindow::start_shape_size_render(const std::shared_ptr<ShapeSizeEdit>& edit, const ShapeSizeBox& box,
+                                         std::uint64_t value) {
+  if (edit->is_start(box)) {
+    write_shape_size_edit_step(*edit, box);  // nothing to bake: the gesture's own copy
+    edit->shown = value;
+    return;
+  }
+  const auto& doc = std::as_const(document());
+  edit->render_in_flight = true;
+  const auto generation = ++edit->render_generation;
+  const auto serial = edit->render_serial;
+  const auto started = serial->load();
+  // The worker scales a copy of the layer the gesture found, beside a document that holds
+  // only the pattern store the bake reads.
+  const auto layer = std::make_shared<Layer>(*edit->base_layer);
+  const auto patterns_document = std::make_shared<Document>();
+  patterns_document->metadata().patterns = doc.metadata().patterns;
+  const auto canvas_rect = Rect::from_size(doc.width(), doc.height());
+  const QPointer<MainWindow> window(this);
+  const std::weak_ptr<ShapeSizeEdit> gesture(edit);
+  auto* app = QCoreApplication::instance();
+  run_tracked_background_worker([app, window, gesture, layer, patterns_document, canvas_rect, serial, started,
+                                 generation, value, scale = edit->scale_to(box)] {
+    bool rendered = serial->load() == started;  // an ended gesture bakes its last value itself
+    if (rendered) {
+      try {
+        scale.apply_to_shape_layer(*patterns_document, *layer, canvas_rect);
+      } catch (...) {
+        rendered = false;
+      }
+    }
+    if (app == nullptr) {
+      return;
+    }
+    QMetaObject::invokeMethod(app, [window, gesture, layer, generation, value, rendered] {
+      const auto open = gesture.lock();
+      if (window != nullptr && open != nullptr) {
+        window->land_shape_size_render(open, generation, value, rendered, layer);
+      }
+    }, Qt::QueuedConnection);
+  });
+}
+
+void MainWindow::land_shape_size_render(const std::shared_ptr<ShapeSizeEdit>& edit, std::uint64_t generation,
+                                        std::uint64_t value, bool rendered,
+                                        const std::shared_ptr<Layer>& layer) {
+  // A gesture that ended dropped this render.
+  if (edit != shape_size_edit_ || generation != edit->render_generation) {
+    return;
+  }
+  edit->render_in_flight = false;
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) {
+    return;
+  }
+  auto& doc = document();
+  if (auto* target = doc.find_layer(layer->id());
+      rendered && target != nullptr && edit->written == layer_revisions(std::as_const(doc), edit->layer_ids)) {
+    // The new outline and the pixels baked from it reach the document together.
+    *target = std::move(*layer);
+    edit->written = layer_revisions(std::as_const(doc), edit->layer_ids);
+    edit->shown = value;
+    canvas_->document_changed_async_preview();
+  }
+  // The newest size that arrived meanwhile renders next; the ones between are skipped.
+  if (const auto waiting = std::exchange(edit->waiting, std::nullopt); waiting.has_value()) {
+    start_shape_size_render(edit, *waiting, edit->asked);
+  }
+}
+
+void MainWindow::end_shape_size_edit() {
+  const auto edit = std::exchange(shape_size_edit_, nullptr);
+  if (edit == nullptr) {
+    return;
+  }
+  if (vector_shape_size_apply_timer_ != nullptr) {
+    vector_shape_size_apply_timer_->stop();
+  }
+  if (!has_active_document() || canvas_ == nullptr || session().session_id != edit->session_id) {
+    return;
+  }
+  // A value still waiting for the end of its pass lands now: nothing typed or dragged is lost.
+  if (const auto recorded = std::exchange(edit->recorded, std::nullopt); recorded.has_value()) {
+    apply_shape_size_edit_value(edit, *recorded);
+  }
+  // A render still running is abandoned and never lands.
+  ++*edit->render_serial;
+  ++edit->render_generation;
+  edit->render_in_flight = false;
+  edit->waiting.reset();
+  if (edit->recorded_step) {
+    if (edit->on_worker) {
+      // The layer does not hold the last size yet: it is baked here, once, unless something
+      // else has changed the layer since.
+      if (edit->shown != edit->asked && edit->last.has_value() &&
+          edit->written == layer_revisions(std::as_const(document()), edit->layer_ids)) {
+        write_shape_size_edit_step(*edit, *edit->last);
+      }
+      canvas_->document_changed();
+    }
+    if (!edit->target.document_path.has_value()) {
+      refresh_layer_thumbnails();
+    }
+    refresh_paths_panel();
+  }
+  // The fields settle on what the shape holds (a size that could not be applied goes back).
+  sync_vector_shape_size_spins();
 }
 
 void MainWindow::show_vector_paint_menu(bool for_stroke) {

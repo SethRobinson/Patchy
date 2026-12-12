@@ -70,9 +70,11 @@ Line and the Pen show them in Shape mode (disabled with no shape layer),
 Path Select / Direct Select only with an editable shape layer, not Move. Rectangle, Ellipse,
 Polygon and Custom Shape show the same size in their Style row's pixel pair instead
 ([options-bar-shape-rows.md](options-bar-shape-rows.md#the-style-row)); the two spins stay
-behind it as the value and the edit path. A debounced edit
+behind it as the value and the edit path. An edit
 scales the shape about its top-left through `transform_layer_vector_data`
-(live shapes stay live; one "Shape size" undo per edit). The Properties panel
+(live shapes stay live), each value at once and a whole scrub, held arrow or typed value as
+one "Shape size" undo step
+([options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows), GitHub #822). The Properties panel
 repeats the row (`propertiesShapeSizePanel`) for an active editable shape
 layer; both share `handle_vector_shape_size_value_changed`
 (`ui_shape_size_controls_follow_move_and_properties_selection`). The rows are built by
