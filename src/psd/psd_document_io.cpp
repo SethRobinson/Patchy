@@ -3172,22 +3172,29 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
     // verbatim bytes), and an emptied block is not written at all. Fully
     // referenced blocks stay verbatim. Any placed layer whose source is unknown
     // (an unparsed SoLd, or a placed block that never became metadata) turns the
-    // pruning off, since it might reference any element.
+    // pruning off, since it might reference any element. A smart object layer with no
+    // placed block writes no reference, so its source is an orphan too (GitHub #828:
+    // the PDF import made such layers, and their saves would not open).
     std::set<std::string> referenced_sources;
     bool sources_fully_known = true;
     const auto collect_sources = [&](const std::vector<Layer>& layers, const auto& recurse) -> void {
       for (const auto& layer : layers) {
+        const bool placed_block =
+            std::any_of(layer.unknown_psd_blocks().begin(), layer.unknown_psd_blocks().end(),
+                        [](const UnknownPsdBlock& block) {
+                          return block.key == "SoLd" || block.key == "SoLE" || block.key == "PlLd" ||
+                                 block.key == "plLd";
+                        });
         if (layer_is_smart_object(layer)) {
           auto uuid = smart_object_source_uuid(layer);
-          if (uuid.empty()) {
+          if (!placed_block) {
+            // Nothing in the file will point at its source.
+          } else if (uuid.empty()) {
             sources_fully_known = false;
           } else {
             referenced_sources.insert(std::move(uuid));
           }
-        } else if (std::any_of(layer.unknown_psd_blocks().begin(), layer.unknown_psd_blocks().end(),
-                               [](const UnknownPsdBlock& block) {
-                                 return block.key == "SoLd" || block.key == "SoLE" || block.key == "PlLd";
-                               })) {
+        } else if (placed_block) {
           sources_fully_known = false;
         }
         recurse(layer.children(), recurse);

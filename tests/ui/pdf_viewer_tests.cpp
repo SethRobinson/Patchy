@@ -2570,6 +2570,142 @@ std::vector<QImage> battery_import(const QString& path, const QString& mode_name
   return pages;
 }
 
+// One line per layer, folders indented: what a PSD save and open must give back.
+QStringList layer_tree_lines(const std::vector<patchy::Layer>& layers, int depth = 0) {
+  QStringList lines;
+  for (const auto& layer : layers) {
+    const char* kind = layer.kind() == patchy::LayerKind::Group ? "folder"
+                       : patchy::layer_is_text(layer)           ? "text"
+                       : patchy::layer_is_smart_object(layer)   ? "image"
+                       : patchy::layer_is_vector_shape(layer)   ? "shape"
+                                                                : "pixel";
+    QString line = QStringLiteral("%1%2 \"%3\" blend %4 opacity %5")
+                       .arg(QString(depth * 2, QLatin1Char(' ')), QString::fromLatin1(kind),
+                            QString::fromStdString(layer.name()))
+                       .arg(static_cast<int>(layer.blend_mode()))
+                       .arg(std::lround(static_cast<double>(layer.opacity()) * 100.0));
+    if (const auto& mask = layer.mask(); mask.has_value()) {
+      line += QStringLiteral(" mask %1,%2 %3x%4 default %5")
+                  .arg(mask->bounds.x)
+                  .arg(mask->bounds.y)
+                  .arg(mask->bounds.width)
+                  .arg(mask->bounds.height)
+                  .arg(mask->default_color);
+    }
+    if (layer.vector_mask() != nullptr) {
+      line += QStringLiteral(" vector-mask");
+    }
+    lines << line;
+    if (layer.kind() == patchy::LayerKind::Group) {
+      lines << layer_tree_lines(layer.children(), depth + 1);
+    }
+  }
+  return lines;
+}
+
+// Issue 828: the editable import of Stamp.ai, saved as a PSD and opened again. Most of its
+// layers are shapes under a clip (the stamps that run off the grey band are cut by one), and
+// three are images. The save keeps every clip and every image as what it was, so the list
+// of layers and the page read the same after the open. The PSD and both layer lists stay
+// in the artifact folder; whether Photoshop opens that file is a COM run
+// (docs/pdf-import.md).
+void ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  SettingsValueRestorer viewer_setting(QStringLiteral("imports/pdfOpenInViewer"));
+  SettingsValueRestorer mode_setting(QStringLiteral("imports/pdfMode"));
+  SettingsValueRestorer target_setting(QStringLiteral("imports/pdfPagesTarget"));
+  SettingsValueRestorer resolution_setting(QStringLiteral("imports/pdfResolution"));
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  SettingsValueRestorer recent_setting(QStringLiteral("recentFiles"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/pdfOpenInViewer"), false);
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), false);
+  const auto dir =
+      patchy::ui::to_qstring(std::filesystem::absolute(patchy::test::unicode_artifact_dir(u8"illustrator-stamp-psd")));
+  const QString stamp = QDir(dir).filePath(QStringLiteral("Stamp.ai"));
+  const QString psd = QDir(dir).filePath(QStringLiteral("Stamp.psd"));
+  CHECK(QFile::copy(patchy::ui::to_qstring(fixture_path), stamp));
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+  bool saw_dialog = false;
+  when_dialog_visible(QStringLiteral("pdfImportDialog"), [&saw_dialog](QDialog& dialog) {
+    saw_dialog = true;
+    auto* mode = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+    auto* target = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+    auto* resolution = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+    auto* import_button = dialog.findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+    CHECK(mode != nullptr && target != nullptr && resolution != nullptr && import_button != nullptr);
+    if (mode == nullptr || target == nullptr || resolution == nullptr || import_button == nullptr) {
+      dialog.reject();
+      return;
+    }
+    mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
+    target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+    resolution->setCurrentText(QStringLiteral("144"));
+    import_button->click();
+  });
+  MainWindowTestAccess::open_document_path_as_user(window, stamp);
+  CHECK(saw_dialog);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 1);
+  if (MainWindowTestAccess::session_count(window) != sessions_before + 1) {
+    return;
+  }
+  const auto write_lines = [&dir](const QString& name, const QStringList& lines) {
+    (void)write_file(QDir(dir).filePath(name), lines.join(QLatin1Char('\n')).toUtf8());
+  };
+  QStringList imported_lines;
+  QImage imported_picture;
+  {
+    const auto& imported = std::as_const(MainWindowTestAccess::document(window));
+    imported_lines = layer_tree_lines(imported.layers());
+    imported_picture = patchy::ui::qimage_from_document(imported, false).convertToFormat(QImage::Format_RGB32);
+  }
+  write_lines(QStringLiteral("imported-layers.txt"), imported_lines);
+  CHECK(imported_picture.save(QDir(dir).filePath(QStringLiteral("imported.png"))));
+  const auto masked = [](const QStringList& lines) {
+    return lines.filter(QStringLiteral(" mask ")).size() + lines.filter(QStringLiteral(" vector-mask")).size();
+  };
+
+  CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
+  CHECK(QFileInfo(psd).size() > 0);
+  MainWindowTestAccess::open_document_path(window, psd);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 2);
+  if (MainWindowTestAccess::session_count(window) != sessions_before + 2) {
+    return;
+  }
+  const auto& reopened = std::as_const(MainWindowTestAccess::session_document(window, sessions_before + 1));
+  const QStringList reopened_lines = layer_tree_lines(reopened.layers());
+  write_lines(QStringLiteral("reopened-layers.txt"), reopened_lines);
+  const QImage reopened_picture =
+      patchy::ui::qimage_from_document(reopened, false).convertToFormat(QImage::Format_RGB32);
+  CHECK(reopened_picture.save(QDir(dir).filePath(QStringLiteral("reopened.png"))));
+
+  std::printf("  masks: imported %d, reopened %d; layers: imported %d, reopened %d\n",
+              static_cast<int>(masked(imported_lines)), static_cast<int>(masked(reopened_lines)),
+              static_cast<int>(imported_lines.size()), static_cast<int>(reopened_lines.size()));
+  int differing = 0;
+  for (qsizetype index = 0; index < std::min(imported_lines.size(), reopened_lines.size()); ++index) {
+    if (imported_lines[index] != reopened_lines[index]) {
+      if (++differing <= 12) {
+        std::printf("  layer %d\n    imported: %s\n    reopened: %s\n", static_cast<int>(index),
+                    qPrintable(imported_lines[index]), qPrintable(reopened_lines[index]));
+      }
+    }
+  }
+  const auto difference = battery_difference(imported_picture, reopened_picture);
+  std::printf("  reopened against imported: mean %.3f, far %.5f\n", difference.mean, difference.far_fraction);
+  std::fflush(stdout);
+  CHECK(masked(reopened_lines) == masked(imported_lines));
+  CHECK(reopened_lines.size() == imported_lines.size());
+  CHECK(differing == 0);
+  // The page looks the same: the masks cut what they cut before the save.
+  CHECK(difference.comparable);
+  CHECK(difference.mean < 0.5);
+  CHECK(difference.far_fraction < 0.001);
+}
+
 // Text in a font with no Unicode table (a composite font of Adobe's Japan1 collection, the
 // way Illustrator writes Kozuka Gothic) comes in as editable text: the reader asks the PDF
 // library what the glyphs read as (docs/pdf-import-fonts.md). A made-up file whose font is
@@ -2843,6 +2979,8 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
        ui_illustrator_ai_without_pdf_content_or_postscript_says_so},
       {"ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available",
        ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available},
+      {"ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available",
+       ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available},
       {"ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table",
        ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table},
       {"ui_illustrator_local_battery_matches_references_if_available",

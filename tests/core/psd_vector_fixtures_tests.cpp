@@ -2985,6 +2985,213 @@ void psd_open_path_strokes_group_opacity_without_fill() {
   }
 }
 
+// GitHub #828: a shape layer with a vector mask of its own, the clip a PDF or SVG import
+// gives it. A PSD shape record has one path slot and the outline is in it, so a save
+// dropped the clip. It now goes out on a Pass Through group around the shape, one group
+// for neighbours under the same clip, and an open gives every shape its mask back. A shape
+// that is itself clipped to the layer below cannot move into a group (a PSD group cannot
+// be clipped): its clip is saved as a layer mask.
+patchy::Document make_clipped_shapes_document() {
+  patchy::Document document(160, 80, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("bg", patchy::test::solid_rgba(160, 80, 255, 255, 255, 255));
+  const patchy::Rect canvas = patchy::Rect::from_size(160, 80);
+  const auto clip = [](double left, double top, double right, double bottom) {
+    patchy::LayerVectorMask mask;
+    patchy::LiveShapeParams rectangle;
+    rectangle.kind = patchy::LiveShapeKind::Rectangle;
+    rectangle.left = left;
+    rectangle.top = top;
+    rectangle.right = right;
+    rectangle.bottom = bottom;
+    mask.path.subpaths = patchy::generate_live_shape_subpaths(rectangle);
+    return mask;
+  };
+  const auto add_shape = [&](const char* layer_name, double cx, patchy::RgbColor color,
+                             const patchy::LayerVectorMask* mask) -> patchy::Layer& {
+    patchy::Layer shape(document.allocate_layer_id(), layer_name, patchy::PixelBuffer());
+    patchy::VectorShapeContent content;
+    content.path.subpaths = {circle_subpath(cx, 40, 28, false, 0)};
+    content.fill.kind = patchy::VectorFillKind::Solid;
+    content.fill.color = color;
+    shape.set_vector_shape(content);
+    shape.metadata()[patchy::kLayerMetadataVectorShape] = "1";
+    patchy::mark_layer_vector_block_dirty(shape);
+    patchy::update_vector_shape_raster(shape, canvas, nullptr);
+    if (mask != nullptr) {
+      shape.set_vector_mask(*mask);
+      patchy::update_vector_mask_raster(shape, canvas);
+    }
+    return document.add_layer(std::move(shape));
+  };
+  const auto left = clip(10, 12, 70, 68);
+  const auto right = clip(92, 20, 150, 60);
+  add_shape("A1", 30, patchy::RgbColor{220, 40, 40}, &left);
+  auto& second = add_shape("A2", 55, patchy::RgbColor{40, 160, 60}, &left);
+  second.set_opacity(0.5F);
+  second.set_blend_mode(patchy::BlendMode::Multiply);
+  add_shape("B1", 100, patchy::RgbColor{40, 80, 220}, &right);
+  add_shape("Plain", 80, patchy::RgbColor{230, 140, 20}, nullptr);
+  // A clipping run on a clipped shape: a pixel layer, and a shape with a clip of its own.
+  add_shape("Base", 120, patchy::RgbColor{140, 40, 180}, &right);
+  patchy::Layer member(document.allocate_layer_id(), "Member", patchy::test::solid_rgba(160, 40, 0, 0, 0, 120));
+  member.set_clipped(true);
+  document.add_layer(std::move(member));
+  add_shape("Member shape", 130, patchy::RgbColor{250, 250, 60}, &left).set_clipped(true);
+  return document;
+}
+
+// The same outline after a save: PSD stores path points as fixed-point fractions of the
+// canvas, so they come back within a small fraction of a pixel.
+bool same_outline(const patchy::VectorPath& a, const patchy::VectorPath& b) {
+  if (a.subpaths.size() != b.subpaths.size()) {
+    return false;
+  }
+  for (std::size_t index = 0; index < a.subpaths.size(); ++index) {
+    const auto& left = a.subpaths[index];
+    const auto& right = b.subpaths[index];
+    if (left.closed != right.closed || left.op != right.op || left.anchors.size() != right.anchors.size()) {
+      return false;
+    }
+    for (std::size_t point = 0; point < left.anchors.size(); ++point) {
+      const auto& p = left.anchors[point];
+      const auto& q = right.anchors[point];
+      const double apart = std::max({std::abs(p.anchor_x - q.anchor_x), std::abs(p.anchor_y - q.anchor_y),
+                                     std::abs(p.in_x - q.in_x), std::abs(p.in_y - q.in_y),
+                                     std::abs(p.out_x - q.out_x), std::abs(p.out_y - q.out_y)});
+      if (apart > 1e-3) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+void psd_shape_vector_masks_round_trip_as_clip_groups() {
+  const auto document = make_clipped_shapes_document();
+  const auto& layers = document.layers();
+  CHECK(layers.size() == 8);
+  CHECK(patchy::document_has_clipped_shapes(document));
+
+  // What other editors get: bg, a group for A1 and A2, one for B1, Plain, and one for
+  // the clipping run, whose clipped shape has its clip as a layer mask.
+  const auto native = patchy::expand_clipped_shapes(document);
+  CHECK(!patchy::document_has_clipped_shapes(native));
+  const auto& top = native.layers();
+  CHECK(top.size() == 5);
+  if (top.size() == 5) {
+    const auto is_clip_group = [](const Layer& layer, std::size_t children) {
+      return layer.kind() == patchy::LayerKind::Group && layer.blend_mode() == patchy::BlendMode::PassThrough &&
+             layer.opacity() == 1.0F && layer.vector_mask() != nullptr && layer.children().size() == children &&
+             patchy::compound_vector_group_kind(layer) == patchy::CompoundVectorGroupKind::ClippedShapes;
+    };
+    CHECK(is_clip_group(top[1], 2));
+    CHECK(top[1].children()[0].name() == "A1" && top[1].children()[1].name() == "A2");
+    CHECK(top[1].children()[0].vector_mask() == nullptr && top[1].children()[1].vector_mask() == nullptr);
+    CHECK(top[1].children()[1].blend_mode() == patchy::BlendMode::Multiply);
+    CHECK(top[1].vector_mask()->path == layers[1].vector_mask()->path);
+    CHECK(is_clip_group(top[2], 1));
+    CHECK(top[2].vector_mask()->path == layers[3].vector_mask()->path);
+    CHECK(top[3].name() == "Plain" && top[3].kind() == patchy::LayerKind::Pixel);
+    CHECK(is_clip_group(top[4], 3) && !top[4].clipped());
+    if (top[4].children().size() == 3) {
+      const auto& run = top[4].children();
+      CHECK(run[0].name() == "Base" && !run[0].clipped() && run[0].vector_mask() == nullptr);
+      CHECK(run[1].name() == "Member" && run[1].clipped());
+      CHECK(run[2].name() == "Member shape" && run[2].clipped() && run[2].vector_shape() != nullptr);
+      CHECK(run[2].vector_mask() == nullptr && run[2].mask().has_value());
+    }
+  }
+  // The groups draw what the masked shapes drew, apart from the antialiased edge of a
+  // clip two shapes share (one mask over both instead of one mask each).
+  const patchy::Compositor compositor;
+  const auto picture = compositor.flatten_rgb8(document);
+  {
+    const auto grouped = compositor.flatten_rgb8(native);
+    CHECK(grouped.data().size() == picture.data().size());
+    std::size_t different = 0;
+    for (std::size_t index = 0; index < picture.data().size(); ++index) {
+      different += std::abs(int(picture.data()[index]) - int(grouped.data()[index])) > 2 ? 1U : 0U;
+    }
+    CHECK(different * 100U < picture.data().size());
+  }
+  // The source document is untouched.
+  CHECK(layers[1].vector_mask() != nullptr && layers[7].clipped());
+
+  for (const bool psb : {false, true}) {
+    patchy::psd::WriteOptions options;
+    options.large_document = psb;
+    const auto written = patchy::psd::DocumentIo::write_layered_rgb8(document, options);
+    CHECK(written == patchy::psd::DocumentIo::write_layered_rgb8(document, options));
+    const auto restored = patchy::psd::DocumentIo::read(written, {});
+    const auto& again = restored.layers();
+    CHECK(again.size() == layers.size());
+    if (again.size() != layers.size()) {
+      continue;
+    }
+    for (std::size_t index = 0; index < layers.size(); ++index) {
+      const auto& before = layers[index];
+      const auto& after = again[index];
+      CHECK(after.name() == before.name());
+      CHECK(after.kind() == before.kind());
+      CHECK(after.clipped() == before.clipped());
+      CHECK(after.blend_mode() == before.blend_mode());
+      CHECK(std::abs(after.opacity() - before.opacity()) < 0.003F);
+      CHECK((after.vector_shape() != nullptr) == (before.vector_shape() != nullptr));
+      // The clipped shape's clip came back as a layer mask; every other clip as it was.
+      const bool baked = before.clipped() && before.vector_mask() != nullptr;
+      CHECK((after.vector_mask() != nullptr) == (before.vector_mask() != nullptr && !baked));
+      CHECK(after.mask().has_value() == baked);
+      if (after.vector_mask() != nullptr && before.vector_mask() != nullptr) {
+        CHECK(same_outline(after.vector_mask()->path, before.vector_mask()->path));
+      }
+      if (after.vector_shape() != nullptr && before.vector_shape() != nullptr) {
+        CHECK(same_outline(after.vector_shape()->path, before.vector_shape()->path));
+        CHECK(after.vector_shape()->fill.color == before.vector_shape()->fill.color);
+      }
+    }
+    const auto metrics = rgb_diff_metrics(picture, compositor.flatten_rgb8(restored));
+    CHECK(metrics.max_channel_delta <= 1);
+    // A second save of what was opened says the same again.
+    const auto twice = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(restored, options), {});
+    CHECK(twice.layers().size() == layers.size());
+    CHECK(rgb_diff_metrics(picture, compositor.flatten_rgb8(twice)).max_channel_delta <= 1);
+  }
+
+  // Photoshop drops the resource that says what the groups are when it saves: they stay
+  // ordinary groups with a vector mask, drawn the same.
+  {
+    auto plain = native;
+    const auto unmark = [](const auto& self, std::vector<Layer>& items) -> void {
+      for (auto& item : items) {
+        patchy::set_compound_vector_group_kind(item, patchy::CompoundVectorGroupKind::None);
+        self(self, item.children());
+      }
+    };
+    unmark(unmark, plain.layers());
+    const auto foreign = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(plain), {});
+    CHECK(foreign.layers().size() == 5);
+    if (foreign.layers().size() == 5) {
+      CHECK(foreign.layers()[1].kind() == patchy::LayerKind::Group && foreign.layers()[1].vector_mask() != nullptr);
+      CHECK(foreign.layers()[1].children().size() == 2);
+    }
+  }
+  // A group another editor changed is not folded: here one got an opacity, which the
+  // shapes inside could not carry.
+  {
+    auto changed = native;
+    changed.layers()[1].set_opacity(0.5F);
+    const auto foreign = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(changed), {});
+    CHECK(foreign.layers().size() == 7);
+    if (foreign.layers().size() == 7) {
+      const auto& kept = foreign.layers()[1];
+      CHECK(kept.kind() == patchy::LayerKind::Group && kept.vector_mask() != nullptr);
+      CHECK(kept.children().size() == 2 && kept.children()[0].vector_mask() == nullptr);
+      // The others folded as usual.
+      CHECK(foreign.layers()[2].name() == "B1" && foreign.layers()[2].vector_mask() != nullptr);
+    }
+  }
+}
+
 void psd_authored_none_paints_preserve_rendering() {
   for (int mode = 0; mode < 4; ++mode) {
     patchy::Document document(64, 64, patchy::PixelFormat::rgb8());
@@ -4982,6 +5189,7 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
       {"psd_photoshop_compound_text_fixture_reads_continuations",
        psd_photoshop_compound_text_fixture_reads_continuations},
       {"psd_open_path_strokes_legacy_export_preserves_shape", psd_open_path_strokes_legacy_export_preserves_shape},
+      {"psd_shape_vector_masks_round_trip_as_clip_groups", psd_shape_vector_masks_round_trip_as_clip_groups},
       {"psd_open_path_strokes_preserve_opacity_and_foreign_edits", psd_open_path_strokes_preserve_opacity_and_foreign_edits},
       {"psd_open_path_strokes_group_opacity_without_fill", psd_open_path_strokes_group_opacity_without_fill},
       {"psd_authored_none_paints_preserve_rendering", psd_authored_none_paints_preserve_rendering},

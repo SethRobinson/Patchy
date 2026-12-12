@@ -17,6 +17,7 @@ namespace {
 constexpr const char* kCompoundBlock = "pvcl";
 const std::vector<std::uint8_t> kCompoundPayload{'P', 'V', 'C', 'L', 0, 0, 0, 1};
 constexpr const char* kOpenPathStrokesMetadata = "patchy.psd.openPathStrokes";
+constexpr const char* kClippedShapesMetadata = "patchy.psd.clippedShapes";
 
 void copy_properties(const Layer& from, Layer& to) {
   to.set_visible(from.visible());
@@ -108,11 +109,77 @@ std::optional<VectorShapeContent> restored_open_path_strokes(const std::vector<L
   result.stroke.fill_enabled = carrier && fill->stroke.fill_enabled;
   return result;
 }
+
+// A shape layer with a vector mask of its own (a clip from a PDF or SVG import). A native
+// PSD shape record has one path slot and the shape's outline is in it.
+bool shape_has_own_clip(const Layer& layer) {
+  return layer.kind() == LayerKind::Pixel && layer.vector_shape() != nullptr && layer.vector_mask() != nullptr;
+}
+
+// Such a shape goes into a group that carries the mask, unless it is clipped to the layer
+// below: a PSD group cannot be clipped.
+bool needs_clip_group(const Layer& layer) { return shape_has_own_clip(layer) && !layer.clipped(); }
+
+// The clipped one keeps its look through the layer mask a shape record can hold: the
+// clip's coverage. Left as it is when the mask is off, inverted, or the layer mask slot
+// is taken.
+bool needs_clip_bake(const Layer& layer) {
+  return shape_has_own_clip(layer) && layer.clipped() && !layer.mask() && !layer.vector_mask()->disabled &&
+      !layer.vector_mask()->inverted;
+}
+
+void bake_clip_into_layer_mask(Layer& layer, Rect canvas) {
+  update_vector_mask_raster(layer, canvas);
+  const auto& clip = *std::as_const(layer).vector_mask();
+  LayerMask raster;
+  raster.default_color = 0;
+  raster.density = clip.density;
+  if (clip.cache_bounds.empty() || clip.cache.format() != PixelFormat::gray8()) {
+    // Nothing of the clip is on the canvas: the whole layer is hidden.
+    raster.bounds = Rect{canvas.x, canvas.y, 1, 1};
+    raster.pixels = PixelBuffer(1, 1, PixelFormat::gray8());
+    raster.pixels.clear(0);
+  } else {
+    raster.bounds = clip.cache_bounds;
+    raster.pixels = clip.cache;
+  }
+  layer.set_mask(std::move(raster));
+  layer.clear_vector_mask();
+}
+
+// The same mask as far as a file can tell; the coverage caches follow from the rest.
+bool same_vector_mask(const LayerVectorMask& a, const LayerVectorMask& b) {
+  return a.disabled == b.disabled && a.inverted == b.inverted && a.unlinked == b.unlinked &&
+      a.density == b.density && a.feather == b.feather && a.path == b.path;
+}
+
+// Whether a group marked as a clip group is still what expand_clipped_shapes writes: a
+// plain Pass Through folder with a vector mask whose unclipped layers are shapes with no
+// vector mask of their own. Clipped layers in it belong to the first shape's clipping run.
+bool clip_group_folds(const Layer& group) {
+  if (compound_vector_group_kind(group) != CompoundVectorGroupKind::ClippedShapes || group.vector_mask() == nullptr ||
+      group.children().empty() || group.blend_mode() != BlendMode::PassThrough || group.opacity() != 1.0F ||
+      group.fill_opacity() != 1.0F || !group.visible() || group.clipped() || group.mask() ||
+      !group.layer_style().empty() ||
+      group.artboard().has_value() || (group.lock_flags() & kLayerLockAll) != kLayerLockNone ||
+      group.restricted_channels() != 0 || !group.channel_restriction_supported() ||
+      blend_if_payload_has_non_identity_or_unsupported(group.raw_psd_blending_ranges()) ||
+      blend_if_payload_has_non_identity_or_unsupported(group.raw_psd_group_boundary_blending_ranges())) {
+    return false;
+  }
+  const auto& children = group.children();
+  if (children.front().clipped()) { return false; }
+  return std::all_of(children.begin(), children.end(), [](const Layer& child) {
+    return child.clipped() || (child.kind() == LayerKind::Pixel && child.vector_shape() != nullptr &&
+                               child.vector_mask() == nullptr);
+  });
+}
 }  // namespace
 
 CompoundVectorGroupKind compound_vector_group_kind(const Layer& layer) {
   if (layer.kind() != LayerKind::Group) { return CompoundVectorGroupKind::None; }
   if (layer.metadata().contains(kOpenPathStrokesMetadata)) { return CompoundVectorGroupKind::OpenPathStrokes; }
+  if (layer.metadata().contains(kClippedShapesMetadata)) { return CompoundVectorGroupKind::ClippedShapes; }
   for (const auto& block : layer.unknown_psd_blocks()) {
     if (block.payload != kCompoundPayload) { continue; }
     if (block.key == kCompoundBlock) { return CompoundVectorGroupKind::Content; }
@@ -123,11 +190,14 @@ CompoundVectorGroupKind compound_vector_group_kind(const Layer& layer) {
 
 void set_compound_vector_group_kind(Layer& layer, CompoundVectorGroupKind kind) {
   layer.metadata().erase(kOpenPathStrokesMetadata);
+  layer.metadata().erase(kClippedShapesMetadata);
   std::erase_if(layer.unknown_psd_blocks(), [](const auto& block) {
     return block.key == kCompoundBlock || block.key == "pvfi";
   });
   if (kind == CompoundVectorGroupKind::OpenPathStrokes) {
     layer.metadata()[kOpenPathStrokesMetadata] = "1";
+  } else if (kind == CompoundVectorGroupKind::ClippedShapes) {
+    layer.metadata()[kClippedShapesMetadata] = "1";
   } else if (kind != CompoundVectorGroupKind::None) {
     layer.unknown_psd_blocks().push_back({kind == CompoundVectorGroupKind::Content ? kCompoundBlock : "pvfi", kCompoundPayload});
   }
@@ -381,6 +451,114 @@ Document expand_open_path_strokes(const Document& document) {
   return result;
 }
 
+bool document_has_clipped_shapes(const Document& document) {
+  const auto visit = [](const auto& self, const std::vector<Layer>& layers) -> bool {
+    return std::any_of(layers.begin(), layers.end(), [&](const auto& layer) {
+      return needs_clip_group(layer) || needs_clip_bake(layer) || self(self, layer.children());
+    });
+  };
+  return visit(visit, document.layers());
+}
+
+Document expand_clipped_shapes(const Document& document) {
+  Document result = document;
+  const Rect canvas = Rect::from_size(result.width(), result.height());
+  const auto visit = [&](const auto& self, std::vector<Layer>& layers) -> void {
+    for (auto& layer : layers) {
+      if (layer.kind() == LayerKind::Group) { self(self, layer.children()); }
+      else if (needs_clip_bake(std::as_const(layer))) { bake_clip_into_layer_mask(layer, canvas); }
+    }
+    const std::vector<Layer>& view = layers;
+    if (std::none_of(view.begin(), view.end(), needs_clip_group)) { return; }
+    const auto base_of_run = [&view](std::size_t index) {
+      return index + 1 < view.size() && view[index + 1].clipped();
+    };
+    // What goes into each group is decided on the untouched list, then the layers move.
+    struct Span {
+      std::size_t first;
+      std::size_t end;
+      bool group;
+    };
+    std::vector<Span> spans;
+    for (std::size_t index = 0; index < view.size();) {
+      if (!needs_clip_group(view[index])) {
+        spans.push_back({index, index + 1, false});
+        ++index;
+        continue;
+      }
+      auto end = index + 1;
+      if (base_of_run(index)) {
+        // A clipping base: the layers clipped to it move in with it, so they are still
+        // clipped to the shape and the group's mask then cuts them all.
+        while (end < view.size() && view[end].clipped()) { ++end; }
+      } else {
+        // Neighbours under the same clip share one group.
+        const auto& mask = *view[index].vector_mask();
+        while (end < view.size() && needs_clip_group(view[end]) && !base_of_run(end) &&
+               same_vector_mask(*view[end].vector_mask(), mask)) {
+          ++end;
+        }
+      }
+      spans.push_back({index, end, true});
+      index = end;
+    }
+    std::vector<Layer> rebuilt;
+    rebuilt.reserve(spans.size());
+    for (const auto& span : spans) {
+      if (!span.group) {
+        rebuilt.push_back(std::move(layers[span.first]));
+        continue;
+      }
+      const bool run_of_base = base_of_run(span.first);
+      Layer group(result.allocate_layer_id(), "Clip Group", LayerKind::Group);
+      group.set_blend_mode(BlendMode::PassThrough);
+      group.set_vector_mask(*view[span.first].vector_mask());
+      set_compound_vector_group_kind(group, CompoundVectorGroupKind::ClippedShapes);
+      for (auto index = span.first; index < span.end; ++index) {
+        auto& child = layers[index];
+        if (!run_of_base || index == span.first) { child.clear_vector_mask(); }
+        group.add_child(std::move(child));
+      }
+      rebuilt.push_back(std::move(group));
+    }
+    layers = std::move(rebuilt);
+  };
+  visit(visit, result.layers());
+  return result;
+}
+
+namespace {
+void collapse_clipped_shape_groups(Document& document) {
+  const auto visit = [&](const auto& self, std::vector<Layer>& layers) -> void {
+    for (auto& layer : layers) {
+      if (layer.kind() == LayerKind::Group) { self(self, layer.children()); }
+    }
+    const std::vector<Layer>& view = layers;
+    if (std::none_of(view.begin(), view.end(), clip_group_folds)) { return; }
+    std::vector<Layer> rebuilt;
+    rebuilt.reserve(layers.size());
+    for (auto& layer : layers) {
+      const auto& group = std::as_const(layer);
+      // A group another editor changed stays an ordinary folder with a vector mask.
+      if (!clip_group_folds(group)) {
+        rebuilt.push_back(std::move(layer));
+        continue;
+      }
+      const auto mask = *group.vector_mask();
+      const bool active = document.active_layer_id() == group.id();
+      const auto first_child = group.children().front().id();
+      for (auto& child : layer.children()) {
+        if (!std::as_const(child).clipped()) { child.set_vector_mask(mask); }
+        rebuilt.push_back(std::move(child));
+      }
+      if (active) { document.set_active_layer(first_child); }
+    }
+    layers = std::move(rebuilt);
+  };
+  visit(visit, document.layers());
+}
+}  // namespace
+
 void collapse_compound_vector_groups(Document& document) {
   const auto visit = [&](const auto& self, std::vector<Layer>& layers) -> void {
     for (auto& layer : layers) {
@@ -443,6 +621,8 @@ void collapse_compound_vector_groups(Document& document) {
     }
   };
   visit(visit, document.layers());
+  // Last: a clip group's shapes are whole again by now.
+  collapse_clipped_shape_groups(document);
 }
 
 void transform_vector_part_appearance(VectorShapeContent& shape, const std::array<double, 6>& matrix,
