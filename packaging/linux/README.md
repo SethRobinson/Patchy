@@ -165,6 +165,15 @@ host's `desktop-file-validate` or `appstreamcli validate --no-net` (each skipped
 when not installed). The AppImage ships a copy of the desktop file without the Desktop
 Entry 1.5 `SingleMainWindow` key ([docs/appimage.md](../../docs/appimage.md)).
 
+Launcher search words are the desktop file's `Keywords` lines and the metainfo's
+`<keywords>`, one list per shipped language. A launcher reads only the `Keywords[xx]` list
+of its own language (GLib uses the untranslated line only when the language has none), so
+each translated list is that language's words followed by every word of the untranslated
+line. The metainfo holds the same words apart: untranslated `<keyword>` elements, then
+`<keyword xml:lang="xx">` for each language's own words. No product names in either
+("PSD" is the file format). `ui_linux_desktop_keywords_match_the_metainfo` fails when the
+two files disagree or a `GenericName` language has no keywords.
+
 ## aarch64
 
 The same manifest builds for aarch64 (ONNX Runtime has an `only-arches: [aarch64]` source;

@@ -3,6 +3,9 @@
 // $PatchyOpenWithExtensions, the Linux desktop file's MimeType line, and the macOS
 // bundle's CFBundleDocumentTypes. A new openable extension fails here until every
 // platform claims it or the exception is written down below.
+//
+// Also the Linux launcher search words (GitHub issue 821): the desktop file's Keywords
+// lines against the AppStream metainfo's <keywords>.
 #include "ui/main_window.hpp"
 #include "test_harness.hpp"
 #include "ui_test_groups.hpp"
@@ -314,10 +317,107 @@ void open_with_lists_claim_every_openable_extension() {
   CHECK(macos_missing.isEmpty());
 }
 
+// One list value of the desktop file ("a;b;c;") as its entries; `found` says whether the
+// key is there and its value ends in the separator the Desktop Entry specification asks for.
+QStringList desktop_list_value(const QString& desktop, const QString& key, bool& found) {
+  const auto pattern = QStringLiteral("^") + QRegularExpression::escape(key) + QStringLiteral("=(.*)$");
+  const auto line = QRegularExpression(pattern, QRegularExpression::MultilineOption).match(desktop);
+  const auto value = line.captured(1).trimmed();
+  found = line.hasMatch() && value.endsWith(QLatin1Char(';'));
+  return value.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+}
+
+// The languages one desktop file key is translated into ("GenericName[ja]=" gives "ja").
+QSet<QString> desktop_key_languages(const QString& desktop, const QString& key) {
+  QSet<QString> languages;
+  const auto pattern = QStringLiteral("^") + QRegularExpression::escape(key) + QStringLiteral(R"(\[([^\]]+)\]=)");
+  auto lines = QRegularExpression(pattern, QRegularExpression::MultilineOption).globalMatch(desktop);
+  while (lines.hasNext()) {
+    languages.insert(lines.next().captured(1));
+  }
+  return languages;
+}
+
+// The metainfo's <keywords>, by xml:lang; the untranslated ones are under the empty key.
+QHash<QString, QStringList> metainfo_keywords() {
+  QXmlStreamReader xml(read_source_text("packaging/linux/com.rtsoft.patchy.metainfo.xml"));
+  QHash<QString, QStringList> keywords;
+  CHECK(xml.readNextStartElement() && xml.name() == QStringLiteral("component"));
+  while (xml.readNextStartElement()) {
+    if (xml.name() != QStringLiteral("keywords")) {
+      xml.skipCurrentElement();
+      continue;
+    }
+    while (xml.readNextStartElement()) {
+      CHECK(xml.name() == QStringLiteral("keyword"));
+      const auto language = xml.attributes().value(QStringLiteral("xml:lang")).toString();
+      keywords[language].push_back(xml.readElementText());
+    }
+  }
+  CHECK(!xml.hasError());
+  return keywords;
+}
+
+// A list a launcher can search: no empty or repeated word, and no product name (a
+// trademark is not a search word of ours; "PSD" names the file format).
+bool search_words_are_clean(const QStringList& words) {
+  QSet<QString> seen;
+  for (const auto& word : words) {
+    const auto folded = word.trimmed().toCaseFolded();
+    if (folded.isEmpty() || folded != word.toCaseFolded() || seen.contains(folded) ||
+        folded.contains(QStringLiteral("photoshop")) || folded.contains(QStringLiteral("adobe"))) {
+      std::cerr << "bad search word: \"" << word.toStdString() << "\"\n";
+      return false;
+    }
+    seen.insert(folded);
+  }
+  return true;
+}
+
+// A launcher searches only the Keywords list of its own language (GLib falls back to the
+// untranslated line only when the language has none), so every translated list carries its
+// own words followed by the English ones. The metainfo keeps the two apart: AppStream reads
+// the untranslated keywords beside a language's own.
+void ui_linux_desktop_keywords_match_the_metainfo() {
+  const auto desktop = read_source_text("packaging/linux/com.rtsoft.patchy.desktop");
+  const auto metainfo = metainfo_keywords();
+
+  bool found = false;
+  const auto english = desktop_list_value(desktop, QStringLiteral("Keywords"), found);
+  CHECK(found);
+  CHECK(english.size() >= 5 && english.contains(QStringLiteral("PSD")));
+  CHECK(search_words_are_clean(english));
+  CHECK(metainfo.value(QString()) == english);
+
+  // The same languages as the translated name, in the desktop file and the metainfo.
+  const auto languages = desktop_key_languages(desktop, QStringLiteral("GenericName"));
+  CHECK(languages.size() >= 12);
+  CHECK(desktop_key_languages(desktop, QStringLiteral("Keywords")) == languages);
+  auto metainfo_languages = QSet<QString>(metainfo.keyBegin(), metainfo.keyEnd());
+  metainfo_languages.remove(QString());
+  CHECK(metainfo_languages == languages);
+
+  for (const auto& language : languages) {
+    const auto words = desktop_list_value(desktop, QStringLiteral("Keywords[%1]").arg(language), found);
+    const auto own = words.size() - english.size();
+    const bool ends_in_english = found && own > 0 && words.mid(own) == english;
+    const bool matches_metainfo = ends_in_english && metainfo.value(language) == words.first(own);
+    if (!matches_metainfo) {
+      std::cerr << "Keywords[" << language.toStdString() << "] must be the metainfo's " << language.toStdString()
+                << " keywords followed by the Keywords line's words\n";
+    }
+    CHECK(found);
+    CHECK(ends_in_english);
+    CHECK(matches_metainfo);
+    CHECK(search_words_are_clean(words));
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> open_with_registration_tests() {
   return {
       {"open_with_lists_claim_every_openable_extension", open_with_lists_claim_every_openable_extension},
+      {"ui_linux_desktop_keywords_match_the_metainfo", ui_linux_desktop_keywords_match_the_metainfo},
   };
 }

@@ -251,7 +251,8 @@ stay as they were, and translations must not assume localized decimal separators
   `.qm` CMake produced.
 - Linux: `install()` rules ship `${PATCHY_QM_FILES}` and `${PATCHY_QT_BASE_QM_FILES}`.
   `packaging/linux/com.rtsoft.patchy.desktop` and the AppStream metainfo carry
-  `GenericName`, `Comment`, `summary` and description translations for every language.
+  `GenericName`, `Comment`, `Keywords`, `summary`, `<keyword>` and description translations
+  for every language (the keyword rule: [packaging README](../packaging/linux/README.md)).
 - Windows installer (`packaging/windows/InstallPatchy.ps1`): every message in its
   `$PatchyInstallerText` table (the license notice, running-Patchy, file-in-use, locked
   file, cancellation, and install folder refusals) exists in every language. The script picks one from the UI

@@ -209,8 +209,10 @@ void appimage_menu_entry_writes_and_removes_only_its_files() {
   auto try_exec = paths.appimage_file;
   CHECK(desktop_value(entry, QStringLiteral("TryExec")) == try_exec.replace(QLatin1Char('\\'), QStringLiteral("\\\\")));
   CHECK(desktop_value(entry, QStringLiteral("X-Patchy-AppImage")) == QStringLiteral("true"));
-  // Everything else is the shipped file: the formats Patchy opens, the localized names.
-  for (const auto* key : {"MimeType", "Name", "GenericName[ja]", "Categories", "StartupWMClass"}) {
+  // Everything else is the shipped file: the formats Patchy opens, the localized names, the
+  // launcher search words.
+  for (const auto* key :
+       {"MimeType", "Name", "GenericName[ja]", "Keywords", "Keywords[ja]", "Categories", "StartupWMClass"}) {
     CHECK(!desktop_value(shipped, QString::fromLatin1(key)).isEmpty());
     CHECK(desktop_value(entry, QString::fromLatin1(key)) == desktop_value(shipped, QString::fromLatin1(key)));
   }

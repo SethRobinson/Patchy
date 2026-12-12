@@ -108,6 +108,151 @@
       Patchy 是一款以 Photoshop PSD 和 PSB 格式為核心的快速影像編輯器：圖層、群組、遮色片、剪裁遮色片、調整圖層、圖層樣式、可編輯文字、形狀圖層以及具備智慧型濾鏡的智慧型物件可在與 Photoshop 交換檔案時保留。它提供 Photoshop 風格的繪圖、修飾和選取工具（包括物件選取）、向量路徑和彎曲文字、16 位元與 32 位元編輯、Camera Raw、用於印刷的 CMYK 校樣和 CMYK 匯出、PDF 和 Affinity 檔案匯入、JPEG XL、受調色盤限制並可精確匯出索引 PNG/BMP 的像素藝術編輯、近 400 個具即時預覽的 G'MIC 濾鏡，以及 JavaScript 指令碼。
     </p>
   </description>
+  <!-- Search words. Kept in step with the Keywords lines of com.rtsoft.patchy.desktop, whose
+       localized lists repeat the English words (a launcher reads only the list of its language);
+       ui_linux_desktop_keywords_match_the_metainfo compares the two. No product names. -->
+  <keywords>
+    <keyword>Image</keyword>
+    <keyword>Photo</keyword>
+    <keyword>Picture</keyword>
+    <keyword>Editor</keyword>
+    <keyword>Paint</keyword>
+    <keyword>Draw</keyword>
+    <keyword>Drawing</keyword>
+    <keyword>Raster</keyword>
+    <keyword>Layers</keyword>
+    <keyword>PSD</keyword>
+    <keyword>Retouch</keyword>
+    <keyword xml:lang="ar">صورة</keyword>
+    <keyword xml:lang="ar">صور</keyword>
+    <keyword xml:lang="ar">تصوير</keyword>
+    <keyword xml:lang="ar">محرر</keyword>
+    <keyword xml:lang="ar">تحرير</keyword>
+    <keyword xml:lang="ar">رسم</keyword>
+    <keyword xml:lang="ar">تلوين</keyword>
+    <keyword xml:lang="ar">نقطية</keyword>
+    <keyword xml:lang="ar">طبقات</keyword>
+    <keyword xml:lang="ar">تنقيح</keyword>
+    <keyword xml:lang="de">Bild</keyword>
+    <keyword xml:lang="de">Foto</keyword>
+    <keyword xml:lang="de">Grafik</keyword>
+    <keyword xml:lang="de">Bildbearbeitung</keyword>
+    <keyword xml:lang="de">Malen</keyword>
+    <keyword xml:lang="de">Zeichnen</keyword>
+    <keyword xml:lang="de">Zeichnung</keyword>
+    <keyword xml:lang="de">Rastergrafik</keyword>
+    <keyword xml:lang="de">Ebenen</keyword>
+    <keyword xml:lang="de">Retusche</keyword>
+    <keyword xml:lang="es">Imagen</keyword>
+    <keyword xml:lang="es">Foto</keyword>
+    <keyword xml:lang="es">Fotografía</keyword>
+    <keyword xml:lang="es">Pintar</keyword>
+    <keyword xml:lang="es">Pintura</keyword>
+    <keyword xml:lang="es">Dibujar</keyword>
+    <keyword xml:lang="es">Dibujo</keyword>
+    <keyword xml:lang="es">Mapa de bits</keyword>
+    <keyword xml:lang="es">Capas</keyword>
+    <keyword xml:lang="es">Retoque</keyword>
+    <keyword xml:lang="fr">Photographie</keyword>
+    <keyword xml:lang="fr">Éditeur</keyword>
+    <keyword xml:lang="fr">Peindre</keyword>
+    <keyword xml:lang="fr">Peinture</keyword>
+    <keyword xml:lang="fr">Dessiner</keyword>
+    <keyword xml:lang="fr">Dessin</keyword>
+    <keyword xml:lang="fr">Matriciel</keyword>
+    <keyword xml:lang="fr">Calques</keyword>
+    <keyword xml:lang="fr">Retouche</keyword>
+    <keyword xml:lang="he">תמונה</keyword>
+    <keyword xml:lang="he">תצלום</keyword>
+    <keyword xml:lang="he">צילום</keyword>
+    <keyword xml:lang="he">עורך</keyword>
+    <keyword xml:lang="he">עריכה</keyword>
+    <keyword xml:lang="he">ציור</keyword>
+    <keyword xml:lang="he">רישום</keyword>
+    <keyword xml:lang="he">רסטר</keyword>
+    <keyword xml:lang="he">שכבות</keyword>
+    <keyword xml:lang="he">ריטוש</keyword>
+    <keyword xml:lang="it">Immagine</keyword>
+    <keyword xml:lang="it">Foto</keyword>
+    <keyword xml:lang="it">Fotografia</keyword>
+    <keyword xml:lang="it">Dipingere</keyword>
+    <keyword xml:lang="it">Pittura</keyword>
+    <keyword xml:lang="it">Disegnare</keyword>
+    <keyword xml:lang="it">Disegno</keyword>
+    <keyword xml:lang="it">Livelli</keyword>
+    <keyword xml:lang="it">Ritocco</keyword>
+    <keyword xml:lang="ja">画像</keyword>
+    <keyword xml:lang="ja">写真</keyword>
+    <keyword xml:lang="ja">イメージ</keyword>
+    <keyword xml:lang="ja">エディタ</keyword>
+    <keyword xml:lang="ja">編集</keyword>
+    <keyword xml:lang="ja">ペイント</keyword>
+    <keyword xml:lang="ja">お絵かき</keyword>
+    <keyword xml:lang="ja">描画</keyword>
+    <keyword xml:lang="ja">ラスター</keyword>
+    <keyword xml:lang="ja">レイヤー</keyword>
+    <keyword xml:lang="ja">レタッチ</keyword>
+    <keyword xml:lang="ko">이미지</keyword>
+    <keyword xml:lang="ko">사진</keyword>
+    <keyword xml:lang="ko">그림</keyword>
+    <keyword xml:lang="ko">편집기</keyword>
+    <keyword xml:lang="ko">편집</keyword>
+    <keyword xml:lang="ko">페인트</keyword>
+    <keyword xml:lang="ko">그리기</keyword>
+    <keyword xml:lang="ko">드로잉</keyword>
+    <keyword xml:lang="ko">래스터</keyword>
+    <keyword xml:lang="ko">레이어</keyword>
+    <keyword xml:lang="ko">리터칭</keyword>
+    <keyword xml:lang="pl">Obraz</keyword>
+    <keyword xml:lang="pl">Zdjęcie</keyword>
+    <keyword xml:lang="pl">Fotografia</keyword>
+    <keyword xml:lang="pl">Grafika</keyword>
+    <keyword xml:lang="pl">Edytor</keyword>
+    <keyword xml:lang="pl">Malowanie</keyword>
+    <keyword xml:lang="pl">Rysowanie</keyword>
+    <keyword xml:lang="pl">Rysunek</keyword>
+    <keyword xml:lang="pl">Warstwy</keyword>
+    <keyword xml:lang="pl">Retusz</keyword>
+    <keyword xml:lang="pt_BR">Imagem</keyword>
+    <keyword xml:lang="pt_BR">Foto</keyword>
+    <keyword xml:lang="pt_BR">Fotografia</keyword>
+    <keyword xml:lang="pt_BR">Pintar</keyword>
+    <keyword xml:lang="pt_BR">Pintura</keyword>
+    <keyword xml:lang="pt_BR">Desenhar</keyword>
+    <keyword xml:lang="pt_BR">Desenho</keyword>
+    <keyword xml:lang="pt_BR">Camadas</keyword>
+    <keyword xml:lang="pt_BR">Retoque</keyword>
+    <keyword xml:lang="ru">Изображение</keyword>
+    <keyword xml:lang="ru">Фото</keyword>
+    <keyword xml:lang="ru">Фотография</keyword>
+    <keyword xml:lang="ru">Картинка</keyword>
+    <keyword xml:lang="ru">Редактор</keyword>
+    <keyword xml:lang="ru">Рисование</keyword>
+    <keyword xml:lang="ru">Рисунок</keyword>
+    <keyword xml:lang="ru">Растр</keyword>
+    <keyword xml:lang="ru">Слои</keyword>
+    <keyword xml:lang="ru">Ретушь</keyword>
+    <keyword xml:lang="zh_CN">图像</keyword>
+    <keyword xml:lang="zh_CN">图片</keyword>
+    <keyword xml:lang="zh_CN">照片</keyword>
+    <keyword xml:lang="zh_CN">编辑器</keyword>
+    <keyword xml:lang="zh_CN">编辑</keyword>
+    <keyword xml:lang="zh_CN">绘画</keyword>
+    <keyword xml:lang="zh_CN">绘图</keyword>
+    <keyword xml:lang="zh_CN">位图</keyword>
+    <keyword xml:lang="zh_CN">图层</keyword>
+    <keyword xml:lang="zh_CN">修图</keyword>
+    <keyword xml:lang="zh_TW">影像</keyword>
+    <keyword xml:lang="zh_TW">圖片</keyword>
+    <keyword xml:lang="zh_TW">相片</keyword>
+    <keyword xml:lang="zh_TW">編輯器</keyword>
+    <keyword xml:lang="zh_TW">編輯</keyword>
+    <keyword xml:lang="zh_TW">繪畫</keyword>
+    <keyword xml:lang="zh_TW">繪圖</keyword>
+    <keyword xml:lang="zh_TW">點陣圖</keyword>
+    <keyword xml:lang="zh_TW">圖層</keyword>
+    <keyword xml:lang="zh_TW">修圖</keyword>
+  </keywords>
   <launchable type="desktop-id">com.rtsoft.patchy.desktop</launchable>
   <url type="homepage">https://github.com/SethRobinson/Patchy</url>
   <url type="bugtracker">https://github.com/SethRobinson/Patchy/issues</url>
