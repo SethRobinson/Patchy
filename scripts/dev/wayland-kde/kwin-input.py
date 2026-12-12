@@ -1,6 +1,8 @@
 # Drives a virtual KWin through org_kde_kwin_fake_input (needs KWIN_WAYLAND_NO_PERMISSION_CHECKS=1).
 # A raw Wayland client: no libraries. Commands on stdin, one per line:
 #   move X Y | rel DX DY | press | release | rpress | rrelease | kcdown CODE | kcup CODE | sleep MS
+#   wheel DY                             vertical scroll, no discrete steps: a Qt client takes 10 as one
+#                                         wheel notch toward the bottom, -10 as one toward the top
 #   glide X0 Y0 X1 Y1 MS | wig X Y MS    a pointer that never rests: one move a millisecond, along a
 #                                         line or in small steps around a point (GitHub issue 799)
 # Everything held is released when the client disconnects, so keep one run per gesture.
@@ -77,6 +79,8 @@ for line in sys.stdin:
     elif cmd in ("press", "release", "rpress", "rrelease"):
         button = 273 if cmd.startswith("r") and cmd != "release" else 272
         send(4, 2, struct.pack("<II", button, 1 if cmd in ("press", "rpress") else 0))
+    elif cmd == "wheel":
+        send(4, 3, struct.pack("<I", 0) + fixed(float(parts[1])))  # axis, 0 = vertical
     elif cmd in ("kcdown", "kcup"):
         send(4, 10, struct.pack("<II", int(parts[1], 0), 1 if cmd == "kcdown" else 0))  # keyboard_key
     elif cmd in ("glide", "wig"):
