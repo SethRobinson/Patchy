@@ -74,6 +74,10 @@ Rules, each pinned in `tests/ui/shape_appearance_panel_tests.cpp`:
   `finish_pending_shape_appearance_edit()`, which every history, selection, document and tab
   transition already calls; the edit lock and the first preview of a gradient handle drag end it
   too. The document never holds a change that is not in history, so there is nothing to restore.
+  The options bar's number fields run the same way with a run of their own
+  (`queue_shape_appearance_edit`, GitHub #822,
+  [options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)); starting either
+  run ends the other first.
 - **Each run carries its own edits.** When a run ends the page is rebased
   (`ShapeAppearanceBody::rebase`): the edits captured so far are dropped and later ones are
   captured against the layers as they are now, so a run replays only its own operations.

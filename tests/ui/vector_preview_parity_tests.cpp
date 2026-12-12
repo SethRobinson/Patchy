@@ -1474,11 +1474,16 @@ void ui_shape_options_bar_fields_show_on_the_canvas() {
       auto* stroke_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
       auto* dashes = window.findChild<QComboBox*>(QStringLiteral("vectorStrokeDashCombo"));
       CHECK(stroke_width != nullptr && dashes != nullptr);
+      // Each value is typed and the field left: values a quarter second apart or less would
+      // be one gesture, one undo step (GitHub #822).
       stroke_width->setValue(9.0);
+      QMetaObject::invokeMethod(stroke_width, "editingFinished", Qt::DirectConnection);
       check("Stroke width", wait([&] { return shape_now().stroke.width == 9.0; }));
       stroke_width->setValue(0.0);
+      QMetaObject::invokeMethod(stroke_width, "editingFinished", Qt::DirectConnection);
       check("Stroke off", wait([&] { return !shape_now().stroke.enabled; }));
       stroke_width->setValue(5.0);
+      QMetaObject::invokeMethod(stroke_width, "editingFinished", Qt::DirectConnection);
       check("Stroke on", wait([&] { return shape_now().stroke.enabled && shape_now().stroke.width == 5.0; }));
       dashes->setCurrentIndex(dashes->findData(static_cast<int>(StrokeDashPreset::Dashed)));
       check("Dashes", wait([&] { return !shape_now().stroke.dashes.empty(); }));

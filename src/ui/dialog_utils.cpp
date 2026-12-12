@@ -587,16 +587,22 @@ ScrubCoalescingState& scrub_coalescing_state() {
 class ScrubGesture;
 // The gesture holding a recorded move, for the key and button flush in SliderDragCoalescer.
 ScrubGesture* scrub_gesture_with_pending_move = nullptr;
+// The gesture that is changing its field's value now (scrub_in_progress).
+const ScrubGesture* scrub_gesture_scrubbing = nullptr;
 
 class ScrubGesture {
 public:
   ScrubGesture() = default;
   ScrubGesture(const ScrubGesture&) = delete;
   ScrubGesture& operator=(const ScrubGesture&) = delete;
-  ~ScrubGesture() { drop_pending(); }
+  ~ScrubGesture() {
+    drop_pending();
+    end_scrubbing();
+  }
 
   void press(QAbstractSpinBox* spin, QPoint global) {
     drop_pending();
+    end_scrubbing();
     spin_ = spin;
     pressed_ = true;
     scrubbing_ = false;
@@ -675,6 +681,7 @@ public:
     const bool scrubbed = pressed_ && scrubbing_;
     pressed_ = false;
     scrubbing_ = false;
+    end_scrubbing();
     if (scrubbed && !spin_.isNull()) {
       spin_->setProperty(kScrubActiveProperty, false);
     }
@@ -697,6 +704,7 @@ private:
         return false;
       }
       scrubbing_ = true;
+      scrub_gesture_scrubbing = this;
       spin_->setProperty(kScrubActiveProperty, true);
       anchor_x_ = press_.x();
       anchor_value_ = scrub_value(spin_);
@@ -735,6 +743,12 @@ private:
     pending_.reset();
     if (scrub_gesture_with_pending_move == this) {
       scrub_gesture_with_pending_move = nullptr;
+    }
+  }
+
+  void end_scrubbing() {
+    if (scrub_gesture_scrubbing == this) {
+      scrub_gesture_scrubbing = nullptr;
     }
   }
 
@@ -2149,6 +2163,10 @@ void install_prefix_scrub(QSpinBox* spin) {
 
 bool spin_box_scrub_active(const QAbstractSpinBox* spin) {
   return spin != nullptr && spin->property(kScrubActiveProperty).toBool();
+}
+
+bool scrub_in_progress() {
+  return scrub_gesture_scrubbing != nullptr;
 }
 
 namespace {

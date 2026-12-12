@@ -151,5 +151,7 @@ showing a polygon edits nothing and leaves the tool's settings alone: they live 
 So a polygon drawn while another is selected, or after selecting another kind of layer, uses the
 tool's settings. A typed value sets the tool's setting and the selected polygon's; the fields are
 not read back while that edit applies (`polygon_option_edit_active_`), and Radius settles on the
-stored (possibly limited) value when the edit is finished. Test:
+stored (possibly limited) value when the edit is finished. A scrub of one of these fields, or
+of a live-shape row in the Properties panel, is one "Edit shape" undo step (GitHub #822,
+[options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)). Test:
 `ui_polygon_options_bar_shows_the_selected_polygon`.
