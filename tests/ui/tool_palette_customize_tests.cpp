@@ -48,6 +48,7 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QStatusBar>
+#include <QStatusTipEvent>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QWidgetAction>
@@ -2712,11 +2713,39 @@ void send_wheel_at(QWidget& window, QPoint global, int angle) {
   QCoreApplication::sendEvent(window.windowHandle(), &wheel);
 }
 
+// The status tips that reach a window (each one a status bar message a QMainWindow shows),
+// recorded from construction until destruction.
+class StatusTipRecorder final : public QObject {
+public:
+  explicit StatusTipRecorder(QWidget& window) : window_(&window) { window.installEventFilter(this); }
+  ~StatusTipRecorder() override {
+    if (window_ != nullptr) {
+      window_->removeEventFilter(this);
+    }
+  }
+  StatusTipRecorder(const StatusTipRecorder&) = delete;
+  StatusTipRecorder& operator=(const StatusTipRecorder&) = delete;
+  [[nodiscard]] const QStringList& tips() const noexcept { return tips_; }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched == window_ && event->type() == QEvent::StatusTip) {
+      tips_.push_back(static_cast<QStatusTipEvent*>(event)->tip());
+    }
+    return false;
+  }
+
+private:
+  QPointer<QWidget> window_;
+  QStringList tips_;
+};
+
 // GitHub issue 799 (comment of December 12, 2026): a wheel scroll moves the palette's buttons
 // under a pointer that rests, and Qt updates a widget's under-mouse flag only when the pointer
 // moves, so the hover box stayed on the button that had it before the scroll (now a different
 // tool, a row up) until the pointer moved. After a scroll only the button now under the pointer
-// is hovered and the status bar keeps its text (the active tool's name); scrolling back returns
+// is hovered and the scroll shows no status tip that would replace the active tool's name in
+// the status bar; scrolling back returns
 // the box; and the pointer leaving the palette afterwards leaves no box behind. Both layouts.
 void ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer() {
   CustomizationSettingsGuard settings_guard;
@@ -2751,7 +2780,6 @@ void ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer() {
     QCursor::setPos(pointer);
     process_events_for(100);
     CHECK(hovered_palette_buttons(*palette) == start->objectName());
-    const QString status_text = window.statusBar()->currentMessage();
     const std::string layout_name = two_columns ? "two_columns" : "one_column";
     (void)capture_widget_artifact("ui_tool_palette_wheel_hover_" + layout_name + "_before_scroll", *palette);
 
@@ -2762,6 +2790,8 @@ void ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer() {
     for (; notches < 3 && layout->can_scroll_down(); ++notches) {
       const int notch = notches;
       const int offset = layout->scroll_offset();
+      const QString status_before = window.statusBar()->currentMessage();
+      StatusTipRecorder status_tips(window);
       send_palette_wheel_at(*palette, pointer, -120);
       settle();
       if (layout->scroll_offset() != offset + 1) {
@@ -2780,7 +2810,21 @@ void ui_tool_palette_wheel_scroll_hovers_the_button_under_the_pointer() {
       }
       CHECK(lit == expected);
       reached_another_button = reached_another_button || (under != nullptr && under != start);
-      CHECK(window.statusBar()->currentMessage() == status_text);
+      // The scroll's leave and enter show no status tip of their own: a leave's empty tip
+      // would wipe the active tool's name. Checked on the tips the scroll sends, not on the
+      // bar's text, which a message from elsewhere (a background task ending) may change.
+      for (const auto& tip : status_tips.tips()) {
+        if (tip != status_before) {
+          std::cerr << layout_name << ", notch " << notch + 1 << ": status tip \"" << tip.toStdString()
+                    << "\" over \"" << status_before.toStdString() << "\"\n";
+        }
+        CHECK(tip == status_before);
+      }
+      if (status_tips.tips().isEmpty() && window.statusBar()->currentMessage() != status_before) {
+        std::cout << "[INFO] " << layout_name << ", notch " << notch + 1
+                  << ": the status bar changed without a status tip, \"" << status_before.toStdString()
+                  << "\" -> \"" << window.statusBar()->currentMessage().toStdString() << "\"\n";
+      }
       if (notch == 0) {
         (void)capture_widget_artifact("ui_tool_palette_wheel_hover_" + layout_name + "_after_scroll", *palette);
       }
