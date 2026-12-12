@@ -122,12 +122,26 @@ QLabel* content_thumbnail(QListWidget& layers, const QString& name) {
 // Answers a missing-font message box once it appears (the substitution prompt opens from a
 // deferred edit, so a single zero-delay timer can run before it exists). Gives up after
 // `attempts` polls.
-void answer_message_box(QString object_name, bool accept, std::shared_ptr<int> answered, int attempts = 100) {
-  QTimer::singleShot(20, [object_name, accept, answered, attempts] {
+//
+// One answerer at a time, as for the Missing Fonts dialog poller below: arming one retires every
+// earlier one. An answerer armed to prove no prompt opens outlives its quiet wait on a slow host
+// (its 20 ms timers run late), and it answered a later test's prompt first, so that test's own
+// count stayed 0 and its answerer took the prompt of the test after (Windows ARM64).
+int& message_box_answerer_generation() {
+  static int generation = 0;
+  return generation;
+}
+
+void poll_and_answer_message_box(QString object_name, bool accept, std::shared_ptr<int> answered, int attempts,
+                                 int generation) {
+  QTimer::singleShot(20, [object_name, accept, answered, attempts, generation] {
+    if (generation != message_box_answerer_generation()) {
+      return;
+    }
     auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(object_name));
     if (dialog == nullptr) {
       if (attempts > 0) {
-        answer_message_box(object_name, accept, answered, attempts - 1);
+        poll_and_answer_message_box(object_name, accept, answered, attempts - 1, generation);
       }
       return;
     }
@@ -143,6 +157,11 @@ void answer_message_box(QString object_name, bool accept, std::shared_ptr<int> a
       }
     }
   });
+}
+
+void answer_message_box(QString object_name, bool accept, std::shared_ptr<int> answered, int attempts = 100) {
+  const int generation = ++message_box_answerer_generation();
+  poll_and_answer_message_box(std::move(object_name), accept, std::move(answered), attempts, generation);
 }
 
 void answer_missing_font_prompt(bool accept, std::shared_ptr<int> answered) {
@@ -1254,10 +1273,12 @@ void ui_script_rerender_text_rebuilds_the_layers_panel_a_fixed_number_of_times_p
   }
   std::fprintf(stderr, "Layers panel rebuilds: %llu for 4 calls, %llu for 8\n",
                static_cast<unsigned long long>(*four), static_cast<unsigned long long>(*eight));
-  // One when each call's session ends, at most one more from the script's own refresh.
+  // One when each call's session ends, at most one more from the script's own refresh. That one
+  // can land in one run and not the other, so the four extra calls may add one more than theirs
+  // (tennis: 6 for 4 calls, 15 for 8).
   CHECK(*four <= 4U * 2U + 1U);
   CHECK(*eight <= 8U * 2U + 1U);
-  CHECK(*eight - *four <= 4U * 2U);
+  CHECK(*eight - *four <= 4U * 2U + 1U);
 }
 
 // Photoshop draws point text with its first baseline on a whole-pixel TySh anchor's y. The re-render used to match the top rows of ink instead, and a faint antialiased
