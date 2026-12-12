@@ -1,7 +1,8 @@
 // Edge scrolling during drags (GitHub issue 809; docs/view-navigation.md, "Edge scrolling during
 // drags"): a Move drag, a Free Transform move and the Type tool's text selection drags scroll
-// the view while the pointer is over the rulers or the scroll bars, pause over everything
-// farther out without ending the drag, and apply the drag again after every scroll step.
+// the view while the pointer is over the rulers or the scroll bars and apply the drag again
+// after every scroll step. Farther out a Move drag and a Free Transform move pause without
+// ending the drag; a text selection drag keeps scrolling, over a panel and outside the window.
 #include "core/layer_metadata.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/dialog_utils.hpp"
@@ -140,6 +141,31 @@ void ui_drag_edge_scroll_step_is_bounded_and_pauses_outside_the_band() {
   CHECK(drag_edge_scroll_step(area, QPointF(300, -1)).isNull());
   CHECK(drag_edge_scroll_step(area, QPointF(640, 500)).isNull());
   CHECK(drag_edge_scroll_step(DragEdgeScrollArea{}, QPointF(1, 1)).isNull());
+
+  // A drag that reaches anywhere (a text selection) scrolls past the band too, toward the
+  // pointer, and no faster than the cap however far out the pointer is.
+  auto anywhere = area;
+  anywhere.reach = patchy::ui::DragEdgeScrollReach::Anywhere;
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(300, 200)).isNull());
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(5, 200)) == drag_edge_scroll_step(area, QPointF(5, 200)));
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(640, 430)) == corner);
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(-1, 200)) == QPointF(-kDragEdgeScrollMaxStep, 0.0));
+  const auto past_right = drag_edge_scroll_step(anywhere, QPointF(648, 200));
+  CHECK(past_right.x() > right.x() && past_right.x() < kDragEdgeScrollMaxStep && past_right.y() == 0.0);
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(5000, 200)) == QPointF(kDragEdgeScrollMaxStep, 0.0));
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(300, 440)).y() > down.y());
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(300, 9000)) == QPointF(0.0, kDragEdgeScrollMaxStep));
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(300, -700)) == QPointF(0.0, -kDragEdgeScrollMaxStep));
+  CHECK(drag_edge_scroll_step(anywhere, QPointF(-900, 3000)) ==
+        QPointF(-kDragEdgeScrollMaxStep, kDragEdgeScrollMaxStep));
+  // It needs no band at all, only a viewport.
+  DragEdgeScrollArea bandless{area.view, QRectF(), patchy::ui::DragEdgeScrollReach::Anywhere};
+  CHECK(drag_edge_scroll_step(bandless, QPointF(700, 200)).x() == kDragEdgeScrollMaxStep);
+  bandless.reach = patchy::ui::DragEdgeScrollReach::Band;
+  CHECK(drag_edge_scroll_step(bandless, QPointF(640, 200)).isNull());
+  bandless.view = QRectF();
+  bandless.reach = patchy::ui::DragEdgeScrollReach::Anywhere;
+  CHECK(drag_edge_scroll_step(bandless, QPointF(700, 200)).isNull());
 }
 
 struct MoveScene {
@@ -200,6 +226,9 @@ void ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows() {
   CHECK(area.left() >= 16.0 && area.top() >= 16.0);  // the rulers are on
   CHECK(canvas->drag_edge_scroll_area().band == QRectF(canvas->rect()));
   CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Idle);
+  const auto reaches_band_only = [canvas] {
+    return canvas->drag_edge_scroll_area().reach == patchy::ui::DragEdgeScrollReach::Band;
+  };
   const auto expected_delta = [&](QPoint pointer) {
     return canvas->document_point_for_widget_position(pointer) - start_document;
   };
@@ -276,9 +305,11 @@ void ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows() {
   CHECK(canvas->move_drag_delta_for_testing().y() > before_delta.y());
   CHECK(canvas->move_drag_delta_for_testing() == expected_delta(on_horizontal_bar));
 
-  // Over a panel (past the canvas): the scrolling pauses, the drag is still held.
+  // Over a panel (past the canvas): the scrolling pauses, the drag is still held. Only a text
+  // selection drag scrolls from out there.
   const QPoint over_panel(canvas->width() + 120, start.y() + 20);
   drag_to(*canvas, over_panel);
+  CHECK(reaches_band_only());
   CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
   before_origin = origin();
   CHECK(!canvas->step_drag_edge_scroll_for_testing());
@@ -293,6 +324,10 @@ void ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows() {
   CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
   drag_to(*canvas, QPoint(start.x(), -30));
   CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
+  // Outside the window too.
+  drag_to(*canvas, canvas->mapFrom(&window, QPoint(window.width() + 300, window.height() + 200)));
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
+  CHECK(!canvas->step_drag_edge_scroll_for_testing());
   CHECK(origin() == before_origin);
 
   // Back on the canvas the drag carries on from the original grab point.
@@ -331,6 +366,25 @@ void ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows() {
   canvas->set_drag_edge_scroll_timer_enabled_for_testing(true);
   CHECK(process_events_until([&] { return steps() - timed_before >= 3; }, 3000));
   canvas->set_drag_edge_scroll_timer_enabled_for_testing(false);
+  CHECK(canvas->move_drag_delta_for_testing() == expected_delta(on_vertical_bar));
+
+  // Another application takes over mid-drag (its release may never arrive here): the
+  // scrolling stops, and the drag's next move tracks it again.
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling);
+  {
+    QEvent deactivate(QEvent::ApplicationDeactivate);
+    QApplication::sendEvent(qApp, &deactivate);
+  }
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Idle);
+  before_origin = origin();
+  CHECK(!canvas->step_drag_edge_scroll_for_testing());
+  canvas->set_drag_edge_scroll_timer_enabled_for_testing(true);
+  process_events_for(80);
+  canvas->set_drag_edge_scroll_timer_enabled_for_testing(false);
+  CHECK(origin() == before_origin);
+  drag_to(*canvas, on_vertical_bar);
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling);
+  CHECK(canvas->step_drag_edge_scroll_for_testing());
   CHECK(canvas->move_drag_delta_for_testing() == expected_delta(on_vertical_bar));
 
   // The release drops the layer there and ends the scrolling.
@@ -524,6 +578,15 @@ void ui_free_transform_move_drag_scrolls_view_and_handle_drag_does_not() {
   const auto expected_x =
       scene.bounds.x() + (canvas->document_point_for_widget_position(QPointF(on_bar)).x() - center_document.x());
   CHECK(std::abs(box_x() - expected_x) < 1.01);  // the move lands on whole pixels
+  // Over a panel a Free Transform move pauses, like a Move drag, and carries on from the bar.
+  drag_to(*canvas, QPoint(canvas->width() + 120, center.y()));
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
+  const auto origin_paused = canvas->widget_position_f(QPointF(0, 0));
+  CHECK(!canvas->step_drag_edge_scroll_for_testing());
+  CHECK(canvas->widget_position_f(QPointF(0, 0)) == origin_paused);
+  drag_to(*canvas, on_bar);
+  CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling);
+  CHECK(std::abs(box_x() - expected_x) < 1.01);
   send_mouse(*canvas, QEvent::MouseButtonRelease, on_bar, Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Idle);
@@ -603,11 +666,14 @@ int selected_lines(const QTextEdit& editor) {
   return static_cast<int>(editor.textCursor().selectedText().count(QChar(0x2029))) + 1;
 }
 
-// A text selection drag in a tall text layer at high zoom, three ways: inside the open line,
-// from the press that opens a closed line, and on the overlay a turned view edits through. Over
-// the horizontal scroll bar the view scrolls down and the selection grows past the lines that
-// were on screen; over the status bar it pauses with the anchor kept; back on the text it
-// selects from the original anchor to the glyph under the pointer.
+// A text selection drag in a tall, wide text layer at high zoom, three ways: inside the open
+// line, from the press that opens a closed line, and on the overlay a turned view edits
+// through. Over the horizontal scroll bar the view scrolls down and the selection grows past
+// the lines that were on screen. Farther out it never pauses (the follow-up on GitHub issue
+// 809): over the status bar and below the window the view keeps scrolling down, over a panel
+// and right of the window it scrolls right and the selection keeps growing, over the toolbox
+// and above the canvas it scrolls back, each at the capped speed with the anchor kept. Back on
+// the text it selects from the original anchor to the glyph under the pointer.
 void ui_text_selection_drag_scrolls_view_and_extends_selection() {
   patchy::ui::MainWindow window;
   show_window(window);  // a 1024 x 768 document
@@ -628,7 +694,7 @@ void ui_text_selection_drag_scrolls_view_and_extends_selection() {
   }
   QStringList lines;
   for (int line = 1; line <= 14; ++line) {
-    lines << QStringLiteral("Line %1 of the story").arg(line, 2, 10, QLatin1Char('0'));
+    lines << QStringLiteral("Line %1 of the story runs on past the edge of the view").arg(line, 2, 10, QLatin1Char('0'));
   }
   editor->setPlainText(lines.join(QLatin1Char('\n')));
   process_events_for(150);
@@ -671,9 +737,13 @@ void ui_text_selection_drag_scrolls_view_and_extends_selection() {
     int anchor_after_pause{0};
     int characters_back{0};
     int characters_expected_back{0};
+    int characters_grown_over_panel{0};
     double scrolled{0.0};
     bool scrolling{false};
-    bool paused{false};
+    bool anywhere{false};         // the drag's reach, read while it runs
+    bool over_another_widget{false};
+    bool never_paused{false};     // every step past the band scrolled, at the capped speed
+    bool scrolled_back{false};    // left and up again took the view back where it was
     bool ended{false};
   };
   // `send` delivers a press, move or release of the drag at a canvas point.
@@ -748,17 +818,68 @@ void ui_text_selection_drag_scrolls_view_and_extends_selection() {
     }
     result.lines_after_scroll = selected_lines(*open);
     result.characters_after_scroll = selected_characters(*open);
-    // Over the status bar: paused, the selection and its anchor stay.
-    send(QEvent::MouseMove, QPoint(press.x() + 150, canvas->height() + 40));
-    process_events_for(30);
-    result.paused = canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused;
-    const auto origin_paused = origin();
-    CHECK(!canvas->step_drag_edge_scroll_for_testing());
-    process_events_for(60);
-    CHECK(origin() == origin_paused);
-    for (int held = 0; held < 8; ++held) {
-      frame(QPoint(press.x() + 150, canvas->height() + 40));
+    result.anywhere = canvas->drag_edge_scroll_area().reach == patchy::ui::DragEdgeScrollReach::Anywhere;
+
+    // Past the rulers and scroll bars nothing pauses. `steps` timer steps with the pointer at
+    // `point` each scroll the view by `expected` (the capped step: the pointer is far out).
+    result.never_paused = true;
+    const auto scroll_from = [&](QPoint point, int count, QPointF expected, int frame_every) {
+      send(QEvent::MouseMove, point);
+      process_events_for(30);
+      bool ok = canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling;
+      frame(point);
+      for (int step = 0; step < count && ok; ++step) {
+        const auto before = origin();
+        ok = canvas->step_drag_edge_scroll_for_testing();
+        const auto moved = before - origin();
+        ok = ok && std::abs(moved.x() - expected.x()) < 0.01 && std::abs(moved.y() - expected.y()) < 0.01;
+        if (step % frame_every == frame_every - 1) {
+          frame(point);
+        }
+      }
+      ok = ok && canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling;
+      result.never_paused = result.never_paused && ok;
+      return ok;
+    };
+    const double cap = patchy::ui::kDragEdgeScrollMaxStep;
+    const auto origin_before_far = origin();
+    // Over a panel beside the canvas, level with a line that is on screen: the view scrolls
+    // right and the selection grows along that line.
+    const auto panel_line =
+        std::floor((canvas->document_point_for_widget_position(area.center()).y() - bounds.y) / line_height);
+    const QPoint over_panel(canvas->width() + 120, on_line(panel_line, 0).y());
+    {
+      const auto* under = window.childAt(canvas->mapTo(&window, over_panel));
+      result.over_another_widget = under != nullptr && under != canvas && !canvas->isAncestorOf(under);
     }
+    send(QEvent::MouseMove, over_panel);
+    process_events_for(30);
+    open = open_editor();
+    const int characters_at_panel = open == nullptr ? 0 : selected_characters(*open);
+    CHECK(scroll_from(over_panel, 16, QPointF(cap, 0.0), 1));
+    open = open_editor();
+    CHECK(open != nullptr);
+    if (open == nullptr) {
+      return result;
+    }
+    result.characters_grown_over_panel = selected_characters(*open) - characters_at_panel;
+    if (!artifact.empty()) {
+      process_events_for(120);  // the session's preview of the new selection
+      save_widget_artifact(artifact + "_scrolled_over_panel", window);
+    }
+    // Right of the window, and below it: still scrolling.
+    const auto outside = canvas->mapFrom(&window, QPoint(window.width() + 300, window.height() + 200));
+    CHECK(scroll_from(QPoint(outside.x(), over_panel.y()), 4, QPointF(cap, 0.0), 2));
+    // Over the status bar, then below the window: down.
+    CHECK(scroll_from(QPoint(press.x() + 150, canvas->height() + 40), 6, QPointF(0.0, cap), 2));
+    CHECK(scroll_from(QPoint(press.x() + 150, outside.y()), 4, QPointF(0.0, cap), 2));
+    // Past a corner of the window: both ways at once.
+    CHECK(scroll_from(outside, 2, QPointF(cap, cap), 1));
+    // Over the toolbox and above the canvas (the tabs, the options bar): back again, as far.
+    CHECK(scroll_from(QPoint(-60, over_panel.y()), 22, QPointF(-cap, 0.0), 2));
+    CHECK(scroll_from(QPoint(press.x() + 150, -40), 12, QPointF(0.0, -cap), 2));
+    result.scrolled_back = std::abs(origin().x() - origin_before_far.x()) < 0.01 &&
+                           std::abs(origin().y() - origin_before_far.y()) < 0.01;
     open = open_editor();
     CHECK(open != nullptr);
     if (open == nullptr) {
@@ -791,16 +912,21 @@ void ui_text_selection_drag_scrolls_view_and_extends_selection() {
   };
   const auto check = [&](const char* name, const Drag& drag) {
     std::printf("[INFO] %s: %d lines on screen, %d selected in view, %d after scrolling %.0f px, %d characters; "
-                "%d back on the text\n",
+                "%d more over the panel; %d back on the text\n",
                 name, drag.visible_lines, drag.lines_in_view, drag.lines_after_scroll, drag.scrolled,
-                drag.characters_after_scroll, drag.characters_back);
+                drag.characters_after_scroll, drag.characters_grown_over_panel, drag.characters_back);
     CHECK(drag.visible_lines >= 2 && drag.visible_lines < 12);
     CHECK(drag.lines_in_view == 2);
     CHECK(drag.scrolling);
     CHECK(drag.scrolled > 3.0 * line_height * canvas->zoom());
     // The selection reaches past the lines that were on screen when the drag began.
     CHECK(drag.lines_after_scroll > drag.visible_lines + 2);
-    CHECK(drag.paused);
+    // Past the rulers and scroll bars it kept scrolling, and selecting.
+    CHECK(drag.anywhere);
+    CHECK(drag.over_another_widget);
+    CHECK(drag.never_paused);
+    CHECK(drag.characters_grown_over_panel > 0);
+    CHECK(drag.scrolled_back);
     CHECK(drag.anchor_after_pause == drag.anchor);
     CHECK(drag.characters_back > 0 && drag.characters_back == drag.characters_expected_back);
     CHECK(drag.characters_back < drag.characters_after_scroll);

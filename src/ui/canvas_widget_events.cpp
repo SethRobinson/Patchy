@@ -242,6 +242,11 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::ApplicationDeactivate) {
+    // Another application took over mid-drag, and the release may never arrive here: stop
+    // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
+    end_drag_edge_scroll();
+  }
   if (event->type() == QEvent::UpdateRequest && !navigation_frame_window_.isNull() &&
       watched == navigation_frame_window_.data()) {
     // Service the newest pan or the next wheel step. Widgets schedule their paints
@@ -2324,7 +2329,8 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     return;
   }
   // Edge scrolling (GitHub issue 809): once this move is handled, the drag it belongs to
-  // scrolls the view while the pointer is over the rulers or the scroll bars.
+  // scrolls the view while the pointer is over the rulers or the scroll bars (a text selection
+  // drag: anywhere outside the view).
   const auto edge_scroll = qScopeGuard([this, event] { sync_canvas_drag_edge_scroll(event); });
   if (!handling_tablet_event_) {
     active_pen_input_sample_.reset();

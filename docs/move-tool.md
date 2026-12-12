@@ -67,7 +67,7 @@ Picking the Move tool shows `tool_activation_hint_source`'s Move sentence (GitHu
 
 ## Edge scrolling
 
-GitHub issue 809. A Move drag scrolls the view while the pointer is over the rulers or the scroll bars and pauses over the toolbox, panels, tabs and status bar without ending; the layer keeps its offset from the original grab point throughout. The drag itself is unchanged: each scroll step replays the last move, and the move reads its delta in document pixels. Rules, speeds and tests: [view-navigation.md](view-navigation.md#edge-scrolling-during-drags).
+GitHub issue 809. A Move drag scrolls the view while the pointer is over the rulers or the scroll bars and pauses over the toolbox, panels, tabs and status bar and outside the window without ending (`DragEdgeScrollReach::Band`; only a text selection drag scrolls from out there); the layer keeps its offset from the original grab point throughout. The drag itself is unchanged: each scroll step replays the last move, and the move reads its delta in document pixels. Rules, speeds and tests: [view-navigation.md](view-navigation.md#edge-scrolling-during-drags).
 
 ## Type tool Ctrl+drag
 

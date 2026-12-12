@@ -34,12 +34,14 @@ double step_for_depth(double depth) noexcept {
 }  // namespace
 
 QPointF drag_edge_scroll_step(const DragEdgeScrollArea& area, QPointF pointer) noexcept {
-  if (area.view.isEmpty() || area.band.isEmpty()) {
+  if (area.view.isEmpty()) {
     return {};
   }
-  // Past the band on either axis nothing scrolls: the pointer is over something else.
-  if (pixels_past_span(pointer.x(), area.band.left(), area.band.right()) != 0.0 ||
-      pixels_past_span(pointer.y(), area.band.top(), area.band.bottom()) != 0.0) {
+  // Past the band on either axis nothing scrolls for a drag that reaches no farther: the
+  // pointer is over something else.
+  if (area.reach == DragEdgeScrollReach::Band &&
+      (area.band.isEmpty() || pixels_past_span(pointer.x(), area.band.left(), area.band.right()) != 0.0 ||
+       pixels_past_span(pointer.y(), area.band.top(), area.band.bottom()) != 0.0)) {
     return {};
   }
   return QPointF(step_for_depth(pixels_past_span(pointer.x(), area.view.left(), area.view.right())),
