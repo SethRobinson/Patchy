@@ -37250,10 +37250,6 @@ Verrouillé : %1</translation>
         <translation>Réinitialiser l&apos;affichage</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Remettre l&apos;affichage droit (Affichage &gt; Réinitialiser la rotation de l&apos;affichage)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Faites glisser pour faire pivoter l&apos;affichage, Maj aligne par pas de 15 degrés. Échap ou Réinitialiser l&apos;affichage le remet droit. L&apos;image ne change pas.</translation>
     </message>
@@ -38928,6 +38924,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Bombe le côté droit de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Remettre l&apos;affichage droit (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser la rotation de l&apos;affichage)</translation>
     </message>
 </context>
 <context>

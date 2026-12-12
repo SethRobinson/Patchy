@@ -3,6 +3,8 @@
 // document's bounding box, rotated drawing, input, overlays and text editing.
 #include "ui/canvas_view_transform.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/command_search.hpp"
+#include "ui/hotkey_registry.hpp"
 #include "ui/main_window.hpp"
 #include "test_harness.hpp"
 #include "scripting_test_support.hpp"
@@ -17,6 +19,8 @@
 #include <QScrollBar>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPainter>
+#include <QStyle>
 #include <QTest>
 #include <QTextEdit>
 
@@ -471,6 +475,144 @@ void ui_view_rotation_tool_and_commands() {
   CHECK(require_action(window, "toolSmudgeAction")->shortcut().isEmpty());
 }
 
+// GitHub issue 827: the three rotate commands sit in View > Rotate View, with a separator
+// after the zoom rows and one before Proof Colors, so the View menu fits a small screen.
+// Only the menu place moved: the object names, command ids and (empty) default keys stay.
+void ui_view_menu_groups_rotate_commands_in_a_submenu() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* rotate_menu = window.findChild<QMenu*>(QStringLiteral("viewRotateMenu"));
+  CHECK(rotate_menu != nullptr);
+  if (rotate_menu == nullptr) {
+    return;
+  }
+  auto* view_menu = qobject_cast<QMenu*>(rotate_menu->parent());
+  CHECK(view_menu != nullptr);
+  if (view_menu == nullptr) {
+    return;
+  }
+  auto* rotate_entry = rotate_menu->menuAction();
+  CHECK(rotate_entry->text() == QStringLiteral("Rotate View"));
+  CHECK(rotate_entry->menuRole() == QAction::NoRole);
+  CHECK(rotate_entry->isEnabled());
+
+  auto* left = require_action(window, "viewRotateLeftAction");
+  auto* right = require_action(window, "viewRotateRightAction");
+  auto* reset = require_action(window, "viewRotateResetAction");
+  CHECK(rotate_menu->actions() == (QList<QAction*>{left, right, reset}));
+  const struct {
+    QAction* action;
+    const char* id;
+    const char* text;
+  } commands[] = {
+      {left, "view.rotate_left", "Rotate View Left"},
+      {right, "view.rotate_right", "Rotate View Right"},
+      {reset, "view.rotate_reset", "Reset View Rotation"},
+  };
+  for (const auto& command : commands) {
+    CHECK(command.action->text() == QLatin1String(command.text));
+    CHECK(command.action->menuRole() == QAction::NoRole);
+    CHECK(require_hotkey_action(window, QLatin1String(command.id)) == command.action);
+    const auto* registered = window.hotkey_registry().find_command(QLatin1String(command.id));
+    CHECK(registered != nullptr && registered->default_shortcuts.isEmpty());
+    CHECK(command.action->shortcut().isEmpty());
+  }
+
+  // The top of the View menu: zoom rows | Rotate View, Dynamic Vector Preview | the proof
+  // views | Extras.
+  const auto view_actions = view_menu->actions();
+  const QList<QAction*> expected_top{require_action(window, "viewZoomInAction"),
+                                     require_action(window, "viewZoomOutAction"),
+                                     require_action(window, "viewFitOnScreenAction"),
+                                     require_action(window, "viewFillScreenAction"),
+                                     require_action(window, "viewActualPixelsAction"),
+                                     require_action(window, "viewZoom200Action"),
+                                     nullptr,
+                                     rotate_entry,
+                                     require_action(window, "viewVectorPreviewAction"),
+                                     nullptr,
+                                     require_action(window, "viewProofColorsAction"),
+                                     require_action(window, "viewGamutWarningAction"),
+                                     nullptr,
+                                     require_action(window, "viewExtrasAction")};
+  CHECK(view_actions.size() > expected_top.size());
+  if (view_actions.size() > expected_top.size()) {
+    for (qsizetype index = 0; index < expected_top.size(); ++index) {
+      if (expected_top[index] == nullptr) {
+        CHECK(view_actions[index]->isSeparator());
+      } else {
+        CHECK(view_actions[index] == expected_top[index]);
+      }
+    }
+  }
+  for (const auto& command : commands) {
+    CHECK(!view_actions.contains(command.action));
+  }
+
+  // Search Commands and the Keyboard Shortcuts editor walk the menus, so both still list
+  // the three commands, now under View > Rotate View.
+  int listed = 0;
+  patchy::ui::for_each_menu_bar_command(
+      window.menuBar(), true, [&](QAction* action, const QString& top, const QStringList& submenus) {
+        if (action == left || action == right || action == reset) {
+          ++listed;
+          CHECK(top == QStringLiteral("View"));
+          CHECK(submenus == QStringList{QStringLiteral("Rotate View")});
+        }
+      });
+  CHECK(listed == 3);
+
+  // The commands still turn the view from their new place.
+  auto* canvas = require_canvas(window);
+  right->trigger();
+  CHECK(near(canvas->view_rotation(), 15.0, 1e-9));
+  left->trigger();
+  left->trigger();
+  CHECK(near(canvas->view_rotation(), -15.0, 1e-9));
+  reset->trigger();
+  CHECK(canvas->view_rotation() == 0.0);
+
+  // The capture comes last (a popped-up menu leaves the window's shortcuts unmatched on
+  // macOS): the View menu under its title with the submenu open beside its row, painted
+  // onto the window grab. The submenu goes where a screen with room shows it, right of its
+  // row with the first entry level with it: the narrow offscreen screen may have put the
+  // popup on the other side.
+  const auto title_rect = window.menuBar()->actionGeometry(view_menu->menuAction());
+  view_menu->popup(window.menuBar()->mapToGlobal(title_rect.bottomLeft()));
+  QApplication::processEvents();
+  view_menu->setActiveAction(rotate_entry);
+  rotate_menu->popup(view_menu->mapToGlobal(view_menu->actionGeometry(rotate_entry).topRight()));
+  QApplication::processEvents();
+  rotate_menu->setActiveAction(left);
+  QApplication::processEvents();
+  CHECK(view_menu->isVisible() && rotate_menu->isVisible());
+  const auto view_shot = capture_widget_artifact("ui_view_menu_rotate_submenu_view_menu", *view_menu);
+  const auto rotate_shot = capture_widget_artifact("ui_view_menu_rotate_submenu_rotate_menu", *rotate_menu);
+  auto shot = window.grab().toImage();
+  const auto ratio = shot.devicePixelRatio();
+  const auto window_origin = window.mapToGlobal(QPoint(0, 0));
+  const QRect view_rect(view_menu->mapToGlobal(QPoint(0, 0)) - window_origin, view_menu->size());
+  const auto rotate_row = view_menu->actionGeometry(rotate_entry);
+  const QRect rotate_rect(
+      QPoint(view_rect.right() + 1 + view_menu->style()->pixelMetric(QStyle::PM_SubMenuOverlap, nullptr, view_menu),
+             view_rect.top() + rotate_row.top() - rotate_menu->actionGeometry(left).top()),
+      rotate_menu->size());
+  if (!view_shot.isNull() && !rotate_shot.isNull()) {
+    {
+      QPainter painter(&shot);
+      painter.drawImage(view_rect.topLeft(), view_shot);
+      painter.drawImage(rotate_rect.topLeft(), rotate_shot);
+    }
+    const auto crop = view_rect.united(rotate_rect).adjusted(-8, -(title_rect.height() + 8), 40, 12)
+                          .intersected(QRect(QPoint(0, 0), window.size()));
+    save_image_artifact("ui_view_menu_rotate_submenu",
+                        shot.copy(QRect(crop.topLeft() * ratio, crop.size() * ratio)));
+  }
+  rotate_menu->close();
+  view_menu->close();
+  QApplication::processEvents();
+}
+
 void ui_content_outside_canvas() {
   patchy::Document document(128, 88, patchy::PixelFormat::rgba8());
   document.add_pixel_layer("Paper", solid_pixels(128, 88, patchy::PixelFormat::rgba8(), QColor(236, 224, 196)));
@@ -683,6 +825,7 @@ std::vector<patchy::test::TestCase> view_rotation_tests() {
       {"ui_view_rotation_overlays_draw_under_rotation", ui_view_rotation_overlays_draw_under_rotation},
       {"ui_view_rotation_text_editing_turns_with_the_view", ui_view_rotation_text_editing_turns_with_the_view},
       {"ui_view_rotation_tool_and_commands", ui_view_rotation_tool_and_commands},
+      {"ui_view_menu_groups_rotate_commands_in_a_submenu", ui_view_menu_groups_rotate_commands_in_a_submenu},
       {"ui_outside_canvas_setting_persists", ui_outside_canvas_setting_persists},
       {"ui_content_outside_canvas", ui_content_outside_canvas},
       {"ui_saved_selection_menu", ui_saved_selection_menu},

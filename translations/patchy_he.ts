@@ -28648,10 +28648,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>איפוס התצוגה</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; איפוס סיבוב התצוגה)</translation>
-    </message>
-    <message>
         <source>Font:</source>
         <translation>גופן:</translation>
     </message>
@@ -38928,6 +38924,10 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>מקמר את הצלע הימנית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; סיבוב תצוגה &gt; איפוס סיבוב התצוגה)</translation>
     </message>
 </context>
 <context>

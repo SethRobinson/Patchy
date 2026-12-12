@@ -37373,10 +37373,6 @@ Zablokowano: %1</translation>
         <translation>Wyzeruj widok</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Wyprostuj widok z powrotem (Widok &gt; Wyzeruj obrót widoku)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Przeciągnij, aby obrócić widok, Shift przyciąga co 15 stopni. Esc lub Wyzeruj widok go prostuje. Obraz się nie zmienia.</translation>
     </message>
@@ -39074,6 +39070,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Wygina prawy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Wyprostuj widok z powrotem (Widok &gt; Obrót widoku &gt; Wyzeruj obrót widoku)</translation>
     </message>
 </context>
 <context>

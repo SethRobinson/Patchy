@@ -37250,10 +37250,6 @@ Bloccato: %1</translation>
         <translation>Ripristina vista</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Raddrizza di nuovo la vista (Visualizza &gt; Ripristina rotazione vista)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Trascina per ruotare la vista, Maiusc scatta a passi di 15 gradi. Esc o Ripristina vista la raddrizza. L&apos;immagine non cambia.</translation>
     </message>
@@ -38928,6 +38924,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Incurva il lato destro di ogni punta della stella; sotto 0 si incurva verso l&apos;interno</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Raddrizza di nuovo la vista (Visualizza &gt; Ruota vista &gt; Ripristina rotazione vista)</translation>
     </message>
 </context>
 <context>

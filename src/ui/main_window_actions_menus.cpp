@@ -3026,9 +3026,18 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* fill_screen = view_menu->addAction(tr("Fi&ll Screen"));
   auto* zoom_reset = view_menu->addAction(tr("&Actual Pixels"));
   auto* zoom_200 = view_menu->addAction(tr("200%"));
+  view_menu->addSeparator();
   // View rotation (docs/view-navigation-rotation.md): 15-degree steps and back upright; the
   // Rotate View tool (R) turns it freely. Only the view turns, so none of these is undoable.
+  // The three commands share a submenu, which keeps the View menu short enough for a small
+  // screen (GitHub issue 827); only the menu place moved, never an id. "Rotate View" is the
+  // tool's source text, so the title shares its translations.
   {
+    auto* rotate_menu = view_menu->addMenu(QString());
+    rotate_menu->setObjectName(QStringLiteral("viewRotateMenu"));
+    rotate_menu->menuAction()->setMenuRole(QAction::NoRole);
+    bind_action_text(rotate_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Rotate View"));
+    register_document_action(rotate_menu->menuAction());
     constexpr double kRotateViewStepDegrees = 15.0;
     const struct {
       const char* text;
@@ -3044,9 +3053,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
          0.0},
     };
     for (const auto& command : rotate_commands) {
-      auto* action = view_menu->addAction(QString());
+      auto* action = rotate_menu->addAction(QString());
       bind_action_text(action, command.text);
       action->setObjectName(QString::fromLatin1(command.object_name));
+      action->setMenuRole(QAction::NoRole);
       register_hotkey(action, QString::fromLatin1(command.id));
       connect(action, &QAction::triggered, this, [this, step = command.step] {
         if (canvas_ == nullptr) {
@@ -3070,6 +3080,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     save_view_settings();
     refresh_vector_preview_action();
   });
+  view_menu->addSeparator();
   // Views of the canvas through the working CMYK profile (docs/cmyk.md). Application-wide
   // and deliberately not remembered: a forgotten proof view would make every document
   // look dull on the next start.

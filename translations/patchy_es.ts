@@ -37250,10 +37250,6 @@ Bloqueada: %1</translation>
         <translation>Restablecer vista</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Volver a poner la vista derecha (Vista &gt; Restablecer rotación de la vista)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Arrastre para girar la vista; Mayús ajusta en pasos de 15 grados. Esc o Restablecer vista la pone derecha. La imagen no cambia.</translation>
     </message>
@@ -38928,6 +38924,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Curva el lado derecho de cada punta de la estrella; por debajo de 0 se curva hacia dentro</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Volver a poner la vista derecha (Vista &gt; Rotar vista &gt; Restablecer rotación de la vista)</translation>
     </message>
 </context>
 <context>
