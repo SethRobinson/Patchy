@@ -19,10 +19,10 @@ QString contributors_link_html(const QString& link_color) {
   // and the README's copy from GitHub (docs/release-process.md), so never edit
   // them by hand.
   static constexpr Contributor kContributors[] = {
-      {"philipzae", "https://github.com/philipzae", 587},
+      {"philipzae", "https://github.com/philipzae", 596},
       {"malnaanah", "https://github.com/malnaanah", 27},
       {"KevDoy", "https://github.com/KevDoy", 22},
-      {"gabi2d", "https://github.com/gabi2d", 17},
+      {"gabi2d", "https://github.com/gabi2d", 19},
       {"lucastucious", "https://github.com/lucastucious", 12},
       {"egofree71", "https://github.com/egofree71", 11},
       {"YuFu-Onship", "https://github.com/YuFu-Onship", 10},

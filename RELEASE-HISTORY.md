@@ -3,6 +3,20 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.51 - December 11, 2026
+
+- **Touchpad.** A touchpad's two-finger scroll pans the canvas in any direction and a pinch zooms at the pointer, on Windows, Linux and in the web version as on macOS, and a mouse wheel zoom step glides to its zoom instead of jumping. Patchy tells a touchpad from a mouse wheel by itself; if it guesses wrong, Preferences > Tools > Scrolling device sets it by hand. ([Issue 805](https://github.com/SethRobinson/Patchy/issues/805))
+- **Text editing.** Undo and Redo step through what you type while a text edit is open, and dragging a scroll bar no longer ends the edit. ([Issue 806](https://github.com/SethRobinson/Patchy/issues/806))
+- **Find and Replace Text.** Edit > Find and Replace Text searches the words in every text layer or the selected ones, with Match case and Whole words. Find Next and Find Previous select each match on the canvas, Replace changes one and Replace All changes them all in one undo step, keeping the formatting of the text it replaces. Scripts get `doc.findText` and `doc.replaceText`. ([Issue 804](https://github.com/SethRobinson/Patchy/issues/804))
+- **Selection Brush.** A new tool in the Lasso group paints a selection with a hard or soft round brush; Alt subtracts. Selection commits and Quick Mask are also faster on large images. ([Issue 801](https://github.com/SethRobinson/Patchy/issues/801))
+- **Polygons.** A polygon has one Corner radius for all its corners, set in Properties, and Photoshop's polygons open as live polygons instead of custom shapes. ([Issue 797](https://github.com/SethRobinson/Patchy/issues/797), [issue 798](https://github.com/SethRobinson/Patchy/issues/798))
+- **Vibrance.** Temperature and Tint sliders, read from and saved to Photoshop files, including Photoshop 27's Color and Vibrance layers. Photoshop's Clarity and Dehaze and Grain layers open as named placeholders whose tooltips list their settings. ([Issue 802](https://github.com/SethRobinson/Patchy/issues/802))
+- **Place several files.** File > Place Embedded and Place Linked take several files at once, one layer each, in one undo step. ([Issue 796](https://github.com/SethRobinson/Patchy/issues/796))
+- **Menu icons.** The Layers panel's New Fill or Adjustment Layer and Layer Styles menus show an icon beside every entry, and each layer style effect's icon shows on its row under a layer and in the Layer Style dialog. ([Issue 803](https://github.com/SethRobinson/Patchy/issues/803))
+- **Path tools.** The right-click menu leaves out entries that cannot apply to the click and groups the shape commands into Selected Shapes and Combine Shapes submenus, so it fits a 768 pixel tall screen. ([Issue 800](https://github.com/SethRobinson/Patchy/issues/800))
+- **Web version.** The browser asks before leaving the page while a document has unsaved changes.
+- **Fixes.** A text edit box, its selection and its handles no longer cover the rulers and scroll bars. ([Issue 795](https://github.com/SethRobinson/Patchy/issues/795)) A tool group's flyout no longer leaves hover boxes on buttons the pointer has left. ([Issue 799](https://github.com/SethRobinson/Patchy/issues/799)) Ending a text edit no longer rebuilds the whole Layers panel, moving the pointer during a text edit costs much less, and PDF import's note about text without a Unicode mapping names the fonts. ([Issue 778](https://github.com/SethRobinson/Patchy/issues/778))
+
 ## 1.50 - December 10, 2026
 
 - **Home Screen.** A Sort menu beside the filter shows the recent files newest first or by name, type or file size, and the arrow beside it reverses the order. Sorted by size or type, each thumbnail and list row shows the file's size or type. The recent list keeps the last 500 files. ([Issue 793](https://github.com/SethRobinson/Patchy/issues/793))

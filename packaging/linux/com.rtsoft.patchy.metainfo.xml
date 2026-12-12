@@ -155,6 +155,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.52" date="2026-12-12">
+      <description>
+        <ul>
+          <li>Stars get an Inner radius and curved sides; polygons preview their rounded corners while you draw.</li>
+          <li>The Selection Brush shows what is selected between strokes and paints partial selections.</li>
+          <li>Quick Mask Options set the tint's direction, color and opacity.</li>
+          <li>Move and text selection drags scroll the canvas from its edges.</li>
+          <li>The first start after an upgrade shows what is new.</li>
+          <li>Placed files land centered on the selection.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.51" date="2026-12-11">
       <description>
         <ul>
