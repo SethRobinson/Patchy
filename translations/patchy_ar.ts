@@ -28992,10 +28992,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إعادة تعيين العرض</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>إعادة العرض إلى وضعه القائم (عرض &gt; إعادة تعيين تدوير العرض)</translation>
-    </message>
-    <message>
         <source>Font:</source>
         <translation>الخط:</translation>
     </message>
@@ -39512,6 +39508,10 @@ Y: %2
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>إعادة العرض إلى وضعه القائم (عرض &gt; تدوير العرض &gt; إعادة تعيين تدوير العرض)</translation>
     </message>
 </context>
 <context>

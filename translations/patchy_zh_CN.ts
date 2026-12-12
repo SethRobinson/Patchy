@@ -37127,10 +37127,6 @@ Locked: %1</source>
         <translation>复位视图</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>将视图转回正向 (视图 &gt; 复位视图旋转)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>拖动以旋转视图，Shift 以 15 度为步长。Esc 或“复位视图”将其转回正向。图像不变。</translation>
     </message>
@@ -38782,6 +38778,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>使每个星角右侧的边向外弯曲；小于 0 时向内弯曲</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>将视图转回正向 (视图 &gt; 旋转视图 &gt; 复位视图旋转)</translation>
     </message>
 </context>
 <context>

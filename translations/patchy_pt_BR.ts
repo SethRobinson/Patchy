@@ -37250,10 +37250,6 @@ Bloqueado: %1</translation>
         <translation>Redefinir vista</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Endireitar a vista novamente (Visualizar &gt; Redefinir rotação da vista)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Arraste para girar a vista; Shift encaixa em passos de 15 graus. Esc ou Redefinir vista a endireita. A imagem não muda.</translation>
     </message>
@@ -38928,6 +38924,10 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Curva o lado direito de cada ponta da estrela; abaixo de 0, ele se curva para dentro</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Endireitar a vista novamente (Visualizar &gt; Girar vista &gt; Redefinir rotação da vista)</translation>
     </message>
 </context>
 <context>

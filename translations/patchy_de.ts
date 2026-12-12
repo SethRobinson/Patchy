@@ -37250,10 +37250,6 @@ Fixiert: %1</translation>
         <translation>Ansicht zurücksetzen</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansichtsdrehung zurücksetzen)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Ziehen dreht die Ansicht, Umschalt rastet in 15-Grad-Schritten ein. Esc oder Ansicht zurücksetzen richtet sie wieder gerade aus. Das Bild ändert sich nicht.</translation>
     </message>
@@ -38928,6 +38924,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansicht drehen &gt; Ansichtsdrehung zurücksetzen)</translation>
     </message>
 </context>
 <context>

@@ -37127,10 +37127,6 @@ Locked: %1</source>
         <translation>ビューをリセット</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>ビューの回転を元に戻します (表示 &gt; ビューの回転をリセット)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>ドラッグでビューを回転、Shift で 15 度刻み。Esc または「ビューをリセット」で元に戻します。画像は変わりません。</translation>
     </message>
@@ -38782,6 +38778,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>ビューの回転を元に戻します (表示 &gt; 回転ビュー &gt; ビューの回転をリセット)</translation>
     </message>
 </context>
 <context>

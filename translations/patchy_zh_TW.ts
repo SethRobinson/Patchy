@@ -37127,10 +37127,6 @@ Locked: %1</source>
         <translation>重設檢視</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>將檢視轉回正向 (檢視 &gt; 重設檢視旋轉)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>拖曳以旋轉檢視，Shift 以 15 度為步長。Esc 或「重設檢視」將其轉回正向。影像不變。</translation>
     </message>
@@ -38782,6 +38778,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>讓每個星芒右側的邊向外彎曲;小於 0 時向內彎曲</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>將檢視轉回正向 (檢視 &gt; 旋轉檢視 &gt; 重設檢視旋轉)</translation>
     </message>
 </context>
 <context>

@@ -37373,10 +37373,6 @@ Locked: %1</source>
         <translation>Сбросить вид</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>Вернуть вид в прямое положение (Вид &gt; Сбросить поворот вида)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>Перетащите, чтобы повернуть вид, Shift задаёт шаг 15 градусов. Esc или «Сбросить вид» выпрямляет его. Изображение не меняется.</translation>
     </message>
@@ -39074,6 +39070,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>Изгибает правую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>Вернуть вид в прямое положение (Вид &gt; Поворот вида &gt; Сбросить поворот вида)</translation>
     </message>
 </context>
 <context>

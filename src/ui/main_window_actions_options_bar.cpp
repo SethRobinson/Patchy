@@ -5997,7 +5997,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   rotate_view_reset_button_ = new QPushButton(tr("Reset View"), toolbar);
   rotate_view_reset_button_->setObjectName(QStringLiteral("rotateViewResetButton"));
   bind_widget_text(rotate_view_reset_button_, QT_TR_NOOP("Reset View"));
-  bind_tooltip(rotate_view_reset_button_, QT_TR_NOOP("Turn the view upright again (View > Reset View Rotation)"));
+  bind_tooltip(rotate_view_reset_button_, QT_TR_NOOP("Turn the view upright again (View > Rotate View > Reset View Rotation)"));
   allow_while_locked(rotate_view_reset_button_);
   add_option_widget(rotate_view_reset_button_, {CanvasTool::RotateView});
   connect(rotate_view_reset_button_, &QPushButton::clicked, this, [this] {

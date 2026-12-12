@@ -37168,10 +37168,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38841,6 +38837,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

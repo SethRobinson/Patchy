@@ -37127,10 +37127,6 @@ Locked: %1</source>
         <translation>보기 초기화</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Reset View Rotation)</source>
-        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 초기화)</translation>
-    </message>
-    <message>
         <source>Drag to turn the view, Shift snaps to 15 degrees. Esc or Reset View turns it upright. The image does not change.</source>
         <translation>드래그하여 보기를 회전하고 Shift는 15도 단위로 맞춥니다. Esc 또는 보기 초기화로 똑바로 세웁니다. 이미지는 바뀌지 않습니다.</translation>
     </message>
@@ -38782,6 +38778,10 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Bows the side on the right of every star point; below 0 it curves inward</source>
         <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
+    </message>
+    <message>
+        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
+        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 &gt; 보기 회전 초기화)</translation>
     </message>
 </context>
 <context>
