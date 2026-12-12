@@ -1148,17 +1148,20 @@ void ui_shape_draw_mode_buttons_follow_and_set_fill_and_stroke() {
 
 // GitHub issue 716: the shape tools' bars read the same in every mode. Shape and Pixels modes
 // share the draw mode | Fill and its swatch | Stroke, its width, swatch, dashes and alignment;
-// Pixels mode adds the tool's own settings with Opacity and Soft; and every mode ends with
+// Pixels mode adds Opacity and Soft (after the Rectangle's Radius); and every mode ends with
 // Style and its size pair on Rectangle, Ellipse and Custom Shape (GitHub issues 602 and 697;
-// the vector modes keep Combine, the tool's own settings and the gear). At 1600 px every row
-// shows all of it; at 1366 px every row still takes one line, the longest without the labels
-// that drop first. The artifacts are the issue shots, in both schemes.
+// the vector modes keep Combine and the gear). The Polygon's Sides, Star inset and Radius
+// and Custom Shape's Shape are a group right after Mode in every mode, as Line's Weight is
+// (GitHub issue 812 follow-up); the Rectangle's Radius stays after Combine. At 1600 px every
+// row shows all of it; at 1366 px every row still takes one line, the longest without the
+// labels that drop first. The artifacts are the issue shots, in both schemes.
 void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
   VectorSettingsGuard settings_guard;
   const auto restorers = clear_shape_pixel_settings();
   store_shape_paints(QColor(0xf2, 0xa3, 0x3a), QColor(0x2f, 0x6f, 0xde), 4.0);
-  const std::vector<QString> lead{
-      QStringLiteral("Mode"), QStringLiteral("vectorModeCombo"), QStringLiteral("|"),
+  const std::vector<QString> mode_group{QStringLiteral("Mode"), QStringLiteral("vectorModeCombo"),
+                                        QStringLiteral("|")};
+  const std::vector<QString> paint_groups{
       QStringLiteral("shapeDrawFillButton"), QStringLiteral("shapeDrawStrokeButton"),
       QStringLiteral("shapeDrawBothButton"), QStringLiteral("|"),
       QStringLiteral("Fill"), QStringLiteral("vectorFillSwatchButton"), QStringLiteral("|"),
@@ -1178,17 +1181,33 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
   struct ShapeRow {
     const char* tool;
     const char* name;
-    std::vector<QString> own;  // the tool's own settings, before Opacity
+    std::vector<QString> own;  // the tool's own settings
+    bool own_leads;            // right after Mode (GitHub issue 812 follow-up); else after Combine
     bool has_style;
   };
   const std::vector<ShapeRow> rows{
-      {"toolRectAction", "rectangle", {QStringLiteral("Radius"), QStringLiteral("shapeCornerRadiusSpin")}, true},
-      {"toolEllipseAction", "ellipse", {}, true},
+      {"toolRectAction", "rectangle", {QStringLiteral("Radius"), QStringLiteral("shapeCornerRadiusSpin")}, false,
+       true},
+      {"toolEllipseAction", "ellipse", {}, false, true},
       {"toolPolygonAction", "polygon",
        {QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin"), QStringLiteral("Star inset"),
         QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"), QStringLiteral("polygonCornerRadiusSpin")},
-       false},
-      {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, true},
+       true, false},
+      {"toolCustomShapeAction", "custom_shape", {QStringLiteral("Shape"), QStringLiteral("customShapeCombo")}, true,
+       true},
+  };
+  // Mode | the leading own group, if the tool has one | and, with `paints`, the draw-mode
+  // buttons | Fill | Stroke |.
+  const auto lead_for = [&](const ShapeRow& row, bool paints) {
+    auto lead = mode_group;
+    if (row.own_leads) {
+      lead.insert(lead.end(), row.own.begin(), row.own.end());
+      lead.push_back(QStringLiteral("|"));
+    }
+    if (paints) {
+      lead.insert(lead.end(), paint_groups.begin(), paint_groups.end());
+    }
+    return lead;
   };
   // The labels that only name the control beside them drop before a row wraps. A Radius
   // label never does (GitHub #798 follow-up); the Polygon bar drops its Mode label instead,
@@ -1280,13 +1299,26 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
     for (const auto& row : rows) {
       require_action(window, row.tool)->trigger();
       style->setCurrentIndex(0);
-      // Shape mode: the shared lead, then Combine, the tool's own settings, Style and the gear.
+      // Shape mode: the lead, then Combine, the Rectangle's Radius, Style and the gear.
       mode->setCurrentIndex(0);
       settle();
-      check_row(std::string(row.name) + "_shape", lead, Match::Prefix);
+      auto shape_lead = lead_for(row, true);
+      shape_lead.insert(shape_lead.end(), {QStringLiteral("Combine"), QStringLiteral("vectorCombineCombo")});
+      if (!row.own_leads && !row.own.empty()) {
+        shape_lead.push_back(QStringLiteral("|"));
+        shape_lead.insert(shape_lead.end(), row.own.begin(), row.own.end());
+      }
+      shape_lead.push_back(QStringLiteral("|"));
+      check_row(std::string(row.name) + "_shape", shape_lead, Match::Prefix);
       if (options_row_tokens(*options_content).back() != QStringLiteral("vectorAppearanceButton")) {
         problems.push_back(std::string(row.name) + suffix + ": the gear does not end the Shape row");
       }
+      // Path mode keeps the leading own group where it is: Mode | own | Combine.
+      mode->setCurrentIndex(1);
+      settle();
+      auto path_lead = lead_for(row, false);
+      path_lead.insert(path_lead.end(), {QStringLiteral("Combine"), QStringLiteral("vectorCombineCombo")});
+      check_row(std::string(row.name) + "_path", path_lead, Match::Prefix);
       // Shape and Path modes end with the same Style group as Pixels mode.
       for (const int vector_mode : {0, 1}) {
         mode->setCurrentIndex(vector_mode);
@@ -1318,15 +1350,17 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
           }
         }
       }
-      // Pixels mode: the same lead, the tool's own settings with Opacity and Soft, and Style.
+      // Pixels mode: the same lead, Opacity and Soft (after the Rectangle's Radius), and Style.
       mode->setCurrentIndex(2);
       settle();
       if (mode->currentIndex() != 2) {
         problems.push_back(std::string(row.name) + suffix + ": Pixels mode is not available");
         continue;
       }
-      auto expected = lead;
-      expected.insert(expected.end(), row.own.begin(), row.own.end());
+      auto expected = lead_for(row, true);
+      if (!row.own_leads) {
+        expected.insert(expected.end(), row.own.begin(), row.own.end());
+      }
       expected.insert(expected.end(), pixel_options.begin(), pixel_options.end());
       if (!row.has_style) {
         check_row(std::string(row.name) + "_pixels", expected, Match::Exact);
@@ -1392,12 +1426,20 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
                 Match::Contains);
       // GitHub #798 follow-up: at 1366 px that row keeps the names of its three number
       // fields, Radius included, and gives up its Mode label (the list reads Shape by itself).
+      // The three still sit between Mode and the draw-mode buttons (GitHub issue 812 follow-up).
       window.resize(1366, 738);
       settle();
       {
         const auto tokens = options_row_tokens(*options_content);
         if (!contains_run(tokens, rows[2].own)) {
           problems.push_back("polygon_shape_selected_1366" + suffix + ": Sides, Star inset and Radius are not all named");
+        }
+        std::vector<QString> after_mode{QStringLiteral("vectorModeCombo"), QStringLiteral("|")};
+        after_mode.insert(after_mode.end(), rows[2].own.begin(), rows[2].own.end());
+        after_mode.insert(after_mode.end(), {QStringLiteral("|"), QStringLiteral("shapeDrawFillButton")});
+        if (!contains_run(tokens, after_mode)) {
+          problems.push_back("polygon_shape_selected_1366" + suffix +
+                             ": Sides, Star inset and Radius are not between Mode and the draw-mode buttons");
         }
         if (tokens.empty() || tokens.front() != QStringLiteral("vectorModeCombo")) {
           problems.push_back("polygon_shape_selected_1366" + suffix + ": the Mode label did not drop");
@@ -1427,8 +1469,7 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
       if (!canvas->has_pending_pixel_shape()) {
         problems.push_back("polygon_pixels_pending" + suffix + ": the polygon did not stay pending");
       }
-      auto pending_polygon = lead;
-      pending_polygon.insert(pending_polygon.end(), rows[2].own.begin(), rows[2].own.end());
+      auto pending_polygon = lead_for(rows[2], true);
       pending_polygon.insert(pending_polygon.end(), pixel_options.begin(), pixel_options.end());
       check_row("polygon_pixels_pending", pending_polygon, Match::Exact);
       canvas->cancel_pending_pixel_shape();
@@ -1437,7 +1478,7 @@ void ui_shape_pixel_options_bar_follows_the_shape_mode_bar() {
       settle();
       drag(*canvas, at(QPoint(100, 400)), at(QPoint(259, 499)));
       settle();
-      auto pending_rectangle = lead;
+      auto pending_rectangle = lead_for(rows[0], true);
       pending_rectangle.insert(pending_rectangle.end(), rows[0].own.begin(), rows[0].own.end());
       pending_rectangle.insert(pending_rectangle.end(), pixel_options.begin(), pixel_options.end());
       pending_rectangle.insert(pending_rectangle.end(), style_group.begin(), style_group.end());
@@ -2021,7 +2062,10 @@ void ui_shape_pixel_styled_shape_is_one_undo_step() {
 // mode each reads mode | the draw-mode buttons (GitHub issue 716; not on Line) | Fill | Stroke,
 // its width, swatch, dashes and alignment | W/H | Combine | the tool's own settings |
 // Appearance, Line's Weight is a group of its own between Mode and Fill (GitHub issue 812;
-// it followed Combine beside the arrowheads, which stay there), the Fill and Stroke
+// it followed Combine beside the arrowheads, which stay there), the Polygon's Sides, Star
+// inset and Radius and Custom Shape's Shape are a group between Mode and the draw-mode
+// buttons the same way (the issue 812 follow-up; the Rectangle's Radius stays after
+// Combine), the Fill and Stroke
 // swatches are framed buttons with a wide chip, and the keep-proportions toggle sits evenly
 // between the W field and the H label. Every bar fits one row at 1366 px (the longest drop
 // the Combine and Shape labels to do it). The artifacts are the issue shots, in both schemes.
@@ -2033,14 +2077,16 @@ void ui_shape_options_bars_group_their_controls() {
   struct ShapeBar {
     const char* tool;
     const char* name;
-    const char* own;  // first control of the tool's own group, or nullptr
+    const char* own;       // first control of the tool's own group, or nullptr
+    const char* own_last;  // its last control
+    bool own_leads;        // the group sits right after Mode (GitHub issue 812 follow-up); else after Combine
   };
   const std::array<ShapeBar, 5> bars{{
-      {"toolRectAction", "rectangle", "Radius"},
-      {"toolEllipseAction", "ellipse", nullptr},
-      {"toolPolygonAction", "polygon", "Sides"},
-      {"toolLineAction", "line", "lineArrowStartButton"},
-      {"toolCustomShapeAction", "custom_shape", "Shape"},
+      {"toolRectAction", "rectangle", "Radius", "shapeCornerRadiusSpin", false},
+      {"toolEllipseAction", "ellipse", nullptr, nullptr, false},
+      {"toolPolygonAction", "polygon", "Sides", "polygonCornerRadiusSpin", true},
+      {"toolLineAction", "line", "lineArrowStartButton", "lineArrowEndButton", false},
+      {"toolCustomShapeAction", "custom_shape", "Shape", "customShapeCombo", true},
   }};
   std::vector<std::string> problems;
   for (const auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
@@ -2133,8 +2179,27 @@ void ui_shape_options_bars_group_their_controls() {
         const QString own = std::string_view(bar.own) == "Shape" ? group_start("Shape", "customShapeCombo")
                                                                  : QString::fromLatin1(bar.own);
         expect_separator_before(own);
-        if (at(tokens, own) < at(tokens, QStringLiteral("vectorCombineCombo"))) {
+        expect_next_to(QLatin1String(bar.own_last), separator);
+        if (bar.own_leads) {
+          // Mode | own | the draw-mode buttons, and nothing of the tool's own after Combine.
+          if (at(tokens, own) != at(tokens, QStringLiteral("vectorModeCombo")) + 2 ||
+              at(tokens, QStringLiteral("shapeDrawFillButton")) != at(tokens, QLatin1String(bar.own_last)) + 2) {
+            problem(std::string(bar.own) + " group does not sit between Mode and the draw-mode buttons");
+          }
+          expect_next_to(QStringLiteral("vectorCombineCombo"), separator);
+          if (polygon) {
+            const std::vector<QString> group{
+                QStringLiteral("Sides"), QStringLiteral("polygonSidesSpin"), QStringLiteral("Star inset"),
+                QStringLiteral("polygonStarInsetSpin"), QStringLiteral("Radius"),
+                QStringLiteral("polygonCornerRadiusSpin")};
+            if (std::search(tokens.begin(), tokens.end(), group.begin(), group.end()) == tokens.end()) {
+              problem("Sides, Star inset and Radius are not one group in that order");
+            }
+          }
+        } else if (at(tokens, own) < at(tokens, QStringLiteral("vectorCombineCombo"))) {
           problem(std::string(bar.own) + " comes before Combine");
+        } else if (!line && at(tokens, own) != at(tokens, QStringLiteral("vectorCombineCombo")) + 2) {
+          problem(std::string(bar.own) + " does not follow Combine");  // the Rectangle's Radius has not moved
         }
       } else {
         expect_next_to(QStringLiteral("vectorCombineCombo"), separator);
@@ -2187,6 +2252,32 @@ void ui_shape_options_bars_group_their_controls() {
             path_tokens[static_cast<std::size_t>(path_weight) + 2] != separator ||
             at(path_tokens, QStringLiteral("lineArrowStartButton")) < path_combine) {
           problem("the Path row is not Mode | Weight | Combine | arrowheads");
+        }
+        mode->setCurrentIndex(0);
+        QApplication::processEvents();
+        process_events_for(20);
+      }
+      if (bar.own_leads) {
+        // Path mode has no draw-mode buttons, Fill or Stroke: Mode | own | Combine.
+        mode->setCurrentIndex(1);
+        QApplication::processEvents();
+        process_events_for(20);
+        const auto path_tokens = options_row_tokens(*options);
+        std::printf("  %-22s", (std::string(bar.name) + "_path" + suffix).c_str());
+        for (const auto& token : path_tokens) {
+          std::printf(" %s", qPrintable(token));
+        }
+        std::printf("\n");
+        int path_own = at(path_tokens, QLatin1String(bar.own));
+        if (path_own < 0 && std::string_view(bar.own) == "Shape") {
+          path_own = at(path_tokens, QStringLiteral("customShapeCombo"));  // its label may have dropped
+        }
+        const int path_own_last = at(path_tokens, QLatin1String(bar.own_last));
+        const int path_combine = at(path_tokens, QStringLiteral("vectorCombineCombo"));
+        if (path_own < 0 || path_own != at(path_tokens, QStringLiteral("vectorModeCombo")) + 2 ||
+            path_own_last < path_own || path_combine < path_own_last ||
+            path_tokens[static_cast<std::size_t>(path_own_last) + 1] != separator) {
+          problem("the Path row is not Mode | " + std::string(bar.own) + " | Combine");
         }
         mode->setCurrentIndex(0);
         QApplication::processEvents();
