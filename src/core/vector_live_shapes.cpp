@@ -858,6 +858,8 @@ double max_corner_radius(const std::vector<PathAnchor>& vertices, const std::vec
 struct StarSide {
   double apex_x{0.0};
   double apex_y{0.0};
+  // The bow the side has, as a share of half its length (0 = straight), after its limits.
+  double bow_ratio{0.0};
   bool curved{false};
 };
 
@@ -866,6 +868,8 @@ struct StarVertex {
   double to_previous_y{0.0};
   double to_next_x{0.0};
   double to_next_y{0.0};
+  double previous_leg{0.0};
+  double next_leg{0.0};
   double shorter_leg{0.0};
   double cot_half{0.0};
   bool roundable{false};
@@ -882,6 +886,57 @@ struct StarFrame {
 // of half that angle's tangent, so neighbouring sides never cross.
 constexpr double kStarBowShare = 0.9;
 
+// How far a bow may go along the side's perpendicular before its apex leaves the side's own
+// sector about `center`, the region between the rays from the centre through the side's two
+// vertices (GitHub #824); infinity when it never does. A side's curve stays inside the
+// triangle of its vertices and its apex, so sides whose apexes stay in their own sectors
+// cannot meet, however the box is stretched. (normal_x, normal_y) is the unit direction of
+// the bow. Only +, * and /.
+double star_sector_reach(const PathAnchor& from, const PathAnchor& to, double center_x, double center_y,
+                         double normal_x, double normal_y) {
+  const double middle_x = ((from.anchor_x + to.anchor_x) / 2.0) - center_x;
+  const double middle_y = ((from.anchor_y + to.anchor_y) / 2.0) - center_y;
+  double reach = std::numeric_limits<double>::infinity();
+  for (const auto* end : {&from, &to}) {
+    const double ray_x = end->anchor_x - center_x;
+    const double ray_y = end->anchor_y - center_y;
+    const double denominator = (normal_x * ray_y) - (normal_y * ray_x);
+    if (std::abs(denominator) < 1e-12) {
+      continue;  // the bow runs along this ray's direction
+    }
+    const double distance = -((middle_x * ray_y) - (middle_y * ray_x)) / denominator;
+    if (!(distance > 0.0)) {
+      continue;
+    }
+    // On the ray itself, not on its extension behind the centre.
+    const double hit_x = middle_x + (distance * normal_x);
+    const double hit_y = middle_y + (distance * normal_y);
+    if ((hit_x * ray_x) + (hit_y * ray_y) > 0.0) {
+      reach = std::min(reach, distance);
+    }
+  }
+  return reach;
+}
+
+// The share of a leg the indent's arc leaves to a curved side when an edit sets the Inner
+// radius (GitHub #824). `bow_ratio` is the side's bow over half its length. The arc ends on
+// the leg and the rest of the side is a quadratic curve around the apex; the closer the arc
+// comes to the apex, the tighter that curve turns, down to a corner at the apex itself. A
+// straight side has no such curve, so the arc may take the whole leg (0). Otherwise this
+// keeps the curve from bending tighter than an eighth of the leg's length, the bend a
+// quarter of the leg left at a 100% curve: a quarter of sqrt(sin t) up to a right angle
+// between the side's two legs and of 1 / sin t past it, where sin t = 2 b / (1 + b * b).
+constexpr double kStarCurvedLegKeepShare = 0.25;
+
+double star_curved_leg_keep_share(double bow_ratio) {
+  const double ratio = std::abs(bow_ratio);
+  if (!(ratio > 0.0)) {
+    return 0.0;
+  }
+  const double sine = (2.0 * ratio) / (1.0 + (ratio * ratio));
+  return kStarCurvedLegKeepShare * (ratio <= 1.0 ? std::sqrt(sine) : 1.0 / sine);
+}
+
 StarFrame star_frame(const std::vector<PathAnchor>& vertices, int left_curve, int right_curve) {
   StarFrame frame;
   const auto count = vertices.size();
@@ -894,6 +949,15 @@ StarFrame star_frame(const std::vector<PathAnchor>& vertices, int left_curve, in
   }
   frame.sides.resize(count);
   frame.vertices.resize(count);
+  // The star's centre: its vertices are a regular star's, stretched, so their mean is it.
+  double center_x = 0.0;
+  double center_y = 0.0;
+  for (const auto& vertex : vertices) {
+    center_x += vertex.anchor_x;
+    center_y += vertex.anchor_y;
+  }
+  center_x /= static_cast<double>(count);
+  center_y /= static_cast<double>(count);
   for (std::size_t i = 0; i < count; ++i) {
     const auto j = (i + 1) % count;
     const double dx = vertices[j].anchor_x - vertices[i].anchor_x;
@@ -911,8 +975,22 @@ StarFrame star_frame(const std::vector<PathAnchor>& vertices, int left_curve, in
       const double limit = kStarBowShare * (length / 2.0) / limiting.cot_half;
       bow = std::clamp(bow, -limit, limit);
     }
+    // In a square box those angles are also where the side's own sector ends. In a stretched
+    // one they are not, and a long side's bow could reach across the star (GitHub #824), so
+    // the apex also stops at the same share of the way to its sector's edge. The margin
+    // leaves a square star's bow exactly what the angle made it.
+    if (bow != 0.0) {
+      const double sign = bow > 0.0 ? 1.0 : -1.0;
+      const double sector_limit =
+          kStarBowShare * star_sector_reach(vertices[i], vertices[j], center_x, center_y, sign * (dy / length),
+                                            -sign * (dx / length));
+      if (sector_limit < std::abs(bow) * (1.0 - 1e-9)) {
+        bow = sign * sector_limit;
+      }
+    }
     auto& side = frame.sides[i];
     side.curved = percent != 0;
+    side.bow_ratio = bow / (length / 2.0);
     // The outline runs clockwise on screen (y down), so (dy, -dx) points out of the shape.
     side.apex_x = ((vertices[i].anchor_x + vertices[j].anchor_x) / 2.0) + ((dy / length) * bow);
     side.apex_y = ((vertices[i].anchor_y + vertices[j].anchor_y) / 2.0) - ((dx / length) * bow);
@@ -934,6 +1012,8 @@ StarFrame star_frame(const std::vector<PathAnchor>& vertices, int left_curve, in
     vertex.to_previous_y = py / previous_leg;
     vertex.to_next_x = nx / next_leg;
     vertex.to_next_y = ny / next_leg;
+    vertex.previous_leg = previous_leg;
+    vertex.next_leg = next_leg;
     vertex.shorter_leg = std::min(previous_leg, next_leg);
     const double cosine = std::clamp(
         (vertex.to_previous_x * vertex.to_next_x) + (vertex.to_previous_y * vertex.to_next_y), -1.0, 1.0);
@@ -955,6 +1035,26 @@ double star_max_radius(const StarFrame& frame, bool points) {
     if (vertex.roundable) {
       best = std::min(best, vertex.shorter_leg / vertex.cot_half);
     }
+  }
+  return std::isfinite(best) ? best : 0.0;
+}
+
+// The largest Inner radius an edit stores (GitHub #824): every indent's arc takes a straight
+// side's whole leg, up to the side's middle, and leaves a curved side
+// star_curved_leg_keep_share of its leg.
+double star_edit_inner_radius(const StarFrame& frame) {
+  const auto count = frame.vertices.size();
+  double best = std::numeric_limits<double>::infinity();
+  for (std::size_t i = 1; i < count; i += 2) {
+    const auto& vertex = frame.vertices[i];
+    if (!vertex.roundable) {
+      continue;
+    }
+    const auto& coming_in = frame.sides[(i + count - 1) % count];
+    const auto& going_out = frame.sides[i];
+    const double reach = std::min(vertex.previous_leg * (1.0 - star_curved_leg_keep_share(coming_in.bow_ratio)),
+                                  vertex.next_leg * (1.0 - star_curved_leg_keep_share(going_out.bow_ratio)));
+    best = std::min(best, reach / vertex.cot_half);
   }
   return std::isfinite(best) ? best : 0.0;
 }
@@ -1082,7 +1182,30 @@ double live_polygon_max_inner_radius(const LiveShapeParams& params) {
 }
 
 double live_polygon_edit_inner_radius_limit(const LiveShapeParams& params) {
-  return live_polygon_max_inner_radius(params) * kPolygonEditCornerRadiusShare;
+  const auto skeleton = live_star_skeleton(params);
+  if (!skeleton.has_value()) {
+    return 0.0;
+  }
+  const auto frame = star_frame(skeleton->anchors, params.polygon_left_curve, params.polygon_right_curve);
+  return frame.valid ? star_edit_inner_radius(frame) : 0.0;
+}
+
+double live_polygon_used_corner_radius(const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon) {
+    return 0.0;
+  }
+  return std::clamp(params.polygon_corner_radius, 0.0, live_polygon_max_corner_radius(params));
+}
+
+double live_polygon_used_inner_radius(const LiveShapeParams& params) {
+  if (params.kind != LiveShapeKind::Polygon) {
+    return 0.0;
+  }
+  // A plain polygon has no indents: the value it keeps waits for a star, as typed.
+  if (std::clamp(params.polygon_star_inset, 0, 99) <= 0) {
+    return std::max(params.polygon_inner_radius, 0.0);
+  }
+  return std::clamp(params.polygon_inner_radius, 0.0, live_polygon_max_inner_radius(params));
 }
 
 void set_live_polygon_inner_radius(LiveShapeParams& params, double radius) {

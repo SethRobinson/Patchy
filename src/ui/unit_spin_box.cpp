@@ -396,8 +396,14 @@ QValidator::State UnitSpinBox::validate(QString& input, int& pos) const {
   const auto parsed = parse_unit_entry(input, locale(), prefix(), suffix());
   if (!parsed.has_unit_token && display_ == native_) {
     // Plain numbers keep the stock behavior (range typing rules, prefix/suffix
-    // editing, partial input).
-    return QDoubleSpinBox::validate(input, pos);
+    // editing, partial input), except that a field may take a number past its maximum
+    // and clamp it (set_typed_value_clamps_to_maximum).
+    const auto state = QDoubleSpinBox::validate(input, pos);
+    if (state == QValidator::Invalid && typed_value_clamps_ && parsed.state == QValidator::Acceptable &&
+        parsed.entry.value > maximum()) {
+      return QValidator::Acceptable;
+    }
+    return state;
   }
   if (parsed.state != QValidator::Acceptable) {
     return parsed.state;
@@ -411,6 +417,9 @@ QValidator::State UnitSpinBox::validate(QString& input, int& pos) const {
 double UnitSpinBox::valueFromText(const QString& text) const {
   const auto parsed = parse_unit_entry(text, locale(), prefix(), suffix());
   if (!parsed.has_unit_token && display_ == native_) {
+    if (typed_value_clamps_ && parsed.state == QValidator::Acceptable && parsed.entry.value > maximum()) {
+      return maximum();
+    }
     return QDoubleSpinBox::valueFromText(text);
   }
   if (parsed.state != QValidator::Acceptable) {

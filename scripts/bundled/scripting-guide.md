@@ -110,7 +110,7 @@ Supplying a stroke enables it by default with inside alignment (center for a lin
 whose inside stroke could not show past its weight). Geometry types are
 rectangle, roundedRectangle (one radius or TL/TR/BR/BL radii), ellipse, line (weight
 and arrowheads: width, length and concavity), polygon (sides, optional starInset and cornerRadius; a star also
-takes innerRadius for its inner corners and leftCurve / rightCurve, -100..100, to bow the two sides of every
+takes innerRadius for its inner corners and leftCurve / rightCurve, -200..200, to bow the two sides of every
 point: equal values make petals, one alone a pinwheel), custom (resourceId and
 bounds), and path. Full-canvas fills use `addFillLayer`; empty shape geometry fails.
 

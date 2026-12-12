@@ -1684,13 +1684,6 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
         "patchy::ui::MainWindow", "0 makes a plain polygon; higher values pull in star points"));
     configure_dialog_spinbox(star_inset, 72);
     add_spin_row(polygon_form, QCoreApplication::translate("patchy::ui::MainWindow", "Star inset:"), star_inset);
-    QObject::connect(sides, &QSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](int value) {
-      edit_live_shape(polygon, {"polygon.sides"}, [value](LiveShapeParams& params) { params.polygon_sides = value; });
-    });
-    QObject::connect(star_inset, &QSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](int value) {
-      edit_live_shape(polygon, {"polygon.star_inset"},
-                      [value](LiveShapeParams& params) { params.polygon_star_inset = value; });
-    });
     // One radius for every outer corner (GitHub #798), at most what an edit may store: every
     // side keeps a straight part.
     auto* corner_radius =
@@ -1699,11 +1692,6 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
     corner_radius->setToolTip(QCoreApplication::translate(
         "patchy::ui::MainWindow", "Rounds every corner by the same radius (0 = sharp corners)"));
     add_spin_row(polygon_form, QCoreApplication::translate("patchy::ui::MainWindow", "Radius:"), corner_radius);
-    QObject::connect(corner_radius, &QDoubleSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](double value) {
-      edit_live_shape(polygon, {"polygon.corner_radius"}, [value](LiveShapeParams& params) {
-        params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_edit_corner_radius_limit(params));
-      });
-    });
     // A star's Inner radius and the Left / Right curve of its sides (GitHub #820): generator
     // values every point shares, never per point (docs/legal-constraints-interface.md,
     // "Shape drag points"). They shape a star, so they wait for a Star inset above 0.
@@ -1714,9 +1702,59 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
         "patchy::ui::MainWindow", "Rounds every inner corner of a star by the same radius (0 = sharp corners)"));
     std::vector<QWidget*> star_rows{add_spin_row(
         polygon_form, QCoreApplication::translate("patchy::ui::MainWindow", "Inner radius:"), inner_radius)};
-    QObject::connect(inner_radius, &QDoubleSpinBox::valueChanged, &dialog, [edit_live_shape, polygon](double value) {
+    // The two radius fields show the radius the outline is drawn with and stop where an
+    // edit of it stops (GitHub #824: Inner radius ran to 10571 px over a star that stayed at
+    // its limit). The limits follow Sides, Star inset, the curves and the size, so every
+    // edit of the shape sets them again; nothing is stored by that, and a radius the shape
+    // holds past its limit is shown as far as it is drawn. A typed number past the limit
+    // settles on it. With several layers the fields keep their whole range, since each
+    // layer has its own limit, and show the reference shape's value. `edited` is the field
+    // an edit came from: its text is left alone while it is being typed in.
+    const auto show_polygon_radii = [state, multiple, polygon, corner_radius, inner_radius](const QObject* edited) {
+      const LiveShapeParams* shape = polygon.get();
+      if (!multiple && state->settings.geometry.has_value() && state->settings.geometry->kind == LiveShapeKind::Polygon)
+        shape = &*state->settings.geometry;
+      const bool star = shape->polygon_star_inset > 0;
+      const auto show = [multiple, edited](UnitSpinBox* spin, double used, double limit, bool limited) {
+        const QSignalBlocker blocker(spin);
+        // Up to the next tenth (the field's step), so its top value reaches the whole limit.
+        const double maximum =
+            multiple || !limited ? 30000.0 : std::ceil((std::max(limit, used) * 10.0) - 1e-6) / 10.0;
+        if (std::abs(spin->maximum() - maximum) > 1e-6) spin->setMaximum(maximum);
+        const auto* editor = spin->findChild<QLineEdit*>();
+        const bool typing = spin == edited && editor != nullptr && editor->isModified() && !scrub_in_progress();
+        if (!typing && std::abs(spin->value() - used) > 0.051) spin->setValue(used);
+      };
+      show(corner_radius, live_polygon_used_corner_radius(*shape), live_polygon_edit_corner_radius_limit(*shape), true);
+      show(inner_radius, live_polygon_used_inner_radius(*shape), live_polygon_edit_inner_radius_limit(*shape), star);
+    };
+    for (auto* spin : {corner_radius, inner_radius}) {
+      spin->set_typed_value_clamps_to_maximum(true);
+      QObject::connect(spin, &QAbstractSpinBox::editingFinished, &dialog,
+                       [show_polygon_radii] { show_polygon_radii(nullptr); });
+    }
+    QObject::connect(sides, &QSpinBox::valueChanged, &dialog, [edit_live_shape, polygon, show_polygon_radii](int value) {
+      edit_live_shape(polygon, {"polygon.sides"}, [value](LiveShapeParams& params) { params.polygon_sides = value; });
+      show_polygon_radii(nullptr);
+    });
+    QObject::connect(star_inset, &QSpinBox::valueChanged, &dialog,
+                     [edit_live_shape, polygon, show_polygon_radii](int value) {
+      edit_live_shape(polygon, {"polygon.star_inset"},
+                      [value](LiveShapeParams& params) { params.polygon_star_inset = value; });
+      show_polygon_radii(nullptr);
+    });
+    QObject::connect(corner_radius, &QDoubleSpinBox::valueChanged, &dialog,
+                     [edit_live_shape, polygon, show_polygon_radii, corner_radius](double value) {
+      edit_live_shape(polygon, {"polygon.corner_radius"}, [value](LiveShapeParams& params) {
+        params.polygon_corner_radius = std::clamp(value, 0.0, live_polygon_edit_corner_radius_limit(params));
+      });
+      show_polygon_radii(corner_radius);
+    });
+    QObject::connect(inner_radius, &QDoubleSpinBox::valueChanged, &dialog,
+                     [edit_live_shape, polygon, show_polygon_radii, inner_radius](double value) {
       edit_live_shape(polygon, {"polygon.inner_radius"},
                       [value](LiveShapeParams& params) { set_live_polygon_inner_radius(params, value); });
+      show_polygon_radii(inner_radius);
     });
     for (const bool right : {false, true}) {
       auto* curve = new QSpinBox(polygon_group);
@@ -1741,14 +1779,22 @@ ShapeAppearanceBody build_shape_appearance_body(QWidget& host, QDialog& window, 
           curve);
       add_row_slider(curve_row, curve);
       star_rows.push_back(curve_row);
-      QObject::connect(curve, &QSpinBox::valueChanged, &dialog, [edit_live_shape, polygon, right](int value) {
+      QObject::connect(curve, &QSpinBox::valueChanged, &dialog,
+                       [edit_live_shape, polygon, show_polygon_radii, right](int value) {
         edit_live_shape(polygon, {right ? "polygon.right_curve" : "polygon.left_curve"},
                         [value, right](LiveShapeParams& params) {
           (right ? params.polygon_right_curve : params.polygon_left_curve) =
               std::clamp(value, kPolygonCurveMin, kPolygonCurveMax);
         });
+        show_polygon_radii(nullptr);
       });
     }
+    // The size fields change the limits too.
+    for (const char* name : {"shapeGeometryWidthSpin", "shapeGeometryHeightSpin"})
+      if (auto* size = left_widget->findChild<QDoubleSpinBox*>(QLatin1String(name)))
+        QObject::connect(size, &QDoubleSpinBox::valueChanged, &dialog,
+                         [show_polygon_radii] { show_polygon_radii(nullptr); }, Qt::QueuedConnection);
+    show_polygon_radii(nullptr);
     bool any_star = false;
     if (multiple)
       for (const auto& value : batch->originals)

@@ -2636,8 +2636,9 @@ type PatchyVectorGeometry =
       /** px, default 0: rounds every outer corner (a star's inner corners stay sharp). A large
        * value stops where each side still has a quarter of its length straight. */ cornerRadius?: number;
       /** px, default 0: rounds every inner corner of a star (starInset above 0) by the same radius,
-       * at most three quarters of what the indents leave room for. */ innerRadius?: number;
-      /** -100..100 percent of half a side's length, default 0: bows the side on the left
+       * at most what the indents leave room for: up to the middle of a straight side, less on
+       * a curved one (three quarters of the way at a 100 percent curve). */ innerRadius?: number;
+      /** -200..200 percent of half a side's length, default 0: bows the side on the left
        * (leftCurve) or on the right (rightCurve) of every star point, seen with the point up;
        * above 0 outward, below 0 inward. Equal values make petals, one alone a pinwheel. A star
        * that uses innerRadius or a curve stays a live star: the Properties panel edits it and a

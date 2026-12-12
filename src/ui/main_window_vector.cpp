@@ -1064,6 +1064,13 @@ void MainWindow::write_live_shape_appearance_step(ShapeAppearanceLiveRun& run,
   run.last = settings;
   ++run.steps;
   if (canvas_ != nullptr) canvas_->document_changed_async_preview();
+  // A live shape's own values also show in the options bar (a polygon's Sides, Star inset
+  // and Radius) and in the Properties rows: they follow each value of a scrub rather than
+  // waiting for the run to end (GitHub #824: the bar read 49% while the window read 81%).
+  // Only fields are written, with their signals blocked.
+  if (run.key == "geometry" || run.key.starts_with("polygon.") || run.key.starts_with("radius.")) {
+    refresh_properties_live_shape_panel();
+  }
 }
 
 void MainWindow::finish_live_shape_appearance_run(ShapeAppearanceLiveRun& finished) {
@@ -3771,11 +3778,29 @@ void MainWindow::refresh_properties_live_shape_panel() {
   const bool rect = params.has_value() &&
                     (params->kind == LiveShapeKind::Rectangle || params->kind == LiveShapeKind::RoundedRectangle);
   const bool polygon = params.has_value() && params->kind == LiveShapeKind::Polygon;
-  if (properties_shape_radius_spin_ != nullptr) {
-    const QSignalBlocker blocker(properties_shape_radius_spin_);
-    properties_shape_radius_spin_->setValue(rect      ? params->corner_radii[0]
-                                            : polygon ? params->polygon_corner_radius
-                                                      : 0.0);
+  // The radius fields show the radius the outline is drawn with and stop where an edit of it
+  // stops (GitHub #824), so a number never stands for more than the shape has. The limit
+  // follows the shape, so it is set here, with every refresh; nothing is stored by it.
+  const auto show_radius = [](UnitSpinBox* spin, double used, double limit) {
+    if (spin == nullptr) {
+      return;
+    }
+    const QSignalBlocker blocker(spin);
+    // Up to the next tenth (the field's step), so its top value reaches the whole limit.
+    const double maximum = std::ceil((std::max(limit, used) * 10.0) - 1e-6) / 10.0;
+    if (std::abs(spin->maximum() - maximum) > 1e-6) {
+      spin->setMaximum(maximum);
+    }
+    spin->setValue(used);
+  };
+  if (rect) {
+    show_radius(properties_shape_radius_spin_, params->corner_radii[0],
+                std::max(0.0, std::min(params->right - params->left, params->bottom - params->top) / 2.0));
+  } else if (polygon) {
+    show_radius(properties_shape_radius_spin_, live_polygon_used_corner_radius(*params),
+                live_polygon_edit_corner_radius_limit(*params));
+  } else {
+    show_radius(properties_shape_radius_spin_, 0.0, 30000.0);
   }
   if (properties_polygon_sides_spin_ != nullptr) {
     const QSignalBlocker blocker(properties_polygon_sides_spin_);
@@ -3788,10 +3813,9 @@ void MainWindow::refresh_properties_live_shape_panel() {
   // A star's own rows (GitHub #820): shown for every polygon, editable once Star inset is
   // above 0, since a plain polygon has no indents and no points with two sides.
   const bool star = polygon && params->polygon_star_inset > 0;
-  if (properties_polygon_inner_radius_spin_ != nullptr) {
-    const QSignalBlocker blocker(properties_polygon_inner_radius_spin_);
-    properties_polygon_inner_radius_spin_->setValue(polygon ? params->polygon_inner_radius : 0.0);
-  }
+  // A plain polygon keeps its Inner radius as typed, for the star it may become.
+  show_radius(properties_polygon_inner_radius_spin_, polygon ? live_polygon_used_inner_radius(*params) : 0.0,
+              star ? live_polygon_edit_inner_radius_limit(*params) : 30000.0);
   if (properties_polygon_left_curve_spin_ != nullptr) {
     const QSignalBlocker blocker(properties_polygon_left_curve_spin_);
     properties_polygon_left_curve_spin_->setValue(polygon ? params->polygon_left_curve : 0);

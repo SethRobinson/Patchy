@@ -129,6 +129,12 @@ class UnitSpinBox : public QDoubleSpinBox {
   // (and a bare point) drop from the display while decimals() keeps the precision.
   void set_trim_trailing_zeros(bool enabled);
   [[nodiscard]] bool trims_trailing_zeros() const noexcept { return trim_trailing_zeros_; }
+  // A plain typed number past the maximum is taken as the maximum, as a typed unit already
+  // is, instead of the stock box refusing the digit that passes it. For a field whose
+  // maximum follows what it edits (a star's Inner radius, GitHub #824): "500" typed there
+  // settles on the limit rather than stopping at "50".
+  void set_typed_value_clamps_to_maximum(bool enabled) noexcept { typed_value_clamps_ = enabled; }
+  [[nodiscard]] bool typed_value_clamps_to_maximum() const noexcept { return typed_value_clamps_; }
 
  signals:
   // Every display-unit change, whatever caused it (the linked transform W/H pair
@@ -152,6 +158,7 @@ class UnitSpinBox : public QDoubleSpinBox {
   SpinUnit display_;
   bool switchable_{false};
   bool trim_trailing_zeros_{false};
+  bool typed_value_clamps_{false};
   // The presentation the field was built with, captured when a display unit first
   // replaces the native one and restored when the native unit comes back.
   std::optional<int> native_decimals_;

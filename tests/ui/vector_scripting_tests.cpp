@@ -145,9 +145,11 @@ void ui_script_vector_star_inner_radius_and_curves() {
     check(knots(huge).length===15);
     var pentagon=d.addShape('Pentagon',{type:'polygon',cx:150,cy:150,radius:100,sides:5,innerRadius:8,leftCurve:50,rightCurve:50});
     check(knots(pentagon).length===5 && knots(pentagon)[0].outX===knots(pentagon)[0].x);
+    var far=star('Far',{leftCurve:200,rightCurve:-200});
+    check(knots(far).length===10,'the curves run to 200');
     reject(function(){ star('Bad',{innerRadius:-1}); });
-    reject(function(){ star('Bad',{leftCurve:101}); });
-    reject(function(){ star('Bad',{rightCurve:-101}); });
+    reject(function(){ star('Bad',{leftCurve:201}); });
+    reject(function(){ star('Bad',{rightCurve:-201}); });
     check(petals.getShape().liveShapes.length===0,'polygons stay out of liveShapes');
     patchy.setResult({plain:plain.id, petals:petals.id, huge:huge.id, pentagon:pentagon.id});
   )JS").toObject();

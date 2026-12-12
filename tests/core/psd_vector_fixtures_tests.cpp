@@ -2114,6 +2114,269 @@ void psd_reopened_polygons_are_recognized_as_live() {
 // radius. A curve bows one side of every point (the right side is the one that leaves the
 // point clockwise): equal curves are mirror images about the point, one curve alone leaves
 // the other side straight, and a bow stops before the sides of neighbouring points touch.
+// GitHub #824: how far a star's Inner radius and its Left / Right curve go. The curves run to
+// 200% (100 before). An edit's Inner radius reaches the whole indent on straight sides (three
+// quarters before) and leaves a curved side a part of its leg, never less room than 1.52
+// gave. At every limit the outline neither crosses itself nor turns back, for 3 to 40
+// points, every inset and stretched boxes; a stretched star with inward curves used to
+// cross itself at 100% already.
+void live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean() {
+  using patchy::LiveShapeParams;
+  using patchy::PathAnchor;
+  CHECK(patchy::kPolygonCurveMin == -200 && patchy::kPolygonCurveMax == 200);
+  const auto make_star = [](int sides, int inset, double width, double height, double angle) {
+    LiveShapeParams star;
+    star.kind = patchy::LiveShapeKind::Polygon;
+    star.left = 100.0;
+    star.top = 100.0;
+    star.right = 100.0 + width;
+    star.bottom = 100.0 + height;
+    star.polygon_sides = sides;
+    star.polygon_star_inset = inset;
+    star.polygon_angle = angle;
+    patchy::populate_live_shape_box_corners(star);
+    return star;
+  };
+  const double up = -std::numbers::pi / 2.0;
+  struct Point {
+    double x{0.0};
+    double y{0.0};
+  };
+  // The outline as a closed polyline: `steps` points on every curve, a straight run as its start.
+  const auto flatten = [](const patchy::PathSubpath& outline, int steps) {
+    std::vector<Point> points;
+    const auto& knots = outline.anchors;
+    for (std::size_t k = 0; k < knots.size(); ++k) {
+      const auto& from = knots[k];
+      const auto& to = knots[(k + 1) % knots.size()];
+      const bool straight = from.out_x == from.anchor_x && from.out_y == from.anchor_y && to.in_x == to.anchor_x &&
+                            to.in_y == to.anchor_y;
+      for (int step = 0; step < (straight ? 1 : steps); ++step) {
+        const double t = static_cast<double>(step) / steps;
+        const double s = 1.0 - t;
+        const double a = s * s * s, b = 3.0 * s * s * t, c = 3.0 * s * t * t, d = t * t * t;
+        const Point point{(a * from.anchor_x) + (b * from.out_x) + (c * to.in_x) + (d * to.anchor_x),
+                          (a * from.anchor_y) + (b * from.out_y) + (c * to.in_y) + (d * to.anchor_y)};
+        if (points.empty() || std::hypot(point.x - points.back().x, point.y - points.back().y) > 1e-9) {
+          points.push_back(point);
+        }
+      }
+    }
+    if (points.size() > 1 &&
+        std::hypot(points.front().x - points.back().x, points.front().y - points.back().y) <= 1e-9) {
+      points.pop_back();
+    }
+    return points;
+  };
+  // Proper crossings between edges of the polyline that are not neighbours.
+  const auto crossings = [](const std::vector<Point>& points) {
+    const auto count = points.size();
+    struct Edge {
+      Point a, b;
+      double min_x, max_x, min_y, max_y;
+      std::size_t index;
+    };
+    std::vector<Edge> edges;
+    edges.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& a = points[i];
+      const auto& b = points[(i + 1) % count];
+      edges.push_back({a, b, std::min(a.x, b.x), std::max(a.x, b.x), std::min(a.y, b.y), std::max(a.y, b.y), i});
+    }
+    std::sort(edges.begin(), edges.end(), [](const Edge& left, const Edge& right) {
+      return left.min_x != right.min_x ? left.min_x < right.min_x : left.index < right.index;
+    });
+    const auto orient = [](const Point& a, const Point& b, const Point& c) {
+      return ((b.x - a.x) * (c.y - a.y)) - ((b.y - a.y) * (c.x - a.x));
+    };
+    constexpr double kEpsilon = 1e-7;
+    int found = 0;
+    for (std::size_t i = 0; i < edges.size(); ++i) {
+      for (std::size_t j = i + 1; j < edges.size() && edges[j].min_x <= edges[i].max_x; ++j) {
+        const auto& e = edges[i];
+        const auto& f = edges[j];
+        if (f.min_y > e.max_y || f.max_y < e.min_y) continue;
+        const auto apart = e.index > f.index ? e.index - f.index : f.index - e.index;
+        if (apart <= 1 || apart >= count - 1) continue;
+        const double o1 = orient(e.a, e.b, f.a), o2 = orient(e.a, e.b, f.b);
+        const double o3 = orient(f.a, f.b, e.a), o4 = orient(f.a, f.b, e.b);
+        if (((o1 > kEpsilon && o2 < -kEpsilon) || (o1 < -kEpsilon && o2 > kEpsilon)) &&
+            ((o3 > kEpsilon && o4 < -kEpsilon) || (o3 < -kEpsilon && o4 > kEpsilon))) {
+          ++found;
+        }
+      }
+    }
+    return found;
+  };
+  const auto outline_of = [](const LiveShapeParams& params) {
+    auto generated = patchy::generate_live_shape_subpaths(params);
+    CHECK(generated.size() == 1);
+    return generated.empty() ? patchy::PathSubpath{} : generated.front();
+  };
+
+  // Straight sides: an edit takes the whole indent, and each arc then ends at its side's middle.
+  {
+    auto star = make_star(5, 50, 200.0, 200.0, up);
+    const auto sharp = outline_of(star);
+    const double whole = patchy::live_polygon_max_inner_radius(star);
+    CHECK(whole > 10.0);
+    CHECK(std::fabs(patchy::live_polygon_edit_inner_radius_limit(star) - whole) < 1e-12);
+    patchy::set_live_polygon_inner_radius(star, 6465.0);  // the reporter's field value
+    CHECK(std::fabs(star.polygon_inner_radius - whole) < 1e-12);
+    const auto rounded = outline_of(star);
+    CHECK(sharp.anchors.size() == 10 && rounded.anchors.size() == 15);
+    if (sharp.anchors.size() == 10 && rounded.anchors.size() == 15) {
+      // Point 0, then indent 1's arc: its start is the middle of the side from point 0.
+      const double middle_x = (sharp.anchors[0].anchor_x + sharp.anchors[1].anchor_x) / 2.0;
+      const double middle_y = (sharp.anchors[0].anchor_y + sharp.anchors[1].anchor_y) / 2.0;
+      CHECK(std::hypot(rounded.anchors[1].anchor_x - middle_x, rounded.anchors[1].anchor_y - middle_y) < 1e-9);
+    }
+    CHECK(crossings(flatten(rounded, 16)) == 0);
+    // The fields show what is drawn: a stored value past the indents reads as the indents' whole.
+    auto stored = star;
+    stored.polygon_inner_radius = 10571.0;
+    CHECK(std::fabs(patchy::live_polygon_used_inner_radius(stored) - whole) < 1e-12);
+    stored.polygon_corner_radius = 9000.0;
+    CHECK(std::fabs(patchy::live_polygon_used_corner_radius(stored) - patchy::live_polygon_max_corner_radius(stored)) <
+          1e-12);
+    // A plain polygon keeps its Inner radius, as typed, for the star it may become.
+    stored.polygon_star_inset = 0;
+    CHECK(patchy::live_polygon_used_inner_radius(stored) == 10571.0);
+    CHECK(patchy::live_polygon_edit_inner_radius_limit(stored) == 0.0);
+  }
+
+  // Curved sides keep a part of the leg: three quarters of the indent at 100%, as 1.52 had
+  // it, more with less curve, and never less than three quarters up to 100%.
+  {
+    auto star = make_star(5, 20, 200.0, 200.0, up);
+    double previous_share = 1.0;
+    for (const int curve : {0, 10, 25, 50, 75, 100}) {
+      star.polygon_left_curve = curve;
+      star.polygon_right_curve = curve;
+      const double share =
+          patchy::live_polygon_edit_inner_radius_limit(star) / patchy::live_polygon_max_inner_radius(star);
+      CHECK(share <= previous_share + 1e-12 && share >= 0.75 - 1e-9);
+      CHECK(curve != 0 || std::fabs(share - 1.0) < 1e-12);
+      CHECK(curve != 100 || std::fabs(share - 0.75) < 1e-9);
+      previous_share = share;
+    }
+    for (const int left : {-100, -60, -20, 0, 35, 80, 100}) {
+      for (const int right : {-100, -45, 0, 15, 70, 100}) {
+        for (const int inset : {5, 20, 50, 80}) {
+          auto other = make_star(7, inset, 200.0, 200.0, up);
+          other.polygon_left_curve = left;
+          other.polygon_right_curve = right;
+          CHECK(patchy::live_polygon_edit_inner_radius_limit(other) >=
+                (0.75 * patchy::live_polygon_max_inner_radius(other)) - 1e-9);
+        }
+      }
+    }
+    // Past 100% the side keeps more: the limit is under three quarters, and above half.
+    star.polygon_left_curve = 200;
+    star.polygon_right_curve = 200;
+    const double far_share =
+        patchy::live_polygon_edit_inner_radius_limit(star) / patchy::live_polygon_max_inner_radius(star);
+    CHECK(far_share < 0.75 && far_share > 0.5);
+  }
+
+  // 200% bows further than 100%, and the range ends there. A shallow star takes all of it:
+  // the middle of a side stands off it by half the side's length. The report's star (18
+  // points, Star inset 14%) takes what its indents leave, a quarter more than at 100%.
+  {
+    const auto area = [&](LiveShapeParams star, int curve) {
+      star.polygon_left_curve = curve;
+      star.polygon_right_curve = curve;
+      const auto points = flatten(outline_of(star), 32);
+      double twice = 0.0;
+      for (std::size_t i = 0; i < points.size(); ++i) {
+        const auto& a = points[i];
+        const auto& b = points[(i + 1) % points.size()];
+        twice += (a.x * b.y) - (a.y * b.x);
+      }
+      return std::fabs(twice) / 2.0;
+    };
+    const auto shallow = make_star(5, 20, 300.0, 300.0, up);
+    const double gain_100 = area(shallow, 100) - area(shallow, 0);
+    const double gain_200 = area(shallow, 200) - area(shallow, 0);
+    CHECK(gain_100 > 1000.0 && std::fabs((gain_200 / gain_100) - 2.0) < 0.01);  // a side's bulge is 2/3 chord x bow
+    CHECK(area(shallow, 260) == area(shallow, 200));  // a value past the range draws as 200
+    const auto reported = make_star(18, 14, 300.0, 300.0, up);
+    const double reported_gain = (area(reported, 200) - area(reported, 0)) / (area(reported, 100) - area(reported, 0));
+    CHECK(reported_gain > 1.2 && reported_gain < 1.3);
+    {
+      auto petals = shallow;
+      petals.polygon_left_curve = 200;
+      petals.polygon_right_curve = 200;
+      const auto sharp = outline_of(shallow);
+      const auto bowed = outline_of(petals);
+      CHECK(sharp.anchors.size() == 10 && bowed.anchors.size() == 10);
+      if (sharp.anchors.size() == 10 && bowed.anchors.size() == 10) {
+        const double side = std::hypot(sharp.anchors[1].anchor_x - sharp.anchors[0].anchor_x,
+                                       sharp.anchors[1].anchor_y - sharp.anchors[0].anchor_y);
+        // The middle of the curve from point 0 to indent 1 (t = 0.5 of the cubic).
+        const auto& from = bowed.anchors[0];
+        const auto& to = bowed.anchors[1];
+        const double middle_x = (from.anchor_x + (3.0 * from.out_x) + (3.0 * to.in_x) + to.anchor_x) / 8.0;
+        const double middle_y = (from.anchor_y + (3.0 * from.out_y) + (3.0 * to.in_y) + to.anchor_y) / 8.0;
+        const double chord_x = (sharp.anchors[0].anchor_x + sharp.anchors[1].anchor_x) / 2.0;
+        const double chord_y = (sharp.anchors[0].anchor_y + sharp.anchors[1].anchor_y) / 2.0;
+        CHECK(std::fabs(std::hypot(middle_x - chord_x, middle_y - chord_y) - (side / 2.0)) < 1e-9);
+      }
+    }
+  }
+
+  // A stretched star whose inward curves crossed each other in 1.52 (3 points, 100 x 400).
+  {
+    auto tall = make_star(3, 1, 100.0, 400.0, up);
+    tall.polygon_left_curve = -100;
+    tall.polygon_right_curve = -100;
+    CHECK(crossings(flatten(outline_of(tall), 24)) == 0);
+  }
+
+  // The sweep: every limit at once never crosses and stays finite.
+  int cases = 0;
+  int crossed = 0;
+  const std::pair<int, int> curve_pairs[] = {{200, 200}, {-200, -200}, {200, -200}, {-200, 200}, {200, 0},
+                                             {0, -200},  {100, 200},   {-200, -90}, {0, 0}};
+  struct Box {
+    double width, height, angle;
+  };
+  const Box boxes[] = {{200.0, 200.0, up}, {600.0, 200.0, up}, {600.0, 200.0, 0.3}, {200.0, 800.0, up},
+                       {200.0, 800.0, 0.3}};
+  for (const int sides : {3, 4, 5, 6, 8, 12, 18, 30, 40}) {
+    for (const int inset : {1, 5, 14, 30, 50, 70, 90, 99}) {
+      for (const auto& [left, right] : curve_pairs) {
+        for (const auto& box : boxes) {
+          for (const bool round_points : {false, true}) {
+            auto star = make_star(sides, inset, box.width, box.height, box.angle);
+            star.polygon_left_curve = left;
+            star.polygon_right_curve = right;
+            if (round_points) {
+              star.polygon_corner_radius = patchy::live_polygon_edit_corner_radius_limit(star);
+            }
+            patchy::set_live_polygon_inner_radius(star, 30000.0);
+            CHECK(star.polygon_inner_radius <= patchy::live_polygon_max_inner_radius(star) + 1e-9);
+            const auto outline = outline_of(star);
+            bool finite = !outline.anchors.empty();
+            for (const auto& knot : outline.anchors) {
+              finite = finite && std::isfinite(knot.anchor_x) && std::isfinite(knot.anchor_y) &&
+                       std::isfinite(knot.in_x) && std::isfinite(knot.in_y) && std::isfinite(knot.out_x) &&
+                       std::isfinite(knot.out_y);
+            }
+            CHECK(finite);
+            ++cases;
+            if (crossings(flatten(outline, sides > 18 ? 8 : 12)) != 0) {
+              ++crossed;
+            }
+          }
+        }
+      }
+    }
+  }
+  CHECK(cases == 9 * 8 * 9 * 5 * 2);
+  CHECK(crossed == 0);
+}
+
 void live_star_inner_radius_and_curves_shape_every_point_alike() {
   using patchy::LiveShapeParams;
   using patchy::PathAnchor;
@@ -2198,7 +2461,8 @@ void live_star_inner_radius_and_curves_shape_every_point_alike() {
     CHECK(std::fabs(distance(center_x, center_y, mid_x, mid_y) - 8.0) < 0.01);
     CHECK(!has_in(arc_start) && !has_out(arc_end));  // the sides stay straight
   }
-  // The generator rounds at most as far as the indents allow; an edit stores three quarters.
+  // The generator rounds at most as far as the indents allow. With straight sides an edit
+  // stores all of it (GitHub #824; three quarters until then).
   const double inner_max = patchy::live_polygon_max_inner_radius(star);
   CHECK(inner_max > 8.0);
   auto huge = star;
@@ -2212,9 +2476,8 @@ void live_star_inner_radius_and_curves_shape_every_point_alike() {
                    max_outline.anchors[i].anchor_x, max_outline.anchors[i].anchor_y) < 1e-9);
   }
   patchy::set_live_polygon_inner_radius(huge, 1.0e6);
-  CHECK(std::fabs(huge.polygon_inner_radius - (patchy::kPolygonEditCornerRadiusShare * inner_max)) < 1e-9);
-  CHECK(std::fabs(patchy::live_polygon_edit_inner_radius_limit(star) -
-                  (patchy::kPolygonEditCornerRadiusShare * inner_max)) < 1e-12);
+  CHECK(std::fabs(huge.polygon_inner_radius - inner_max) < 1e-9);
+  CHECK(std::fabs(patchy::live_polygon_edit_inner_radius_limit(star) - inner_max) < 1e-12);
 
   // Equal curves: petals. Every knot keeps its place, each side is one curve, and the two
   // sides of a point are mirror images about the point's axis.
@@ -4709,6 +4972,8 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
        live_shape_drag_points_edit_polygon_and_line_parameters},
       {"live_star_inner_radius_and_curves_shape_every_point_alike",
        live_star_inner_radius_and_curves_shape_every_point_alike},
+      {"live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean",
+       live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean},
       {"live_shape_rotation_keeps_what_its_parameters_can_say",
        live_shape_rotation_keeps_what_its_parameters_can_say},
       {"psd_compound_group_writes_continuation_records_and_round_trips",

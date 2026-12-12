@@ -1787,7 +1787,7 @@ void ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance() {
     if (inner == nullptr || left == nullptr || right == nullptr || inner_row == nullptr || curve_row == nullptr) return;
     CHECK(!inner_row->isHidden() && inner_row->isEnabled() && !curve_row->isHidden() && curve_row->isEnabled());
     CHECK(inner->value() == 0.0 && left->value() == 0 && right->value() == 0);
-    CHECK(left->minimum() == -100 && left->maximum() == 100 && right->minimum() == -100 && right->maximum() == 100);
+    CHECK(left->minimum() == -200 && left->maximum() == 200 && right->minimum() == -200 && right->maximum() == 200);
     // The Polygon bar keeps its three fields: the new values have none there.
     CHECK(window.findChild<QWidget*>(QStringLiteral("polygonInnerRadiusSpin")) == nullptr);
 

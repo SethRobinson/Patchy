@@ -259,7 +259,9 @@ stroke), and its live parameters travel in plug-in image resource 4215
 (`kImageResourcePatchyStarShapes`): `'PtcG'`, u16 version 1, u16 reserved 0, u32 count, then count
 76-byte entries of u32 `lyid`, the box as four f64 (left, top, right, bottom), i32 sides, i32 star
 inset, f64 first-vertex angle in radians, f64 corner radius, f64 inner radius, i32 left curve,
-i32 right curve; each f64 is an IEEE 754 binary64 written big-endian.
+i32 right curve; each f64 is an IEEE 754 binary64 written big-endian. The curves are -200..200
+(GitHub #824; -100..100 in Patchy 1.52, which ignores the whole record when one is past its
+range, so its stars open there as plain paths).
 `prepare_compound_vector_psd` gives such a layer a `lyid`. Only a layer whose one outline is
 exactly what its star parameters generate gets an entry, so every other document writes no
 resource and the bytes it always wrote. `apply_star_shape_resource` runs before the vector

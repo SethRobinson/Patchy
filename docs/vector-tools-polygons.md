@@ -1,7 +1,7 @@
 # Vector tools: the Polygon tool and live polygons
 
 Split from [vector-tools.md](vector-tools.md). The Polygon tool's drawing drag, the live polygon it makes,
-its Corner radius, a star's Inner radius and curved sides, and the options bar's Sides, Star inset and
+its Corner radius, a star's Inner radius and curved sides with their limits, and the options bar's Sides, Star inset and
 Radius. The two drag points of a finished polygon are in [vector-tools-shape-handles.md](vector-tools-shape-handles.md#drag-points-on-a-live-polygon-and-line);
 legal rules: [legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points).
 
@@ -59,7 +59,7 @@ entry for it.
 
 Three more generator values (GitHub #820), for stars only (Star inset above 0) and for every point
 alike: `polygon_inner_radius` (document pixels) and `polygon_left_curve` / `polygon_right_curve`
-(percent, -100..100, `kPolygonCurveMin` / `kPolygonCurveMax`). They are typed in the Properties
+(percent, -200..200, `kPolygonCurveMin` / `kPolygonCurveMax`). They are typed in the Properties
 panel and in Shape Appearance, and scripts take `innerRadius`, `leftCurve` and `rightCurve`. They
 have no options-bar field (the Polygon bar is full at 1366 px,
 [options-bar-shape-rows.md](options-bar-shape-rows.md)) and no canvas handle, and never a value
@@ -74,7 +74,8 @@ apex, sits over the side's middle, off the side by the curve's percent of half t
 outward above 0, inward below. Equal curves make petals, one curve alone a pinwheel, and the side
 with 0 stays a straight line without handles. A bow stops at `kStarBowShare` (0.9) of the place
 where the sides of neighbouring points would touch: outward that is the indent's angle, inward the
-point's, each side taking half.
+point's, each side taking half. Its apex also stays that share of the way inside the side's own
+sector ([limits](#limits-of-the-inner-radius-and-the-curves)).
 
 Each vertex then has two straight legs, toward the apex of the side coming in and of the side
 going out (the curves' tangents there; a straight side's apex is its middle). A corner rounds
@@ -83,9 +84,10 @@ the Corner radius at every point and of the Inner radius at every indent, two sm
 joined to the curves without a kink. An arc may use at most the shorter of its two legs
 (`live_polygon_max_corner_radius` with curves, `live_polygon_max_inner_radius`), so a point's arc
 and an indent's arc never share a leg; with straight sides that is the half side a star's outer
-arc always had. An edit stores at most `kPolygonEditCornerRadiusShare` of it
-(`set_live_polygon_inner_radius`, `live_polygon_edit_inner_radius_limit`), as for the Corner
-radius; the curves are set first, since both limits follow them.
+arc always had. An edit of the Corner radius stores at most `kPolygonEditCornerRadiusShare` of it;
+an edit of the Inner radius stores at most `live_polygon_edit_inner_radius_limit`
+(`set_live_polygon_inner_radius`, [limits](#limits-of-the-inner-radius-and-the-curves)). The
+curves are set first, since both limits follow them.
 
 With all three at 0, and on every plain polygon, `live_polygon_star_shaping_active` is false and
 the generator takes the path it always took, so those outlines and their files are byte for byte
@@ -101,12 +103,14 @@ what they were.
   Appearance edits only the shape.
 - **Properties.** `propertiesPolygonInnerRadiusRow` (`propertiesPolygonInnerRadiusSpin`) and
   `propertiesPolygonCurveRow` (`propertiesPolygonLeftCurveSpin`, `propertiesPolygonRightCurveSpin`)
-  show for every live polygon and are enabled for a star. The Inner radius field settles on the
-  stored (possibly limited) value.
+  show for every live polygon and are enabled for a star. Radius and Inner radius
+  [stop at their limits](#radius-fields-show-what-is-drawn).
 - **Shape Appearance.** `shapePolygonInnerRadiusSpin`, `shapePolygonLeftCurveSpin` and
   `shapePolygonRightCurveSpin` in the Polygon section (appearance properties
   `polygon.inner_radius`, `polygon.left_curve`, `polygon.right_curve`), disabled until Star inset
-  is above 0.
+  is above 0. While a field of the stay-open window is scrubbed, the options bar's Sides, Star
+  inset and Radius and the Properties rows follow each value (`write_live_shape_appearance_step`,
+  GitHub #824; they used to wait for the gesture to end).
 - **Scripts.** The `polygon` geometry's `innerRadius`, `leftCurve` and `rightCurve`. A star that
   uses one keeps its live parameters (other script polygons stay plain paths), so Properties
   edits it and a PSD carries the values.
@@ -122,6 +126,56 @@ Tests: `live_star_inner_radius_and_curves_shape_every_point_alike` and
 `psd_star_inner_radius_and_curves_use_plugin_resource` (core),
 `ui_star_inner_radius_and_curves_edit_in_properties_and_shape_appearance`,
 `ui_script_vector_star_inner_radius_and_curves`.
+
+### Limits of the Inner radius and the curves
+
+GitHub #824 raised both as far as the outline stays clean (no side crossing another, no corner
+where a curve should be), measured over 3 to 40 points, insets 1 to 99%, every pair of curve
+extremes and boxes stretched 3:1 and 1:4 (`live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean`).
+
+- **Curves, -200..200** (100 in Patchy 1.52). At 200 the middle of a side stands off it by half
+  the side's length, a half-round scallop. Past that the lobes of a shallow star swell beyond
+  their own points toward their neighbours, so the range ends there. A sharp star gains nothing
+  from the wider range: its bows already stop at `kStarBowShare`.
+- **A bow stays in its side's sector.** The sector is the region between the rays from the
+  star's centre through the side's two vertices. A side's curve lies inside the triangle of its
+  vertices and its apex, so apexes kept in their own sectors cannot make two sides meet. In a
+  square box the angle limits above are the sector's edges already, and those stars are
+  generated exactly as before. In a stretched box they are not: an inward bow on a long side
+  crossed the star's other sides at 100% in 1.52. `star_sector_reach` stops the apex at
+  `kStarBowShare` of the way to the sector's edge. A stretched star saved by 1.52 whose bow
+  that shortens reopens as a plain path with the outline it had (the reader keeps parameters
+  only while they generate the stored path).
+- **Inner radius, the whole indent on straight sides** (three quarters in 1.52). The arc then
+  ends at the side's middle and meets the straight half that is left without a kink.
+- **A curved side keeps part of its leg.** The arc ends on the leg toward the side's apex and
+  the rest of the side is a quadratic curve around that apex. The nearer the arc comes to the
+  apex, the tighter the curve turns, and at the whole leg the side is a straight line that
+  meets the arc in a corner. `star_curved_leg_keep_share` leaves the side enough of the leg
+  that it never bends tighter than an eighth of the leg's length: with b the side's bow over
+  half its length and s = 2 b / (1 + b * b), a quarter of sqrt(s) up to b = 1 and a quarter of
+  1 / s past it. That is none at 0%, 11% at 10%, 22% at 50%, a quarter at 100% (what 1.52
+  kept at every curve) and 31% at 200%. Up to 100% the limit is never under 1.52's.
+- **Only an edit of the radius is held to its limit**, as for the Corner radius: the generator
+  still rounds a stored radius as far as `live_polygon_max_inner_radius`, and an edit of Sides,
+  Star inset, a curve or the size leaves the stored radii alone.
+
+### Radius fields show what is drawn
+
+In Shape Appearance and in the Properties panel, Radius and Inner radius show the radius the
+outline is drawn with (`live_polygon_used_corner_radius`, `live_polygon_used_inner_radius`: the
+stored value, at most what the generator rounds) and their maximum is the edit limit, up to the
+next tenth, or the drawn value while a stored radius is past the limit. So a scrub, the arrows
+and the wheel stop at the limit, and a typed number past it is taken and settles on it
+(`UnitSpinBox::set_typed_value_clamps_to_maximum`; the stock box refuses the digit that passes
+the maximum). GitHub #824: the Inner radius field ran to 10571 px over a star that stayed at its
+limit. The limits follow the shape, so both places set them again after every edit of it
+(`show_polygon_radii` in the window's Polygon section, `refresh_properties_live_shape_panel`);
+that writes fields only. A plain polygon's Inner radius keeps its whole range, and so do the
+fields of a window that edits several layers, where each layer has its own limit and the
+fields show the reference shape's value. The Properties Radius of a live rectangle stops at
+half its shorter side the same way. The options bar's Radius is the tool's setting and keeps
+its fixed range. Test: `ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws`.
 
 ## Radius limit for edits
 

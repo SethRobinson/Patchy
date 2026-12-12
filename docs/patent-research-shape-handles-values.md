@@ -48,7 +48,7 @@ changes. No canvas handle, no value for one point, no selected corner.
 ### What is built
 
 - Inner radius: every indent becomes a circular arc of that radius between its two sides.
-- Left curve and Right curve (-100..100 percent): each side of a point is a quadratic curve
+- Left curve and Right curve (-200..200 percent): each side of a point is a quadratic curve
   whose bow is that percent of half the side's length. Equal values make petals, one value
   alone a pinwheel.
 - Sides stays a whole number (3 to 100) everywhere it is set.

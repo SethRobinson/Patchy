@@ -2863,6 +2863,8 @@ void MainWindow::create_docks() {
     properties_shape_radius_spin_->setRange(0.0, 30000.0);
     properties_shape_radius_spin_->setDecimals(1);
     properties_shape_radius_spin_->setKeyboardTracking(false);
+    // Its maximum follows the shape (refresh_properties_live_shape_panel, GitHub #824).
+    properties_shape_radius_spin_->set_typed_value_clamps_to_maximum(true);
     properties_shape_radius_spin_->set_context_provider(document_unit_context_provider(true));
     register_ruler_unit_field(properties_shape_radius_spin_);
     // A live rectangle's corners, or a live polygon's Corner radius (GitHub #798).
@@ -2937,6 +2939,7 @@ void MainWindow::create_docks() {
     properties_polygon_inner_radius_spin_->setRange(0.0, 30000.0);
     properties_polygon_inner_radius_spin_->setDecimals(1);
     properties_polygon_inner_radius_spin_->setKeyboardTracking(false);
+    properties_polygon_inner_radius_spin_->set_typed_value_clamps_to_maximum(true);
     properties_polygon_inner_radius_spin_->set_context_provider(document_unit_context_provider(true));
     register_ruler_unit_field(properties_polygon_inner_radius_spin_);
     bind_tooltip(properties_polygon_inner_radius_spin_,

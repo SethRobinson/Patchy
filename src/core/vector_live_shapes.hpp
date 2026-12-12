@@ -69,8 +69,11 @@ inline constexpr double kPolygonEditCornerRadiusShare = 0.75;
 // A star's Inner radius and curved sides (GitHub #820, docs/vector-tools-polygons.md):
 // generator values that apply to every point alike, set in fields only.
 // The range of polygon_left_curve / polygon_right_curve, in percent of half a side's length.
-inline constexpr int kPolygonCurveMin = -100;
-inline constexpr int kPolygonCurveMax = 100;
+// At 200 the middle of a side stands off it by half the side's length, a half-round scallop
+// (GitHub #824; 100 until then). Further out the lobes of a shallow star swell past their
+// own points toward their neighbours, so the range ends there.
+inline constexpr int kPolygonCurveMin = -200;
+inline constexpr int kPolygonCurveMax = 200;
 // True when `params` is a star (Star inset above 0) with an Inner radius or a curved side:
 // the generator then calls shape_star_outline. False leaves the path exactly what
 // round_polygon_corners makes, the outline every earlier build wrote.
@@ -79,18 +82,29 @@ inline constexpr int kPolygonCurveMax = 100;
 // generator's clockwise order). Each side leaving a point bows by `right_curve`, each side
 // arriving at one by `left_curve`: a quadratic curve whose apex sits over the side's middle,
 // off the side by that percent of half its length (outward above 0), held back before the
-// sides of neighbouring points would touch. Then every point rounds by `corner_radius` and
+// sides of neighbouring points would touch and inside the side's own sector about the star's
+// centre, so no two sides meet in a stretched box either (GitHub #824). Then every point rounds by `corner_radius` and
 // every indent by `inner_radius`, each a circular arc between the tangents of its two
 // sides, at most as far as the shorter of those tangents reaches its side's apex. With
 // straight sides and no inner radius the outline is round_polygon_corners' own.
 void shape_star_outline(PathSubpath& subpath, double corner_radius, double inner_radius, int left_curve,
                         int right_curve);
 // The largest Inner radius a live star's indents can take with its curves (0 for a plain
-// polygon and other kinds), and what an edit may store: kPolygonEditCornerRadiusShare of it,
-// like the Corner radius. With curved sides live_polygon_max_corner_radius measures the
-// points the same way.
+// polygon and other kinds): each indent's arc reaches the apex of the nearer of its two
+// sides. With curved sides live_polygon_max_corner_radius measures the points the same way.
 [[nodiscard]] double live_polygon_max_inner_radius(const LiveShapeParams& params);
+// What an edit may store (GitHub #824; three quarters of the above until then). On straight
+// sides it is all of it: the arc ends at the side's middle and the outline stays smooth. A
+// curved side keeps a part of its leg, more the further it bows (a quarter at 100%), so the
+// rest of the side never bends tighter than an eighth of the leg's length; at the whole leg
+// the side would be a straight line that meets the arc in a corner.
 [[nodiscard]] double live_polygon_edit_inner_radius_limit(const LiveShapeParams& params);
+// The radii the outline is drawn with: the stored value, at most what the generator rounds
+// (live_polygon_max_corner_radius, live_polygon_max_inner_radius). The fields show these, so
+// a number never stands for more than the shape has (GitHub #824). A plain polygon's Inner
+// radius is the value it keeps for a star.
+[[nodiscard]] double live_polygon_used_corner_radius(const LiveShapeParams& params);
+[[nodiscard]] double live_polygon_used_inner_radius(const LiveShapeParams& params);
 // Stores a new Inner radius on a live polygon, held to live_polygon_edit_inner_radius_limit
 // for a star; a plain polygon keeps the value as typed (it shapes nothing until Star inset
 // is above 0). Every place that sets the Inner radius goes through it (Properties, Shape

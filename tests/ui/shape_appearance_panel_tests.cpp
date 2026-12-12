@@ -4,6 +4,7 @@
 // the history and the documents change under it. Its Show handles boxes put the Gradient
 // tool's handles on the canvas under the other tools, for the fill's gradient or the
 // stroke's (docs/gradients-fill-handles.md).
+#include "core/vector_live_shapes.hpp"
 #include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/app_settings.hpp"
@@ -33,6 +34,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QLayout>
+#include <QLineEdit>
 #include <QLineF>
 #include <QPainter>
 #include <QPointer>
@@ -619,6 +621,254 @@ void ui_shape_appearance_window_records_one_undo_step_per_gesture() {
   CHECK(Access::active_session_undo_depth(window) == depth);
   CHECK(panel_usable(*panel));
   CHECK(field<QDoubleSpinBox>(*panel, "shapeStrokeWidthSpin")->value() == 0.0);
+}
+
+// The star on the canvas beside the window's Polygon section, as one picture (GitHub #824:
+// what the fields say against what the shape does).
+void save_star_beside_polygon_fields(const std::string& name, QDialog& panel, patchy::ui::CanvasWidget& canvas,
+                                     QRect document_rect) {
+  QApplication::processEvents();
+  auto* group = panel.findChild<QWidget*>(QStringLiteral("shapePolygonGroup"));
+  CHECK(group != nullptr);
+  if (group == nullptr) return;
+  const QImage fields = group->grab().toImage();
+  const QRect crop(canvas.widget_position_for_document_point(document_rect.topLeft()),
+                   canvas.widget_position_for_document_point(document_rect.bottomRight()));
+  const QImage star = canvas.grab().toImage().copy(crop);
+  constexpr int kMargin = 12;
+  QImage picture(star.width() + fields.width() + (3 * kMargin),
+                 std::max(star.height(), fields.height()) + (2 * kMargin), QImage::Format_ARGB32_Premultiplied);
+  picture.fill(fields.pixelColor(2, 2));
+  QPainter painter(&picture);
+  painter.drawImage(kMargin, kMargin, star);
+  painter.drawImage(star.width() + (2 * kMargin), kMargin, fields);
+  painter.end();
+  save_image_artifact(name, picture);
+}
+
+// GitHub #824: in the Shape Appearance window a star's Inner radius field ran on to 6465 and
+// 10571 px while the star stayed at its limit. Radius and Inner radius now show the radius
+// the outline is drawn with and stop where an edit of it stops: the limit follows Sides, Star
+// inset, the curves and the size, a typed number past it settles on it, and nothing but an
+// edit of the radius itself changes what the shape stores. Inner radius reaches the whole
+// indent on straight sides, the curves run to 200%, the options bar and the Properties rows
+// follow each value of a scrub in the window, and the Properties fields stop the same way.
+void ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws() {
+  using patchy::LiveShapeParams;
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  SettingsValueRestorer saved_inner(QStringLiteral("tools/polygonInnerRadius"));
+  SettingsValueRestorer saved_left(QStringLiteral("tools/polygonLeftCurve"));
+  SettingsValueRestorer saved_right(QStringLiteral("tools/polygonRightCurve"));
+  {
+    auto settings = patchy::ui::app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius",
+                            "tools/polygonInnerRadius", "tools/polygonLeftCurve", "tools/polygonRightCurve"})
+      settings.remove(QLatin1String(key));
+    settings.setValue(QStringLiteral("tools/vectorFillColor"), QStringLiteral("#f2a33a"));
+    settings.setValue(QStringLiteral("tools/vectorStrokeEnabled"), false);
+    settings.setValue(QStringLiteral("tools/vectorFillFollowsForeground"), false);
+    settings.sync();
+  }
+  auto&& [window, canvas] = ShownWindowFixture{};
+  Access::show_panel(window, QStringLiteral("propertiesDock"));
+  auto& document = Access::document(window);
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->set_snap_enabled(false);
+  auto* bar_sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+  auto* bar_inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  CHECK(bar_sides != nullptr && bar_inset != nullptr);
+  if (bar_sides == nullptr || bar_inset == nullptr) return;
+  // The report's star: 18 points, Star inset 14%.
+  bar_sides->setValue(18);
+  bar_inset->setValue(14);
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(300, 300)),
+       canvas->widget_position_for_document_point(QPoint(300, 100)));
+  QApplication::processEvents();
+  const auto id = document.active_layer_id();
+  CHECK(id.has_value());
+  if (!id) return;
+  CHECK(shape_of(document, *id).origination.size() == 1);
+  if (shape_of(document, *id).origination.size() != 1) return;
+  const auto params = [&]() -> const LiveShapeParams& { return shape_of(document, *id).origination.front(); };
+  auto* panel = open_panel(window);
+  if (panel == nullptr) return;
+  // The window's fields, found again on each use: a finished gesture may rebuild the page.
+  const auto inner = [&] { return field<QDoubleSpinBox>(*panel, "shapePolygonInnerRadiusSpin"); };
+  const auto corner = [&] { return field<QDoubleSpinBox>(*panel, "shapePolygonCornerRadiusSpin"); };
+  const auto whole_number = [&](const char* name) { return field<QSpinBox>(*panel, name); };
+  const auto settle = [&] {
+    process_events_for(800);  // past the window's 600 ms gesture pause
+    CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));
+  };
+  const auto near = [](double value, double target) { return std::abs(value - target) < 0.06; };
+  // A field's maximum is its limit, up to the next tenth.
+  const auto tops_at = [](const QDoubleSpinBox* spin, double limit) {
+    return spin->maximum() >= limit - 1e-9 && spin->maximum() < limit + 0.1 + 1e-9;
+  };
+  const QRect star_rect(QPoint(60, 60), QPoint(540, 540));
+
+  // Straight sides: the whole indent. The field stops there, whatever a scrub asks for.
+  const double whole = patchy::live_polygon_max_inner_radius(params());
+  CHECK(whole > 20.0 && std::abs(patchy::live_polygon_edit_inner_radius_limit(params()) - whole) < 1e-9);
+  CHECK(tops_at(inner(), whole));
+  inner()->setValue(16.0);
+  CHECK(params().polygon_inner_radius == 16.0);
+  for (const double value : {210.0, 6465.0, 10571.0}) {
+    inner()->setValue(value);
+    CHECK(std::abs(params().polygon_inner_radius - whole) < 1e-9);
+    CHECK(near(inner()->value(), whole));
+  }
+  settle();
+  CHECK(near(inner()->value(), whole) && tops_at(inner(), whole));
+  save_star_beside_polygon_fields("issue_824_inner_radius_field", *panel, *canvas, star_rect);
+
+  // A typed number past the limit is taken and settles on it.
+  inner()->setValue(5.0);
+  CHECK(params().polygon_inner_radius == 5.0);
+  {
+    auto* spin = inner();
+    auto* edit = spin->findChild<QLineEdit*>();
+    CHECK(edit != nullptr);
+    if (edit == nullptr) return;
+    edit->selectAll();
+    QTest::keyClicks(edit, QStringLiteral("5000"));
+    CHECK(edit->text().contains(QStringLiteral("5000")));  // every digit is taken while typing
+    spin->interpretText();  // Enter, or leaving the field
+    CHECK(std::abs(params().polygon_inner_radius - whole) < 1e-9);
+    CHECK(near(spin->value(), whole));
+    CHECK(spin->text().startsWith(spin->textFromValue(spin->value())));
+    CHECK(!spin->text().contains(QStringLiteral("5000")));
+  }
+  settle();
+
+  // The curves run to 200% now, in the field and on its slider.
+  for (const char* name : {"shapePolygonLeftCurveSpin", "shapePolygonRightCurveSpin"}) {
+    CHECK(whole_number(name)->minimum() == -200 && whole_number(name)->maximum() == 200);
+  }
+  CHECK(field<QSlider>(*panel, "shapePolygonLeftCurveSlider")->minimum() == -200 &&
+        field<QSlider>(*panel, "shapePolygonLeftCurveSlider")->maximum() == 200);
+
+  // A curve changes the limit, not what the star stores: the field shows what is drawn now
+  // and its maximum is the new limit (or the drawn value while that is past it).
+  const double stored = params().polygon_inner_radius;
+  whole_number("shapePolygonLeftCurveSpin")->setValue(100);
+  settle();
+  whole_number("shapePolygonRightCurveSpin")->setValue(100);
+  CHECK(params().polygon_left_curve == 100 && params().polygon_right_curve == 100);
+  CHECK(params().polygon_inner_radius == stored);
+  {
+    const double used = patchy::live_polygon_used_inner_radius(params());
+    const double limit = patchy::live_polygon_edit_inner_radius_limit(params());
+    CHECK(limit < patchy::live_polygon_max_inner_radius(params()) - 0.5);  // a curved side keeps a part of its leg
+    CHECK(near(inner()->value(), used) && tops_at(inner(), std::max(limit, used)));
+  }
+  settle();
+  // An edit of the radius itself takes the limit.
+  inner()->setValue(1.0);
+  inner()->setValue(6465.0);
+  {
+    const double limit = patchy::live_polygon_edit_inner_radius_limit(params());
+    CHECK(std::abs(params().polygon_inner_radius - limit) < 1e-9);
+    CHECK(near(inner()->value(), limit) && tops_at(inner(), limit));
+  }
+  settle();
+
+  // Radius stops the same way.
+  corner()->setValue(9000.0);
+  {
+    const double limit = patchy::live_polygon_edit_corner_radius_limit(params());
+    CHECK(limit > 1.0 && std::abs(params().polygon_corner_radius - limit) < 1e-9);
+    CHECK(near(corner()->value(), limit) && tops_at(corner(), limit));
+  }
+  settle();
+  corner()->setValue(0.0);
+  settle();
+  inner()->setValue(0.0);
+  settle();
+
+  // Both curves at 200%.
+  whole_number("shapePolygonLeftCurveSpin")->setValue(200);
+  settle();
+  whole_number("shapePolygonRightCurveSpin")->setValue(200);
+  CHECK(params().polygon_left_curve == 200 && params().polygon_right_curve == 200);
+  settle();
+  save_star_beside_polygon_fields("issue_824_curve_200", *panel, *canvas, star_rect);
+  // A shallow star takes the whole range: half-round scallops.
+  whole_number("shapePolygonSidesSpin")->setValue(8);
+  settle();
+  whole_number("shapePolygonStarInsetSpin")->setValue(6);
+  settle();
+  save_star_beside_polygon_fields("issue_824_curve_200_shallow_star", *panel, *canvas, star_rect);
+  whole_number("shapePolygonSidesSpin")->setValue(18);
+  settle();
+  whole_number("shapePolygonStarInsetSpin")->setValue(14);
+  settle();
+  whole_number("shapePolygonLeftCurveSpin")->setValue(0);
+  settle();
+  whole_number("shapePolygonRightCurveSpin")->setValue(0);
+  settle();
+
+  // The options bar and the Properties rows follow each value of a scrub in the window.
+  auto* properties_inset = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonStarInsetSpin"));
+  CHECK(properties_inset != nullptr);
+  if (properties_inset == nullptr) return;
+  whole_number("shapePolygonStarInsetSpin")->setValue(49);
+  whole_number("shapePolygonStarInsetSpin")->setValue(81);  // the same gesture: no pause, no refresh waited for
+  CHECK(params().polygon_star_inset == 81);
+  CHECK(bar_inset->value() == 81 && properties_inset->value() == 81);
+  // Star inset moved the indents: the window's Inner radius limit followed.
+  CHECK(tops_at(inner(), std::max(patchy::live_polygon_edit_inner_radius_limit(params()),
+                                  patchy::live_polygon_used_inner_radius(params()))));
+  settle();
+
+  // A five-point star with straight sides, Inner radius as far as it goes: the whole indent.
+  whole_number("shapePolygonSidesSpin")->setValue(5);
+  settle();
+  whole_number("shapePolygonStarInsetSpin")->setValue(50);
+  settle();
+  inner()->setValue(6465.0);
+  CHECK(std::abs(params().polygon_inner_radius - patchy::live_polygon_max_inner_radius(params())) < 1e-9);
+  settle();
+  save_star_beside_polygon_fields("issue_824_inner_radius_ceiling", *panel, *canvas, star_rect);
+
+  // The Properties rows stop at the same limits.
+  auto* properties_inner = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesPolygonInnerRadiusSpin"));
+  auto* properties_radius = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeRadiusSpin"));
+  auto* properties_left = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonLeftCurveSpin"));
+  CHECK(properties_inner != nullptr && properties_radius != nullptr && properties_left != nullptr);
+  if (properties_inner == nullptr || properties_radius == nullptr || properties_left == nullptr) return;
+  CHECK(properties_left->minimum() == -200 && properties_left->maximum() == 200);
+  properties_inner->setValue(2.0);
+  QApplication::processEvents();
+  CHECK(params().polygon_inner_radius == 2.0);
+  properties_inner->setValue(6465.0);
+  QApplication::processEvents();
+  {
+    const double limit = patchy::live_polygon_edit_inner_radius_limit(params());
+    CHECK(std::abs(params().polygon_inner_radius - limit) < 1e-9);
+    CHECK(near(properties_inner->value(), limit) && tops_at(properties_inner, limit));
+  }
+  properties_radius->setValue(9000.0);
+  QApplication::processEvents();
+  {
+    const double limit = patchy::live_polygon_edit_corner_radius_limit(params());
+    CHECK(std::abs(params().polygon_corner_radius - limit) < 1e-9);
+    CHECK(near(properties_radius->value(), limit) && tops_at(properties_radius, limit));
+  }
+  // Sides moved the limits: the Properties fields follow without an edit of the radii.
+  const double radius_before = params().polygon_corner_radius;
+  bar_sides->setValue(9);
+  QApplication::processEvents();
+  CHECK(params().polygon_sides == 9 && params().polygon_corner_radius == radius_before);
+  CHECK(near(properties_radius->value(), patchy::live_polygon_used_corner_radius(params())));
+  CHECK(near(properties_inner->value(), patchy::live_polygon_used_inner_radius(params())));
+  if (auto* properties = window.findChild<QWidget*>(QStringLiteral("propertiesPanel")); properties != nullptr) {
+    save_widget_artifact("issue_824_properties_rows", *properties);
+  }
 }
 
 // Selecting another shape rebuilds the page for it (a gradient fill gets the gradient rows,
@@ -1787,6 +2037,7 @@ std::vector<patchy::test::TestCase> shape_appearance_panel_tests() {
       {"ui_shape_appearance_window_link_buttons_sit_on_their_brackets",
        ui_shape_appearance_window_link_buttons_sit_on_their_brackets},
       {"ui_shape_appearance_window_stays_open_while_editing", ui_shape_appearance_window_stays_open_while_editing},
+      {"ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws", ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws},
       {"ui_shape_appearance_window_records_one_undo_step_per_gesture",
        ui_shape_appearance_window_records_one_undo_step_per_gesture},
       {"ui_shape_appearance_window_reconfigures_for_the_selected_shape",
