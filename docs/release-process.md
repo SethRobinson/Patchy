@@ -173,7 +173,10 @@ skips printed and a candidate list beside the log to review and install
 host's user, and stops (never deletes) when a `PatchyMcp-*` endpoint is left in
 `/run/user/<uid>/app/com.rtsoft.patchy`: check nothing listens on it, then remove it by hand.
 Skips for a re-verification after a narrow change: `verify-windows.ps1 -SkipCore` /
-`-SkipUi`, `verify-remote.ps1 -SkipSuites`. `verify-windows-arm64` checks the ARM64
+`-SkipUi`, `verify-remote.ps1 -SkipSuites`. `-SkipSuites` runs the checks from the tree already on the host: after a
+test or script fix, push it first with `remote-build.ps1 -Target mac|linux -SkipTests -BuildTarget
+patchy,patchy-mcp` (linux: `patchy`, whose build writes the connector script; no work when only tests
+changed). On linux it also reruns the AppImage suites. `verify-windows-arm64` checks the ARM64
 package on the ARM64 host (next section).
 
 **A second Linux host shortens `verify-linux`.** The AppImage toolchain suites need no

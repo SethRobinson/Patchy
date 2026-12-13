@@ -28,6 +28,12 @@ interactive start after one shows the running version's notes once.
 
 Script, export, screenshot, connector, stress and startup benchmark runs leave the record alone.
 
+A test that starts the interactive app with a profile it wrote itself (the MCP attachment
+tests in `tests/mcp_client_tests.py`, `tests/flatpak_mcp_tests.py` and
+`tests/appimage_mcp_tests.py`) writes `updates/neverShowReleaseNotes=true` into it: such a
+profile has settings and no record, so the app would wait in the modal dialog and the
+attached workspace would stay unavailable (the 1.53 release checks).
+
 ## The setting
 
 `updates/neverShowReleaseNotes` (bool, permanent key, default false) turns the startup dialog
