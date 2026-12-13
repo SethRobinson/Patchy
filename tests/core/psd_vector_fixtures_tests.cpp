@@ -2377,6 +2377,140 @@ void live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean() {
   CHECK(crossed == 0);
 }
 
+// GitHub #834: a star's Radius limit against one curve. A point's arc sits between its two
+// legs, so the limit is the shorter leg times the tangent of half the point's angle, and a
+// curve turns one leg. The reporter saw 26.7 px at a curve of 20% and 13.3 px at -8%, on an
+// 18-point star with Star inset 81%: on a star that sharp a bow reaches its stop (the place
+// where neighbouring sides would touch) within a few percent, inward by about -3% and outward
+// by about 20%, and between the two stops the point's angle doubles. The limit crosses that
+// ramp without a step, at 0 as anywhere else, and is flat outside it. The Inner radius limit
+// follows the same way, and its small ceiling at two outward curves is the slit they leave.
+void live_star_radius_limit_follows_a_curve_without_a_step() {
+  using patchy::LiveShapeParams;
+  const auto make_star = [](int sides, int inset, double width, double height, double angle) {
+    LiveShapeParams star;
+    star.kind = patchy::LiveShapeKind::Polygon;
+    star.left = 100.0;
+    star.top = 100.0;
+    star.right = 100.0 + width;
+    star.bottom = 100.0 + height;
+    star.polygon_sides = sides;
+    star.polygon_star_inset = inset;
+    star.polygon_angle = angle;
+    patchy::populate_live_shape_box_corners(star);
+    return star;
+  };
+  const double up = -std::numbers::pi / 2.0;
+  // The shortest and the longest side of the star's sharp outline.
+  const auto side_lengths = [](const LiveShapeParams& star) {
+    const auto generated = patchy::generate_live_shape_subpaths(star);
+    CHECK(generated.size() == 1);
+    std::pair<double, double> lengths{std::numeric_limits<double>::infinity(), 0.0};
+    if (generated.size() != 1) return lengths;
+    const auto& knots = generated.front().anchors;
+    for (std::size_t i = 0; i < knots.size(); ++i) {
+      const auto& to = knots[(i + 1) % knots.size()];
+      const double length = std::hypot(to.anchor_x - knots[i].anchor_x, to.anchor_y - knots[i].anchor_y);
+      lengths.first = std::min(lengths.first, length);
+      lengths.second = std::max(lengths.second, length);
+    }
+    return lengths;
+  };
+  const auto with_curves = [](LiveShapeParams star, int left, int right) {
+    star.polygon_left_curve = left;
+    star.polygon_right_curve = right;
+    return star;
+  };
+
+  // The report's star, in its stretched box, the other curve at 200%.
+  {
+    const auto star = make_star(18, 81, 699.0, 488.0, up);
+    const double longest = side_lengths(star).second;
+    for (const bool sweep_left : {false, true}) {
+      const auto limit = [&](int curve) {
+        return patchy::live_polygon_max_corner_radius(sweep_left ? with_curves(star, curve, 200)
+                                                                 : with_curves(star, 200, curve));
+      };
+      // Flat where the bow is at its stop: every value the recording set is on one of these.
+      CHECK(std::fabs(limit(-200) - limit(-63)) < 1e-9 && std::fabs(limit(-63) - limit(-8)) < 1e-9);
+      CHECK(std::fabs(limit(31) - limit(20)) < 1e-9 && std::fabs(limit(200) - limit(20)) < 1e-9);
+      // The whole ramp between them is the halving the recording shows.
+      CHECK(limit(200) > 1.9 * limit(-200) && limit(200) < 2.1 * limit(-200));
+      CHECK(limit(-8) < limit(-2) && limit(-2) < limit(0) && limit(0) < limit(2) && limit(2) < limit(8) &&
+            limit(8) < limit(20));
+      // No step at 0: a percent below it costs what a percent above it gains.
+      const double below = limit(0) - limit(-1);
+      const double above = limit(1) - limit(0);
+      CHECK(below > 0.0 && above > 0.0 && std::fabs(below - above) < 0.1 * above);
+      CHECK(limit(0) - limit(-2) < 0.15 * limit(0) && limit(2) - limit(0) < 0.15 * limit(0));
+      double previous = limit(-200);
+      for (int curve = -199; curve <= 200; ++curve) {
+        const double here = limit(curve);
+        CHECK(here >= previous - 1e-9);  // never down as the curve goes up
+        CHECK(here - previous < 0.004 * longest);  // about a pixel on this star
+        previous = here;
+      }
+      // The fields show the drawn radius: a stored 32 px reads as the limit all the way, a
+      // stored 5 px as itself.
+      for (const int curve : {-63, -8, -2, 0, 2, 8, 20, 200}) {
+        auto stored = sweep_left ? with_curves(star, curve, 200) : with_curves(star, 200, curve);
+        stored.polygon_corner_radius = 32.0;
+        CHECK(limit(curve) < 32.0 && std::fabs(patchy::live_polygon_used_corner_radius(stored) - limit(curve)) < 1e-12);
+        stored.polygon_corner_radius = 5.0;
+        CHECK(patchy::live_polygon_used_corner_radius(stored) == 5.0);
+      }
+    }
+    // The Inner radius limit crosses 0 the same way, and two outward curves at their stops
+    // leave each indent a slit: an arc there is small whatever the field asks for.
+    const auto inner = [&](int curve) { return patchy::live_polygon_max_inner_radius(with_curves(star, 200, curve)); };
+    const double inner_below = inner(-1) - inner(0);
+    const double inner_above = inner(0) - inner(1);
+    CHECK(inner_below > 0.0 && inner_above > 0.0 && std::fabs(inner_below - inner_above) < 0.1 * inner_above);
+    CHECK(inner(200) > 0.5 && inner(200) < 0.25 * inner(0));
+    CHECK(std::fabs(inner(200) - inner(20)) < 1e-9);
+  }
+
+  // Every pointed star: one percent of a curve never moves the Radius limit by more than a
+  // hundredth of the star's longest side, and never brings it down by more than the little a
+  // bowed leg shortens. (A point two outward curves have made nearly flat has no corner left
+  // to round and its limit runs off, so the sweep looks at limits under half the shortest side.)
+  struct Box {
+    double width, height, angle;
+  };
+  const Box boxes[] = {{400.0, 400.0, up}, {699.0, 488.0, 0.3}, {200.0, 800.0, up}};
+  int steps = 0;
+  double largest_step = 0.0;
+  double largest_drop = 0.0;
+  for (const int sides : {3, 5, 8, 18, 40}) {
+    for (const int inset : {1, 19, 50, 81, 99}) {
+      for (const auto& box : boxes) {
+        const auto star = make_star(sides, inset, box.width, box.height, box.angle);
+        const auto [shortest, longest] = side_lengths(star);
+        CHECK(shortest > 0.0 && std::isfinite(shortest));
+        for (const int other : {-200, 0, 200}) {
+          for (const bool sweep_left : {false, true}) {
+            double previous = -1.0;
+            for (int curve = -200; curve <= 200; ++curve) {
+              const double here = patchy::live_polygon_max_corner_radius(
+                  sweep_left ? with_curves(star, curve, other) : with_curves(star, other, curve));
+              CHECK(std::isfinite(here) && here >= 0.0);
+              if (previous >= 0.0 && std::max(previous, here) < shortest / 2.0) {
+                largest_step = std::max(largest_step, std::fabs(here - previous) / longest);
+                largest_drop = std::max(largest_drop, (previous - here) / longest);
+                ++steps;
+              }
+              previous = here;
+            }
+          }
+        }
+      }
+    }
+  }
+  CHECK(steps > 100000);
+  CHECK(largest_step < 0.01);
+  CHECK(largest_drop < 0.001);
+}
+
 void live_star_inner_radius_and_curves_shape_every_point_alike() {
   using patchy::LiveShapeParams;
   using patchy::PathAnchor;
@@ -5181,6 +5315,8 @@ std::vector<patchy::test::TestCase> psd_vector_fixtures_tests() {
        live_star_inner_radius_and_curves_shape_every_point_alike},
       {"live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean",
        live_star_inner_radius_ceiling_and_curve_range_keep_the_outline_clean},
+      {"live_star_radius_limit_follows_a_curve_without_a_step",
+       live_star_radius_limit_follows_a_curve_without_a_step},
       {"live_shape_rotation_keeps_what_its_parameters_can_say",
        live_shape_rotation_keeps_what_its_parameters_can_say},
       {"psd_compound_group_writes_continuation_records_and_round_trips",
