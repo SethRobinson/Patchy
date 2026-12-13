@@ -38942,6 +38942,10 @@ Y: %2
         <translation>מציג את הערות הגרסה פעם אחת, בהפעלה הראשונה של גרסה חדשה יותר של Patchy. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>שינוי (&amp;M)</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>הרמת התווים שנבחרו מעל קו הבסיס, או הורדתם בערך שלילי</translation>
     </message>

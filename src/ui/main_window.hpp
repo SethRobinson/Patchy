@@ -5333,7 +5333,8 @@ private:
   QSpinBox* polygon_sides_spin_{nullptr};
   QSpinBox* polygon_star_inset_spin_{nullptr};
   QSpinBox* polygon_corner_radius_spin_{nullptr};
-  bool polygon_option_edit_active_{false};
+  // The Polygon bar field whose edit is being applied, so it is not read back meanwhile.
+  QSpinBox* polygon_option_edit_field_{nullptr};
   QColor foreground_color_{Qt::black};
   QColor background_color_{Qt::white};
   // The pair's Intensity in stops (core/hdr_color.hpp), carried across canvases like the

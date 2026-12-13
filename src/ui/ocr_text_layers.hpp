@@ -79,10 +79,13 @@ struct RecognizedTextLayer {
 // The colour of the text inside `box` of a straight-alpha RGBA8888 image read over white:
 // the background is the per-channel median of the ring just outside the box, the text the
 // mean of the fifth of the box's pixels farthest from it. Black when nothing in the box
-// stands out from the background.
+// stands out from the background. When the box's own colours show that the ring is not
+// what the letters stand on (it crosses another area, or runs through heavy letters), the
+// background is the box's main colours that also surround it (docs/ocr.md, "Color").
 [[nodiscard]] QColor sampled_text_color(const QImage& source, const QRectF& box);
 
-// The same sample with the background it was measured against (the ring's median).
+// The same sample with the background it was measured against (the ring's median, or the
+// most common of the box's background colours).
 struct SampledLineColors {
   QColor text;
   QColor background;

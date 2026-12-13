@@ -39526,6 +39526,10 @@ Y: %2
         <translation>يعرض ملاحظات الإصدار مرة واحدة عند أول تشغيل لإصدار أحدث من Patchy. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>تعديل (&amp;M)</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>ارفع الأحرف المحددة فوق خط الأساس، أو اخفضها بقيمة سالبة</translation>
     </message>

@@ -38942,6 +38942,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <translation>Mostra le note di rilascio una volta, al primo avvio di una versione più recente di Patchy. Aiuto &gt; Novità le apre in qualsiasi momento.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>Modifi&amp;ca</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>Alza i caratteri selezionati sopra la linea di base, o li abbassa con un valore negativo</translation>
     </message>

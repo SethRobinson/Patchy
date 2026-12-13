@@ -1633,8 +1633,9 @@ void ui_polygon_corner_radius_edits_keep_a_straight_part_of_each_side() {
   const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
   select_batch_layers(window, {old_id});
   QApplication::processEvents();
-  // Selected and shown in the bar (the field's own maximum), it is not edited.
-  CHECK(radius->value() == 512 && sides->value() == 6);
+  // Selected, the bar shows the radius it is drawn with (its inscribed circle's, 86.6 px;
+  // GitHub #834), and it is not edited.
+  CHECK(radius->value() == 87 && sides->value() == 6);
   CHECK(shape_content(doc, old_id).path == stored_path && params_of(old_id).polygon_corner_radius == 5000.0);
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
   CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));

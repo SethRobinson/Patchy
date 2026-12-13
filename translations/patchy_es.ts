@@ -38942,6 +38942,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <translation>Muestra las notas de versión una vez, la primera vez que se inicia una versión más reciente de Patchy. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>Modific&amp;ar</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>Sube los caracteres seleccionados por encima de la línea de base, o bájalos con un valor negativo</translation>
     </message>

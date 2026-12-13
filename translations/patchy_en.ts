@@ -38856,6 +38856,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation type="unfinished"></translation>
     </message>

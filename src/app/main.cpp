@@ -1002,6 +1002,11 @@ int main(int argc, char* argv[]) {
     return finish_after_event_loop(app.exec());
   }
   if (!headless_mode && !screenshot_mode && !startup_benchmark_mode && !window.unattended_automation()) {
+    // A due What's New dialog opens once the window shown above has its final frame (GitHub
+    // issue 811): the call pumps events while it waits for the window system, still ahead of
+    // the update check, recovery and the command-line opens. Requests other launches
+    // forwarded wait for the dialog as before, also through that wait.
+    const QScopedValueRollback startup_notes(processing_forwarded_request, true);
     auto settings = patchy::ui::app_settings();
     patchy::ui::show_upgrade_notes_if_due(window, settings, app.applicationVersion(), profile_existed_at_startup);
   }

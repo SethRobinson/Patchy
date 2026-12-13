@@ -20,6 +20,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QImage>
+#include <QMenu>
 #include <QRegion>
 #include <QTimer>
 
@@ -231,6 +232,11 @@ void ui_filter_dialog_selection_edits_follow_preview_and_apply() {
     CHECK(require_action(window, "editSelectAllAction")->isEnabled());
     CHECK(require_action(window, "editDeselectAction")->isEnabled());
     CHECK(require_action(window, "selectInverseAction")->isEnabled());
+    // Expand and Feather are reached through Select > Modify (GitHub issue 836): its row is live too.
+    CHECK(require_action(window, "selectExpandAction")->isEnabled());
+    CHECK(require_action(window, "selectFeatherAction")->isEnabled());
+    auto* modify_menu = window.findChild<QMenu*>(QStringLiteral("selectModifyMenu"));
+    CHECK(modify_menu != nullptr && modify_menu->menuAction()->isEnabled());
     CHECK(!require_action(window, "filterAction_patchy_filters_pixelate")->isEnabled());
     CHECK(!require_action(window, "editFillAction")->isEnabled());
 

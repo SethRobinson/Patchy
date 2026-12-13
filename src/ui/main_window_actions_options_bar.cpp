@@ -4979,13 +4979,15 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   polygon_sides_spin_ = polygon_sides;
   // Sides, Star inset and Radius show the selected live polygon's values and the tool's own
   // when none is selected (sync_polygon_options_from_selection, GitHub #810). An edit sets
-  // the tool's value and the selected polygon's; while it applies, the fields are not read back.
+  // the tool's value and the selected polygon's; while it applies, the fields are not read
+  // back, except Radius under an edit of Sides or Star inset: it shows the radius the
+  // polygon is drawn with, which those two change (GitHub #834).
   connect(polygon_sides, &QSpinBox::valueChanged, this, [this](int value) {
     current_polygon_sides_ = value;
     if (canvas_ != nullptr) {
       canvas_->set_polygon_sides(value);
       schedule_save_tool_settings();
-      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
+      const QScopedValueRollback<QSpinBox*> editing(polygon_option_edit_field_, polygon_sides_spin_);
       // Like the rectangle Radius: the selected live polygon follows (GitHub #521), a scrub
       // or held arrow as one undo step (GitHub #822).
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
@@ -5479,7 +5481,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     if (canvas_ != nullptr) {
       canvas_->set_polygon_star_inset(value);
       schedule_save_tool_settings();
-      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
+      const QScopedValueRollback<QSpinBox*> editing(polygon_option_edit_field_, polygon_star_inset_spin_);
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_star_inset = value;
@@ -5509,7 +5511,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     if (canvas_ != nullptr) {
       canvas_->set_polygon_corner_radius(value);
       schedule_save_tool_settings();
-      const QScopedValueRollback<bool> editing(polygon_option_edit_active_, true);
+      const QScopedValueRollback<QSpinBox*> editing(polygon_option_edit_field_, polygon_corner_radius_spin_);
       apply_live_shape_component_edit([value](LiveShapeParams& params) {
         if (params.kind == LiveShapeKind::Polygon) {
           params.polygon_corner_radius = std::min<double>(value, live_polygon_edit_corner_radius_limit(params));
@@ -5518,7 +5520,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
   });
   // A typed radius past the limit is stored at the limit: the field settles on what the
-  // selected polygon holds once the edit is done.
+  // selected polygon draws once the edit is done.
   connect(polygon_corner_radius, &QSpinBox::editingFinished, this, [this] { sync_polygon_options_from_selection(); });
 
   // Arrowheads are two glyph toggles like the Type bar's align buttons. The old

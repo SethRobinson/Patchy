@@ -3770,7 +3770,7 @@ void MainWindow::show_polygon_options(const std::optional<LiveShapeParams>& sele
   // live polygon's values, the one a bar edit changes, and the tool's own when none is
   // selected. Nothing is edited and the tool's settings stay as they are, so the next
   // polygon is drawn with them (GitHub #810).
-  if (canvas_ == nullptr || polygon_option_edit_active_) {
+  if (canvas_ == nullptr) {
     return;
   }
   const bool polygon = selected.has_value() && selected->kind == LiveShapeKind::Polygon;
@@ -3780,10 +3780,20 @@ void MainWindow::show_polygon_options(const std::optional<LiveShapeParams>& sele
       spin->setValue(value);
     }
   };
-  show(polygon_sides_spin_, polygon ? selected->polygon_sides : canvas_->polygon_sides());
-  show(polygon_star_inset_spin_, polygon ? selected->polygon_star_inset : canvas_->polygon_star_inset());
-  show(polygon_corner_radius_spin_, polygon ? static_cast<int>(std::lround(selected->polygon_corner_radius))
-                                            : canvas_->polygon_corner_radius());
+  // While a bar edit applies, no field is read back but Radius under an edit of Sides or Star
+  // inset, which change how far the polygon can round.
+  if (polygon_option_edit_field_ == nullptr) {
+    show(polygon_sides_spin_, polygon ? selected->polygon_sides : canvas_->polygon_sides());
+    show(polygon_star_inset_spin_, polygon ? selected->polygon_star_inset : canvas_->polygon_star_inset());
+  }
+  // Radius is the radius the polygon is drawn with, as Shape Appearance and the Properties
+  // panel show it (GitHub #834; it was the stored value, 32 px beside their 26.7), to the
+  // whole pixel the field holds. The stored radius stays and shows again when the shape has
+  // room for it.
+  if (polygon_option_edit_field_ != polygon_corner_radius_spin_) {
+    show(polygon_corner_radius_spin_, polygon ? static_cast<int>(std::lround(live_polygon_used_corner_radius(*selected)))
+                                              : canvas_->polygon_corner_radius());
+  }
 }
 
 void MainWindow::refresh_properties_live_shape_panel() {

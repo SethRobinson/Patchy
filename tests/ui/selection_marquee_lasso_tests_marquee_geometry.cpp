@@ -1,6 +1,8 @@
 #include "psd/psd_document_io.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/command_search.hpp"
+#include "ui/hotkey_registry.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/main_window.hpp"
 #include "ui/app_settings.hpp"
@@ -24,6 +26,7 @@
 #include <QLineEdit>
 #include <QKeySequence>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPainter>
 #include <QPushButton>
 #include <QSpinBox>
@@ -3253,6 +3256,208 @@ void ui_select_smooth_and_feather_commands_are_one_undo_step() {
   CHECK(canvas->selected_document_region() == QRegion(40, 30, 60, 50));
 }
 
+// GitHub issue 836: Expand, Contract, Border, Smooth and Feather sit in Select > Modify, so
+// the Select menu fits a small screen. Only the menu place moved: the object names, command
+// ids, texts and keys (Shift+F6 for Feather) stay.
+void ui_select_menu_groups_modify_commands_in_a_submenu() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* modify_menu = window.findChild<QMenu*>(QStringLiteral("selectModifyMenu"));
+  CHECK(modify_menu != nullptr);
+  if (modify_menu == nullptr) {
+    return;
+  }
+  auto* select_menu = qobject_cast<QMenu*>(modify_menu->parent());
+  CHECK(select_menu != nullptr);
+  if (select_menu == nullptr) {
+    return;
+  }
+  CHECK(select_menu->menuAction()->text() == QStringLiteral("&Select"));
+  auto* modify_entry = modify_menu->menuAction();
+  CHECK(modify_entry->text() == QStringLiteral("&Modify"));
+  CHECK(modify_entry->menuRole() == QAction::NoRole);
+  CHECK(modify_entry->isEnabled());
+
+  const struct {
+    const char* object_name;
+    const char* id;
+    const char* text;
+    QKeySequence keys;
+  } commands[] = {
+      {"selectExpandAction", "select.expand", "&Expand...", QKeySequence()},
+      {"selectContractAction", "select.contract", "Con&tract...", QKeySequence()},
+      {"selectBorderAction", "select.border", "&Border...", QKeySequence()},
+      {"selectSmoothAction", "select.smooth", "S&mooth...", QKeySequence()},
+      {"selectFeatherAction", "select.feather", "Feat&her...", QKeySequence(Qt::SHIFT | Qt::Key_F6)},
+  };
+  QList<QAction*> expected_rows;
+  const auto select_rows = select_menu->actions();
+  for (const auto& command : commands) {
+    auto* action = require_action(window, command.object_name);
+    expected_rows.append(action);
+    CHECK(action->text() == QLatin1String(command.text));
+    CHECK(action->menuRole() == QAction::NoRole);
+    CHECK(require_hotkey_action(window, QLatin1String(command.id)) == action);
+    const auto* registered = window.hotkey_registry().find_command(QLatin1String(command.id));
+    CHECK(registered != nullptr);
+    if (registered != nullptr) {
+      CHECK(registered->default_shortcuts ==
+            (command.keys.isEmpty() ? QList<QKeySequence>{} : QList<QKeySequence>{command.keys}));
+    }
+    CHECK(action->shortcut() == command.keys);
+    CHECK(!select_rows.contains(action));
+  }
+  CHECK(modify_menu->actions() == expected_rows);
+
+  // Grow, Similar and Load Layer Transparency stay on the Select menu, around the new row.
+  const auto modify_row = select_rows.indexOf(modify_entry);
+  CHECK(modify_row >= 2 && modify_row + 4 < select_rows.size());
+  if (modify_row >= 2 && modify_row + 4 < select_rows.size()) {
+    CHECK(select_rows[modify_row - 2] == require_action(window, "selectGrowAction"));
+    CHECK(select_rows[modify_row - 1] == require_action(window, "selectSimilarAction"));
+    CHECK(select_rows[modify_row + 1] == require_action(window, "selectLayerTransparencyAction"));
+    CHECK(select_rows[modify_row + 2] == require_action(window, "selectSaveSelectionAction"));
+    CHECK(select_rows[modify_row + 3] == require_action(window, "selectLoadSelectionAction"));
+    CHECK(select_rows[modify_row + 4]->isSeparator());
+  }
+  // 22 rows by default, 24 in a build with Select Subject and Select Background: four fewer
+  // than before the submenu.
+  CHECK(std::count_if(select_rows.begin(), select_rows.end(), [](const QAction* action) {
+          return !action->isSeparator() && action->isVisible();
+        }) <= 24);
+
+  // Accelerators: unique inside Modify, and no other visible Select row uses Modify's letter.
+  const auto accelerator = [](const QAction* action) {
+    const auto text = action->text();
+    const auto amp = text.indexOf(QLatin1Char('&'));
+    return amp >= 0 && amp + 1 < text.size() ? text.mid(amp + 1, 1).toLower() : QString();
+  };
+  QStringList modify_keys;
+  for (const auto* action : modify_menu->actions()) {
+    const auto key = accelerator(action);
+    CHECK(!key.isEmpty() && !modify_keys.contains(key));
+    modify_keys.append(key);
+  }
+  CHECK(accelerator(modify_entry) == QStringLiteral("m"));
+  for (const auto* action : select_rows) {
+    if (action != modify_entry && action->isVisible() && !action->isSeparator()) {
+      CHECK(accelerator(action) != QStringLiteral("m"));
+    }
+  }
+
+  // Search Commands and the Keyboard Shortcuts editor walk the menus, so both list the five
+  // commands under Select > Modify.
+  int listed = 0;
+  patchy::ui::for_each_menu_bar_command(
+      window.menuBar(), true, [&](QAction* action, const QString& top, const QStringList& submenus) {
+        if (expected_rows.contains(action)) {
+          ++listed;
+          CHECK(top == QStringLiteral("Select"));
+          CHECK(submenus == QStringList{QStringLiteral("Modify")});
+        }
+      });
+  CHECK(listed == 5);
+  int searched = 0;
+  for (const auto& entry : patchy::ui::collect_search_commands(window.menuBar(), window.hotkey_registry(), true)) {
+    if (expected_rows.contains(entry.action.data())) {
+      ++searched;
+      CHECK(entry.path.startsWith(QStringLiteral("Select")) && entry.path.endsWith(QStringLiteral("Modify")));
+      CHECK(entry.id.startsWith(QStringLiteral("select.")));
+      CHECK(!entry.description.isEmpty());
+    }
+  }
+  CHECK(searched == 5);
+
+  // Smooth and Feather are still grayed without a selection, from either menu, and a
+  // submenu that opens and closes inside the Select menu leaves their keys live afterwards.
+  auto* canvas = require_canvas(window);
+  auto* smooth = require_action(window, "selectSmoothAction");
+  auto* feather = require_action(window, "selectFeatherAction");
+  auto* transform = require_action(window, "selectTransformSelectionAction");
+  CHECK(!canvas->has_selection());
+  CHECK(smooth->isEnabled() && feather->isEnabled() && transform->isEnabled());
+  emit select_menu->aboutToShow();
+  CHECK(!smooth->isEnabled() && !feather->isEnabled() && !transform->isEnabled());
+  emit modify_menu->aboutToShow();
+  CHECK(!smooth->isEnabled() && !feather->isEnabled());
+  emit modify_menu->aboutToHide();
+  CHECK(!transform->isEnabled());  // a row of the Select menu, which is still open
+  emit modify_menu->aboutToShow();
+  CHECK(!smooth->isEnabled() && !feather->isEnabled());
+  emit modify_menu->aboutToHide();
+  emit select_menu->aboutToHide();
+  CHECK(smooth->isEnabled() && feather->isEnabled() && transform->isEnabled());
+
+  patchy::ui::SelectionSnapshot snapshot;
+  snapshot.selection = QRegion(40, 30, 60, 50);
+  snapshot.display_region = snapshot.selection;
+  canvas->apply_selection_snapshot(snapshot);
+  emit select_menu->aboutToShow();
+  emit modify_menu->aboutToShow();
+  CHECK(smooth->isEnabled() && feather->isEnabled() && transform->isEnabled());
+  emit modify_menu->aboutToHide();
+  emit select_menu->aboutToHide();
+  CHECK(smooth->isEnabled() && feather->isEnabled() && transform->isEnabled());
+
+  // Quick Mask turns the five commands off, and their submenu row with them.
+  auto* quick_mask = require_hotkey_action(window, QStringLiteral("select.quick_mask"));
+  quick_mask->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->quick_mask_active());
+  CHECK(!modify_entry->isEnabled());
+  for (const auto* action : expected_rows) {
+    CHECK(!action->isEnabled());
+  }
+  quick_mask->trigger();
+  QApplication::processEvents();
+  CHECK(!canvas->quick_mask_active());
+  CHECK(modify_entry->isEnabled());
+  for (const auto* action : expected_rows) {
+    CHECK(action->isEnabled());
+  }
+
+  // The capture comes last (a popped-up menu leaves the window's shortcuts unmatched on
+  // macOS): the Select menu under its title with the submenu open beside its row, painted
+  // onto the window grab. The submenu goes where a screen with room shows it, right of its
+  // row with the first entry level with it: the narrow offscreen screen may have put the
+  // popup on the other side.
+  const auto title_rect = window.menuBar()->actionGeometry(select_menu->menuAction());
+  select_menu->popup(window.menuBar()->mapToGlobal(title_rect.bottomLeft()));
+  QApplication::processEvents();
+  select_menu->setActiveAction(modify_entry);
+  modify_menu->popup(select_menu->mapToGlobal(select_menu->actionGeometry(modify_entry).topRight()));
+  QApplication::processEvents();
+  modify_menu->setActiveAction(expected_rows.front());
+  QApplication::processEvents();
+  CHECK(select_menu->isVisible() && modify_menu->isVisible());
+  const auto select_shot = capture_widget_artifact("ui_select_menu_modify_submenu_select_menu", *select_menu);
+  const auto modify_shot = capture_widget_artifact("ui_select_menu_modify_submenu_modify_menu", *modify_menu);
+  auto shot = window.grab().toImage();
+  const auto ratio = shot.devicePixelRatio();
+  const auto window_origin = window.mapToGlobal(QPoint(0, 0));
+  const QRect select_rect(select_menu->mapToGlobal(QPoint(0, 0)) - window_origin, select_menu->size());
+  const auto modify_row_rect = select_menu->actionGeometry(modify_entry);
+  const QRect modify_rect(
+      QPoint(select_rect.right() + 1 + select_menu->style()->pixelMetric(QStyle::PM_SubMenuOverlap, nullptr, select_menu),
+             select_rect.top() + modify_row_rect.top() - modify_menu->actionGeometry(expected_rows.front()).top()),
+      modify_menu->size());
+  if (!select_shot.isNull() && !modify_shot.isNull()) {
+    {
+      QPainter painter(&shot);
+      painter.drawImage(select_rect.topLeft(), select_shot);
+      painter.drawImage(modify_rect.topLeft(), modify_shot);
+    }
+    const auto crop = select_rect.united(modify_rect).adjusted(-8, -(title_rect.height() + 8), 40, 12)
+                          .intersected(QRect(QPoint(0, 0), window.size()));
+    save_image_artifact("ui_select_menu_modify_submenu",
+                        shot.copy(QRect(crop.topLeft() * ratio, crop.size() * ratio)));
+  }
+  modify_menu->close();
+  select_menu->close();
+  QApplication::processEvents();
+  CHECK(smooth->isEnabled() && feather->isEnabled() && transform->isEnabled());
+}
+
 // The visible result of Select > Smooth and Select > Feather (GitHub issue 614): one shape with
 // a notch, a hole and specks, filled through the selection as it is, smoothed and feathered.
 // The three artifacts are the card's before/after images.
@@ -3357,6 +3562,7 @@ std::vector<patchy::test::TestCase> selection_marquee_lasso_tests_part1() {
       {"ui_ctrl_a_selects_entire_canvas", ui_ctrl_a_selects_entire_canvas},
       {"ui_select_smooth_and_feather_commands_are_one_undo_step",
        ui_select_smooth_and_feather_commands_are_one_undo_step},
+      {"ui_select_menu_groups_modify_commands_in_a_submenu", ui_select_menu_groups_modify_commands_in_a_submenu},
       {"ui_select_smooth_and_feather_fill_results", ui_select_smooth_and_feather_fill_results},
       {"ui_alt_backspace_fills_selection_with_foreground", ui_alt_backspace_fills_selection_with_foreground},
       {"ui_feathered_marquee_fill_uses_soft_selection_alpha",

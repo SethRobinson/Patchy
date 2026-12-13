@@ -38796,6 +38796,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>新しいバージョンの Patchy を初めて起動したときに、リリースノートを一度だけ表示します。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>選択範囲を変更(&amp;M)</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>選択した文字をベースラインより上に上げます。負の値で下げます</translation>
     </message>

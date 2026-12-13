@@ -559,6 +559,85 @@ void ui_recognize_text_samples_colors() {
   CHECK(patchy::ui::sampled_text_color(page.image, QRectF(400, 120, 200, 40)) == QColor(Qt::black));
 }
 
+// Issue 835: the ring around a line's box is not always what its letters stand on. A word
+// on a white shape with another area just under it, its box cutting the tops of the
+// letters, has a ring of that other area and of ink, so the white inside the box was the
+// farthest colour and became the text's. Heavy letters in a box shorter than they are put
+// the ring on their own ink, and the light around them became the text's.
+void ui_recognize_text_samples_colors_from_what_the_letters_stand_on() {
+  MainWindow window;
+  show_window(window);
+  MainWindowTestAccess::create_document(window, 900, 700);
+  const QColor yellow(214, 204, 40);
+  const QColor panel(111, 147, 99);
+  const QColor ink(27, 84, 4);
+  const QColor outline(205, 216, 65);
+  const QColor white(Qt::white);
+  QFont bold = arial(80);
+  bold.setBold(true);
+  const auto close_to = [](const QColor& a, const QColor& b, int tolerance) {
+    return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance &&
+           std::abs(a.blue() - b.blue()) <= tolerance;
+  };
+
+  // Where the word's ink falls, measured on a scratch page: the shapes go under it.
+  QRect word;
+  {
+    Page scratch(900, 700);
+    word = scratch.draw(QStringLiteral("MIDORI"), 280, 110, bold, ink);
+  }
+  const int cut = word.height() / 10;
+  CHECK(cut >= 3);
+  // Heavy letters as plain blocks, so their share of a row does not depend on the font.
+  const QRect blocks(200, 520, 460, 60);
+  Page page(900, 700, yellow);
+  {
+    QPainter painter(&page.image);
+    painter.fillRect(word.adjusted(-150, -70, 150, 230), white);
+    // A grey-green panel that starts just under the word.
+    painter.fillRect(QRect(word.left() - 40, word.bottom() + 1 + cut, word.width() + 80, 140), panel);
+    painter.fillRect(blocks.adjusted(-12, -12, 12, 12), outline);
+    for (int x = blocks.left(); x < blocks.right(); x += 60) {
+      painter.fillRect(QRect(x, blocks.top(), 40, blocks.height()), ink);
+    }
+  }
+  page.background = white;
+  page.draw(QStringLiteral("MIDORI"), 280, 110, bold, ink);
+  // As an engine reports an arched word: the box cuts the tops of the letters and reaches
+  // the panel under them, so its ring is ink and panel more than white.
+  const QRect word_box(QPoint(word.left() - cut, word.top() + cut), QPoint(word.right() + cut, word.bottom() + 2 * cut));
+  page.lines.back().box = Box{static_cast<double>(word_box.x()), static_cast<double>(word_box.y()),
+                              static_cast<double>(word_box.width()), static_cast<double>(word_box.height())};
+  // A box three pixels shorter than the blocks at the top and at the bottom: its ring runs
+  // through them.
+  const QRect heavy_box = blocks.adjusted(0, 3, 0, -3);
+  page.lines.push_back(FakeLine{Box{static_cast<double>(heavy_box.x()), static_cast<double>(heavy_box.y()),
+                                    static_cast<double>(heavy_box.width()), static_cast<double>(heavy_box.height())},
+                                "ORDER NOW", false});
+
+  // The sampler on its own: the letters' colour, measured against what they stand on.
+  const auto on_shape = patchy::ui::sampled_line_colors(page.image, QRectF(word_box));
+  CHECK(close_to(on_shape.text, ink, 45));
+  CHECK(close_to(on_shape.background, white, 12));
+  const auto heavy = patchy::ui::sampled_line_colors(page.image, QRectF(heavy_box));
+  CHECK(close_to(heavy.text, ink, 12));
+  CHECK(close_to(heavy.background, outline, 12));
+
+  // And the text layers take it.
+  const ScopedOcrEngines engines({fake_for(page)});
+  add_scan_layer(window, page.image, QPoint(0, 0));
+  (void)run_ok(window, kRecognizeScan +
+                           QStringLiteral("layer.recognizeText({layers: 'visible', grouping: 'lines', font: 'Arial'});"));
+  const auto* group = recognized_group(std::as_const(MainWindowTestAccess::document(window)));
+  CHECK(group != nullptr && group->children().size() == 2);
+  if (group == nullptr || group->children().size() != 2) {
+    return;
+  }
+  for (const auto& child : group->children()) {
+    const QColor color(QString::fromStdString(metadata_value(child, patchy::kLayerMetadataTextColor)));
+    CHECK(close_to(color, ink, 45));
+  }
+}
 void ui_recognize_text_detects_slanted_text() {
   MainWindow window;
   show_window(window);
@@ -911,6 +990,8 @@ std::vector<patchy::test::TestCase> ocr_layers_ui_tests() {
       {"ui_recognize_text_one_size_per_block", ui_recognize_text_one_size_per_block},
       {"ui_recognize_text_keeps_line_breaks_in_blocks", ui_recognize_text_keeps_line_breaks_in_blocks},
       {"ui_recognize_text_samples_colors", ui_recognize_text_samples_colors},
+      {"ui_recognize_text_samples_colors_from_what_the_letters_stand_on",
+       ui_recognize_text_samples_colors_from_what_the_letters_stand_on},
       {"ui_recognize_text_detects_slanted_text", ui_recognize_text_detects_slanted_text},
       {"ui_recognize_text_hidden_layers_keep_composite", ui_recognize_text_hidden_layers_keep_composite},
       {"ui_recognize_text_hide_original_hides_source", ui_recognize_text_hide_original_hides_source},

@@ -38796,6 +38796,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>새 버전의 Patchy를 처음 시작할 때 릴리스 노트를 한 번 표시합니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>수정(&amp;M)</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>선택한 문자를 기준선 위로 올리거나, 음수 값으로 내립니다</translation>
     </message>

@@ -15899,6 +15899,11 @@ bool MainWindow::document_action_enabled_during_preview_lock(const QAction* acti
     if (selection_actions.contains(object_name)) {
       return true;
     }
+    // Select > Modify holds five of them, so its row stays live too.
+    if (const auto* menu = action->menu();
+        menu != nullptr && menu->objectName() == QStringLiteral("selectModifyMenu")) {
+      return true;
+    }
   }
   if (action->data().isValid()) {
     const auto tool = static_cast<CanvasTool>(action->data().toInt());

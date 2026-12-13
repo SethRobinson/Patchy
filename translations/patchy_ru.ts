@@ -39088,6 +39088,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Показывает список изменений один раз, при первом запуске более новой версии Patchy. Справка &gt; Что нового открывает его в любое время.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>&amp;Модификация</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>Поднимает выделенные символы над базовой линией или опускает их при отрицательном значении</translation>
     </message>

@@ -625,12 +625,11 @@ void ui_shape_appearance_window_records_one_undo_step_per_gesture() {
 
 // The star on the canvas beside the window's Polygon section, as one picture (GitHub #824:
 // what the fields say against what the shape does).
-void save_star_beside_polygon_fields(const std::string& name, QDialog& panel, patchy::ui::CanvasWidget& canvas,
-                                     QRect document_rect) {
+QImage star_beside_polygon_fields(QDialog& panel, patchy::ui::CanvasWidget& canvas, QRect document_rect) {
   QApplication::processEvents();
   auto* group = panel.findChild<QWidget*>(QStringLiteral("shapePolygonGroup"));
   CHECK(group != nullptr);
-  if (group == nullptr) return;
+  if (group == nullptr) return {};
   const QImage fields = group->grab().toImage();
   const QRect crop(canvas.widget_position_for_document_point(document_rect.topLeft()),
                    canvas.widget_position_for_document_point(document_rect.bottomRight()));
@@ -642,6 +641,41 @@ void save_star_beside_polygon_fields(const std::string& name, QDialog& panel, pa
   QPainter painter(&picture);
   painter.drawImage(kMargin, kMargin, star);
   painter.drawImage(star.width() + (2 * kMargin), kMargin, fields);
+  painter.end();
+  return picture;
+}
+
+void save_star_beside_polygon_fields(const std::string& name, QDialog& panel, patchy::ui::CanvasWidget& canvas,
+                                     QRect document_rect) {
+  if (const QImage picture = star_beside_polygon_fields(panel, canvas, document_rect); !picture.isNull()) {
+    save_image_artifact(name, picture);
+  }
+}
+
+// The same picture with the options bar's Star inset and Radius under it (GitHub #834: the
+// bar against the window).
+void save_star_fields_and_options_bar(const std::string& name, patchy::ui::MainWindow& window, QDialog& panel,
+                                      patchy::ui::CanvasWidget& canvas, QRect document_rect) {
+  const QImage above = star_beside_polygon_fields(panel, canvas, document_rect);
+  auto* inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  auto* radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  CHECK(!above.isNull() && inset != nullptr && radius != nullptr);
+  if (above.isNull() || inset == nullptr || radius == nullptr) return;
+  auto* bar = inset->parentWidget();
+  CHECK(bar != nullptr && bar == radius->parentWidget());
+  if (bar == nullptr) return;
+  // From the "Star inset:" label to the end of the Radius field.
+  constexpr int kLabelRoom = 84;
+  const int left = std::max(0, inset->geometry().left() - kLabelRoom);
+  const int right = std::min(bar->width(), radius->geometry().right() + 10);
+  const QImage strip = bar->grab().toImage().copy(QRect(left, 0, right - left, bar->height()));
+  constexpr int kMargin = 12;
+  QImage picture(std::max(above.width(), strip.width() + (2 * kMargin)), above.height() + strip.height() + kMargin,
+                 QImage::Format_ARGB32_Premultiplied);
+  picture.fill(above.pixelColor(2, 2));
+  QPainter painter(&picture);
+  painter.drawImage(0, 0, above);
+  painter.drawImage(kMargin, above.height(), strip);
   painter.end();
   save_image_artifact(name, picture);
 }
@@ -868,6 +902,171 @@ void ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws() {
   CHECK(near(properties_inner->value(), patchy::live_polygon_used_inner_radius(params())));
   if (auto* properties = window.findChild<QWidget*>(QStringLiteral("propertiesPanel")); properties != nullptr) {
     save_widget_artifact("issue_824_properties_rows", *properties);
+  }
+}
+
+// GitHub #834: the options bar's Radius showed the radius a star stores (32 px) beside a
+// Shape Appearance field showing the one it is drawn with (26.7 px). With a live polygon
+// selected the bar now shows the drawn radius too, to the whole pixel its field holds, and
+// follows as Star inset or a curve changes how far the points can round. Showing it edits
+// nothing: the star keeps the radius it stores, which shows again when the star has room
+// for it, and the tool keeps its own setting. The recorded star: 18 points, Star inset 81%,
+// Left curve 200%, Right curve below and above 0.
+void ui_polygon_options_bar_radius_shows_what_the_star_draws() {
+  using patchy::LiveShapeParams;
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  SettingsValueRestorer saved_inner(QStringLiteral("tools/polygonInnerRadius"));
+  SettingsValueRestorer saved_left(QStringLiteral("tools/polygonLeftCurve"));
+  SettingsValueRestorer saved_right(QStringLiteral("tools/polygonRightCurve"));
+  {
+    auto settings = patchy::ui::app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius",
+                            "tools/polygonInnerRadius", "tools/polygonLeftCurve", "tools/polygonRightCurve"})
+      settings.remove(QLatin1String(key));
+    settings.setValue(QStringLiteral("tools/vectorFillColor"), QStringLiteral("#f2a33a"));
+    settings.setValue(QStringLiteral("tools/vectorStrokeEnabled"), false);
+    settings.setValue(QStringLiteral("tools/vectorFillFollowsForeground"), false);
+    settings.sync();
+  }
+  auto&& [window, canvas] = ShownWindowFixture{};
+  Access::show_panel(window, QStringLiteral("propertiesDock"));
+  auto& document = Access::document(window);
+  const auto pixel_layer = document.active_layer_id();
+  CHECK(pixel_layer.has_value());
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->set_snap_enabled(false);
+  auto* bar_sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+  auto* bar_inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  auto* bar_radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  auto* properties_radius = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeRadiusSpin"));
+  CHECK(bar_sides != nullptr && bar_inset != nullptr && bar_radius != nullptr && properties_radius != nullptr);
+  if (!pixel_layer || bar_sides == nullptr || bar_inset == nullptr || bar_radius == nullptr ||
+      properties_radius == nullptr) {
+    return;
+  }
+  // An 18-sided polygon with Radius 32, which it has room for.
+  bar_sides->setValue(18);
+  bar_inset->setValue(0);
+  bar_radius->setValue(32);
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(300, 300)),
+       canvas->widget_position_for_document_point(QPoint(300, 100)));
+  QApplication::processEvents();
+  const auto id = document.active_layer_id();
+  CHECK(id.has_value() && id != pixel_layer);
+  if (!id) return;
+  CHECK(shape_of(document, *id).origination.size() == 1);
+  if (shape_of(document, *id).origination.size() != 1) return;
+  const auto params = [&]() -> const LiveShapeParams& { return shape_of(document, *id).origination.front(); };
+  const auto used = [&] { return patchy::live_polygon_used_corner_radius(params()); };
+  CHECK(params().polygon_corner_radius == 32.0 && used() == 32.0);
+  CHECK(bar_radius->value() == 32 && canvas->polygon_corner_radius() == 32);
+  auto* panel = open_panel(window);
+  if (panel == nullptr) return;
+  // The window's fields, found again on each use: a finished gesture may rebuild the page.
+  const auto corner = [&] { return field<QDoubleSpinBox>(*panel, "shapePolygonCornerRadiusSpin"); };
+  const auto whole_number = [&](const char* name) { return field<QSpinBox>(*panel, name); };
+  const auto settle = [&] {
+    process_events_for(800);  // past the window's 600 ms gesture pause
+    CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));
+  };
+  const auto near = [](double value, double target) { return std::abs(value - target) < 0.06; };
+  // The bar's Radius is `radius` to the whole pixel.
+  const auto bar_shows = [&](double radius) { return bar_radius->value() == static_cast<int>(std::lround(radius)); };
+  // The bar, the window and the Properties row all show the drawn radius; the star still
+  // stores 32 px and the tool's own Radius is still 32.
+  const auto all_show_the_drawn_radius = [&] {
+    return bar_shows(used()) && near(corner()->value(), used()) && near(properties_radius->value(), used()) &&
+           params().polygon_corner_radius == 32.0 && canvas->polygon_corner_radius() == 32;
+  };
+  const QRect star_rect(QPoint(60, 60), QPoint(540, 540));
+
+  // The report's star. A gesture's first value refreshes the bar from the event loop, each
+  // later value of the same scrub at once.
+  whole_number("shapePolygonStarInsetSpin")->setValue(49);
+  whole_number("shapePolygonStarInsetSpin")->setValue(81);
+  CHECK(params().polygon_star_inset == 81 && used() < 10.0);
+  CHECK(all_show_the_drawn_radius());
+  settle();
+  whole_number("shapePolygonLeftCurveSpin")->setValue(200);
+  settle();
+  CHECK(all_show_the_drawn_radius());
+  double drawn_below = 0.0;
+  double drawn_above = 0.0;
+  for (const int curve : {-8, 8}) {
+    whole_number("shapePolygonRightCurveSpin")->setValue(curve);
+    CHECK(params().polygon_left_curve == 200 && params().polygon_right_curve == curve);
+    settle();
+    CHECK(all_show_the_drawn_radius());
+    (curve < 0 ? drawn_below : drawn_above) = used();
+    save_star_fields_and_options_bar(curve < 0 ? "issue_834_right_curve_minus_8" : "issue_834_right_curve_plus_8",
+                                     window, *panel, *canvas, star_rect);
+  }
+  // Far under the stored 32 px both times, and the curve moves it: an outward bow widens the point.
+  CHECK(drawn_below > 5.0 && drawn_below < drawn_above && drawn_above < 20.0);
+
+  // Through 0 a percent at a time, as one scrub: the three fields follow every value after
+  // the first, and the radius moves by less than a pixel a percent, below 0 as above it.
+  {
+    double previous = -1.0;
+    for (int curve = -5; curve <= 4; ++curve) {
+      whole_number("shapePolygonRightCurveSpin")->setValue(curve);
+      CHECK(params().polygon_right_curve == curve);
+      CHECK(curve == -5 || all_show_the_drawn_radius());
+      CHECK(previous < 0.0 || (used() >= previous - 1e-9 && used() - previous < 1.0));
+      previous = used();
+    }
+    settle();
+    CHECK(all_show_the_drawn_radius());
+  }
+
+  // Showing the star edits nothing: on another layer the bar is the tool's 32 px, back on
+  // the star it is the drawn radius again, with no undo step and the same outline.
+  {
+    const auto depth = Access::active_session_undo_depth(window);
+    const auto outline = shape_of(document, *id).path;
+    select_only(window, *pixel_layer);
+    settle();
+    CHECK(bar_radius->value() == 32);
+    select_only(window, *id);
+    settle();
+    CHECK(all_show_the_drawn_radius());
+    CHECK(Access::active_session_undo_depth(window) == depth);
+    CHECK(shape_of(document, *id).path == outline);
+  }
+
+  // Star inset edited in the bar moves the limit too: the bar's own Radius follows at once.
+  bar_inset->setValue(60);
+  QApplication::processEvents();
+  CHECK(params().polygon_star_inset == 60 && params().polygon_corner_radius == 32.0);
+  CHECK(used() < 32.0 && bar_shows(used()));
+  CHECK(near(properties_radius->value(), used()));
+  // A plain polygon has room for the stored radius: it is back, in the bar and in Properties.
+  bar_inset->setValue(0);
+  QApplication::processEvents();
+  CHECK(params().polygon_star_inset == 0 && used() == 32.0 && bar_shows(32.0));
+  CHECK(near(properties_radius->value(), 32.0));
+  bar_inset->setValue(81);
+  QApplication::processEvents();
+  CHECK(used() < 20.0 && bar_shows(used()));
+  CHECK(near(properties_radius->value(), used()));
+
+  // An edit of Radius in the bar is an edit: the star stores it, at most at its limit, the
+  // tool takes the typed number, and the field settles on what the star draws.
+  {
+    const double limit = patchy::live_polygon_edit_corner_radius_limit(params());
+    CHECK(limit > 1.0 && limit < 30.0);
+    bar_radius->setValue(30);
+    CHECK(std::abs(params().polygon_corner_radius - limit) < 1e-9);
+    CHECK(bar_radius->value() == 30);  // not read back while the edit applies
+    CHECK(canvas->polygon_corner_radius() == 30);
+    QMetaObject::invokeMethod(bar_radius, "editingFinished", Qt::DirectConnection);
+    CHECK(bar_shows(limit) && std::abs(used() - limit) < 1e-9);
+    CHECK(canvas->polygon_corner_radius() == 30);
+    CHECK(near(properties_radius->value(), limit));
   }
 }
 
@@ -2038,6 +2237,7 @@ std::vector<patchy::test::TestCase> shape_appearance_panel_tests() {
        ui_shape_appearance_window_link_buttons_sit_on_their_brackets},
       {"ui_shape_appearance_window_stays_open_while_editing", ui_shape_appearance_window_stays_open_while_editing},
       {"ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws", ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws},
+      {"ui_polygon_options_bar_radius_shows_what_the_star_draws", ui_polygon_options_bar_radius_shows_what_the_star_draws},
       {"ui_shape_appearance_window_records_one_undo_step_per_gesture",
        ui_shape_appearance_window_records_one_undo_step_per_gesture},
       {"ui_shape_appearance_window_reconfigures_for_the_selected_shape",

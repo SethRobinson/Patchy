@@ -3903,6 +3903,84 @@ void set_scrub_warp_destination_for_testing(QPoint* destination) {
   scrub_warp_destination_for_testing = destination;
 }
 
+namespace {
+
+// Stamps the last move, resize or state change of the window wait_for_window_to_settle watches.
+class WindowSettleWatcher final : public QObject {
+public:
+  // No parent: it lives on the waiter's stack, and the window may be destroyed during the wait.
+  explicit WindowSettleWatcher(QWidget& window) {
+    window.installEventFilter(this);
+    quiet_.start();
+  }
+
+  [[nodiscard]] qint64 quiet_ms() const { return quiet_.elapsed(); }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::Move:
+      case QEvent::Resize:
+      case QEvent::WindowStateChange:
+        quiet_.restart();
+        break;
+      default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  QElapsedTimer quiet_;
+};
+
+// A maximized or full-screen window still far smaller than its screen: the window system has
+// not applied the state yet. The margins leave room for a native title bar and for panels a
+// Wayland screen does not report.
+bool window_zoom_pending(const QWidget& window) {
+  if ((window.windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen)) == 0) {
+    return false;
+  }
+  const auto* screen = window.screen();
+  if (screen == nullptr) {
+    return false;
+  }
+  const QSize available = screen->availableGeometry().size();
+  return window.width() * 10 < available.width() * 9 || window.height() * 10 < available.height() * 8;
+}
+
+}  // namespace
+
+bool wait_for_window_to_settle(QWidget& widget, int limit_ms) {
+  auto* window = widget.window();
+  if (window == nullptr || !window->isVisible() || window->windowHandle() == nullptr) {
+    return window != nullptr && window->isVisible();
+  }
+  const QPointer<QWidget> guard(window);
+  WindowSettleWatcher watcher(*window);
+  QElapsedTimer total;
+  total.start();
+  QEventLoop loop;
+  QTimer poll;
+  poll.setInterval(10);
+  QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
+    if (guard.isNull() || !guard->isVisible() || total.elapsed() >= limit_ms) {
+      loop.quit();
+      return;
+    }
+    const auto* handle = guard->windowHandle();
+    if (handle != nullptr && handle->isExposed() && watcher.quiet_ms() >= kWindowSettleQuietMs &&
+        !window_zoom_pending(*guard)) {
+      loop.quit();
+    }
+  });
+  poll.start();
+  // Input stays queued: nothing the user does may reach the window between its first show
+  // and the dialog this wait is for.
+  loop.exec(QEventLoop::ExcludeUserInputEvents);
+  return !guard.isNull() && guard->isVisible();
+}
+
 int exec_dialog(QDialog& dialog) {
   if (unattended_dialog(dialog)) {
     return QDialog::Rejected;

@@ -39088,6 +39088,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>Pokazuje informacje o wydaniu jeden raz, przy pierwszym uruchomieniu nowszej wersji Patchy. Pomoc &gt; Co nowego otwiera je w dowolnej chwili.</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>Z&amp;mień</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>Podnosi zaznaczone znaki ponad linię bazową lub obniża je przy wartości ujemnej</translation>
     </message>

@@ -38796,6 +38796,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>首次啟動較新版本的 Patchy 時顯示一次版本資訊。可隨時透過「說明 &gt; 新功能」開啟。</translation>
     </message>
     <message>
+        <source>&amp;Modify</source>
+        <translation>修改(&amp;M)</translation>
+    </message>
+    <message>
         <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
         <translation>將選取的字元升到基線上方，負值則降到基線下方</translation>
     </message>
