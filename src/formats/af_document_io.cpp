@@ -975,6 +975,88 @@ void accumulate_artboard_bounds(const af::AfClass& node, const std::array<double
   }
 }
 
+// Ruler guides (docs/af-format.md, "Guides"). GdsH lists the y of each
+// horizontal guide and GdsV the x of each vertical one, doubles in document
+// pixels. `owner` is the spread (spread space) or an artboard's phrp -> aprp
+// properties class (measured from that artboard's top-left corner); the
+// offsets carry the positions into canvas space. Patchy's guides are
+// document-wide and may lie off the canvas, so a position is never clamped. A
+// value that is not finite or lies past the guide range is skipped, a repeat
+// of a guide already read is dropped, and a field of any other shape reads as
+// no guides: guide data never fails an open.
+constexpr std::size_t kMaxImportedGuides = 4096;
+
+void append_guides(const af::AfClass& owner, double offset_x, double offset_y,
+                   std::vector<DocumentGuide>& guides) {
+  const auto append = [&guides, &owner](std::uint32_t tag, GuideOrientation orientation,
+                                        double offset) {
+    for (const double value : owner.vec_field(tag)) {
+      const double pixels = value + offset;
+      if (!std::isfinite(pixels) || std::abs(pixels) > kMaxGuideOffsetPixels) {
+        continue;
+      }
+      const auto position_32 = static_cast<std::int32_t>(std::lround(pixels * 32.0));
+      const bool repeated =
+          std::any_of(guides.begin(), guides.end(), [&](const DocumentGuide& guide) {
+            return guide.orientation == orientation && guide.position_32 == position_32;
+          });
+      if (repeated || guides.size() >= kMaxImportedGuides) {
+        continue;
+      }
+      guides.push_back(DocumentGuide{orientation, position_32});
+    }
+  };
+  append(af::tag4("GdsH"), GuideOrientation::Horizontal, offset_y);
+  append(af::tag4("GdsV"), GuideOrientation::Vertical, offset_x);
+}
+
+// Every artboard's own guides under `node`, walked like accumulate_artboard_bounds;
+// `parent` already carries the spread origin shift, so the box corner is in canvas space.
+void collect_artboard_guides(const af::AfClass& node, const std::array<double, 6>& parent,
+                             int depth, std::vector<DocumentGuide>& guides) {
+  if (depth > 64) {
+    return;
+  }
+  const auto* kids = class_list(node, af::tag4("Chld"));
+  if (kids == nullptr) {
+    return;
+  }
+  for (const auto& child : *kids) {
+    if (child == nullptr) {
+      continue;
+    }
+    auto composed = parent;
+    if (const auto xfrm = child->vec_field(af::tag4("Xfrm")); xfrm.size() == 6) {
+      std::array<double, 6> local{};
+      std::copy(xfrm.begin(), xfrm.end(), local.begin());
+      composed = compose_transforms(parent, local);
+    }
+    if (!is_artboard_node(*child)) {
+      collect_artboard_guides(*child, composed, depth + 1, guides);
+      continue;
+    }
+    const af::AfClass* properties = child->child_class(af::tag4("phrp"));
+    const auto box = child->vec_field(af::tag4("ShpB"));
+    if (properties == nullptr || box.size() != 4) {
+      continue;
+    }
+    double left = 0.0;
+    double top = 0.0;
+    bool any = false;
+    for (const auto& [sx, sy] : {std::pair<double, double>{box[0], box[1]},
+                                 {box[2], box[1]},
+                                 {box[0], box[3]},
+                                 {box[2], box[3]}}) {
+      const double px = composed[0] * sx + composed[1] * sy + composed[2];
+      const double py = composed[3] * sx + composed[4] * sy + composed[5];
+      left = any ? std::min(left, px) : px;
+      top = any ? std::min(top, py) : py;
+      any = true;
+    }
+    append_guides(*properties, left, top, guides);
+  }
+}
+
 // Set by build_artboard and consumed by read_container: a top-level artboard becomes a
 // native artboard there (docs/artboards.md); one nested in a group keeps this masked-group
 // form, because native artboards never nest.
@@ -1742,6 +1824,13 @@ void build_layers(LayerBuildContext& ctx, const std::vector<std::shared_ptr<af::
   }
   if (placeholders_only != nullptr) {
     *placeholders_only = !any_layer_has_pixels(built);
+  }
+  // Guides: the spread's own, then each artboard's. An embedded document is
+  // flattened into its layer, so its guides have nowhere to go.
+  if (embed_depth == 0) {
+    append_guides(spread, -origin_x, -origin_y, document.guides());
+    collect_artboard_guides(spread, {1.0, 0.0, -origin_x, 0.0, 1.0, -origin_y}, 0,
+                            document.guides());
   }
 
   // Spread background: unless the spread is transparent (SprT), Affinity

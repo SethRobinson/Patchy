@@ -8,6 +8,7 @@ Ruler guides: the document model, PSD storage, drawing, and the drag gestures. C
 - **A guide may lie off the canvas.** Photoshop keeps guides on the pasteboard, so a position can be negative or past the far edge (GitHub issue 231: the reporter's 549 x 864 PSB has guides at x -154.2 and 1617.0 and y -1637.3 and 864.3). Nothing clamps a position to the canvas: not the PSD reader or writer, not `add_guide`, not a drag. The UI places guides within `kMaxGuideOffsetPixels` (300000 px, the PSB dimension cap) of the origin either way; a file may carry any int32.
 - Guides are document data for undo (`session_history.cpp` compares them) and ride document copies. Artboard canvas growth shifts them with the canvas ([artboards.md](artboards.md)). Canvas Size and Crop leave them where they are.
 - There is no scripting or MCP API for guides yet.
+- Besides PSD, the Krita ([kra.md](kra.md)), GIMP ([xcf.md](xcf.md)) and Affinity ([af-format.md](af-format.md#guides)) importers read guides, and each keeps off-canvas positions.
 
 ## PSD resource 1032
 

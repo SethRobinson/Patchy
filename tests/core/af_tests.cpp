@@ -25,13 +25,16 @@
 #include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -308,6 +311,153 @@ void af_reads_document_resolution() {
   CHECK(document.height() == 30);
   CHECK(document.print_settings().horizontal_ppi == 300.0);
   CHECK(document.print_settings().vertical_ppi == 300.0);
+}
+
+[[nodiscard]] bool has_guide(const patchy::Document& document, patchy::GuideOrientation orientation,
+                             double pixels) {
+  const auto position_32 = static_cast<std::int32_t>(std::lround(pixels * 32.0));
+  const auto& guides = document.guides();
+  return std::any_of(guides.begin(), guides.end(), [&](const patchy::DocumentGuide& guide) {
+    return guide.orientation == orientation && guide.position_32 == position_32;
+  });
+}
+
+void af_reads_spread_guides() {
+  // tiny-guides.af is tiny-dpi300.af (40x30, 300 DPI) with ruler guides on its
+  // spread: GdsH [10, 22.5, -6] (the y of each horizontal guide) and GdsV
+  // [8, 20, 45.25, 8] (the x of each vertical one). The values are document
+  // pixels, not points (300 DPI would scale them by 300/72), a guide off the
+  // canvas keeps its position, and the repeated 8 comes in once.
+  const auto bytes = read_fixture("tiny-guides.af");
+  std::vector<std::string> notices;
+  const auto document = patchy::af::DocumentIo::read(bytes, &notices);
+  CHECK(document.width() == 40);
+  CHECK(document.height() == 30);
+  CHECK(document.print_settings().horizontal_ppi == 300.0);
+  CHECK(document.layers().size() == 2);  // the real layers, not the preview fallback
+  const auto& guides = document.guides();
+  CHECK(guides.size() == 6);
+  if (guides.size() != 6) {
+    return;
+  }
+  const auto is = [&](std::size_t index, patchy::GuideOrientation orientation, std::int32_t position_32) {
+    return guides[index].orientation == orientation && guides[index].position_32 == position_32;
+  };
+  CHECK(is(0, patchy::GuideOrientation::Horizontal, 10 * 32));
+  CHECK(is(1, patchy::GuideOrientation::Horizontal, 22 * 32 + 16));  // 22.5 px
+  CHECK(is(2, patchy::GuideOrientation::Horizontal, -6 * 32));       // above the canvas
+  CHECK(is(3, patchy::GuideOrientation::Vertical, 8 * 32));
+  CHECK(is(4, patchy::GuideOrientation::Vertical, 20 * 32));
+  CHECK(is(5, patchy::GuideOrientation::Vertical, 45 * 32 + 8));     // 45.25 px, right of the canvas
+}
+
+void af_reads_artboard_guides() {
+  // tiny-artboard-guides.af is tiny-artboards.af with guides on the artboards'
+  // phrp -> aprp classes, each measured from its artboard's top-left corner:
+  // board-a (box (0,0)-(80,60)) GdsH [20] GdsV [40]; board-b (box
+  // (100,10)-(160,70)) GdsH [20] GdsV [15, -4.5]. They become document guides
+  // at the artboard corner plus the stored value.
+  const auto bytes = read_fixture("tiny-artboard-guides.af");
+  const auto document = patchy::af::DocumentIo::read(bytes);
+  CHECK(document.width() == 160);
+  CHECK(document.height() == 70);
+  CHECK(document.guides().size() == 5);
+  CHECK(has_guide(document, patchy::GuideOrientation::Horizontal, 20.0));   // board-a
+  CHECK(has_guide(document, patchy::GuideOrientation::Vertical, 40.0));     // board-a
+  CHECK(has_guide(document, patchy::GuideOrientation::Horizontal, 30.0));   // board-b: 10 + 20
+  CHECK(has_guide(document, patchy::GuideOrientation::Vertical, 115.0));    // board-b: 100 + 15
+  CHECK(has_guide(document, patchy::GuideOrientation::Vertical, 95.5));     // board-b: 100 - 4.5
+}
+
+void af_documents_without_guides_have_none() {
+  for (const char* name : {"tiny-dpi300.af", "tiny-artboards.af", "tiny-v2-raster.afphoto"}) {
+    const auto document = patchy::af::DocumentIo::read(read_fixture(name));
+    CHECK(document.guides().empty());
+  }
+}
+
+void af_unusable_guide_values_are_skipped() {
+  // tiny-guides.af stores its doc.dat raw, so the guide bytes can be patched in
+  // place (a stream CRC mismatch is a notice, never a failed open). Guide data
+  // must never cost the document: a bad value drops that guide only.
+  const auto pristine = read_fixture("tiny-guides.af");
+  const std::array<std::uint8_t, 9> vertical_header = {0x8A, 'V', 's', 'd', 'G', 4, 0, 0, 0};
+  const auto found = std::search(pristine.begin(), pristine.end(), vertical_header.begin(),
+                                 vertical_header.end());
+  CHECK(found != pristine.end());
+  if (found == pristine.end()) {
+    return;
+  }
+  const auto header_at = static_cast<std::size_t>(found - pristine.begin());
+  const auto put_double = [&](std::vector<std::uint8_t>& bytes, std::size_t index, double value) {
+    std::uint64_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    for (std::size_t byte = 0; byte < 8; ++byte) {
+      bytes[header_at + vertical_header.size() + index * 8 + byte] =
+          static_cast<std::uint8_t>((bits >> (8U * byte)) & 0xFFU);
+    }
+  };
+
+  {
+    // GdsV [8, NaN, 1e12, infinity]: only the 8 is a usable position.
+    auto bytes = pristine;
+    put_double(bytes, 1, std::numeric_limits<double>::quiet_NaN());
+    put_double(bytes, 2, 1.0e12);
+    put_double(bytes, 3, std::numeric_limits<double>::infinity());
+    const auto document = patchy::af::DocumentIo::read(bytes);
+    CHECK(document.width() == 40);
+    CHECK(document.layers().size() == 2);
+    CHECK(document.guides().size() == 4);
+    CHECK(has_guide(document, patchy::GuideOrientation::Vertical, 8.0));
+    CHECK(has_guide(document, patchy::GuideOrientation::Horizontal, 22.5));
+  }
+  {
+    // The same bytes retyped as an int64 array (0x88) keep the tree in step but
+    // read as enormous integers: every vertical guide is out of range.
+    auto bytes = pristine;
+    bytes[header_at] = 0x88;
+    const auto document = patchy::af::DocumentIo::read(bytes);
+    CHECK(document.width() == 40);
+    CHECK(document.layers().size() == 2);
+    CHECK(document.guides().size() == 3);
+    CHECK(!has_guide(document, patchy::GuideOrientation::Vertical, 8.0));
+    CHECK(has_guide(document, patchy::GuideOrientation::Horizontal, -6.0));
+  }
+  {
+    // Retyped as a bool (0x29) the field is no list at all, and the bytes after
+    // it no longer parse: the open still succeeds, without guides from GdsV.
+    auto bytes = pristine;
+    bytes[header_at] = 0x29;
+    const auto document = patchy::af::DocumentIo::read(bytes);
+    CHECK(document.width() > 0);
+    CHECK(!document.layers().empty());
+    CHECK(!has_guide(document, patchy::GuideOrientation::Vertical, 8.0));
+  }
+}
+
+void af_guides_match_the_source_psd_if_available() {
+  // Ground truth for the layout (local-only, skipped where absent): our 3579 x
+  // 2551, 300 DPI restaurant-menu-inside.psd, converted to .af by scripted
+  // Affinity 3.2.3. Its PSD guide list (resource 1032) is four horizontal
+  // guides at y 35, 2516, 70, 2481 and eight vertical ones at x 35, 3544, 70,
+  // 3509, 1206, 2362, 1171, 2397; Affinity wrote the same numbers.
+  const auto path = patchy::test::local_format_fixture_path("af-spike/corpus",
+                                                           "restaurant-menu-inside.af");
+  patchy::test::skip_unless_exists(path);
+  std::ifstream stream(path, std::ios::binary);
+  const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)),
+                                        std::istreambuf_iterator<char>());
+  const auto document = patchy::af::DocumentIo::read(bytes);
+  CHECK(document.width() == 3579);
+  CHECK(document.height() == 2551);
+  CHECK(document.print_settings().horizontal_ppi == 300.0);
+  CHECK(document.guides().size() == 12);
+  for (const double y : {35.0, 2516.0, 70.0, 2481.0}) {
+    CHECK(has_guide(document, patchy::GuideOrientation::Horizontal, y));
+  }
+  for (const double x : {35.0, 3544.0, 70.0, 3509.0, 1206.0, 2362.0, 1171.0, 2397.0}) {
+    CHECK(has_guide(document, patchy::GuideOrientation::Vertical, x));
+  }
 }
 
 void af_tier2_imports_lab_document() {
@@ -1999,6 +2149,11 @@ std::vector<patchy::test::TestCase> af_format_tests() {
       {"af_embedded_original_survives_hostile_bytes", af_embedded_original_survives_hostile_bytes},
       {"af_tier2_imports_transformed_layer", af_tier2_imports_transformed_layer},
       {"af_reads_document_resolution", af_reads_document_resolution},
+      {"af_reads_spread_guides", af_reads_spread_guides},
+      {"af_reads_artboard_guides", af_reads_artboard_guides},
+      {"af_documents_without_guides_have_none", af_documents_without_guides_have_none},
+      {"af_unusable_guide_values_are_skipped", af_unusable_guide_values_are_skipped},
+      {"af_guides_match_the_source_psd_if_available", af_guides_match_the_source_psd_if_available},
       {"af_tier2_imports_lab_document", af_tier2_imports_lab_document},
       {"af_imports_text_layers_as_pending_text", af_imports_text_layers_as_pending_text},
       {"af_imports_mixed_text_style_runs", af_imports_mixed_text_style_runs},
