@@ -38941,6 +38941,10 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Mostra le note di rilascio una volta, al primo avvio di una versione più recente di Patchy. Aiuto &gt; Novità le apre in qualsiasi momento.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>Modifi&amp;ca</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

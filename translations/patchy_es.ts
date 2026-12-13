@@ -38941,6 +38941,10 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Muestra las notas de versión una vez, la primera vez que se inicia una versión más reciente de Patchy. Ayuda &gt; Novedades las abre en cualquier momento.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>Modific&amp;ar</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

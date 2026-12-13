@@ -39087,6 +39087,10 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Pokazuje informacje o wydaniu jeden raz, przy pierwszym uruchomieniu nowszej wersji Patchy. Pomoc &gt; Co nowego otwiera je w dowolnej chwili.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>Z&amp;mień</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
