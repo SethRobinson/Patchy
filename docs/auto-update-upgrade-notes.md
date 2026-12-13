@@ -28,6 +28,23 @@ interactive start after one shows the running version's notes once.
 
 Script, export, screenshot, connector, stress and startup benchmark runs leave the record alone.
 
+### Placement
+
+`main.cpp` asks for the dialog right after the main window's first `show()`, before the
+update check, recovery and the command-line opens. The window system has not placed the
+window then: an X11 window manager reports the maximized size some turns after the map, and
+on Wayland `MainWindow` asks for its restored maximize one turn after the first show (issue
+132) while the compositor, which alone places windows there, centers the dialog on its parent
+as the parent is at that moment. Opened at once, What's New sat low and to the right of a
+maximized window on KDE (issue 811). So `show_upgrade_notes_if_due` first calls
+`wait_for_window_to_settle` (`dialog_utils.hpp`) on a showing parent: a local event loop with
+user input left queued, until the window is exposed, has not moved, resized or changed state
+for `kWindowSettleQuietMs` (80), and, when maximized or full screen, has reached about its
+screen's size; `kWindowSettleLimitMs` (1000) ends it whatever the window does. A window
+closed during the wait gets no dialog. The wait runs only when a dialog is due, and
+`main.cpp` holds forwarded launch requests back through it as the open dialog does. The
+dialog's parent is the main window, so it is that window's transient child.
+
 A test that starts the interactive app with a profile it wrote itself (the MCP attachment
 tests in `tests/mcp_client_tests.py`, `tests/flatpak_mcp_tests.py` and
 `tests/appimage_mcp_tests.py`) writes `updates/neverShowReleaseNotes=true` into it: such a
@@ -40,7 +57,8 @@ attached workspace would stay unavailable (the 1.53 release checks).
 off. Two controls show it and both write it, so they always agree
 (`release_notes_after_update_enabled`, `set_release_notes_after_update_enabled`):
 
-- **Never show again** in the dialog (`postUpgradeNotesNeverCheck`) writes at once.
+- **Never show again** in the dialog after an upgrade (`postUpgradeNotesNeverCheck`) writes
+  at once. The dialog opened from Help has no such box.
 - **Show What's New after an update** in Preferences > Application
   (`preferencesShowWhatsNewCheck`) is the same value inverted and writes on OK, only when
   changed. It is there with update checks unavailable too (a store build): the notes are built in.
@@ -54,9 +72,10 @@ upgrades.
 About Patchy and opens the same dialog (`postUpgradeNotesDialog`) at any time, whatever the
 setting says: the running version first, then the releases before it,
 `kReleaseNotesMaxVersions` (10) in all, then "Older versions are in the full release notes."
-and the All release notes link. It reads and writes no version record. Its Never show again
-box shows the stored choice, so it is also where a dialog turned off there can be turned on
-again. If the bundled notes cannot be read it says "Release notes could not be loaded."
+and the All release notes link. It reads and writes no version record and no setting. It has
+no Never show again box (`ReleaseNotesOpening::FromHelp`): the user asked for the notes, and
+Preferences > Application turns the startup dialog off and on. If the bundled notes cannot be
+read it says "Release notes could not be loaded."
 
 ## The bundled notes
 
@@ -72,5 +91,15 @@ and works with automatic update checks disabled.
 `tests/ui/post_upgrade_notes_tests.cpp`: `ui_post_upgrade_notes_record_and_display_offline`
 (the record, crossed releases, Never show again),
 `ui_post_upgrade_notes_old_profile_shows_the_running_version_once` (old profile once, new
-profile silent, the setting respected), `ui_help_whats_new_opens_the_notes_dialog` and
-`ui_whats_new_preference_round_trips_with_the_dialog_checkbox`.
+profile silent, the setting respected), `ui_help_whats_new_opens_the_notes_dialog` (no
+checkbox there), `ui_whats_new_preference_round_trips_with_the_dialog_checkbox`,
+`ui_whats_new_never_show_again_is_only_in_the_upgrade_dialog` and
+`ui_post_upgrade_notes_open_after_the_window_settles` (a window maximized before its show and
+one maximized a turn after it: the dialog shows only once the owner has its final frame, and
+centers on it; the wait's quiet time, limit and closed-window answer).
+
+Checking the placement on Linux needs a window manager, which the offscreen suites lack: on
+the KDE rig (`scripts/dev/wayland-kde/kwin-rig.sh`) start Patchy with a `PATCHY_SETTINGS_DIR`
+whose `Patchy.ini` holds `updates/lastRunVersion` of an older version, `window/maximized=true`
+and a `window/normalGeometry` off the screen's center, once with `QT_QPA_PLATFORM=wayland`
+and once with `xcb`, then compare the two frames `kwin-rig.sh list` prints.

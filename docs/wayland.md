@@ -299,6 +299,11 @@ which the first-show clamp then skips. Verify on the GNOME rig: seed `window/nor
 `window/maximized=true` in the rig's settings file, launch, and read
 `meta_window.get_maximized()` plus `get_frame_rect()` through `Shell.Eval`.
 
+A dialog opened at startup must not come before that turn: the compositor centers it on the
+window's normal frame, and it stays there when the window maximizes (issue 811, What's New on
+KDE). Call `wait_for_window_to_settle` first
+([upgrade notes](auto-update-upgrade-notes.md#placement)).
+
 ## Pick Screen Color (GitHub issue 128)
 
 The color picker's "Pick Screen Color" cannot work the X11 way on Wayland: a compositor

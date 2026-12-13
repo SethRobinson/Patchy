@@ -469,6 +469,20 @@ inline constexpr int kProgressTitleMaximumWidth = 520;
 void set_progress_dialog_title(QDialog& dialog, const QString& title_format, const QString& name = {});
 int exec_dialog(QDialog& dialog);
 int run_non_modal_dialog(QDialog& dialog);
+// Waits, in a local event loop that leaves user input queued, until a window that was just
+// shown is where the window system puts it, so a dialog opened next centers on the final
+// frame. A dialog opened straight after the first show() is placed against a window the
+// window system has not answered yet: X11 reports a maximized size some turns after the map,
+// and on Wayland MainWindow asks for its restored maximize one turn after the first show
+// (GitHub issue 132) while the compositor centers the dialog on the parent as it is at that
+// moment (GitHub issue 811: What's New opened off to one side of a maximized window).
+// Settled means exposed, no move, resize or state change for kWindowSettleQuietMs, and a
+// maximized or full-screen window that has reached about its screen's size; the wait ends
+// after `limit_ms` whatever the window does. Returns at once for a window that is not
+// showing. False when the window was closed meanwhile.
+inline constexpr int kWindowSettleQuietMs = 80;
+inline constexpr int kWindowSettleLimitMs = 1000;
+bool wait_for_window_to_settle(QWidget& widget, int limit_ms = kWindowSettleLimitMs);
 // Coalesces the mouse moves of a slider drag app-wide (GitHub #601): the first
 // move of an event-loop pass reaches the slider at once, later ones in the same
 // pass only replace a pending move that a queued call delivers once the queued

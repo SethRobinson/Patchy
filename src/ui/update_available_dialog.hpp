@@ -37,16 +37,20 @@ public:
 // - no record and `profile_existed` (the profile held settings before this run wrote any, so a
 //   Patchy from before the record existed ran there): shows the running version's notes once;
 // - no record in a new profile: nothing.
-// Nothing is shown while "Show What's New after an update" is off.
+// Nothing is shown while "Show What's New after an update" is off. When `parent`'s window is
+// showing, the dialog opens once that window has settled (wait_for_window_to_settle), so it
+// centers on the window's final frame; the wait pumps events with user input left queued.
 void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QString& running_version,
                                bool profile_existed);
 
-// Help > What's New: the same dialog at any time, with the running version and the releases
-// before it (kReleaseNotesMaxVersions in all), whatever the setting says.
+// Help > What's New: the same notes at any time, with the running version and the releases
+// before it (kReleaseNotesMaxVersions in all), whatever the setting says. No Never show again
+// box here: Preferences holds that setting.
 void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version);
 
-// "Show What's New after an update" (Preferences) and the dialog's Never show again box are
-// one setting: the permanent key updates/neverShowReleaseNotes, stored inverted.
+// "Show What's New after an update" (Preferences) and the Never show again box of the dialog
+// after an upgrade are one setting: the permanent key updates/neverShowReleaseNotes, stored
+// inverted.
 [[nodiscard]] bool release_notes_after_update_enabled(const QSettings& settings);
 void set_release_notes_after_update_enabled(QSettings& settings, bool enabled);
 
