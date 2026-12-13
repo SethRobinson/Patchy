@@ -1880,6 +1880,109 @@ void ui_missing_fonts_dialog_shows_family_and_style_apart() {
   CHECK(layer_font(window, plain_id) == plain);
 }
 
+// GitHub issue 833: the dialog lists the missing fonts by name, not in layer-stack order. The
+// family part sorts first and the style after it, as each row shows them, so the faces of one
+// family sit together ("Core Mellow (Regular)" before "Core Mellow Cn", which a sort of the whole
+// names would put the other way round); case is ignored and digits compare as numbers. A row still
+// answers for its own font: Resolve with only the last row ticked changes that font's layer alone.
+void ui_missing_fonts_dialog_lists_fonts_by_name() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const ReplacementMemoryReset memory;  // the pick below is remembered (issue 692)
+  // Top of the layer stack first: the order the rows had before.
+  const QStringList stack_order{QStringLiteral("Zeta"),           QStringLiteral("Core Mellow Cn Bold"),
+                                QStringLiteral("alpha"),          QStringLiteral("Font 10"),
+                                QStringLiteral("Core Mellow Regular"), QStringLiteral("Font 2"),
+                                QStringLiteral("Core Mellow Cn")};
+  const QStringList by_name{QStringLiteral("alpha"),          QStringLiteral("Core Mellow Regular"),
+                            QStringLiteral("Core Mellow Cn"), QStringLiteral("Core Mellow Cn Bold"),
+                            QStringLiteral("Font 2"),         QStringLiteral("Font 10"),
+                            QStringLiteral("Zeta")};
+  for (const auto& family : stack_order) {
+    if (patchy::ui::available_text_family_match(family).has_value() ||
+        patchy::ui::available_text_family_style_match(family).has_value()) {
+      patchy::test::skip("a test font is installed on this host");
+    }
+  }
+  const auto replacement = patchy::test::visual_test_font().family();
+  CHECK(QFontDatabase::families().contains(replacement));
+  auto document = white_document();
+  // add_layer puts each layer on top, so the bottom of the stack goes in first. It is a second
+  // layer in the top layer's font: it joins that font's row.
+  const auto second_zeta_id =
+      document.add_layer(missing_font_text_layer(document, "Zeta again", stack_order.at(0), 200)).id();
+  std::vector<patchy::LayerId> ids(static_cast<std::size_t>(stack_order.size()));
+  for (auto index = stack_order.size() - 1; index >= 0; --index) {
+    const auto& family = stack_order.at(index);
+    ids[static_cast<std::size_t>(index)] =
+        document
+            .add_layer(missing_font_text_layer(document, family.toStdString(), family,
+                                               4 + 28 * static_cast<int>(index)))
+            .id();
+  }
+
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Sorted Rows"));
+  QApplication::processEvents();
+
+  auto seen = std::make_shared<int>(0);
+  handle_missing_fonts_dialog(
+      [&](QDialog& dialog) {
+        // More than five rows scroll inside the dialog; make it tall enough that the saved image
+        // shows them all.
+        if (auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("missingFontsScroll"));
+            scroll != nullptr && scroll->widget() != nullptr) {
+          const auto hidden = scroll->widget()->height() - scroll->viewport()->height();
+          if (hidden > 0) {
+            dialog.resize(dialog.width(), dialog.height() + hidden);
+            process_events_for(50);
+          }
+        }
+        save_widget_artifact("ui_missing_fonts_dialog_rows_by_name", dialog);
+        QStringList rows;
+        for (int index = 0; index < 32; ++index) {
+          auto* name = dialog.findChild<QLabel*>(QStringLiteral("missingFontName%1").arg(index));
+          if (name == nullptr) {
+            break;
+          }
+          rows.push_back(name->property(patchy::ui::kMissingFontFullNameProperty).toString());
+        }
+        if (rows != by_name) {
+          std::fprintf(stderr, "  rows: %s\n", rows.join(QStringLiteral(", ")).toUtf8().constData());
+        }
+        CHECK(rows == by_name);
+        auto* second_row = dialog.findChild<QLabel*>(QStringLiteral("missingFontName1"));
+        CHECK(second_row != nullptr && second_row->text() == QStringLiteral("Core Mellow (Regular)"));
+        // Only the last row stays ticked; its picker's font goes to its own font's layers.
+        const auto last = missing_font_row_widgets(dialog, stack_order.at(0));
+        if (last.check == nullptr || last.picker == nullptr || last.resolve == nullptr) {
+          dialog.reject();
+          return;
+        }
+        for (const auto& family : by_name) {
+          if (const auto row = missing_font_row_widgets(dialog, family); row.check != nullptr) {
+            row.check->setChecked(family == stack_order.at(0));
+          }
+        }
+        last.picker->setCurrentFont(QFont(replacement));
+        last.resolve->click();
+      },
+      seen);
+  auto* action = window.findChild<QAction*>(QStringLiteral("typeResolveMissingFontsAction"));
+  CHECK(action != nullptr);
+  if (action == nullptr) {
+    return;
+  }
+  action->trigger();
+  process_events_for(200);
+  CHECK(*seen == 1);
+  CHECK(layer_font(window, ids[0]) == replacement);
+  CHECK(layer_font(window, second_zeta_id) == replacement);
+  for (qsizetype index = 1; index < stack_order.size(); ++index) {
+    CHECK(layer_font(window, ids[static_cast<std::size_t>(index)]) == stack_order.at(index));
+  }
+}
+
 // Opening a document with missing fonts shows the dialog (Photoshop does); "Don't show when
 // opening documents" turns that off, and Type > Resolve Missing Fonts still opens it.
 void ui_missing_fonts_dialog_shows_on_open_until_turned_off() {
@@ -3894,6 +3997,7 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
       {"ui_replace_all_missing_fonts_uses_recommendations_then_the_default",
        ui_replace_all_missing_fonts_uses_recommendations_then_the_default},
       {"ui_missing_fonts_dialog_shows_family_and_style_apart", ui_missing_fonts_dialog_shows_family_and_style_apart},
+      {"ui_missing_fonts_dialog_lists_fonts_by_name", ui_missing_fonts_dialog_lists_fonts_by_name},
       {"ui_missing_fonts_dialog_remembers_the_replacement_chosen",
        ui_missing_fonts_dialog_remembers_the_replacement_chosen},
       {"ui_missing_fonts_dialog_skips_a_remembered_font_that_is_not_installed",
