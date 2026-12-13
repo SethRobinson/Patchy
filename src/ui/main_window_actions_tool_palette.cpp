@@ -763,7 +763,8 @@ public:
     setObjectName(QLatin1String(kObjectName));
     hover_timer_.setSingleShot(true);
     hover_timer_.setInterval(kHoverDelayMs);
-    QObject::connect(&hover_timer_, &QTimer::timeout, this, [this] { open_by_hover(); });
+    QObject::connect(&hover_timer_, &QTimer::timeout, this,
+                     [this] { open_by_hover(std::exchange(wheel_handed_over_, false)); });
     close_timer_.setInterval(kHoverPollMs);
     QObject::connect(&close_timer_, &QTimer::timeout, this, [this] { poll_hover_close(); });
     handed_hold_timer_.setSingleShot(true);
@@ -867,6 +868,7 @@ protected:
           armed_ = true;
         }
         hover_timer_.stop();
+        wheel_handed_over_ = false;
         break;
       case QEvent::MouseButtonPress:
       case QEvent::MouseButtonDblClick:
@@ -1085,10 +1087,19 @@ private:
       // A wheel scroll closed it. The hover starts again on whatever button the scroll brings
       // under the pointer (the palette sends that button its Enter once the bar is laid out),
       // and on this one when the column moved by less than a row and the pointer is still on it.
+      // That reopening skips the active window check, as a hand-over does: the flyout that
+      // closed was Patchy's own, and on macOS no window counts as active right after it. The
+      // scroll's layout pass is still queued, so lay the palette out first to find the button.
       closed_by_wheel_ = false;
       armed_ = true;
+      if (auto* bar = palette(); bar != nullptr && bar->layout() != nullptr) {
+        bar->layout()->activate();
+      }
       if (pointer_on_button()) {
+        wheel_handed_over_ = true;
         hover_timer_.start();
+      } else if (auto* next = other_opener_under_pointer(); next != nullptr) {
+        next->wheel_handed_over_ = true;
       }
       return;
     }
@@ -1147,6 +1158,8 @@ private:
   bool hover_session_{false};
   bool clicked_button_{false};
   bool closed_by_wheel_{false};
+  // The next hover open follows a flyout a wheel scroll closed (cleared by a Leave).
+  bool wheel_handed_over_{false};
   int outside_ms_{0};
   QPointer<ToolFlyoutOpener> hand_over_to_;
   QPointer<QToolButton> pending_click_;
