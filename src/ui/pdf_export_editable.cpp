@@ -875,7 +875,7 @@ void paint_editable_document(QPainter& painter, const Document& document, const 
   if (groups != nullptr) {
     groups->plan.pages.push_back(std::nullopt);  // the page the caller began
   }
-  Writer layer_writer{document, notices, painter, options, groups};
+  Writer layer_writer{document, notices, painter, options, groups, false, {}};
   layer_writer.run();
   if (text_drawn != nullptr && layer_writer.text_drawn) {
     *text_drawn = true;
