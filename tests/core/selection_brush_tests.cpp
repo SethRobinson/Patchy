@@ -322,6 +322,109 @@ void selection_brush_stamp_matches_reference() {
   }
 }
 
+// Large soft tips on whole pixels (local-082: Hardness 25% lagged): the pixels nearest an end
+// of a segment read the tip's value from a table of whole squared distances. Strokes of the
+// sizes a user paints with, with short steps, long ones, dabs and turns back over painted
+// ground, at several opacities, must leave the reference's plane byte for byte after every
+// segment, also where a segment runs off the canvas.
+void selection_brush_large_soft_tips_match_reference() {
+  std::uint64_t state = 0x82ULL;
+  const auto next = [&state]() {
+    state += 0x9E3779B97F4A7C15ULL;
+    auto z = state;
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31U);
+  };
+  const auto pick = [&next](int low, int high) {
+    return low + static_cast<int>(next() % static_cast<std::uint64_t>(high - low + 1));
+  };
+  constexpr int kWidth = 1500;
+  constexpr int kHeight = 1100;
+  struct Tip {
+    int diameter;
+    int hardness;
+    int opacity;
+  };
+  const Tip tips[] = {{763, 25, 100}, {400, 25, 100}, {400, 0, 60}, {1024, 25, 100},
+                      {299, 50, 100}, {763, 88, 33},  {400, 100, 100}};
+  std::size_t compared = 0;
+  for (const auto& tip : tips) {
+    SelectionBrushStroke fast(kWidth, kHeight, tip.diameter, tip.hardness, tip.opacity);
+    SelectionBrushStroke reference(kWidth, kHeight, tip.diameter, tip.hardness, tip.opacity);
+    auto x = static_cast<double>(pick(200, kWidth - 200));
+    auto y = static_cast<double>(pick(200, kHeight - 200));
+    for (int segment = 0; segment < 9; ++segment) {
+      auto to_x = x;
+      auto to_y = y;
+      switch (segment == 0 ? 0 : pick(1, 6)) {
+        case 0:  // the press: a dab
+          break;
+        case 1:  // a slow drag's step
+          to_x = x + static_cast<double>(pick(-9, 9));
+          to_y = y + static_cast<double>(pick(-9, 9));
+          break;
+        case 2:  // level and upright steps
+          to_x = x + static_cast<double>(pick(-160, 160));
+          break;
+        case 3:
+          to_y = y + static_cast<double>(pick(-160, 160));
+          break;
+        case 4:  // a jump across the canvas and past its edge
+          to_x = static_cast<double>(pick(-300, kWidth + 300));
+          to_y = static_cast<double>(pick(-300, kHeight + 300));
+          break;
+        default:  // a fast drag's step
+          to_x = x + static_cast<double>(pick(-150, 150));
+          to_y = y + static_cast<double>(pick(-150, 150));
+          break;
+      }
+      const auto fast_box = fast.stamp(x, y, to_x, to_y);
+      const auto reference_box = reference.stamp_reference(x, y, to_x, to_y);
+      CHECK((fast_box == reference_box));
+      CHECK((fast.plane_rect() == reference.plane_rect()));
+      CHECK((fast.painted_rect() == reference.painted_rect()));
+      bool same = fast.plane_rect() == reference.plane_rect();
+      const auto plane = fast.plane_rect();
+      for (int row = plane.y; same && row < plane.y + plane.height; ++row) {
+        const auto fast_row = fast.plane_row(row);
+        const auto reference_row = reference.plane_row(row);
+        same = std::equal(fast_row.begin(), fast_row.end(), reference_row.begin(), reference_row.end());
+        compared += fast_row.size();
+      }
+      CHECK(same);
+      // Everything the stamp raised lies in the rect it reports.
+      const auto changed = fast.changed_rect();
+      for (const auto& span : fast.changed_spans()) {
+        CHECK(span.left < span.right);
+        CHECK(span.y >= changed.y && span.y < changed.y + changed.height);
+        CHECK(span.left >= changed.x && span.right <= changed.x + changed.width);
+      }
+      x = to_x;
+      y = to_y;
+    }
+  }
+  CHECK(compared > 10'000'000U);
+
+  // Far off the canvas the whole-pixel form is not used; the capsule that reaches back in
+  // still matches.
+  SelectionBrushStroke fast(600, 400, 300, 25);
+  SelectionBrushStroke reference(600, 400, 300, 25);
+  const double path[][2] = {{300, 200}, {40'000'000, 200}, {40'000'000, 260}, {280, 250}, {281, 251}};
+  for (std::size_t index = 1; index < std::size(path); ++index) {
+    (void)fast.stamp(path[index - 1][0], path[index - 1][1], path[index][0], path[index][1]);
+    (void)reference.stamp_reference(path[index - 1][0], path[index - 1][1], path[index][0], path[index][1]);
+    bool same = fast.plane_rect() == reference.plane_rect();
+    const auto plane = fast.plane_rect();
+    for (int row = plane.y; same && row < plane.y + plane.height; ++row) {
+      const auto fast_row = fast.plane_row(row);
+      const auto reference_row = reference.plane_row(row);
+      same = std::equal(fast_row.begin(), fast_row.end(), reference_row.begin(), reference_row.end());
+    }
+    CHECK(same);
+  }
+}
+
 std::vector<patchy::test::TestCase> selection_brush_tests() {
   return {
       {"selection_brush_hard_tip_covers_exactly_its_disc", selection_brush_hard_tip_covers_exactly_its_disc},
@@ -333,5 +436,6 @@ std::vector<patchy::test::TestCase> selection_brush_tests() {
        selection_brush_plane_follows_the_stroke_and_clips_to_the_canvas},
       {"selection_brush_size_and_hardness_are_clamped", selection_brush_size_and_hardness_are_clamped},
       {"selection_brush_stamp_matches_reference", selection_brush_stamp_matches_reference},
+      {"selection_brush_large_soft_tips_match_reference", selection_brush_large_soft_tips_match_reference},
   };
 }

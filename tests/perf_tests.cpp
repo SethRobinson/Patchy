@@ -6341,11 +6341,19 @@ void selection_big_perf() {
 // repaint. PATCHY_PERF_SELECTION_REFERENCE=1 runs the reference paths (the capsule pixel by
 // pixel, document-resolution tint tiles rebuilt under every move): the code before the fix,
 // for a before/after in one session. PATCHY_PERF_SAMPLER=1 attributes each phase to functions
-// (Windows).
+// (Windows). PATCHY_PERF_SELECTION_HARDNESS=<percent> and PATCHY_PERF_SELECTION_BRUSH_SIZE=<px>
+// change the tip (a soft tip is the case of local-082: Hardness 25%). The last phases move the
+// painted selection's pixels with the Move tool (a fast and a slow drag, each with its release).
 void selection_brush_lag_perf() {
   isolate_perf_settings();
   constexpr int kWidth = 5001;
   constexpr int kHeight = 4000;
+  const int brush_size = qEnvironmentVariableIsSet("PATCHY_PERF_SELECTION_BRUSH_SIZE")
+                             ? std::clamp(qEnvironmentVariableIntValue("PATCHY_PERF_SELECTION_BRUSH_SIZE"), 1, 1024)
+                             : 763;
+  const int brush_hardness = qEnvironmentVariableIsSet("PATCHY_PERF_SELECTION_HARDNESS")
+                                 ? std::clamp(qEnvironmentVariableIntValue("PATCHY_PERF_SELECTION_HARDNESS"), 0, 100)
+                                 : 88;
   patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgb8());
   {
     patchy::PixelBuffer photo(kWidth, kHeight, patchy::PixelFormat::rgb8());
@@ -6394,8 +6402,8 @@ void selection_brush_lag_perf() {
   }
   canvas->center_view_on_document_point(QPointF(kWidth / 2.0, kHeight / 2.0), 0.21);
   canvas->set_selection_mode(patchy::ui::CanvasWidget::SelectionMode::Add);
-  canvas->set_selection_brush_size(763);
-  canvas->set_selection_brush_hardness(88);
+  canvas->set_selection_brush_size(brush_size);
+  canvas->set_selection_brush_hardness(brush_hardness);
   canvas->set_selection_brush_overlay(QColor(255, 0, 0), 75);
   settle();
   const auto send = [canvas](QEvent::Type type, QPointF position, Qt::MouseButton button, Qt::MouseButtons buttons,
@@ -6405,8 +6413,8 @@ void selection_brush_lag_perf() {
   };
   const QPointF middle(canvas->width() / 2.0, canvas->height() / 2.0);
   std::cout << "[PERF] selectionbrushlag " << kWidth << "x" << kHeight << " zoom=" << canvas->zoom() << " canvas="
-            << canvas->width() << "x" << canvas->height() << " size=763 hardness=88 overlay=75 reference="
-            << reference << '\n'
+            << canvas->width() << "x" << canvas->height() << " size=" << brush_size << " hardness=" << brush_hardness
+            << " overlay=75 reference=" << reference << '\n'
             << std::flush;
 
   // A zigzag around the middle of the view: `step` widget pixels a move.
@@ -6449,6 +6457,8 @@ void selection_brush_lag_perf() {
   };
   PaintCounter paint_counter;
   canvas->installEventFilter(&paint_counter);
+  // Where the drag's moves go: the zigzag itself, or the zigzag carried to another start.
+  QPointF drag_offset;
   const auto drag = [&](const std::string& phase, double step, int moves, Qt::MouseButtons buttons,
                         Qt::KeyboardModifiers modifiers) {
 #ifdef Q_OS_WIN
@@ -6461,7 +6471,7 @@ void selection_brush_lag_perf() {
     std::vector<double> paint;
     const auto paints_before = paint_counter.paints;
     for (int index = 1; index <= moves; ++index) {
-      const auto at = zigzag(index, step);
+      const auto at = zigzag(index, step) + drag_offset;
       input.push_back(elapsed_ms([&] { send(QEvent::MouseMove, at, Qt::NoButton, buttons, modifiers); }));
       // The update the move asked for, delivered as the application delivers it.
       paint.push_back(elapsed_ms([&] { QApplication::processEvents(); }));
@@ -6480,7 +6490,7 @@ void selection_brush_lag_perf() {
       whole.push_back(elapsed_ms([&] { canvas->repaint(); }));
     }
     report(phase, std::move(input), std::move(paint), std::move(whole));
-    return zigzag(moves, step);
+    return zigzag(moves, step) + drag_offset;
   };
   const auto stroke = [&](const std::string& name, double step, int moves, Qt::KeyboardModifiers modifiers) {
     send(QEvent::MouseButtonPress, zigzag(0, step), Qt::LeftButton, Qt::LeftButton, modifiers);
@@ -6509,6 +6519,56 @@ void selection_brush_lag_perf() {
   // Once more each: the first strokes also pay for the tiles' first allocation.
   stroke("add_fast_again", 30.0, 80, Qt::NoModifier);
   stroke("subtract_fast_again", 30.0, 80, Qt::AltModifier);
+
+  // The Move tool on the painted selection: a press inside it floats the selected pixels and
+  // the drag moves them with the selection (docs/move-tool.md). Each drag starts where the
+  // last one left the selection.
+  stroke("add_for_move", 30.0, 80, Qt::NoModifier);
+  CHECK(canvas->has_selection());
+  canvas->set_tool(patchy::ui::CanvasTool::Move);
+  QApplication::processEvents();
+  settle();
+  auto grab = zigzag(0, 30.0);
+  const auto move_pixels = [&](const std::string& name, double step, int moves) {
+    drag_offset = grab - zigzag(0, step);
+    // One sampled phase (PATCHY_PERF_SAMPLER=1): what the press or the release spends.
+    const auto sampled = [&](const std::string& part, const auto& action) {
+#ifdef Q_OS_WIN
+      std::unique_ptr<MainThreadSampler> sampler;
+      if (qEnvironmentVariableIsSet("PATCHY_PERF_SAMPLER")) {
+        sampler = std::make_unique<MainThreadSampler>();
+      }
+#endif
+      const auto ms = elapsed_ms(action);
+#ifdef Q_OS_WIN
+      if (sampler) {
+        std::cout << "[SAMPLER_PHASE] selectionbrushlag " << name << " " << part << '\n';
+        sampler.reset();
+      }
+#endif
+      return ms;
+    };
+    const auto press_ms =
+        sampled("press", [&] { send(QEvent::MouseButtonPress, grab, Qt::LeftButton, Qt::LeftButton); });
+    const auto press_paint_ms = elapsed_ms([&] { canvas->repaint(); });
+    const auto end = drag(name, step, moves, Qt::LeftButton, Qt::NoModifier);
+    const auto traces_before = canvas->selection_outline_trace_count_for_testing();
+    const auto release_ms =
+        sampled("release", [&] { send(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton); });
+    const auto paint_ms = elapsed_ms([&] { canvas->repaint(); });
+    std::cout << std::fixed << std::setprecision(2) << "[PERF] selectionbrushlag " << name << " press_ms=" << press_ms
+              << " press_paint_ms=" << press_paint_ms << " release_ms=" << release_ms << " first_paint_ms=" << paint_ms
+              << " outline_traces=" << canvas->selection_outline_trace_count_for_testing() - traces_before
+              << " region_rects=" << canvas->selected_document_region().rectCount() << '\n'
+              << std::flush;
+    QApplication::processEvents();
+    settle();
+    grab = end;
+    drag_offset = {};
+  };
+  move_pixels("move_pixels_fast", 30.0, 80);
+  move_pixels("move_pixels_slow", 4.0, 120);
+  move_pixels("move_pixels_fast_again", 30.0, 80);
 }
 
 // Clone Stamp strokes on the 3580x5370 photo GitHub issue 597 lagged on (204 and 529 px) and

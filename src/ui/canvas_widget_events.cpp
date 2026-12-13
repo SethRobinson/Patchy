@@ -1968,6 +1968,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     if (document_ == nullptr || event->button() != Qt::LeftButton) {
       return;
     }
+    if (!selection_edges_visible_) {
+      // Edges hidden with Ctrl+H come back at the press, as on the other selection tools:
+      // the tint and the ants are how this stroke shows at all.
+      selection_edges_visible_ = true;
+      update();
+    }
     begin_selection_brush_stroke(document_point, event->modifiers());
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();
