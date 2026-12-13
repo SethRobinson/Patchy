@@ -25,6 +25,27 @@ Server facts (verified against 3.2.3.4646, July 2026):
   documents stay as tabs until the app quits. Quitting with imported documents
   raises per-document save prompts (they load with needsSaving=true), so the
   graceful quit below keeps dismissing "Don't Save" buttons while it waits.
+
+Seen with 3.3.3.5004 (December 2026); the transport above is unchanged:
+
+- A new install shows only a Canva sign-in screen until the user has signed in.
+- The switch is Settings > Model Context Protocol > "Enable Affinity MCP" (with
+  "Access files on your Desktop" under it, which asks for confirmation), and
+  Settings > Scripting > "Enable Affinity Scripting". The app asks to restart
+  after a change; the port listens a few seconds after the restart. The saved
+  state is EnableMCPServer and EnableFileSystem in
+  ~/.affinity/Affinity/3.0/Settings/MCPPreferences.xml.
+- Document.saveAs onto a path that is already open in the app fails with
+  OPEN_IN_APP: save each document once, under its final name.
+- A saved document records its own file name and its folder (the real folder,
+  also when saved through a junction): see docs/af-format.md, "Fixtures".
+- Its small confirmation dialogs expose no UI Automation controls, so
+  _dismiss_blocking_windows cannot press their buttons: a quit with unsaved
+  documents open timed out here and fell back to taskkill. With every document
+  saved, WM_CLOSE quits at once.
+- Guides: doc.addGuide(horizontal, position), moveGuide, removeGuide. The
+  position is in spread pixels; in an artboard document the guide goes to the
+  selected artboard (doc.selection = [node]).
 """
 
 from __future__ import annotations

@@ -1151,9 +1151,10 @@ not part of any release package.
 - `test-fixtures/af/tiny-v2-stale-dfsz.afphoto` and `tiny-lazy-placed.af`:
   deterministic byte-level derivations of the two fixtures above
   (local-test-fixtures/af-spike/author_derived_fixtures.py); no new content.
-  `tiny-guides.af` and `tiny-artboard-guides.af` are the same kind of
-  derivation of `tiny-dpi300.af` and `tiny-artboards.af`, with ruler guide
-  fields added (local-test-fixtures/af-spike/author_guides_fixtures.py).
+  `tiny-guides.af` and `tiny-artboard-guides.af` (self-authored gradient and
+  flat shapes with ruler guides) were created the same scripted way in a
+  licensed Affinity 3.3.3 install; their stored folder string is rewritten
+  (local-test-fixtures/af-spike/author_guides_fixtures.py).
 - `test-fixtures/aseprite/*.aseprite` and
   `aseprite-blend-modes-reference.png` (Aseprite's own flattened render of the
   blend-mode fixture): authored locally with Aseprite 1.3.17 via a batch script

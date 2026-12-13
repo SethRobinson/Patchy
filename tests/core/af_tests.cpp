@@ -8,7 +8,10 @@
 // fixtures were authored interactively in Affinity Photo 2.6.5 (the 2.x
 // generation of the same container). tiny-v2-stale-dfsz.afphoto and
 // tiny-lazy-placed.af are deterministic byte-level derivations of those
-// (local-test-fixtures/af-spike/author_derived_fixtures.py). Adversarial
+// (local-test-fixtures/af-spike/author_derived_fixtures.py). tiny-guides.af and
+// tiny-artboard-guides.af were written by scripted Affinity 3.3.3; the committed
+// copies hold its doc.dat with only the stored folder string rewritten
+// (local-test-fixtures/af-spike/author_guides_fixtures.py). Adversarial
 // cases are byte mutations of the fixtures.
 
 #include "formats/af_document_io.hpp"
@@ -323,9 +326,10 @@ void af_reads_document_resolution() {
 }
 
 void af_reads_spread_guides() {
-  // tiny-guides.af is tiny-dpi300.af (40x30, 300 DPI) with ruler guides on its
-  // spread: GdsH [10, 22.5, -6] (the y of each horizontal guide) and GdsV
-  // [8, 20, 45.25, 8] (the x of each vertical one). The values are document
+  // tiny-guides.af is a 40x30, 300 DPI document written by Affinity 3.3.3, its
+  // guides placed with the SDK's doc.addGuide in this order: horizontal at y 10,
+  // 22.5, -6, vertical at x 8, 20, 45.25 and 8 again. The spread stores them as
+  // GdsH [10, 22.5, -6] and GdsV [8, 20, 45.25, 8]. The values are document
   // pixels, not points (300 DPI would scale them by 300/72), a guide off the
   // canvas keeps its position, and the repeated 8 comes in once.
   const auto bytes = read_fixture("tiny-guides.af");
@@ -352,11 +356,13 @@ void af_reads_spread_guides() {
 }
 
 void af_reads_artboard_guides() {
-  // tiny-artboard-guides.af is tiny-artboards.af with guides on the artboards'
-  // phrp -> aprp classes, each measured from its artboard's top-left corner:
-  // board-a (box (0,0)-(80,60)) GdsH [20] GdsV [40]; board-b (box
-  // (100,10)-(160,70)) GdsH [20] GdsV [15, -4.5]. They become document guides
-  // at the artboard corner plus the stored value.
+  // tiny-artboard-guides.af is the tiny-artboards.af document written again by
+  // Affinity 3.3.3 with guides: doc.addGuide takes spread coordinates and puts
+  // the guide on the selected artboard. With board-a (box (0,0)-(80,60))
+  // selected, y 20 and x 40; with board-b (box (100,10)-(160,70)) selected, y
+  // 30, x 115 and x 95.5. Affinity stores each on the artboard's phrp -> aprp
+  // class minus the artboard's top-left: board-a GdsH [20] GdsV [40], board-b
+  // GdsH [20] GdsV [15, -4.5]. The import puts them back in document space.
   const auto bytes = read_fixture("tiny-artboard-guides.af");
   const auto document = patchy::af::DocumentIo::read(bytes);
   CHECK(document.width() == 160);
