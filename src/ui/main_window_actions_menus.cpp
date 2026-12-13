@@ -1220,11 +1220,21 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   select_menu->addSeparator();
   select_menu->addAction(grow_selection_action);
   select_menu->addAction(similar_selection_action);
-  select_menu->addAction(expand_selection_action);
-  select_menu->addAction(contract_selection_action);
-  select_menu->addAction(border_selection_action);
-  select_menu->addAction(smooth_selection_action);
-  select_menu->addAction(feather_selection_action);
+  // Expand, Contract, Border, Smooth and Feather share Select > Modify, which keeps the
+  // Select menu short enough for a small screen (GitHub issue 836). Only the menu place
+  // moved: the object names, command ids and keys (Shift+F6 for Feather) stay.
+  auto* select_modify_menu = select_menu->addMenu(QString());
+  select_modify_menu->setObjectName(QStringLiteral("selectModifyMenu"));
+  select_modify_menu->menuAction()->setMenuRole(QAction::NoRole);
+  select_modify_menu->menuAction()->setProperty("patchy.quickMaskBlocked", true);
+  bind_action_text(select_modify_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Modify"));
+  register_document_action(select_modify_menu->menuAction());
+  for (auto* action : {expand_selection_action, contract_selection_action, border_selection_action,
+                       smooth_selection_action, feather_selection_action}) {
+    // A submenu row with a text-heuristic role can be merged into the macOS app menu (issue 29).
+    action->setMenuRole(QAction::NoRole);
+    select_modify_menu->addAction(action);
+  }
   select_menu->addAction(layer_transparency_action);
   save_selection_action_ = add_menu_command(
       select_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Save Selection to Alpha Channel..."), "selectSaveSelectionAction",
@@ -1238,24 +1248,33 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   select_menu->addSeparator();
   select_menu->addAction(transform_selection_action);
   // Grayed without a selection while the menu is open; the previous state comes back
-  // on hide so a bound hotkey is never left disabled by a stale check.
-  const QList<QAction*> needs_selection_actions{transform_selection_action, smooth_selection_action,
-                                                feather_selection_action};
-  connect(select_menu, &QMenu::aboutToShow, this, [this, needs_selection_actions] {
-    for (auto* action : needs_selection_actions) {
-      action->setProperty("patchy.enabledBeforeMenu", action->isEnabled());
-      action->setEnabled(action->isEnabled() && canvas_ != nullptr && canvas_->has_selection());
-    }
-  });
-  connect(select_menu, &QMenu::aboutToHide, this, [needs_selection_actions] {
-    for (auto* action : needs_selection_actions) {
-      const auto before = action->property("patchy.enabledBeforeMenu");
-      if (before.isValid()) {
-        action->setEnabled(before.toBool());
-        action->setProperty("patchy.enabledBeforeMenu", QVariant());
+  // on hide so a bound hotkey is never left disabled by a stale check. The Modify submenu
+  // does the same for its own two rows: it opens inside the Select menu, so the state the
+  // first of the two saved is the one that comes back, and a later open never saves the
+  // grayed state over it.
+  const std::pair<QMenu*, QList<QAction*>> needs_selection_menus[] = {
+      {select_menu, {transform_selection_action, smooth_selection_action, feather_selection_action}},
+      {select_modify_menu, {smooth_selection_action, feather_selection_action}},
+  };
+  for (const auto& [menu, needs_selection_actions] : needs_selection_menus) {
+    connect(menu, &QMenu::aboutToShow, this, [this, needs_selection_actions = needs_selection_actions] {
+      for (auto* action : needs_selection_actions) {
+        const auto saved = action->property("patchy.enabledBeforeMenu");
+        const bool before = saved.isValid() ? saved.toBool() : action->isEnabled();
+        action->setProperty("patchy.enabledBeforeMenu", before);
+        action->setEnabled(before && canvas_ != nullptr && canvas_->has_selection());
       }
-    }
-  });
+    });
+    connect(menu, &QMenu::aboutToHide, this, [needs_selection_actions = needs_selection_actions] {
+      for (auto* action : needs_selection_actions) {
+        const auto before = action->property("patchy.enabledBeforeMenu");
+        if (before.isValid()) {
+          action->setEnabled(before.toBool());
+          action->setProperty("patchy.enabledBeforeMenu", QVariant());
+        }
+      }
+    });
+  }
   select_menu->addAction(stroke_selection_action);
   select_menu->addAction(remove_object_action);
 

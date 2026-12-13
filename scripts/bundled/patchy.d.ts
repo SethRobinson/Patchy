@@ -944,12 +944,12 @@ interface PatchySelection {
   selectRect(x: number, y: number, width: number, height: number): void;
   selectEllipse(x: number, y: number, width: number, height: number): void;
   /**
-   * Select > Smooth: a majority vote over a square window of `radius` px (a whole number, 1..500)
+   * Select > Modify > Smooth: a majority vote over a square window of `radius` px (a whole number, 1..500)
    * rounds corners and removes specks and holes smaller than about the radius. No-op without a
    * selection; throws for a radius out of range.
    */
   smooth(radius: number): void;
-  /** Select > Feather: softens the selection edge by `radius` px (0.1..1000). Same rules as smooth. */
+  /** Select > Modify > Feather: softens the selection edge by `radius` px (0.1..1000). Same rules as smooth. */
   feather(radius: number): void;
   /**
    * Select > Color Range: selects pixels by their own color, with a soft edge.

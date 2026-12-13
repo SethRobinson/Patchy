@@ -38795,6 +38795,10 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>首次启动较新版本的 Patchy 时显示一次发行说明。可随时通过“帮助 &gt; 新功能”打开。</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>修改(&amp;M)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

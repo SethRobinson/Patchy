@@ -38941,6 +38941,10 @@ Y: %2
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>מציג את הערות הגרסה פעם אחת, בהפעלה הראשונה של גרסה חדשה יותר של Patchy. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>שינוי (&amp;M)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

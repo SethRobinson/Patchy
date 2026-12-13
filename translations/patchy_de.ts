@@ -38941,6 +38941,10 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Zeigt die Versionshinweise einmal an, wenn eine neuere Version von Patchy zum ersten Mal startet. Hilfe &gt; Neuerungen öffnet sie jederzeit.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>Auswahl ve&amp;rändern</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

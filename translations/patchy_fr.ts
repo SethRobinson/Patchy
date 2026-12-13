@@ -38941,6 +38941,10 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Affiche les notes de version une fois, au premier démarrage d&apos;une version plus récente de Patchy. Aide &gt; Nouveautés les ouvre à tout moment.</translation>
     </message>
+    <message>
+        <source>&amp;Modify</source>
+        <translation>&amp;Modifier</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
