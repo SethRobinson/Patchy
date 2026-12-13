@@ -7,6 +7,11 @@
 // Both functions work on straight RGBA rows at the buffers' own depth (8, 16 or
 // 32-bit; the 32-bit rows stay linear), so a hard selection lifts and lands back
 // byte for byte.
+//
+// Both cost what the selection covers, not a second per megapixel: their rows run on worker
+// strips, and a composite copies the base's bytes outside the floating pixels (local-082:
+// a Move drag of a large selection on a 20 Mpx photo waited two seconds at the press and
+// more than one at the release).
 
 #include "core/layer.hpp"
 #include "core/pixel_buffer.hpp"
@@ -43,5 +48,15 @@ struct LiftedSelection {
 [[nodiscard]] PixelBuffer composite_floating_pixels(const PixelBuffer& base, Rect base_bounds,
                                                     const PixelBuffer& floating, Rect floating_bounds,
                                                     Rect output_bounds, bool preserve_alpha);
+
+// The same two functions as one walk on the calling thread, every pixel through the float
+// rows: what the ones above (worker strips, and base rows copied where the floating pixels do
+// not reach) must match byte for byte (floating_selection_fast_paths_match_reference).
+[[nodiscard]] LiftedSelection lift_selected_pixels_reference(const PixelBuffer& pixels, Rect bounds,
+                                                             const PixelBuffer& coverage, Rect coverage_bounds,
+                                                             const std::optional<std::array<std::uint8_t, 3>>& fill);
+[[nodiscard]] PixelBuffer composite_floating_pixels_reference(const PixelBuffer& base, Rect base_bounds,
+                                                              const PixelBuffer& floating, Rect floating_bounds,
+                                                              Rect output_bounds, bool preserve_alpha);
 
 }  // namespace patchy

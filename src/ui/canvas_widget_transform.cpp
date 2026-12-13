@@ -38,6 +38,7 @@
 #include "ui/qt_geometry.hpp"
 #include "ui/smart_object_render.hpp"
 #include "ui/tool_cursors.hpp"
+#include "ui/transform_resample_testing.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -856,7 +857,40 @@ std::optional<std::array<double, 2>> convex_cell_span_on_row(const std::array<QP
   return std::array<double, 2>{low, high};
 }
 
+// A whole-pixel move (the Move tool's drag of the selected pixels, an arrow-key nudge, a
+// session whose box only moved): the transform is exactly a translation by whole pixels and
+// the samplers would read one source pixel each, at weight one. Nearest, Bilinear and Bicubic
+// do; the Smoother and Sharper kernels weigh the neighbours even there. The resamplers then
+// copy the source instead of sampling every pixel (local-082: a 7.5 Mpx selection cost about
+// 0.3 s per resample, at the press and again at the release of a Move drag).
+std::atomic<bool> g_whole_pixel_move_copy{true};
+std::atomic<std::uint64_t> g_whole_pixel_move_copies{0};
+
+[[nodiscard]] bool whole_pixel_move(const QTransform& source_to_document,
+                                    CanvasWidget::TransformInterpolation resolved_interpolation) {
+  if (!g_whole_pixel_move_copy.load(std::memory_order_relaxed)) {
+    return false;
+  }
+  if (resolved_interpolation != CanvasWidget::TransformInterpolation::NearestNeighbor &&
+      resolved_interpolation != CanvasWidget::TransformInterpolation::Bilinear &&
+      resolved_interpolation != CanvasWidget::TransformInterpolation::Bicubic) {
+    return false;
+  }
+  const auto whole = [](double value) { return value == std::floor(value) && std::abs(value) <= 1.0e9; };
+  return source_to_document.m11() == 1.0 && source_to_document.m22() == 1.0 && source_to_document.m12() == 0.0 &&
+         source_to_document.m21() == 0.0 && source_to_document.m13() == 0.0 && source_to_document.m23() == 0.0 &&
+         source_to_document.m33() == 1.0 && whole(source_to_document.m31()) && whole(source_to_document.m32());
+}
+
 }  // namespace
+
+void set_transform_whole_pixel_move_copy_for_testing(bool enabled) noexcept {
+  g_whole_pixel_move_copy.store(enabled, std::memory_order_relaxed);
+}
+
+std::uint64_t transform_whole_pixel_move_copies_for_testing() noexcept {
+  return g_whole_pixel_move_copies.load(std::memory_order_relaxed);
+}
 
 // Declared in canvas_widget.hpp: shared with the smart-object preview renderer, so it
 // lives outside the anonymous namespace (the sampling helpers above stay file-local).
@@ -946,6 +980,33 @@ TransformedImage resample_transformed_rgba8(const QImage& source, const QTransfo
     }
   };
 
+  // A whole-pixel move of an 8-bit image: each output pixel is the source pixel it lands on,
+  // which the sampling above returns as it is, or as transparent black when its alpha is zero
+  // (the premultiplied sample holds no color then).
+  const bool copy_pixels = !deep && whole_pixel_move(source_to_document, interpolation) &&
+                           transformed.width() == converted.width() && transformed.height() == converted.height();
+  const auto copy_rows = [&sampled, transformed_bits, transformed_stride, width = transformed.width()](int row_begin,
+                                                                                                    int row_end) {
+    for (int y = row_begin; y < row_end; ++y) {
+      const auto* source_row = sampled.row(y);
+      auto* row = transformed_bits + static_cast<std::size_t>(y) * transformed_stride;
+      for (int x = 0; x < width; ++x) {
+        const auto* source_pixel = source_row + static_cast<std::size_t>(x) * 4U;
+        auto* pixel = row + static_cast<std::size_t>(x) * 4U;
+        if (source_pixel[3] == 0) {
+          std::memset(pixel, 0, 4U);
+        } else {
+          std::memcpy(pixel, source_pixel, 4U);
+        }
+      }
+    }
+  };
+  const std::function<void(int, int)> rows =
+      copy_pixels ? std::function<void(int, int)>(copy_rows) : std::function<void(int, int)>(resample_rows);
+  if (copy_pixels) {
+    g_whole_pixel_move_copies.fetch_add(1, std::memory_order_relaxed);
+  }
+
   const auto area = static_cast<std::int64_t>(transformed.width()) * transformed.height();
   const auto hardware_threads = patchy::hardware_worker_threads();
   // max_blocking_fanout_workers: this thread blocks on the row futures, so on
@@ -959,13 +1020,13 @@ TransformedImage resample_transformed_rgba8(const QImage& source, const QTransfo
     const auto rows_per_strip = (transformed.height() + workers - 1) / workers;
     for (int start = 0; start < transformed.height(); start += rows_per_strip) {
       const auto end = std::min(start + rows_per_strip, transformed.height());
-      strips.push_back(std::async(std::launch::async, resample_rows, start, end));
+      strips.push_back(std::async(std::launch::async, rows, start, end));
     }
     for (auto& strip : strips) {
       strip.get();
     }
   } else {
-    resample_rows(0, transformed.height());
+    rows(0, transformed.height());
   }
 
   const auto bounds = Rect{left, top, transformed.width(), transformed.height()};
@@ -1178,6 +1239,19 @@ TransformedMask resample_transformed_gray8(const PixelBuffer& source, std::uint8
 
   const auto* source_bits = source.data().data();
   const auto source_stride = source.stride_bytes();
+  if (!deep && source.format() == PixelFormat::gray8() && whole_pixel_move(source_to_document, interpolation) &&
+      transformed.width() == source_width && transformed.height() == source_height) {
+    // A whole-pixel move of an 8-bit plane: the sampling below returns each source value as
+    // it is, so the rows are copied.
+    g_whole_pixel_move_copies.fetch_add(1, std::memory_order_relaxed);
+    auto* const target_bits = transformed.data().data();
+    const auto target_stride = transformed.stride_bytes();
+    for (int y = 0; y < source_height; ++y) {
+      std::memcpy(target_bits + static_cast<std::size_t>(y) * target_stride,
+                  source_bits + static_cast<std::size_t>(y) * source_stride, static_cast<std::size_t>(source_width));
+    }
+    return TransformedMask{std::move(transformed), bounds};
+  }
   std::vector<float> deep_plane;
   if (deep) {
     deep_plane.resize(static_cast<std::size_t>(source_width) * static_cast<std::size_t>(source_height));

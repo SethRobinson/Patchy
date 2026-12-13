@@ -717,6 +717,99 @@ void ui_selection_brush_shows_marching_ants_with_the_tint() {
   CHECK(outlined(QPoint(1500 + reach, 2150)));
 }
 
+// Ctrl+H (View > Extras) hid the selection edges, and with them the tool's tint: the next
+// Selection Brush press shows them again, as a press of the marquees, the lassos and the
+// other selection tools does (local-082). Otherwise the stroke paints a selection nobody
+// sees. Extras itself stays off, so the next Ctrl+H hides the edges again; View > Show >
+// Selection Edges unticked keeps them hidden, as it does for those tools.
+void ui_selection_brush_press_shows_hidden_selection_edges() {
+  const auto restorers = clear_selection_brush_settings();
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(white_document(600, 400), QStringLiteral("Edges"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"))->setValue(60);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(100);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(75);
+  canvas->set_selection_mode(SelectionMode::Add);
+  QApplication::processEvents();
+  wait_for_render(*canvas);
+  const auto tinted = [canvas](QPoint document_point) {
+    const auto color = canvas_pixel(*canvas, document_point);
+    return color.red() > 200 && color.green() < 130 && color.blue() < 130;
+  };
+  const auto white = [canvas](QPoint document_point) {
+    return color_close(canvas_pixel(*canvas, document_point), Qt::white, 2);
+  };
+
+  paint_stroke(*canvas, {QPoint(120, 150), QPoint(260, 150)});
+  CHECK(canvas->has_selection());
+  CHECK(canvas->selection_edges_visible());
+  CHECK(tinted(QPoint(190, 150)));
+  (void)capture_widget_artifact("ui_selection_brush_edges_shown", window);
+
+  send_key(*canvas, Qt::Key_H, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(!canvas->selection_edges_visible());
+  CHECK(!canvas->extras_visible());
+  CHECK(canvas->has_selection());
+  CHECK(white(QPoint(190, 150)));
+  (void)capture_widget_artifact("ui_selection_brush_edges_hidden", window);
+
+  // The press itself brings them back: the selection painted before and the new dab.
+  send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(*canvas, QPoint(380, 260)), Qt::LeftButton,
+             Qt::LeftButton);
+  CHECK(canvas->selection_brush_stroke_active());
+  CHECK(canvas->selection_edges_visible());
+  CHECK(tinted(QPoint(190, 150)));
+  CHECK(tinted(QPoint(380, 260)));
+  send_mouse(*canvas, QEvent::MouseMove, widget_point(*canvas, QPoint(470, 260)), Qt::NoButton, Qt::LeftButton);
+  CHECK(tinted(QPoint(440, 260)));
+  (void)capture_widget_artifact("ui_selection_brush_edges_back_while_painting", window);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(*canvas, QPoint(470, 260)), Qt::LeftButton,
+             Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(canvas->selection_edges_visible());
+  CHECK(canvas->selection_alpha_at(QPoint(440, 260)) == 255);
+  CHECK(tinted(QPoint(190, 150)));
+  CHECK(tinted(QPoint(440, 260)));
+  // Extras stays off, so the next Ctrl+H hides the edges again and the one after it brings
+  // every extra back (toggle_extras_visible).
+  CHECK(!canvas->extras_visible());
+  send_key(*canvas, Qt::Key_H, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(!canvas->selection_edges_visible());
+  CHECK(!canvas->extras_visible());
+  CHECK(white(QPoint(440, 260)));
+
+  // A Subtract press shows them too.
+  send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(*canvas, QPoint(120, 150)), Qt::LeftButton,
+             Qt::LeftButton, Qt::AltModifier);
+  CHECK(canvas->selection_edges_visible());
+  CHECK(tinted(QPoint(440, 260)));
+  send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(*canvas, QPoint(120, 150)), Qt::LeftButton,
+             Qt::NoButton, Qt::AltModifier);
+  QApplication::processEvents();
+  CHECK(canvas->selection_alpha_at(QPoint(120, 150)) == 0);
+  CHECK(canvas->selection_edges_visible());
+  send_key(*canvas, Qt::Key_H, Qt::ControlModifier);
+  send_key(*canvas, Qt::Key_H, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(canvas->selection_edges_visible());
+  CHECK(canvas->extras_visible());
+
+  // View > Show > Selection Edges unticked is the user's standing choice: a press leaves it.
+  canvas->set_show_selection_edges(false);
+  paint_stroke(*canvas, {QPoint(300, 80), QPoint(360, 80)});
+  CHECK(canvas->selection_alpha_at(QPoint(330, 80)) == 255);
+  CHECK(!canvas->selection_edges_drawn());
+  CHECK(white(QPoint(330, 80)));
+  canvas->set_show_selection_edges(true);
+  CHECK(tinted(QPoint(330, 80)));
+}
+
 // The lag fix of GitHub issue 823: a move redraws only what it changed. The tint tiles on
 // screen are patched in place (none is built twice during a stroke, however often the tip
 // passes over it), and a patched tile equals the one built whole from the selection and the
@@ -1168,6 +1261,8 @@ std::vector<patchy::test::TestCase> selection_brush_ui_tests() {
        ui_selection_brush_soft_edge_selects_partly_at_every_depth},
       {"ui_selection_brush_shows_overlay_while_painting", ui_selection_brush_shows_overlay_while_painting},
       {"ui_selection_brush_shows_marching_ants_with_the_tint", ui_selection_brush_shows_marching_ants_with_the_tint},
+      {"ui_selection_brush_press_shows_hidden_selection_edges",
+       ui_selection_brush_press_shows_hidden_selection_edges},
       {"ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it",
        ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it},
       {"ui_selection_brush_strength_and_visibility", ui_selection_brush_strength_and_visibility},

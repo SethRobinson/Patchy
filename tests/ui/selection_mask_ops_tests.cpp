@@ -7,10 +7,13 @@
 // the fast paths and one on the reference paths, and compare after every step and through
 // Undo and Redo.
 #include "core/document_depth.hpp"
+#include "core/floating_selection.hpp"
+#include "core/layer.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/main_window.hpp"
 #include "ui/selection_mask_ops.hpp"
 #include "ui/selection_outline.hpp"
+#include "ui/transform_resample_testing.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -21,7 +24,9 @@
 #include <QImage>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRectF>
 #include <QRegion>
+#include <QTransform>
 
 #include <algorithm>
 #include <cstdint>
@@ -36,6 +41,7 @@ using namespace patchy::test::ui;
 namespace {
 
 using patchy::ui::CanvasWidget;
+using patchy::ui::MainWindowTestAccess;
 using patchy::ui::SelectionMaskBase;
 using SelectionMode = patchy::ui::SelectionMode;
 
@@ -522,6 +528,195 @@ void ui_mask_overlay_fast_path_matches_reference() {
   }
 }
 
+// local-082: a large soft Selection Brush tip (Hardness 25%) and a Move drag of what it
+// selected were slow. The faster paths must leave the data as it was: the same strokes on
+// both windows (the reference window stamps the capsule pixel by pixel) select the same
+// mask, soft and hard, adding and subtracting, and the Move tool's drag of that selection
+// commits the layer the one-thread lift and composite make, with the mask shifted by the
+// drag and one Undo step back to the bytes before.
+void ui_selection_brush_soft_strokes_and_move_match_reference() {
+  const auto same_pixels = [](const patchy::PixelBuffer& a, const patchy::PixelBuffer& b) {
+    return a.width() == b.width() && a.height() == b.height() && a.format() == b.format() &&
+           std::equal(a.data().begin(), a.data().end(), b.data().begin(), b.data().end());
+  };
+  for (const int hardness : {25, 100}) {
+    constexpr int kWidth = 900;
+    constexpr int kHeight = 700;
+    TwinWindows twins(kWidth, kHeight);
+    int steps = 0;
+    const auto run = [&](const char* what, const std::function<void(patchy::ui::MainWindow&, CanvasWidget&)>& step) {
+      twins.both(step);
+      twins.check_same(what);
+      ++steps;
+    };
+    const auto pick = [](const char* action) {
+      return [action](patchy::ui::MainWindow& window, CanvasWidget&) { require_action(window, action)->trigger(); };
+    };
+    const auto tip = [&twins, hardness](int size) {
+      twins.both([size, hardness](patchy::ui::MainWindow&, CanvasWidget& canvas) {
+        canvas.set_selection_mode(SelectionMode::Add);
+        canvas.set_selection_brush_size(size);
+        canvas.set_selection_brush_hardness(hardness);
+      });
+    };
+    twins.both(pick("toolSelectionBrushAction"));
+    // Slow steps, fast ones, a turn back over painted ground and a last step of one pixel.
+    tip(300);
+    run("large add", [](patchy::ui::MainWindow&, CanvasWidget& canvas) {
+      stroke(canvas, {{300, 280}, {303, 282}, {306, 281}, {420, 300}, {560, 330}, {548, 420}, {330, 400}, {331, 400}});
+    });
+    CHECK(twins.fast->has_selection());
+    CHECK(twins.fast->selection_has_partial_alpha() == (hardness < 100));
+    tip(120);
+    run("subtract inside", [](patchy::ui::MainWindow&, CanvasWidget& canvas) {
+      stroke(canvas, {{430, 340}, {432, 343}, {520, 350}}, Qt::AltModifier);
+    });
+    tip(180);
+    run("add over the cut", [](patchy::ui::MainWindow&, CanvasWidget& canvas) {
+      stroke(canvas, {{400, 300}, {470, 380}, {471, 381}});
+    });
+    run("dab", [](patchy::ui::MainWindow&, CanvasWidget& canvas) { stroke(canvas, {{640, 240}, {640, 240}}); });
+
+    // The Move tool drags the selected pixels.
+    const auto layer_of = [](patchy::ui::MainWindow& window) -> const patchy::Layer& {
+      const auto& document = std::as_const(MainWindowTestAccess::document(window));
+      return *document.find_layer(*document.active_layer_id());
+    };
+    const auto before_pixels = layer_of(twins.fast_window).pixels();
+    const auto before_bounds = layer_of(twins.fast_window).bounds();
+    const auto before_mask = twins.fast->selection_as_grayscale();
+    const auto before_rect = twins.fast->selected_document_rect().value_or(QRect());
+    CHECK(!before_rect.isEmpty());
+    twins.both(pick("toolMoveAction"));
+    const auto copies_before = patchy::ui::transform_whole_pixel_move_copies_for_testing();
+    run("move the selected pixels", [](patchy::ui::MainWindow&, CanvasWidget& canvas) {
+      stroke(canvas, {{420, 300}, {412, 306}, {380, 330}, {362, 352}});
+    });
+    // The drag is a move by whole pixels: each window's commit copied the floating pixels and
+    // the selection instead of sampling them.
+    CHECK(patchy::ui::transform_whole_pixel_move_copies_for_testing() >= copies_before + 4U);
+    const auto after_rect = twins.fast->selected_document_rect().value_or(QRect());
+    const QPoint delta = after_rect.topLeft() - before_rect.topLeft();
+    CHECK(delta.x() < -20 && delta.y() > 20);
+    CHECK(after_rect.size() == before_rect.size());
+    // The mask moved with the pixels, value for value.
+    const auto after_mask = twins.fast->selection_as_grayscale();
+    bool shifted = true;
+    for (int y = before_rect.top(); shifted && y <= before_rect.bottom(); ++y) {
+      for (int x = before_rect.left(); x <= before_rect.right(); ++x) {
+        shifted = shifted && *std::as_const(after_mask).pixel(x + delta.x(), y + delta.y()) ==
+                                 *std::as_const(before_mask).pixel(x, y);
+      }
+    }
+    CHECK(shifted);
+    // Both windows hold the same layer, and it is the reference lift landed at the offset.
+    const auto& moved = layer_of(twins.fast_window);
+    CHECK(same_pixels(moved.pixels(), layer_of(twins.reference_window).pixels()));
+    CHECK((moved.bounds() == before_bounds));
+    const auto lifted = patchy::lift_selected_pixels_reference(before_pixels, before_bounds, before_mask,
+                                                               patchy::Rect{0, 0, kWidth, kHeight}, std::nullopt);
+    auto landed = lifted.floating_bounds;
+    landed.x += delta.x();
+    landed.y += delta.y();
+    const auto expected = patchy::composite_floating_pixels_reference(lifted.remainder, before_bounds,
+                                                                      lifted.floating, landed, before_bounds, false);
+    CHECK(same_pixels(moved.pixels(), expected));
+    CHECK(!same_pixels(moved.pixels(), before_pixels));
+
+    run("undo of the move", [](patchy::ui::MainWindow& window, CanvasWidget&) { MainWindowTestAccess::undo(window); });
+    CHECK(same_pixels(layer_of(twins.fast_window).pixels(), before_pixels));
+    CHECK(twins.fast->selected_document_rect().value_or(QRect()) == before_rect);
+    CHECK(steps == 6);
+  }
+}
+
+// local-082: a move by whole pixels copies the source instead of sampling every pixel
+// (resample_transformed_rgba8 and resample_transformed_gray8; the Move tool's drag of a large
+// selection paid two such resamples at the release). The copy must be what the samplers
+// return: every interpolation, moves by whole pixels in the plain and in the session's own
+// matrix form, a half-pixel move and a scale that must keep sampling, and an image with
+// color under zero alpha, full alpha and partial alpha.
+void ui_transform_resample_whole_pixel_move_matches_sampling() {
+  using Interpolation = CanvasWidget::TransformInterpolation;
+  struct RestoreCopy {
+    ~RestoreCopy() { patchy::ui::set_transform_whole_pixel_move_copy_for_testing(true); }
+  } restore;
+  std::uint64_t state = 0x82ULL;
+  const auto next = [&state]() {
+    state += 0x9E3779B97F4A7C15ULL;
+    auto z = state;
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31U);
+  };
+  constexpr int kWidth = 421;
+  constexpr int kHeight = 263;  // over the resamplers' parallel threshold
+  QImage image(kWidth, kHeight, QImage::Format_RGBA8888);
+  patchy::PixelBuffer plane(kWidth, kHeight, patchy::PixelFormat::gray8());
+  for (int y = 0; y < kHeight; ++y) {
+    auto* row = image.scanLine(y);
+    auto gray = plane.row(y);
+    for (int x = 0; x < kWidth; ++x) {
+      const auto random = next();
+      row[x * 4] = static_cast<uchar>(random);
+      row[x * 4 + 1] = static_cast<uchar>(random >> 8U);
+      row[x * 4 + 2] = static_cast<uchar>(random >> 16U);
+      const auto band = ((x / 13) + (y / 11)) % 3;
+      row[x * 4 + 3] = band == 0 ? uchar{0} : band == 1 ? uchar{255} : static_cast<uchar>(random >> 24U);
+      gray[static_cast<std::size_t>(x)] =
+          band == 0 ? std::uint8_t{0} : band == 1 ? std::uint8_t{255} : static_cast<std::uint8_t>(random >> 32U);
+    }
+  }
+  // The matrix a Free Transform session builds for a box that only moved.
+  const auto session_move = [&](double left, double top) {
+    const QRectF rect(left, top, kWidth, kHeight);
+    QTransform transform;
+    transform.translate(rect.center().x(), rect.center().y());
+    transform.rotate(0.0);
+    transform.scale(rect.width() / kWidth, rect.height() / kHeight);
+    transform.translate(-kWidth / 2.0, -kHeight / 2.0);
+    return transform;
+  };
+  struct Case {
+    QTransform transform;
+    bool whole;
+  };
+  const Case cases[] = {{QTransform(), true},
+                        {QTransform::fromTranslate(37.0, -12.0), true},
+                        {QTransform::fromTranslate(-4000.0, 2500.0), true},
+                        {session_move(118.0, 45.0), true},
+                        {session_move(-73.0, 9.0), true},
+                        {QTransform::fromTranslate(5.5, 0.0), false},
+                        {QTransform::fromScale(1.0, 1.25), false}};
+  int copied_cases = 0;
+  for (const auto interpolation : {Interpolation::Automatic, Interpolation::NearestNeighbor, Interpolation::Bilinear,
+                                   Interpolation::Bicubic, Interpolation::BicubicSmoother,
+                                   Interpolation::BicubicSharper}) {
+    const bool copies = interpolation != Interpolation::BicubicSmoother && interpolation != Interpolation::BicubicSharper;
+    for (const auto& item : cases) {
+      patchy::ui::set_transform_whole_pixel_move_copy_for_testing(true);
+      const auto copies_before = patchy::ui::transform_whole_pixel_move_copies_for_testing();
+      const auto fast = patchy::ui::resample_transformed_rgba8(image, item.transform, interpolation);
+      const auto fast_plane = patchy::ui::resample_transformed_gray8(plane, 0U, item.transform, interpolation);
+      const auto copied = patchy::ui::transform_whole_pixel_move_copies_for_testing() - copies_before;
+      CHECK(copied == (copies && item.whole ? 2U : 0U));
+      copied_cases += copied == 2U ? 1 : 0;
+      patchy::ui::set_transform_whole_pixel_move_copy_for_testing(false);
+      const auto sampled = patchy::ui::resample_transformed_rgba8(image, item.transform, interpolation);
+      const auto sampled_plane = patchy::ui::resample_transformed_gray8(plane, 0U, item.transform, interpolation);
+      CHECK(patchy::ui::transform_whole_pixel_move_copies_for_testing() == copies_before + copied);
+      CHECK((fast.bounds == sampled.bounds));
+      CHECK(fast.image.format() == sampled.image.format());
+      CHECK(same_bytes(fast.image, sampled.image));
+      CHECK((fast_plane.bounds == sampled_plane.bounds));
+      const auto fast_bytes = std::as_const(fast_plane.pixels).data();
+      const auto sampled_bytes = std::as_const(sampled_plane.pixels).data();
+      CHECK(std::equal(fast_bytes.begin(), fast_bytes.end(), sampled_bytes.begin(), sampled_bytes.end()));
+    }
+  }
+  CHECK(copied_cases == 4 * 5);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> selection_mask_ops_ui_tests() {
@@ -529,6 +724,10 @@ std::vector<patchy::test::TestCase> selection_mask_ops_ui_tests() {
       {"ui_selection_mask_spans_match_reference", ui_selection_mask_spans_match_reference},
       {"ui_selection_mask_combine_matches_reference", ui_selection_mask_combine_matches_reference},
       {"ui_selection_fast_paths_match_reference_on_canvas", ui_selection_fast_paths_match_reference_on_canvas},
+      {"ui_selection_brush_soft_strokes_and_move_match_reference",
+       ui_selection_brush_soft_strokes_and_move_match_reference},
+      {"ui_transform_resample_whole_pixel_move_matches_sampling",
+       ui_transform_resample_whole_pixel_move_matches_sampling},
       {"ui_mask_overlay_fast_path_matches_reference", ui_mask_overlay_fast_path_matches_reference},
   };
 }
