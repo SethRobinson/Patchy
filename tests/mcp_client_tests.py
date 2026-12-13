@@ -298,7 +298,9 @@ async def attached_workspace(exe):
     settings = SESSION_TEMP / "attached-settings"
     ini = settings / "RTsoft" / "Patchy" / "Patchy.ini"
     ini.parent.mkdir(parents=True)
-    ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
+    # A profile with settings and no version record shows the What's New notes in a modal
+    # dialog at startup (docs/auto-update-upgrade-notes.md), which holds off the workspace.
+    ini.write_text("[updates]\ncheckOnStartup=false\nneverShowReleaseNotes=true\n", encoding="utf-8")
     env = {**os.environ, **TEMP_ENV, "QT_QPA_PLATFORM": "offscreen",
            "PATCHY_SETTINGS_DIR": str(settings), "PATCHY_MCP_ENDPOINT": endpoint,
            "PATCHY_RECOVERY_DIR": str(SESSION_TEMP / "attached-recovery"),
@@ -493,7 +495,9 @@ async def attached_recovery(exe):
     settings = SESSION_TEMP / "recovery-settings"
     ini = settings / "RTsoft" / "Patchy" / "Patchy.ini"
     ini.parent.mkdir(parents=True)
-    ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
+    # A profile with settings and no version record shows the What's New notes in a modal
+    # dialog at startup (docs/auto-update-upgrade-notes.md), which holds off the workspace.
+    ini.write_text("[updates]\ncheckOnStartup=false\nneverShowReleaseNotes=true\n", encoding="utf-8")
     # Every restart below shares this recovery folder, as one user's launches would.
     env = {**os.environ, **TEMP_ENV, "QT_QPA_PLATFORM": "offscreen",
            "PATCHY_SETTINGS_DIR": str(settings), "PATCHY_MCP_ENDPOINT": endpoint,

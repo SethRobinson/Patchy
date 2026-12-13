@@ -32,7 +32,9 @@ async def test(appimage: Path):
     settings = out / "settings"
     ini = settings / "RTsoft" / "Patchy" / "Patchy.ini"
     ini.parent.mkdir(parents=True)
-    ini.write_text("[updates]\ncheckOnStartup=false\n", encoding="utf-8")
+    # A profile with settings and no version record shows the What's New notes in a modal
+    # dialog at startup (docs/auto-update-upgrade-notes.md), which holds off the workspace.
+    ini.write_text("[updates]\ncheckOnStartup=false\nneverShowReleaseNotes=true\n", encoding="utf-8")
     env = {key: value for key, value in os.environ.items() if key != "PATCHY_MCP_ENDPOINT"}
     env.update({"QT_QPA_PLATFORM": "offscreen", "PATCHY_NO_SOUND": "1",
                 "PATCHY_NO_SINGLE_INSTANCE": "1", "PATCHY_SETTINGS_DIR": str(settings),
