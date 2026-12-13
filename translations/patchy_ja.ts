@@ -38795,6 +38795,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>新しいバージョンの Patchy を初めて起動したときに、リリースノートを一度だけ表示します。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>選択した文字をベースラインより上に上げます。負の値で下げます</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>ベースラインシフト:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

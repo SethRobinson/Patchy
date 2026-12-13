@@ -668,6 +668,7 @@ private:
     struct ShownGlyph {
       std::uint32_t code{0};
       char32_t unicode{0xFFFD};
+      double start{0.0};  // where it starts along the baseline, from the run's start, like `advance`
     };
     std::vector<ShownGlyph> glyphs;
     bool unmapped{false};  // some glyph above is U+FFFD
@@ -677,6 +678,18 @@ private:
     std::array<double, 2> last_point{};
     bool has_anchor{false};
     std::array<double, 2> anchor_point{};
+    // Letters at another height than the run's first (continues_open_run): the index in
+    // `glyphs` each stretch starts at, its height above the first baseline in ems, and the
+    // space written before it in text-space units (zero when it is only kerning).
+    struct Step {
+      std::size_t glyph{0};
+      double rise_em{0.0};
+      double gap{0.0};
+    };
+    std::vector<Step> steps;
+    double rise_em{0.0};   // the height the run's last letter sits at
+    bool spaced{false};    // some step came with a gap wider than kerning
+    std::size_t operator_glyphs{0};  // glyphs the last show-text operator put in
   };
 
   // How far the next operator's start may sit from where the open run left the pen and
@@ -685,6 +698,29 @@ private:
   // a fifth of an em and up. Across the baseline only rounding noise is allowed.
   static constexpr double kRunJoinAlongEm = 0.15;
   static constexpr double kRunJoinAcrossEm = 0.01;
+  // Letters of one line set at different heights (a text rise, or lettering whose letters
+  // each sit a little higher or lower, issue 778's "RÉPUBLIQUE") continue the run as a
+  // step: the next letter starts where the pen is, at most kRunJoinStepEm above or below the
+  // letter before it and kRunJoinRiseEm from the run's first baseline. A line below is a
+  // whole leading away and starts back at the margin, so it never qualifies. A step may not
+  // start behind the pen (a shadow or a faked bold drawn over the letter).
+  static constexpr double kRunJoinStepEm = 0.75;
+  static constexpr double kRunJoinRiseEm = 1.0;
+  static constexpr double kRunJoinStepBackEm = 0.05;
+  // Such lettering is usually letterspaced as well, every letter placed by its own
+  // operator. A gap of up to an em joins only between two operators of one glyph each, and
+  // only together with a change of height (or in a run that already has one): on one
+  // baseline a gap that wide is a word gap, a tab or a column.
+  static constexpr double kRunJoinSpacedAlongEm = 1.0;
+
+  // What continues_open_run found: the distance along the baseline between the run's pen
+  // and the new start, in the run's text-space units, and for a step the new height.
+  struct RunJoin {
+    double gap{0.0};
+    bool step{false};
+    double rise_em{0.0};
+    bool spaced{false};
+  };
 
   [[nodiscard]] Affine current_render_matrix() const {
     // Clause 9.4.4: the rendering matrix is [size*Th 0 0 size 0 rise] x Tm x CTM.
@@ -707,9 +743,12 @@ private:
 
   // True when text shown now, in `font`, carries on the open run: the same font, size,
   // spacing, paint, blend and clip, the same glyph matrix apart from its origin, and a
-  // start on the run's baseline where its advance ended. `gap` receives the distance
-  // between the two along the baseline, in the run's text-space units (kerning).
-  [[nodiscard]] bool continues_open_run(const Font& font, const Affine& matrix, double& gap) const {
+  // start where the run's advance ended, on its baseline or a step above or below it (the
+  // text rise is part of the matrix, so a `Ts` and a moved origin compare alike).
+  // `glyph_count` is how many glyphs the operator shows; `join` receives the distance
+  // between pen and start (kerning, or a step's letterspacing) and the step.
+  [[nodiscard]] bool continues_open_run(const Font& font, const Affine& matrix, std::size_t glyph_count,
+                                        RunJoin& join) const {
     const auto& run = open_run_.run;
     const auto& text = state_.text;
     if (open_run_.font != &font || !font.has_widths || !open_run_.width_is_known) {
@@ -718,7 +757,7 @@ private:
     const bool invisible = text.render_mode == 3 || text.render_mode == 7;
     if (invisible || text.render_mode != run.render_mode || text.font_size != run.font_size ||
         text.character_spacing != run.character_spacing || text.word_spacing != run.word_spacing ||
-        text.horizontal_scale != run.horizontal_scale || text.rise != run.rise) {
+        text.horizontal_scale != run.horizontal_scale) {
       return false;
     }
     if (!same_paint(state_.fill, run.fill) || !same_paint(state_.stroke, run.stroke) || state_.blend != run.blend ||
@@ -746,11 +785,28 @@ private:
       return false;
     }
     const double gap_em = along - open_run_.advance / em;
-    if (!(std::abs(gap_em) <= kRunJoinAlongEm) || !(std::abs(across) <= kRunJoinAcrossEm)) {
+    // The height is compared with the letter before, so a run that has stepped carries on
+    // at its new height like any other.
+    const double step_em = across - open_run_.rise_em;
+    const bool level = std::abs(step_em) <= kRunJoinAcrossEm;
+    const bool kerned = std::abs(gap_em) <= kRunJoinAlongEm;
+    join = RunJoin{};
+    join.gap = gap_em * em;
+    if (level && kerned) {
+      return true;
+    }
+    if (!(std::abs(step_em) <= kRunJoinStepEm) || !(std::abs(across) <= kRunJoinRiseEm) ||
+        !(gap_em >= -kRunJoinStepBackEm)) {
       return false;
     }
-    gap = gap_em * em;
-    return true;
+    join.step = true;
+    join.rise_em = level ? open_run_.rise_em : across;
+    if (kerned) {
+      return true;
+    }
+    join.spaced = true;
+    return gap_em <= kRunJoinSpacedAlongEm && glyph_count == 1 && open_run_.operator_glyphs == 1 &&
+           (!level || open_run_.spaced);
   }
 
   // `same_operator` is set for the later strings of one TJ array, which belong to the
@@ -770,11 +826,18 @@ private:
     }
     auto& pending = open_run_;
     if (pending.started && !same_operator) {
-      double gap = 0.0;
-      if (pending.soft_mask == state_.soft_mask && continues_open_run(font, current_render_matrix(), gap)) {
+      RunJoin join;
+      if (pending.soft_mask == state_.soft_mask &&
+          continues_open_run(font, current_render_matrix(), glyphs.size(), join)) {
         // The move between the operators is kerning: it belongs to the run's width, as a
-        // number inside a TJ array does.
-        pending.advance += gap;
+        // number inside a TJ array does. A step's wider gap does too, and is also kept
+        // with the step so the letters land where the file put them.
+        pending.advance += join.gap;
+        if (join.step) {
+          pending.steps.push_back({pending.glyphs.size(), join.rise_em, join.spaced ? join.gap : 0.0});
+          pending.rise_em = join.rise_em;
+          pending.spaced = pending.spaced || join.spaced;
+        }
       } else {
         emit_open_run();
       }
@@ -782,12 +845,14 @@ private:
     if (!pending.started) {
       start_run(font, current_render_matrix());
     }
+    pending.operator_glyphs = (same_operator ? pending.operator_glyphs : 0) + glyphs.size();
     // Glyph space (ems along the baseline) to device pixels, for this string.
     const Affine glyph_space = current_render_matrix();
     double advance = 0.0;
     for (const auto& glyph : glyphs) {
       const double start_em = state_.text.font_size != 0.0 ? advance / state_.text.font_size : 0.0;
-      note_glyph(glyph, multiply(glyph_space, Affine{1.0, 0.0, 0.0, 1.0, start_em, 0.0}));
+      note_glyph(glyph, multiply(glyph_space, Affine{1.0, 0.0, 0.0, 1.0, start_em, 0.0}),
+                 pending.advance + advance * state_.text.horizontal_scale);
       advance += glyph.width * state_.text.font_size + state_.text.character_spacing +
                  (glyph.is_word_space ? state_.text.word_spacing : 0.0);
     }
@@ -859,7 +924,7 @@ private:
         continue;
       }
       start_run(font, item.origin);
-      note_glyph(item.glyph, item.origin);
+      note_glyph(item.glyph, item.origin, 0.0);
       open_run_.advance = item.glyph.width * state_.text.font_size * state_.text.horizontal_scale;
       emit_open_run();
       any = true;
@@ -913,7 +978,7 @@ private:
 
   // Adds one glyph to the open run: its character when the font gives one, and where it
   // sits either way.
-  void note_glyph(const Glyph& glyph, const Affine& origin) {
+  void note_glyph(const Glyph& glyph, const Affine& origin, double start) {
     auto& pending = open_run_;
     const auto points = glyph_points(glyph, origin);
     if (glyph.blank_control) {
@@ -924,7 +989,7 @@ private:
       pending.first_point = points.left;
     }
     pending.last_point = points.right;
-    pending.glyphs.push_back({glyph.code, glyph.unicode});
+    pending.glyphs.push_back({glyph.code, glyph.unicode, start});
     if (glyph.unicode != 0xFFFD) {
       // A ToUnicode entry can name a control character for the space glyph (Qt's
       // subset writer picks the lowest code point sharing the glyph); nothing in a
@@ -1078,6 +1143,50 @@ private:
     }
   }
 
+  // Where the open run's text sits, for the sink: the start of every character along the
+  // baseline, and the steps as places in the text (each glyph index becomes the byte its
+  // character starts at). A glyph without a character has no byte, so its step moves to the
+  // next one that has. A run whose text is not its glyphs one for one (the resolver read the
+  // span its own way) or whose font declares no widths keeps neither, and a step with
+  // nothing after it is dropped.
+  static void place_run_text(const PendingRun& pending, TextRun& run) {
+    run.steps.clear();
+    run.character_starts.clear();
+    if (!pending.width_is_known) {
+      return;
+    }
+    std::vector<std::size_t> bytes;  // the byte each glyph's character starts at
+    bytes.reserve(pending.glyphs.size());
+    std::vector<double> starts;
+    std::string rebuilt;
+    for (const auto& glyph : pending.glyphs) {
+      bytes.push_back(rebuilt.size());
+      if (glyph.unicode != 0xFFFD) {
+        append_utf8(rebuilt, readable(glyph.unicode));
+        starts.push_back(glyph.start);
+      }
+    }
+    if (rebuilt != run.utf8) {
+      return;
+    }
+    run.character_starts = std::move(starts);
+    const double size = run.font_size;
+    for (const auto& step : pending.steps) {
+      if (step.glyph >= bytes.size() || bytes[step.glyph] >= rebuilt.size()) {
+        continue;
+      }
+      const TextRun::Step placed{bytes[step.glyph], step.rise_em * size, step.gap};
+      if (!run.steps.empty() && run.steps.back().utf8_start == placed.utf8_start) {
+        // Two steps at one character (the first had no character of its own): the later
+        // height counts, and both gaps lie before the character.
+        run.steps.back().rise = placed.rise;
+        run.steps.back().gap += placed.gap;
+      } else if (placed.utf8_start > 0) {
+        run.steps.push_back(placed);
+      }
+    }
+  }
+
   // Hands the open run to the sink. Called before anything else is painted, so page
   // order (which is layer order) is kept, and wherever the run's font could go away.
   void emit_open_run() {
@@ -1093,6 +1202,7 @@ private:
     if (pending.recovered_any && !only_blank) {
       pending.run.intended_width = pending.advance;
       pending.run.width_is_known = pending.width_is_known;
+      place_run_text(pending, pending.run);
       if (invisible) {
         // Not a primitive: it paints nothing, so a page that is a scan plus its text layer
         // still counts as the scan alone.

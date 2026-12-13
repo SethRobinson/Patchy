@@ -117,6 +117,24 @@ struct TextRun {
   // the original run width. Zero when the font declared no widths.
   double intended_width{0.0};
   bool width_is_known{false};
+  // Where the run leaves the baseline it started on: letters set at other heights that are
+  // still one line (a text rise, or each letter placed by hand). From byte `utf8_start` on,
+  // the text sits `rise` above the run's first baseline (negative: below), and `gap` is the
+  // space the file leaves before that byte beyond the advance of the letter before it. Both
+  // are in the units of `font_size`; the gap is already part of `intended_width`. Ordered by
+  // `utf8_start`; empty for a run on one baseline.
+  struct Step {
+    std::size_t utf8_start{0};
+    double rise{0.0};
+    double gap{0.0};
+  };
+  std::vector<Step> steps;
+  // Where the file starts each character of `utf8` (one entry per code point), along the
+  // baseline from the run's start in the units of `intended_width`: the font's own widths
+  // with the kerning, spacing and moves between the letters. A substituted font has other
+  // widths, and this is what lets the sink keep each word where the file put it. Empty when
+  // the font declared no widths or the text is not the glyphs one for one.
+  std::vector<double> character_starts;
   BlendMode blend{BlendMode::Normal};
   VectorPath clip;
 };

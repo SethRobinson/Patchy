@@ -38941,6 +38941,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Mostra as notas de versão uma vez, na primeira vez que uma versão mais recente do Patchy é iniciada. Ajuda &gt; Novidades as abre a qualquer momento.</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Eleva os caracteres selecionados acima da linha de base, ou os abaixa com um valor negativo</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Deslocamento da linha de base:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

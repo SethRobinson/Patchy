@@ -175,6 +175,11 @@ inline constexpr const char* kLayerMetadataXcfStoredTextBox = "patchy.xcf.stored
 inline constexpr const char* kLayerMetadataPdfPendingText = "patchy.pdf.pending_text_render";
 inline constexpr const char* kLayerMetadataPdfTextXfrm = "patchy.pdf.text_xfrm";
 inline constexpr const char* kLayerMetadataPdfTextIntendedWidth = "patchy.pdf.text_intended_width";
+// Where the PDF starts each character of the run along its baseline, in document pixels from
+// the run's start: one number per UTF-16 unit of the text, space separated (a surrogate pair
+// repeats its start). With a substituted font the render pass uses them to keep every word,
+// and every letter set at another height, where the file put it. Absent when unknown.
+inline constexpr const char* kLayerMetadataPdfTextCharacterStarts = "patchy.pdf.text_character_starts";
 // A placed image awaiting the Qt-side smart-object render: the reader has already
 // put the bytes in the document's SmartObjectStore and written the placement quad,
 // so this only marks the layer for MainWindow::render_pending_pdf_image_layers.

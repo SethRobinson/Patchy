@@ -38795,6 +38795,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>首次启动较新版本的 Patchy 时显示一次发行说明。可随时通过“帮助 &gt; 新功能”打开。</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>将所选字符升到基线上方，负值则降到基线下方</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>基线偏移:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

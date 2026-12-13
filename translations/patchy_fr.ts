@@ -38941,6 +38941,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Affiche les notes de version une fois, au premier démarrage d&apos;une version plus récente de Patchy. Aide &gt; Nouveautés les ouvre à tout moment.</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Élève les caractères sélectionnés au-dessus de la ligne de base, ou les abaisse avec une valeur négative</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Décalage de la ligne de base :</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

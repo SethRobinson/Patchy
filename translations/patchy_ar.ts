@@ -39525,6 +39525,14 @@ Y: %2
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>يعرض ملاحظات الإصدار مرة واحدة عند أول تشغيل لإصدار أحدث من Patchy. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>ارفع الأحرف المحددة فوق خط الأساس، أو اخفضها بقيمة سالبة</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>إزاحة خط الأساس:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
