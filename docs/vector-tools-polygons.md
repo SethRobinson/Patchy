@@ -174,8 +174,26 @@ limit. The limits follow the shape, so both places set them again after every ed
 that writes fields only. A plain polygon's Inner radius keeps its whole range, and so do the
 fields of a window that edits several layers, where each layer has its own limit and the
 fields show the reference shape's value. The Properties Radius of a live rectangle stops at
-half its shorter side the same way. The options bar's Radius is the tool's setting and keeps
-its fixed range. Test: `ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws`.
+half its shorter side the same way. The options bar's Radius is also the tool's setting, so it
+keeps its fixed range; for a selected polygon it shows the same drawn radius, to the whole
+pixel ([the Polygon bar](#the-polygon-bar-and-a-selected-polygon)). Test:
+`ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws`.
+
+### The Radius limit and a curve
+
+A point's arc sits between its two legs, so `live_polygon_max_corner_radius` is the shorter leg
+times the tangent of half the point's angle, and a curve turns one leg. The limit follows a
+curve without a step, at 0 as anywhere else, and is flat once the bow is at its stop
+(`kStarBowShare`). On a sharp star both stops are a few percent from 0, so the whole change
+looks like a switch (GitHub #834: 18 points, Star inset 81%, a stored 32 px Radius read 26.7 px
+at a curve of 20% and 13.3 px at -8%): an inward bow stops by about -3% and an outward one by
+about 20%, and between the two the point's angle, and with it the limit, doubles, at under a
+pixel a percent. The Inner radius limit follows the same way, and two outward curves at their
+stops leave each indent a slit whose arc is small whatever the field asks for (2.3 px there).
+That is the geometry of the star, not a clamp to loosen: a gentler ramp would need the curve's
+percent to mean something else than a share of half the side's length, which would redraw
+every star that has a curve. Test: `live_star_radius_limit_follows_a_curve_without_a_step`
+(core; no one-percent step over a hundredth of the longest side on any pointed star).
 
 ## Radius limit for edits
 
@@ -198,14 +216,22 @@ stored radius, and only an edit of the radius itself brings it under the limit. 
 Sides, Star inset and Radius show the selected live polygon's values, the component
 `path_component_target` names and a bar edit changes (GitHub #810), and the tool's own settings
 when none is selected (`show_polygon_options`, called with the Properties rows from
-`refresh_properties_live_shape_panel` and from `refresh_options_bar`). As with a line's Weight,
+`refresh_properties_live_shape_panel` and from `refresh_options_bar`). Radius is the radius the
+polygon is drawn with (`live_polygon_used_corner_radius`, to the whole pixel the field holds),
+as Shape Appearance and the Properties panel show it (GitHub #834: the bar read the stored
+32 px beside their 26.7); the stored radius is kept and shows again when the polygon has room
+for it. As with a line's Weight,
 showing a polygon edits nothing and leaves the tool's settings alone: they live in the canvas
 (`polygon_sides()`, `polygon_star_inset()`, `polygon_corner_radius()`) and the
 `current_polygon_*` mirrors, which new canvases and `save_tool_settings` read, never the fields.
 So a polygon drawn while another is selected, or after selecting another kind of layer, uses the
 tool's settings. A typed value sets the tool's setting and the selected polygon's; the fields are
-not read back while that edit applies (`polygon_option_edit_active_`), and Radius settles on the
-stored (possibly limited) value when the edit is finished. A scrub of one of these fields, or
+not read back while that edit applies (`polygon_option_edit_field_`), except Radius under an edit
+of Sides or Star inset, which change how far the polygon rounds, and Radius settles on the
+drawn (possibly limited) value when the edit is finished. A scrub of one of these fields, or
 of a live-shape row in the Properties panel, is one "Edit shape" undo step (GitHub #822,
-[options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)). Test:
-`ui_polygon_options_bar_shows_the_selected_polygon`.
+[options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)). Tests:
+`ui_polygon_options_bar_shows_the_selected_polygon`,
+`ui_polygon_options_bar_radius_shows_what_the_star_draws`. Not covered: the stay-open Shape
+Appearance window reads the shape again on a selection or history change, not after an edit
+in the bar or the Properties rows, so its fields can lag one of those until then.
