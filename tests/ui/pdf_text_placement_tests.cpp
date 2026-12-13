@@ -192,7 +192,7 @@ void ui_pdf_import_puts_text_on_its_baseline_in_a_substitute_font() {
     const char* family;
     int h_width;  // the width its "H" has in the real font, thousandths of an em
   };
-  const std::array<Candidate, 3> candidates{{{"Courier", 600}, {"Times", 722}, {"Helvetica", 722}}};
+  const std::array<Candidate, 4> candidates{{{"Palatino", 832}, {"Courier", 600}, {"Times", 722}, {"Helvetica", 722}}};
   std::optional<Candidate> chosen;
   double chosen_difference = -1.0;
   QString chosen_substitute;

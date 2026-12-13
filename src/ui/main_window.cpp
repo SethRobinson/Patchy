@@ -11978,8 +11978,8 @@ std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& in
 // UTF-16 unit of the text, and `measured` where this font does, both in the layout's units from
 // the first letter's start, with the end of the text as the last entry.
 //
-// Returns the x scale that makes the letters as wide as the file's on average, and adds
-// tracking to the layer's style runs so each word starts where the file starts it: on the
+// Returns the x scale that makes the letters as wide as the file's on average (clamped), and
+// adds tracking to the layer's style runs so each word starts where the file starts it: on the
 // spaces before the word, shared evenly, or, where a letter sits at another height than the
 // one before it (the reader's baseline steps), on the letter before it. Tracking is the gap
 // after a character, in Patchy and in Photoshop. Nothing is written when the font already
@@ -12015,7 +12015,6 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
     std::size_t first{0};
   };
   std::vector<Anchor> anchors;
-  std::vector<bool> adjustable(length, false);
   for (std::size_t index = 1; index < length; ++index) {
     if (text[static_cast<qsizetype>(index)].isSpace()) {
       continue;
@@ -12031,19 +12030,21 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
       continue;
     }
     anchors.push_back({index, first});
-    std::fill(adjustable.begin() + static_cast<std::ptrdiff_t>(first),
-              adjustable.begin() + static_cast<std::ptrdiff_t>(index), true);
   }
 
-  // The x scale: the letters alone, without the gaps the tracking takes care of.
+  // The x scale: the letters alone. The spaces are left out, and so is the tracking a run
+  // already carries (the reader's, for a step's gap or the file's character spacing), which
+  // is the same length in the file's advances and in the layout's.
   double intended_letters = 0.0;
   double measured_letters = 0.0;
   for (std::size_t index = 0; index < length; ++index) {
-    if (adjustable[index] || text[static_cast<qsizetype>(index)].isSpace()) {
+    if (text[static_cast<qsizetype>(index)].isSpace()) {
       continue;
     }
-    intended_letters += intended[index + 1U] - intended[index];
-    measured_letters += measured[index + 1U] - measured[index];
+    const auto& style = runs[run_of[index]];
+    const double tracked = style.tracking / 1000.0 * style.size * style.horizontal_scale;
+    intended_letters += intended[index + 1U] - intended[index] - tracked;
+    measured_letters += measured[index + 1U] - measured[index] - tracked;
   }
   double scale = 1.0;
   if (intended_letters > 1e-6 && measured_letters > 1e-6) {
