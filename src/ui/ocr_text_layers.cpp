@@ -95,6 +95,153 @@ int squared_distance(const std::array<int, 3>& a, const std::array<int, 3>& b) {
   }
   return sum;
 }
+using Rgb = std::array<int, 3>;
+
+// Two colours closer than this (32 levels a channel) count as one colour of a line's box.
+constexpr int kSameColor = 3 * 32 * 32;
+
+// `rect` on an even grid of at most about 20,000 samples: enough for a colour, cheap on a
+// headline.
+std::vector<Rgb> box_samples(const QImage& source, const QRect& rect) {
+  const int step = std::max(1, static_cast<int>(std::sqrt(static_cast<double>(rect.width()) * rect.height() / 20000.0)));
+  std::vector<Rgb> samples;
+  for (int y = rect.top(); y <= rect.bottom(); y += step) {
+    for (int x = rect.left(); x <= rect.right(); x += step) {
+      samples.push_back(rgb_over_white(source, x, y));
+    }
+  }
+  return samples;
+}
+
+// The band around `rect`, a quarter of the box's thickness wide (inside the image), sampled
+// the same way. Wide enough to reach past the letters of a box that cuts into them, narrow
+// enough to stay clear of the next line.
+std::vector<Rgb> band_samples(const QImage& source, const QRect& rect) {
+  const int width = std::max(1, std::min(rect.width(), rect.height()) / 4);
+  const QRect outer = rect.adjusted(-width, -width, width, width).intersected(source.rect());
+  const double area =
+      static_cast<double>(outer.width()) * outer.height() - static_cast<double>(rect.width()) * rect.height();
+  std::vector<Rgb> samples;
+  if (area <= 0.0) {
+    return samples;
+  }
+  const int step = std::max(1, static_cast<int>(std::sqrt(area / 20000.0)));
+  for (int y = outer.top(); y <= outer.bottom(); y += step) {
+    for (int x = outer.left(); x <= outer.right(); x += step) {
+      if (!rect.contains(x, y)) {
+        samples.push_back(rgb_over_white(source, x, y));
+      }
+    }
+  }
+  return samples;
+}
+
+struct MainColor {
+  Rgb rgb;
+  std::uint64_t count{0};
+};
+
+// The colours that each make up at least 15% of `samples`. The fullest cell of a coarse
+// histogram (eight levels a channel; the first of equals) names a colour, every sample
+// within kSameColor of that cell's mean is counted as it and set aside, and the rest are
+// looked at again.
+std::vector<MainColor> main_colors(std::vector<Rgb> samples) {
+  const std::uint64_t least = (static_cast<std::uint64_t>(samples.size()) * 15 + 99) / 100;
+  const auto cell_of = [](const Rgb& rgb) {
+    return static_cast<std::size_t>((rgb[0] / 32) * 64 + (rgb[1] / 32) * 8 + rgb[2] / 32);
+  };
+  const auto mean_of = [](const std::array<std::uint64_t, 3>& sum, std::uint64_t count) {
+    return Rgb{static_cast<int>((sum[0] + count / 2) / count), static_cast<int>((sum[1] + count / 2) / count),
+               static_cast<int>((sum[2] + count / 2) / count)};
+  };
+  std::vector<MainColor> colors;
+  // A cell's samples are all within kSameColor of its mean, so every pass sets some aside.
+  for (int pass = 0; pass < 6 && !samples.empty() && samples.size() >= least; ++pass) {
+    std::array<std::uint64_t, 512> cells{};
+    for (const auto& rgb : samples) {
+      ++cells[cell_of(rgb)];
+    }
+    const auto fullest = static_cast<std::size_t>(std::max_element(cells.begin(), cells.end()) - cells.begin());
+    std::array<std::uint64_t, 3> sum{0, 0, 0};
+    for (const auto& rgb : samples) {
+      if (cell_of(rgb) == fullest) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
+          sum[channel] += static_cast<std::uint64_t>(rgb[channel]);
+        }
+      }
+    }
+    const Rgb seed = mean_of(sum, cells[fullest]);
+    sum = {0, 0, 0};
+    std::uint64_t count = 0;
+    for (const auto& rgb : samples) {
+      if (squared_distance(rgb, seed) < kSameColor) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
+          sum[channel] += static_cast<std::uint64_t>(rgb[channel]);
+        }
+        ++count;
+      }
+    }
+    if (count >= least) {
+      colors.push_back(MainColor{mean_of(sum, count), count});
+    }
+    std::erase_if(samples, [&seed](const Rgb& rgb) { return squared_distance(rgb, seed) < kSameColor; });
+  }
+  return colors;
+}
+
+// What the text of a line's box stands on: one colour, or the few a line that crosses
+// several areas stands on.
+struct LineBackground {
+  std::vector<Rgb> colors;  // never empty
+  Rgb main;                 // the one most of the line stands on
+};
+
+// The ring's median, unless the box's own colours show the ring is not what the letters
+// stand on (docs/ocr.md, "Color"). A main colour of the box that the band around it has
+// under half as much of belongs to the line, not to its surroundings; the box's other main
+// colours are then the background. The ring misleads when it crosses another area than the
+// letters stand on (a word on a white shape, its box reaching the page around the shape) or
+// runs through heavy letters (a box shorter than its text).
+LineBackground line_background(const QImage& source, const QRect& rect, const std::vector<Rgb>& samples) {
+  const Rgb ring = ring_median(source, rect);
+  const LineBackground from_ring{{ring}, ring};
+  const auto band = band_samples(source, rect);
+  if (band.empty() || samples.empty()) {
+    return from_ring;
+  }
+  std::vector<MainColor> around;  // main colours the band has too
+  std::vector<MainColor> inside;  // main colours (almost) only the box has
+  for (const auto& color : main_colors(samples)) {
+    const auto in_band = static_cast<std::uint64_t>(std::count_if(
+        band.begin(), band.end(), [&color](const Rgb& rgb) { return squared_distance(rgb, color.rgb) < kSameColor; }));
+    const bool only_inside = 2 * in_band * static_cast<std::uint64_t>(samples.size()) <
+                             color.count * static_cast<std::uint64_t>(band.size());
+    (only_inside ? inside : around).push_back(color);
+  }
+  // No colour of the line's own to go by, or nothing else for it to stand on: the ring.
+  if (inside.empty() || around.empty()) {
+    return from_ring;
+  }
+  const Rgb main = std::max_element(around.begin(), around.end(), [](const MainColor& a, const MainColor& b) {
+                     return a.count < b.count;
+                   })->rgb;
+  if (squared_distance(ring, main) < kSameColor) {
+    return from_ring;  // the ring is on what the letters stand on: the ordinary case
+  }
+  LineBackground background{{}, main};
+  for (const auto& color : around) {
+    background.colors.push_back(color.rgb);
+  }
+  return background;
+}
+
+int squared_distance(const Rgb& rgb, const LineBackground& background) {
+  int nearest = squared_distance(rgb, background.colors.front());
+  for (std::size_t index = 1; index < background.colors.size(); ++index) {
+    nearest = std::min(nearest, squared_distance(rgb, background.colors[index]));
+  }
+  return nearest;
+}
 
 // EngineData /Justification, which the paragraph runs name: 0 left, 1 right, 2 center.
 int justification(ocr::Alignment alignment) {
@@ -284,20 +431,17 @@ SampledLineColors sampled_line_colors(const QImage& source, const QRectF& box) {
   if (source.format() != QImage::Format_RGBA8888 || rect.width() < 2 || rect.height() < 2) {
     return {black, QColor(Qt::white)};  // color-literal-ok: what an empty box is read over
   }
-  const auto background = ring_median(source, rect);
-  const QColor background_color(background[0], background[1], background[2]);
-  // At most about 20,000 samples on an even grid: enough for a colour, cheap on a headline.
-  const int step = std::max(1, static_cast<int>(std::sqrt(static_cast<double>(rect.width()) * rect.height() / 20000.0)));
+  const auto colors = box_samples(source, rect);
+  const auto background = line_background(source, rect, colors);
+  const QColor background_color(background.main[0], background.main[1], background.main[2]);
   struct Sample {
     int distance;
     std::array<int, 3> rgb;
   };
   std::vector<Sample> samples;
-  for (int y = rect.top(); y <= rect.bottom(); y += step) {
-    for (int x = rect.left(); x <= rect.right(); x += step) {
-      const auto rgb = rgb_over_white(source, x, y);
-      samples.push_back(Sample{squared_distance(rgb, background), rgb});
-    }
+  samples.reserve(colors.size());
+  for (const auto& rgb : colors) {
+    samples.push_back(Sample{squared_distance(rgb, background), rgb});
   }
   if (samples.empty()) {
     return {black, background_color};
@@ -391,7 +535,7 @@ double measured_slant_degrees(const QImage& source, const QRectF& box) {
   if (source.format() != QImage::Format_RGBA8888 || rect.height() < 12 || rect.width() < 3 * rect.height()) {
     return 0.0;
   }
-  const auto background = ring_median(source, rect);
+  const auto background = line_background(source, rect, box_samples(source, rect));
   // Ink: pixels at least half as far from the background as the farthest one. Rows and
   // columns are stepped so the measure costs about the same on a headline as on body text.
   const int step = std::max(1, rect.height() / 48);
