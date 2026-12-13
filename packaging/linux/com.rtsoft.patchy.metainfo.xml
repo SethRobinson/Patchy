@@ -339,6 +339,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.53" date="2026-12-13">
+      <description>
+        <ul>
+          <li>Shape bar fields change the selected shapes as you type or scrub, one undo step a scrub.</li>
+          <li>The Line bar gets Fill only, Stroke only and Both buttons and an Align list.</li>
+          <li>The Selection Brush shows marching ants with its tint and keeps up with large and soft tips.</li>
+          <li>Help &gt; What's New opens the release notes at any time.</li>
+          <li>The View menu's rotate commands moved into a Rotate View submenu.</li>
+          <li>PSDs saved from PDF and Illustrator imports open in Photoshop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.52" date="2026-12-12">
       <description>
         <ul>
