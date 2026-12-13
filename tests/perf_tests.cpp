@@ -6532,7 +6532,7 @@ void selection_brush_lag_perf() {
   const auto move_pixels = [&](const std::string& name, double step, int moves) {
     drag_offset = grab - zigzag(0, step);
     // One sampled phase (PATCHY_PERF_SAMPLER=1): what the press or the release spends.
-    const auto sampled = [&](const std::string& part, const auto& action) {
+    const auto sampled = [&]([[maybe_unused]] const std::string& part, const auto& action) {
 #ifdef Q_OS_WIN
       std::unique_ptr<MainThreadSampler> sampler;
       if (qEnvironmentVariableIsSet("PATCHY_PERF_SAMPLER")) {
