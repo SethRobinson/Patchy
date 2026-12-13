@@ -995,6 +995,85 @@ void ui_pdf_export_editable_keeps_blends_opacity_and_masks_as_objects() {
 #endif
 
 #if defined(PATCHY_HAVE_QT_PDF)
+// A vector mask of several shape groups clips by the rasterizer's rule, each group even-odd
+// and the groups combined in order by their op (GitHub issue 831: a PDF import makes nested
+// clips Intersect groups, and one even-odd path of every subpath turned Stamp.ai's arrow
+// buttons into 1 px rings). An Intersect pair, the same rectangle twice, and a Subtract
+// first; PDFium agrees with the canvas.
+void ui_pdf_export_editable_vector_masks_combine_like_canvas() {
+  ensure_artifact_dir();
+  patchy::Document document(240, 80, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  document.add_pixel_layer("Paper", solid_pixels(240, 80, patchy::PixelFormat::rgba8(), QColor(250, 250, 245)));
+  const auto rect_subpaths = [](double left, double top, double right, double bottom, std::int32_t group,
+                                patchy::PathCombineOp op) {
+    patchy::LiveShapeParams params;
+    params.kind = patchy::LiveShapeKind::Rectangle;
+    params.left = left;
+    params.top = top;
+    params.right = right;
+    params.bottom = bottom;
+    params.index = 0;
+    patchy::populate_live_shape_box_corners(params);
+    auto subpaths = patchy::generate_live_shape_subpaths(params);
+    for (auto& subpath : subpaths) {
+      subpath.shape_group = group;
+      subpath.op = op;
+    }
+    return subpaths;
+  };
+  const auto masked = [&](const char* name, int left, const std::vector<std::vector<patchy::PathSubpath>>& groups) {
+    auto layer = solid_rect_shape_layer(document, name, left, 10, left + 70, 70, {120, 120, 120}, 0.0);
+    patchy::LayerVectorMask mask;
+    for (const auto& group : groups) {
+      mask.path.subpaths.insert(mask.path.subpaths.end(), group.begin(), group.end());
+    }
+    layer.set_vector_mask(std::move(mask));
+    patchy::update_vector_mask_raster(layer, patchy::Rect::from_size(document.width(), document.height()));
+    document.add_layer(std::move(layer));
+  };
+  // Outer 5..75 x 5..75 intersected with 20..60 x 25..55: the inner box.
+  masked("Intersect", 0,
+         {rect_subpaths(5, 5, 75, 75, 0, patchy::PathCombineOp::Add),
+          rect_subpaths(20, 25, 60, 55, 1, patchy::PathCombineOp::Intersect)});
+  // The same rectangle twice, both Add: that rectangle.
+  masked("Twice", 80,
+         {rect_subpaths(90, 20, 140, 60, 0, patchy::PathCombineOp::Add),
+          rect_subpaths(90, 20, 140, 60, 1, patchy::PathCombineOp::Add)});
+  // Subtract first: everything but 175..215 x 25..55.
+  masked("Subtract", 160, {rect_subpaths(175, 25, 215, 55, 0, patchy::PathCombineOp::Subtract)});
+
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_export_editable_vector_masks.pdf");
+  QFile::remove(path);
+  std::vector<std::string> notices;
+  patchy::ui::write_pdf_document_file(document, path, patchy::ui::PdfExportOptions{true, true}, &notices);
+  CHECK(notices.empty());
+  QPdfDocument reader;
+  CHECK(reader.load(path) == QPdfDocument::Error::None);
+  const QImage rendered = over_white(reader.render(0, QSize(240, 80)));
+  const QImage composite = over_white(patchy::ui::qimage_from_document(document, true));
+  const QColor gray(120, 120, 120);
+  const QColor paper(250, 250, 245);
+  // The canvas first, so the expectations are the compositor's.
+  CHECK(color_close(composite.pixelColor(40, 40), gray, 2));
+  CHECK(color_close(composite.pixelColor(10, 15), paper, 2));
+  CHECK(color_close(composite.pixelColor(115, 40), gray, 2));
+  CHECK(color_close(composite.pixelColor(165, 15), gray, 2));
+  CHECK(color_close(composite.pixelColor(195, 40), paper, 2));
+  for (const QPoint probe : {QPoint(40, 40), QPoint(10, 15), QPoint(115, 40), QPoint(165, 15), QPoint(195, 40)}) {
+    if (!color_close(rendered.pixelColor(probe), composite.pixelColor(probe), 3)) {
+      std::fprintf(stderr, "[pdf] vector mask at %d,%d: PDF %s canvas %s\n", probe.x(), probe.y(),
+                   qPrintable(rendered.pixelColor(probe).name()), qPrintable(composite.pixelColor(probe).name()));
+      rendered.save(QStringLiteral("test-artifacts/ui_pdf_export_editable_vector_masks_pdfium.png"));
+    }
+    CHECK(color_close(rendered.pixelColor(probe), composite.pixelColor(probe), 3));
+  }
+  CHECK(mean_rgb_delta_over_white(rendered, composite) < 3.0);
+}
+#endif
+
+#if defined(PATCHY_HAVE_QT_PDF)
 // Transparency groups in a file of several pages: each page's groups are painted on pages
 // of their own, in that page's size, and none of those is left as a page.
 void ui_pdf_export_multipage_editable_groups_follow_their_page() {
@@ -3725,6 +3804,8 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part2() {
        ui_pdf_export_editable_keeps_blends_opacity_and_masks_as_objects},
       {"ui_pdf_export_multipage_editable_groups_follow_their_page",
        ui_pdf_export_multipage_editable_groups_follow_their_page},
+      {"ui_pdf_export_editable_vector_masks_combine_like_canvas",
+       ui_pdf_export_editable_vector_masks_combine_like_canvas},
 #endif
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_font_bootstrap_never_registers_installed_families", ui_font_bootstrap_never_registers_installed_families},

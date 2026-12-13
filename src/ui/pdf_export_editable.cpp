@@ -314,14 +314,74 @@ struct Writer {
 
   // --- clips ---
 
+  QPainterPath canvas_path() const {
+    QPainterPath canvas;
+    canvas.addRect(0.0, 0.0, static_cast<qreal>(document.width()), static_cast<qreal>(document.height()));
+    return canvas;
+  }
+
+  // The area a vector mask keeps, by the rasterizer's own rule (rasterize_vector_path,
+  // core/vector_raster.cpp): consecutive subpaths of one shape group fill even-odd, and the
+  // groups combine in order by the op of each group's first subpath, a Subtract first
+  // starting from the whole canvas. One group is one even-odd path, exact; several go through
+  // QPainterPath's boolean operations. A PDF import makes nested clips Intersect groups,
+  // which one even-odd path of every subpath turned into a 1 px ring or nothing (#831).
+  QPainterPath combined_mask_path(const VectorPath& path) const {
+    std::vector<std::pair<std::size_t, std::size_t>> runs;
+    for (std::size_t i = 0; i < path.subpaths.size();) {
+      std::size_t j = i + 1;
+      while (j < path.subpaths.size() && path.subpaths[j].shape_group == path.subpaths[i].shape_group) {
+        ++j;
+      }
+      runs.emplace_back(i, j);
+      i = j;
+    }
+    const auto run_path = [&path](std::pair<std::size_t, std::size_t> run) {
+      VectorPath group;
+      group.subpaths.assign(path.subpaths.begin() + static_cast<std::ptrdiff_t>(run.first),
+                            path.subpaths.begin() + static_cast<std::ptrdiff_t>(run.second));
+      return painter_path(group);
+    };
+    if (runs.size() <= 1 && (runs.empty() || path.subpaths.front().op != PathCombineOp::Subtract)) {
+      return painter_path(path);
+    }
+    QPainterPath result;
+    for (std::size_t index = 0; index < runs.size(); ++index) {
+      const QPainterPath group = run_path(runs[index]);
+      const auto op = path.subpaths[runs[index].first].op;
+      if (index == 0) {
+        result = op == PathCombineOp::Subtract ? canvas_path().subtracted(group) : group;
+        continue;
+      }
+      switch (op) {
+        case PathCombineOp::Add:
+          result = result.united(group);
+          break;
+        case PathCombineOp::Subtract:
+          result = result.subtracted(group);
+          break;
+        case PathCombineOp::Intersect:
+          result = result.intersected(group);
+          break;
+        case PathCombineOp::Xor:
+          result = result.subtracted(group).united(group.subtracted(result));
+          break;
+      }
+    }
+    return result;
+  }
+
   QPainterPath vector_mask_clip(const LayerVectorMask& mask) const {
-    QPainterPath clip = painter_path(mask.path);
+    QPainterPath clip = combined_mask_path(mask.path);
     if (mask.inverted) {
-      QPainterPath inverted;
-      inverted.setFillRule(Qt::OddEvenFill);
-      inverted.addRect(0.0, 0.0, static_cast<qreal>(document.width()), static_cast<qreal>(document.height()));
-      inverted.addPath(clip);
-      return inverted;
+      if (clip.fillRule() == Qt::OddEvenFill) {
+        // One even-odd group: the canvas around it, curves kept exact.
+        QPainterPath inverted = canvas_path();
+        inverted.setFillRule(Qt::OddEvenFill);
+        inverted.addPath(clip);
+        return inverted;
+      }
+      return canvas_path().subtracted(clip);
     }
     return clip;
   }

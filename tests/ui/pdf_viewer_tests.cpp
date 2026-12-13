@@ -2960,6 +2960,14 @@ void ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available() {
   CHECK(editable_difference.comparable);
   CHECK(editable_difference.mean < 2.0);
   CHECK(editable_difference.far_fraction < 0.01);
+  // Where nested clips meet (vector masks of Intersect groups): the two arrow buttons and
+  // the RÉPUBLIQUE stamp, at 144 ppi. One even-odd clip made the buttons 1 px rings.
+  for (const QRect area : {QRect(222, 690, 70, 41), QRect(1291, 690, 70, 41), QRect(672, 476, 168, 156)}) {
+    const auto local = battery_difference(imported_picture.copy(area), editable_picture.copy(area));
+    std::printf("  area %d,%d %dx%d: mean %.3f, far %.5f\n", area.x(), area.y(), area.width(), area.height(),
+                local.mean, local.far_fraction);
+    CHECK(local.comparable && local.mean < 8.0 && local.far_fraction < 0.03);
+  }
   // And from the page folder the same.
   CHECK(folder_counts.folders == 1 && folder_counts.shapes == imported_counts.shapes);
   CHECK(folder_reopened_counts.shapes >= imported_counts.shapes);
