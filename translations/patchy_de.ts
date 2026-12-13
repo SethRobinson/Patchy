@@ -38945,6 +38945,14 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <source>&amp;Modify</source>
         <translation>Auswahl ve&amp;rändern</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Die ausgewählten Zeichen über die Grundlinie anheben oder mit einem negativen Wert absenken</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Grundlinienversatz:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

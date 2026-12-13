@@ -99,6 +99,95 @@ std::string text_layer_name(const std::string& utf8) {
   return name.empty() ? std::string("Text") : name;
 }
 
+// Run offsets are UTF-16 code units, matching the text model.
+std::int32_t utf16_length(std::string_view utf8) {
+  std::int32_t units = 0;
+  for (std::size_t index = 0; index < utf8.size();) {
+    const auto lead = static_cast<unsigned char>(utf8[index]);
+    const int length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
+    units += length == 4 ? 2 : 1;  // astral characters are a surrogate pair
+    index += static_cast<std::size_t>(length);
+  }
+  return units;
+}
+
+// The style runs of a text run: one for the whole string, or, for a run whose letters sit at
+// different heights (TextRun::steps), one per stretch with its height as the baseline shift.
+// The space the file leaves before a stretch is tracking on the character before it, which is
+// where both Patchy and Photoshop add tracking: after a character.
+std::vector<psd::PsdTextStyleRun> stepped_style_runs(const TextRun& run, const psd::PsdTextStyleRun& whole) {
+  std::vector<psd::PsdTextStyleRun> runs;
+  const auto add = [&](std::size_t from, std::size_t to, double rise, double tracking) {
+    if (to <= from) {
+      return;
+    }
+    auto piece = whole;
+    piece.start = utf16_length(std::string_view(run.utf8).substr(0, from));
+    piece.length = utf16_length(std::string_view(run.utf8).substr(from, to - from));
+    piece.baseline_shift = rise;
+    piece.tracking += tracking;
+    runs.push_back(std::move(piece));
+  };
+  // The start of the character that ends just before `end`.
+  const auto last_character_start = [&run](std::size_t begin, std::size_t end) {
+    std::size_t at = end;
+    while (at > begin + 1 && (static_cast<unsigned char>(run.utf8[at - 1]) & 0xC0U) == 0x80U) {
+      --at;
+    }
+    return at > begin ? at - 1 : begin;
+  };
+  const double em = run.font_size * run.horizontal_scale;
+  std::size_t from = 0;
+  double rise = 0.0;
+  for (std::size_t index = 0; index <= run.steps.size(); ++index) {
+    const bool last = index == run.steps.size();
+    const std::size_t to = last ? run.utf8.size() : std::min(run.steps[index].utf8_start, run.utf8.size());
+    // Thousandths of an em, as the tracking of the whole run is.
+    const double gap_tracking = !last && std::abs(em) > 0.0 ? run.steps[index].gap / em * 1000.0 : 0.0;
+    if (std::abs(gap_tracking) > 1e-6 && to > from) {
+      const std::size_t tail = last_character_start(from, to);
+      add(from, tail, rise, 0.0);
+      add(tail, to, rise, gap_tracking);
+    } else {
+      add(from, to, rise, 0.0);
+    }
+    if (!last) {
+      from = std::max(from, to);
+      rise = run.steps[index].rise;
+    }
+  }
+  if (runs.empty()) {
+    runs.push_back(whole);
+  }
+  return runs;
+}
+
+// kLayerMetadataPdfTextCharacterStarts for a run: where each UTF-16 unit of its text starts,
+// in document pixels (`scale` takes text-space units there). Empty when the run does not say,
+// and for a run of one character, which has nothing to keep in place but its start.
+std::string character_start_list(const TextRun& run, double scale) {
+  std::string list;
+  if (run.character_starts.size() < 2) {
+    return list;
+  }
+  std::size_t character = 0;
+  for (std::size_t index = 0; index < run.utf8.size(); ++character) {
+    const auto lead = static_cast<unsigned char>(run.utf8[index]);
+    const std::size_t length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
+    if (character >= run.character_starts.size()) {
+      return {};
+    }
+    for (int unit = 0; unit < (length == 4 ? 2 : 1); ++unit) {
+      if (!list.empty()) {
+        list.push_back(' ');
+      }
+      list += format_number(run.character_starts[character] * scale);
+    }
+    index += length;
+  }
+  return character == run.character_starts.size() ? list : std::string();
+}
+
 // Builds the document and receives everything the interpreter emits, in page order,
 // which is also bottom-to-top layer order.
 class LayerSink final : public ContentSink {
@@ -184,8 +273,7 @@ public:
     if (run.font_size > 0.0) {
       style.tracking = run.character_spacing / run.font_size * 1000.0;
     }
-    const std::array<psd::PsdTextStyleRun, 1> runs{style};
-    metadata[kLayerMetadataTextRuns] = psd::serialize_patchy_text_runs(runs);
+    metadata[kLayerMetadataTextRuns] = psd::serialize_patchy_text_runs(stepped_style_runs(run, style));
 
     // The Qt side finishes the job: it needs font metrics to rasterize and to
     // correct tracking against the width the PDF laid the run out at.
@@ -196,6 +284,9 @@ public:
       // document pixels.
       const double scale = std::hypot(run.transform.a, run.transform.b) / std::max(run.font_size, 1e-6);
       metadata[kLayerMetadataPdfTextIntendedWidth] = format_number(run.intended_width * scale);
+      if (auto starts = character_start_list(run, scale); !starts.empty()) {
+        metadata[kLayerMetadataPdfTextCharacterStarts] = std::move(starts);
+      }
     }
 
     layer.set_blend_mode(run.blend);
@@ -409,18 +500,6 @@ private:
                                                   "Oblique", "BoldItalic", "BoldOblique"};
     return std::any_of(std::begin(kPlain), std::end(kPlain),
                        [&style](std::string_view candidate) { return style == candidate; });
-  }
-
-  static std::int32_t utf16_length(const std::string& utf8) {
-    // Run offsets are UTF-16 code units, matching the text model.
-    std::int32_t units = 0;
-    for (std::size_t index = 0; index < utf8.size();) {
-      const auto lead = static_cast<unsigned char>(utf8[index]);
-      const int length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
-      units += length == 4 ? 2 : 1;  // astral characters are a surrogate pair
-      index += static_cast<std::size_t>(length);
-    }
-    return units;
   }
 
   Rect placement_bounds(const SmartObjectPlacement& placement) const {

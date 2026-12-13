@@ -38799,6 +38799,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>&amp;Modify</source>
         <translation>修改(&amp;M)</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>将所选字符升到基线上方，负值则降到基线下方</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>基线偏移:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

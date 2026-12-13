@@ -39529,6 +39529,14 @@ Y: %2
         <source>&amp;Modify</source>
         <translation>تعديل (&amp;M)</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>ارفع الأحرف المحددة فوق خط الأساس، أو اخفضها بقيمة سالبة</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>إزاحة خط الأساس:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

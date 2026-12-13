@@ -3797,6 +3797,7 @@ private:
   void show_text_family_in_options_bar(const QString& family);
   void apply_text_character_leading_to_active_editor();
   void apply_text_character_tracking_to_active_editor();
+  void apply_text_character_baseline_shift_to_active_editor();
   void apply_text_character_glyph_scales_to_active_editor();
   void apply_text_character_faux_bold_to_active_editor(bool faux_bold);
   void apply_text_character_faux_italic_to_active_editor(bool faux_italic);
@@ -4743,6 +4744,7 @@ private:
   QCheckBox* text_character_auto_leading_{nullptr};
   UnitSpinBox* text_character_leading_spin_{nullptr};
   QSpinBox* text_character_tracking_spin_{nullptr};
+  UnitSpinBox* text_character_baseline_shift_spin_{nullptr};
   QSpinBox* text_character_h_scale_spin_{nullptr};
   QSpinBox* text_character_v_scale_spin_{nullptr};
   // Checkable buttons at the head of the first style row (text_character_style_icon 8 and 9).

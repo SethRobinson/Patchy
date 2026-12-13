@@ -39091,6 +39091,14 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <source>&amp;Modify</source>
         <translation>Z&amp;mień</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Podnosi zaznaczone znaki ponad linię bazową lub obniża je przy wartości ujemnej</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Przesunięcie linii bazowej:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -31,6 +31,7 @@
 #include "ui/text_render.hpp"
 
 #include "core/layer_metadata.hpp"
+#include "psd/psd_text_runs.hpp"
 #include "core/pixel_grid.hpp"
 #include "core/smart_object.hpp"
 #include "core/text_warp.hpp"
@@ -228,6 +229,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -10205,6 +10207,23 @@ void MainWindow::open_text_character_dialog() {
   configure_text_character_spin(text_character_v_scale_spin_);
   layout->addRow(tr("Vertical scale:"), text_character_v_scale_spin_);
 
+  // Baseline shift (GitHub issue 778): the engine has drawn and saved a per-character shift
+  // since it read them from PSDs; this is the field that shows and sets it. Points, positive
+  // up, like Photoshop's.
+  text_character_baseline_shift_spin_ = new UnitSpinBox(SpinUnit::Points, dialog);
+  text_character_baseline_shift_spin_->setObjectName(QStringLiteral("textCharacterBaselineShiftSpin"));
+  text_character_baseline_shift_spin_->set_context_provider([this] {
+    return UnitConversionContext{has_active_document() ? text_size_ppi(document()) : 300.0, 0.0};
+  });
+  text_character_baseline_shift_spin_->setDecimals(2);
+  text_character_baseline_shift_spin_->setRange(-10000.0, 10000.0);
+  text_character_baseline_shift_spin_->setSingleStep(1.0);
+  text_character_baseline_shift_spin_->setToolTip(
+      tr("Raise the selected characters above the baseline, or lower them with a negative value"));
+  configure_dialog_spinbox(text_character_baseline_shift_spin_);
+  configure_text_character_spin(text_character_baseline_shift_spin_);
+  layout->addRow(tr("Baseline shift:"), text_character_baseline_shift_spin_);
+
   text_character_rotate_roman_ = new QCheckBox(tr("Rotate Latin (vertical text)"), dialog);
   text_character_rotate_roman_->setObjectName(QStringLiteral("textCharacterRotateRoman"));
   text_character_rotate_roman_->setToolTip(
@@ -10252,6 +10271,8 @@ void MainWindow::open_text_character_dialog() {
           [this](int) { apply_text_character_glyph_scales_to_active_editor(); });
   connect(text_character_v_scale_spin_, &QSpinBox::valueChanged, this,
           [this](int) { apply_text_character_glyph_scales_to_active_editor(); });
+  connect(text_character_baseline_shift_spin_, &QDoubleSpinBox::valueChanged, this,
+          [this](double) { apply_text_character_baseline_shift_to_active_editor(); });
 
   // Sub-control gotcha: the spin-button style must land AFTER all children exist.
   append_themed_style(*dialog, dialog_spinbox_button_style());
@@ -10265,6 +10286,7 @@ void MainWindow::open_text_character_dialog() {
   text_character_tracking_spin_ = nullptr;
   text_character_h_scale_spin_ = nullptr;
   text_character_v_scale_spin_ = nullptr;
+  text_character_baseline_shift_spin_ = nullptr;
   text_character_faux_bold_ = nullptr;
   text_character_faux_italic_ = nullptr;
   text_character_rotate_roman_ = nullptr;
@@ -10440,6 +10462,9 @@ void MainWindow::sync_text_character_dialog_from_editor() {
   text_character_tracking_spin_->setEnabled(enabled);
   text_character_h_scale_spin_->setEnabled(enabled);
   text_character_v_scale_spin_->setEnabled(enabled);
+  if (text_character_baseline_shift_spin_ != nullptr) {
+    text_character_baseline_shift_spin_->setEnabled(enabled);
+  }
   text_character_faux_bold_->setEnabled(enabled);
   text_character_faux_italic_->setEnabled(enabled);
   for (auto* button : text_character_style_buttons_) {
@@ -10542,6 +10567,16 @@ void MainWindow::sync_text_character_dialog_from_editor() {
   text_character_v_scale_spin_->setValue(std::clamp(
       static_cast<int>(std::lround(character_format_scale_property(format, kTextVerticalScaleFormatProperty) * 100.0)),
       1, 1000));
+  if (text_character_baseline_shift_spin_ != nullptr) {
+    const QSignalBlocker block_shift(text_character_baseline_shift_spin_);
+    const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+    // Shown to the field's two decimals, so a shift that is not a whole number of them does
+    // not read back as an edit.
+    const auto shift_pt = std::round(to_display_pt(std::isfinite(shift) ? shift : 0.0) * 100.0) / 100.0;
+    text_character_baseline_shift_spin_->setValue(std::clamp(shift_pt,
+                                                             text_character_baseline_shift_spin_->minimum(),
+                                                             text_character_baseline_shift_spin_->maximum()));
+  }
 }
 
 void MainWindow::apply_text_character_leading_to_active_editor() {
@@ -10583,6 +10618,28 @@ void MainWindow::apply_text_character_tracking_to_active_editor() {
       auto font = format.font();
       font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * size_basis * horizontal);
       format.setFont(font);
+    });
+    return true;
+  });
+}
+
+void MainWindow::apply_text_character_baseline_shift_to_active_editor() {
+  if (canvas_ == nullptr || text_character_baseline_shift_spin_ == nullptr) {
+    return;
+  }
+  const auto shift_pt = text_character_baseline_shift_spin_->value();
+  apply_text_character_edit([this, shift_pt](QTextEdit& editor) {
+    const auto zoom = std::max(0.0001, canvas_->zoom());
+    const auto display_scale = text_editor_size_display_scale(editor);
+    // Editor pixels, the unit the size and the leading are kept in during a session.
+    const auto shift_editor_px = shift_pt * text_size_ppi(document()) / 72.0 / display_scale * zoom;
+    mutate_text_editor_character_formats(editor, [shift_editor_px](QTextCharFormat& format) {
+      format.setProperty(kTextBaselineShiftFormatProperty, shift_editor_px);
+      // What the editor itself draws from: Qt reads the offset as a percentage of the font's
+      // height (ascent + descent). The render reads the property above.
+      const auto font = format.font();
+      const auto height = QFontMetricsF(font).height();
+      format.setBaselineOffset(100.0 * shift_editor_px / (height > 0.0 ? height : std::max(1, font.pixelSize())));
     });
     return true;
   });
@@ -11841,6 +11898,210 @@ QStringList MainWindow::offer_painted_gimp_text_conversion(DocumentSession& targ
   return answered;
 }
 
+namespace {
+
+// Where the layout a text layer's render draws puts its one line (render_pending_pdf_text_layers).
+struct PdfTextLine {
+  QPointF origin;  // local: x where the first letter starts, y the baseline
+  // Start of the line to the end of its last character, trailing spaces included, which is
+  // what the PDF's advance covers. Unset when the text is not one line.
+  std::optional<double> advance;
+  // Where each UTF-16 unit of the text starts, from the first letter's start, and the line's
+  // end as one more entry. Empty when the text is not one line laid out left to right.
+  std::vector<double> starts;
+};
+
+std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& inputs) {
+  const auto plan = build_text_render_plan(inputs.settings, inputs.color, inputs.max_width, inputs.paragraph_runs,
+                                           inputs.rich_text_runs, std::nullopt, 1.0, QTransform(), 1.0);
+  if (plan.vertical || plan.path || plan.built.document == nullptr) {
+    return std::nullopt;
+  }
+  // The plan lists its lines only when it draws them one by one (bars, baseline shifts,
+  // OpenType features); plain point text is drawn from the document's own layout, at the
+  // place that layout gives each block.
+  QTextLine line;
+  QPointF block_origin;
+  bool one_line = false;
+  if (!plan.line_render_items.empty()) {
+    line = plan.line_render_items.front().line;
+    block_origin = plan.line_render_items.front().block_origin;
+    one_line = plan.line_render_items.size() == 1;
+  } else {
+    // Asking for the size lays the document out.
+    static_cast<void>(plan.built.document->documentLayout()->documentSize());
+    const auto* layout = plan.built.document->firstBlock().layout();
+    if (layout == nullptr || layout->lineCount() < 1) {
+      return std::nullopt;
+    }
+    line = layout->lineAt(0);
+    block_origin = layout->position();
+    one_line = plan.built.document->blockCount() == 1 && layout->lineCount() == 1;
+  }
+  if (!line.isValid()) {
+    return std::nullopt;
+  }
+  PdfTextLine result;
+  const double start = line.cursorToX(line.textStart());
+  result.origin = QPointF(block_origin.x() + start, block_origin.y() + line.y() + line.ascent());
+  if (!std::isfinite(result.origin.x()) || !std::isfinite(result.origin.y())) {
+    return std::nullopt;
+  }
+  if (!one_line) {
+    return result;
+  }
+  const double advance = std::abs(line.cursorToX(line.textStart() + line.textLength()) - start);
+  if (advance > 1e-6) {
+    result.advance = advance;
+  }
+  const int length = static_cast<int>(inputs.settings.text.size());
+  if (line.textStart() == 0 && line.textLength() >= length) {
+    result.starts.reserve(static_cast<std::size_t>(length) + 1U);
+    double previous = 0.0;
+    for (int index = 0; index <= length; ++index) {
+      const double x = line.cursorToX(index) - start;
+      if (!std::isfinite(x) || x < previous - 1e-6) {
+        result.starts.clear();  // right-to-left or reordered: the PDF's order is not the line's
+        break;
+      }
+      result.starts.push_back(x);
+      previous = x;
+    }
+  }
+  return result;
+}
+
+// A PDF places every glyph by its own font's widths. A substituted font has other widths, so
+// one x scale for the whole run (the caller's width correction) puts only the run's two ends
+// right: the words of a menu line written with runs of spaces between them each landed a little
+// off, by more the further along the line (issue 778). `intended` is where the file starts each
+// UTF-16 unit of the text, and `measured` where this font does, both in the layout's units from
+// the first letter's start, with the end of the text as the last entry.
+//
+// Returns the x scale that makes the letters as wide as the file's on average (clamped), and
+// adds tracking to the layer's style runs so each word starts where the file starts it: on the
+// spaces before the word, shared evenly, or, where a letter sits at another height than the
+// one before it (the reader's baseline steps), on the letter before it. Tracking is the gap
+// after a character, in Patchy and in Photoshop. Nothing is written when the font already
+// puts the words within a hundredth of an em of the file.
+double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::span<const double> intended,
+                                        std::span<const double> measured) {
+  const auto length = static_cast<std::size_t>(text.size());
+  if (length < 2U || intended.size() != length + 1U || measured.size() != length + 1U) {
+    return 1.0;
+  }
+  auto runs = psd::text_style_runs_from_layer(layer);
+  if (runs.empty()) {
+    return 1.0;
+  }
+  // The style run of each character.
+  std::vector<std::size_t> run_of(length, runs.size());
+  for (std::size_t run = 0; run < runs.size(); ++run) {
+    const auto from = static_cast<std::size_t>(std::max(0, runs[run].start));
+    const auto to = std::min(length, from + static_cast<std::size_t>(std::max(0, runs[run].length)));
+    for (std::size_t index = from; index < to; ++index) {
+      run_of[index] = run;
+    }
+  }
+  if (std::ranges::find(run_of, runs.size()) != run_of.end()) {
+    return 1.0;  // the runs do not cover the text: leave it to the plain width correction
+  }
+  const auto shift_of = [&](std::size_t index) { return runs[run_of[index]].baseline_shift; };
+
+  // An anchor is a character the file's position is kept for; the characters before it that
+  // take the difference are [first, anchor).
+  struct Anchor {
+    std::size_t at{0};
+    std::size_t first{0};
+  };
+  std::vector<Anchor> anchors;
+  for (std::size_t index = 1; index < length; ++index) {
+    if (text[static_cast<qsizetype>(index)].isSpace()) {
+      continue;
+    }
+    std::size_t first = index;
+    if (text[static_cast<qsizetype>(index - 1U)].isSpace()) {
+      while (first > 0U && text[static_cast<qsizetype>(first - 1U)].isSpace()) {
+        --first;
+      }
+    } else if (std::abs(shift_of(index) - shift_of(index - 1U)) > 1e-6) {
+      first = index - 1U;
+    } else {
+      continue;
+    }
+    anchors.push_back({index, first});
+  }
+
+  // The x scale: the letters alone. The spaces are left out, and so is the tracking a run
+  // already carries (the reader's, for a step's gap or the file's character spacing), which
+  // is the same length in the file's advances and in the layout's.
+  double intended_letters = 0.0;
+  double measured_letters = 0.0;
+  for (std::size_t index = 0; index < length; ++index) {
+    if (text[static_cast<qsizetype>(index)].isSpace()) {
+      continue;
+    }
+    const auto& style = runs[run_of[index]];
+    const double tracked = style.tracking / 1000.0 * style.size * style.horizontal_scale;
+    intended_letters += intended[index + 1U] - intended[index] - tracked;
+    measured_letters += measured[index + 1U] - measured[index] - tracked;
+  }
+  double scale = 1.0;
+  if (intended_letters > 1e-6 && measured_letters > 1e-6) {
+    scale = intended_letters / measured_letters;
+  } else if (intended[length] > 1e-6 && measured[length] > 1e-6) {
+    scale = intended[length] / measured[length];
+  }
+  scale = std::clamp(scale, 0.7, 1.4);
+  if (anchors.empty()) {
+    return scale;
+  }
+
+  // Tracking each character gains, in thousandths of an em.
+  std::vector<double> added(length, 0.0);
+  bool any = false;
+  double moved = 0.0;  // how far the tracking so far has moved what follows
+  for (const auto& anchor : anchors) {
+    const double difference = intended[anchor.at] / scale - (measured[anchor.at] + moved);
+    const auto& style = runs[run_of[anchor.first]];
+    const double em = style.size * style.horizontal_scale;
+    const double count = static_cast<double>(anchor.at - anchor.first);
+    if (!(em > 1e-6) || std::abs(difference) < 0.01 * em) {
+      continue;
+    }
+    // A character never ends up before where it started.
+    const double room = measured[anchor.at] - measured[anchor.first];
+    const double applied = std::max(difference, -room);
+    for (std::size_t index = anchor.first; index < anchor.at; ++index) {
+      added[index] = applied / count / em * 1000.0;
+    }
+    moved += applied;
+    any = true;
+  }
+  if (!any) {
+    return scale;
+  }
+
+  std::vector<psd::PsdTextStyleRun> fitted;
+  fitted.reserve(runs.size() + anchors.size() * 2U);
+  for (std::size_t index = 0; index < length;) {
+    std::size_t end = index + 1U;
+    while (end < length && run_of[end] == run_of[index] && added[end] == added[index]) {
+      ++end;
+    }
+    auto piece = runs[run_of[index]];
+    piece.start = static_cast<int>(index);
+    piece.length = static_cast<int>(end - index);
+    piece.tracking += added[index];
+    fitted.push_back(std::move(piece));
+    index = end;
+  }
+  layer.metadata()[kLayerMetadataTextRuns] = psd::serialize_patchy_text_runs(fitted);
+  return scale;
+}
+
+}  // namespace
+
 void MainWindow::render_pending_pdf_text_layers(Document& target) {
   const auto process = [&](auto&& self, std::vector<Layer>& layers) -> void {
     for (auto& layer : layers) {
@@ -11870,9 +12131,20 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
         const auto found = metadata.find(kLayerMetadataPdfTextIntendedWidth);
         return found == metadata.end() ? 0.0 : QString::fromStdString(found->second).toDouble();
       }();
+      // Document pixels along the baseline, one per UTF-16 unit of the text.
+      const auto character_starts = [&] {
+        std::vector<double> starts;
+        if (const auto found = metadata.find(kLayerMetadataPdfTextCharacterStarts); found != metadata.end()) {
+          for (const auto& part : QString::fromStdString(found->second).split(' ', Qt::SkipEmptyParts)) {
+            starts.push_back(part.toDouble());
+          }
+        }
+        return starts;
+      }();
       metadata.erase(kLayerMetadataPdfPendingText);
       metadata.erase(kLayerMetadataPdfTextXfrm);
       metadata.erase(kLayerMetadataPdfTextIntendedWidth);
+      metadata.erase(kLayerMetadataPdfTextCharacterStarts);
 
       // GitHub issue 155: the reader's size is the Tf operand in text-space units, and the
       // points-to-pixels scale (plus any Tm scale; "1 Tf 12 0 0 12 Tm" is what many
@@ -11889,7 +12161,7 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
         }
       }
 
-      const auto inputs = text_render_inputs_from_layer(layer);
+      auto inputs = text_render_inputs_from_layer(layer);
       if (!transform.has_value() || !inputs.has_value()) {
         continue;  // stays an empty but editable text layer
       }
@@ -11898,64 +12170,73 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       // The reader's matrix maps GLYPH space (em square = 1 unit, baseline at the
       // origin, y up) to document pixels; the wire order is a b c d e f with
       // x' = a x + c y + e. Patchy renders point text in a local y-down space at
-      // the metadata pixel size with the baseline `ascent` below the top, so the
-      // bridge maps local -> glyph space: divide by the pixel size, flip y, and
-      // lift the baseline. Any scale difference (a 39 pt run imported at 150 ppi
-      // renders 81 px tall) lives in the reader's matrix, and the transform render
-      // path draws glyphs crisply at the final scale.
+      // the metadata pixel size, so the bridge maps local -> glyph space: move the
+      // first letter's origin to zero, divide by the pixel size and flip y. Any scale
+      // difference (a 39 pt run imported at 150 ppi renders 81 px tall) lives in the
+      // reader's matrix, and the transform render path draws glyphs crisply at the
+      // final scale.
       QFont metrics_font(inputs->settings.family);
       metrics_font.setPixelSize(static_cast<int>(layout_size));
       metrics_font.setBold(inputs->settings.bold);
       metrics_font.setItalic(inputs->settings.italic);
       const QFontMetricsF metrics(metrics_font);
 
+      // Where the layout the render below draws puts the line: the start of its first
+      // letter on the baseline, and where each character starts. Read from that layout, not
+      // from a QFont of the family name: for a missing family the renderer's substitute is
+      // rarely the face QFont falls back to (the substitute table's pick against the
+      // system's default face), and the two differ in ascent as well as in widths. The PDF
+      // places a run by its baseline, so an ascent taken from the other face moved every
+      // line up or down by the difference (issue 778). The layout also carries the style
+      // runs, tracking and baseline shifts.
+      auto laid_out = measure_pdf_text_line(*inputs);
+
       // A substituted font's advances differ from the embedded original's, so the
       // run would come out the wrong length. The PDF recorded the intended width;
       // measure what this font produces and absorb the difference into the
       // transform's x scale, clamped so a wildly wrong substitute cannot smear the
-      // glyphs into unreadability.
+      // glyphs into unreadability. A whole line in one layer (issue 778) shows every
+      // percent of that difference, so where the file says where each character starts,
+      // its words are kept there too (fit_pdf_text_to_character_starts).
       double width_correction = 1.0;
       const auto& t = *transform;
-      if (intended_width > 0.0) {
-        // Measured on the layout the render below draws, not on a QFont of the family
-        // name: for a missing family the renderer's substitute is rarely the face QFont
-        // falls back to, and the layout also carries the style runs and tracking. A whole
-        // line in one layer (issue 778) shows every percent of that difference.
-        const auto laid_out_advance = [&]() -> std::optional<double> {
-          const auto plan = build_text_render_plan(inputs->settings, inputs->color, inputs->max_width,
-                                                   inputs->paragraph_runs, inputs->rich_text_runs, std::nullopt, 1.0,
-                                                   QTransform(), 1.0);
-          if (plan.vertical || plan.path || plan.built.document == nullptr ||
-              plan.built.document->blockCount() != 1) {
-            return std::nullopt;
+      // Document pixels per layout unit along the baseline, before the correction.
+      const double document_per_local = std::hypot(t[0], t[1]) / layout_size;
+      const bool measured_line = laid_out.has_value() && laid_out->starts.size() >= 2U;
+      if (intended_width > 0.0 && measured_line && document_per_local > 1e-9 &&
+          character_starts.size() + 1U == laid_out->starts.size()) {
+        std::vector<double> intended;
+        intended.reserve(character_starts.size() + 1U);
+        for (const double start : character_starts) {
+          intended.push_back(start / document_per_local);
+        }
+        intended.push_back(intended_width / document_per_local);
+        const auto runs_before = metadata.find(kLayerMetadataTextRuns);
+        const std::string before = runs_before == metadata.end() ? std::string() : runs_before->second;
+        width_correction =
+            fit_pdf_text_to_character_starts(layer, inputs->settings.text, intended, laid_out->starts);
+        if (const auto runs_after = metadata.find(kLayerMetadataTextRuns);
+            runs_after != metadata.end() && runs_after->second != before) {
+          // The tracking changed the layout: draw, and take the line's origin, from the new one.
+          if (auto refreshed = text_render_inputs_from_layer(layer)) {
+            inputs = std::move(refreshed);
+            laid_out = measure_pdf_text_line(*inputs);
           }
-          // Asking for the size lays the document out.
-          static_cast<void>(plan.built.document->documentLayout()->documentSize());
-          const auto* layout = plan.built.document->firstBlock().layout();
-          if (layout == nullptr || layout->lineCount() != 1) {
-            return std::nullopt;
-          }
-          const auto line = layout->lineAt(0);
-          if (!line.isValid()) {
-            return std::nullopt;
-          }
-          // Start of the line to the end of its last character, trailing spaces included,
-          // which is what the PDF's advance covers.
-          const double advance =
-              std::abs(line.cursorToX(line.textStart() + line.textLength()) - line.cursorToX(line.textStart()));
-          return advance > 1e-6 ? std::optional<double>(advance) : std::nullopt;
-        }();
-        const double measured_local =
-            laid_out_advance.has_value() ? *laid_out_advance : metrics.horizontalAdvance(inputs->settings.text);
-        const double glyph_units_per_local = 1.0 / layout_size;
-        const double measured_document = measured_local * glyph_units_per_local * std::hypot(t[0], t[1]);
+        }
+      } else if (intended_width > 0.0) {
+        const double measured_local = laid_out.has_value() && laid_out->advance.has_value()
+                                          ? *laid_out->advance
+                                          : metrics.horizontalAdvance(inputs->settings.text);
+        const double measured_document = measured_local * document_per_local;
         if (measured_document > 1e-6) {
           width_correction = std::clamp(intended_width / measured_document, 0.7, 1.4);
         }
       }
+      const QPointF line_origin = laid_out.has_value() ? laid_out->origin : QPointF(0.0, metrics.ascent());
 
-      const QTransform local_to_glyph(width_correction / layout_size, 0.0, 0.0, -1.0 / layout_size, 0.0,
-                                      metrics.ascent() / layout_size);
+      const QTransform local_to_glyph(width_correction / layout_size, 0.0, 0.0, -1.0 / layout_size,
+                                      -line_origin.x() * width_correction / layout_size,
+                                      line_origin.y() / layout_size);
       const QTransform glyph_to_document(t[0], t[1], t[2], t[3], t[4], t[5]);
       const QTransform combined = local_to_glyph * glyph_to_document;
       if (auto rendered = render_text_layer_pixels_through_transform(layer, combined)) {

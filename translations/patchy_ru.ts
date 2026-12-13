@@ -39091,6 +39091,14 @@ This cannot be undone. The files themselves are not deleted.</source>
         <source>&amp;Modify</source>
         <translation>&amp;Модификация</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Поднимает выделенные символы над базовой линией или опускает их при отрицательном значении</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Смещение базовой линии:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

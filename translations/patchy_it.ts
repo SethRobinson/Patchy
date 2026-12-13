@@ -38945,6 +38945,14 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <source>&amp;Modify</source>
         <translation>Modifi&amp;ca</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Alza i caratteri selezionati sopra la linea di base, o li abbassa con un valore negativo</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Spostamento linea di base:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

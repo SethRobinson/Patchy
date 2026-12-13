@@ -38945,6 +38945,14 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <source>&amp;Modify</source>
         <translation>&amp;Modificar</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Eleva os caracteres selecionados acima da linha de base, ou os abaixa com um valor negativo</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Deslocamento da linha de base:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -38945,6 +38945,14 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <source>&amp;Modify</source>
         <translation>&amp;Modifier</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Élève les caractères sélectionnés au-dessus de la ligne de base, ou les abaisse avec une valeur négative</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Décalage de la ligne de base :</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

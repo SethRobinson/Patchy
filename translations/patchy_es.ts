@@ -38945,6 +38945,14 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <source>&amp;Modify</source>
         <translation>Modific&amp;ar</translation>
     </message>
+    <message>
+        <source>Raise the selected characters above the baseline, or lower them with a negative value</source>
+        <translation>Sube los caracteres seleccionados por encima de la línea de base, o bájalos con un valor negativo</translation>
+    </message>
+    <message>
+        <source>Baseline shift:</source>
+        <translation>Desplazamiento de línea de base:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
