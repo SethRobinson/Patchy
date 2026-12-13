@@ -68,7 +68,11 @@ Split from [font-resolution.md](font-resolution.md): what happens when a documen
 - **Type > Resolve Missing Fonts** (issue 169; hotkey id `type.resolve_missing_fonts`;
   `src/ui/missing_fonts_dialog.*`, `main_window_missing_fonts.cpp`). One row per family any text
   layer cannot draw, hidden and grouped layers included, deduped by `text_font_replacement_key`
-  (the compact key), with a `@dlg_divider` line between rows. A row's name is one bold label: the
+  (the compact key), with a `@dlg_divider` line between rows. **Rows sort by name** (issue 833,
+  `sort_missing_fonts_by_name`): the family part, then the style, as a row shows them ("Core
+  Mellow (Regular)" before "Core Mellow Cn"), by `natural_name_collator`, ties by the stored
+  name. Only the dialog sorts; the resolve pass keeps stack order
+  (`ui_missing_fonts_dialog_lists_fonts_by_name`). A row's name is one bold label: the
   family, then the style in brackets, split by `split_font_family_and_style` as the options bar
   does (issue 669: "Museo Sans Rounded (500)"; a plain literal pattern, since every catalog keeps
   ASCII brackets; display only, the whole name stays the row's key and the label's

@@ -1,11 +1,13 @@
 // Type > Resolve Missing Fonts (GitHub issue 169), Replace All Missing Fonts and Update All Text
 // Layers (issue 686), and the text-session state the layer panel and the options bar read about
 // missing fonts (issues 178 and 180). See docs/font-resolution-missing-fonts.md, "Missing fonts".
+#include "core/font_substitutes.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/text_area.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/document_order_list.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/font_replacement_memory.hpp"
 #include "ui/main_window.hpp"
@@ -47,7 +49,8 @@ struct DocumentMissingFont {
 };
 
 // Every family the document's text layers name but cannot draw, in layer-stack order, hidden
-// layers and layers inside groups included.
+// layers and layers inside groups included. The resolve pass visits the layers in this order; the
+// dialog lists the families by name instead (sort_missing_fonts_by_name).
 std::vector<DocumentMissingFont> document_missing_fonts(const Document& document) {
   std::vector<DocumentMissingFont> fonts;
   const auto note = [&fonts](const QString& family, bool no_glyphs, const Layer& layer) {
@@ -85,6 +88,40 @@ std::vector<DocumentMissingFont> document_missing_fonts(const Document& document
   };
   visit(document.layers());
   return fonts;
+}
+
+// The order of the dialog's rows (GitHub issue 833): by name, so the faces of one family sit
+// together wherever their layers are in the stack. The family part compares first and the style
+// after it, the two parts a row shows ("Core Mellow (Regular)" before "Core Mellow Cn", which the
+// whole names would put the other way round); case is ignored and digits compare as numbers
+// ("Font 2" before "Font 10"). Names the collator calls equal fall back to the stored name, so
+// the order never depends on the stack.
+void sort_missing_fonts_by_name(std::vector<DocumentMissingFont>& fonts) {
+  struct Named {
+    QString family;
+    QString style;
+    DocumentMissingFont font;
+  };
+  std::vector<Named> named;
+  named.reserve(fonts.size());
+  for (auto& font : fonts) {
+    const auto parts = split_font_family_and_style(font.family.trimmed().toStdString());
+    named.push_back(Named{QString::fromStdString(parts.family), QString::fromStdString(parts.style), std::move(font)});
+  }
+  const auto collator = natural_name_collator();
+  std::ranges::sort(named, [&collator](const Named& a, const Named& b) {
+    if (const auto by_family = collator.compare(a.family, b.family); by_family != 0) {
+      return by_family < 0;
+    }
+    if (const auto by_style = collator.compare(a.style, b.style); by_style != 0) {
+      return by_style < 0;
+    }
+    return a.font.family < b.font.family;
+  });
+  fonts.clear();
+  for (auto& entry : named) {
+    fonts.push_back(std::move(entry.font));
+  }
 }
 
 // The dialog's row for one missing family, with the stand-in its picker starts on. Replace All
@@ -263,13 +300,14 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   if (!on_open) {
     finish_active_text_editor();
   }
-  const auto fonts = document_missing_fonts(std::as_const(document()));
+  auto fonts = document_missing_fonts(std::as_const(document()));
   if (fonts.empty()) {
     if (!on_open) {
       statusBar()->showMessage(tr("This document has no missing fonts"));
     }
     return;
   }
+  sort_missing_fonts_by_name(fonts);
   std::vector<MissingFontEntry> entries;
   entries.reserve(fonts.size());
   for (const auto& font : fonts) {
