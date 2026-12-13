@@ -7277,9 +7277,9 @@ std::optional<bool> MainWindow::resolve_pdf_layer_choice(bool for_export, bool a
   box.setText(tr("How should this document's layers be written to the PDF?"));
   box.setInformativeText(
       tr("Keep layers editable: shape layers become paths, text stays real text, and pixel layers "
-         "become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, "
-         "adjustment layers, group opacity, layer styles, and pixel masks are flattened into images "
-         "where needed, so the page may not look exactly like the canvas.\n\n"
+         "become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment "
+         "layers, layer styles, and clipping masks are flattened into images where needed, so the page "
+         "may not look exactly like the canvas.\n\n"
          "Flatten to one image: the page looks exactly like the canvas.\n\n"
          "Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. "
          "Preferences > Saving layered documents as PDF sets a default that skips this question."));
@@ -7519,6 +7519,10 @@ bool MainWindow::save_document_to_path(QString path, std::optional<ImageSaveOpti
                                    .arg(path) +
                                export_notes_suffix);
       fire_theme_event(ThemeSoundEvent::SaveDone);
+      if (!quiet && is_pdf_extension(extension) && effective_image_options.pdf_editable_layers) {
+        // Each layer that became an image, and why (GitHub issue 831).
+        show_pdf_export_notes(this, saved->notices);
+      }
       return true;
     }
     statusBar()->showMessage(
@@ -7597,6 +7601,7 @@ void MainWindow::export_flat_image() {
     }
     const auto effective_image_options = image_options.value_or(image_save_defaults_for_document());
     QString export_notes_suffix;
+    std::vector<std::string> pdf_export_notes;  // an editable PDF's, for the notes window
     if (is_photoshop_document_extension(extension)) {
       psd::DocumentIo::write_flat_rgb8_file(document(), to_filesystem_path(path));
     } else if (svg_export) {
@@ -7617,6 +7622,9 @@ void MainWindow::export_flat_image() {
                        write_flat_image_file(snapshot, path, extension, effective_image_options, &writer_notices);
                      });
       export_notes_suffix = export_notes_suffix_for(writer_notices);
+      if (is_pdf_extension(extension) && effective_image_options.pdf_editable_layers) {
+        pdf_export_notes = std::move(writer_notices);
+      }
     }
     offer_browser_download_for_saved_file(path);
     if (!is_photoshop_document_extension(extension) && image_save_options_apply_to_extension(extension)) {
@@ -7625,6 +7633,9 @@ void MainWindow::export_flat_image() {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %1").arg(path) + export_notes_suffix,
                        effective_image_options.export_reveal_in_file_explorer, path, /*reveal_is_file*/ true);
+    if (!unattended_automation()) {
+      show_pdf_export_notes(this, pdf_export_notes);
+    }
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));
@@ -7805,6 +7816,9 @@ void MainWindow::export_multipage_pdf() {
     remember_save_directory_for_path(path);
     finish_file_export(tr("Exported %n page(s) to %1", nullptr, page_count).arg(path) +
                        export_notes_suffix_for(writer_notices));
+    if (write_options.editable_layers && !unattended_automation()) {
+      show_pdf_export_notes(this, writer_notices);
+    }
   } catch (const std::exception& error) {
     show_critical_message(this, tr("Export failed"), translated_file_message(error.what()),
                           QStringLiteral("exportFailedMessageBox"));

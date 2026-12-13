@@ -6303,10 +6303,6 @@ Mixed selection</source>
         <source>PDF Options</source>
         <translation>PDF オプション</translation>
     </message>
-    <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>レイヤーは編集可能なオブジェクト (パス、テキスト、画像) として保持されます。PDF はキャンバスと完全には同じ見た目にならない場合があります。描画モード、調整レイヤー、グループの不透明度、レイヤースタイル、ピクセルマスクは編集可能な PDF 形式にできないため、必要に応じて画像に統合されます。</translation>
-    </message>
     <message numerus="yes">
         <source> (+%n more export note(s))</source>
         <translation>
@@ -8825,10 +8821,6 @@ Mixed selection</source>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>シェイプとテキストは編集可能なまま残ります。描画モード、調整レイヤー、レイヤースタイルは各ページで画像に統合されます。</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16872,6 +16864,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>クイックマスクの色</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>レイヤーは編集可能なオブジェクト (パス、テキスト、画像) として保持されます。PDF はキャンバスと完全には同じ見た目にならない場合があります。調整レイヤー、レイヤースタイル、クリッピングマスクは編集可能な PDF 形式にできないため、必要に応じて画像に統合されます。</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>シェイプとテキストは、不透明度、レイヤーマスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは画像として保存され、保存後の注意に一覧が表示されます。</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 書き出しに関する注意</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>PDF を保存しました。ドキュメントの次の部分は、PDF 内で編集可能なオブジェクトになっていないか、見た目が異なります:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>今後、書き出しに関する注意はステータスバーに表示されます。このウィンドウは 環境設定 &gt; アプリケーション で再びオンにできます。</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>レイヤースタイル</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>塗りの不透明度</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>マスクの設定</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>不透明度、描画モード、またはレイヤーマスク</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 書き出しでパスとして保持できないシェイプの機能</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 書き出しでテキストとして保持できないテキストの機能</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>「%1」は PDF 書き出しのために画像に統合されました (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>PDF 書き出しのために 1 枚の画像に統合されました (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>調整レイヤー、または PDF にない描画モード</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>クリッピングマスク</translation>
     </message>
 </context>
 <context>
@@ -25228,18 +25280,6 @@ Do you want to replace it?</source>
         <translation>このドキュメントのレイヤーを PDF にどのように書き出しますか?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>レイヤーを編集可能なまま保持: シェイプレイヤーはパスに、テキストは本物のテキストのまま、ピクセルレイヤーは画像になるため、PDF は Patchy や他のエディタで個別のオブジェクトとして開けます。描画モード、調整レイヤー、グループの不透明度、レイヤースタイル、ピクセルマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。
-
-1 枚の画像に統合: ページはキャンバスと完全に同じ見た目になります。
-
-どちらの場合も Patchy はコピーを書き出し、開いているドキュメントのレイヤーと未保存の変更はそのまま残ります。環境設定の「レイヤー付きドキュメントを PDF に保存」で既定を設定すると、この質問は表示されなくなります。</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>レイヤーを編集可能なまま保持</translation>
     </message>
@@ -25258,10 +25298,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>編集可能なオブジェクトでは、シェイプレイヤーはパス、テキストは本物のテキスト、ピクセルレイヤーは画像として保持されるため、PDF は個別のオブジェクトとして開けます。描画モード、調整レイヤー、レイヤースタイル、ピクセルマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。1 枚の統合画像は常にキャンバスと完全に同じ見た目になります。</translation>
     </message>
     <message>
         <source>Saved PDF copy with editable layers %1.</source>
@@ -38794,6 +38830,30 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>新しいバージョンの Patchy を初めて起動したときに、リリースノートを一度だけ表示します。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>レイヤーを編集可能なまま保持: シェイプレイヤーはパスに、テキストは本物のテキストのまま、ピクセルレイヤーは画像になるため、PDF は Patchy や他のエディタで個別のオブジェクトとして開けます。調整レイヤー、レイヤースタイル、クリッピングマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。
+
+1 枚の画像に統合: ページはキャンバスと完全に同じ見た目になります。
+
+どちらの場合も Patchy はコピーを書き出し、開いているドキュメントのレイヤーと未保存の変更はそのまま残ります。環境設定の「レイヤー付きドキュメントを PDF に保存」で既定を設定すると、この質問は表示されなくなります。</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>編集可能なオブジェクトでは、シェイプレイヤーはパス、テキストは本物のテキスト、ピクセルレイヤーは画像として保持されるため、PDF は個別のオブジェクトとして開けます。調整レイヤー、レイヤースタイル、クリッピングマスクは必要に応じて画像に統合されるため、ページはキャンバスと完全には同じ見た目にならない場合があります。1 枚の統合画像は常にキャンバスと完全に同じ見た目になります。</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>編集可能なレイヤー付きの PDF を保存した後に書き出しに関する注意を表示</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>注意には、画像として保存された各レイヤーとその理由が一覧表示されます。オフにすると、ステータスバーにのみ表示されます。</translation>
     </message>
 </context>
 <context>

@@ -5501,10 +5501,6 @@
         <translation>이미지 품질:</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>레이어를 편집 가능한 개체(패스, 텍스트, 이미지)로 유지합니다. PDF가 캔버스와 완전히 같아 보이지 않을 수 있습니다. 혼합 모드, 조정 레이어, 그룹 불투명도, 레이어 스타일, 픽셀 마스크는 편집 가능한 PDF 개체로 표현할 수 없어 필요한 부분을 이미지로 병합합니다.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>글꼴이 누락된 경우 글꼴을 대체하는 대신 해당 텍스트를 이미지로 내보냅니다.</translation>
     </message>
@@ -7393,10 +7389,6 @@ Flow: %6
     <message>
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>도형과 텍스트는 편집 가능한 상태로 유지됩니다. 혼합 모드, 조정 레이어 및 레이어 스타일이 각 페이지의 이미지에 병합됩니다.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16872,6 +16864,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>빠른 마스크 색상</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>레이어를 편집 가능한 개체(패스, 텍스트, 이미지)로 유지합니다. PDF가 캔버스와 완전히 같아 보이지 않을 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 편집 가능한 PDF 개체로 표현할 수 없어 필요한 부분을 이미지로 병합합니다.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>모양과 텍스트는 불투명도, 레이어 마스크, 대부분의 혼합 모드와 함께 편집 가능한 상태로 유지됩니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 이미지로 저장되며, 저장 후 노트에 목록이 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 내보내기 노트</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>PDF를 저장했습니다. 문서의 다음 부분은 PDF에서 편집 가능한 개체가 아니거나 다르게 보입니다:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>이제부터 내보내기 노트는 상태 표시줄에 표시됩니다. 이 창은 환경설정 &gt; 애플리케이션에서 다시 켤 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>레이어 스타일</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>칠 불투명도</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>마스크 설정</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>불투명도, 혼합 모드 또는 레이어 마스크</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 내보내기에서 패스로 유지할 수 없는 모양 기능</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 내보내기에서 텍스트로 유지할 수 없는 텍스트 기능</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>&apos;%1&apos;이(가) PDF 내보내기를 위해 이미지로 병합되었습니다(%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>PDF 내보내기를 위해 하나의 병합된 이미지로 합쳐졌습니다(%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>조정 레이어 또는 PDF에 없는 혼합 모드</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>클리핑 마스크</translation>
     </message>
 </context>
 <context>
@@ -28163,18 +28215,6 @@ Baked into images: %1.</source>
         <translation>이 문서의 레이어를 PDF에 어떻게 작성해야 합니까?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>레이어를 편집 가능하게 유지: 모양 레이어는 경로가 되고, 텍스트는 실제 텍스트로 유지되고, 픽셀 레이어는 이미지가 되므로 PDF가 Patchy 및 기타 편집기에서 별도의 조각으로 열립니다. 혼합 모드, 조정 레이어, 그룹 불투명도, 레이어 스타일 및 픽셀 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다.
-
-하나의 이미지로 병합: 페이지가 캔버스와 똑같아 보입니다.
-
-어느 쪽이든 Patchy는 사본을 작성합니다. 열려 있는 문서는 레이어와 저장되지 않은 변경 사항을 유지합니다. 기본 설정 &gt; 레이어가 있는 문서를 PDF로 저장하면 이 질문을 건너뛰는 기본값이 설정됩니다.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>레이어를 편집 가능하게 유지</translation>
     </message>
@@ -30751,10 +30791,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>편집 가능한 개체는 모양 레이어를 경로로, 텍스트를 실제 텍스트로, 픽셀 레이어를 이미지로 유지하므로 PDF가 별도의 조각으로 열립니다. 혼합 모드, 조정, 레이어 스타일 및 픽셀 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다. 하나의 평면화된 이미지는 항상 캔버스와 똑같이 보입니다.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38794,6 +38830,30 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>새 버전의 Patchy를 처음 시작할 때 릴리스 노트를 한 번 표시합니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>레이어를 편집 가능하게 유지: 모양 레이어는 경로가 되고, 텍스트는 실제 텍스트로 유지되고, 픽셀 레이어는 이미지가 되므로 PDF가 Patchy 및 기타 편집기에서 별도의 조각으로 열립니다. 조정 레이어, 레이어 스타일 및 클리핑 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다.
+
+하나의 이미지로 병합: 페이지가 캔버스와 똑같아 보입니다.
+
+어느 쪽이든 Patchy는 사본을 작성합니다. 열려 있는 문서는 레이어와 저장되지 않은 변경 사항을 유지합니다. 기본 설정 &gt; 레이어가 있는 문서를 PDF로 저장하면 이 질문을 건너뛰는 기본값이 설정됩니다.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>편집 가능한 개체는 모양 레이어를 경로로, 텍스트를 실제 텍스트로, 픽셀 레이어를 이미지로 유지하므로 PDF가 별도의 조각으로 열립니다. 조정 레이어, 레이어 스타일 및 클리핑 마스크는 필요한 경우 이미지로 병합되므로 페이지가 캔버스와 정확히 일치하지 않을 수 있습니다. 하나의 평면화된 이미지는 항상 캔버스와 똑같이 보입니다.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>편집 가능한 레이어가 있는 PDF를 저장한 후 내보내기 노트 표시</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>노트에는 이미지로 저장된 각 레이어와 그 이유가 나열됩니다. 선택을 해제하면 상태 표시줄에만 표시됩니다.</translation>
     </message>
 </context>
 <context>

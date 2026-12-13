@@ -5323,10 +5323,6 @@
         <translation>PDF 選項</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>圖層會保留為可編輯的物件（路徑、文字、影像）。PDF 的外觀可能和版面不完全相同：混合模式、調整圖層、群組不透明度、圖層樣式和像素遮色片在此沒有可編輯的 PDF 形式，必要時會平面化為影像。</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>字體遺失時，將該文字匯出為影像，而不以替代字體取代</translation>
     </message>
@@ -8825,10 +8821,6 @@ RGB：%2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>將圖層保留為可編輯物件</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>形狀和文字保持可編輯;混合模式、調整圖層和圖層樣式會在每一頁上平面化為影像。</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16872,6 +16864,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>快速遮色片顏色</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>圖層會保留為可編輯的物件（路徑、文字、影像）。PDF 的外觀可能和版面不完全相同：調整圖層、圖層樣式和剪裁遮色片在此沒有可編輯的 PDF 形式，必要時會平面化為影像。</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>形狀和文字保持可編輯，並保留其不透明度、圖層遮色片和大多數混合模式。調整圖層、圖層樣式和剪裁遮色片會儲存為影像；儲存後的備註會列出它們。</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 匯出備註</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>PDF 已儲存。文件的下列部分在其中不是可編輯物件，或外觀有所不同:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>今後匯出備註將顯示於狀態列。可在 偏好設定 &gt; 應用程式 中重新開啟此視窗。</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>圖層樣式</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>填色不透明度</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>遮色片設定</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>不透明度、混合模式或圖層遮色片</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 匯出無法保留為路徑的形狀特性</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 匯出無法保留為文字的文字特性</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>「%1」在匯出 PDF 時已平面化為影像（%2）</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>匯出 PDF 時已合併為一張平面化影像（%1）：%2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>調整圖層，或 PDF 沒有的混合模式</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>剪裁遮色片</translation>
     </message>
 </context>
 <context>
@@ -27523,18 +27575,6 @@ RGB: -
         <translation>這個文件的圖層要如何寫入 PDF？</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>保持圖層可編輯：形狀圖層會變成路徑，文字維持為真正的文字，像素圖層會變成影像，因此這份 PDF 在 Patchy 和其他編輯軟體中會以個別的元件開啟。混合模式、調整圖層、群組不透明度、圖層樣式和像素遮色片會在必要時合併為影像，因此頁面可能不會和版面完全相同。
-
-平面化為單一影像：頁面會和版面完全相同。
-
-無論選擇哪一種，Patchy 都會寫出一份副本；開啟中的文件仍會保留圖層和未儲存的變更。在「偏好設定 &gt; 將分層文件儲存為 PDF」中可以設定預設值，之後就會略過這個詢問。</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>保持圖層可編輯</translation>
     </message>
@@ -29783,10 +29823,6 @@ Y：%2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>將圖層保留為可編輯的物件</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>可編輯的物件會將形狀圖層保留為路徑、文字保留為真正的文字、像素圖層保留為影像，因此 PDF 會以個別元件開啟；混合模式、調整、圖層樣式和像素遮色片則會在必要時平面化為影像，所以頁面外觀可能與版面不完全相同。單一平面化影像則一定與版面完全相同。</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38794,6 +38830,30 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>首次啟動較新版本的 Patchy 時顯示一次版本資訊。可隨時透過「說明 &gt; 新功能」開啟。</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>保持圖層可編輯：形狀圖層會變成路徑，文字維持為真正的文字，像素圖層會變成影像，因此這份 PDF 在 Patchy 和其他編輯軟體中會以個別的元件開啟。調整圖層、圖層樣式和剪裁遮色片會在必要時合併為影像，因此頁面可能不會和版面完全相同。
+
+平面化為單一影像：頁面會和版面完全相同。
+
+無論選擇哪一種，Patchy 都會寫出一份副本；開啟中的文件仍會保留圖層和未儲存的變更。在「偏好設定 &gt; 將分層文件儲存為 PDF」中可以設定預設值，之後就會略過這個詢問。</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>可編輯的物件會將形狀圖層保留為路徑、文字保留為真正的文字、像素圖層保留為影像，因此 PDF 會以個別元件開啟；調整圖層、圖層樣式和剪裁遮色片則會在必要時平面化為影像，所以頁面外觀可能與版面不完全相同。單一平面化影像則一定與版面完全相同。</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>儲存含可編輯圖層的 PDF 後顯示匯出備註</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>備註會列出每個儲存為影像的圖層及其原因。取消勾選後，只會顯示在狀態列。</translation>
     </message>
 </context>
 <context>

@@ -5331,10 +5331,6 @@
         <translation>PDF-Optionen</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Ebenen bleiben als bearbeitbare Objekte erhalten (Pfade, Text, Bilder). Das PDF sieht möglicherweise nicht genau wie die Arbeitsfläche aus: Füllmethoden, Einstellungsebenen, Gruppendeckkraft, Ebenenstile und Pixelmasken haben hier keine bearbeitbare PDF-Form und werden bei Bedarf auf Bilder reduziert.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Bei fehlender Schrift den Text als Bild exportieren, statt eine Ersatzschrift zu verwenden</translation>
     </message>
@@ -8850,10 +8846,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Ebenen als bearbeitbare Objekte behalten</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Formen und Text bleiben bearbeitbar; Mischmodi, Einstellungsebenen und Ebenenstile werden auf jeder Seite zu Bildern reduziert.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16932,6 +16924,66 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Quick Mask Color</source>
         <translation>Farbe der Schnellmaske</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Ebenen bleiben als bearbeitbare Objekte erhalten (Pfade, Text, Bilder). Das PDF sieht möglicherweise nicht genau wie die Arbeitsfläche aus: Einstellungsebenen, Ebenenstile und Schnittmasken haben hier keine bearbeitbare PDF-Form und werden bei Bedarf auf Bilder reduziert.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>Formen und Text bleiben bearbeitbar, mit ihrer Deckkraft, ihren Ebenenmasken und den meisten Füllmethoden. Einstellungsebenen, Ebenenstile und Schnittmasken werden als Bilder gespeichert; ein Hinweis nach dem Speichern listet sie auf.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF-Exporthinweise</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>Das PDF wurde gespeichert. Diese Teile des Dokuments sind darin keine bearbeitbaren Objekte oder sehen dort anders aus:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>Exporthinweise erscheinen ab jetzt in der Statusleiste. Dieses Fenster lässt sich unter Voreinstellungen &gt; Anwendung wieder einschalten.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>Ebenenstil</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>Flächendeckkraft</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>Maskeneinstellungen</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>Deckkraft, Füllmethode oder Ebenenmaske</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>Formmerkmale, die der PDF-Export nicht als Pfad erhalten kann</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>Textmerkmale, die der PDF-Export nicht als Text erhalten kann</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>„%1“ wurde für den PDF-Export auf ein Bild reduziert (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Für den PDF-Export zu einem reduzierten Bild zusammengefügt (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>Einstellungsebenen oder Füllmethoden, die PDF nicht kennt</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>Schnittmaske</translation>
     </message>
 </context>
 <context>
@@ -27613,18 +27665,6 @@ Rechteck: -</translation>
         <translation>Wie sollen die Ebenen dieses Dokuments in die PDF geschrieben werden?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Ebenen bearbeitbar lassen: Formebenen werden zu Pfaden, Text bleibt echter Text und Pixelebenen werden zu Bildern, sodass sich die PDF in Patchy und anderen Editoren als separate Elemente öffnen lässt. Füllmethoden, Einstellungsebenen, Gruppendeckkraft, Ebenenstile und Pixelmasken werden bei Bedarf in Bilder reduziert, daher sieht die Seite möglicherweise nicht genau wie die Arbeitsfläche aus.
-
-Auf ein Bild reduzieren: Die Seite sieht genau wie die Arbeitsfläche aus.
-
-In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält seine Ebenen und ungespeicherten Änderungen. Unter Voreinstellungen &gt; Dokumente mit Ebenen als PDF speichern lässt sich eine Standardeinstellung festlegen, die diese Frage überspringt.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>Ebenen bearbeitbar lassen</translation>
     </message>
@@ -29880,10 +29920,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Ebenen als bearbeitbare Objekte beibehalten</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Bearbeitbare Objekte behalten Formebenen als Pfade, Text als echten Text und Pixelebenen als Bilder bei, sodass die PDF-Datei als separate Elemente geöffnet wird; Füllmethoden, Korrekturen, Ebenenstile und Pixelmasken werden bei Bedarf in Bilder reduziert, daher sieht die Seite möglicherweise nicht genau wie die Arbeitsfläche aus. Ein einzelnes reduziertes Bild sieht immer genau wie die Arbeitsfläche aus.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38940,6 +38976,30 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>Shows the release notes once, the first time a newer version of Patchy starts. Help &gt; What&apos;s New opens them at any time.</source>
         <translation>Zeigt die Versionshinweise einmal an, wenn eine neuere Version von Patchy zum ersten Mal startet. Hilfe &gt; Neuerungen öffnet sie jederzeit.</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Ebenen bearbeitbar lassen: Formebenen werden zu Pfaden, Text bleibt echter Text und Pixelebenen werden zu Bildern, sodass sich die PDF in Patchy und anderen Editoren als separate Elemente öffnen lässt. Einstellungsebenen, Ebenenstile und Schnittmasken werden bei Bedarf in Bilder reduziert, daher sieht die Seite möglicherweise nicht genau wie die Arbeitsfläche aus.
+
+Auf ein Bild reduzieren: Die Seite sieht genau wie die Arbeitsfläche aus.
+
+In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält seine Ebenen und ungespeicherten Änderungen. Unter Voreinstellungen &gt; Dokumente mit Ebenen als PDF speichern lässt sich eine Standardeinstellung festlegen, die diese Frage überspringt.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Bearbeitbare Objekte behalten Formebenen als Pfade, Text als echten Text und Pixelebenen als Bilder bei, sodass die PDF-Datei als separate Elemente geöffnet wird; Einstellungsebenen, Ebenenstile und Schnittmasken werden bei Bedarf in Bilder reduziert, daher sieht die Seite möglicherweise nicht genau wie die Arbeitsfläche aus. Ein einzelnes reduziertes Bild sieht immer genau wie die Arbeitsfläche aus.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Exporthinweise nach dem Speichern eines PDF mit bearbeitbaren Ebenen anzeigen</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>Die Hinweise nennen jede Ebene, die als Bild gespeichert wurde, und den Grund. Deaktiviert erscheinen sie nur in der Statusleiste.</translation>
     </message>
 </context>
 <context>

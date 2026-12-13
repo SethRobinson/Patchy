@@ -30,6 +30,7 @@
 #include "ui/brush_dynamics_popup.hpp"
 #include "ui/brush_tip_manager_dialog.hpp"
 #include "ui/modifier_names.hpp"
+#include "ui/multipage_pdf_export_dialog.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/document_float_window.hpp"
@@ -1043,7 +1044,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   pdf_layers_combo->addItem(tr("Keep layers as editable objects"), QStringLiteral("editable"));
   pdf_layers_combo->setToolTip(
       tr("Editable objects keep shape layers as paths, text as real text, and pixel layers as images, "
-         "so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks "
+         "so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks "
          "are flattened into images where needed, so the page may not look exactly like the canvas. "
          "One flattened image always looks exactly like the canvas."));
   const auto pdf_layers_policy =
@@ -1051,6 +1052,15 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   const auto pdf_layers_index = pdf_layers_combo->findData(pdf_layers_policy);
   pdf_layers_combo->setCurrentIndex(pdf_layers_index >= 0 ? pdf_layers_index : 0);
   application_form->addRow(tr("Saving layered documents as PDF:"), pdf_layers_combo);
+  // PDF Export Notes after a save with editable layers; its own "Don't show this again"
+  // turns this off (show_pdf_export_notes).
+  auto* pdf_export_notes_check =
+      new WrappingCheckBox(tr("Show the export notes after saving a PDF with editable layers"), application_group);
+  pdf_export_notes_check->setObjectName(QStringLiteral("preferencesPdfExportNotesCheck"));
+  pdf_export_notes_check->setToolTip(
+      tr("The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only."));
+  pdf_export_notes_check->setChecked(pdf_export_notes_shown_after_save());
+  application_form->addRow(pdf_export_notes_check);
 #ifndef Q_OS_WASM
   // What a file dropped on a document's canvas does (GitHub issue 749; also settable from
   // the question's "Don't ask again" box while this is "Ask every time", the default). The
@@ -2675,6 +2685,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     settings.setValue(QStringLiteral("imports/xcfPaintedTextLayers"), xcf_painted_text_combo->currentData().toString());
     settings.setValue(QStringLiteral("imports/tiffPagesOpen"), tiff_pages_combo->currentData().toString());
     settings.setValue(QStringLiteral("saveOptions/pdfLayerPolicy"), pdf_layers_combo->currentData().toString());
+    set_pdf_export_notes_shown_after_save(pdf_export_notes_check->isChecked());
 #ifndef Q_OS_WASM
     if (const auto token = canvas_file_drop_combo->currentData().toString();
         canvas_file_drop_stored || token != canvas_file_drop_opened_with) {

@@ -3,6 +3,7 @@
 #include "color/color_management.hpp"
 #include "core/document.hpp"
 #include "formats/pdf_image_writer.hpp"
+#include "formats/pdf_transparency_groups.hpp"
 #include "support/atomic_file_write.hpp"
 
 #include <QFile>
@@ -46,9 +47,9 @@ struct PdfExportOptions {
   bool lossless{true};
   // Keep layers as editable objects instead of one flattened image: shape layers become
   // PDF paths, text layers real text with embedded fonts, pixel and smart-object layers
-  // images. What Qt's PDF engine cannot composite per object (blend modes, adjustment
-  // layers, group opacity, raster masks on vectors, layer styles) flattens into an
-  // image chunk with a notice, so the page can look different from the canvas.
+  // images; a blend mode PDF has, a folder's opacity and a layer mask ride a transparency
+  // group (transparency_groups, below). What is left (adjustment layers, layer styles,
+  // blend modes PDF lacks, clipping masks) flattens into an image chunk with a notice.
   bool editable_layers{false};
   // Editable mode only: a text layer whose font is not installed is embedded as its pixels
   // instead of being drawn as real text in a substitute face (the default keeps it text,
@@ -84,6 +85,12 @@ struct PdfExportOptions {
   // and copies it (docs/pdf-searchable-text.md). A page through Qt's engine holds the text
   // it shows as real text instead. Persists as saveOptions/pdfSearchableText.
   bool searchable_text{true};
+  // Editable mode: a layer or folder with a blend mode PDF has, a folder with an opacity
+  // and a layer mask on a shape, text or folder are written as PDF transparency groups
+  // (/BM, /ca, /SMask), so they stay objects (docs/pdf-editable-export.md). Off: the
+  // rules of Qt's engine alone, where each of those flattens into an image. The writer
+  // also falls back to that by itself when its pass over Qt's file refuses the file.
+  bool transparency_groups{true};
 };
 
 // The "did this page change since import" fingerprint: the size and RGBA bytes of
@@ -199,9 +206,12 @@ public:
   // Throws std::runtime_error when the temporary file cannot be created.
   explicit QtPdfOutput(const QString& path);
   [[nodiscard]] QIODevice* device() noexcept { return &file_; }
-  // Call once the painter on device() has ended. Throws std::runtime_error when a write
-  // to the temporary failed or the rename does.
-  void commit(bool merge_text);
+  // Call once the painter on device() has ended. Runs the post-passes on the temporary
+  // (apply_qt_pdf_post_passes) and replaces the destination. Throws std::runtime_error
+  // when a write to the temporary failed or the rename does. False, with the destination
+  // untouched, only when `groups` has groups and the group pass refused the file: export
+  // again without groups.
+  [[nodiscard]] bool commit(bool merge_text, const pdf::TransparencyPlan* groups = nullptr);
 
 private:
   // Declared before file_ so the file closes before the temporary is removed.
@@ -218,12 +228,28 @@ void configure_document_page(QPdfWriter& writer, const Document& document);
 // The editable-layers writer.
 void write_editable_pdf_document_file(const Document& document, const QString& path, const PdfExportOptions& options,
                                       std::vector<std::string>* notices);
+// The transparency groups of one file Qt's engine writes. A layer or folder that needs a
+// blend mode, a group opacity or a soft mask is painted on a page of its own, started
+// through `writer` right after the page it belongs to, and `plan` records which pages
+// those are and how each group is drawn: what QtPdfOutput::commit hands to
+// formats/pdf_transparency_groups.
+struct EditablePdfGroups {
+  QPdfWriter* writer{nullptr};
+  pdf::TransparencyPlan plan{};
+  std::uint32_t next_id{1};
+};
 // The editable walk onto a painter that is already begun on a PDF device: sets the
 // window to the document's pixel grid and draws every layer. One page's worth; the
 // multi-page writer calls it per page.
 // `text_drawn` (optional) is set, never cleared, when a layer went out as real text.
+// `groups` (optional) turns transparency groups on: the call adds the page it draws and
+// the pages of its groups to the plan, and leaves the painter on the last of them. Null
+// keeps to what Qt's engine expresses, flattening the rest.
 void paint_editable_document(QPainter& painter, const Document& document, const PdfExportOptions& options,
-                             std::vector<std::string>* notices, bool* text_drawn = nullptr);
+                             std::vector<std::string>* notices, bool* text_drawn = nullptr,
+                             EditablePdfGroups* groups = nullptr);
+// Adds the notices `notices` does not hold yet (a null `notices` takes none).
+void append_export_notices(std::vector<std::string>* notices, std::vector<std::string> more);
 // True when the document's visible content is exactly one pixel layer (no shape, text,
 // or second layer anywhere): an editable export of it could only ever be one image, so
 // it takes the image writer and its codecs instead of Qt's engine.
@@ -235,11 +261,14 @@ void paint_editable_document(QPainter& painter, const Document& document, const 
                                                const PdfExportOptions& options);
 // The page an unchanged import writes: the source's bytes, page box, /Rotate, and placement.
 [[nodiscard]] pdf::ImagePage source_image_page(const PdfSourcePage& source);
-// The glyph-run merge (formats/pdf_text_merge.hpp) over a file Qt just wrote, so
-// importers see words rather than one object per letter. A file the pass cannot
-// handle is left as written. Run after an editable export that drew text, on the
-// temporary file (QtPdfOutput::commit), never on the destination: it rewrites in place.
-void apply_text_merge_post_pass(const QString& path);
+// The passes over a file Qt just wrote, on the temporary file (QtPdfOutput::commit), never
+// on the destination: they rewrite in place. With `merge_text`, the glyph-run merge
+// (formats/pdf_text_merge.hpp), so importers see words rather than one object per letter;
+// a file that pass cannot handle is left as written. With `groups`, the pages painted for
+// transparency groups become those groups (formats/pdf_transparency_groups.hpp); false
+// when that pass refuses the file, which is then unusable.
+[[nodiscard]] bool apply_qt_pdf_post_passes(const QString& path, bool merge_text,
+                                            const pdf::TransparencyPlan* groups);
 }  // namespace pdf_detail
 
 }  // namespace patchy::ui

@@ -636,48 +636,59 @@ bool write_multipage_pdf_file(std::span<const Document* const> requested_pages, 
   }
   note_hidden_recognized_text(pages, options, notices);
 
-  pdf_detail::QtPdfOutput output(path);
-  QPdfWriter writer(output.device());
-  // The device resolution is fixed for the whole file (it only sets the painter's
-  // logical grid), so it comes from page 1; every page maps its own pixel grid onto
-  // its own sheet through the window/viewport pair below.
-  pdf_detail::configure_document_page(writer, *pages.front());
+  // With transparency groups first (docs/pdf-editable-export.md); should the pass over
+  // Qt's file ever refuse it, once more under the flatten rules, which need no pass.
+  for (const bool with_groups : {options.transparency_groups, false}) {
+    std::vector<std::string> attempt_notices;
+    pdf_detail::QtPdfOutput output(path);
+    QPdfWriter writer(output.device());
+    // The device resolution is fixed for the whole file (it only sets the painter's
+    // logical grid), so it comes from page 1; every page maps its own pixel grid onto
+    // its own sheet through the window/viewport pair below.
+    pdf_detail::configure_document_page(writer, *pages.front());
 
-  QPainter painter;
-  if (!painter.begin(&writer)) {
-    throw std::runtime_error("The PDF file could not be opened for writing.");
-  }
-  bool text_drawn = false;
-  for (std::size_t index = 0; index < pages.size(); ++index) {
-    const Document& document = *pages[index];
-    const std::string profile_detail = "page=" + std::to_string(index + 1);
-    const UiProfileScope page_scope("pdf_export.page", profile_detail);
-    report_save_progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()), SaveProgress::Kind::Pages);
-    if (progress && !progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()))) {
-      painter.end();
-      return false;  // `output` removes the partial temporary; the destination is untouched
+    QPainter painter;
+    if (!painter.begin(&writer)) {
+      throw std::runtime_error("The PDF file could not be opened for writing.");
     }
-    if (index > 0) {
-      // A size set right before newPage() applies to the page it starts.
-      const UiProfileScope profile_scope("pdf_export.new_page", profile_detail);
-      writer.setPageSize(pdf_detail::document_page_size(document));
-      if (!writer.newPage()) {
+    bool text_drawn = false;
+    pdf_detail::EditablePdfGroups groups{&writer};
+    for (std::size_t index = 0; index < pages.size(); ++index) {
+      const Document& document = *pages[index];
+      const std::string profile_detail = "page=" + std::to_string(index + 1);
+      const UiProfileScope page_scope("pdf_export.page", profile_detail);
+      report_save_progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()), SaveProgress::Kind::Pages);
+      if (progress && !progress(static_cast<int>(index) + 1, static_cast<int>(pages.size()))) {
         painter.end();
-        throw std::runtime_error("The PDF file could not start a new page.");
+        return false;  // `output` removes the partial temporary; the destination is untouched
       }
+      if (index > 0) {
+        // A size set right before newPage() applies to the page it starts.
+        const UiProfileScope profile_scope("pdf_export.new_page", profile_detail);
+        writer.setPageSize(pdf_detail::document_page_size(document));
+        if (!writer.newPage()) {
+          painter.end();
+          throw std::runtime_error("The PDF file could not start a new page.");
+        }
+      }
+      painter.save();
+      painter.setViewport(writer.pageLayout().paintRectPixels(writer.resolution()));
+      painter.setWindow(QRect(0, 0, document.width(), document.height()));
+      // The pages of this page's groups follow it, in its size.
+      pdf_detail::paint_editable_document(painter, document, options, &attempt_notices, &text_drawn,
+                                          with_groups ? &groups : nullptr);
+      painter.restore();
     }
-    painter.save();
-    painter.setViewport(writer.pageLayout().paintRectPixels(writer.resolution()));
-    painter.setWindow(QRect(0, 0, document.width(), document.height()));
-    pdf_detail::paint_editable_document(painter, document, options, notices, &text_drawn);
-    painter.restore();
+    {
+      const UiProfileScope profile_scope("pdf_export.finish");
+      painter.end();
+    }
+    if (output.commit(text_drawn, with_groups ? &groups.plan : nullptr)) {
+      pdf_detail::append_export_notices(notices, std::move(attempt_notices));
+      return true;
+    }
   }
-  {
-    const UiProfileScope profile_scope("pdf_export.finish");
-    painter.end();
-  }
-  output.commit(text_drawn);
-  return true;
+  throw std::runtime_error("The PDF file could not be written.");
 }
 
 namespace {
