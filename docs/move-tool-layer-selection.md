@@ -11,7 +11,7 @@ Coverage: `ui_move_rectangle_outlines_layers_before_release`, `ui_move_auto_sele
 ## Move-tool layer menu
 
 A right-click on the canvas with Move active opens `canvasContextMenu` on
-release (the right button never pans; the Move-tool layer entries are the first
+release (the right button never pans; the Move-tool layer entries are the last
 section of the shared canvas context menu, see "Canvas right-click menu" in
 [tools.md](tools.md)). It lists the hit leaf layers from top to bottom, including occluded
 layers and children of collapsed or filtered folders. Folder paths distinguish
@@ -19,10 +19,11 @@ nested names. Picking a row replaces the layer selection; **Select All Layers
 Here** appears for multiple hits and selects them with the topmost active. Works
 with Auto-Select off; locks do not block explicit selection.
 
-These entries stay first, also when the active layer's section follows (Seth's decision on
-GitHub #842: they are the menu's most used entries). That section, below a separator, starts
-with Free Transform and the Transform and Rotate & Flip submenus (shape layers: after Shape
-Appearance); [canvas-context-menu.md](canvas-context-menu.md) owns its contents.
+These entries close the menu, below a separator after every command section, with **Select All
+Layers Here** above the names (Seth on GitHub #842). On the active layer the menu starts with
+Free Transform and the Transform and Rotate & Flip submenus (shape layers: after Shape
+Appearance), and a text or shape layer's other commands follow them before the list;
+[canvas-context-menu.md](canvas-context-menu.md) owns those sections.
 
 Hit testing reads the const tree once, using raster alpha and masks or the text
 rectangle. Hidden and zero-opacity trees, transparent pixels, masked-out

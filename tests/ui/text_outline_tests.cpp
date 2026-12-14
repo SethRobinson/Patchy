@@ -549,6 +549,59 @@ void ui_text_outline_commands_in_menus() {
   CHECK(in_type_menu);
 }
 
+// GitHub #842: the Move tool's right-click menu on a text layer leads with Free Transform and
+// the Transform and Rotate & Flip submenus, then the Type menu's outline commands; the layers
+// under the pointer close it, Select All Layers Here first.
+void ui_text_layer_move_context_menu_lists_layers_last() {
+  MainWindow window;
+  patchy::test::ui::show_window_empty(window);
+  const auto id = add_point_text(window);
+  select_only(window, id);
+  patchy::test::ui::require_action(window, "toolMoveAction")->trigger();
+  auto* canvas = patchy::test::ui::require_canvas(window);
+  CHECK(canvas != nullptr);
+  if (canvas == nullptr) {
+    return;
+  }
+  canvas->set_rulers_visible(false);
+  QApplication::processEvents();
+  const auto point = canvas->widget_position_for_document_point(QPoint(120, 90));
+  patchy::test::ui::send_mouse(*canvas, QEvent::MouseButtonPress, point, Qt::RightButton, Qt::RightButton);
+  patchy::test::ui::send_mouse(*canvas, QEvent::MouseButtonRelease, point, Qt::RightButton, Qt::NoButton);
+  QApplication::processEvents();
+  QMenu* menu = nullptr;
+  for (auto* candidate : canvas->findChildren<QMenu*>(QStringLiteral("canvasContextMenu"))) {
+    if (candidate->isVisible()) {
+      menu = candidate;
+    }
+  }
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  auto* canvas_transform = window.findChild<QMenu*>(QStringLiteral("canvasTransformMenu"));
+  auto* canvas_rotate_flip = window.findChild<QMenu*>(QStringLiteral("canvasRotateFlipMenu"));
+  const auto actions = menu->actions();
+  // Free Transform, Transform, Rotate & Flip, separator, Convert to Shape, Create Work Path,
+  // separator, Select All Layers Here, Title, Background.
+  CHECK(actions.size() == 10);
+  if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && actions.size() == 10) {
+    CHECK(actions[0]->objectName() == QStringLiteral("editFreeTransformAction"));
+    CHECK(actions[1] == canvas_transform->menuAction());
+    CHECK(actions[2] == canvas_rotate_flip->menuAction());
+    CHECK(actions[3]->isSeparator());
+    CHECK(actions[4]->objectName() == QStringLiteral("typeConvertToShapeAction"));
+    CHECK(actions[5]->objectName() == QStringLiteral("typeCreateWorkPathAction"));
+    CHECK(actions[6]->isSeparator());
+    CHECK(actions[7]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(actions[8]->data().toULongLong() == id && actions[8]->isChecked());
+    CHECK(actions[9]->data().toULongLong() != 0 && actions[9]->data().toULongLong() != id);
+  }
+  patchy::test::ui::save_window_popup_artifact("issue842_text_layer_move_menu", window, *menu, *menu);
+  menu->close();
+  QApplication::processEvents();
+}
+
 // Review captures for the desk card: the window with a text layer before and after Convert to
 // Shape (Direct Select shows the new outlines), and the Type menu.
 void ui_text_outline_review_captures() {
@@ -1148,6 +1201,7 @@ std::vector<patchy::test::TestCase> text_outline_tests() {
        ui_text_convert_to_shape_keeps_colors_and_round_trips_psd},
       {"ui_script_text_convert_to_shape_and_work_path", ui_script_text_convert_to_shape_and_work_path},
       {"ui_text_outline_commands_in_menus", ui_text_outline_commands_in_menus},
+      {"ui_text_layer_move_context_menu_lists_layers_last", ui_text_layer_move_context_menu_lists_layers_last},
       {"ui_text_outline_groups_follow_nonzero_fill", ui_text_outline_groups_follow_nonzero_fill},
       {"ui_text_outline_review_captures", ui_text_outline_review_captures},
       {"ui_type_menu_rows_and_enabled_states", ui_type_menu_rows_and_enabled_states},

@@ -269,7 +269,6 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
       });
     }
   }
-  add_move_layer_menu_entries(*menu, widget_point);
   const auto document_point = document_position(widget_point);
   // The host's QActions, so hotkeys and enable state stay in step; nullptr is
   // a separator. A section with no real action adds nothing, and an action an
@@ -360,6 +359,9 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
       append_section(layer_context_actions_callback_());
     }
   }
+  // The Move tool's layers under the pointer close the canvas sections, after the layer's own
+  // commands (Seth on GitHub #842: command groups first, then Select All Layers Here and the names).
+  add_move_layer_menu_entries(*menu, widget_point);
   // A click on the pasteboard (outside the document) offers its color, as in
   // Photoshop; the menu's other sections all need the document under the pointer.
   if (!document_contains(document_point)) {
@@ -472,7 +474,21 @@ bool CanvasWidget::add_move_layer_menu_entries(QMenu& menu, QPoint widget_point)
     }
     request_layer_selection(std::move(ids), active);
   };
+  // A separator from the sections above, then Select All Layers Here (two or more hits) and
+  // the names, top to bottom (GitHub #842).
+  if (!menu.isEmpty()) {
+    menu.addSeparator();
+  }
   std::vector<LayerId> ids;
+  ids.reserve(matches.size());
+  for (const auto& match : matches) {
+    ids.push_back(match.first);
+  }
+  if (ids.size() > 1U) {
+    auto* action = menu.addAction(tr("Select All Layers Here"));
+    action->setObjectName(QStringLiteral("moveMenuSelectAllLayersAction"));
+    connect(action, &QAction::triggered, menu_ptr, [select, ids] { select(ids, ids.front()); });
+  }
   QSet<LayerId> selected(selected_layer_ids_.begin(), selected_layer_ids_.end());
   if (selected.isEmpty() && document_->active_layer_id().has_value()) {
     selected.insert(*document_->active_layer_id());
@@ -485,13 +501,6 @@ bool CanvasWidget::add_move_layer_menu_entries(QMenu& menu, QPoint widget_point)
     action->setCheckable(true);
     action->setChecked(selected.contains(id));
     connect(action, &QAction::triggered, menu_ptr, [select, id] { select({id}, id); });
-    ids.push_back(id);
-  }
-  if (ids.size() > 1U) {
-    menu.addSeparator();
-    auto* action = menu.addAction(tr("Select All Layers Here"));
-    action->setObjectName(QStringLiteral("moveMenuSelectAllLayersAction"));
-    connect(action, &QAction::triggered, menu_ptr, [select, ids] { select(ids, ids.front()); });
   }
   return true;
 }

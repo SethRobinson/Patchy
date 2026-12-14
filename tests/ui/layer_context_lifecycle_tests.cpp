@@ -164,16 +164,16 @@ void ui_move_layer_menu_selects_overlapping_layers_and_reveals_rows() {
   auto* menu = right_click_move_canvas(*canvas, QPoint(20, 20));
   CHECK(menu != nullptr);
   const auto actions = menu->actions();
-  CHECK(actions.size() == 5); // Three layers, separator, Select All.
-  CHECK(actions[0]->data().toULongLong() == top_id);
-  CHECK(actions[0]->text() == QStringLiteral("Ink && Paper"));
-  CHECK(actions[1]->data().toULongLong() == child_id);
-  CHECK(actions[1]->text() == QStringLiteral("Folder / Ink && Paper"));
-  CHECK(actions[2]->data().toULongLong() == bottom_id);
-  CHECK(actions[2]->isChecked());
-  CHECK(actions[4]->text() == QStringLiteral("Select All Layers Here"));
+  CHECK(actions.size() == 4); // Select All, then the three layers (GitHub #842).
+  CHECK(actions[0]->text() == QStringLiteral("Select All Layers Here"));
+  CHECK(actions[1]->data().toULongLong() == top_id);
+  CHECK(actions[1]->text() == QStringLiteral("Ink && Paper"));
+  CHECK(actions[2]->data().toULongLong() == child_id);
+  CHECK(actions[2]->text() == QStringLiteral("Folder / Ink && Paper"));
+  CHECK(actions[3]->data().toULongLong() == bottom_id);
+  CHECK(actions[3]->isChecked());
   save_widget_artifact("ui_move_layer_menu", *menu);
-  click_move_menu_action(*menu, actions[1]);
+  click_move_menu_action(*menu, actions[2]);
   CHECK(filter->text().isEmpty());
   CHECK(list->selectedItems().size() == 1);
   CHECK(list->currentItem()->data(Qt::UserRole).toULongLong() == child_id);
@@ -181,7 +181,17 @@ void ui_move_layer_menu_selects_overlapping_layers_and_reveals_rows() {
 
   menu = right_click_move_canvas(*canvas, QPoint(20, 20));
   CHECK(menu != nullptr);
-  CHECK(menu->actions()[1]->isChecked());
+  // The picked child is the active layer now and can move, so its commands lead the menu
+  // and the list follows: Free Transform, Transform, Rotate & Flip, separator, Select All,
+  // the three layers (GitHub #842).
+  CHECK(menu->actions().size() == 8);
+  if (menu->actions().size() == 8) {
+    CHECK(menu->actions()[0]->objectName() == QStringLiteral("editFreeTransformAction"));
+    CHECK(menu->actions()[3]->isSeparator());
+    CHECK(menu->actions()[4]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(menu->actions()[6]->data().toULongLong() == child_id);
+    CHECK(menu->actions()[6]->isChecked());
+  }
   click_move_menu_action(*menu, menu->findChild<QAction*>(QStringLiteral("moveMenuSelectAllLayersAction")));
   CHECK(list->selectedItems().size() == 3);
   CHECK(list->currentItem()->data(Qt::UserRole).toULongLong() == top_id);
@@ -257,9 +267,10 @@ void ui_move_layer_menu_respects_pixels_masks_and_visibility() {
   QApplication::processEvents();
   auto* menu = right_click_move_canvas(canvas, QPoint(25, 25));
   CHECK(menu != nullptr);
-  CHECK(menu->actions().size() == 4);
-  CHECK(menu->actions()[0]->data().toULongLong() == locked_child_id);
-  CHECK(menu->actions()[1]->data().toULongLong() == bottom_id);
+  CHECK(menu->actions().size() == 3);
+  CHECK(menu->actions()[0]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+  CHECK(menu->actions()[1]->data().toULongLong() == locked_child_id);
+  CHECK(menu->actions()[2]->data().toULongLong() == bottom_id);
   send_key(*menu, Qt::Key_Escape);
   QApplication::processEvents();
   CHECK(document.active_layer_id() == bottom_id);
@@ -588,12 +599,12 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   auto* menu = right_click_move_canvas(*canvas, QPoint(30, 30));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
-    // The layer entry first, then the separator, Free Transform and the Transform and
-    // Rotate & Flip submenus (GitHub #842).
+    // Free Transform and the Transform and Rotate & Flip submenus, then a separator and the
+    // layer entry last (GitHub #842).
     CHECK(menu->actions().size() == 5);
-    CHECK(menu->actions().front()->data().toULongLong() == photo_id);
+    CHECK(menu->actions().back()->data().toULongLong() == photo_id);
     auto* transform = free_transform_in(*menu);
-    CHECK(transform != nullptr && menu->actions().size() == 5 && transform == menu->actions()[2]);
+    CHECK(transform != nullptr && transform == menu->actions().front());
     save_widget_artifact("ui_move_context_menu_free_transform", *menu);
     if (transform != nullptr) {
       transform->trigger();
@@ -678,9 +689,9 @@ QMenu* open_canvas_submenu(QMenu& menu, QAction* submenu_action) {
   return submenu_action->menu()->isVisible() ? submenu_action->menu() : nullptr;
 }
 
-// GitHub #842: on the active layer the Move tool's right-click menu keeps the layers under
-// the pointer and Select All Layers Here first; below a separator Free Transform leads the
-// Edit > Transform and Layer > Rotate & Flip submenus, which hold the menu bar's own QActions.
+// GitHub #842: on the active layer the Move tool's right-click menu leads with Free Transform
+// and the Edit > Transform and Layer > Rotate & Flip submenus, which hold the menu bar's own
+// QActions; below a separator Select All Layers Here and the layers under the pointer close it.
 void ui_move_context_menu_offers_transform_submenus() {
   patchy::Document document(480, 320, patchy::PixelFormat::rgba8());
   patchy::Layer sky(document.allocate_layer_id(), "Sky",
@@ -730,25 +741,24 @@ void ui_move_context_menu_offers_transform_submenus() {
   CHECK(canvas_rotate_flip->actions().contains(require_action(window, "layerRotateClockwiseAction")));
 
   const auto actions = menu->actions();
-  // Logo, Sky, separator, Select All Layers Here, separator, Free Transform, Transform,
-  // Rotate & Flip.
-  CHECK(actions.size() == 8);
-  if (actions.size() == 8) {
-    CHECK(actions[0]->data().toULongLong() == logo_id);
-    CHECK(actions[1]->data().toULongLong() == sky_id);
-    CHECK(actions[2]->isSeparator());
-    CHECK(actions[3]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
-    CHECK(actions[4]->isSeparator());
-    CHECK(actions[5]->objectName() == QStringLiteral("editFreeTransformAction"));
-    CHECK(actions[6] == canvas_transform->menuAction());
-    CHECK(actions[7] == canvas_rotate_flip->menuAction());
-    if (auto* submenu = open_canvas_submenu(*menu, actions[6]); submenu != nullptr) {
+  // Free Transform, Transform, Rotate & Flip, separator, Select All Layers Here, Logo, Sky.
+  CHECK(actions.size() == 7);
+  if (actions.size() == 7) {
+    CHECK(actions[0]->objectName() == QStringLiteral("editFreeTransformAction"));
+    CHECK(actions[1] == canvas_transform->menuAction());
+    CHECK(actions[2] == canvas_rotate_flip->menuAction());
+    CHECK(actions[3]->isSeparator());
+    CHECK(actions[4]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(actions[5]->data().toULongLong() == logo_id);
+    CHECK(actions[5]->isChecked());
+    CHECK(actions[6]->data().toULongLong() == sky_id);
+    if (auto* submenu = open_canvas_submenu(*menu, actions[1]); submenu != nullptr) {
       save_canvas_menu_with_submenu_artifact("issue842_move_menu_transform", window, *menu, *submenu);
       submenu->hide();
     } else {
       CHECK(false);  // the Transform submenu did not open
     }
-    if (auto* submenu = open_canvas_submenu(*menu, actions[7]); submenu != nullptr) {
+    if (auto* submenu = open_canvas_submenu(*menu, actions[2]); submenu != nullptr) {
       save_canvas_menu_with_submenu_artifact("issue842_move_menu_rotate_flip", window, *menu, *submenu);
       submenu->hide();
     } else {
