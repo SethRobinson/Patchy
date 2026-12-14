@@ -4,7 +4,7 @@ The contract for Patchy's built-in pixel filters, the shared catalog, and ordere
 
 Related documents:
 
-- [filters-gallery.md](filters-gallery.md): the Filter Gallery (items, search, favorites, settings keys, object names, outcome surfacing, overlay controls, preview pipeline) and the direct filter dialogs' bounded preview.
+- [filters-gallery.md](filters-gallery.md): the Filter Gallery (items, search, favorites, settings keys, object names, outcome surfacing, overlay controls, preview pipeline), the direct filter dialogs' preview (real size at 100%) and the settings they remember (`filters/dialogLastSettings`).
 - [filters-spatial-bounds.md](filters-spatial-bounds.md): proxy scaling of pixel-distance parameters, per-filter growth and calibration notes, center and width remaps on padded buffers, soft selections, and the canvas-filling filters.
 
 ## Two execution contracts
@@ -107,7 +107,7 @@ The prompt (`rasterizeOrConvertMessageBox`) offers Convert To Smart Object (Acce
 
 ## Last Filter
 
-Filter > Last Filter (`filter.last`; Photoshop's Ctrl+Alt+F, Control+Command+F on macOS; `MainWindow::apply_last_filter`) reruns the last completed filter with its settings, no dialog, on the active layer and selection. `last_filter_` holds a catalog `FilterInvocation` (including GEGL, with colors re-read), a Gallery recipe, the G'MIC Library's accepted choice, or an 8BF id. Adjustments, Liquify and Smart Filter dialogs are not recorded; on a Smart Object a natively mapped filter still opens its dialog. Tests: `last_filter`.
+Filter > Last Filter (`filter.last`; Photoshop's Ctrl+Alt+F, Control+Command+F on macOS; `MainWindow::apply_last_filter`) reruns the last completed filter with its settings, no dialog, on the active layer and selection. `last_filter_` holds a catalog `FilterInvocation` (including GEGL, with colors re-read), a Gallery recipe, the G'MIC Library's accepted choice, or an 8BF id. Adjustments, Liquify and Smart Filter dialogs are not recorded; on a Smart Object a natively mapped filter still opens its dialog. Tests: `last_filter`. Separately, each filter dialog opens with what it last applied ([remembered settings](filters-gallery.md#remembered-dialog-settings)).
 
 ## Auto adjustments
 

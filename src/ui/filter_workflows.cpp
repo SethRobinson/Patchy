@@ -16,6 +16,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/filter_overlay_sync.hpp"
 #include "ui/filter_parameter_panel.hpp"
+#include "ui/filter_dialog_detail_preview.hpp"
 #include "ui/filter_preview_proxy.hpp"
 #include "ui/filter_workflows_internal.hpp"
 #include "ui/main_window_shared.hpp"
@@ -530,6 +531,25 @@ std::optional<FilterInvocation> request_filter_settings(
   Rect current_proxy_bounds{};
   Rect rendered_input_bounds{};
   ZoomableImagePreview* proxy_preview = nullptr;
+  // The preview's logical frame is full size (GitHub issue 846): a reduced proxy of a large
+  // layer is drawn scaled up into it, so the zoom readout and 100% mean what they do on the
+  // canvas. `current_frame` is the proxy result's bounds in source-local full-size pixels.
+  Rect current_frame{};
+  const auto full_size_frame = [&](Rect proxy_bounds) {
+    if (!has_preview_source || dialog_proxy.original.empty() ||
+        (dialog_proxy.original.width() == preview_source->pixels->width() &&
+         dialog_proxy.original.height() == preview_source->pixels->height())) {
+      return proxy_bounds;
+    }
+    const auto scale_x = static_cast<double>(dialog_proxy.original.width()) / preview_source->pixels->width();
+    const auto scale_y = static_cast<double>(dialog_proxy.original.height()) / preview_source->pixels->height();
+    const auto left = static_cast<int>(std::lround(proxy_bounds.x / scale_x));
+    const auto top = static_cast<int>(std::lround(proxy_bounds.y / scale_y));
+    const auto right = static_cast<int>(std::lround((proxy_bounds.x + proxy_bounds.width) / scale_x));
+    const auto bottom = static_cast<int>(std::lround((proxy_bounds.y + proxy_bounds.height) / scale_y));
+    return Rect{left, top, std::max(1, right - left), std::max(1, bottom - top)};
+  };
+  std::optional<FilterDialogDetailPreview> detail_preview;
   if (has_preview_source) {
     dialog_proxy = make_filter_preview_proxy(
         *preview_source->pixels, preview_source->bounds,
@@ -540,10 +560,26 @@ std::optional<FilterInvocation> request_filter_settings(
     // Beside two columns of controls the preview may narrow, so the dialog
     // still fits a 1024 px wide screen.
     proxy_preview->setMinimumSize(wide_layout ? 300 : 380, kFilterDialogPreviewMinimumHeight);
-    proxy_preview->set_image(image_from_pixels(dialog_proxy.original));
     current_proxy_bounds = Rect::from_size(dialog_proxy.original.width(),
                                            dialog_proxy.original.height());
     rendered_input_bounds = current_proxy_bounds;
+    current_frame = full_size_frame(current_proxy_bounds);
+    proxy_preview->set_image(image_from_pixels(dialog_proxy.original),
+                             QSize(current_frame.width, current_frame.height));
+    // A reduced proxy gets its visible area rendered at full size at 100% and above, when
+    // the caller lends the pixels to a worker.
+    if (preview_source->shared_pixels != nullptr && preview_source->shared_pixels.get() == preview_source->pixels &&
+        (current_frame.width != current_proxy_bounds.width || current_frame.height != current_proxy_bounds.height)) {
+      detail_preview.emplace(*proxy_preview, preview_source->shared_pixels, preview_source->bounds,
+                             preview_source->selection,
+                             std::make_shared<const FilterRegistry>(*preview_source->registry));
+      detail_preview->set_frame(current_frame);
+      proxy_preview->set_view_changed_callback([&detail_preview] {
+        if (detail_preview.has_value()) {
+          detail_preview->view_changed();
+        }
+      });
+    }
     preview_column->addWidget(proxy_preview, 1);
 
     // "Zoom: <amount> - + 100% Fit", centered under the preview (GitHub issue 667).
@@ -725,7 +761,15 @@ std::optional<FilterInvocation> request_filter_settings(
     proxy_state->apply = [&](FilterProxyRender rendered, FilterRecipe,
                              std::vector<std::uint64_t>, std::uint64_t,
                              std::string filter_id) {
-      proxy_preview->set_image(rendered.image);
+      // A result that grew or shrank (a blur's radius) keeps the zoom and the view, so a
+      // preview zoomed to 100% stays there while a value changes (GitHub issue 846).
+      const auto frame = full_size_frame(rendered.bounds);
+      proxy_preview->replace_image(rendered.image, QSize(frame.width, frame.height),
+                                   QPointF(frame.x - current_frame.x, frame.y - current_frame.y));
+      current_frame = frame;
+      if (detail_preview.has_value()) {
+        detail_preview->set_frame(frame);
+      }
       proxy_preview->setProperty("filterDialogRenderedFilterId",
                                  QString::fromStdString(filter_id));
       current_proxy_bounds = rendered.bounds;
@@ -757,9 +801,12 @@ std::optional<FilterInvocation> request_filter_settings(
                                    spec.identifier.toStdString());
     };
     QObject::connect(proxy_timer, &QTimer::timeout, &dialog, render_current);
-    schedule_proxy_render_callback = [proxy_timer, proxy_state] {
+    schedule_proxy_render_callback = [&, proxy_timer] {
       cancel_filter_proxy_preview(proxy_state);
       proxy_timer->start();
+      if (detail_preview.has_value()) {
+        detail_preview->set_invocation(build_settings().invocation);
+      }
     };
 
     refresh_dialog_overlay = [&, proxy_preview] {
@@ -858,6 +905,9 @@ std::optional<FilterInvocation> request_filter_settings(
       if (proxy_state != nullptr && proxy_registry != nullptr && has_preview_source) {
         dialog_proxy = make_filter_preview_proxy(*preview_source->pixels, preview_source->bounds, selection,
                                                  kFilterProxyMaximumDimension);
+        if (detail_preview.has_value()) {
+          detail_preview->set_selection(selection);
+        }
         cancel_filter_proxy_preview(proxy_state);
         proxy_state->start = make_filter_proxy_render_start(
             proxy_state, proxy_registry, dialog_proxy,

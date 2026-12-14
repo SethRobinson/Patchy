@@ -1508,6 +1508,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/filter_overlay_sync.cpp
       src/ui/filter_parameter_panel.hpp
       src/ui/filter_parameter_panel.cpp
+      src/ui/filter_dialog_detail_preview.hpp
+      src/ui/filter_dialog_detail_preview.cpp
+      src/ui/filter_dialog_memory.hpp
+      src/ui/filter_dialog_memory.cpp
       src/ui/filter_preview_proxy.hpp
       src/ui/filter_selection.hpp
       src/ui/filter_preview_proxy.cpp
@@ -2888,6 +2892,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/filter_catalog_dialog_tests.cpp
       tests/ui/stylize_render_filters_ui_tests.cpp
       tests/ui/filter_dialog_selection_tests.cpp
+      tests/ui/filter_dialog_memory_tests.cpp
       tests/ui/color_range_tests.cpp
       tests/ui/color_replace_tests.cpp
       tests/ui/eraser_tools_tests.cpp

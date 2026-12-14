@@ -107,6 +107,51 @@ void ZoomableImagePreview::set_logical_size(QSize logical_size) {
   update();
 }
 
+void ZoomableImagePreview::replace_image(QImage image, QSize logical_size, QPointF origin_shift) {
+  if (logical_size.isEmpty()) logical_size = image.size();
+  if (fit_mode_ || logical_size_.isEmpty()) {
+    image_ = std::move(image);
+    set_logical_size(logical_size);
+    return;
+  }
+  // Keep the zoom and put the new frame where the old one's content now sits.
+  const auto z = zoom();
+  const auto new_top_left = displayed_rect().topLeft() + origin_shift * z;
+  image_ = std::move(image);
+  if (logical_size_ != logical_size) scaled_image_ = {};
+  logical_size_ = logical_size;
+  const QPointF centered((width() - logical_size_.width() * z) / 2.0,
+                         (height() - logical_size_.height() * z) / 2.0);
+  pan_offset_ = new_top_left - centered;
+  clamp_pan();
+  publish_state();
+  update();
+}
+
+void ZoomableImagePreview::set_detail_image(QImage image, QRectF logical_rect) {
+  detail_image_ = std::move(image);
+  detail_rect_ = detail_image_.isNull() ? QRectF() : logical_rect;
+  update();
+}
+
+const QImage& ZoomableImagePreview::detail_image() const noexcept { return detail_image_; }
+
+QRectF ZoomableImagePreview::detail_rect() const noexcept { return detail_rect_; }
+
+QRectF ZoomableImagePreview::visible_logical_rect() const {
+  const auto target = displayed_rect();
+  const auto z = zoom();
+  if (target.isEmpty() || z <= 0.0) return {};
+  const auto visible = target.intersected(QRectF(rect()));
+  if (visible.isEmpty()) return {};
+  return QRectF((visible.topLeft() - target.topLeft()) / z, visible.size() / z)
+      .intersected(QRectF(QPointF(0.0, 0.0), QSizeF(logical_size_)));
+}
+
+void ZoomableImagePreview::set_view_changed_callback(std::function<void()> callback) {
+  view_changed_callback_ = std::move(callback);
+}
+
 QSize ZoomableImagePreview::logical_size() const noexcept { return logical_size_; }
 
 bool ZoomableImagePreview::panning() const noexcept { return panning_; }
@@ -349,26 +394,43 @@ void ZoomableImagePreview::paint_content(QPainter& painter, const QRectF& target
   }
   painter.save();
   painter.setClipRect(visible_target);
-  constexpr int tile = 12;
-  const auto left =
-      static_cast<int>(std::floor(visible_target.left() / tile)) * tile;
-  const auto top =
-      static_cast<int>(std::floor(visible_target.top() / tile)) * tile;
-  const auto right = static_cast<int>(std::ceil(visible_target.right()));
-  const auto bottom = static_cast<int>(std::ceil(visible_target.bottom()));
   // The canvas's light transparency checkerboard in every color scheme (it depicts
   // alpha, not chrome), never a darkened copy for Dark.
-  for (int y = top; y < bottom; y += tile) {
-    for (int x = left; x < right; x += tile) {
-      const auto light = ((x / tile) + (y / tile)) % 2 == 0;
-      painter.fillRect(QRect(x, y, tile, tile),
-                       light ? checkerboard_light_square() : checkerboard_dark_square());
+  const auto paint_checkerboard = [&painter](const QRectF& area) {
+    constexpr int tile = 12;
+    const auto left = static_cast<int>(std::floor(area.left() / tile)) * tile;
+    const auto top = static_cast<int>(std::floor(area.top() / tile)) * tile;
+    const auto right = static_cast<int>(std::ceil(area.right()));
+    const auto bottom = static_cast<int>(std::ceil(area.bottom()));
+    for (int y = top; y < bottom; y += tile) {
+      for (int x = left; x < right; x += tile) {
+        const auto light = ((x / tile) + (y / tile)) % 2 == 0;
+        painter.fillRect(QRect(x, y, tile, tile),
+                         light ? checkerboard_light_square() : checkerboard_dark_square());
+      }
     }
-  }
-  painter.setRenderHint(QPainter::SmoothPixmapTransform, zoom() < 1.0);
+  };
+  paint_checkerboard(visible_target);
+  // An image smaller than its logical size (a filter dialog's reduced proxy of a large
+  // layer) is smoothed when magnified too, so it does not look blocky before its detail lands.
+  painter.setRenderHint(QPainter::SmoothPixmapTransform,
+                        zoom() < 1.0 || image_.width() < logical_size_.width());
   const bool reduced = target.width() * devicePixelRatioF() < image_.width() && zoom() < 1.0;
   if (!reduced) painter.drawImage(target, image_);
   else if (!scaled_image_.isNull()) painter.drawImage(target, scaled_image_);
+  if (!detail_image_.isNull() && !detail_rect_.isEmpty()) {
+    const auto z = zoom();
+    const QRectF detail_target(target.topLeft() + detail_rect_.topLeft() * z, detail_rect_.size() * z);
+    const auto detail_area = visible_target.intersected(detail_target);
+    if (!detail_area.isEmpty()) {
+      // The detail replaces what lies under it: its transparent pixels show the
+      // checkerboard, not the reduced image.
+      painter.setClipRect(detail_area);
+      paint_checkerboard(detail_area);
+      painter.setRenderHint(QPainter::SmoothPixmapTransform, z < 1.0);
+      painter.drawImage(detail_target, detail_image_);
+    }
+  }
   painter.restore();
   painter.setPen(theme().canvas_document_border);
   painter.drawRect(target.adjusted(-1.0, -1.0, 0.0, 0.0));
@@ -1170,6 +1232,9 @@ void ZoomableImagePreview::publish_state() {
   publish_overlay_state();
   if (zoom_changed_) {
     zoom_changed_();
+  }
+  if (view_changed_callback_) {
+    view_changed_callback_();
   }
   view_changed();
 }

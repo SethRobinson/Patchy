@@ -358,6 +358,101 @@ FilterProxyRender render_filter_proxy(const FilterPreviewProxy& proxy,
           std::vector<Rect>(recipe.entries.size(), local_bounds), nullptr};
 }
 
+namespace {
+
+// `visible`'s pixels out of a document-space result, transparent where the result has none,
+// at 8 bits for display.
+QImage crop_render_to_image(const PixelBuffer& pixels, Rect pixels_bounds, Rect visible) {
+  const QRect wanted(visible.x, visible.y, visible.width, visible.height);
+  const auto overlap = wanted.intersected(QRect(pixels_bounds.x, pixels_bounds.y, pixels.width(), pixels.height()));
+  QImage image(visible.width, visible.height, QImage::Format_RGBA8888);
+  image.fill(Qt::transparent);
+  if (overlap.isEmpty()) {
+    return image;
+  }
+  PixelBuffer crop(overlap.width(), overlap.height(), pixels.format());
+  const auto row_bytes = static_cast<std::size_t>(overlap.width()) * bytes_per_pixel(pixels.format());
+  for (int y = 0; y < overlap.height(); ++y) {
+    const auto* from = pixels.pixel(overlap.x() - pixels_bounds.x, overlap.y() - pixels_bounds.y + y);
+    std::copy(from, from + row_bytes, crop.pixel(0, y));
+  }
+  if (crop.format().bit_depth != BitDepth::UInt8) {
+    crop = convert_pixel_buffer_depth(crop, BitDepth::UInt8, SampleKind::Color);
+  }
+  const auto channels = crop.format().channels;
+  for (int y = 0; y < crop.height(); ++y) {
+    auto* row = image.scanLine(overlap.y() - visible.y + y) + static_cast<std::ptrdiff_t>(overlap.x() - visible.x) * 4;
+    for (int x = 0; x < crop.width(); ++x) {
+      const auto* source = crop.pixel(x, y);
+      row[x * 4 + 0] = source[0];
+      row[x * 4 + 1] = channels >= 3 ? source[1] : source[0];
+      row[x * 4 + 2] = channels >= 3 ? source[2] : source[0];
+      row[x * 4 + 3] = channels >= 4 ? source[3] : 255;
+    }
+  }
+  return image;
+}
+
+}  // namespace
+
+FilterDetailRender render_filter_detail(const PixelBuffer& source, Rect source_bounds,
+                                        const FilterSelection& selection, const FilterRegistry& registry,
+                                        const FilterInvocation& invocation, Rect visible,
+                                        std::shared_ptr<const FilterRenderResult> full_result,
+                                        const FilterProgress* progress) {
+  FilterDetailRender detail;
+  detail.rect = visible;
+  if (visible.empty() || source.empty()) {
+    return detail;
+  }
+  const FilterPreviewSettings settings{true, invocation};
+  if (full_result == nullptr) {
+    if (const auto support = registry.translation_invariant_support(invocation); support.has_value()) {
+      // The visible area plus the filter's reach, cut from the layer: every pixel the visible
+      // ones depend on. A window edge at the layer's edge is that edge, so the render pads it
+      // exactly as the whole-layer render does; the pixels near an inner window edge are
+      // wrong but lie outside `visible`, which is all that is kept. Seven times the declared
+      // reach: a Gaussian radius above 8 runs a recursive filter (Young and van Vliet) whose
+      // exponential tail still moves a rounded byte well past its 3-sigma support; below
+      // 1e-7 of a level it needs about 20 sigma (radius 10: 176 px), so the preview's bytes
+      // are Apply's. The window stays bounded by the visible area and the layer.
+      const auto reach = 7 * static_cast<std::int64_t>(*support);
+      const QRect layer_rect(source_bounds.x, source_bounds.y, source.width(), source.height());
+      const auto grow = static_cast<int>(std::min<std::int64_t>(reach, 1 << 20));
+      const auto window = QRect(visible.x, visible.y, visible.width, visible.height)
+                              .adjusted(-grow, -grow, grow, grow)
+                              .intersected(layer_rect);
+      if (window.isEmpty()) {
+        detail.image = QImage(visible.width, visible.height, QImage::Format_RGBA8888);
+        detail.image.fill(Qt::transparent);
+        return detail;
+      }
+      PixelBuffer cut(window.width(), window.height(), source.format());
+      const auto row_bytes = static_cast<std::size_t>(window.width()) * bytes_per_pixel(source.format());
+      for (int y = 0; y < window.height(); ++y) {
+        const auto* from = source.pixel(window.x() - source_bounds.x, window.y() - source_bounds.y + y);
+        std::copy(from, from + row_bytes, cut.pixel(0, y));
+      }
+      const Rect window_bounds{window.x(), window.y(), window.width(), window.height()};
+      auto result_bounds = window_bounds;
+      const auto pixels =
+          build_filter_preview_pixels(cut, selection, window_bounds, registry, settings, progress, &result_bounds);
+      detail.image = crop_render_to_image(pixels, result_bounds, visible);
+      return detail;
+    }
+    // No finite reach (distortions, noise, the canvas-filling filters): the whole layer, once
+    // per settings; the caller keeps it for the next pan.
+    FilterRenderResult whole;
+    whole.bounds = source_bounds;
+    whole.pixels =
+        build_filter_preview_pixels(source, selection, source_bounds, registry, settings, progress, &whole.bounds);
+    full_result = std::make_shared<const FilterRenderResult>(std::move(whole));
+  }
+  detail.image = crop_render_to_image(full_result->pixels, full_result->bounds, visible);
+  detail.full = std::move(full_result);
+  return detail;
+}
+
 std::function<void(FilterProxyPreviewState::Work)>
 make_filter_proxy_render_start(std::shared_ptr<FilterProxyPreviewState> state,
                                std::shared_ptr<const FilterRegistry> registry,

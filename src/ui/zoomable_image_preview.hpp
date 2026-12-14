@@ -59,7 +59,27 @@ public:
   explicit ZoomableImagePreview(QWidget* parent = nullptr);
 
   void set_image(QImage image, QSize logical_size = {});
+  // Like set_image, but a new size keeps the zoom and the view: the content stays where it
+  // was on screen, the new image's logical origin lying `origin_shift` logical pixels from
+  // the old one's (a filter result that grew on its left by 10 pixels: (-10, 0)). Fit stays
+  // fit. A filter dialog's preview, whose result grows with the blur radius (GitHub 846).
+  void replace_image(QImage image, QSize logical_size, QPointF origin_shift);
   [[nodiscard]] const QImage& image() const noexcept;
+  // A sharper copy of part of the image, drawn over it at `logical_rect` (logical pixels of
+  // the image): a filter dialog's full-size render of the visible area at 100% and above
+  // (GitHub issue 846). A null image removes it.
+  void set_detail_image(QImage image, QRectF logical_rect);
+  [[nodiscard]] const QImage& detail_image() const noexcept;
+  [[nodiscard]] QRectF detail_rect() const noexcept;
+  // The part of the image the widget shows, in logical pixels; empty without an image or
+  // when it lies outside the widget.
+  [[nodiscard]] QRectF visible_logical_rect() const;
+  // Where the image sits in widget coordinates (displayed_rect, for tests and hosts that map a
+  // point on the preview to the image; the image may be smaller than its logical size).
+  [[nodiscard]] QRectF displayed_image_rect() const { return displayed_rect(); }
+  // Called after every view change (zoom, pan, fit, resize, image size), besides the
+  // zoom-changed callback the zoom controls take.
+  void set_view_changed_callback(std::function<void()> callback);
   [[nodiscard]] double zoom() const;
   [[nodiscard]] bool fit_mode() const noexcept;
 
@@ -208,6 +228,9 @@ private:
   qint64 scaled_source_key_{0};
 
   QImage image_;
+  QImage detail_image_;
+  QRectF detail_rect_;
+  std::function<void()> view_changed_callback_;
   QRectF view_bounds_;
   double view_margin_{0.0};
   Qt::MouseButtons pan_buttons_{Qt::LeftButton | Qt::MiddleButton};

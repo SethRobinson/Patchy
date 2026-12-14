@@ -99,6 +99,23 @@ void close_filter_proxy_preview(
     const FilterPreviewProxy& proxy, const FilterRegistry& registry,
     const FilterRecipe& recipe, const FilterProgress* progress = nullptr);
 
+// A filter dialog's preview at 100% and above (GitHub issue 846): the filter's full-size
+// result for `visible` (document space), as the canvas preview and Apply produce it. A
+// filter with a finite, translation-invariant reach renders only the visible area plus that
+// reach, cut from the layer (bounded by the visible area, so panning stays cheap); any other
+// renders the whole layer once and returns it in `full`, which a later call with the same
+// settings passes back as `full_result` to crop from instead of rendering again.
+struct FilterDetailRender {
+  QImage image;  // RGBA8888, the size of `rect`
+  Rect rect{};
+  std::shared_ptr<const FilterRenderResult> full;
+};
+[[nodiscard]] FilterDetailRender render_filter_detail(
+    const PixelBuffer& source, Rect source_bounds, const FilterSelection& selection,
+    const FilterRegistry& registry, const FilterInvocation& invocation, Rect visible,
+    std::shared_ptr<const FilterRenderResult> full_result = nullptr,
+    const FilterProgress* progress = nullptr);
+
 // The generation-guarded detached-worker start callback (the gallery's
 // historical body): renders the work's recipe (or the host's exact renderer
 // result) against the proxy, then reports through state->apply/fail on the
