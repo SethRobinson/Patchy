@@ -24968,18 +24968,6 @@ Do you want to replace it?</source>
         <translation>编辑图层样式(&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>拷贝图层样式</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>粘贴图层样式</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>清除图层样式</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>栅格化</translation>
     </message>
@@ -28689,26 +28677,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation>已更新图层样式</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>已拷贝图层样式</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>粘贴图层样式</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>已将图层样式粘贴到 %1 个图层</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>删除图层样式</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>已从 %1 个图层删除图层样式</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>删除图层</translation>
     </message>
@@ -28727,10 +28695,6 @@ Save your work and close Patchy before running the installer.</source>
     <message>
         <source>Warp Text...</source>
         <translation>文字变形...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>图层样式</translation>
     </message>
     <message>
         <source>New</source>
@@ -33242,10 +33206,6 @@ Patchy 可以下载更新、替换此 AppImage 并重新启动。在此之前会
         <translation>将所选顶层组变为包围其内容的画板</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>从图层创建画板(&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>将所选图层放入包围它们的新画板</translation>
     </message>
@@ -37131,10 +37091,6 @@ Locked: %1</source>
         <translation>隐藏和锁定(&amp;H)</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>图层样式(&amp;S)</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>混合选项...</translation>
     </message>
@@ -38874,6 +38830,90 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>说明会列出每个存储为图像的图层及其原因。取消勾选后，仅在状态栏中显示。</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>拷贝图层样式</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>粘贴图层样式</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>清除图层样式</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>从图层创建画板(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>拷贝形状属性</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>取用当前形状的填充和描边，以便用到其他形状上</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>粘贴形状属性</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>将拷贝的填充和描边应用到所选形状</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>图层样式(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>从图层创建画板</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>已拷贝图层样式</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>粘贴图层样式</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>已将图层样式粘贴到 %1 个图层</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>删除图层样式</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>已从 %1 个图层删除图层样式</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>请选择一个形状图层以拷贝其属性</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>已拷贝 %1 的形状属性</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>请选择要粘贴属性的形状图层</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>所选形状已具有这些属性</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>粘贴形状属性</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>已将形状属性粘贴到 %1 个形状图层</translation>
     </message>
 </context>
 <context>

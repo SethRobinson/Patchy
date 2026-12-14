@@ -25053,18 +25053,6 @@ Do you want to replace it?</source>
         <translation>Editar e&amp;stilos de capa...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Copiar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Pegar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Eliminar estilo de capa</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Rasterizar</translation>
     </message>
@@ -28782,26 +28770,6 @@ Guarde su trabajo y cierre Patchy antes de ejecutar el instalador.</translation>
         <translation>Estilo de capa actualizado</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Estilo de capa copiado</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Pegar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Estilo de capa pegado en %1 capa(s)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Eliminar estilo de capa</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Estilo de capa eliminado de %1 capa(s)</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Eliminar capa</translation>
     </message>
@@ -28820,10 +28788,6 @@ Guarde su trabajo y cierre Patchy antes de ejecutar el instalador.</translation>
     <message>
         <source>Warp Text...</source>
         <translation>Deformar texto...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Estilo de capa</translation>
     </message>
     <message>
         <source>New</source>
@@ -33359,10 +33323,6 @@ Patchy puede descargar la actualización, reemplazar este AppImage y volver a in
         <translation>Convertir el grupo de nivel superior seleccionado en una mesa de trabajo alrededor de su contenido</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Mesa de trabajo desde &amp;capas</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>Poner las capas seleccionadas en una nueva mesa de trabajo a su alrededor</translation>
     </message>
@@ -37254,10 +37214,6 @@ Bloqueada: %1</translation>
         <translation>&amp;Ocultar y bloquear</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>E&amp;stilo de capa</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Opciones de fusión...</translation>
     </message>
@@ -39020,6 +38976,90 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>Las notas indican cada capa que se guardó como imagen y por qué. Si está desactivado, solo aparecen en la barra de estado.</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Copiar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Pegar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Eliminar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Mesa de trabajo desde &amp;capas...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Copiar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Tomar el relleno y el trazo de la forma activa para ponerlos en otras formas</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Pegar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Dar a las formas seleccionadas el relleno y el trazo copiados</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>E&amp;stilos de capa</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Mesa de trabajo desde capas</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Estilos de capa copiados</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Pegar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Estilos de capa pegados en %1 capa(s)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Eliminar estilos de capa</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Estilos de capa eliminados de %1 capa(s)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Seleccione una capa de forma para copiar sus atributos</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Atributos de forma de %1 copiados</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Seleccione las capas de forma en las que pegar los atributos</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Las formas seleccionadas ya tienen estos atributos</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Pegar atributos de forma</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Atributos de forma pegados en %1 capa(s) de forma</translation>
     </message>
 </context>
 <context>

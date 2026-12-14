@@ -454,20 +454,34 @@ void MainWindow::new_artboard() {
   if (!has_active_document() || preview_dialog_edit_locked()) {
     return;
   }
-  auto& doc = document();
+  const auto session_id = session().session_id;
+  const auto choice = request_new_artboard(tr("New Artboard"), std::nullopt);
+  // The dialog runs an event loop: the document may have changed or closed meanwhile.
+  if (!choice.has_value() || !has_active_document() || session().session_id != session_id) {
+    return;
+  }
+  // An artboard document places the new one beside the others; the first artboard of a
+  // plain document starts at the canvas origin.
+  const auto rect =
+      to_q(artboard_rect_beside(std::as_const(document()), choice->size.width(), choice->size.height()));
+  create_artboard(rect, choice->name, choice->background, choice->color, tr("New artboard"));
+}
+
+std::optional<MainWindow::NewArtboardChoice> MainWindow::request_new_artboard(const QString& title,
+                                                                              std::optional<QSize> layers_size) {
   QDialog dialog(this);
   dialog.setObjectName(QStringLiteral("newArtboardDialog"));
-  dialog.setWindowTitle(tr("New Artboard"));
+  dialog.setWindowTitle(title);
   auto* layout = new QVBoxLayout(&dialog);
   auto* form = new QFormLayout();
-  auto* name = new QLineEdit(QString::fromStdString(next_artboard_name(std::as_const(doc))), &dialog);
+  auto* name = new QLineEdit(QString::fromStdString(next_artboard_name(std::as_const(document()))), &dialog);
   name->setObjectName(QStringLiteral("newArtboardNameEdit"));
   form->addRow(tr("Name:"), name);
   auto* preset = new QComboBox(&dialog);
   preset->setObjectName(QStringLiteral("newArtboardPresetCombo"));
-  populate_artboard_size_presets(preset);
+  populate_artboard_size_presets(preset);  // Custom first, so the layers' size shows as Custom
   form->addRow(tr("Size:"), preset);
-  const auto size = current_artboard_size();
+  const auto size = layers_size.value_or(current_artboard_size());
   auto* width = new QSpinBox(&dialog);
   width->setObjectName(QStringLiteral("newArtboardWidthSpin"));
   width->setRange(1, 30000);
@@ -511,16 +525,19 @@ void MainWindow::new_artboard() {
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   if (exec_dialog(dialog) != QDialog::Accepted) {
-    return;
+    return std::nullopt;
   }
-  auto settings = app_settings();
-  settings.setValue(QStringLiteral("tools/artboardWidth"), width->value());
-  settings.setValue(QStringLiteral("tools/artboardHeight"), height->value());
-  const auto chosen = background_from_token(background->currentData().toString());
-  // An artboard document places the new one beside the others; the first artboard of a
-  // plain document starts at the canvas origin.
-  const auto rect = to_q(artboard_rect_beside(std::as_const(doc), width->value(), height->value()));
-  create_artboard(rect, name->text().trimmed().toStdString(), chosen, color, tr("New artboard"));
+  if (!layers_size.has_value()) {
+    auto settings = app_settings();
+    settings.setValue(QStringLiteral("tools/artboardWidth"), width->value());
+    settings.setValue(QStringLiteral("tools/artboardHeight"), height->value());
+  }
+  NewArtboardChoice choice;
+  choice.name = name->text().trimmed().toStdString();
+  choice.size = QSize(width->value(), height->value());
+  choice.background = background_from_token(background->currentData().toString());
+  choice.color = color;
+  return choice;
 }
 
 void MainWindow::artboard_from_group() {
@@ -576,12 +593,35 @@ void MainWindow::artboard_from_layers() {
       return;
     }
   }
+  // The New Artboard dialog with the layers' bounds as the size (#838); the artboard keeps
+  // their top-left corner and takes the dialog's size, name and background.
+  std::optional<Rect> bounds;
+  for (const auto id : ids) {
+    if (const auto render = layer_render_bounds(*std::as_const(doc).find_layer(id)); !render.empty()) {
+      bounds = bounds.has_value() ? unite_rect(*bounds, render) : render;
+    }
+  }
+  const auto origin = bounds.value_or(Rect::from_size(doc.width(), doc.height()));
+  const auto session_id = session().session_id;
+  const auto choice = request_new_artboard(tr("Artboard from Layers"), QSize(origin.width, origin.height));
+  // The dialog runs an event loop: the document or the selection may have changed meanwhile.
+  if (!choice.has_value() || !has_active_document() || session().session_id != session_id) {
+    return;
+  }
+  auto& target = document();
   push_undo_snapshot(tr("Artboard from layers"));
-  const auto id = put_layers_on_new_artboard(doc, ids);
+  const auto id = put_layers_on_new_artboard(target, ids, choice->name);
   if (!id.has_value()) {
     undo();
     show_status_error(tr("Artboard from Layers takes layers that are not on an artboard"));
     return;
+  }
+  if (auto* artboard = top_level_artboard(target, *id); artboard != nullptr) {
+    auto changed = *std::as_const(*artboard).artboard();
+    changed.rect = Rect{origin.x, origin.y, choice->size.width(), choice->size.height()};
+    changed.background = choice->background;
+    changed.color = choice->background == ArtboardBackground::Custom ? choice->color : RgbColor{255, 255, 255};
+    artboard->set_artboard(std::move(changed));
   }
   finish_artboard_edit(tr("Put the layers on a new artboard"), *id);
 }

@@ -1340,7 +1340,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
                    "layerArtboardFromGroupAction", "layer.artboard_from_group",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Make the selected top-level group an artboard around its content"),
                    [this] { artboard_from_group(); });
-  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from &Layers"),
+  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from &Layers..."),
                    "layerArtboardFromLayersAction", "layer.artboard_from_layers",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Put the selected layers on a new artboard around them"),
                    [this] { artboard_from_layers(); });
@@ -1396,9 +1396,9 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* edit_adjustment_action = new QAction(tr("&Adjustment Layer Settings..."), layer_menu);
   layer_blending_options_action_ = new QAction(tr("Edit Layer &Styles..."), layer_menu);
   layer_style_presets_action_ = new QAction(tr("Style Presets..."), this);
-  layer_copy_style_action_ = new QAction(tr("Copy Layer Style"), this);
-  layer_paste_style_action_ = new QAction(tr("Paste Layer Style"), this);
-  layer_delete_style_action_ = new QAction(tr("Delete Layer Style"), this);
+  layer_copy_style_action_ = new QAction(tr("Copy Layer Styles"), this);
+  layer_paste_style_action_ = new QAction(tr("Paste Layer Styles"), this);
+  layer_delete_style_action_ = new QAction(tr("Delete Layer Styles"), this);
   layer_rasterize_action_ = new QAction(tr("Rasterize"), this);
   layer_rasterize_layer_style_action_ = new QAction(tr("Rasterize (including layer style)"), this);
   layer_convert_smart_object_action_ = new QAction(tr("Convert to Smart Object"), this);
@@ -1455,6 +1455,20 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   connect(layer_shape_appearance_action_, &QAction::triggered, this, [this] { edit_active_shape_appearance(); });
   register_document_action(layer_shape_appearance_action_);
   layer_shape_appearance_action_->setEnabled(false);
+  // The fill and stroke of one shape onto others (#839); the layer context menu's Shape
+  // Attributes submenu holds the same two actions.
+  layer_copy_shape_attributes_action_ = add_menu_command(
+      layer_shape_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Copy Shape Attributes"),
+      "layerCopyShapeAttributesAction", "layer.copy_shape_attributes",
+      QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Take the active shape's fill and stroke to put on other shapes"),
+      [this] { copy_shape_attributes(); });
+  layer_paste_shape_attributes_action_ = add_menu_command(
+      layer_shape_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Paste Shape Attributes"),
+      "layerPasteShapeAttributesAction", "layer.paste_shape_attributes",
+      QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Give the selected shapes the copied fill and stroke"),
+      [this] { paste_shape_attributes(); });
+  layer_copy_shape_attributes_action_->setEnabled(false);
+  layer_paste_shape_attributes_action_->setEnabled(false);
   layer_shape_menu->addSeparator();
   path_simplify_action_ = layer_shape_menu->addAction(tr("Simplify Path..."));
   path_simplify_action_->setObjectName(QStringLiteral("pathSimplifyAction"));
@@ -2102,15 +2116,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // layer context menu and the styles button.
   addAction(layer_blending_options_action_);
   addAction(layer_style_presets_action_);
-  auto* layer_style_menu = new QMenu(tr("Layer &Style"), layer_menu);
+  auto* layer_style_menu = new QMenu(tr("Layer &Styles"), layer_menu);
   layer_style_menu->setObjectName(QStringLiteral("layerStyleMenu"));
-  bind_action_text(layer_style_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Layer &Style"));
+  bind_action_text(layer_style_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Layer &Styles"));
   const auto add_style_page = [this, layer_style_menu](const char* text, const char* object_name,
                                                        std::optional<LayerStyleEffect> effect) {
     auto* action = layer_style_menu->addAction(QString());
     action->setObjectName(QLatin1String(object_name));
     bind_action_text(action, text);
     action->setMenuRole(QAction::NoRole);
+    // The fx badge menu builds its own entries from these (#841).
+    action->setProperty(kLayerStylePageEffectProperty, effect.has_value() ? static_cast<int>(*effect) : -1);
     connect(action, &QAction::triggered, this, [this, effect] { edit_active_layer_style(effect); });
     layer_menu_style_page_actions_.push_back(action);
   };

@@ -1,6 +1,6 @@
 # Commands on existing shapes
 
-Split from [vector-commands.md](vector-commands.md): Simplify Path, Combine Shapes, Ungroup Layers and Copy as SVG (menu entries, command ids, dialogs, settings, undo entries, script calls and tests).
+Split from [vector-commands.md](vector-commands.md): Simplify Path, Combine Shapes, Copy and Paste Shape Attributes, Ungroup Layers and Copy as SVG (menu entries, command ids, dialogs, settings, undo entries, script calls and tests).
 
 ## Simplify Path
 
@@ -55,6 +55,21 @@ shape", "Intersect shapes", "Exclude overlapping shapes"). Script:
 Tests: `tests/core/vector_raster_tests.cpp` (`combine_shape_layers_truth_table`,
 `combine_shape_candidates_refuses_mixed_parents_locks_and_fill_layers`),
 `tests/ui/vector_commands_tests.cpp`.
+
+## Copy and Paste Shape Attributes
+
+`Layer > Shape > Copy Shape Attributes / Paste Shape Attributes` (ids
+`layer.copy_shape_attributes`, `layer.paste_shape_attributes`; `layerCopyShapeAttributesAction`,
+`layerPasteShapeAttributesAction`; #839), also in the row menu's Shape submenu (`layerContextShapeMenu`, with Combine
+Shapes for two or more shapes) under Layer Styles. Copy reads the active layer when it is a shape with a path
+(`shape_attributes_source`; a fill layer has no stroke to give): its `VectorFill` and `VectorStroke`
+whole, plus the pattern tiles they reference, into `shape_attributes_clipboard_` (this session only,
+no setting). Paste puts every `fill`/`stroke.*` property of `shape_appearance_properties` on
+`options_bar_shape_layer_ids()` through `shape_appearance_edit_layers` as one "Paste shape attributes"
+step; outline, geometry, Feather and Density stay, missing pattern tiles are adopted as Authored, and
+the stay-open Shape Appearance window reads the layers again. Paste is off until a copy and while no
+editable shape with a path is selected (`refresh_combine_shapes_action_states`). Test:
+`ui_shape_attributes_copy_paste_onto_selected_shapes`.
 
 ## Ungroup Layers
 

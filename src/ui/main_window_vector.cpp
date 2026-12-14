@@ -4261,6 +4261,96 @@ bool MainWindow::commit_shape_appearance_edit(const std::vector<LayerId>& ids,
   return true;
 }
 
+const Layer* MainWindow::shape_attributes_source() const {
+  if (!has_active_document()) return nullptr;
+  const auto& doc = std::as_const(document());
+  const auto active = doc.active_layer_id();
+  const auto* layer = active.has_value() ? doc.find_layer(*active) : nullptr;
+  // A shape with a path: a fill layer has no stroke to give (the options bar's rule, #754).
+  if (layer == nullptr || !layer_is_vector_shape(*layer) || layer->vector_shape() == nullptr ||
+      !shape_has_stroke_path(*layer->vector_shape()))
+    return nullptr;
+  return layer;
+}
+
+void MainWindow::copy_shape_attributes() {
+  finish_pending_shape_appearance_edit();
+  const auto* layer = shape_attributes_source();
+  if (layer == nullptr) {
+    show_status_error(tr("Select a shape layer to copy its attributes"));
+    refresh_combine_shapes_action_states();
+    return;
+  }
+  const auto& content = *layer->vector_shape();
+  ShapeAttributesClipboard copied{content.fill, content.stroke, {}};
+  // The pattern tiles go along, so a paste into another document can embed them.
+  for (const auto* paint : {&copied.fill, &copied.stroke.content}) {
+    if (paint->kind != VectorFillKind::Pattern || paint->pattern_id.empty()) continue;
+    if (const auto* resource = std::as_const(document()).metadata().patterns.find(paint->pattern_id))
+      copied.patterns.push_back(*resource);
+  }
+  shape_attributes_clipboard_ = std::move(copied);
+  statusBar()->showMessage(tr("Copied the shape attributes of %1").arg(QString::fromStdString(layer->name())));
+  refresh_combine_shapes_action_states();
+}
+
+void MainWindow::paste_shape_attributes() {
+  finish_pending_shape_appearance_edit();
+  if (!has_active_document() || canvas_ == nullptr || preview_dialog_edit_locked() ||
+      !shape_attributes_clipboard_.has_value())
+    return;
+  const auto ids = options_bar_shape_layer_ids();
+  if (ids.empty()) {
+    show_status_error(tr("Select the shape layers to paste the attributes on"));
+    refresh_combine_shapes_action_states();
+    return;
+  }
+  // Every fill and stroke field, nothing of the outline, the edge or the layer.
+  ShapeAppearanceSettings settings;
+  settings.fill = shape_attributes_clipboard_->fill;
+  settings.stroke = shape_attributes_clipboard_->stroke;
+  auto edits = std::make_shared<AppearanceEdits<ShapeAppearanceSettings>>();
+  for (const auto& property : shape_appearance_properties()) {
+    const std::string_view key = property.key;
+    if (key == "fill" || key.starts_with("fill.") || key.starts_with("stroke."))
+      edits->append(property.capture(settings));
+  }
+  settings.edits = std::move(edits);
+  auto& doc = document();
+  const auto patterns = doc.metadata().patterns;
+  auto restore_patterns = qScopeGuard([&] { doc.metadata().patterns = patterns; });
+  for (const auto& resource : shape_attributes_clipboard_->patterns) {
+    if (doc.metadata().patterns.find(resource.id) != nullptr) continue;
+    PatternResource adopted = resource;
+    adopted.provenance = PatternProvenance::Authored;  // the target file has no raw block for it
+    doc.metadata().patterns.adopt(adopted);
+  }
+  std::vector<const Layer*> originals;
+  for (const auto id : ids) originals.push_back(std::as_const(doc).find_layer(id));
+  auto changed = shape_appearance_edit_layers(originals, settings, false);
+  const auto final_patterns = doc.metadata().patterns;
+  doc.metadata().patterns = patterns;
+  if (changed.empty()) {
+    statusBar()->showMessage(tr("The selected shapes already have these attributes"));
+    return;
+  }
+  const auto count = changed.size();
+  push_undo_snapshot(tr("Paste shape attributes"));
+  doc.metadata().patterns = final_patterns;
+  for (auto& layer : changed) {
+    const auto id = layer.id();
+    if (auto* target = doc.find_layer(id)) *target = std::move(layer);
+  }
+  restore_patterns.dismiss();
+  canvas_->document_changed();
+  refresh_layer_thumbnails();
+  refresh_paths_panel();
+  refresh_options_bar();
+  // The stay-open Shape Appearance window shows the pasted fill and stroke (#834).
+  sync_shape_appearance_panel();
+  statusBar()->showMessage(tr("Pasted the shape attributes on %1 shape layer(s)").arg(static_cast<qulonglong>(count)));
+}
+
 bool MainWindow::apply_options_bar_appearance_to_active_shape(const std::vector<std::string>& fields) {
   finish_pending_shape_appearance_edit();
   if (!vector_appearance_controls_live()) return false;
@@ -5965,6 +6055,14 @@ void MainWindow::refresh_combine_shapes_action_states() {
   if (layer_shape_appearance_action_ != nullptr) {
     layer_shape_appearance_action_->setEnabled(has_active_document() && !preview_dialog_edit_locked() &&
                                                !editable_selected_shape_layer_ids().empty());
+  }
+  const bool can_edit = has_active_document() && !preview_dialog_edit_locked();
+  if (layer_copy_shape_attributes_action_ != nullptr) {
+    layer_copy_shape_attributes_action_->setEnabled(can_edit && shape_attributes_source() != nullptr);
+  }
+  if (layer_paste_shape_attributes_action_ != nullptr) {
+    layer_paste_shape_attributes_action_->setEnabled(can_edit && shape_attributes_clipboard_.has_value() &&
+                                                     !options_bar_shape_layer_ids().empty());
   }
   // Two or more shape layers, or two or more components of the targeted path (GitHub #521).
   const bool enabled =

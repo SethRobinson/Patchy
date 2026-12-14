@@ -25524,18 +25524,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עריכת סגנונות שכבה (&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>העתקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>הדבקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>מחיקת סגנון שכבה</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>המרה לרסטר</translation>
     </message>
@@ -26356,10 +26344,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הפיכת הקבוצה שנבחרה ברמה העליונה למשטח יצירה סביב התוכן שלה</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>משטח יצירה משכבות (&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>הנחת השכבות שנבחרו על משטח יצירה חדש סביבן</translation>
     </message>
@@ -26670,10 +26654,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>הסתרה ונעילה (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>סגנון שכבה (&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -33426,26 +33406,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>עריכת %1...</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>סגנון השכבה הועתק</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>הדבקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>סגנון השכבה הודבק (שכבות: %1)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>מחיקת סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>סגנון השכבה נמחק (שכבות: %1)</translation>
-    </message>
-    <message>
         <source>Orange</source>
         <translation>כתום</translation>
     </message>
@@ -33548,10 +33508,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Vertical Text</source>
         <translation>טקסט אנכי</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>סגנון שכבה</translation>
     </message>
     <message>
         <source>New</source>
@@ -39020,6 +38976,90 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>ההערות מפרטות כל שכבה שנשמרה כתמונה, ומדוע. כשהתיבה אינה מסומנת, הן מופיעות בשורת המצב בלבד.</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>העתקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>הדבקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>מחיקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>משטח יצירה משכבות (&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>העתקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>לקיחת המילוי וקו המתאר של הצורה הפעילה כדי להחיל אותם על צורות אחרות</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>הדבקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>החלת המילוי וקו המתאר שהועתקו על הצורות הנבחרות</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>סגנונות שכבה (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>משטח יצירה משכבות</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>סגנונות השכבה הועתקו</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>הדבקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>סגנונות השכבה הודבקו (שכבות: %1)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>מחיקת סגנונות שכבה</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>סגנונות השכבה נמחקו (שכבות: %1)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>יש לבחור שכבת צורה כדי להעתיק את מאפייניה</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>מאפייני הצורה של %1 הועתקו</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>יש לבחור את שכבות הצורה שעליהן יודבקו המאפיינים</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>לצורות הנבחרות כבר יש מאפיינים אלה</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>הדבקת מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>מאפייני הצורה הודבקו (שכבות צורה: %1)</translation>
     </message>
 </context>
 <context>

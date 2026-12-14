@@ -25053,18 +25053,6 @@ Sostituirlo?</translation>
         <translation>Modifica &amp;stili di livello...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Copia stile livello</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Incolla stile livello</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Elimina stile livello</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Rasterizza</translation>
     </message>
@@ -28782,26 +28770,6 @@ Salva il lavoro e chiudi Patchy prima di eseguire il programma di installazione.
         <translation>Stile livello aggiornato</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Stile livello copiato</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Incolla stile livello</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Stile livello incollato su %1 livello/i</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Elimina stile livello</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Stile livello eliminato da %1 livello/i</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Elimina livello</translation>
     </message>
@@ -28820,10 +28788,6 @@ Salva il lavoro e chiudi Patchy prima di eseguire il programma di installazione.
     <message>
         <source>Warp Text...</source>
         <translation>Altera testo...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Stile livello</translation>
     </message>
     <message>
         <source>New</source>
@@ -33359,10 +33323,6 @@ Patchy può scaricare l&apos;aggiornamento, sostituire questo AppImage e riavvia
         <translation>Trasforma il gruppo di primo livello selezionato in una tavola da disegno attorno al suo contenuto</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Tavola da disegno da &amp;livelli</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>Metti i livelli selezionati su una nuova tavola da disegno attorno a essi</translation>
     </message>
@@ -37254,10 +37214,6 @@ Bloccato: %1</translation>
         <translation>&amp;Nascondi e blocca</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>&amp;Stile livello</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Opzioni di fusione...</translation>
     </message>
@@ -39020,6 +38976,90 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>Le note elencano ogni livello salvato come immagine e il motivo. Se deselezionata, appaiono solo nella barra di stato.</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Copia stili di livello</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Incolla stili di livello</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Elimina stili di livello</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Tavola da disegno da &amp;livelli...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Copia attributi forma</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Prende riempimento e traccia della forma attiva da applicare ad altre forme</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Incolla attributi forma</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Dà alle forme selezionate il riempimento e la traccia copiati</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>&amp;Stili di livello</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Tavola da disegno da livelli</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Stili di livello copiati</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Incolla stili di livello</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Stili di livello incollati su %1 livello/i</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Elimina stili di livello</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Stili di livello eliminati da %1 livello/i</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Seleziona un livello forma per copiarne gli attributi</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Attributi forma di %1 copiati</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Seleziona i livelli forma su cui incollare gli attributi</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Le forme selezionate hanno già questi attributi</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Incolla attributi forma</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Attributi forma incollati su %1 livello/i forma</translation>
     </message>
 </context>
 <context>

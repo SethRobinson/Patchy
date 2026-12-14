@@ -321,6 +321,45 @@ bool MainWindow::show_layer_badge_context_menu(QListWidgetItem* item, QPoint vie
   if (fx) {
     menu.setObjectName(QStringLiteral("layerFxBadgeMenu"));
     refresh_layer_style_action_states();
+    // Blending Options... and the effect pages first (#841), named as Layer > Layer Styles names
+    // them. Menu-owned copies, so the check on each effect the layer has stays out of the Layer
+    // menu's shared entries.
+    const bool can_edit = can_edit_layer_styles();
+    std::array<bool, static_cast<std::size_t>(LayerStyleEffect::DropShadow) + 1U> present{};
+    for (const auto& row : layer_effect_rows(layer->layer_style())) {
+      if (row.enabled) {
+        present[static_cast<std::size_t>(row.effect)] = true;
+      }
+    }
+    for (auto* shared : layer_menu_style_page_actions_) {
+      if (shared == layer_style_presets_action_) {
+        continue;
+      }
+      // add_style_page records each page's effect; Blending Options... has none.
+      const auto page = shared->property(kLayerStylePageEffectProperty).toInt();
+      const auto effect = page >= 0 ? std::optional<LayerStyleEffect>(static_cast<LayerStyleEffect>(page))
+                                    : std::optional<LayerStyleEffect>{};
+      auto* action = menu.addAction(shared->text());
+      action->setObjectName(QStringLiteral("layerFxBadge") + shared->objectName().mid(QStringLiteral("layerMenu").size()));
+      action->setEnabled(can_edit);
+      if (effect.has_value()) {
+        action->setCheckable(true);
+        action->setChecked(present[static_cast<std::size_t>(*effect)]);
+      }
+      connect(action, &QAction::triggered, this, [this, effect] {
+        // Deferred like the row buttons: the dialog's commit rebuilds the rows under the menu's caller.
+        const auto session_id = session().session_id;
+        QTimer::singleShot(0, this, [this, effect, session_id] {
+          if (has_active_document() && session().session_id == session_id) {
+            edit_active_layer_style(effect);
+          }
+        });
+      });
+      if (!effect.has_value()) {
+        menu.addSeparator();  // Blending Options... above the effects
+      }
+    }
+    menu.addSeparator();
     add_shared(layer_copy_style_action_);
     add_shared(layer_paste_style_action_);
     add_shared(layer_delete_style_action_);

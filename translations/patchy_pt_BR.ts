@@ -25181,18 +25181,6 @@ Deseja substituí-lo?</translation>
         <translation>Editar e&amp;stilos de camada...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Copiar estilo de camada</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Colar estilo de camada</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Excluir estilo de camada</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Rasterizar</translation>
     </message>
@@ -29461,26 +29449,6 @@ Salve seu trabalho e feche o Patchy antes de executar o instalador.</translation
         <translation>Estilo de camada atualizado</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Estilo de camada copiado</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Colar estilo de camada</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Estilo de camada colado em %1 camada(s)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Excluir estilo de camada</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Estilo de camada excluído de %1 camada(s)</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Excluir camada</translation>
     </message>
@@ -29507,10 +29475,6 @@ Salve seu trabalho e feche o Patchy antes de executar o instalador.</translation
     <message>
         <source>Vertical Text</source>
         <translation>Texto vertical</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Estilo de camada</translation>
     </message>
     <message>
         <source>New</source>
@@ -33357,10 +33321,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>Transformar o grupo de nível superior selecionado em uma prancheta ao redor do conteúdo</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Prancheta a partir das &amp;camadas</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -37254,10 +37214,6 @@ Bloqueado: %1</translation>
         <translation>&amp;Ocultar e bloquear</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>E&amp;stilo de camada</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Opções de mesclagem...</translation>
     </message>
@@ -39020,6 +38976,90 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>As notas listam cada camada salva como imagem e o motivo. Desmarcada, elas aparecem apenas na barra de status.</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Copiar estilos de camada</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Colar estilos de camada</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Excluir estilos de camada</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Prancheta a partir das &amp;camadas...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Copiar atributos da forma</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Levar o preenchimento e o traçado da forma ativa para outras formas</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Colar atributos da forma</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Dar às formas selecionadas o preenchimento e o traçado copiados</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>E&amp;stilos de camada</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Prancheta a partir das camadas</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Estilos de camada copiados</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Colar estilos de camada</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Estilos de camada colados em %1 camada(s)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Excluir estilos de camada</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Estilos de camada excluídos de %1 camada(s)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Selecione uma camada de forma para copiar seus atributos</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Atributos da forma de %1 copiados</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Selecione as camadas de forma onde colar os atributos</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>As formas selecionadas já têm esses atributos</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Colar atributos da forma</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Atributos da forma colados em %1 camada(s) de forma</translation>
     </message>
 </context>
 <context>

@@ -3959,7 +3959,7 @@ void MainWindow::copy_active_layer_style() {
     }
   }
 
-  statusBar()->showMessage(tr("Copied layer style"));
+  statusBar()->showMessage(tr("Copied layer styles"));
   refresh_layer_style_action_states();
 }
 
@@ -3987,7 +3987,7 @@ void MainWindow::paste_layer_style_to_selected_layers() {
   }
 
   auto& mutable_doc = document();
-  push_undo_snapshot(tr("Paste layer style"));
+  push_undo_snapshot(tr("Paste layer styles"));
   for (const auto& resource : layer_style_clipboard_->patterns) {
     PatternResource adopted = resource;
     adopted.provenance = PatternProvenance::Authored;  // the target file has no raw block for it
@@ -4025,7 +4025,7 @@ void MainWindow::paste_layer_style_to_selected_layers() {
     canvas_->document_changed(affected.empty() ? QRect() : to_qrect(affected));
   }
   statusBar()->showMessage(
-      tr("Pasted layer style to %1 layer(s)").arg(static_cast<qulonglong>(pasted_count)));
+      tr("Pasted layer styles to %1 layer(s)").arg(static_cast<qulonglong>(pasted_count)));
 }
 
 void MainWindow::delete_selected_layer_styles() {
@@ -4049,7 +4049,7 @@ void MainWindow::delete_selected_layer_styles() {
   }
 
   auto& mutable_doc = document();
-  push_undo_snapshot(tr("Delete layer style"));
+  push_undo_snapshot(tr("Delete layer styles"));
   Rect affected;
   std::size_t deleted_count = 0;
   for (const auto id : targets) {
@@ -4070,7 +4070,7 @@ void MainWindow::delete_selected_layer_styles() {
     canvas_->document_changed(affected.empty() ? QRect() : to_qrect(affected));
   }
   statusBar()->showMessage(
-      tr("Deleted layer style from %1 layer(s)").arg(static_cast<qulonglong>(deleted_count)));
+      tr("Deleted layer styles from %1 layer(s)").arg(static_cast<qulonglong>(deleted_count)));
 }
 
 void MainWindow::populate_layer_color_actions(QMenu* menu) {
@@ -4812,22 +4812,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
     edit_shape_appearance_action->setObjectName(
         QStringLiteral("layerContextEditShapeAppearanceAction"));
   }
-  // Two or more combinable shape layers: Layer > Shape's Combine Shapes commands (GitHub #521).
   refresh_combine_shapes_action_states();
-  if (layer_combine_actions_[0] != nullptr && layer_combine_actions_[0]->isEnabled() &&
-      editable_selected_shape_layer_ids().size() >= 2) {
-    auto* combine_menu = menu.addMenu(simple_icon(QStringLiteral("SHP"), QColor(190, 220, 255)), tr("Combine Shapes"));
-    combine_menu->setObjectName(QStringLiteral("layerContextCombineShapesMenu"));
-    for (auto* action : layer_combine_actions_) {
-      combine_menu->addAction(action);
-    }
-    // Merge Shapes bakes the layers into one outline (GitHub #555).
-    if (path_merge_shapes_action_ != nullptr) {
-      refresh_path_edit_action_states();
-      combine_menu->addSeparator();
-      combine_menu->addAction(path_merge_shapes_action_);
-    }
-  }
   QAction* warp_text_action = nullptr;
   QAction* text_orientation_action = nullptr;
   if (active_layer != nullptr && layer_is_text(*active_layer)) {
@@ -4853,7 +4838,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
     menu.addAction(layer_clipping_mask_action_);
   }
   refresh_layer_style_action_states();
-  auto* style_menu = menu.addMenu(tr("Layer Style"));
+  auto* style_menu = menu.addMenu(tr("Layer Styles"));
   style_menu->setObjectName(QStringLiteral("layerContextStyleMenu"));
   // The saved and imported styles first: this submenu is where #756's reporter looked for them.
   if (layer_style_presets_action_ != nullptr) {
@@ -4870,6 +4855,33 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   if (layer_delete_style_action_ != nullptr) {
     style_menu->addAction(layer_delete_style_action_);
   }
+  // Shape, under Layer Styles, for shapes with a path: Layer > Shape's Copy / Paste Shape
+  // Attributes (#839) and, for two or more combinable shape layers, its Combine Shapes commands
+  // (GitHub #521) in their own submenu. One row for both keeps two selected shapes inside the
+  // row bound (#461); the actions are enabled by refresh_combine_shapes_action_states above.
+  if (layer_copy_shape_attributes_action_ != nullptr && layer_paste_shape_attributes_action_ != nullptr &&
+      (shape_attributes_source() != nullptr || !options_bar_shape_layer_ids().empty())) {
+    auto* shape_menu = menu.addMenu(tr("Shape"));
+    shape_menu->setObjectName(QStringLiteral("layerContextShapeMenu"));
+    shape_menu->addAction(layer_copy_shape_attributes_action_);
+    shape_menu->addAction(layer_paste_shape_attributes_action_);
+    if (layer_combine_actions_[0] != nullptr && layer_combine_actions_[0]->isEnabled() &&
+        editable_selected_shape_layer_ids().size() >= 2) {
+      shape_menu->addSeparator();
+      auto* combine_menu = shape_menu->addMenu(simple_icon(QStringLiteral("SHP"), QColor(190, 220, 255)),
+                                               tr("Combine Shapes"));
+      combine_menu->setObjectName(QStringLiteral("layerContextCombineShapesMenu"));
+      for (auto* action : layer_combine_actions_) {
+        combine_menu->addAction(action);
+      }
+      // Merge Shapes bakes the layers into one outline (GitHub #555).
+      if (path_merge_shapes_action_ != nullptr) {
+        refresh_path_edit_action_states();
+        combine_menu->addSeparator();
+        combine_menu->addAction(path_merge_shapes_action_);
+      }
+    }
+  }
   menu.addSeparator();
   auto* new_menu = menu.addMenu(tr("New"));
   new_menu->setObjectName(QStringLiteral("layerContextNewMenu"));
@@ -4879,6 +4891,19 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   auto* new_adjustment_menu = new_menu->addMenu(simple_icon(QStringLiteral("ADJ"), QColor(190, 220, 255)),
                                                 tr("New Adjustment Layer"));
   populate_new_adjustment_layer_menu(new_adjustment_menu);
+  // Artboard from Layers... when no selected layer is on an artboard (#838): Layer > New's
+  // action, which asks for the name and size first.
+  if (auto* artboard_from_layers_action = findChild<QAction*>(QStringLiteral("layerArtboardFromLayersAction"));
+      artboard_from_layers_action != nullptr && has_layer &&
+      std::none_of(ids.begin(), ids.end(), [this](LayerId id) {
+        const auto& doc = std::as_const(document());
+        const auto* layer = doc.find_layer(id);
+        return layer == nullptr || layer_is_artboard(*layer) || artboard_owning_layer(doc, id) != nullptr;
+      })) {
+    artboard_from_layers_action->setEnabled(!preview_dialog_edit_locked());
+    new_menu->addSeparator();
+    new_menu->addAction(artboard_from_layers_action);
+  }
   // A right-clicked group (every selected row a group) gets Photoshop's group wording
   // for the commands that act on it (GitHub issue 203).
   const bool group_target =
@@ -5129,6 +5154,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   if (chosen == layer_blending_options_action_ || chosen == layer_style_presets_action_ ||
       chosen == layer_copy_style_action_ ||
       chosen == layer_paste_style_action_ || chosen == layer_delete_style_action_ ||
+      chosen == layer_copy_shape_attributes_action_ || chosen == layer_paste_shape_attributes_action_ ||
       chosen == layer_rasterize_action_ || chosen == layer_rasterize_layer_style_action_ ||
       chosen == layer_trace_image_action_ || chosen == layer_clipping_mask_action_ ||
       chosen == layer_quick_export_png_action_ || chosen == layer_export_as_action_ ||

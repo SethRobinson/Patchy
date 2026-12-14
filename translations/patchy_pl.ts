@@ -25266,18 +25266,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Edytuj &amp;style warstwy...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Skopiuj styl warstwy</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Wklej styl warstwy</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Usuń styl warstwy</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Rasteryzuj</translation>
     </message>
@@ -29559,26 +29547,6 @@ Zapisz pracę i zamknij Patchy przed uruchomieniem instalatora.</translation>
         <translation>Zaktualizowano styl warstwy</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Skopiowano styl warstwy</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Wklej styl warstwy</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Wklejono styl warstwy do %1 warstw</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Usuń styl warstwy</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Usunięto styl warstwy z %1 warstw</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Usuń warstwę</translation>
     </message>
@@ -29605,10 +29573,6 @@ Zapisz pracę i zamknij Patchy przed uruchomieniem instalatora.</translation>
     <message>
         <source>Vertical Text</source>
         <translation>Tekst pionowy</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Styl warstwy</translation>
     </message>
     <message>
         <source>New</source>
@@ -33474,10 +33438,6 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>Zamień wybraną grupę najwyższego poziomu w obszar roboczy obejmujący jej zawartość</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Obszar roboczy z &amp;warstw</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -37377,10 +37337,6 @@ Zablokowano: %1</translation>
         <translation>&amp;Ukryj i zablokuj</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>&amp;Styl warstwy</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Opcje mieszania...</translation>
     </message>
@@ -39166,6 +39122,90 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>Uwagi wymieniają każdą warstwę zapisaną jako obraz oraz powód. Po odznaczeniu trafiają tylko na pasek stanu.</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Skopiuj style warstwy</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Wklej style warstwy</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Usuń style warstwy</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Obszar roboczy z &amp;warstw...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Skopiuj atrybuty kształtu</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Pobierz wypełnienie i obrys aktywnego kształtu, aby nadać je innym kształtom</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Wklej atrybuty kształtu</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Nadaj zaznaczonym kształtom skopiowane wypełnienie i obrys</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>&amp;Style warstwy</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Obszar roboczy z warstw</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Skopiowano style warstwy</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Wklej style warstwy</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Wklejono style warstwy do %1 warstw</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Usuń style warstwy</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Usunięto style warstwy z %1 warstw</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Zaznacz warstwę kształtu, aby skopiować jej atrybuty</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Skopiowano atrybuty kształtu z %1</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Zaznacz warstwy kształtu, na które wkleić atrybuty</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Zaznaczone kształty mają już te atrybuty</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Wklej atrybuty kształtu</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Wklejono atrybuty kształtu na %1 warstw kształtu</translation>
     </message>
 </context>
 <context>

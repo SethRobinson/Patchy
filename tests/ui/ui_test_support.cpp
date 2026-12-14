@@ -1124,15 +1124,15 @@ LayerStyleContextMenuState layer_style_context_menu_state(QListWidget& layer_lis
       if (menu == nullptr || menu->objectName() != QStringLiteral("layerContextMenu")) {
         continue;
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Copy Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Copy Layer Styles")); action != nullptr) {
         state.saw_copy = true;
         state.copy_enabled = action->isEnabled();
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Paste Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Paste Layer Styles")); action != nullptr) {
         state.saw_paste = true;
         state.paste_enabled = action->isEnabled();
       }
-      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Delete Layer Style")); action != nullptr) {
+      if (auto* action = find_menu_action_by_text(*menu, QStringLiteral("Delete Layer Styles")); action != nullptr) {
         state.saw_delete = true;
         state.delete_enabled = action->isEnabled();
       }

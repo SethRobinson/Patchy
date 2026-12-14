@@ -232,8 +232,64 @@ void ui_artboard_tool_creates_resizes_moves_and_undoes() {
   CHECK(!canvas->artboard_drag_active());
 }
 
+// What the next New Artboard dialog showed when answer_new_artboard_dialog answered it.
+struct ArtboardDialogSeen {
+  bool shown{false};
+  QString title;
+  QString name;
+  QString preset;
+  int width{0};
+  int height{0};
+};
+
+// Answers the next New Artboard dialog: records its fields, saves a picture when `artifact` is
+// given, sets the name and size when they are given, then presses OK or Cancel.
+std::shared_ptr<ArtboardDialogSeen> answer_new_artboard_dialog(bool accept, const QString& name = {},
+                                                               QSize size = {}, std::string artifact = {}) {
+  auto seen = std::make_shared<ArtboardDialogSeen>();
+  auto step = std::make_shared<std::function<bool()>>();
+  *step = [seen, accept, name, size, artifact] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("newArtboardDialog"));
+    if (dialog == nullptr || !dialog->isVisible()) {
+      return false;
+    }
+    auto* name_edit = dialog->findChild<QLineEdit*>(QStringLiteral("newArtboardNameEdit"));
+    auto* preset = dialog->findChild<QComboBox*>(QStringLiteral("newArtboardPresetCombo"));
+    auto* width = dialog->findChild<QSpinBox*>(QStringLiteral("newArtboardWidthSpin"));
+    auto* height = dialog->findChild<QSpinBox*>(QStringLiteral("newArtboardHeightSpin"));
+    if (name_edit == nullptr || preset == nullptr || width == nullptr || height == nullptr) {
+      return false;
+    }
+    seen->shown = true;
+    seen->title = dialog->windowTitle();
+    seen->name = name_edit->text();
+    seen->preset = preset->currentText();
+    seen->width = width->value();
+    seen->height = height->value();
+    if (!artifact.empty()) {
+      save_widget_artifact(artifact, *dialog);
+    }
+    if (!name.isEmpty()) {
+      name_edit->setText(name);
+    }
+    if (size.isValid()) {
+      width->setValue(size.width());
+      height->setValue(size.height());
+    }
+    if (accept) {
+      dialog->accept();
+    } else {
+      dialog->reject();
+    }
+    return true;
+  };
+  drive_modal(step);
+  return seen;
+}
+
 // Layer > New > Artboard from Layers, Convert Artboard to Group, Artboard from Group and
-// Image > Fit Canvas to Artboards, each one undoable step.
+// Image > Fit Canvas to Artboards, each one undoable step. Artboard from Layers asks first
+// (#838): the New Artboard dialog on the next name, Custom and the layers' size; Cancel does nothing.
 void ui_artboard_layer_commands_and_fit_canvas() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -245,7 +301,22 @@ void ui_artboard_layer_commands_and_fit_canvas() {
   const auto& document = [&window]() -> const patchy::Document& { return MainWindowTestAccess::document(window); };
 
   MainWindowTestAccess::select_layers(window, {a, b}, b);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto cancelled = answer_new_artboard_dialog(false);
   require_hotkey_action(window, QStringLiteral("layer.artboard_from_layers"))->trigger();
+  CHECK(cancelled->shown);
+  CHECK(patchy::document_artboards(document()).empty());
+  CHECK(document().layers().size() == 2);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+
+  const auto prefilled = answer_new_artboard_dialog(true, {}, {}, "issue838_artboard_from_layers_dialog");
+  require_hotkey_action(window, QStringLiteral("layer.artboard_from_layers"))->trigger();
+  CHECK(prefilled->shown);
+  CHECK(prefilled->title == QStringLiteral("Artboard from Layers"));
+  CHECK(prefilled->name == QStringLiteral("Artboard 1"));
+  CHECK(prefilled->preset == QStringLiteral("Custom"));
+  CHECK(prefilled->width == 130 && prefilled->height == 80);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
   auto artboards = patchy::document_artboards(document());
   CHECK(artboards.size() == 1);
   if (artboards.size() != 1) {
@@ -280,6 +351,45 @@ void ui_artboard_layer_commands_and_fit_canvas() {
   const auto* moved_a = document().find_layer(a);
   CHECK(moved_a != nullptr && moved_a->bounds().x == 0 && moved_a->bounds().y == 0);
   MainWindowTestAccess::undo(window);
+  CHECK(document().width() == 300 && document().height() == 200);
+}
+
+// Artboard from Layers takes the dialog's name and size (#838): the artboard keeps the layers'
+// top-left corner, a size past the canvas grows it, and one undo step restores both layers.
+void ui_artboard_from_layers_uses_dialog_name_and_size() {
+  SettingsValueRestorer width_restorer(QStringLiteral("tools/artboardWidth"));
+  SettingsValueRestorer height_restorer(QStringLiteral("tools/artboardHeight"));
+  patchy::ui::app_settings().setValue(QStringLiteral("tools/artboardWidth"), 640);
+  patchy::ui::app_settings().setValue(QStringLiteral("tools/artboardHeight"), 480);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto seed = board_document(300, 200);
+  const auto a = add_solid_layer(seed, "A", QRect(10, 10, 50, 40), QColor(255, 0, 0));
+  const auto b = add_solid_layer(seed, "B", QRect(100, 50, 40, 40), QColor(0, 0, 255));
+  window.add_document_session(std::move(seed), QStringLiteral("From Layers"));
+  QApplication::processEvents();
+  const auto& document = [&window]() -> const patchy::Document& { return MainWindowTestAccess::document(window); };
+  MainWindowTestAccess::select_layers(window, {a, b}, b);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto seen = answer_new_artboard_dialog(true, QStringLiteral("Cover"), QSize(250, 220));
+  require_hotkey_action(window, QStringLiteral("layer.artboard_from_layers"))->trigger();
+  CHECK(seen->shown);
+  CHECK(seen->width == 130 && seen->height == 80);
+  const auto artboards = patchy::document_artboards(document());
+  CHECK(artboards.size() == 1);
+  if (artboards.size() == 1) {
+    CHECK(artboards[0]->name() == "Cover");
+    CHECK((artboards[0]->artboard()->rect == patchy::Rect{10, 10, 250, 220}));
+    CHECK(artboards[0]->children().size() == 2);
+  }
+  // 10 + 220 is past the 200 px canvas: it grew to hold the artboard.
+  CHECK(document().height() >= 230);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  // The layers' size is not remembered for the next New Artboard.
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("tools/artboardWidth")).toInt() == 640);
+  MainWindowTestAccess::undo(window);
+  CHECK(patchy::document_artboards(document()).empty());
+  CHECK(document().find_layer(a) != nullptr && document().find_layer(b) != nullptr);
   CHECK(document().width() == 300 && document().height() == 200);
 }
 
@@ -2725,6 +2835,7 @@ std::vector<patchy::test::TestCase> artboard_ui_tests() {
   return {
       {"ui_artboard_tool_creates_resizes_moves_and_undoes", ui_artboard_tool_creates_resizes_moves_and_undoes},
       {"ui_artboard_layer_commands_and_fit_canvas", ui_artboard_layer_commands_and_fit_canvas},
+      {"ui_artboard_from_layers_uses_dialog_name_and_size", ui_artboard_from_layers_uses_dialog_name_and_size},
       {"ui_artboard_move_tool_moves_artboards_and_auto_nests", ui_artboard_move_tool_moves_artboards_and_auto_nests},
       {"ui_artboard_prevent_auto_nesting_keeps_layer_in_place", ui_artboard_prevent_auto_nesting_keeps_layer_in_place},
       {"ui_artboard_layers_panel_rows_and_properties_panel", ui_artboard_layers_panel_rows_and_properties_panel},
