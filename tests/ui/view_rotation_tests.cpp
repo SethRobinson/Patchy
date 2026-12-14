@@ -724,7 +724,7 @@ void ui_view_menu_groups_proof_and_seamless_tiling_in_submenus() {
     }
   }
   std::printf("View menu: %d rows, %d separators, %d px high\n", rows, separators, view_menu->sizeHint().height());
-  CHECK(rows == 18);
+  CHECK(rows == 19);
   CHECK(separators == 6);
   for (const auto& command : commands) {
     CHECK(!view_actions.contains(command.action));
