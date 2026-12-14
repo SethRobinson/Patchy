@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -260,6 +261,37 @@ void ui_move_selection_drag_modifiers_and_outside_press() {
   const auto layers_before = layer_count(window);
   drag_document(*canvas, QPoint(150, 120), QPoint(170, 130), Qt::AltModifier);
   CHECK(layer_count(window) == layers_before + 1U);
+}
+
+// GitHub issue 843: with Snap on, Ctrl held while the Move tool drags the selected
+// pixels skips snapping. The pointer ends 2 px left of the document's center line
+// (x 200, nothing else within the 8 px reach), so a plain drag lands 2 px further.
+void ui_move_selection_drag_ctrl_held_skips_snapping() {
+  patchy::ui::MainWindow window;
+  const auto photo_id = prepare_photo_scene(window, /*auto_select=*/false, /*transform_controls=*/false);
+  auto* canvas = require_canvas(window);
+  canvas->set_snap_enabled(true);
+  canvas->set_snap_to_document(true);
+  select_rect(*canvas, kSelection);
+  const auto start = widget_center_of_document_pixel(*canvas, QPoint(150, 100));
+  const auto end = widget_center_of_document_pixel(*canvas, QPoint(197, 100));
+  const auto run = [&](Qt::KeyboardModifiers move_modifiers) {
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    send_mouse(*canvas, QEvent::MouseMove, (start + end) / 2, Qt::NoButton, Qt::LeftButton, move_modifiers);
+    send_mouse(*canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, move_modifiers);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, move_modifiers);
+    QApplication::processEvents();
+  };
+  run(Qt::ControlModifier);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(47, 0)));
+  CHECK(is_photo_at(layer_by_id(window, photo_id), QPoint(147, 90), QPoint(100, 90)));
+  MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection));
+
+  // Plain, the pointer snaps to x 200: 49 from the press, which rounds to 151.
+  run(Qt::NoModifier);
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(49, 0)));
 }
 
 // A flat image's Background: the hole fills with the background color, the layer stays
@@ -765,6 +797,7 @@ std::vector<patchy::test::TestCase> move_selected_pixels_tests() {
       {"ui_move_second_drag_keeps_floating_pixels", ui_move_second_drag_keeps_floating_pixels},
       {"ui_move_selection_drag_modifiers_and_outside_press", ui_move_selection_drag_modifiers_and_outside_press},
       {"ui_move_selection_drag_on_background", ui_move_selection_drag_on_background},
+      {"ui_move_selection_drag_ctrl_held_skips_snapping", ui_move_selection_drag_ctrl_held_skips_snapping},
       {"ui_selection_tools_ctrl_drag_inside_selection_moves_pixels",
        ui_selection_tools_ctrl_drag_inside_selection_moves_pixels},
       {"ui_selection_tool_ctrl_drag_escape_shift_outside_and_cursor",

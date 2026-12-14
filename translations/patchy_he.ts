@@ -28924,8 +28924,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לחיצה על צבע מוחקת אותו. סבילות קובעת עד כמה צבע צריך להיות קרוב; רציף מגביל לאזור המחובר לנקודת הלחיצה.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת, והחזקת %CTRL% בזמן הגרירה מכבה את ההצמדה. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
     </message>
     <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>

@@ -5552,7 +5552,13 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
   if (transform_drag_handle_ != TransformHandle::Rotate) {
     // A scale handle grabbed beside its line follows the pointer from where it
     // sits (the offset is zero for Move), so the press never jumps the edge.
-    document_point = snapped_document_point_f(document_point + transform_drag_grab_offset_);
+    document_point = document_point + transform_drag_grab_offset_;
+    // Ctrl held while the Move tool drags the selected pixels skips snapping, as for
+    // a layer drag (GitHub issue 843); the point still lands on a whole pixel.
+    document_point = transform_move_float_drag_ && move_tool_drag_skips_snap(modifiers)
+                         ? QPointF(static_cast<double>(std::lround(document_point.x())),
+                                   static_cast<double>(std::lround(document_point.y())))
+                         : snapped_document_point_f(document_point);
   }
   const auto previous_preview_rect = transform_preview_document_rect();
   auto rect = transform_drag_start_rect_;

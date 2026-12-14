@@ -2831,7 +2831,11 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     const auto old_delta = move_preview_delta_;
     const auto overlay_before = path_overlay_preview_document_rect();
     const auto constrained_delta = axis_constrained_move_delta(document_point - move_start_, event->modifiers());
-    const auto snap = snapped_move_delta_with_matches(constrained_delta);
+    // Ctrl held in a Move tool drag skips snapping and its guides for this move;
+    // released, the next move snaps again (GitHub issue 843).
+    const auto snap = move_tool_drag_skips_snap(event->modifiers())
+                          ? MoveSnapResult{constrained_delta, std::nullopt, std::nullopt}
+                          : snapped_move_delta_with_matches(constrained_delta);
     move_preview_delta_ = axis_constrained_move_delta(snap.delta, event->modifiers());
     // The second constraint zeroes any correction the pinned axis received, so
     // that axis shows no alignment guide (docs/alignment.md).
@@ -3738,7 +3742,9 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         trace_move_release ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     const auto constrained_delta =
         axis_constrained_move_delta(document_position(event->pos()) - move_start_, event->modifiers());
-    move_preview_delta_ = axis_constrained_move_delta(snapped_move_delta(constrained_delta), event->modifiers());
+    move_preview_delta_ = axis_constrained_move_delta(
+        move_tool_drag_skips_snap(event->modifiers()) ? constrained_delta : snapped_move_delta(constrained_delta),
+        event->modifiers());
     // The whole commit reads these captured copies, never the live members:
     // the waits below can dispatch re-entrant input on wasm (the handler
     // guards drop it, but the members must stay authoritative for exactly
