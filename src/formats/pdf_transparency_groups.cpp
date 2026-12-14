@@ -22,98 +22,6 @@ namespace {
 // on it, and the nearest ones (89 and 90) are more than 28 steps away.
 constexpr std::uint16_t kMarkerRed = 23101;
 
-// Up to nine decimals, never an exponent and never the C locale's decimal point.
-std::string number_text(double value) {
-  if (!std::isfinite(value) || std::abs(value) > 1e15) {
-    return "0";
-  }
-  const double magnitude = std::abs(value);
-  double whole = std::floor(magnitude);
-  auto fraction = static_cast<std::uint64_t>(std::llround((magnitude - whole) * 1e9));
-  if (fraction >= 1000000000ULL) {
-    whole += 1.0;
-    fraction = 0;
-  }
-  std::string text = std::to_string(static_cast<std::uint64_t>(whole));
-  if (fraction != 0) {
-    std::string digits = std::to_string(fraction);
-    digits.insert(0, 9 - digits.size(), '0');
-    while (digits.back() == '0') {
-      digits.pop_back();
-    }
-    text += '.';
-    text += digits;
-  }
-  if (value < 0.0 && (whole != 0.0 || fraction != 0)) {
-    text.insert(0, 1, '-');
-  }
-  return text;
-}
-
-void append_name(std::string_view name, std::string& out) {
-  static constexpr char kHex[] = "0123456789ABCDEF";
-  out += '/';
-  for (const char raw : name) {
-    const auto c = static_cast<unsigned char>(raw);
-    if (c > 32 && c < 127 && c != '#' && is_regular(c)) {
-      out += raw;
-    } else {
-      out += '#';
-      out += kHex[c >> 4];
-      out += kHex[c & 15];
-    }
-  }
-}
-
-// A parsed object back as PDF syntax. Streams are never written this way (their
-// dictionaries are, by the callers that rebuild one).
-void serialize(const Object& object, std::string& out) {
-  static constexpr char kHex[] = "0123456789ABCDEF";
-  if (object.is_boolean()) {
-    out += object.boolean() ? "true" : "false";
-  } else if (object.is_integer()) {
-    out += std::to_string(object.integer());
-  } else if (object.is_real()) {
-    out += number_text(object.number());
-  } else if (object.is_name()) {
-    append_name(object.name(), out);
-  } else if (object.is_string()) {
-    out += '<';
-    for (const char raw : object.string()) {
-      const auto c = static_cast<unsigned char>(raw);
-      out += kHex[c >> 4];
-      out += kHex[c & 15];
-    }
-    out += '>';
-  } else if (const auto reference = object.reference(); reference.has_value()) {
-    out += std::to_string(reference->number) + " " + std::to_string(reference->generation) + " R";
-  } else if (const auto* array = object.array(); array != nullptr) {
-    out += '[';
-    for (const auto& item : *array) {
-      out += ' ';
-      serialize(item, out);
-    }
-    out += " ]";
-  } else if (const auto* dictionary = object.dictionary(); dictionary != nullptr) {
-    out += "<<";
-    for (const auto& [key, value] : *dictionary) {
-      out += '\n';
-      append_name(key, out);
-      out += ' ';
-      serialize(value, out);
-    }
-    out += "\n>>";
-  } else {
-    out += "null";
-  }
-}
-
-std::string serialized(const Dictionary& dictionary) {
-  std::string out;
-  serialize(Object(dictionary), out);
-  return out;
-}
-
 std::vector<std::uint8_t> deflate(std::span<const std::uint8_t> data) {
   mz_ulong bound = mz_compressBound(static_cast<mz_ulong>(data.size()));
   std::vector<std::uint8_t> result(bound);
@@ -253,8 +161,8 @@ std::optional<Matrix> inverted(const Matrix& m) {
 }
 
 std::string matrix_text(const Matrix& m) {
-  return number_text(m.a) + " " + number_text(m.b) + " " + number_text(m.c) + " " + number_text(m.d) + " " +
-         number_text(m.e) + " " + number_text(m.f);
+  return pdf_real_text(m.a) + " " + pdf_real_text(m.b) + " " + pdf_real_text(m.c) + " " + pdf_real_text(m.d) + " " +
+         pdf_real_text(m.e) + " " + pdf_real_text(m.f);
 }
 
 std::string group_state_name(std::uint32_t id) { return "PGS" + std::to_string(id); }
@@ -401,8 +309,8 @@ std::string stream_object(const std::string& dictionary_entries, std::span<const
 }
 
 std::string box_text(const std::array<double, 4>& box) {
-  return "[" + number_text(box[0]) + " " + number_text(box[1]) + " " + number_text(box[2]) + " " +
-         number_text(box[3]) + "]";
+  return "[" + pdf_real_text(box[0]) + " " + pdf_real_text(box[1]) + " " + pdf_real_text(box[2]) + " " +
+         pdf_real_text(box[3]) + "]";
 }
 
 bool blend_mode_name_is_plain(std::string_view name) {
@@ -528,7 +436,7 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
     const TransparencyGroup& group = *groups.at(id);
     const PageInfo& page = pages[group_pages.at(id)];
     std::string state = "<< /Type /ExtGState /BM /" + group.blend_mode + " /ca " +
-                        number_text(std::clamp(group.opacity, 0.0, 1.0)) + " /AIS false";
+                        pdf_real_text(std::clamp(group.opacity, 0.0, 1.0)) + " /AIS false";
     if (group.mask.has_value()) {
       const auto& mask = *group.mask;
       const auto image_data = deflate(std::span<const std::uint8_t>(mask.gray));
@@ -558,7 +466,7 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
                         std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(mask_content.data()),
                                                       mask_content.size())));
       state += " /SMask << /Type /Mask /S /Luminosity /G " + std::to_string(form_object) + " 0 R /BC [" +
-               number_text(static_cast<double>(mask.outside) / 255.0) + "] >>";
+               pdf_real_text(static_cast<double>(mask.outside) / 255.0) + "] >>";
     }
     state += " >>";
     const std::uint32_t state_object = next_object++;
@@ -610,7 +518,7 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
       if (replaced.contains(page.resources.number)) {
         return false;
       }
-      replaced[page.resources.number] = serialized(updated);
+      replaced[page.resources.number] = serialized_dictionary(updated);
     }
     if (page.group.has_value()) {
       replaced[page.page.number] = "null";
@@ -625,14 +533,14 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
       page_group["S"] = Object(Object::Name{"Transparency"});
       page_group["CS"] = Object(Object::Name{"DeviceRGB"});
       updated["Group"] = Object(std::move(page_group));
-      replaced[page.page.number] = serialized(updated);
+      replaced[page.page.number] = serialized_dictionary(updated);
     }
   }
   {
     Dictionary updated = *pages_node.dictionary();
     updated["Count"] = Object(static_cast<std::int64_t>(real_pages.size()));
     updated["Kids"] = Object(std::move(real_pages));
-    replaced[pages_reference->number] = serialized(updated);
+    replaced[pages_reference->number] = serialized_dictionary(updated);
   }
 
   // Rebuild the file: every object at its old number, in its old order, then the new
@@ -705,7 +613,7 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
   updated_trailer.erase("Prev");
   updated_trailer.erase("XRefStm");
   updated_trailer["Size"] = Object(static_cast<std::int64_t>(offsets.size()));
-  append("trailer\n" + serialized(updated_trailer) + "\nstartxref\n" + std::to_string(xref_offset) + "\n%%EOF\n");
+  append("trailer\n" + serialized_dictionary(updated_trailer) + "\nstartxref\n" + std::to_string(xref_offset) + "\n%%EOF\n");
   bytes = std::move(out);
   return true;
 }

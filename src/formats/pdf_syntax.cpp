@@ -1,5 +1,7 @@
 #include "formats/pdf_syntax.hpp"
 
+#include <cmath>
+
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -107,6 +109,100 @@ bool is_delimiter(unsigned char byte) noexcept {
 
 bool is_regular(unsigned char byte) noexcept {
   return !is_whitespace(byte) && !is_delimiter(byte);
+}
+
+// Up to nine decimals, never an exponent and never the C locale's decimal point.
+std::string pdf_real_text(double value) {
+  if (!std::isfinite(value) || std::abs(value) > 1e15) {
+    return "0";
+  }
+  const double magnitude = std::abs(value);
+  double whole = std::floor(magnitude);
+  auto fraction = static_cast<std::uint64_t>(std::llround((magnitude - whole) * 1e9));
+  if (fraction >= 1000000000ULL) {
+    whole += 1.0;
+    fraction = 0;
+  }
+  std::string text = std::to_string(static_cast<std::uint64_t>(whole));
+  if (fraction != 0) {
+    std::string digits = std::to_string(fraction);
+    digits.insert(0, 9 - digits.size(), '0');
+    while (digits.back() == '0') {
+      digits.pop_back();
+    }
+    text += '.';
+    text += digits;
+  }
+  if (value < 0.0 && (whole != 0.0 || fraction != 0)) {
+    text.insert(0, 1, '-');
+  }
+  return text;
+}
+
+namespace {
+
+void append_name(std::string_view name, std::string& out) {
+  static constexpr char kHex[] = "0123456789ABCDEF";
+  out += '/';
+  for (const char raw : name) {
+    const auto c = static_cast<unsigned char>(raw);
+    if (c > 32 && c < 127 && c != '#' && is_regular(c)) {
+      out += raw;
+    } else {
+      out += '#';
+      out += kHex[c >> 4];
+      out += kHex[c & 15];
+    }
+  }
+}
+
+}  // namespace
+
+void serialize_object(const Object& object, std::string& out) {
+  static constexpr char kHex[] = "0123456789ABCDEF";
+  if (object.is_boolean()) {
+    out += object.boolean() ? "true" : "false";
+  } else if (object.is_integer()) {
+    out += std::to_string(object.integer());
+  } else if (object.is_real()) {
+    out += pdf_real_text(object.number());
+  } else if (object.is_name()) {
+    append_name(object.name(), out);
+  } else if (object.is_string()) {
+    out += '<';
+    for (const char raw : object.string()) {
+      const auto c = static_cast<unsigned char>(raw);
+      out += kHex[c >> 4];
+      out += kHex[c & 15];
+    }
+    out += '>';
+  } else if (const auto reference = object.reference(); reference.has_value()) {
+    out += std::to_string(reference->number) + " " + std::to_string(reference->generation) + " R";
+  } else if (const auto* array = object.array(); array != nullptr) {
+    out += '[';
+    for (const auto& item : *array) {
+      out += ' ';
+      serialize_object(item, out);
+    }
+    out += " ]";
+  } else if (const auto* dictionary = object.dictionary(); dictionary != nullptr) {
+    out += "<<";
+    for (const auto& [key, value] : *dictionary) {
+      out += '\n';
+      append_name(key, out);
+      out += ' ';
+      serialize_object(value, out);
+    }
+    out += "\n>>";
+  } else {
+    out += "null";
+  }
+}
+
+std::string serialized_dictionary(const Dictionary& dictionary) {
+  std::string out;
+  serialize_object(Object(dictionary), out);
+  return out;
 }
 
 std::string decode_name(std::string_view raw) {

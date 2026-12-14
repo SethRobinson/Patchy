@@ -607,6 +607,88 @@ std::vector<std::uint8_t> aes_cbc_decrypt(std::span<const std::uint8_t> key, std
   return out;
 }
 
+std::vector<std::uint8_t> aes_cbc_encrypt(std::span<const std::uint8_t> key, std::span<const std::uint8_t> iv,
+                                          std::span<const std::uint8_t> data) {
+  if (iv.size() != 16) {
+    return {};
+  }
+  // PKCS#7: always 1 to 16 bytes of padding, so an empty message is one whole block.
+  std::vector<std::uint8_t> padded(data.begin(), data.end());
+  const auto pad = static_cast<std::uint8_t>(16 - (padded.size() % 16));
+  padded.insert(padded.end(), pad, pad);
+  const auto body = aes_cbc_encrypt_no_pad(key, iv, padded);
+  if (body.empty()) {
+    return {};
+  }
+  std::vector<std::uint8_t> out(iv.begin(), iv.end());
+  out.insert(out.end(), body.begin(), body.end());
+  return out;
+}
+
+std::optional<Aes256Security> make_aes256_security(std::string_view user_password, std::string_view owner_password,
+                                                   std::span<const std::uint8_t> random, std::int32_t permissions) {
+  if (random.size() < kAes256SecurityRandomBytes) {
+    return std::nullopt;
+  }
+  user_password = user_password.substr(0, std::min<std::size_t>(user_password.size(), 127));
+  owner_password = owner_password.substr(0, std::min<std::size_t>(owner_password.size(), 127));
+  Aes256Security security;
+  security.permissions = permissions;
+  security.file_key.assign(random.begin(), random.begin() + 32);
+  const auto user_validation_salt = random.subspan(32, 8);
+  const auto user_key_salt = random.subspan(40, 8);
+  const auto owner_validation_salt = random.subspan(48, 8);
+  const auto owner_key_salt = random.subspan(56, 8);
+  const auto perms_random = random.subspan(64, 4);
+  const std::array<std::uint8_t, 16> zero_iv{};
+  const auto as_text = [](std::span<const std::uint8_t> bytes) {
+    return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+  };
+
+  // Algorithm 8: /U is hash(password, validation salt) + both salts; /UE wraps the file key
+  // in the key salt's hash.
+  const auto user_check = revision6_hash(user_password, user_validation_salt, {});
+  const auto user_wrap = revision6_hash(user_password, user_key_salt, {});
+  if (user_check.size() != 32 || user_wrap.size() != 32) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> user_hash(user_check);
+  user_hash.insert(user_hash.end(), user_validation_salt.begin(), user_validation_salt.end());
+  user_hash.insert(user_hash.end(), user_key_salt.begin(), user_key_salt.end());
+  const auto user_key = aes_cbc_encrypt_no_pad(user_wrap, zero_iv, security.file_key);
+
+  // Algorithm 9: the same for the owner password, each hash also covering the whole /U.
+  const auto owner_check = revision6_hash(owner_password, owner_validation_salt, user_hash);
+  const auto owner_wrap = revision6_hash(owner_password, owner_key_salt, user_hash);
+  if (owner_check.size() != 32 || owner_wrap.size() != 32) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> owner_hash(owner_check);
+  owner_hash.insert(owner_hash.end(), owner_validation_salt.begin(), owner_validation_salt.end());
+  owner_hash.insert(owner_hash.end(), owner_key_salt.begin(), owner_key_salt.end());
+  const auto owner_key = aes_cbc_encrypt_no_pad(owner_wrap, zero_iv, security.file_key);
+
+  // Algorithm 10: /Perms, the permissions encrypted under the file key (one ECB block).
+  std::vector<std::uint8_t> perms;
+  append_le32(perms, static_cast<std::uint32_t>(permissions));
+  append_le32(perms, 0xFFFFFFFFu);
+  perms.push_back('T');  // EncryptMetadata true
+  perms.push_back('a');
+  perms.push_back('d');
+  perms.push_back('b');
+  perms.insert(perms.end(), perms_random.begin(), perms_random.end());
+  const auto encrypted_perms = aes_cbc_encrypt_no_pad(security.file_key, zero_iv, perms);
+  if (user_key.size() != 32 || owner_key.size() != 32 || encrypted_perms.size() != 16) {
+    return std::nullopt;
+  }
+  security.user_hash = as_text(user_hash);
+  security.user_key = as_text(user_key);
+  security.owner_hash = as_text(owner_hash);
+  security.owner_key = as_text(owner_key);
+  security.perms = as_text(encrypted_perms);
+  return security;
+}
+
 std::optional<Decryptor> Decryptor::create(const Inputs& inputs, std::string_view password) {
   const auto method_from_name = [](const std::string& name) -> std::optional<Method> {
     if (name == "Identity" || name == "None") {

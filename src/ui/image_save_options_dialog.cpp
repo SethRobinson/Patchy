@@ -1039,9 +1039,15 @@ ImageSaveOptions load_image_save_option_defaults() {
   {
     PdfExportOptions pdf_quality;
     apply_pdf_image_quality(stored_pdf_image_quality_id(), pdf_quality);
+    pdf_quality.downsample_ppi = stored_pdf_downsample_ppi();
+    // A named preset decides both; Custom keeps the separate choices read above.
+    static_cast<void>(apply_pdf_preset(stored_pdf_preset_id(), pdf_quality));
     options.pdf_lossless = pdf_quality.lossless;
     options.pdf_jpeg_quality = pdf_quality.jpeg_quality;
+    options.pdf_downsample_ppi = pdf_quality.downsample_ppi;
   }
+  options.pdf_photoshop_layers =
+      settings.value(QStringLiteral("saveOptions/pdfKeepLayersForReopening"), options.pdf_photoshop_layers).toBool();
   options.pdf_missing_fonts_as_images =
       settings.value(QStringLiteral("saveOptions/pdfMissingFontsAsImages"), options.pdf_missing_fonts_as_images)
           .toBool();
@@ -2079,6 +2085,11 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       options.pdf_lossless = pdf_quality.lossless;
       options.pdf_jpeg_quality = pdf_quality.jpeg_quality;
     }
+    // This dialog (sprite sheets, image sequences) offers no presets: its pages keep every
+    // pixel, and the layers-for-reopening and password choices are PDF Options' alone.
+    options.pdf_downsample_ppi = 0;
+    options.pdf_photoshop_layers = false;
+    options.pdf_open_password.clear();
     if (options.pdf_original_image_data_available) {
       options.pdf_keep_original_images = keep_original->isChecked();
     }

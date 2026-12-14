@@ -771,6 +771,10 @@ QPoint CanvasWidget::snapped_marquee_current_point(QPoint anchor, QPoint current
   return QPoint(static_cast<int>(std::lround(adjusted_x)), static_cast<int>(std::lround(adjusted_y)));
 }
 
+bool CanvasWidget::move_tool_drag_skips_snap(Qt::KeyboardModifiers modifiers) const noexcept {
+  return tool_ == CanvasTool::Move && modifiers.testFlag(Qt::ControlModifier);
+}
+
 QPoint CanvasWidget::snapped_move_delta(QPoint raw_delta) const {
   return snapped_move_delta_with_matches(raw_delta).delta;
 }

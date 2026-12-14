@@ -587,6 +587,7 @@ int main(int argc, char* argv[]) {
            save_metadata_tests,
            layered_tiff_ui_tests,
            photoshop_pdf_ui_tests,
+           pdf_export_options_ui_tests,
            perspective_planes_ui_tests,
            appimage_menu_entry_tests,
            open_with_registration_tests,

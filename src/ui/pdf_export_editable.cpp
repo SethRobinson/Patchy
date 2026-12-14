@@ -703,7 +703,15 @@ struct Writer {
     if (!bounds.has_value()) {
       return;  // nothing visible, nothing to embed
     }
-    const QImage image = display_qimage_from_pixel_buffer(vector_export::crop_pixels(pixels, *bounds));
+    QImage image = display_qimage_from_pixel_buffer(vector_export::crop_pixels(pixels, *bounds));
+    // Downsampling: Qt's engine embeds the image at its own pixel size, drawn into the
+    // same rectangle of the page.
+    if (const QSize resampled = pdf_detail::downsampled_size(image.width(), image.height(),
+                                                             pdf_detail::document_page_pixels_per_inch(document),
+                                                             options.downsample_ppi);
+        resampled != image.size()) {
+      image = pdf_detail::resampled_page_image(image, resampled);
+    }
     bounds->x += area.x;
     bounds->y += area.y;
     log_ui_profile("pdf_export.raster_chunk_flatten",

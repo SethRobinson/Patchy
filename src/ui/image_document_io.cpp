@@ -3081,16 +3081,24 @@ void write_flat_image_file(const Document& document, const QString& path, const 
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP(
         "QObject", "CMYK export is available for JPEG, TIFF and flattened PDF files only."));
   }
-  if (lower == "pdf" && options.pdf_editable_layers) {
-    // The layered writer needs the real document (export_stand_in_document would flatten
-    // it first); vectors and text scale by the page, so the export transforms do not apply.
-    PdfExportOptions pdf_options{options.pdf_lossless, true, options.pdf_missing_fonts_as_images,
-                                 options.pdf_jpeg_quality};
+  if (lower == "pdf" && (options.pdf_editable_layers || options.pdf_photoshop_layers)) {
+    // The layered writer and the layers kept for reopening need the real document
+    // (export_stand_in_document would flatten it first, the 8-bit narrowing would drop its
+    // depth); vectors and text scale by the page, so the export transforms do not apply.
+    PdfExportOptions pdf_options{options.pdf_lossless, options.pdf_editable_layers,
+                                 options.pdf_missing_fonts_as_images, options.pdf_jpeg_quality};
     pdf_options.keep_original_image_data = options.pdf_keep_original_images;
     pdf_options.searchable_text = options.pdf_searchable_text;
     pdf_options.pages = pdf_page_source_from_token(options.pdf_pages).value_or(PdfPageSource::Artboards);
     pdf_options.include_ungrouped_layers = options.pdf_include_ungrouped_layers;
     pdf_options.include_hidden_groups = options.pdf_include_hidden_groups;
+    pdf_options.downsample_ppi = options.pdf_downsample_ppi;
+    pdf_options.photoshop_layers = options.pdf_photoshop_layers;
+    pdf_options.open_password = options.pdf_open_password;
+    if (options.export_cmyk && !options.pdf_editable_layers) {
+      pdf_options.cmyk_space = cmyk_export_space();
+      pdf_options.cmyk_black_ink_only = options.export_black_ink_only;
+    }
     write_pdf_document_file(document, path, pdf_options, notices);
     return;
   }
@@ -3257,6 +3265,8 @@ void write_flat_image_file(const Document& document, const QString& path, const 
     pdf_options.pages = pdf_page_source_from_token(options.pdf_pages).value_or(PdfPageSource::Artboards);
     pdf_options.include_ungrouped_layers = options.pdf_include_ungrouped_layers;
     pdf_options.include_hidden_groups = options.pdf_include_hidden_groups;
+    pdf_options.downsample_ppi = options.pdf_downsample_ppi;
+    pdf_options.open_password = options.pdf_open_password;
     if (options.export_cmyk) {
       pdf_options.cmyk_space = cmyk_export_space();
       pdf_options.cmyk_black_ink_only = options.export_black_ink_only;

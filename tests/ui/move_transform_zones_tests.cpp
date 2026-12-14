@@ -820,7 +820,8 @@ void ui_move_tool_status_hint_names_drag_gestures() {
   const auto alt = patchy::ui::alt_key_name();
   const auto ctrl = patchy::ui::ctrl_key_name();
   CHECK(message.startsWith(QStringLiteral("Move: drag to move, Shift+drag keeps it horizontal or vertical, ") + alt +
-                           QStringLiteral("+drag duplicates.")));
+                           QStringLiteral("+drag duplicates, and ") + ctrl +
+                           QStringLiteral(" held while dragging turns snapping off.")));
   CHECK(message.contains(ctrl + QStringLiteral("+click selects a layer, Shift+click toggles it.")));
   CHECK(message.contains(QStringLiteral("as does a drag on empty space with Auto-Select on.")));
   CHECK(!message.contains(QLatin1Char('%')));

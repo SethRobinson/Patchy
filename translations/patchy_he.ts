@@ -16993,6 +16993,110 @@ Each item&apos;s own View setting still applies.</source>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>שימוש באלגוריתם החיוניות והרוויה הישן (Photoshop 2026 ומוקדם יותר)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>לא ניתן היה להשלים את קובץ ה-PDF: Patchy לא הצליח לקרוא בחזרה את מה שכתב.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>קובץ ה-PDF יחרוג מהגודל שטבלת ההפניות שלו יכולה לכתוב.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק ב-PDF בן עמוד אחד.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>שכבות לפתיחה מחדש אינן נשמרות במסמך 32 סיביות: Photoshop שומר אותן עד 16 סיביות.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק עד 30000 פיקסלים ברוחב ובגובה, כמו ב-Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>הדפסה באיכות גבוהה</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>גודל הקובץ הקטן ביותר</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>כל תמונה ברזולוציה המלאה שלה, איכות JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>תמונות מעל 300 פיקסלים לאינץ׳ מוקטנות ל-300, איכות JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>תמונות מעל 150 פיקסלים לאינץ׳ מוקטנות ל-150, איכות JPEG 75. לדוא״ל ולמסכים.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>בחרו בעצמכם את איכות התמונה ואת הקטנת הרזולוציה.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>שמירת שכבות לפתיחה מחדש ב-Patchy או ב-Photoshop</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>שומר עותק של המסמך עם השכבות בתוך ה-PDF, כך ש-Patchy ו-Photoshop פותחים אותו עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>הקטנת רזולוציית התמונות ל:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>תמונות עם יותר פיקסלים לאינץ׳ בעמוד מערך זה מוקטנות אליו. תמונות בערך זה או מתחתיו לעולם אינן מוגדלות.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>כבוי (רזולוציה מלאה)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 פיקסלים לאינץ׳</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>אבטחה</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>דרישת סיסמה לפתיחת ה-PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>סיסמה:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>אישור סיסמה:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>ה-PDF מוצפן ב-AES-256. Patchy אינו שומר את הסיסמה בשום מקום, ובלעדיה איש אינו יכול לפתוח את הקובץ, לכן שמרו אותה במקום בטוח.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>זמין לעמוד אחד של כל משטח הציור.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>הזינו את הסיסמה שבה ייפתח ה-PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>שתי הסיסמאות אינן זהות.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>שכבות לפתיחה מחדש נשמרות רק ב-PDF בן עמוד אחד של כל משטח הציור, לכן ב-PDF הזה אין אותן.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -28820,8 +28924,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לחיצה על צבע מוחקת אותו. סבילות קובעת עד כמה צבע צריך להיות קרוב; רציף מגביל לאזור המחובר לנקודת הלחיצה.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>הזזה: גרירה מזיזה, Shift+גרירה שומרת על כיוון אופקי או אנכי, %ALT%+גרירה משכפלת, והחזקת %CTRL% בזמן הגרירה מכבה את ההצמדה. %CTRL%+לחיצה בוחרת שכבה, Shift+לחיצה מוסיפה אותה לבחירה או מסירה אותה. %CTRL%+גרירה בוחרת מלבן, וכך גם גרירה על שטח ריק כשבחירה אוטומטית מופעלת.</translation>
     </message>
     <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
@@ -39060,6 +39164,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>מאפייני הצורה הודבקו (שכבות צורה: %1)</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>לא זמין למסמך 32 סיביות: שכבות לפתיחה מחדש נשמרות עד 16 סיביות, כמו ב-Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>לא זמין למסמך שרוחבו או גובהו מעל 30000 פיקסלים, כמו ב-Photoshop.</translation>
     </message>
 </context>
 <context>

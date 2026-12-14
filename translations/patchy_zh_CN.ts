@@ -16933,6 +16933,110 @@ Do you want to replace it?</source>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>使用旧版自然饱和度和饱和度算法(Photoshop 2026 及更早版本)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>无法完成 PDF：Patchy 无法读回已写入的内容。</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF 将超出其交叉引用表可寻址的大小。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>仅在单页 PDF 中保留用于重新打开的图层。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32 位文档不保留用于重新打开的图层：Photoshop 最多保留到 16 位。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>与 Photoshop 一样，仅在宽度和高度不超过 30000 像素时保留用于重新打开的图层。</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>高质量打印</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>最小文件大小</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>每张图像均为完整分辨率，JPEG 品质 90。</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>高于每英寸 300 像素的图像缩小到 300，JPEG 品质 90。</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>高于每英寸 150 像素的图像缩小到 150，JPEG 品质 75。适合电子邮件和屏幕。</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>自行选择图像品质和缩减采样。</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>保留图层，以便在 Patchy 或 Photoshop 中重新打开</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>在 PDF 中保存一份带图层的文档副本，使 Patchy 和 Photoshop 能带着所有图层打开它。其他 PDF 程序只显示页面，文件也会更大。</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>图像缩减采样至：</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>页面上每英寸像素数高于此值的图像会缩小到此值。等于或低于此值的图像绝不会被放大。</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>关闭（完整分辨率）</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>每英寸 %1 像素</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>安全性</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>打开 PDF 时需要密码</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>密码：</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>确认密码：</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF 使用 AES-256 加密。Patchy 不会在任何地方保存密码，没有密码任何人都无法打开该文件，请妥善保管。</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>适用于整个画布的单页。</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>请输入用于打开 PDF 的密码。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>两次输入的密码不一致。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>仅在整个画布的单页 PDF 中保留用于重新打开的图层，因此此 PDF 不包含图层。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -35165,8 +35269,8 @@ The open document keeps its blend modes either way.</source>
         <translation>应用</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>移动：拖动以移动，Shift+拖动保持水平或垂直，%ALT%+拖动以复制。%CTRL%+单击选择图层，Shift+单击切换选择。%CTRL%+拖动框选；开启自动选择时，在空白处拖动也可框选。</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>移动：拖动以移动，Shift+拖动保持水平或垂直，%ALT%+拖动以复制，拖动时按住 %CTRL% 可关闭对齐吸附。%CTRL%+单击选择图层，Shift+单击切换选择。%CTRL%+拖动框选；开启自动选择时，在空白处拖动也可框选。</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -38914,6 +39018,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>已将形状属性粘贴到 %1 个形状图层</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>不适用于 32 位文档：与 Photoshop 一样，用于重新打开的图层最多保留到 16 位。</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>与 Photoshop 一样，不适用于宽度或高度超过 30000 像素的文档。</translation>
     </message>
 </context>
 <context>

@@ -16993,6 +16993,110 @@ Deseja substituí-lo?</translation>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>Usar o algoritmo anterior de Vibratilidade e Saturação (Photoshop 2026 e anteriores)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>Não foi possível concluir o PDF: o Patchy não conseguiu ler de volta o que gravou.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>O PDF passaria do tamanho que sua tabela de referências cruzadas consegue endereçar.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>As camadas para reabrir só são mantidas em um PDF de uma página.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>As camadas para reabrir não são mantidas em um documento de 32 bits: o Photoshop as mantém até 16 bits.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>As camadas para reabrir só são mantidas até 30000 pixels de largura e altura, como no Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Impressão de alta qualidade</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Menor tamanho de arquivo</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Cada imagem na resolução completa, qualidade JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Imagens acima de 300 pixels por polegada são reduzidas para 300, qualidade JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Imagens acima de 150 pixels por polegada são reduzidas para 150, qualidade JPEG 75. Para e-mail e telas.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>Escolha você mesmo a qualidade da imagem e a redução de resolução.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Manter as camadas para reabrir no Patchy ou no Photoshop</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Salva uma cópia do documento com camadas dentro do PDF, para que o Patchy e o Photoshop o abram com todas as camadas. Outros programas de PDF mostram só a página, e o arquivo fica maior.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>Reduzir a resolução das imagens para:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Imagens com mais pixels por polegada do que este valor na página são reduzidas a ele. Imagens iguais ou abaixo dele nunca são ampliadas.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Desativado (resolução completa)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 pixels por polegada</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Segurança</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Exigir uma senha para abrir o PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Senha:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Confirmar senha:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>O PDF é criptografado com AES-256. O Patchy não guarda a senha em lugar nenhum e, sem ela, ninguém consegue abrir o arquivo, então guarde-a em um lugar seguro.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Disponível para uma página da tela inteira.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Digite a senha para abrir o PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>As duas senhas não são iguais.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>As camadas para reabrir só são mantidas em um PDF de uma página da tela inteira, então este PDF não as tem.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -35287,8 +35391,8 @@ O documento aberto mantém os modos de mesclagem nos dois casos.</translation>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>Mover: arraste para mover, Shift+arrastar mantém na horizontal ou vertical, %ALT%+arrastar duplica. %CTRL%+clique seleciona uma camada, Shift+clique a alterna. %CTRL%+arrastar seleciona um retângulo, assim como arrastar em um espaço vazio com Seleção automática ativada.</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>Mover: arraste para mover, Shift+arrastar mantém na horizontal ou vertical, %ALT%+arrastar duplica, e manter %CTRL% pressionado ao arrastar desativa Ajustar. %CTRL%+clique seleciona uma camada, Shift+clique a alterna. %CTRL%+arrastar seleciona um retângulo, assim como arrastar em um espaço vazio com Seleção automática ativada.</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -39060,6 +39164,14 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>Atributos da forma colados em %1 camada(s) de forma</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>Indisponível para um documento de 32 bits: as camadas para reabrir são mantidas até 16 bits, como no Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Indisponível para um documento com mais de 30000 pixels de largura ou altura, como no Photoshop.</translation>
     </message>
 </context>
 <context>

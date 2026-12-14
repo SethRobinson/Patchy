@@ -17233,6 +17233,110 @@ Each item&apos;s own View setting still applies.</source>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>استخدام خوارزمية الحيوية والتشبع الأقدم (Photoshop 2026 وما قبله)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>تعذّر إكمال ملف PDF: لم يتمكن Patchy من قراءة ما كتبه.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>سيتجاوز ملف PDF الحجم الذي يمكن لجدول الإسناد الترافقي معالجته.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا في ملف PDF من صفحة واحدة.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح في مستند 32 بت: يحفظها Photoshop حتى 16 بت.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا حتى 30000 بكسل عرضًا وارتفاعًا، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>طباعة عالية الجودة</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>أصغر حجم ملف</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>كل صورة بدقتها الكاملة، جودة JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>تُخفَّض الصور التي تتجاوز 300 بكسل لكل بوصة إلى 300، جودة JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>تُخفَّض الصور التي تتجاوز 150 بكسل لكل بوصة إلى 150، جودة JPEG 75. للبريد الإلكتروني والشاشات.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>اختر جودة الصورة وتقليل الدقة بنفسك.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>الاحتفاظ بالطبقات لإعادة الفتح في Patchy أو Photoshop</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>يحفظ نسخة من المستند متعدد الطبقات داخل ملف PDF، فيفتحه Patchy وPhotoshop بكل طبقاته. تعرض برامج PDF الأخرى الصفحة فقط، ويكون الملف أكبر.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>تقليل دقة الصور إلى:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>تُخفَّض الصور التي تزيد بكسلاتها لكل بوصة على الصفحة عن هذه القيمة إليها. لا تُكبَّر أبدًا الصور التي تساويها أو تقل عنها.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>إيقاف (الدقة الكاملة)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 بكسل لكل بوصة</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>الأمان</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>طلب كلمة مرور لفتح ملف PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>كلمة المرور:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>تأكيد كلمة المرور:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>يُشفَّر ملف PDF بمعيار AES-256. لا يحتفظ Patchy بكلمة المرور في أي مكان، ودونها لا يمكن لأحد فتح الملف، لذا احفظها في مكان آمن.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>متاح لصفحة واحدة من اللوحة كاملة.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>أدخل كلمة المرور التي سيُفتح بها ملف PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>كلمتا المرور غير متطابقتين.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>لا تُحفظ الطبقات لإعادة الفتح إلا في ملف PDF من صفحة واحدة للوحة كاملة، لذا لا يحتوي هذا الملف عليها.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -29164,8 +29268,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>انقر على لون لمحوه. &quot;التفاوت&quot; يحدد مدى القرب المطلوب للون؛ و&quot;متجاور&quot; يقصر المحو على المنطقة المتصلة بموضع النقر.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره، والضغط على %CTRL% أثناء السحب يوقف الانجذاب. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
     </message>
     <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
@@ -39644,6 +39748,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>تم لصق سمات الشكل (عدد طبقات الأشكال: %1)</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>غير متاح لمستند 32 بت: تُحفظ الطبقات لإعادة الفتح حتى 16 بت، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>غير متاح لمستند يتجاوز عرضه أو ارتفاعه 30000 بكسل، كما في Photoshop.</translation>
     </message>
 </context>
 <context>

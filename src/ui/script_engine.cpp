@@ -1271,7 +1271,12 @@ std::optional<ImageSaveOptions> ScriptEngineHost::save_options_for_session(std::
     return std::nullopt;
   }
   window_.activate_document_session(*session);
-  return window_.image_save_defaults_for_document();
+  auto options = window_.image_save_defaults_for_document();
+  // PDF Options' preset downsampling and layers for reopening are dialog choices: a script's
+  // PDF keeps every pixel and writes what it asks for, as app.exportPdf does.
+  options.pdf_downsample_ppi = 0;
+  options.pdf_photoshop_layers = false;
+  return options;
 }
 
 bool ScriptEngineHost::export_session_animated_webp(std::int64_t session_id, const QString& path,

@@ -7217,6 +7217,14 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QSt
   };
   context.original_image_data_available = carries_source(doc);
   context.recognized_text_available = document_has_recognized_text(doc);
+  // Photoshop's limits for the layers a PDF keeps (docs/pdf-photoshop-layers.md, "Writing").
+  if (doc.color_state().bit_depth == BitDepth::Float32) {
+    context.reopen_layers_unavailable = tr("Not available for a 32-bit document: layers for reopening are kept up "
+                                           "to 16 bits, as in Photoshop.");
+  } else if (std::max(doc.width(), doc.height()) > psd::kPhotoshopPdfLayersMaxPixels) {
+    context.reopen_layers_unavailable = tr("Not available for a document over 30000 pixels wide or high, as in "
+                                           "Photoshop.");
+  }
   if (export_pages) {
     context.documents.reserve(sessions_.size());
     for (const auto& candidate : sessions_) {

@@ -15,7 +15,9 @@
 // hashes and ciphers are implemented here; they are small, fully specified, and a
 // dependency would cost more than the ~400 lines they take.
 //
-// Encryption is NOT implemented: Patchy never writes encrypted PDF.
+// Encryption is written in one form only: AES-256, revision 6 (PDF 2.0), for an open
+// password (make_aes256_security, and formats/pdf_finish.hpp, which encrypts a finished
+// file). Patchy never writes RC4 or the older AES-128 handler.
 
 namespace patchy::pdf {
 
@@ -34,6 +36,36 @@ namespace patchy::pdf {
 [[nodiscard]] std::vector<std::uint8_t> aes_cbc_decrypt(std::span<const std::uint8_t> key,
                                                         std::span<const std::uint8_t> data, bool iv_in_data = true,
                                                         bool strip_padding = true);
+
+// AES-CBC encryption with PKCS#7 padding for 128/192/256-bit keys: the 16-byte `iv`
+// followed by the ciphertext, the form a PDF stream or string holds (clause 7.6.3).
+// Empty when the key or IV has the wrong size.
+[[nodiscard]] std::vector<std::uint8_t> aes_cbc_encrypt(std::span<const std::uint8_t> key,
+                                                        std::span<const std::uint8_t> iv,
+                                                        std::span<const std::uint8_t> data);
+
+// The standard security handler's entries for a new AES-256 (revision 6) file:
+// algorithms 8, 9 and 10 of ISO 32000-2 clause 7.6.4.4.
+struct Aes256Security {
+  std::vector<std::uint8_t> file_key;  // 32 bytes: every string and stream is encrypted with it
+  std::string owner_hash;              // /O, 48 bytes
+  std::string user_hash;               // /U, 48 bytes
+  std::string owner_key;               // /OE, 32 bytes
+  std::string user_key;                // /UE, 32 bytes
+  std::string perms;                   // /Perms, 16 bytes
+  std::int32_t permissions{-4};        // /P
+};
+// Random bytes make_aes256_security consumes: the file key, four 8-byte salts, and the four
+// random bytes of /Perms.
+inline constexpr std::size_t kAes256SecurityRandomBytes = 32 + 4 * 8 + 4;
+// Passwords are UTF-8 (the caller normalizes them; revision 6 asks for SASLprep, which is the
+// identity for the ASCII most passwords are) and are cut to 127 bytes, as the reader cuts
+// them. `random` must hold kAes256SecurityRandomBytes bytes from a secure source. Nullopt
+// when it does not.
+[[nodiscard]] std::optional<Aes256Security> make_aes256_security(std::string_view user_password,
+                                                                 std::string_view owner_password,
+                                                                 std::span<const std::uint8_t> random,
+                                                                 std::int32_t permissions = -4);
 
 // The decryption state for one open file.
 class Decryptor {
