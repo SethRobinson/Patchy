@@ -5442,6 +5442,12 @@ private:
   // The open size-field gesture and the timer that ends it a quarter second after its last value.
   std::shared_ptr<ShapeSizeEdit> shape_size_edit_;
   QTimer* vector_shape_size_apply_timer_{nullptr};
+  // Ends a gesture on a live-shape field of the options bar or the Properties panel: the
+  // stay-open Shape Appearance window reads the shape again then, once (GitHub #834).
+  QTimer* live_shape_field_end_timer_{nullptr};
+  // The tool colors the Shape Appearance window was last asked to show (refresh_color_buttons).
+  std::optional<std::pair<QRgb, QRgb>> shape_appearance_window_colors_;
+  void schedule_live_shape_field_end();
   double vector_shape_size_ratio_{1.0};  // width / height at the last sync (link button)
   // Per-mode refinement of the shape tools' options bar, applied after the
   // per-tool pass in refresh_options_bar: raster-only controls hide in the

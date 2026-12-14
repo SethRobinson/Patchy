@@ -33,7 +33,12 @@ Rules, each pinned in `tests/ui/shape_appearance_panel_tests.cpp`:
   `editable_selected_shape_layer_ids()`. The page key is the session id, the ids, each layer's
   render and content revision, the selected count, the field units and the foreground and
   background colors (the Color rows' first two swatches and the gradient presets show them;
-  `refresh_color_buttons` calls `sync()` too, after a Color panel drag ends); a changed key builds a
+  `refresh_color_buttons` calls `sync()` too when those colors changed, and after a Color panel
+  drag ends; only then, because it also runs from every history push, before the edit writes the
+  layers, where a look read the shape one value late and rebuilt the page for each value of a
+  scrub. The end of an edit of the same shape in the options bar or the Properties rows calls it
+  as well, once: `schedule_live_shape_field_end` for the live-shape rows, `end_shape_size_edit`
+  for W / H / X / Y; GitHub #834 follow-up); a changed key builds a
   new page from the layers (the rows depend on the target: gradient rows, a line's rows, the
   batch summary, the Fill Layer Settings title), keeps the scroll position, and grows the window
   only when the page needs it. Fields are never refilled in place by the window; the one row
