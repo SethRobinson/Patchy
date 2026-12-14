@@ -19,14 +19,19 @@
 #include <QAction>
 #include <QApplication>
 #include <QDialog>
+#include <QFocusEvent>
 #include <QImage>
+#include <QKeyEvent>
 #include <QMenu>
+#include <QPushButton>
 #include <QRegion>
 #include <QTimer>
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -341,6 +346,265 @@ void ui_filter_dialog_select_commands_preview_and_cancel_keeps_selection() {
   CHECK(canvas->selected_document_region() == first);
 }
 
+// Checks made inside the dialog's own loop. A CHECK that throws there ends the filter with a
+// "Filter failed" message box nobody closes, so these record the failure instead and the test
+// reports them once the dialog is gone.
+struct DialogChecks {
+  std::vector<std::string> failed;
+  void record(bool passed, const char* expression, int line) {
+    if (!passed) {
+      failed.push_back(std::to_string(line) + ": " + expression);
+    }
+  }
+  void report() const {
+    for (const auto& failure : failed) {
+      std::fprintf(stderr, "  dialog check failed at line %s\n", failure.c_str());
+    }
+    CHECK(failed.empty());
+  }
+};
+#define DIALOG_CHECK(checks, expression) (checks).record(static_cast<bool>(expression), #expression, __LINE__)
+
+// GitHub issue 847: canvas navigation under a filter dialog. The dialog's edit lock refuses
+// edits with a status-bar warning; it must never refuse the keys of the Hand.
+constexpr QPoint kNavigationCenter(180, 120);
+
+// Counts the edit-lock refusals the canvas reports from now on.
+std::shared_ptr<int> count_lock_warnings(patchy::ui::CanvasWidget& canvas) {
+  auto count = std::make_shared<int>(0);
+  canvas.set_error_status_callback([count](const QString& message) {
+    if (message.contains(QStringLiteral("Finish the open dialog"))) {
+      ++*count;
+    }
+  });
+  return count;
+}
+
+void send_key_event(QWidget& widget, QEvent::Type type, int key, Qt::KeyboardModifiers modifiers, bool auto_repeat) {
+  const QString text = key == Qt::Key_Space ? QStringLiteral(" ") : QString();
+  QKeyEvent event(type, key, modifiers, text, auto_repeat);
+  QApplication::sendEvent(&widget, &event);
+  QApplication::processEvents();
+}
+
+// A held key as the window system delivers it: the press, then repeats.
+void hold_key(QWidget& widget, int key, Qt::KeyboardModifiers modifiers, int repeats) {
+  send_key_event(widget, QEvent::KeyPress, key, modifiers, false);
+  for (int repeat = 0; repeat < repeats; ++repeat) {
+    send_key_event(widget, QEvent::KeyPress, key, modifiers, true);
+  }
+}
+
+QPoint canvas_origin(const patchy::ui::CanvasWidget& canvas) {
+  return canvas.widget_position_for_document_point(QPoint(0, 0));
+}
+
+// The photo document with kFirstSelection, zoomed so the view can pan, the Marquee active.
+patchy::PixelBuffer open_navigation_document(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget*& canvas) {
+  const auto original = open_photo_document(window);
+  canvas = MainWindowTestAccess::canvas(window);
+  CHECK(canvas != nullptr);
+  if (canvas != nullptr) {
+    canvas->set_tool(CanvasTool::Marquee);
+    draw_marquee(*canvas, kFirstSelection);
+    CHECK(selection_near(canvas->selected_document_region(), kFirstSelection));
+    canvas->set_zoom_centered(4.0);
+    QApplication::processEvents();
+  }
+  return original;
+}
+
+void ui_filter_dialog_held_keys_show_no_lock_warning() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::CanvasWidget* canvas = nullptr;
+  const auto original = open_navigation_document(window, canvas);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto first = canvas->selected_document_region();
+  bool drove = false;
+  DialogChecks checks;
+  when_filter_dialog_shows([&](QDialog& dialog) {
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas_preview_follows(window, original, first); }, 8000));
+    DIALOG_CHECK(checks, canvas->edit_locked());
+    const auto warnings = count_lock_warnings(*canvas);
+    canvas->setFocus(Qt::MouseFocusReason);
+    QApplication::processEvents();
+    const auto center = canvas->widget_position_for_document_point(kNavigationCenter);
+
+    // Space held on the canvas: its repeats are the same key, and the drag pans.
+    hold_key(*canvas, Qt::Key_Space, Qt::NoModifier, 6);
+    DIALOG_CHECK(checks, canvas->cursor().shape() == Qt::OpenHandCursor);
+    const auto origin_before_pan = canvas_origin(*canvas);
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+    send_key_event(*canvas, QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, true);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(60, 40), Qt::NoButton, Qt::LeftButton);
+    send_key_event(*canvas, QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, true);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, center + QPoint(60, 40), Qt::LeftButton, Qt::NoButton);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin_before_pan == QPoint(60, 40));
+    DIALOG_CHECK(checks, canvas->selected_document_region() == first);
+    DIALOG_CHECK(checks, *warnings == 0);
+
+    // Ctrl+Space is the Hand's zoom click, refused nothing either.
+    hold_key(*canvas, Qt::Key_Control, Qt::ControlModifier, 3);
+    hold_key(*canvas, Qt::Key_Space, Qt::ControlModifier, 3);
+    const auto zoom_before = canvas->zoom();
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas->zoom() > zoom_before; }, 3000));
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Space, Qt::ControlModifier, false);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Control, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, canvas->selected_document_region() == first);
+    DIALOG_CHECK(checks, *warnings == 0);
+    canvas->set_zoom_centered(4.0);
+    QApplication::processEvents();
+
+    // Under a tool the lock refuses, a modifier alone is still no edit, and a refused key
+    // warns once however long it is held.
+    canvas->set_tool(CanvasTool::Brush);
+    hold_key(*canvas, Qt::Key_Control, Qt::ControlModifier, 4);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Control, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, *warnings == 0);
+    hold_key(*canvas, Qt::Key_5, Qt::NoModifier, 4);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_5, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, *warnings == 1);
+    canvas->set_tool(CanvasTool::Marquee);
+
+    // Space during a marquee drag-out slides its rectangle, as it does without a dialog.
+    const auto start = canvas->widget_position_for_document_point(kNavigationCenter - QPoint(20, 15));
+    const auto corner = canvas->widget_position_for_document_point(kNavigationCenter + QPoint(10, 5));
+    const auto slid = canvas->widget_position_for_document_point(kNavigationCenter + QPoint(30, 15));
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, corner, Qt::NoButton, Qt::LeftButton);
+    hold_key(*canvas, Qt::Key_Space, Qt::NoModifier, 3);
+    send_mouse(*canvas, QEvent::MouseMove, slid, Qt::NoButton, Qt::LeftButton);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, slid, Qt::LeftButton, Qt::NoButton);
+    DIALOG_CHECK(checks, selection_near(canvas->selected_document_region(),
+                         QRect(kNavigationCenter - QPoint(0, 5), QSize(30, 20))));
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    DIALOG_CHECK(checks, *warnings == 1);
+    const auto slid_selection = canvas->selected_document_region();
+
+    // Ctrl+press is the selection tools' temporary Move, a pixel edit: refused once, cleanly.
+    const auto before_move = active_pixels(window);
+    const auto inside = canvas->widget_position_for_document_point(kNavigationCenter + QPoint(10, 5));
+    send_mouse(*canvas, QEvent::MouseButtonPress, inside, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+    send_mouse(*canvas, QEvent::MouseMove, inside + QPoint(30, 20), Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, inside + QPoint(30, 20), Qt::LeftButton, Qt::NoButton,
+               Qt::ControlModifier);
+    DIALOG_CHECK(checks, *warnings == 2);
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    DIALOG_CHECK(checks, canvas->selected_document_region() == slid_selection);
+    DIALOG_CHECK(checks, same_in(active_pixels(window), before_move, QRect(0, 0, kWidth, kHeight)));
+    drove = true;
+    dialog.reject();
+  });
+  MainWindowTestAccess::apply_filter_with_dialog(window, QStringLiteral("patchy.filters.pixelate"));
+  QApplication::processEvents();
+  CHECK(drove);
+  checks.report();
+}
+
+// Space held while the dialog has the keyboard pans through the main window's filter. When the
+// canvas lost its own copy of that state (a focus change while the key is down), a press under
+// the hand cursor still pans and never starts a marquee whose release can go missing.
+void ui_filter_dialog_space_pan_survives_canvas_focus_loss() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::CanvasWidget* canvas = nullptr;
+  const auto original = open_navigation_document(window, canvas);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto first = canvas->selected_document_region();
+  bool drove = false;
+  DialogChecks checks;
+  when_filter_dialog_shows([&](QDialog& dialog) {
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas_preview_follows(window, original, first); }, 8000));
+    const auto warnings = count_lock_warnings(*canvas);
+    QPushButton* button = nullptr;
+    for (auto* candidate : dialog.findChildren<QPushButton*>()) {
+      if (candidate->isVisible() && candidate->isEnabled() && !candidate->isDefault()) {
+        button = candidate;
+        break;
+      }
+    }
+    DIALOG_CHECK(checks, button != nullptr);
+    if (button == nullptr) {
+      dialog.reject();
+      return;
+    }
+    button->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    hold_key(*button, Qt::Key_Space, Qt::NoModifier, 3);
+    DIALOG_CHECK(checks, QApplication::overrideCursor() != nullptr &&
+          QApplication::overrideCursor()->shape() == Qt::OpenHandCursor);
+
+    // The canvas loses focus with the key still down, and the dialog keeps the keyboard.
+    QFocusEvent focus_out(QEvent::FocusOut, Qt::ActiveWindowFocusReason);
+    QApplication::sendEvent(canvas, &focus_out);
+    QApplication::processEvents();
+
+    const auto center = canvas->widget_position_for_document_point(kNavigationCenter);
+    const auto origin_before_pan = canvas_origin(*canvas);
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(-50, 30), Qt::NoButton, Qt::LeftButton);
+    hold_key(*button, Qt::Key_Space, Qt::NoModifier, 2);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, center + QPoint(-50, 30), Qt::LeftButton, Qt::NoButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin_before_pan == QPoint(-50, 30));
+    DIALOG_CHECK(checks, canvas->selected_document_region() == first);
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    send_key_event(*button, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, QApplication::overrideCursor() == nullptr);
+    DIALOG_CHECK(checks, *warnings == 0);
+    drove = true;
+    dialog.reject();
+  });
+  MainWindowTestAccess::apply_filter_with_dialog(window, QStringLiteral("patchy.filters.pixelate"));
+  QApplication::processEvents();
+  CHECK(drove);
+  checks.report();
+}
+
+// A marquee drag-out whose release never reached the canvas ends at the next move without the
+// button, where the last held move left it: no rubber band follows the hover.
+void ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::CanvasWidget* canvas = nullptr;
+  const auto original = open_navigation_document(window, canvas);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto first = canvas->selected_document_region();
+  bool drove = false;
+  DialogChecks checks;
+  when_filter_dialog_shows([&](QDialog& dialog) {
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas_preview_follows(window, original, first); }, 8000));
+    const auto start = canvas->widget_position_for_document_point(kNavigationCenter - QPoint(20, 10));
+    const auto corner = canvas->widget_position_for_document_point(kNavigationCenter + QPoint(20, 10));
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, corner, Qt::NoButton, Qt::LeftButton);
+    DIALOG_CHECK(checks, canvas->pointer_gesture_active());
+    // The release went to another window; the pointer comes back with the button up.
+    send_mouse(*canvas, QEvent::MouseMove, corner + QPoint(80, 60), Qt::NoButton, Qt::NoButton);
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    const QRect drawn(kNavigationCenter - QPoint(20, 10), QSize(40, 20));
+    DIALOG_CHECK(checks, selection_near(canvas->selected_document_region(), drawn));
+    send_mouse(*canvas, QEvent::MouseMove, corner + QPoint(120, 90), Qt::NoButton, Qt::NoButton);
+    DIALOG_CHECK(checks, selection_near(canvas->selected_document_region(), drawn));
+    drove = true;
+    dialog.reject();
+  });
+  MainWindowTestAccess::apply_filter_with_dialog(window, QStringLiteral("patchy.filters.pixelate"));
+  QApplication::processEvents();
+  CHECK(drove);
+  checks.report();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> filter_dialog_selection_tests() {
@@ -349,5 +613,9 @@ std::vector<patchy::test::TestCase> filter_dialog_selection_tests() {
        ui_filter_dialog_selection_edits_follow_preview_and_apply},
       {"ui_filter_dialog_select_commands_preview_and_cancel_keeps_selection",
        ui_filter_dialog_select_commands_preview_and_cancel_keeps_selection},
+      {"ui_filter_dialog_held_keys_show_no_lock_warning", ui_filter_dialog_held_keys_show_no_lock_warning},
+      {"ui_filter_dialog_space_pan_survives_canvas_focus_loss", ui_filter_dialog_space_pan_survives_canvas_focus_loss},
+      {"ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost",
+       ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost},
   };
 }
