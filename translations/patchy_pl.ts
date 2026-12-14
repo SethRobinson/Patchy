@@ -43126,8 +43126,12 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>Nie udało się wczytać informacji o wydaniu.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Nie pokazuj ponownie</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Te informacje pojawiają się raz po każdej aktualizacji. Pomoc &gt; Co nowego otwiera je w dowolnej chwili.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Nie pokazuj „Co nowego” po kolejnych aktualizacjach</translation>
     </message>
 </context>
 </TS>

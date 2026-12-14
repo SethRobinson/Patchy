@@ -820,8 +820,9 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   }
 #endif
   // The What's New dialog after an upgrade (GitHub issue 811; docs/auto-update-upgrade-notes.md).
-  // One setting with that dialog's Never show again box, stored inverted under its permanent
-  // key; the notes are built in, so this row does not depend on the update check above.
+  // One setting with that dialog's "Don't show What's New after future updates" box, stored
+  // inverted under its permanent key; the notes are built in, so this row does not depend on
+  // the update check above.
   auto* whats_new_check = new WrappingCheckBox(tr("Show What's New after an update"), application_group);
   whats_new_check->setObjectName(QStringLiteral("preferencesShowWhatsNewCheck"));
   whats_new_check->setToolTip(tr("Shows the release notes once, the first time a newer version of Patchy "

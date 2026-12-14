@@ -43582,8 +43582,12 @@ Y: %2
         <translation>تعذر تحميل ملاحظات الإصدار.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>عدم الإظهار مرة أخرى</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>تظهر هذه الملاحظات مرة واحدة بعد كل تحديث. يمكن فتحها في أي وقت من مساعدة &gt; ما الجديد.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>عدم إظهار &quot;ما الجديد&quot; بعد التحديثات القادمة</translation>
     </message>
 </context>
 </TS>

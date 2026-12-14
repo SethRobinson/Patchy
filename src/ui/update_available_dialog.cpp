@@ -272,7 +272,8 @@ ReleaseNotesSelection releases_through(const std::vector<ReleaseNotesSection>& s
 // Who opens the offline What's New dialog: the first start after an upgrade, or Help > What's New.
 enum class ReleaseNotesOpening { AfterUpgrade, FromHelp };
 
-// The offline What's New dialog. After an upgrade it has a Never show again box, which shows
+// The offline What's New dialog. After an upgrade it has a "Don't show What's New after
+// future updates" box under a muted "These notes show once" line; the box shows
 // the stored choice and writes it at once, so it and the Preferences checkbox always agree.
 // Opened from Help it has none: the user asked for the notes, and Preferences holds the setting.
 void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNotesSelection selection,
@@ -294,7 +295,16 @@ void exec_release_notes_dialog(QWidget& parent, QSettings& settings, ReleaseNote
   layout->addWidget(notes, 1);
   add_all_notes_link(*layout);
   if (opening == ReleaseNotesOpening::AfterUpgrade) {
-    auto* never = new QCheckBox(UpdateAvailableDialog::tr("Never show again"), &dialog);
+    // The box turns off the dialog for every later upgrade, not just these notes (local-083):
+    // the line above it says the notes show once anyway, and the box's text names the future.
+    auto* once = new QLabel(UpdateAvailableDialog::tr("These notes show once after each update. "
+                                                      "Help > What's New opens them at any time."),
+                            &dialog);
+    once->setObjectName(QStringLiteral("postUpgradeNotesOnceLabel"));
+    once->setWordWrap(true);
+    set_themed_style(*once, QStringLiteral("color: @hint_text;"));
+    layout->addWidget(once);
+    auto* never = new QCheckBox(UpdateAvailableDialog::tr("Don't show What's New after future updates"), &dialog);
     never->setObjectName(QStringLiteral("postUpgradeNotesNeverCheck"));
     never->setChecked(!release_notes_after_update_enabled(settings));
     layout->addWidget(never);

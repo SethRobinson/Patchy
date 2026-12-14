@@ -44,13 +44,13 @@ void show_upgrade_notes_if_due(QWidget& parent, QSettings& settings, const QStri
                                bool profile_existed);
 
 // Help > What's New: the same notes at any time, with the running version and the releases
-// before it (kReleaseNotesMaxVersions in all), whatever the setting says. No Never show again
+// before it (kReleaseNotesMaxVersions in all), whatever the setting says. No opt-out
 // box here: Preferences holds that setting.
 void show_whats_new(QWidget& parent, QSettings& settings, const QString& running_version);
 
-// "Show What's New after an update" (Preferences) and the Never show again box of the dialog
-// after an upgrade are one setting: the permanent key updates/neverShowReleaseNotes, stored
-// inverted.
+// "Show What's New after an update" (Preferences) and the "Don't show What's New after
+// future updates" box of the dialog after an upgrade are one setting: the permanent key
+// updates/neverShowReleaseNotes, stored inverted.
 [[nodiscard]] bool release_notes_after_update_enabled(const QSettings& settings);
 void set_release_notes_after_update_enabled(QSettings& settings, bool enabled);
 

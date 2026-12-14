@@ -42822,8 +42822,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>无法加载发行说明。</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>不再显示</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>这些说明在每次更新后显示一次。可随时通过“帮助 &gt; 新功能”打开。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>以后更新后不再显示“新功能”</translation>
     </message>
 </context>
 </TS>

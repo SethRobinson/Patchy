@@ -11,6 +11,7 @@
 
 #include <QCheckBox>
 #include <QElapsedTimer>
+#include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QScopeGuard>
@@ -33,7 +34,7 @@ const QString kLastRunVersionKey = QStringLiteral("updates/lastRunVersion");
 const QString kNeverShowKey = QStringLiteral("updates/neverShowReleaseNotes");
 
 // What the What's New dialog showed while `open` ran: the release headings in order, whether
-// it has a Never show again box and that box's state on opening, and whether it opened at
+// it has the opt-out box and that box's state on opening, and whether it opened at
 // all. `inspect` runs with the dialog still open; its box is null when the dialog has none.
 struct NotesDialogView {
   bool opened{false};
@@ -177,7 +178,7 @@ void ui_post_upgrade_notes_old_profile_shows_the_running_version_once() {
 }
 
 // Help > What's New opens the same notes at any time, also with the dialog turned off: the
-// running version first, then the releases before it. It has no Never show again box (GitHub
+// running version first, then the releases before it. It has no opt-out box (GitHub
 // issue 811, second follow-up): the user asked for the notes, and Preferences holds the setting.
 void ui_help_whats_new_opens_the_notes_dialog() {
   SettingsValueRestorer restore_never(kNeverShowKey);
@@ -251,7 +252,7 @@ void ui_help_whats_new_opens_the_notes_dialog() {
   CHECK(patchy::ui::app_settings().value(kLastRunVersionKey).toString() == QStringLiteral(PATCHY_VERSION));
 }
 
-// Preferences > "Show What's New after an update" and the Never show again box of the dialog
+// Preferences > "Show What's New after an update" and the opt-out box of the dialog
 // after an upgrade are one setting (updates/neverShowReleaseNotes, stored inverted).
 void ui_whats_new_preference_round_trips_with_the_dialog_checkbox() {
   SettingsValueRestorer restore_never(kNeverShowKey);
@@ -313,7 +314,7 @@ void ui_whats_new_preference_round_trips_with_the_dialog_checkbox() {
   CHECK(!stored_never());
   CHECK(patchy::ui::release_notes_after_update_enabled(patchy::ui::app_settings()));
 
-  // Never show again in the dialog unticks the Preferences box, and the next upgrade is silent.
+  // The dialog's opt-out box unticks the Preferences box, and the next upgrade is silent.
   auto view = start_after_upgrade([](QCheckBox& never) { never.click(); });
   CHECK(view.opened && view.has_never_box && !view.never_checked);
   CHECK(stored_never());
@@ -321,8 +322,10 @@ void ui_whats_new_preference_round_trips_with_the_dialog_checkbox() {
   CHECK(!start_after_upgrade([](QCheckBox&) {}).opened);
 }
 
-// GitHub issue 811, second follow-up: Never show again belongs to the dialog Patchy opens by
+// GitHub issue 811, second follow-up: the opt-out box belongs to the dialog Patchy opens by
 // itself after an upgrade. The same notes opened from Help > What's New have no such box.
+// local-083: the box names future updates, and a muted line above it says the notes show
+// once, so it does not read as "hide these notes".
 void ui_whats_new_never_show_again_is_only_in_the_upgrade_dialog() {
   SettingsValueRestorer restore_never(kNeverShowKey);
   SettingsValueRestorer restore_version(kLastRunVersionKey);
@@ -336,6 +339,7 @@ void ui_whats_new_never_show_again_is_only_in_the_upgrade_dialog() {
   show_window(window);
 
   QStringList upgrade_boxes;
+  QString upgrade_once_line;
   auto settings = patchy::ui::app_settings();
   const auto upgrade = view_notes_dialog(
       [&] { patchy::ui::show_upgrade_notes_if_due(window, settings, QStringLiteral(PATCHY_VERSION), true); },
@@ -343,21 +347,31 @@ void ui_whats_new_never_show_again_is_only_in_the_upgrade_dialog() {
         for (const auto* box : dialog.findChildren<QCheckBox*>()) {
           upgrade_boxes.push_back(box->text());
         }
+        if (const auto* once = dialog.findChild<QLabel*>(QStringLiteral("postUpgradeNotesOnceLabel"))) {
+          upgrade_once_line = once->text();
+        }
         (void)capture_widget_artifact("issue811_upgrade_dialog_has_never_show_again", dialog);
       });
   CHECK(upgrade.opened);
   CHECK(upgrade.has_never_box);
-  CHECK(upgrade_boxes == QStringList{QStringLiteral("Never show again")});
+  CHECK(upgrade_boxes == QStringList{QStringLiteral("Don't show What's New after future updates")});
+  CHECK(upgrade_once_line ==
+        QStringLiteral("These notes show once after each update. Help > What's New opens them at any time."));
 
   bool help_has_any_box = true;
+  bool help_has_once_line = true;
   const auto help = view_notes_dialog([&] { require_action(window, "helpWhatsNewAction")->trigger(); },
                                       [&](QDialog& dialog, QCheckBox*) {
                                         help_has_any_box = !dialog.findChildren<QCheckBox*>().isEmpty();
+                                        help_has_once_line =
+                                            dialog.findChild<QLabel*>(QStringLiteral("postUpgradeNotesOnceLabel")) !=
+                                            nullptr;
                                         (void)capture_widget_artifact("issue811_help_dialog_has_no_checkbox", dialog);
                                       });
   CHECK(help.opened);
   CHECK(!help.has_never_box);
   CHECK(!help_has_any_box);
+  CHECK(!help_has_once_line);
   // Both list release notes, and neither changed the setting.
   CHECK(!upgrade.versions.isEmpty() && !help.versions.isEmpty());
   CHECK(!patchy::ui::app_settings().contains(kNeverShowKey));

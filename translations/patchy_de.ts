@@ -42974,8 +42974,12 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>Die Versionshinweise konnten nicht geladen werden.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Nie wieder anzeigen</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Diese Hinweise erscheinen einmal nach jedem Update. Hilfe &gt; Neuerungen öffnet sie jederzeit.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Neuerungen nach künftigen Updates nicht anzeigen</translation>
     </message>
 </context>
 </TS>

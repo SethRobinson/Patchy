@@ -42822,8 +42822,12 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>無法載入版本資訊。</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>不再顯示</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>這些說明在每次更新後顯示一次。可隨時透過「說明 &gt; 新功能」開啟。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>日後更新後不再顯示「新功能」</translation>
     </message>
 </context>
 </TS>

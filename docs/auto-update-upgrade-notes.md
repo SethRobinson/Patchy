@@ -57,8 +57,11 @@ attached workspace would stay unavailable (the 1.53 release checks).
 off. Two controls show it and both write it, so they always agree
 (`release_notes_after_update_enabled`, `set_release_notes_after_update_enabled`):
 
-- **Never show again** in the dialog after an upgrade (`postUpgradeNotesNeverCheck`) writes
-  at once. The dialog opened from Help has no such box.
+- **Don't show What's New after future updates** in the dialog after an upgrade
+  (`postUpgradeNotesNeverCheck`) writes at once. A muted line above it
+  (`postUpgradeNotesOnceLabel`, `@hint_text`) says the notes show once after each update and
+  that Help > What's New opens them at any time, so the box does not read as "hide these
+  notes" (local-083). The dialog opened from Help has neither.
 - **Show What's New after an update** in Preferences > Application
   (`preferencesShowWhatsNewCheck`) is the same value inverted and writes on OK, only when
   changed. It is there with update checks unavailable too (a store build): the notes are built in.
@@ -73,7 +76,7 @@ About Patchy and opens the same dialog (`postUpgradeNotesDialog`) at any time, w
 setting says: the running version first, then the releases before it,
 `kReleaseNotesMaxVersions` (10) in all, then "Older versions are in the full release notes."
 and the All release notes link. It reads and writes no version record and no setting. It has
-no Never show again box (`ReleaseNotesOpening::FromHelp`): the user asked for the notes, and
+no opt-out box (`ReleaseNotesOpening::FromHelp`): the user asked for the notes, and
 Preferences > Application turns the startup dialog off and on. If the bundled notes cannot be
 read it says "Release notes could not be loaded."
 
@@ -89,7 +92,7 @@ and works with automatic update checks disabled.
 ## Tests
 
 `tests/ui/post_upgrade_notes_tests.cpp`: `ui_post_upgrade_notes_record_and_display_offline`
-(the record, crossed releases, Never show again),
+(the record, crossed releases, the opt-out box),
 `ui_post_upgrade_notes_old_profile_shows_the_running_version_once` (old profile once, new
 profile silent, the setting respected), `ui_help_whats_new_opens_the_notes_dialog` (no
 checkbox there), `ui_whats_new_preference_round_trips_with_the_dialog_checkbox`,
