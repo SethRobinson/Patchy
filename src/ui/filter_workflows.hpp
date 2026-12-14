@@ -245,9 +245,11 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
 [[nodiscard]] std::optional<SelectiveColorSettings> request_selective_color_settings(
     QWidget* parent, std::function<void(bool, const SelectiveColorSettings&)> preview_changed = {},
     SelectiveColorSettings initial = {});
+// Use Legacy picks the algorithm; the White Balance eyedropper needs the canvas hooks (none
+// disables it) and sets Temperature and Tint from the color the hooks sample.
 [[nodiscard]] std::optional<VibranceSettings> request_vibrance_settings(
     QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed = {},
-    VibranceSettings initial = {});
+    VibranceSettings initial = {}, CurvesDialogHooks hooks = {});
 // Load LUT picks a .cube or .3dl file the user owns (docs/legal-constraints.md); without
 // one the lookup is identity.
 [[nodiscard]] std::optional<ColorLookupSettings> request_color_lookup_settings(

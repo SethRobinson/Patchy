@@ -4832,45 +4832,31 @@ void ui_vibrance_dialog_sets_temperature_and_tint() {
   CHECK(reopened);
 }
 
-// A Vibrance layer that came from Photoshop 27 with its newer-algorithm mark (GitHub issue
-// 802) keeps the mark while only Temperature or Tint is edited in the dialog, and becomes a
-// legacy layer once Vibrance or Saturation is set there.
-void ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set() {
+// The Vibrance dialog's Use Legacy box and White Balance eyedropper (GitHub issue 802). A layer
+// from Photoshop 27 with the newer algorithm opens with Use Legacy unticked and keeps the
+// algorithm when Vibrance is set; ticking the box makes it legacy, live in the preview. The
+// eyedropper samples the layers below and sets Temperature and Tint so that color turns gray.
+// Image > Adjustments > Vibrance starts with Use Legacy ticked and has the eyedropper too.
+void ui_vibrance_dialog_use_legacy_and_white_balance_eyedropper() {
+  const QColor paint(150, 130, 100);
   patchy::Document source(32, 24, patchy::PixelFormat::rgba8());
-  source.add_pixel_layer("Paint", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  source.add_pixel_layer("Paint", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), paint));
   patchy::Layer adjustment(source.allocate_layer_id(), "Color and vibrance 1", patchy::LayerKind::Adjustment);
   adjustment.set_bounds(patchy::Rect::from_size(32, 24));
-  patchy::AdjustmentSettings marked;
-  marked.kind = patchy::AdjustmentKind::Vibrance;
-  marked.vibrance = patchy::VibranceAdjustment{0, 0, 35, -15, true};
-  patchy::configure_adjustment_layer(adjustment, marked);
+  patchy::AdjustmentSettings newer;
+  newer.kind = patchy::AdjustmentKind::Vibrance;
+  newer.vibrance = patchy::VibranceAdjustment{0, 0, 0, 0, true};
+  patchy::configure_adjustment_layer(adjustment, newer);
   const auto adjustment_id = adjustment.id();
   source.add_layer(std::move(adjustment));
   source.set_active_layer(adjustment_id);
   patchy::ui::MainWindow window;
   window.add_document_session(std::move(source), QStringLiteral("Vibrance"));
   show_window(window);
+  auto* canvas = require_canvas(window);
+  const auto expected = patchy::neutral_temperature_tint(paint.red(), paint.green(), paint.blue());
+  CHECK(expected[0] != 0 || expected[1] != 0);
 
-  const auto edit = [&window](const char* spin_name, int value) {
-    bool edited = false;
-    QTimer::singleShot(0, guarded([&] {
-      auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
-      CHECK(dialog != nullptr);
-      if (dialog == nullptr) {
-        return;
-      }
-      auto* spin = dialog->findChild<QSpinBox*>(QString::fromLatin1(spin_name));
-      CHECK(spin != nullptr);
-      if (spin != nullptr) {
-        spin->setValue(value);
-        edited = true;
-      }
-      dialog->accept();
-    }));
-    require_action(window, "layerEditAdjustmentAction")->trigger();
-    QApplication::processEvents();
-    CHECK(edited);
-  };
   const auto current = [&window, adjustment_id] {
     const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
     const auto* layer = document.find_layer(adjustment_id);
@@ -4879,16 +4865,100 @@ void ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set() {
     CHECK(settings.has_value());
     return settings.has_value() ? settings->vibrance : patchy::VibranceAdjustment{};
   };
-  CHECK((current() == patchy::VibranceAdjustment{0, 0, 35, -15, true}));
-  edit("vibranceTemperatureSpin", 20);
-  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, -15, true}));
-  edit("vibranceTintSpin", 0);
-  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, 0, true}));
-  edit("vibranceAmountSpin", 30);
-  CHECK((current() == patchy::VibranceAdjustment{30, 0, 20, 0, false}));
-  // Back at zero the layer stays legacy: the mark does not return.
-  edit("vibranceAmountSpin", 0);
-  CHECK((current() == patchy::VibranceAdjustment{0, 0, 20, 0, false}));
+  const auto composite_at = [&window](QPoint point) {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+    const auto pixel = flat.pixel(point.x(), point.y());
+    return std::array<int, 3>{pixel[0], pixel[1], pixel[2]};
+  };
+
+  // 1. Use Legacy unticked; the eyedropper on the canvas sets Temperature and Tint; Vibrance 30.
+  bool picked = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* legacy = dialog->findChild<QCheckBox*>(QStringLiteral("vibranceUseLegacyCheck"));
+    auto* pick = dialog->findChild<QToolButton*>(QStringLiteral("vibranceWhiteBalanceButton"));
+    auto* temperature = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTemperatureSpin"));
+    auto* tint = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceTintSpin"));
+    auto* amount = dialog->findChild<QSpinBox*>(QStringLiteral("vibranceAmountSpin"));
+    CHECK(legacy != nullptr && pick != nullptr && temperature != nullptr && tint != nullptr && amount != nullptr);
+    if (legacy == nullptr || pick == nullptr || temperature == nullptr || tint == nullptr || amount == nullptr) {
+      dialog->reject();
+      return;
+    }
+    CHECK(!legacy->isChecked());
+    CHECK(!legacy->toolTip().isEmpty());
+    CHECK(pick->isEnabled() && !pick->toolTip().isEmpty());
+    CHECK(dialog->findChild<QLabel*>(QStringLiteral("vibranceWhiteBalanceLabel")) != nullptr);
+    pick->click();
+    CHECK(canvas->has_transient_read_interaction());
+    const auto position = canvas->widget_position_for_document_point(QPoint(10, 10));
+    send_mouse(*canvas, QEvent::MouseButtonPress, position, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, position, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    CHECK(temperature->value() == expected[0] && tint->value() == expected[1]);
+    picked = temperature->value() == expected[0] && tint->value() == expected[1];
+    // The preview shows the clicked color as gray (within a level or two).
+    process_events_for(80);
+    const auto previewed = composite_at(QPoint(10, 10));
+    CHECK(std::max({previewed[0], previewed[1], previewed[2]}) - std::min({previewed[0], previewed[1], previewed[2]}) <=
+          2);
+    amount->setValue(30);
+    dialog->accept();
+  }));
+  require_action(window, "layerEditAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(picked);
+  CHECK(!canvas->has_transient_read_interaction());
+  CHECK((current() == patchy::VibranceAdjustment{30, 0, expected[0], expected[1], true}));
+
+  // 2. Ticking Use Legacy switches the algorithm, in the preview and on OK.
+  bool switched = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+    auto* legacy = dialog != nullptr ? dialog->findChild<QCheckBox*>(QStringLiteral("vibranceUseLegacyCheck")) : nullptr;
+    CHECK(legacy != nullptr);
+    if (legacy == nullptr) {
+      if (dialog != nullptr) {
+        dialog->reject();
+      }
+      return;
+    }
+    CHECK(!legacy->isChecked());
+    legacy->setChecked(true);
+    process_events_for(80);
+    switched = true;
+    dialog->accept();
+  }));
+  require_action(window, "layerEditAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(switched);
+  CHECK((current() == patchy::VibranceAdjustment{30, 0, expected[0], expected[1], false}));
+
+  // 3. Image > Adjustments > Vibrance: Use Legacy ticked, eyedropper available.
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  document.set_active_layer(document.layers().front().id());
+  bool direct = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyVibranceDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* legacy = dialog->findChild<QCheckBox*>(QStringLiteral("vibranceUseLegacyCheck"));
+    auto* pick = dialog->findChild<QToolButton*>(QStringLiteral("vibranceWhiteBalanceButton"));
+    CHECK(legacy != nullptr && legacy->isChecked());
+    CHECK(pick != nullptr && pick->isEnabled());
+    direct = legacy != nullptr && pick != nullptr;
+    dialog->reject();
+  }));
+  require_action(window, "imageAdjustVibranceAction")->trigger();
+  QApplication::processEvents();
+  CHECK(direct);
 }
 
 // The Photo Filter dialog starts on Photoshop's warming color at 25 % with Preserve
@@ -5964,8 +6034,8 @@ std::vector<patchy::test::TestCase> image_adjustments_curves_tests() {
       {"ui_selective_color_dialog_edits_each_range", ui_selective_color_dialog_edits_each_range},
       {"ui_vibrance_dialog_sets_both_sliders", ui_vibrance_dialog_sets_both_sliders},
       {"ui_vibrance_dialog_sets_temperature_and_tint", ui_vibrance_dialog_sets_temperature_and_tint},
-      {"ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set",
-       ui_vibrance_dialog_keeps_newer_algorithm_mark_until_vibrance_is_set},
+      {"ui_vibrance_dialog_use_legacy_and_white_balance_eyedropper",
+       ui_vibrance_dialog_use_legacy_and_white_balance_eyedropper},
       {"ui_adjustment_placeholders_name_their_kind_in_layers_panel",
        ui_adjustment_placeholders_name_their_kind_in_layers_panel},
       {"ui_af_colour_balance_matches_affinity_render_if_available",

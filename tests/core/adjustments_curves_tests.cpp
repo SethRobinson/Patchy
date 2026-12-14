@@ -3366,10 +3366,11 @@ void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
   const auto plain = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({}));
   CHECK(patchy::psd::adjustment_placeholder_values(plain.layers().front()).empty());
 
-  // The Color and Vibrance placeholder (the newer algorithm, useLegacy false) shows its four
-  // sliders the same way.
+  // The Color and Vibrance placeholder (a 'vibA' block with a key Patchy does not know) shows
+  // its four sliders the same way.
   const auto color_vibrance = patchy::psd::DocumentIo::read(single_adjustment_layer_psd(
-      {{{'v', 'i', 'b', 'A'}, descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}}, true)}}));
+      {{{'v', 'i', 'b', 'A'},
+        descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}, {"futureSlider", 3}}, true)}}));
   CHECK(patchy::adjustment_placeholder_kind(color_vibrance.layers().front()) == "color_vibrance");
   const auto sliders = patchy::psd::adjustment_placeholder_values(color_vibrance.layers().front());
   CHECK(sliders.size() == 4U);
@@ -4798,16 +4799,24 @@ void psd_vibrance_reads_and_writes_viba() {
   const auto legacy = patchy::adjustment_settings_from_layer(read_document(explicit_legacy).layers().front());
   CHECK(legacy.has_value() && legacy->kind == patchy::AdjustmentKind::Vibrance);
 
-  // Photoshop's newer Color and Vibrance algorithm at work: useLegacy false with Vibrance 50.
-  // A legacy block with Temperature or Tint is a real layer
-  // (psd_vibrance_reads_and_writes_temperature_and_tint), and so is a marked one that leaves
-  // Vibrance and Saturation at 0 (psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint).
-  const std::vector<std::vector<std::uint8_t>> color_and_vibrance{
+  // Photoshop's newer Color and Vibrance algorithm at work, useLegacy false with Vibrance 50, is
+  // a real layer too (psd_vibrance_reads_and_writes_newer_algorithm). A key Patchy does not
+  // know ('clarity', a long, here) keeps the block as the Color and Vibrance placeholder.
+  const std::vector<std::uint8_t> newer_vibrance{
+      0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x6E,
+      0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x09, 0x75, 0x73, 0x65, 0x4C,
+      0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00, 0x00, 0x00, 0x00, 0x08, 0x76,
+      0x69, 0x62, 0x72, 0x61, 0x6E, 0x63, 0x65, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00, 0x32};
+  const auto newer = patchy::adjustment_settings_from_layer(read_document(newer_vibrance).layers().front());
+  CHECK(newer.has_value() && newer->kind == patchy::AdjustmentKind::Vibrance &&
+        (newer->vibrance == patchy::VibranceAdjustment{50, 0, 0, 0, true}));
+  const std::vector<std::vector<std::uint8_t>> unknown_keys{
       {0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x6E,
-       0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x09, 0x75, 0x73, 0x65, 0x4C,
-       0x65, 0x67, 0x61, 0x63, 0x79, 0x62, 0x6F, 0x6F, 0x6C, 0x00, 0x00, 0x00, 0x00, 0x08, 0x76,
-       0x69, 0x62, 0x72, 0x61, 0x6E, 0x63, 0x65, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00, 0x32}};
-  for (const auto& block : color_and_vibrance) {
+       0x75, 0x6C, 0x6C, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x07, 0x63, 0x6C, 0x61, 0x72,
+       0x69, 0x74, 0x79, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x08,
+       0x76, 0x69, 0x62, 0x72, 0x61, 0x6E, 0x63, 0x65, 0x6C, 0x6F, 0x6E, 0x67, 0x00, 0x00, 0x00,
+       0x32, 0x00, 0x00, 0x00}};
+  for (const auto& block : unknown_keys) {
     std::vector<std::string> notices;
     const auto placeholder = read_document(block, &notices);
     CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
@@ -5102,11 +5111,167 @@ void temperature_tint_matches_photoshop_2027_calibration() {
   CHECK(sum / total <= 1.9);
 }
 
+// Photoshop 27's newer Vibrance and Saturation (Use Legacy off) against the reference model the
+// constants were fitted with (docs/adjustment-kinds-photoshop-27.md, "Newer Vibrance and
+// Saturation"): unrounded values for seven colors at twelve settings (Vibrance, Saturation,
+// Temperature, Tint). Gray stays gray under Vibrance and Saturation; Saturation -100 gives one
+// gray; black and white stay.
+void color_vibrance_transfer_matches_reference_model() {
+  using Triple = std::array<double, 3>;
+  struct Row {
+    int vibrance;
+    int saturation;
+    int temperature;
+    int tint;
+    std::array<Triple, 7> expected;
+  };
+  const std::array<Triple, 7> inputs{
+      {{128, 128, 128}, {200, 60, 50}, {12, 200, 255}, {255, 255, 255}, {0, 0, 0}, {1, 2, 3}, {250, 128, 4}}};
+  const std::array<Row, 12> rows{{
+      {50, 0, 0, 0, {{{128.0000, 128.0000, 128.0000}, {204.1542, 48.2577, 33.3717}, {0.0000, 189.8902, 255.0000}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {0.0000, 1.9627, 3.9535}, {252.7746, 124.4158, 0.0000}}}},
+      {-50, 0, 0, 0, {{{128.0000, 128.0000, 128.0000}, {174.5450, 85.2101, 81.3177}, {166.1189, 218.6748, 248.6796}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.3587, 1.7718, 2.1849}, {231.3889, 141.7613, 95.2354}}}},
+      {100, 0, 0, 0, {{{128.0000, 128.0000, 128.0000}, {208.9652, 27.7352, 0.0000}, {0.0000, 179.4075, 255.0000}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {0.0000, 1.0865, 3.8814}, {255.0000, 121.7984, 0.0000}}}},
+      {-100, 0, 0, 0, {{{128.0000, 128.0000, 128.0000}, {146.1348, 94.5420, 92.7802}, {201.9896, 227.6782, 244.3841}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.6107, 1.6116, 1.6125}, {213.5172, 150.4430, 124.1160}}}},
+      {0, 50, 0, 0, {{{128.0000, 128.0000, 128.0000}, {225.4419, 15.3289, 0.0000}, {0.0000, 190.2111, 255.0000}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {0.5484, 2.1023, 3.6561}, {255.0000, 108.8893, 0.0000}}}},
+      {0, -100, 0, 0, {{{128.0000, 128.0000, 128.0000}, {109.9861, 109.9861, 109.9861}, {197.7001, 197.7001, 197.7001}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.8203, 1.8203, 1.8203}, {170.7364, 170.7364, 170.7364}}}},
+      {0, 100, 0, 0, {{{128.0000, 128.0000, 128.0000}, {244.0777, 0.0000, 0.0000}, {0.0000, 176.1721, 255.0000}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {0.0722, 2.2094, 4.3467}, {255.0000, 78.4693, 0.0000}}}},
+      {30, -40, 0, 0, {{{128.0000, 128.0000, 128.0000}, {176.6566, 79.0178, 74.4110}, {102.8821, 199.9937, 243.8077}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.1085, 1.9879, 2.8672}, {228.8191, 144.2815, 102.5859}}}},
+      {-60, 25, 0, 0, {{{128.0000, 128.0000, 128.0000}, {187.5153, 82.0172, 76.9104}, {169.2574, 223.7534, 254.7559}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.3033, 1.7159, 2.1284}, {246.8471, 134.7206, 62.5567}}}},
+      {45, -30, 20, -15, {{{165.2847, 156.3657, 129.1588}, {218.1482, 88.5062, 68.8086}, {67.6258, 219.1509, 248.2732}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.4475, 2.8386, 3.0739}, {255.0000, 153.2732, 92.5646}}}},
+      {-70, -50, -20, 40, {{{129.8414, 130.6245, 141.9620}, {125.2333, 98.6193, 103.2124}, {212.6692, 220.0347, 234.3794}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {1.7864, 1.9063, 2.3430}, {179.2836, 153.9467, 148.1305}}}},
+      {100, 100, 10, 10, {{{167.8331, 128.0664, 90.5939}, {255.0000, 0.0000, 0.0000}, {0.0000, 179.7392, 255.0000}, {255.0000, 255.0000, 255.0000}, {0.0000, 0.0000, 0.0000}, {0.0000, 1.6149, 5.3797}, {255.0000, 60.3514, 0.0000}}}},
+  }};
+  for (const auto& row : rows) {
+    const patchy::VibranceAdjustment settings{row.vibrance, row.saturation, row.temperature, row.tint, true};
+    for (std::size_t index = 0; index < inputs.size(); ++index) {
+      const auto out = patchy::vibrance_transfer(settings, inputs[index][0], inputs[index][1], inputs[index][2]);
+      for (std::size_t c = 0; c < 3U; ++c) {
+        CHECK(std::abs(out[c] - row.expected[index][c]) <= 0.05);
+      }
+    }
+  }
+}
+
+// The newer Vibrance and Saturation against Photoshop 2027 (GitHub issue 802): the same 16
+// random colors as the Temperature and Tint calibration, at 16 settings never used for the
+// fit (Vibrance and Saturation alone, together, and with Temperature or Tint). Patchy's own
+// fit, so this pins the documented tolerance (docs/adjustment-kinds-photoshop-27.md). At 16
+// bits the same function runs unrounded.
+void color_vibrance_matches_photoshop_2027_calibration() {
+  using Triple = std::array<int, 3>;
+  struct Row {
+    int vibrance;
+    int saturation;
+    int temperature;
+    int tint;
+    std::array<Triple, 16> expected;
+  };
+  const std::array<Triple, 16> inputs{{{70, 27, 180}, {152, 125, 58}, {194, 151, 63}, {146, 22, 148},
+                                       {81, 229, 196}, {108, 79, 63}, {147, 240, 234}, {235, 59, 142},
+                                       {134, 76, 213}, {158, 26, 230}, {125, 231, 195}, {159, 5, 197},
+                                       {32, 70, 147}, {12, 52, 173}, {192, 178, 241}, {59, 181, 133}}};
+  const std::array<Row, 16> rows{{
+      {10, 0, 0, 0, {{{68, 18, 181}, {153, 126, 55}, {195, 151, 58}, {147, 11, 149}, {67, 230, 195}, {108, 79, 63}, {142, 241, 234}, {236, 54, 142}, {132, 70, 214}, {157, 0, 231}, {118, 232, 194}, {159, 0, 198}, {23, 68, 148}, {0, 48, 174}, {190, 175, 242}, {46, 182, 131}}}},
+      {40, 0, 0, 0, {{{59, 0, 183}, {158, 127, 39}, {200, 152, 36}, {150, 0, 152}, {0, 233, 193}, {110, 79, 61}, {118, 242, 235}, {240, 28, 140}, {126, 43, 216}, {154, 0, 232}, {86, 235, 190}, {159, 0, 200}, {0, 58, 151}, {0, 32, 176}, {183, 165, 244}, {0, 186, 124}}}},
+      {70, 0, 0, 0, {{{54, 0, 184}, {162, 128, 0}, {204, 152, 0}, {152, 0, 155}, {0, 237, 189}, {114, 79, 58}, {69, 245, 236}, {246, 0, 136}, {119, 0, 218}, {152, 0, 234}, {0, 238, 184}, {159, 0, 202}, {0, 44, 153}, {0, 0, 178}, {172, 148, 246}, {0, 190, 113}}}},
+      {90, 0, 0, 0, {{{54, 0, 185}, {165, 129, 0}, {207, 152, 0}, {154, 0, 156}, {0, 241, 185}, {118, 78, 53}, {0, 247, 237}, {251, 0, 133}, {114, 0, 220}, {152, 0, 234}, {0, 241, 177}, {160, 0, 203}, {0, 29, 155}, {0, 0, 179}, {161, 130, 248}, {0, 193, 101}}}},
+      {-15, 0, 0, 0, {{{80, 52, 176}, {145, 121, 67}, {187, 149, 77}, {141, 44, 143}, {113, 225, 197}, {102, 78, 65}, {164, 237, 232}, {226, 83, 144}, {140, 96, 209}, {163, 73, 227}, {144, 227, 197}, {158, 53, 193}, {52, 77, 142}, {46, 66, 169}, {198, 187, 238}, {84, 176, 136}}}},
+      {-40, 0, 0, 0, {{{92, 74, 170}, {133, 115, 76}, {176, 144, 92}, {132, 62, 134}, {143, 217, 197}, {93, 75, 67}, {183, 233, 229}, {211, 105, 146}, {148, 119, 202}, {169, 109, 221}, {164, 221, 199}, {157, 82, 186}, {69, 84, 133}, {70, 82, 162}, {205, 197, 234}, {106, 166, 138}}}},
+      {-70, 0, 0, 0, {{{101, 90, 162}, {119, 106, 82}, {161, 137, 102}, {121, 74, 122}, {162, 208, 195}, {81, 71, 66}, {197, 228, 226}, {193, 120, 146}, {154, 134, 194}, {174, 134, 215}, {178, 213, 199}, {154, 101, 177}, {79, 88, 121}, {86, 93, 153}, {209, 204, 228}, {119, 154, 137}}}},
+      {-90, 0, 0, 0, {{{105, 97, 156}, {110, 100, 82}, {151, 132, 105}, {114, 77, 115}, {170, 202, 192}, {73, 67, 64}, {203, 224, 223}, {181, 124, 144}, {155, 140, 188}, {177, 144, 211}, {184, 208, 198}, {151, 109, 170}, {82, 89, 114}, {92, 98, 147}, {211, 207, 225}, {123, 146, 134}}}},
+      {0, 40, 0, 0, {{{72, 0, 202}, {159, 124, 0}, {204, 149, 0}, {164, 0, 166}, {0, 238, 188}, {115, 77, 52}, {49, 246, 237}, {255, 0, 143}, {140, 65, 230}, {166, 0, 247}, {0, 239, 184}, {172, 0, 216}, {0, 69, 166}, {0, 47, 195}, {193, 176, 251}, {0, 188, 118}}}},
+      {0, -60, 0, 0, {{{66, 52, 125}, {139, 127, 106}, {174, 156, 132}, {111, 65, 112}, {177, 216, 204}, {95, 83, 77}, {203, 231, 229}, {187, 111, 139}, {121, 94, 168}, {135, 78, 182}, {188, 220, 207}, {127, 72, 150}, {61, 71, 108}, {51, 60, 121}, {189, 182, 216}, {134, 170, 152}}}},
+      {0, 80, 0, 0, {{{74, 0, 217}, {163, 124, 0}, {210, 147, 0}, {178, 0, 181}, {0, 247, 179}, {122, 74, 38}, {0, 252, 240}, {255, 0, 144}, {144, 55, 243}, {172, 0, 255}, {0, 246, 169}, {182, 0, 231}, {0, 68, 182}, {0, 43, 210}, {194, 175, 255}, {0, 194, 102}}}},
+      {30, -20, 0, 0, {{{61, 12, 168}, {153, 127, 68}, {193, 153, 80}, {138, 22, 140}, {104, 228, 198}, {105, 80, 67}, {158, 239, 233}, {225, 70, 140}, {125, 63, 204}, {149, 0, 220}, {137, 230, 197}, {150, 0, 187}, {22, 63, 138}, {0, 43, 161}, {186, 171, 236}, {70, 181, 135}}}},
+      {-60, 60, 0, 0, {{{115, 97, 199}, {152, 120, 12}, {201, 149, 0}, {157, 59, 159}, {69, 226, 192}, {93, 71, 59}, {154, 238, 233}, {236, 103, 157}, {171, 143, 225}, {192, 138, 244}, {129, 226, 193}, {180, 96, 212}, {80, 98, 157}, {91, 103, 191}, {219, 212, 247}, {68, 169, 127}}}},
+      {50, 0, -20, 0, {{{30, 0, 211}, {150, 135, 67}, {193, 160, 69}, {141, 0, 184}, {0, 235, 226}, {104, 83, 85}, {114, 236, 251}, {240, 0, 175}, {105, 41, 239}, {133, 0, 251}, {0, 239, 222}, {141, 0, 226}, {0, 54, 182}, {0, 19, 205}, {169, 166, 255}, {0, 194, 165}}}},
+      {0, 40, 0, 25, {{{75, 0, 212}, {168, 122, 4}, {213, 145, 0}, {168, 0, 179}, {0, 236, 206}, {122, 74, 63}, {120, 239, 247}, {255, 0, 157}, {142, 66, 240}, {165, 0, 255}, {52, 237, 201}, {173, 0, 227}, {14, 66, 179}, {0, 44, 206}, {198, 177, 255}, {0, 186, 137}}}},
+      {-30, 0, 40, -20, {{{120, 86, 168}, {200, 160, 78}, {237, 184, 99}, {186, 81, 140}, {195, 242, 210}, {146, 109, 70}, {222, 249, 234}, {255, 145, 161}, {185, 135, 200}, {211, 111, 219}, {205, 244, 211}, {206, 90, 185}, {94, 105, 133}, {92, 98, 160}, {230, 214, 229}, {153, 208, 151}}}},
+  }};
+  int within_two = 0;
+  int within_six = 0;
+  int total = 0;
+  int largest = 0;
+  double sum = 0.0;
+  for (const auto& row : rows) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Vibrance;
+    settings.vibrance = patchy::VibranceAdjustment{row.vibrance, row.saturation, row.temperature, row.tint, true};
+    CHECK(patchy::adjustment_has_effect(settings));
+    const patchy::DeepAdjuster deep(settings, patchy::DeepDomain::Encoded);
+    for (std::size_t index = 0; index < inputs.size(); ++index) {
+      const auto& in = inputs[index];
+      const auto adjusted = patchy::apply_adjustment_to_color(
+          patchy::RgbColor{static_cast<std::uint8_t>(in[0]), static_cast<std::uint8_t>(in[1]),
+                           static_cast<std::uint8_t>(in[2])},
+          settings);
+      const std::array<int, 3> got{adjusted.red, adjusted.green, adjusted.blue};
+      const auto deep_out =
+          deep.apply({static_cast<float>(in[0]), static_cast<float>(in[1]), static_cast<float>(in[2])});
+      for (std::size_t c = 0; c < 3U; ++c) {
+        const int error = std::abs(got[c] - row.expected[index][c]);
+        largest = std::max(largest, error);
+        within_two += error <= 2 ? 1 : 0;
+        within_six += error <= 6 ? 1 : 0;
+        sum += error;
+        ++total;
+        // The 8-bit result is the 16-bit one rounded half up.
+        CHECK(std::abs(static_cast<double>(deep_out[c]) - got[c]) <= 0.5 + 1.0e-3);
+      }
+    }
+  }
+  std::cout << "[INFO] newer Vibrance calibration: " << within_two << " of " << total << " channel values within 2 levels, "
+            << within_six << " within 6, mean " << sum / total << ", largest " << largest << '\n';
+  // The reference model gives 662 and 758 of these 768 values, mean 1.22, largest 17.
+  CHECK(within_two >= 655);
+  CHECK(within_six >= 752);
+  CHECK(sum / total <= 1.3);
+  CHECK(largest <= 20);
+}
+
+// The White Balance eyedropper (GitHub issue 802): the Temperature and Tint it picks bring the
+// clicked color to gray through the same map as the sliders, within a level; a gray needs
+// nothing; a cast the sliders cannot remove gives the end of the range and the nearest gray
+// they reach.
+void white_balance_eyedropper_neutralizes_clicked_color() {
+  const auto spread_after = [](const std::array<int, 3>& color, const std::array<int, 2>& values) {
+    const auto out = patchy::vibrance_transfer(patchy::VibranceAdjustment{0, 0, values[0], values[1]}, color[0],
+                                               color[1], color[2]);
+    return std::max({out[0], out[1], out[2]}) - std::min({out[0], out[1], out[2]});
+  };
+  for (const std::array<int, 3> color : {std::array<int, 3>{150, 130, 100}, std::array<int, 3>{120, 140, 160},
+                                         std::array<int, 3>{200, 170, 150}, std::array<int, 3>{110, 130, 110},
+                                         std::array<int, 3>{140, 120, 140}, std::array<int, 3>{90, 100, 80},
+                                         std::array<int, 3>{230, 220, 200}}) {
+    const auto values = patchy::neutral_temperature_tint(color[0], color[1], color[2]);
+    CHECK(values[0] >= -100 && values[0] <= 100 && values[1] >= -100 && values[1] <= 100);
+    CHECK(values[0] != 0 || values[1] != 0);
+    const double spread = spread_after(color, values);
+    CHECK(spread <= 1.5);
+    // Vibrance and Saturation keep that gray close to gray (they scale what is left).
+    const auto newer = patchy::vibrance_transfer(patchy::VibranceAdjustment{60, 30, values[0], values[1], true},
+                                                 color[0], color[1], color[2]);
+    CHECK(std::max({newer[0], newer[1], newer[2]}) - std::min({newer[0], newer[1], newer[2]}) <= 3.0 * spread + 1.0);
+  }
+  // A warm cast needs cooling, a cool one warming.
+  CHECK(patchy::neutral_temperature_tint(150, 130, 100)[0] < 0);
+  CHECK(patchy::neutral_temperature_tint(120, 140, 160)[0] > 0);
+  for (const int gray : {0, 1, 128, 255}) {
+    CHECK((patchy::neutral_temperature_tint(gray, gray, gray) == std::array<int, 2>{0, 0}));
+  }
+  // Deep blue: Temperature stops at +100 and the result is still blue, but less so.
+  const auto blue = patchy::neutral_temperature_tint(30, 60, 250);
+  CHECK(blue[0] == 100);
+  const double before = 250.0 - 30.0;
+  const double after = spread_after({30, 60, 250}, blue);
+  CHECK(after > 10.0 && after < before);
+}
+
 // Temperature and Tint in Photoshop's 'vibA' block (GitHub issue 802): two longs beside
 // Vibrance and Saturation. A legacy block holding them is a real Vibrance layer, an unedited
 // one re-emits byte for byte, and Patchy's own writer makes exactly the bytes Photoshop 2027
 // writes for the same values (temperature, tint, vibrance, Strt; 'tint' in the long key
-// form). The newer algorithm (useLegacy false) stays a placeholder with or without them.
+// form). The newer algorithm (useLegacy false) reads and writes the same way.
 void psd_vibrance_reads_and_writes_temperature_and_tint() {
   const auto bytes_of = [](std::string_view hex) {
     const auto nibble = [](char c) { return static_cast<std::uint8_t>(c <= '9' ? c - '0' : c - 'a' + 10); };
@@ -5194,17 +5359,19 @@ void psd_vibrance_reads_and_writes_temperature_and_tint() {
   CHECK(clamped.has_value() && clamped->vibrance.temperature == -100);
   CHECK(written_block(clamped_document) == beyond);
 
-  // Photoshop's newer algorithm with a Temperature and its own Vibrance 40: still the Color
-  // and Vibrance placeholder.
+  // Photoshop's newer algorithm with a Temperature and its own Vibrance 40: a real layer too,
+  // kept byte for byte, and Patchy writes the same bytes for the same values.
   const auto newer = bytes_of(
       "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e67ffffffc4"
       "000000097573654c6567616379626f6f6c000000000876696272616e63656c6f6e670000002800");
   notices.clear();
-  const auto placeholder = read_document(newer, &notices);
-  CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
-  CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
-  CHECK(notices.size() == 1U && notices.front().find("Color and Vibrance") != std::string::npos);
-  CHECK(written_block(placeholder) == newer);
+  const auto newer_document = read_document(newer, &notices);
+  CHECK(notices.empty());
+  CHECK(newer_document.layers().front().kind() == patchy::LayerKind::Adjustment);
+  const auto newer_settings = patchy::adjustment_settings_from_layer(newer_document.layers().front());
+  CHECK(newer_settings.has_value() && (newer_settings->vibrance == patchy::VibranceAdjustment{40, 0, -60, 0, true}));
+  CHECK(written_block(newer_document) == newer);
+  CHECK(fresh_block(patchy::VibranceAdjustment{40, 0, -60, 0, true}) == newer);
 
   // A hue by saturation sweep under a Patchy-made layer with all four sliders: the Photoshop
   // open check reads this PSD (docs/photoshop-com.md) and compares its composite with
@@ -5246,15 +5413,13 @@ void psd_vibrance_reads_and_writes_temperature_and_tint() {
   patchy::test::write_bmp_artifact("temperature_tint_sweep_patchy", render);
 }
 
-// A Color and Vibrance layer as Photoshop 27 makes it carries 'useLegacy' false, the mark of
-// its newer Vibrance and Saturation algorithm (GitHub issue 802). While Vibrance and
-// Saturation are both 0 that algorithm changes nothing, so such a block is a real Vibrance
-// layer that applies Temperature and Tint as a legacy one does. The block keeps its mark:
-// untouched it re-emits byte for byte, and an edit of Temperature or Tint writes the bytes
-// Photoshop 2027 writes for those values with the mark. Setting Vibrance or Saturation in
-// Patchy drops the mark (the layer becomes legacy), and a marked block that sets either
-// stays the Color and Vibrance placeholder.
-void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
+// A Color and Vibrance layer as Photoshop 27 makes it carries 'useLegacy' false: its newer
+// Vibrance and Saturation algorithm (GitHub issue 802), Use Legacy unticked in Patchy. Such a
+// block is a real Vibrance layer: untouched it re-emits byte for byte, an edit writes the
+// bytes Photoshop 2027 writes for the same values (temperature, tint, useLegacy, vibrance,
+// Strt), and ticking Use Legacy writes the legacy block. With Vibrance and Saturation at 0 the
+// two algorithms render the same.
+void psd_vibrance_reads_and_writes_newer_algorithm() {
   const auto bytes_of = [](std::string_view hex) {
     const auto nibble = [](char c) { return static_cast<std::uint8_t>(c <= '9' ? c - '0' : c - 'a' + 10); };
     std::vector<std::uint8_t> bytes;
@@ -5298,7 +5463,7 @@ void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
     return settings.has_value() ? settings->vibrance : patchy::VibranceAdjustment{};
   };
 
-  // A real layer, marked, with no notice; untouched it goes back out byte for byte, twice.
+  // A real layer, newer algorithm, with no notice; untouched it goes back out byte for byte, twice.
   struct Case {
     const std::vector<std::uint8_t>* block;
     patchy::VibranceAdjustment expected;
@@ -5321,12 +5486,12 @@ void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
     CHECK(written_block(reread) == *entry.block);
   }
 
-  // The mark changes nothing in the render: the same colors as the legacy layer.
+  // With Vibrance and Saturation at 0 the algorithm changes nothing: the legacy layer's colors.
   patchy::AdjustmentSettings marked;
   marked.kind = patchy::AdjustmentKind::Vibrance;
   marked.vibrance = patchy::VibranceAdjustment{0, 0, 35, -15, true};
   auto legacy = marked;
-  legacy.vibrance.newer_algorithm_mark = false;
+  legacy.vibrance.newer_algorithm = false;
   CHECK(patchy::adjustment_has_effect(marked));
   for (const patchy::RgbColor color : {patchy::RgbColor{128, 128, 128}, patchy::RgbColor{200, 60, 50},
                                        patchy::RgbColor{12, 200, 255}, patchy::RgbColor{250, 128, 4}}) {
@@ -5336,10 +5501,10 @@ void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
   }
   patchy::AdjustmentSettings nothing_set;
   nothing_set.kind = patchy::AdjustmentKind::Vibrance;
-  nothing_set.vibrance.newer_algorithm_mark = true;
+  nothing_set.vibrance.newer_algorithm = true;
   CHECK(!patchy::adjustment_has_effect(nothing_set));
 
-  // Editing only Temperature or Tint keeps the mark and writes Photoshop's own bytes.
+  // Editing Temperature or Tint keeps the algorithm and writes Photoshop's own bytes.
   auto document = read_document(untouched);
   set_vibrance(document, {0, 0, -40, 0, true});
   CHECK(written_block(document) == cool);
@@ -5350,16 +5515,41 @@ void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
   set_vibrance(document, {0, 0, 0, 0, true});
   CHECK(written_block(document) == untouched);
 
-  // Setting Vibrance or Saturation makes the layer legacy: the mark goes, in the settings,
-  // in the layer's metadata and in the file, which is then the block a legacy layer writes.
-  CHECK(!patchy::clamp_vibrance(patchy::VibranceAdjustment{30, 0, 35, -15, true}).newer_algorithm_mark);
-  CHECK(!patchy::clamp_vibrance(patchy::VibranceAdjustment{0, -5, 35, -15, true}).newer_algorithm_mark);
-  CHECK(patchy::clamp_vibrance(patchy::VibranceAdjustment{0, 0, 35, -15, true}).newer_algorithm_mark);
+  // Vibrance and Saturation keep the algorithm too (clamp_vibrance no longer drops it): the
+  // settings, the layer's metadata and the file keep useLegacy false, with Photoshop 2027's own
+  // bytes for Temperature 35 and Vibrance 40, and for Saturation 10 alone.
+  CHECK(patchy::clamp_vibrance(patchy::VibranceAdjustment{30, 0, 35, -15, true}).newer_algorithm);
+  CHECK(!patchy::clamp_vibrance(patchy::VibranceAdjustment{30, 0, 35, -15, false}).newer_algorithm);
+  const auto newer_vibrance = bytes_of(
+      "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e6700000023"
+      "000000097573654c6567616379626f6f6c000000000876696272616e63656c6f6e670000002800");
+  const auto newer_saturation =
+      bytes_of("00000010000000010000000000006e756c6c00000002000000097573654c6567616379626f6f6c00"
+               "00000000537472746c6f6e670000000a");
   auto switched = read_document(warm);
   CHECK(switched.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "0;0;35;-15;1");
   set_vibrance(switched, {30, 0, 35, -15, true});
+  CHECK(switched.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "30;0;35;-15;1");
+  CHECK((vibrance_of(switched) == patchy::VibranceAdjustment{30, 0, 35, -15, true}));
+  set_vibrance(switched, {40, 0, 35, 0, true});
+  CHECK(written_block(switched) == newer_vibrance);
+  set_vibrance(switched, {0, 10, 0, 0, true});
+  CHECK(written_block(switched) == newer_saturation);
+  for (const auto& block : {newer_vibrance, newer_saturation}) {
+    std::vector<std::string> notices;
+    const auto from_photoshop = read_document(block, &notices);
+    CHECK(notices.empty());
+    CHECK(from_photoshop.layers().front().kind() == patchy::LayerKind::Adjustment);
+    CHECK(patchy::adjustment_placeholder_kind(from_photoshop.layers().front()).empty());
+    CHECK(vibrance_of(from_photoshop).newer_algorithm);
+    CHECK(written_block(from_photoshop) == block);
+  }
+  CHECK((vibrance_of(read_document(newer_vibrance)) == patchy::VibranceAdjustment{40, 0, 35, 0, true}));
+  CHECK((vibrance_of(read_document(newer_saturation)) == patchy::VibranceAdjustment{0, 10, 0, 0, true}));
+
+  // Use Legacy ticked: the block a legacy layer writes, with no useLegacy key.
+  set_vibrance(switched, {30, 0, 35, -15, false});
   CHECK(switched.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "30;0;35;-15");
-  CHECK((vibrance_of(switched) == patchy::VibranceAdjustment{30, 0, 35, -15}));
   auto legacy_document = read_document(untouched);
   set_vibrance(legacy_document, {30, 0, 35, -15});
   const auto legacy_block = written_block(legacy_document);
@@ -5367,28 +5557,59 @@ void psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint() {
   const std::string_view mark_key = "useLegacy";
   CHECK(std::search(legacy_block.begin(), legacy_block.end(), mark_key.begin(), mark_key.end()) == legacy_block.end());
   CHECK((vibrance_of(read_document(legacy_block)) == patchy::VibranceAdjustment{30, 0, 35, -15}));
-  // A layer with nothing set keeps its mark in the metadata too.
+  // A layer with nothing set keeps the algorithm in the metadata too.
   auto plain_marked = read_document(untouched);
   CHECK(plain_marked.layers().front().metadata()[patchy::kLayerMetadataAdjustmentVibrance] == "0;0;0;0;1");
 
-  // The newer algorithm at work (Vibrance or Saturation set under the mark): still the Color
-  // and Vibrance placeholder, kept byte for byte, its sliders readable for the tooltip.
-  const auto newer_vibrance = bytes_of(
-      "00000010000000010000000000006e756c6c000000030000000b74656d70657261747572656c6f6e6700000023"
-      "000000097573654c6567616379626f6f6c000000000876696272616e63656c6f6e670000002800");
-  const auto newer_saturation =
-      bytes_of("00000010000000010000000000006e756c6c00000002000000097573654c6567616379626f6f6c00"
-               "00000000537472746c6f6e670000000a");
-  for (const auto& block : {newer_vibrance, newer_saturation}) {
-    std::vector<std::string> notices;
-    const auto placeholder = read_document(block, &notices);
-    CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
-    CHECK(!patchy::adjustment_settings_from_layer(placeholder.layers().front()).has_value());
-    CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
-    CHECK(notices.size() == 1U && notices.front().find("Color and Vibrance") != std::string::npos);
-    CHECK(patchy::psd::adjustment_placeholder_values(placeholder.layers().front()).size() == 4U);
-    CHECK(written_block(placeholder) == block);
+  // The two algorithms render differently once Vibrance or Saturation is set.
+  patchy::AdjustmentSettings newer_render;
+  newer_render.kind = patchy::AdjustmentKind::Vibrance;
+  newer_render.vibrance = patchy::VibranceAdjustment{50, 0, 0, 0, true};
+  auto legacy_render = newer_render;
+  legacy_render.vibrance.newer_algorithm = false;
+  const auto newer_color = patchy::apply_adjustment_to_color(patchy::RgbColor{200, 120, 90}, newer_render);
+  const auto legacy_color = patchy::apply_adjustment_to_color(patchy::RgbColor{200, 120, 90}, legacy_render);
+  CHECK(newer_color.red != legacy_color.red || newer_color.green != legacy_color.green ||
+        newer_color.blue != legacy_color.blue);
+
+  // A hue by saturation sweep under a Patchy-made newer-algorithm layer (Temperature 20,
+  // Tint -10, Vibrance 45, Saturation -15): the Photoshop open check reads this PSD
+  // (docs/photoshop-com.md) and compares its composite with Patchy's, saved beside it.
+  constexpr std::int32_t kWidth = 96;
+  constexpr std::int32_t kHeight = 64;
+  patchy::Document sweep(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      const double hue = 6.0 * x / kWidth;
+      const double saturation = (y % 32) / 31.0;
+      const double value = y < 32 ? 0.85 : 0.45;
+      const double f = hue - std::floor(hue);
+      const std::array<double, 6> rise{1.0, 1.0 - f, 0.0, 0.0, f, 1.0};
+      const auto sector = static_cast<std::size_t>(hue);
+      const std::array<double, 3> unit{rise[sector], rise[(sector + 4U) % 6U], rise[(sector + 2U) % 6U]};
+      auto* pixel = pixels.pixel(x, y);
+      for (std::size_t c = 0; c < 3U; ++c) {
+        pixel[c] = static_cast<std::uint8_t>(std::lround(255.0 * value * (1.0 - saturation * (1.0 - unit[c]))));
+      }
+      pixel[3] = 255;
+    }
   }
+  sweep.add_pixel_layer("Sweep", std::move(pixels));
+  patchy::Layer sweep_layer(sweep.allocate_layer_id(), "Color and Vibrance 1", patchy::LayerKind::Adjustment);
+  sweep_layer.set_bounds(patchy::Rect::from_size(kWidth, kHeight));
+  patchy::AdjustmentSettings sweep_settings;
+  sweep_settings.kind = patchy::AdjustmentKind::Vibrance;
+  sweep_settings.vibrance = patchy::VibranceAdjustment{45, -15, 20, -10, true};
+  patchy::configure_adjustment_layer(sweep_layer, sweep_settings);
+  sweep.add_layer(std::move(sweep_layer));
+  const auto sweep_bytes = patchy::psd::DocumentIo::write_layered_rgb8(sweep);
+  std::filesystem::create_directories("test-artifacts");
+  std::ofstream sweep_file("test-artifacts/color-vibrance-newer-sweep-patchy.psd", std::ios::binary);
+  sweep_file.write(reinterpret_cast<const char*>(sweep_bytes.data()), static_cast<std::streamsize>(sweep_bytes.size()));
+  patchy::Document render(kWidth, kHeight, patchy::PixelFormat::rgb8());
+  render.add_pixel_layer("Patchy", patchy::Compositor{}.flatten_rgb8(sweep));
+  patchy::test::write_bmp_artifact("color_vibrance_newer_sweep_patchy", render);
 }
 
 // Channel Mixer reads and writes Photoshop's 'mixr' block: the rows land on the right
@@ -5637,7 +5858,9 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
       {"temperature_tint_transfer_matches_reference_model", temperature_tint_transfer_matches_reference_model},
       {"temperature_tint_matches_photoshop_2027_calibration", temperature_tint_matches_photoshop_2027_calibration},
       {"psd_vibrance_reads_and_writes_temperature_and_tint", psd_vibrance_reads_and_writes_temperature_and_tint},
-      {"psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint",
-       psd_vibrance_newer_algorithm_mark_applies_temperature_and_tint},
+      {"psd_vibrance_reads_and_writes_newer_algorithm", psd_vibrance_reads_and_writes_newer_algorithm},
+      {"color_vibrance_transfer_matches_reference_model", color_vibrance_transfer_matches_reference_model},
+      {"color_vibrance_matches_photoshop_2027_calibration", color_vibrance_matches_photoshop_2027_calibration},
+      {"white_balance_eyedropper_neutralizes_clicked_color", white_balance_eyedropper_neutralizes_clicked_color},
   };
 }

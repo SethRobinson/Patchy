@@ -16985,6 +16985,14 @@ Sostituirlo?</translation>
         <source>clipping mask</source>
         <translation>maschera di ritaglio</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>Imposta Temperatura e Tinta da un colore dell&apos;immagine che dovrebbe essere neutro</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>Usa il precedente algoritmo di Vividezza e Saturazione (Photoshop 2026 e precedenti)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

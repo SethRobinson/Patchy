@@ -16967,6 +16967,14 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

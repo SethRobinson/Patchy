@@ -576,23 +576,23 @@ struct SelectiveColorAdjustment {
 [[nodiscard]] std::array<double, 3> selective_color_transfer(const SelectiveColorAdjustment& settings, double red,
                                                              double green, double blue);
 
-// Photoshop's Vibrance ('vibA', the legacy algorithm): Vibrance and Saturation, -100..100
-// each. Saturation is Photoshop's own linear-light scale; Vibrance is Patchy's fixed curve
-// of each pixel's saturation, brightness and hue, fitted to Photoshop within a measured
-// tolerance (docs/adjustment-kinds.md, "Vibrance"). Temperature and Tint are the two
-// sliders Photoshop 27 added to the same block, -100..100 each: together they set one white
-// point, and that white balance runs before Vibrance and Saturation
-// (docs/adjustment-kinds-photoshop-27.md, "Temperature and Tint").
+// Photoshop's Vibrance ('vibA'): Vibrance and Saturation, -100..100 each. Two algorithms,
+// as Photoshop 27's Use Legacy box picks them. Legacy: Saturation is Photoshop's own
+// linear-light scale; Vibrance is Patchy's fixed curve of each pixel's saturation, brightness
+// and hue, fitted to Photoshop within a measured tolerance (docs/adjustment-kinds.md,
+// "Vibrance"). Newer (`newer_algorithm`, the file's useLegacy false): Patchy's own fit of
+// Photoshop 2027's Vibrance and Saturation (docs/adjustment-kinds-photoshop-27.md, "Newer
+// Vibrance and Saturation"). Temperature and Tint are the two sliders Photoshop 27 added to
+// the same block, -100..100 each: together they set one white point, and that white balance
+// runs before Vibrance and Saturation in both ("Temperature and Tint" there).
 struct VibranceAdjustment {
   int vibrance{0};
   int saturation{0};
   int temperature{0};
   int tint{0};
-  // The file marks the layer for Photoshop 27's newer Vibrance and Saturation algorithm
-  // ('useLegacy' false, its default for a new layer). Patchy does not have that algorithm, so
-  // the mark is kept only while Vibrance and Saturation are both 0, where it changes nothing;
-  // clamp_vibrance drops it once either is set, which makes the layer legacy.
-  bool newer_algorithm_mark{false};
+  // Use Legacy unticked: the newer Vibrance and Saturation (Photoshop 27's default for a new
+  // layer, stored as useLegacy false). With both at 0 the two algorithms render the same.
+  bool newer_algorithm{false};
   [[nodiscard]] bool has_effect() const noexcept {
     return vibrance != 0 || saturation != 0 || temperature != 0 || tint != 0;
   }
@@ -608,6 +608,15 @@ struct VibranceAdjustment {
 // map of the color and the two slider values (src/core/adjustment_temperature_tint.cpp).
 [[nodiscard]] std::array<double, 3> temperature_tint_transfer(int temperature, int tint,
                                                               const std::array<double, 3>& linear_rgb);
+// The newer algorithm on one color in linear sRGB light (0..1 in, 0..1 out): Temperature and
+// Tint, Saturation, then Vibrance, each a fixed map of the color's own values and the slider.
+[[nodiscard]] std::array<double, 3> color_vibrance_transfer(const VibranceAdjustment& settings,
+                                                            const std::array<double, 3>& linear_rgb);
+// The White Balance eyedropper: the Temperature and Tint (each -100..100) that bring this one
+// color (0..255 sRGB) closest to gray through temperature_tint_transfer. It only picks the two
+// slider values; the picture is then changed by the same fixed map as the sliders
+// (docs/legal-constraints.md, "Adjustment layers").
+[[nodiscard]] std::array<int, 2> neutral_temperature_tint(double red, double green, double blue);
 
 // Both Photoshop algorithms are modeled. Modern mode (Photoshop's default,
 // use_legacy false) takes brightness -150..150 and contrast -50..100; legacy
@@ -752,8 +761,7 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 // whose block Patchy keeps but could not read, or nullptr. Photoshop 27's Clarity and
 // Dehaze ('clrd') and Grain ('grnA') blocks, which Patchy never applies, give
 // "clarity_dehaze" and "grain" (GitHub issue 802). The PSD reader also sets
-// "color_vibrance" for a readable 'vibA' block holding Photoshop's newer Color and
-// Vibrance settings, which Patchy does not apply.
+// "color_vibrance" for a readable 'vibA' block holding a key Patchy does not know.
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;
 // The layer's placeholder kind token, or empty when it is not an adjustment placeholder.
 [[nodiscard]] std::string_view adjustment_placeholder_kind(const Layer& layer);

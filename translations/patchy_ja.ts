@@ -16925,6 +16925,14 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation>クリッピングマスク</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>ニュートラルであるべき画像内の色から色温度と色かぶり補正を設定</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>以前の自然な彩度と彩度のアルゴリズムを使用 (Photoshop 2026 以前)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

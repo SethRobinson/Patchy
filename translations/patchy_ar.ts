@@ -17225,6 +17225,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>clipping mask</source>
         <translation>قناع قطع</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>اضبط درجة الحرارة والصبغة الثانوية من لون في الصورة يجب أن يكون محايدًا</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>استخدام خوارزمية الحيوية والتشبع الأقدم (Photoshop 2026 وما قبله)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
