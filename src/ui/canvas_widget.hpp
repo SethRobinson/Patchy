@@ -271,7 +271,7 @@ public:
   [[nodiscard]] bool rotating_view() const noexcept;
   // True while the view is upright (rotation 0): the axis-aligned fast paths apply.
   [[nodiscard]] bool view_axis_aligned() const noexcept;
-  // In-canvas seamless tiling mode (View > Seamless Tiling in Window): paints wrap
+  // In-canvas seamless tiling mode (View > Seamless Tiling > Seamless Tiling in Window): paints wrap
   // copies of the committed composite around the document so tile seams are visible
   // and update live while painting. Overlays/gizmos and session previews stay on the
   // center tile by design. Per-canvas (per-document) state, default off.

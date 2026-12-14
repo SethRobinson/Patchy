@@ -36309,10 +36309,6 @@ Y: %2
         <translation>CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>העריכה ב-Patchy נעשית ב-RGB. הפרופיל הזה קובע מה משמעות מספרי ה-CMYK בבורר הצבעים, בחלונית המידע ובדוגמיות CMYK. גם תמונה &gt; מצב &gt; הגהת CMYK, תצוגה &gt; הגהת צבעים, ושמירות וייצוא ב-CMYK ממירים צבעים דרכו.</translation>
-    </message>
-    <message>
         <source>Patchy includes one CMYK profile, ISO Coated v2 (basICColor). The other profiles in this list were found on this computer, installed by the operating system or by other software such as Adobe applications; Patchy does not include them.</source>
         <translation>ב-Patchy כלול פרופיל CMYK אחד, ISO Coated v2 (basICColor). שאר הפרופילים ברשימה נמצאו במחשב זה, והותקנו על ידי מערכת ההפעלה או על ידי תוכנות אחרות כגון יישומי Adobe; Patchy אינו כולל אותם.</translation>
     </message>
@@ -39339,6 +39335,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type tool font: %1</source>
         <translation>גופן כלי הטקסט: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>הגהה</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>ריצוף ללא תפרים</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>העריכה ב-Patchy נעשית ב-RGB. הפרופיל הזה קובע מה משמעות מספרי ה-CMYK בבורר הצבעים, בחלונית המידע ובדוגמיות CMYK. גם תמונה &gt; מצב &gt; הגהת CMYK, תצוגה &gt; הגהה &gt; הגהת צבעים, ושמירות וייצוא ב-CMYK ממירים צבעים דרכו.</translation>
     </message>
 </context>
 <context>

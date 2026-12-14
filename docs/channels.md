@@ -11,7 +11,7 @@ Patchy keeps Photoshop document channels separate from layer masks. `Layer::mask
 - Quick Mask appears in the same dock as a temporary fixed row, but remains canvas-owned selection state. It is never added to `Document::channels()` and never affects PSD channel counts or output.
 - Imported spot channels are preserved and previewable but read-only. Their display record and pixel plane must survive PSD/PSB saves even when Patchy cannot interpret every field.
 - Composite, Red, Green, and Blue rows are derived views of the rendered document. They are not stored channels and are read-only.
-- While the active canvas simulates the print (View > Proof Colors, or the document is in Image > Mode > CMYK Proof), Cyan, Magenta, Yellow and Black rows follow Blue: the ink plates of the working CMYK separation, read-only like the components ([cmyk.md](cmyk.md)). `CanvasWidget::is_component_preview` covers all seven views; every read-only gate uses it. Row lookups go by `RowKind`, never by position.
+- While the active canvas simulates the print (View > Proof > Proof Colors, or the document is in Image > Mode > CMYK Proof), Cyan, Magenta, Yellow and Black rows follow Blue: the ink plates of the working CMYK separation, read-only like the components ([cmyk.md](cmyk.md)). `CanvasWidget::is_component_preview` covers all seven views; every read-only gate uses it. Row lookups go by `RowKind`, never by position.
 
 ## Saved selections
 

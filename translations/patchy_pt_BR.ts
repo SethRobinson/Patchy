@@ -33377,10 +33377,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
         <translation>Aberta em Imagem &gt; Modo &gt; Prova CMYK, então salvar como JPEG, TIFF ou PDF grava em CMYK novamente</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>O Patchy edita em RGB. Este perfil define o que os valores CMYK significam no seletor de cores, no painel Informações e nas amostras CMYK. Imagem &gt; Modo &gt; Prova CMYK, Visualizar &gt; Cores de prova e os salvamentos e exportações em CMYK também convertem as cores por ele.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 retorna uma imagem de %2 x %3 pixels. Só a parte sobre a seleção é aplicada, e a camada mantém o tamanho. Desfaça a seleção para aplicar o resultado inteiro.</translation>
     </message>
@@ -39339,6 +39335,18 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Type tool font: %1</source>
         <translation>Fonte da ferramenta Texto: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>Prova</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>Mosaico sem emendas</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>O Patchy edita em RGB. Este perfil define o que os valores CMYK significam no seletor de cores, no painel Informações e nas amostras CMYK. Imagem &gt; Modo &gt; Prova CMYK, Visualizar &gt; Prova &gt; Cores de prova e os salvamentos e exportações em CMYK também convertem as cores por ele.</translation>
     </message>
 </context>
 <context>

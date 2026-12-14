@@ -33258,10 +33258,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
         <translation>이미지 &gt; 모드 &gt; CMYK 교정으로 열었으므로 JPEG, TIFF 또는 PDF로 저장하면 다시 CMYK로 기록됩니다</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy는 RGB로 편집합니다. 이 프로파일은 색상 피커, 정보 패널, CMYK 견본에서 CMYK 값의 의미를 정합니다. 이미지 &gt; 모드 &gt; CMYK 교정, 보기 &gt; 색상 교정, CMYK 저장 및 내보내기도 이 프로파일로 색상을 변환합니다.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1은(는) %2 x %3 픽셀 이미지를 반환합니다. 선택 영역에 겹치는 부분만 적용되며 레이어 크기는 그대로 유지됩니다. 전체 결과를 적용하려면 선택을 해제하세요.</translation>
     </message>
@@ -39191,6 +39187,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type tool font: %1</source>
         <translation>문자 도구 글꼴: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>교정</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>이음새 없는 타일</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy는 RGB로 편집합니다. 이 프로파일은 색상 피커, 정보 패널, CMYK 견본에서 CMYK 값의 의미를 정합니다. 이미지 &gt; 모드 &gt; CMYK 교정, 보기 &gt; 교정 &gt; 색상 교정, CMYK 저장 및 내보내기도 이 프로파일로 색상을 변환합니다.</translation>
     </message>
 </context>
 <context>
