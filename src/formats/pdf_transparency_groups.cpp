@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <map>
 #include <set>
@@ -571,7 +572,8 @@ bool apply_transparency_groups(std::vector<std::uint8_t>& bytes, const Transpare
   out.reserve(bytes.size() + 4096);
   const auto append = [&out](std::string_view text) { out.insert(out.end(), text.begin(), text.end()); };
   out.insert(out.end(), bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(order.front().first));
-  std::vector<std::optional<std::size_t>> offsets(next_object);
+  // 64-bit even where size_t is 32 (wasm), so the ten-digit xref limit below is a real test.
+  std::vector<std::optional<std::uint64_t>> offsets(next_object);
   for (std::size_t index = 0; index < order.size(); ++index) {
     const auto [offset, number] = order[index];
     const std::size_t end = index + 1 < order.size() ? order[index + 1].first : table->offset;
