@@ -1094,6 +1094,13 @@ bool CanvasWidget::target_path_outline_tool_allows() const {
   if (!panel_path_targeted_) {
     return false;
   }
+  // Right after an open the active layer's own text boundary (path or area text) stays
+  // hidden with the Move box until a layer pick (GitHub issue 785): the open made that layer
+  // active, the user did not target its contour.
+  if (move_transform_box_awaits_layer_pick_ && !active_document_path_.has_value() &&
+      layer_edit_target_ != LayerEditTarget::VectorMask && text_area_edit_target_path() != nullptr) {
+    return false;
+  }
   // A work path, saved path or vector mask outline draws with any tool. A shape layer's own
   // path draws only under the shape tools: under Brush or Move, Photoshop shows none, and
   // the outline read as part of the artwork.

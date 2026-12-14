@@ -453,6 +453,9 @@ void MainWindow::handle_paths_panel_target(int kind, DocumentPathId id) {
   if (static_cast<PathsPanel::RowKind>(kind) == PathsPanel::RowKind::LayerPath) {
     active_document_path_id_.reset();
     canvas_->set_active_document_path(std::nullopt);
+    // Clicking the layer's own row targets its outline on purpose, so a text boundary hidden
+    // since the open shows, with the Move box (GitHub issue 785).
+    canvas_->show_move_transform_box_for_layer_pick();
     // A pixel layer's row is its vector mask: picking it targets the mask, as a click
     // on the mask's thumbnail does, so the Pen and path tools edit it (#447).
     if (has_active_document() && canvas_->text_area_edit_target_path() == nullptr) {
