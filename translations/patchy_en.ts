@@ -16967,6 +16967,110 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -38925,6 +39029,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

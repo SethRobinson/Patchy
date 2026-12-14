@@ -16985,6 +16985,110 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation>máscara de recorte</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>No se pudo terminar el PDF: Patchy no pudo volver a leer lo que escribió.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>El PDF superaría el tamaño que puede direccionar su tabla de referencias cruzadas.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>Las capas para reabrir solo se conservan en un PDF de una página.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>Las capas para reabrir no se conservan en un documento de 32 bits: Photoshop las conserva hasta 16 bits.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>Las capas para reabrir solo se conservan hasta 30000 píxeles de ancho y alto, como en Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Impresión de alta calidad</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Tamaño de archivo mínimo</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Cada imagen a su resolución completa, calidad JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Las imágenes de más de 300 píxeles por pulgada se reducen a 300, calidad JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Las imágenes de más de 150 píxeles por pulgada se reducen a 150, calidad JPEG 75. Para correo y pantallas.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>Elija usted la calidad de imagen y la reducción de resolución.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Conservar las capas para reabrir en Patchy o Photoshop</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Guarda una copia del documento con capas dentro del PDF, para que Patchy y Photoshop lo abran con todas sus capas. Otros programas de PDF solo muestran la página, y el archivo es más grande.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>Reducir la resolución de las imágenes a:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Las imágenes con más píxeles por pulgada que este valor en la página se reducen a él. Las imágenes iguales o inferiores nunca se amplían.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Desactivado (resolución completa)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 píxeles por pulgada</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Seguridad</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Pedir una contraseña para abrir el PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Contraseña:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Confirmar contraseña:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>El PDF se cifra con AES-256. Patchy no guarda la contraseña en ningún sitio y sin ella nadie puede abrir el archivo, así que guárdela en un lugar seguro.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Disponible para una página de todo el lienzo.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Escriba la contraseña con la que se abrirá el PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Las dos contraseñas no coinciden.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>Las capas para reabrir solo se conservan en un PDF de una página de todo el lienzo, así que este PDF no las tiene.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39012,6 +39116,14 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>Las notas indican cada capa que se guardó como imagen y por qué. Si está desactivado, solo aparecen en la barra de estado.</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>No disponible para un documento de 32 bits: las capas para reabrir se conservan hasta 16 bits, como en Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>No disponible para un documento de más de 30000 píxeles de ancho o alto, como en Photoshop.</translation>
     </message>
 </context>
 <context>

@@ -59,6 +59,9 @@ public:
   // A missing or circular reference resolves to null.
   [[nodiscard]] const Object& resolve(const Object& object) const;
   [[nodiscard]] const Object& object(Reference reference) const;
+  // Every object number the cross-reference data names, members of object streams
+  // included, ascending: what a pass that rewrites the whole file walks (formats/pdf_finish).
+  [[nodiscard]] std::vector<std::uint32_t> object_numbers() const;
   // Dictionary lookup that resolves the result: the form nearly every caller wants,
   // because any value in a PDF may be an indirect reference.
   [[nodiscard]] const Object& get(const Object& container, std::string_view key) const;

@@ -242,6 +242,7 @@ int main(int argc, char** argv) {
            tiff_layers_tests,
            tiff_flat_tests,
            pdf_photoshop_layers_tests,
+           pdf_finish_tests,
            hdr_display_tests,
            red_eye_tests,
            perspective_planes_tests,

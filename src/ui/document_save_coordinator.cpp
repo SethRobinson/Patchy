@@ -324,7 +324,9 @@ std::optional<DocumentSaveResult> DocumentSaveCoordinator::write_prepared(
     // of scanned pages took 10 s on this thread); PDF reports its pages.
     const Document snapshot = std::as_const(target->document);
     // A layered TIFF carries Photoshop layer records; a flat one is the composite.
-    const bool layered_tiff = is_tiff_extension(extension) && effective_image_options.tiff_layers.value_or(false);
+    // So does a PDF that keeps its layers for reopening.
+    const bool layered_tiff = (is_tiff_extension(extension) && effective_image_options.tiff_layers.value_or(false)) ||
+                              (is_pdf_extension(extension) && effective_image_options.pdf_photoshop_layers);
     host_.run_write(path, /*on_worker*/ true, !quiet,
                     [&snapshot, &path, &extension, &effective_image_options, &writer_notices, &watermark,
                      layered_tiff](SaveProgress& progress) {

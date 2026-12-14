@@ -16925,6 +16925,110 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation>剪裁遮色片</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>無法完成 PDF：Patchy 無法讀回已寫入的內容。</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF 將超出其交互參照表可定址的大小。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>僅在單頁 PDF 中保留用於重新開啟的圖層。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32 位元文件不保留用於重新開啟的圖層：Photoshop 最多保留到 16 位元。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>與 Photoshop 一樣，僅在寬度和高度不超過 30000 像素時保留用於重新開啟的圖層。</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>高品質列印</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>最小檔案大小</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>每張影像均為完整解析度，JPEG 品質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>高於每英寸 300 像素的影像縮小到 300，JPEG 品質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>高於每英寸 150 像素的影像縮小到 150，JPEG 品質 75。適合電子郵件和螢幕。</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>自行選擇影像品質和縮減取樣。</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>保留圖層，以便在 Patchy 或 Photoshop 中重新開啟</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>在 PDF 中儲存一份含圖層的文件副本，讓 Patchy 和 Photoshop 能連同所有圖層開啟它。其他 PDF 程式只顯示頁面，檔案也會更大。</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>影像縮減取樣至：</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>頁面上每英寸像素數高於此值的影像會縮小到此值。等於或低於此值的影像絕不會被放大。</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>關閉（完整解析度）</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>每英寸 %1 像素</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>安全性</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>開啟 PDF 時需要密碼</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>密碼：</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>確認密碼：</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF 使用 AES-256 加密。Patchy 不會在任何地方儲存密碼，沒有密碼任何人都無法開啟該檔案，請妥善保管。</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>適用於整個畫布的單頁。</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>請輸入用於開啟 PDF 的密碼。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>兩次輸入的密碼不一致。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>僅在整個畫布的單頁 PDF 中保留用於重新開啟的圖層，因此此 PDF 不包含圖層。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -38866,6 +38970,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>備註會列出每個儲存為影像的圖層及其原因。取消勾選後，只會顯示在狀態列。</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>不適用於 32 位元文件：與 Photoshop 一樣，用於重新開啟的圖層最多保留到 16 位元。</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>與 Photoshop 一樣，不適用於寬度或高度超過 30000 像素的文件。</translation>
     </message>
 </context>
 <context>

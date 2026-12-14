@@ -31,9 +31,21 @@ Alpha and spot channels are in an `Alph` block: u32 channels in the document, u3
 - A page `/LastModified` more than 60 seconds after the private data's adds one note ("changed after Photoshop saved it"); the layers open anyway, as in Photoshop, which ignores both the date and a changed page. `page_changed_after_photoshop_save` parses both with `parse_pdf_date` (`D:YYYYMMDDHHmmSS` with an optional `Z` or `+HH'mm'` offset, every part after the year optional, compared in UTC). An equal, earlier or slightly later page date is the same save (`kPhotoshopSaveDateSlackSeconds`); dates that do not parse compare as text, so any difference counts.
 - The document is marked `metadata().values["pdf.layers"] = "photoshop"`.
 
+## Writing
+
+"Keep layers for reopening in Patchy or Photoshop" (PDF Options, [pdf.md](pdf.md) "Finishing pass") writes this data: `psd::photoshop_pdf_layers` (psd_tiff.cpp) runs the PSD writer as the layered TIFF does (always RGB) and splits it; `pdf::finish_pdf` (formats/pdf_finish.cpp) adds the objects and the page's `/PieceInfo`.
+
+- The layer data is the layered TIFF's tag 37724 after its header (`document_data_blocks`, shared with `write_layered_tiff`), with the layer count made positive. `/ImageResources` drops 1039, the metadata resources a TIFF keeps in tags (1028, 1058, 1059, 1060, 1061) and the saved-channel resources (1006, 1007, 1045, 1053, 1077): Patchy writes no `Alph` block, so saved channels are left out.
+- `/CompositeImage`: the PSD's flattened planes interleaved, Flate without a predictor, 8 or 16 bits, `[/ICCBased]` with the document's embedded profile or `/DeviceRGB` without one, and a `/DeviceGray` `/SMask` of straight alpha (no `/Matte`) when the document has no Background.
+- The private dictionary has `/CompositeImage`, `/ImageResources`, `/StandardImageFileData`, `/StandardImageFileLength` (decoded size), `/RoundTrip true` and `/SaveTransparency`; the page and `/AdobePhotoshop` carry the same `/LastModified` (UTC, `pdf_date_now`), so the reader adds no "changed" note.
+- Limits are Photoshop's: `photoshop_pdf_layers` refuses 32-bit and a side above `kPhotoshopPdfLayersMaxPixels` (30000), and `finish_pdf` refuses a file of more than one page. The page itself is whatever the PDF writer drew (flat, editable objects, a downsampled image), unchanged.
+- An encrypted file keeps the data inside the encryption; the probe sees it only after the password (it reads unencrypted files only), so such a PDF opens through the PDF path, not as layers.
+
+Tests: `pdf_finish_keeps_layers_for_reopening`, `pdf_finish_keeps_sixteen_bit_and_transparent_layers`, `pdf_finish_refuses_layers_beyond_photoshop_limits`, `ui_pdf_export_keeps_layers_and_password_to_a_unicode_path`.
+
 ## App open path
 
-`pdf_path_has_photoshop_layers` (main_window_files.cpp, memory-mapped, last answer cached) decides three places: `open_document_path` skips the viewer, `load_document_interactive_once` skips the Import PDF dialog, and `load_document_from_path` tries `open_layered_pdf` before the page import (so scripts and command-line opens get the layers too). The viewer's Edit... still imports pages (`PdfImportDialogStart::import_pages`). File Info comes from the PDF (`capture_file_info`). Layers that cannot be read: the page is imported at the remembered resolution and the notes say why. Save routes to Save As with `.psd`, as for every PDF ([pdf.md](pdf.md)); Patchy's own PDF saves do not write this data.
+`pdf_path_has_photoshop_layers` (main_window_files.cpp, memory-mapped, last answer cached) decides three places: `open_document_path` skips the viewer, `load_document_interactive_once` skips the Import PDF dialog, and `load_document_from_path` tries `open_layered_pdf` before the page import (so scripts and command-line opens get the layers too). The viewer's Edit... still imports pages (`PdfImportDialogStart::import_pages`). File Info comes from the PDF (`capture_file_info`). Layers that cannot be read: the page is imported at the remembered resolution and the notes say why. Save routes to Save As with `.psd`, as for every PDF ([pdf.md](pdf.md)); Patchy's own PDF saves write this data only with "Keep layers for reopening" (Writing, above).
 
 Tests: `pdf_photoshop_layers_*` (synthetic files from tests/photoshop_pdf_fixture.hpp, damaged data, a Unicode path, the date parser and the gap's edges, Photoshop's files against their PSDs, and the reporter's CS6 and 2021 files `issue-776-*.pdf` in the same local fixture folder), `ui_photoshop_pdf_*`.
 

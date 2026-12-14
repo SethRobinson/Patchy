@@ -378,6 +378,139 @@ std::vector<std::uint8_t> big_endian_longs(std::span<const std::uint32_t> values
 
 }  // namespace
 
+namespace {
+
+// The document data a layered TIFF's tag 37724 holds after its header, and a Photoshop PDF's
+// /StandardImageFileData holds whole: the layer block first (the depth's own key), then the
+// global layer mask info as 'LMsk', then the PSD's document-level blocks in their order, each
+// padded to 4 bytes. `merged_transparency` reports a negative layer count (the composite has
+// an alpha channel). With `positive_layer_count` the count is written positive whatever it
+// was, as Photoshop's PDF writes it.
+std::vector<std::uint8_t> document_data_blocks(const PsdParts& parts, bool positive_layer_count,
+                                               bool& merged_transparency) {
+  const auto& header = parts.header;
+  const std::string layer_key = header.depth == 16 ? "Lr16" : header.depth == 32 ? "Lr32" : "Layr";
+  std::span<const std::uint8_t> layer_block;
+  if (header.depth == 8) {
+    layer_block = parts.layer_info;
+  }
+  for (const auto& [key, payload] : parts.blocks) {
+    if (key == layer_key && header.depth != 8) {
+      layer_block = payload;
+    }
+  }
+  if (layer_block.size() < 2U) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The document has no layers to write"));
+  }
+  const auto layer_count = layer_count_of(layer_block);
+  merged_transparency = layer_count < 0;
+  std::vector<std::uint8_t> positive_block;
+  if (positive_layer_count && layer_count < 0) {
+    positive_block.assign(layer_block.begin(), layer_block.end());
+    const auto count = static_cast<std::uint16_t>(-static_cast<std::int32_t>(layer_count));
+    positive_block[0] = static_cast<std::uint8_t>(count >> 8U);
+    positive_block[1] = static_cast<std::uint8_t>(count & 0xFFU);
+    layer_block = positive_block;
+  }
+  std::vector<std::pair<std::string, std::span<const std::uint8_t>>> blocks;
+  blocks.emplace_back(layer_key, layer_block);
+  if (!parts.global_mask.empty()) {
+    blocks.emplace_back("LMsk", parts.global_mask);
+  }
+  for (const auto& [key, payload] : parts.blocks) {
+    if (key != layer_key) {
+      blocks.emplace_back(key, payload);
+    }
+  }
+  BigEndianWriter source;
+  for (const auto& [key, payload] : blocks) {
+    source.write_bytes(std::array<std::uint8_t, 4>{'8', 'B', 'I', 'M'});
+    source.write_bytes(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(key.data()), 4U));
+    source.write_u32(static_cast<std::uint32_t>(payload.size()));
+    source.write_bytes(payload);
+    for (auto pad = (4U - (payload.size() % 4U)) % 4U; pad > 0U; --pad) {
+      source.write_u8(0);
+    }
+  }
+  return std::move(source.bytes());
+}
+
+// Saved-channel resources (alpha names, identifiers, display info): a Photoshop PDF keeps its
+// saved channels in an 'Alph' block, which Patchy does not write, so their resources go too.
+bool is_saved_channel_resource(std::uint16_t id) noexcept {
+  return id == 1006U || id == 1007U || id == 1045U || id == 1053U || id == 1077U;
+}
+
+}  // namespace
+
+PhotoshopPdfLayers photoshop_pdf_layers(const Document& document, const LayeredTiffWriteOptions& options) {
+  if (document.color_state().bit_depth == BitDepth::Float32) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP(
+        "QObject", "Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits."));
+  }
+  if (std::max(document.width(), document.height()) > kPhotoshopPdfLayersMaxPixels) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP(
+        "QObject", "Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop."));
+  }
+  WriteOptions psd_options;
+  psd_options.preserve_source_color_mode = false;
+  psd_options.progress = options.progress;
+  auto parts = split_psd(DocumentIo::write_layered_rgb8(document, psd_options));
+  if (parts.header.depth != 8 && parts.header.depth != 16) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP(
+        "QObject", "Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits."));
+  }
+  if (parts.planes.size() < 3U) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Patchy writes layered TIFF files in RGB only"));
+  }
+  PhotoshopPdfLayers result;
+  result.width = parts.header.width;
+  result.height = parts.header.height;
+  result.depth = parts.header.depth;
+  bool merged_transparency = false;
+  result.layer_data = document_data_blocks(parts, /*positive_layer_count*/ true, merged_transparency);
+  // The profile is the composite's ICCBased space and XMP the catalog's, as in Photoshop's
+  // files; the saved channels are left out with their resources.
+  BigEndianWriter kept;
+  const auto metadata_free = tiff_image_resources(parts.resources);
+  std::size_t position = 0;
+  while (metadata_free.size() - position >= 12U) {
+    const auto start = position;
+    const auto id = static_cast<std::uint16_t>((metadata_free[position + 4U] << 8U) | metadata_free[position + 5U]);
+    position += 6U;
+    position += ((1U + static_cast<std::size_t>(metadata_free[position]) + 1U) / 2U) * 2U;
+    const auto length = (static_cast<std::size_t>(metadata_free[position]) << 24U) |
+                        (static_cast<std::size_t>(metadata_free[position + 1U]) << 16U) |
+                        (static_cast<std::size_t>(metadata_free[position + 2U]) << 8U) |
+                        metadata_free[position + 3U];
+    position += 4U + length + (length % 2U);
+    if (!is_saved_channel_resource(id)) {
+      kept.write_bytes(std::span<const std::uint8_t>(metadata_free).subspan(start, position - start));
+    }
+  }
+  result.image_resources = std::move(kept.bytes());
+  for (std::size_t plane = 0; plane < 3U; ++plane) {
+    result.composite_planes.push_back(std::move(parts.planes[plane]));
+  }
+  if (merged_transparency && parts.planes.size() > 3U) {
+    result.composite_alpha = std::move(parts.planes[3]);
+  }
+  result.icc_profile = document.color_state().embedded_icc_profile;
+  return result;
+}
+
+namespace {
+
+std::vector<std::uint8_t> layered_tiff_source_data(const PsdParts& parts, bool& merged_transparency) {
+  BigEndianWriter source;
+  source.write_bytes(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(kDocumentDataHeader.data()),
+                                                   kDocumentDataHeader.size()));
+  source.write_bytes(document_data_blocks(parts, /*positive_layer_count*/ false, merged_transparency));
+  return std::move(source.bytes());
+}
+
+}  // namespace
+
 std::vector<std::uint8_t> write_layered_tiff(const Document& document, const LayeredTiffWriteOptions& options) {
   WriteOptions psd_options;
   psd_options.preserve_source_color_mode = false;
@@ -392,44 +525,10 @@ std::vector<std::uint8_t> write_layered_tiff(const Document& document, const Lay
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Patchy writes layered TIFF files in RGB only"));
   }
 
-  // Tag 37724: the layer block first (the depth's own key), then the global layer mask
-  // info as 'LMsk', then the PSD's document-level blocks in their order.
-  const std::string layer_key = header.depth == 16 ? "Lr16" : header.depth == 32 ? "Lr32" : "Layr";
-  std::span<const std::uint8_t> layer_block;
-  if (header.depth == 8) {
-    layer_block = parts.layer_info;
-  }
-  for (const auto& [key, payload] : parts.blocks) {
-    if (key == layer_key && header.depth != 8) {
-      layer_block = payload;
-    }
-  }
-  if (layer_block.size() < 2U) {
-    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The document has no layers to write"));
-  }
-  const bool merged_transparency = layer_count_of(layer_block) < 0;
-  std::vector<std::pair<std::string, std::span<const std::uint8_t>>> blocks;
-  blocks.emplace_back(layer_key, layer_block);
-  if (!parts.global_mask.empty()) {
-    blocks.emplace_back("LMsk", parts.global_mask);
-  }
-  for (const auto& [key, payload] : parts.blocks) {
-    if (key != layer_key) {
-      blocks.emplace_back(key, payload);
-    }
-  }
+  // Tag 37724: the header, then the document data blocks.
+  bool merged_transparency = false;
   BigEndianWriter source;
-  source.write_bytes(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(kDocumentDataHeader.data()),
-                                                   kDocumentDataHeader.size()));
-  for (const auto& [key, payload] : blocks) {
-    source.write_bytes(std::array<std::uint8_t, 4>{'8', 'B', 'I', 'M'});
-    source.write_bytes(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(key.data()), 4U));
-    source.write_u32(static_cast<std::uint32_t>(payload.size()));
-    source.write_bytes(payload);
-    for (auto pad = (4U - (payload.size() % 4U)) % 4U; pad > 0U; --pad) {
-      source.write_u8(0);
-    }
-  }
+  source.write_bytes(layered_tiff_source_data(parts, merged_transparency));
 
   // The file: header, strips and out-of-line values, then IFD0.
   BigEndianWriter out;

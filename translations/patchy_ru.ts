@@ -17045,6 +17045,110 @@ Do you want to replace it?</source>
         <source>clipping mask</source>
         <translation>обтравочная маска</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>Не удалось завершить PDF: Patchy не смог прочитать то, что записал.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF превысит размер, который может адресовать его таблица перекрёстных ссылок.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>Слои для повторного открытия не сохраняются для 32-битного документа: Photoshop сохраняет их до 16 бит.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>Слои для повторного открытия сохраняются только до 30000 пикселей в ширину и высоту, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Высококачественная печать</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Наименьший размер файла</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Каждое изображение в полном разрешении, качество JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Изображения выше 300 пикселей на дюйм уменьшаются до 300, качество JPEG 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Изображения выше 150 пикселей на дюйм уменьшаются до 150, качество JPEG 75. Для почты и экранов.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>Выберите качество изображения и понижение разрешения сами.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Сохранить слои для повторного открытия в Patchy или Photoshop</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Сохраняет копию документа со слоями внутри PDF, чтобы Patchy и Photoshop открывали его со всеми слоями. Другие программы для PDF показывают только страницу, а файл становится больше.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>Понизить разрешение изображений до:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Изображения, у которых на странице больше пикселей на дюйм, чем это значение, уменьшаются до него. Изображения с этим значением или меньше никогда не увеличиваются.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Выкл. (полное разрешение)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 пикселей на дюйм</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Безопасность</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Запрашивать пароль для открытия PDF</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Пароль:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Подтвердите пароль:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF шифруется по AES-256. Patchy нигде не хранит пароль, и без него никто не сможет открыть файл, поэтому сохраните его в надёжном месте.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Доступно для одной страницы всего холста.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Введите пароль для открытия PDF.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Пароли не совпадают.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы всего холста, поэтому в этом PDF их нет.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39158,6 +39262,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation>В примечаниях перечислены все слои, сохранённые как изображения, и причины. Если флажок снят, они показываются только в строке состояния.</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>Недоступно для 32-битного документа: слои для повторного открытия сохраняются до 16 бит, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Недоступно для документа шире или выше 30000 пикселей, как в Photoshop.</translation>
     </message>
 </context>
 <context>

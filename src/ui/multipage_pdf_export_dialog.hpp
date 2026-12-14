@@ -67,6 +67,9 @@ struct PdfOptionsDialogContext {
   // The pages hold more than one flat image, so "Keep layers as editable objects" (and
   // the missing-fonts choice under it) applies.
   bool layered{true};
+  // Why the active document cannot keep its layers for reopening (32-bit, larger than
+  // Photoshop's 30000 pixels), shown in place of that option's note; empty when it can.
+  QString reopen_layers_unavailable;
   // The editable check's starting state; nullopt takes the remembered one
   // (exportOptions/multiPagePdfEditableLayers).
   std::optional<bool> editable_default;
