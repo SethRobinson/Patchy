@@ -393,7 +393,11 @@ std::vector<std::uint8_t> aes_cbc_encrypt_no_pad(std::span<const std::uint8_t> k
     add_round_key(keys.rounds);
   };
 
-  std::vector<std::uint8_t> out(data.begin(), data.end());
+  // Sized exactly, then filled by copy: built from the span's range instead, GCC 12's
+  // optimizer loses track of the storage through revision6_hash and reports a false-positive
+  // -Wfree-nonheap-object (docs/platform.md, "The flatpak build is a second Linux compiler").
+  std::vector<std::uint8_t> out(data.size());
+  std::copy(data.begin(), data.end(), out.begin());
   std::uint8_t chain[16];
   std::memcpy(chain, iv.data(), 16);
   for (std::size_t offset = 0; offset < out.size(); offset += 16) {

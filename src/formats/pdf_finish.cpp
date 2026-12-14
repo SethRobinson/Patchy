@@ -285,7 +285,8 @@ std::string pdf_date_now() {
   int month = 1;
   int day = 1;
   civil_from_days(days, year, month, day);
-  char buffer[32];
+  // Room for six full-range ints: GCC's -Wformat-truncation cannot see the fields' real ranges.
+  char buffer[64];
   std::snprintf(buffer, sizeof(buffer), "D:%04d%02d%02d%02d%02d%02dZ", year, month, day, static_cast<int>(rest / 3600),
                 static_cast<int>((rest / 60) % 60), static_cast<int>(rest % 60));
   return buffer;
