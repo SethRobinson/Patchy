@@ -102,10 +102,9 @@ void drive_filter_dialog(const QString& filter_id, QPointF target, const QString
         [&] { return preview->property("filterDialogRenderedFilterId").toString() == filter_id; }, 8000));
     CHECK(process_events_until([&] { return preview->property("filterSpatialOverlayVisible").toBool(); },
                                3000));
-    const QSizeF shown(preview->image().width() * preview->zoom(), preview->image().height() * preview->zoom());
-    const QRectF displayed(QPointF((preview->width() - shown.width()) / 2.0,
-                                   (preview->height() - shown.height()) / 2.0),
-                           shown);
+    // The preview's frame is full size, so a large photo's reduced image is drawn scaled up
+    // into it (GitHub issue 846): its widget rectangle, not the image's pixel size.
+    const auto displayed = preview->displayed_image_rect();
     const QPointF from(displayed.left() + preview->property("filterCenterXNormalized").toDouble() * displayed.width(),
                        displayed.top() + preview->property("filterCenterYNormalized").toDouble() * displayed.height());
     const QPoint to = QPointF(displayed.left() + displayed.width() * target.x(),

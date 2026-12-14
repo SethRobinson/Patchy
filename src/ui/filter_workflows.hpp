@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -166,6 +167,10 @@ struct FilterDialogPreviewSource {
   Rect bounds{};
   FilterSelection selection;
   const FilterRegistry* registry{nullptr};
+  // The same pixels, owned: with it, a reduced preview renders the visible area from the
+  // full-size layer at 100% and above, on a worker that may outlive the call (GitHub issue
+  // 846). Without it the preview stays the reduced proxy at every zoom.
+  std::shared_ptr<const PixelBuffer> shared_pixels{};
 };
 
 // Lets the canvas selection change while request_filter_settings runs (local-028; docs/

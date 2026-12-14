@@ -39,7 +39,8 @@ For text, vectors and other editing features, see the [full feature list](featur
 
 - G'MIC Filter Library on desktop: nearly 400 standard G'MIC filters, with controls built from each filter's own description and shown in the interface language, live preview on the layer, multi-layer input and output, draggable point markers on the canvas, and script access
 - Filter > Last Filter (Ctrl+Alt+F) repeats the last filter with its settings on the current layer and selection, for catalog filters (including GEGL), Filter Gallery looks, G'MIC filters and Windows filter plug-ins
-- Filter dialogs show a zoomable preview of the result; the Preview checkbox before Reset also shows it on the canvas and stays as you last left it in any filter dialog
+- Filter dialogs show a zoomable preview of the result, at real size from 100% up (the visible area is rendered from the full-size layer); the Preview checkbox before Reset also shows it on the canvas and stays as you last left it in any filter dialog
+- Built-in and GEGL filter dialogs, and new Smart Filters, open with the settings you last applied in them, kept across restarts; Reset returns to the defaults
 - Filter Gallery with live full-resolution preview, stacks, favorites and Saved Looks; Stylize and Render add angled Wind, Tiles, Extrude, Solarize, Find Edges, Trace Contour, Diffuse, Fibers, Difference Clouds, Lens Flare and Flame (14 presets, path mode); Liquify with warp, twirl, pucker, bloat and freeze brushes
 - Tilt-Shift Blur (Filter > Blur, and in the Filter Gallery): a sharp band of focus with blur growing on both sides, for a miniature look; handles on the preview move the band, turn it and set its width
 

@@ -29,6 +29,7 @@
 #include "psd/psd_filter_effects.hpp"
 #include "psd/psd_smart_objects.hpp"
 #include "ui/background_workers.hpp"
+#include "ui/filter_dialog_memory.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/layer_list_widget.hpp"
@@ -1729,6 +1730,10 @@ void MainWindow::editable_smart_filter_dialog(
   bool creating_stack = false;
   std::vector<std::optional<std::size_t>> entry_sources;
   if (adding) {
+    // A new Smart Filter opens with what the user last applied in this kind's dialog
+    // (GitHub issue 846); an edit keeps opening with its entry's own values (below).
+    initial_invocation =
+        remembered_filter_settings(editable_smart_filter_dialog_spec(kind), std::move(initial_invocation));
     if (const auto* current = layer->smart_filter_stack(); current != nullptr) {
       if (current->support != SmartFilterStackSupport::Supported) {
         show_status_error(
@@ -1954,6 +1959,10 @@ void MainWindow::editable_smart_filter_dialog(
       this, dialog_spec, preview_changed, std::move(initial_invocation),
       nullptr, &blending_settings);
   close_async_pixel_preview(preview_state);
+  // Only a new Smart Filter is remembered: an edit is about its entry (GitHub issue 846).
+  if (adding && settings.has_value()) {
+    remember_filter_settings(dialog_spec, *settings);
+  }
   layer = doc.find_layer(layer_id);
   if (layer == nullptr) {
     return;
@@ -2835,11 +2844,16 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
           canvas_->document_changed();
         }
       });
-      const FilterDialogPreviewSource dialog_preview_source{
+      FilterDialogPreviewSource dialog_preview_source{
           source_pixels.get(), source_bounds, selection, &registry};
+      // Owned too, so the dialog's 100% preview can render the visible area at full size
+      // on a worker that may outlive the dialog (GitHub issue 846).
+      dialog_preview_source.shared_pixels = source_pixels;
+      // The dialog opens with what the user last applied in it (GitHub issue 846): the
+      // remembered parameters over the catalog defaults, today's colors and path kept.
       auto settings =
           request_filter_settings(this, dialog_spec, preview_changed,
-                                  std::move(initial_invocation),
+                                  remembered_filter_settings(dialog_spec, std::move(initial_invocation)),
                                   &dialog_preview_source, nullptr, dialog_notice, &selection_link);
       selection_refresh.stop();
       close_async_pixel_preview(preview_state);
@@ -2856,6 +2870,7 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
         statusBar()->showMessage(tr("Cancelled %1").arg(display_name));
         return;
       }
+      remember_filter_settings(dialog_spec, *settings);
       applied_settings = std::move(settings);
       // OK applies inside the selection as it is now.
       selection = filter_selection(*canvas_);
