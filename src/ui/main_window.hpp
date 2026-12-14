@@ -1733,7 +1733,7 @@ private:
   void choose_custom_canvas_backdrop_color();
   void apply_canvas_aid_settings(CanvasWidget* canvas) const;
   void refresh_vector_preview_action();
-  // Rebuilds the canvas proof view (View > Proof Colors / Gamut Warning, docs/cmyk.md)
+  // Rebuilds the canvas proof view (View > Proof > Proof Colors / Gamut Warning, docs/cmyk.md)
   // from the two toggles, each session's CMYK Proof mode and the working CMYK space, and
   // hands each canvas its transform. announce_view shows the View toggles' status line.
   void refresh_proof_display(bool announce_view = true);
@@ -4406,7 +4406,7 @@ private:
   // separator; the actions are the menus' own).
   QAction* remove_object_action_{nullptr};
   QList<QAction*> selection_context_actions_;
-  // View > Seamless Tiling in Window: per-canvas state, so the check syncs on tab switch.
+  // View > Seamless Tiling > Seamless Tiling in Window: per-canvas state, so the check syncs on tab switch.
   QAction* tiling_mode_action_{nullptr};
   // The color well's swatches, inside tool_palette_footer_ (tool_palette_footer.hpp).
   ColorWellSwatch* primary_color_button_{nullptr};

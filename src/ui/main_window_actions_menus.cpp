@@ -3132,14 +3132,23 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   view_menu->addSeparator();
   // Views of the canvas through the working CMYK profile (docs/cmyk.md). Application-wide
   // and deliberately not remembered: a forgotten proof view would make every document
-  // look dull on the next start.
-  view_proof_colors_action_ = view_menu->addAction(tr("Proof Colors"));
+  // look dull on the next start. The two share View > Proof, which keeps the View menu
+  // short enough for a small screen (GitHub issue 827 follow-up); only the menu place
+  // moved, never an id.
+  auto* proof_menu = view_menu->addMenu(QString());
+  proof_menu->setObjectName(QStringLiteral("viewProofMenu"));
+  proof_menu->menuAction()->setMenuRole(QAction::NoRole);
+  bind_action_text(proof_menu->menuAction(), QT_TR_NOOP("Proof"));
+  register_document_action(proof_menu->menuAction());
+  view_proof_colors_action_ = proof_menu->addAction(tr("Proof Colors"));
   view_proof_colors_action_->setObjectName(QStringLiteral("viewProofColorsAction"));
+  view_proof_colors_action_->setMenuRole(QAction::NoRole);
   view_proof_colors_action_->setCheckable(true);
   register_hotkey(view_proof_colors_action_, "view.proof_colors");
   connect(view_proof_colors_action_, &QAction::toggled, this, [this] { refresh_proof_display(); });
-  view_gamut_warning_action_ = view_menu->addAction(tr("Gamut Warning"));
+  view_gamut_warning_action_ = proof_menu->addAction(tr("Gamut Warning"));
   view_gamut_warning_action_->setObjectName(QStringLiteral("viewGamutWarningAction"));
+  view_gamut_warning_action_->setMenuRole(QAction::NoRole);
   view_gamut_warning_action_->setCheckable(true);
   register_hotkey(view_gamut_warning_action_, "view.gamut_warning");
   connect(view_gamut_warning_action_, &QAction::toggled, this, [this] { refresh_proof_display(); });
@@ -3217,14 +3226,23 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* clear_selected_guides_action = guides_menu->addAction(tr("Clear Selected Guides"));
   auto* clear_guides_action = guides_menu->addAction(tr("Clear Guides"));
   view_menu->addSeparator();
-  auto* tile_preview_action = view_menu->addAction(tr("Seamless &Tile Preview"));
+  // The two seamless tiling views share View > Seamless Tiling (GitHub issue 827 follow-up:
+  // the View menu has to fit a small screen); only the menu place moved, never an id.
+  auto* seamless_menu = view_menu->addMenu(QString());
+  seamless_menu->setObjectName(QStringLiteral("viewSeamlessTilingMenu"));
+  seamless_menu->menuAction()->setMenuRole(QAction::NoRole);
+  bind_action_text(seamless_menu->menuAction(), QT_TR_NOOP("Seamless Tiling"));
+  register_document_action(seamless_menu->menuAction());
+  auto* tile_preview_action = seamless_menu->addAction(tr("Seamless &Tile Preview"));
   tile_preview_action->setObjectName(QStringLiteral("viewTilePreviewAction"));
+  tile_preview_action->setMenuRole(QAction::NoRole);
   tile_preview_action->setCheckable(true);
   register_hotkey(tile_preview_action, "view.tile_preview");
   connect(tile_preview_action, &QAction::toggled, this,
           [this, tile_preview_action](bool checked) { set_tile_preview_visible(checked, tile_preview_action); });
-  tiling_mode_action_ = view_menu->addAction(tr("Seamless Tiling in &Window"));
+  tiling_mode_action_ = seamless_menu->addAction(tr("Seamless Tiling in &Window"));
   tiling_mode_action_->setObjectName(QStringLiteral("viewTilingModeAction"));
+  tiling_mode_action_->setMenuRole(QAction::NoRole);
   tiling_mode_action_->setCheckable(true);
   tiling_mode_action_->setStatusTip(tr("Repeat the document around itself in the window so tile seams are visible while painting"));
   bind_translated_status_tip(

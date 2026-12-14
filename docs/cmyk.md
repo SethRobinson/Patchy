@@ -12,8 +12,9 @@ Patchy edits in sRGB. The working CMYK space gives single colors a CMYK reading 
 typed ink percentages into an RGB color. Nothing here changes document storage or
 rendering: pixels are always RGB, also in CMYK Proof mode ("CMYK Proof mode" below).
 
-The same space drives two views of the canvas, View > Proof Colors and View > Gamut
-Warning ("The proof view" below). They change what is painted, never the document.
+The same space drives two views of the canvas, View > Proof > Proof Colors and
+View > Proof > Gamut Warning ("The proof view" below). They change what is painted, never
+the document.
 
 It also drives CMYK export of JPEG, TIFF and flattened PDF ("CMYK export" below), and
 layered CMYK PSD and PSB saves in CMYK Proof mode ("CMYK Proof PSD saves" below).
@@ -260,8 +261,8 @@ session-only, never written to a file, not an undo step. New Document's Color Mo
 `set_session_cmyk_proof` ([new-document.md](new-document.md)).
 
 - **View.** `refresh_proof_display` gives a CMYK Proof canvas `document_proof_transform_`,
-  which always simulates colors (with the gamut warning when View > Gamut Warning is on;
-  the View > Proof Colors transform itself when that is on). Other canvases keep the View
+  which always simulates colors (with the gamut warning when Gamut Warning is on;
+  the Proof Colors transform itself when that is on). Other canvases keep the View
   transform. The Channels panel lists the ink plates whenever the active canvas's transform
   simulates colors.
 - **Entering and leaving.** `set_session_cmyk_proof` refuses palette mode and the formula.

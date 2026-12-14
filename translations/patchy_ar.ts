@@ -36841,10 +36841,6 @@ Y: %2
         <translation>CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
-    </message>
-    <message>
         <source>Patchy includes one CMYK profile, ISO Coated v2 (basICColor). The other profiles in this list were found on this computer, installed by the operating system or by other software such as Adobe applications; Patchy does not include them.</source>
         <translation>يتضمن Patchy ملف تعريف CMYK واحدا، هو ISO Coated v2 (basICColor). ملفات التعريف الأخرى في هذه القائمة وجدت على هذا الحاسوب، وقد ثبّتها نظام التشغيل أو برامج أخرى مثل تطبيقات Adobe؛ و Patchy لا يتضمنها.</translation>
     </message>
@@ -39935,6 +39931,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Type tool font: %1</source>
         <translation>خط أداة النص: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>تجربة</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>تبليط سلس</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
     </message>
 </context>
 <context>

@@ -513,7 +513,7 @@ void MainWindow::refresh_channel_panel() {
   rows.push_back({ChannelPanel::RowKind::Blue, 0, tr("Blue"), derived_thumbnail(3), false,
                   eye(ChannelViewGroup::Color, 2)});
   // The CMYK proof's ink plates (docs/cmyk.md), while the canvas simulates the print
-  // (View > Proof Colors, or the document is in CMYK Proof mode).
+  // (View > Proof > Proof Colors, or the document is in CMYK Proof mode).
   if (const auto& proof = canvas_->proof_display_transform(); proof != nullptr && proof->simulates_colors()) {
     rows.push_back({ChannelPanel::RowKind::Cyan, 0, tr("Cyan"), derived_thumbnail(4), false,
                     eye(ChannelViewGroup::Ink, 0)});

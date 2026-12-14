@@ -33500,10 +33500,6 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
         <translation>Otwarto w trybie Obraz &gt; Tryb &gt; Próba CMYK, więc zapis jako JPEG, TIFF lub PDF ponownie zapisuje w CMYK</translation>
     </message>
     <message>
-        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
-        <translation>Patchy edytuje w RGB. Ten profil określa znaczenie wartości CMYK w próbniku kolorów, panelu Informacje i próbkach CMYK. Obraz &gt; Tryb &gt; Próba CMYK, Widok &gt; Próba kolorów oraz zapisy i eksporty CMYK także konwertują kolory przez ten profil.</translation>
-    </message>
-    <message>
         <source>%1 returns a %2 x %3 pixel image. Only the part over the selection is applied, and the layer keeps its size. Deselect to apply the whole result.</source>
         <translation>%1 zwraca obraz o rozmiarze %2 x %3 pikseli. Stosowana jest tylko część nad zaznaczeniem, a warstwa zachowuje swój rozmiar. Usuń zaznaczenie, aby zastosować cały wynik.</translation>
     </message>
@@ -39491,6 +39487,18 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Type tool font: %1</source>
         <translation>Czcionka narzędzia Tekst: %1</translation>
+    </message>
+    <message>
+        <source>Proof</source>
+        <translation>Próba</translation>
+    </message>
+    <message>
+        <source>Seamless Tiling</source>
+        <translation>Bezszwowe kafelkowanie</translation>
+    </message>
+    <message>
+        <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation>Patchy edytuje w RGB. Ten profil określa znaczenie wartości CMYK w próbniku kolorów, panelu Informacje i próbkach CMYK. Obraz &gt; Tryb &gt; Próba CMYK, Widok &gt; Próba &gt; Próba kolorów oraz zapisy i eksporty CMYK także konwertują kolory przez ten profil.</translation>
     </message>
 </context>
 <context>

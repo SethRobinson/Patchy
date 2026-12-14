@@ -28,6 +28,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -475,6 +477,48 @@ void ui_view_rotation_tool_and_commands() {
   CHECK(require_action(window, "toolSmudgeAction")->shortcut().isEmpty());
 }
 
+// The View menu under its title with one submenu open beside its row, painted onto the
+// window grab and saved as `name` (with `name`_view_menu and `name`_submenu beside it). The
+// submenu goes where a screen with room shows it, right of its row with the first entry
+// level with it: the narrow offscreen screen may have put the popup on the other side.
+void save_view_menu_with_submenu(patchy::ui::MainWindow& window, QMenu& view_menu, QMenu& submenu, QAction& first,
+                                 const std::string& name) {
+  auto* entry = submenu.menuAction();
+  const auto title_rect = window.menuBar()->actionGeometry(view_menu.menuAction());
+  view_menu.popup(window.menuBar()->mapToGlobal(title_rect.bottomLeft()));
+  QApplication::processEvents();
+  view_menu.setActiveAction(entry);
+  submenu.popup(view_menu.mapToGlobal(view_menu.actionGeometry(entry).topRight()));
+  QApplication::processEvents();
+  submenu.setActiveAction(&first);
+  QApplication::processEvents();
+  CHECK(view_menu.isVisible() && submenu.isVisible());
+  const auto view_shot = capture_widget_artifact(name + "_view_menu", view_menu);
+  const auto submenu_shot = capture_widget_artifact(name + "_submenu", submenu);
+  auto shot = window.grab().toImage();
+  const auto ratio = shot.devicePixelRatio();
+  const auto window_origin = window.mapToGlobal(QPoint(0, 0));
+  const QRect view_rect(view_menu.mapToGlobal(QPoint(0, 0)) - window_origin, view_menu.size());
+  const auto entry_row = view_menu.actionGeometry(entry);
+  const QRect submenu_rect(
+      QPoint(view_rect.right() + 1 + view_menu.style()->pixelMetric(QStyle::PM_SubMenuOverlap, nullptr, &view_menu),
+             view_rect.top() + entry_row.top() - submenu.actionGeometry(&first).top()),
+      submenu.size());
+  if (!view_shot.isNull() && !submenu_shot.isNull()) {
+    {
+      QPainter painter(&shot);
+      painter.drawImage(view_rect.topLeft(), view_shot);
+      painter.drawImage(submenu_rect.topLeft(), submenu_shot);
+    }
+    const auto crop = view_rect.united(submenu_rect).adjusted(-8, -(title_rect.height() + 8), 40, 12)
+                          .intersected(QRect(QPoint(0, 0), window.size()));
+    save_image_artifact(name, shot.copy(QRect(crop.topLeft() * ratio, crop.size() * ratio)));
+  }
+  submenu.close();
+  view_menu.close();
+  QApplication::processEvents();
+}
+
 // GitHub issue 827: the three rotate commands sit in View > Rotate View, with a separator
 // after the zoom rows and one before Proof Colors, so the View menu fits a small screen.
 // Only the menu place moved: the object names, command ids and (empty) default keys stay.
@@ -518,8 +562,8 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
     CHECK(command.action->shortcut().isEmpty());
   }
 
-  // The top of the View menu: zoom rows | Rotate View, Dynamic Vector Preview | the proof
-  // views | Extras.
+  // The top of the View menu: zoom rows | Rotate View, Dynamic Vector Preview | Proof |
+  // Extras.
   const auto view_actions = view_menu->actions();
   const QList<QAction*> expected_top{require_action(window, "viewZoomInAction"),
                                      require_action(window, "viewZoomOutAction"),
@@ -531,8 +575,7 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
                                      rotate_entry,
                                      require_action(window, "viewVectorPreviewAction"),
                                      nullptr,
-                                     require_action(window, "viewProofColorsAction"),
-                                     require_action(window, "viewGamutWarningAction"),
+                                     window.findChild<QMenu*>(QStringLiteral("viewProofMenu"))->menuAction(),
                                      nullptr,
                                      require_action(window, "viewExtrasAction")};
   CHECK(view_actions.size() > expected_top.size());
@@ -573,44 +616,157 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
   CHECK(canvas->view_rotation() == 0.0);
 
   // The capture comes last (a popped-up menu leaves the window's shortcuts unmatched on
-  // macOS): the View menu under its title with the submenu open beside its row, painted
-  // onto the window grab. The submenu goes where a screen with room shows it, right of its
-  // row with the first entry level with it: the narrow offscreen screen may have put the
-  // popup on the other side.
-  const auto title_rect = window.menuBar()->actionGeometry(view_menu->menuAction());
-  view_menu->popup(window.menuBar()->mapToGlobal(title_rect.bottomLeft()));
-  QApplication::processEvents();
-  view_menu->setActiveAction(rotate_entry);
-  rotate_menu->popup(view_menu->mapToGlobal(view_menu->actionGeometry(rotate_entry).topRight()));
-  QApplication::processEvents();
-  rotate_menu->setActiveAction(left);
-  QApplication::processEvents();
-  CHECK(view_menu->isVisible() && rotate_menu->isVisible());
-  const auto view_shot = capture_widget_artifact("ui_view_menu_rotate_submenu_view_menu", *view_menu);
-  const auto rotate_shot = capture_widget_artifact("ui_view_menu_rotate_submenu_rotate_menu", *rotate_menu);
-  auto shot = window.grab().toImage();
-  const auto ratio = shot.devicePixelRatio();
-  const auto window_origin = window.mapToGlobal(QPoint(0, 0));
-  const QRect view_rect(view_menu->mapToGlobal(QPoint(0, 0)) - window_origin, view_menu->size());
-  const auto rotate_row = view_menu->actionGeometry(rotate_entry);
-  const QRect rotate_rect(
-      QPoint(view_rect.right() + 1 + view_menu->style()->pixelMetric(QStyle::PM_SubMenuOverlap, nullptr, view_menu),
-             view_rect.top() + rotate_row.top() - rotate_menu->actionGeometry(left).top()),
-      rotate_menu->size());
-  if (!view_shot.isNull() && !rotate_shot.isNull()) {
-    {
-      QPainter painter(&shot);
-      painter.drawImage(view_rect.topLeft(), view_shot);
-      painter.drawImage(rotate_rect.topLeft(), rotate_shot);
-    }
-    const auto crop = view_rect.united(rotate_rect).adjusted(-8, -(title_rect.height() + 8), 40, 12)
-                          .intersected(QRect(QPoint(0, 0), window.size()));
-    save_image_artifact("ui_view_menu_rotate_submenu",
-                        shot.copy(QRect(crop.topLeft() * ratio, crop.size() * ratio)));
+  // macOS).
+  save_view_menu_with_submenu(window, *view_menu, *rotate_menu, *left, "ui_view_menu_rotate_submenu");
+}
+
+// GitHub issue 827 follow-up: the menu was still a little taller than the reporter's screen.
+// Proof Colors and Gamut Warning share View > Proof, and Seamless Tile Preview and Seamless
+// Tiling in Window share View > Seamless Tiling, so the View menu is two rows shorter. Only
+// the menu place moved: object names, command ids, default keys and the checks stay.
+void ui_view_menu_groups_proof_and_seamless_tiling_in_submenus() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* proof_menu = window.findChild<QMenu*>(QStringLiteral("viewProofMenu"));
+  auto* seamless_menu = window.findChild<QMenu*>(QStringLiteral("viewSeamlessTilingMenu"));
+  auto* rotate_menu = window.findChild<QMenu*>(QStringLiteral("viewRotateMenu"));
+  CHECK(proof_menu != nullptr && seamless_menu != nullptr && rotate_menu != nullptr);
+  if (proof_menu == nullptr || seamless_menu == nullptr || rotate_menu == nullptr) {
+    return;
   }
-  rotate_menu->close();
-  view_menu->close();
+  auto* view_menu = qobject_cast<QMenu*>(proof_menu->parent());
+  CHECK(view_menu != nullptr && seamless_menu->parent() == view_menu);
+  if (view_menu == nullptr) {
+    return;
+  }
+  auto* proof_colors = require_action(window, "viewProofColorsAction");
+  auto* gamut_warning = require_action(window, "viewGamutWarningAction");
+  auto* tile_preview = require_action(window, "viewTilePreviewAction");
+  auto* tiling_mode = require_action(window, "viewTilingModeAction");
+  CHECK(proof_menu->actions() == (QList<QAction*>{proof_colors, gamut_warning}));
+  CHECK(seamless_menu->actions() == (QList<QAction*>{tile_preview, tiling_mode}));
+  const struct {
+    QMenu* menu;
+    const char* title;
+  } submenus[] = {{proof_menu, "Proof"}, {seamless_menu, "Seamless Tiling"}};
+  for (const auto& submenu : submenus) {
+    CHECK(submenu.menu->menuAction()->text() == QLatin1String(submenu.title));
+    CHECK(submenu.menu->menuAction()->menuRole() == QAction::NoRole);
+    CHECK(submenu.menu->menuAction()->isEnabled());
+  }
+  const struct {
+    QAction* action;
+    const char* id;
+    const char* text;
+    const char* submenu;
+  } commands[] = {
+      {proof_colors, "view.proof_colors", "Proof Colors", "Proof"},
+      {gamut_warning, "view.gamut_warning", "Gamut Warning", "Proof"},
+      {tile_preview, "view.tile_preview", "Seamless &Tile Preview", "Seamless Tiling"},
+      {tiling_mode, "view.show_tiling", "Seamless Tiling in &Window", "Seamless Tiling"},
+  };
+  for (const auto& command : commands) {
+    CHECK(command.action->text() == QLatin1String(command.text));
+    CHECK(command.action->menuRole() == QAction::NoRole);
+    CHECK(command.action->isCheckable());
+    CHECK(!command.action->isChecked());
+    CHECK(require_hotkey_action(window, QLatin1String(command.id)) == command.action);
+    const auto* registered = window.hotkey_registry().find_command(QLatin1String(command.id));
+    CHECK(registered != nullptr);
+    if (registered != nullptr) {
+      CHECK(command.action->shortcuts() == registered->default_shortcuts);
+    }
+  }
+
+  // The whole top level of the View menu: zoom rows | Rotate View, Dynamic Vector Preview |
+  // Proof | Extras, Show | rulers, snapping and guides | Seamless Tiling | screen modes and
+  // the panels toggle.
+  const auto view_actions = view_menu->actions();
+  const QList<QAction*> expected{require_action(window, "viewZoomInAction"),
+                                 require_action(window, "viewZoomOutAction"),
+                                 require_action(window, "viewFitOnScreenAction"),
+                                 require_action(window, "viewFillScreenAction"),
+                                 require_action(window, "viewActualPixelsAction"),
+                                 require_action(window, "viewZoom200Action"),
+                                 nullptr,
+                                 rotate_menu->menuAction(),
+                                 require_action(window, "viewVectorPreviewAction"),
+                                 nullptr,
+                                 proof_menu->menuAction(),
+                                 nullptr,
+                                 require_action(window, "viewExtrasAction")};
+  CHECK(view_actions.size() > expected.size());
+  if (view_actions.size() > expected.size()) {
+    for (qsizetype index = 0; index < expected.size(); ++index) {
+      if (expected[index] == nullptr) {
+        CHECK(view_actions[index]->isSeparator());
+      } else {
+        CHECK(view_actions[index] == expected[index]);
+      }
+    }
+  }
+  const auto seamless_index = view_actions.indexOf(seamless_menu->menuAction());
+  CHECK(seamless_index > 0 && seamless_index + 1 < view_actions.size());
+  if (seamless_index > 0 && seamless_index + 1 < view_actions.size()) {
+    CHECK(view_actions[seamless_index - 1]->isSeparator());
+    CHECK(view_actions[seamless_index + 1]->isSeparator());
+  }
+  int rows = 0;
+  int separators = 0;
+  for (const auto* action : view_actions) {
+    if (!action->isVisible()) {
+      continue;
+    }
+    if (action->isSeparator()) {
+      ++separators;
+    } else {
+      ++rows;
+    }
+  }
+  std::printf("View menu: %d rows, %d separators, %d px high\n", rows, separators, view_menu->sizeHint().height());
+  CHECK(rows == 19);
+  CHECK(separators == 6);
+  for (const auto& command : commands) {
+    CHECK(!view_actions.contains(command.action));
+  }
+
+  // Search Commands and the Keyboard Shortcuts editor walk the menus, so both still list
+  // the four commands, now under their submenu.
+  int listed = 0;
+  patchy::ui::for_each_menu_bar_command(
+      window.menuBar(), true, [&](QAction* action, const QString& top, const QStringList& path) {
+        for (const auto& command : commands) {
+          if (action == command.action) {
+            ++listed;
+            CHECK(top == QStringLiteral("View"));
+            CHECK(path == QStringList{QLatin1String(command.submenu)});
+          }
+        }
+      });
+  CHECK(listed == 4);
+
+  // The commands still work from their new place.
+  auto* canvas = require_canvas(window);
+  proof_colors->trigger();
+  CHECK(proof_colors->isChecked());
+  gamut_warning->trigger();
+  CHECK(gamut_warning->isChecked());
+  proof_colors->trigger();
+  gamut_warning->trigger();
+  CHECK(!proof_colors->isChecked() && !gamut_warning->isChecked());
+  tiling_mode->trigger();
+  CHECK(tiling_mode->isChecked() && canvas->tiling_preview_enabled());
+  tiling_mode->trigger();
+  CHECK(!tiling_mode->isChecked() && !canvas->tiling_preview_enabled());
+  tile_preview->trigger();
   QApplication::processEvents();
+  CHECK(tile_preview->isChecked());
+  tile_preview->trigger();
+  QApplication::processEvents();
+  CHECK(!tile_preview->isChecked());
+
+  save_view_menu_with_submenu(window, *view_menu, *proof_menu, *proof_colors, "ui_view_menu_proof_submenu");
+  save_view_menu_with_submenu(window, *view_menu, *seamless_menu, *tile_preview, "ui_view_menu_seamless_submenu");
 }
 
 void ui_content_outside_canvas() {
@@ -826,6 +982,8 @@ std::vector<patchy::test::TestCase> view_rotation_tests() {
       {"ui_view_rotation_text_editing_turns_with_the_view", ui_view_rotation_text_editing_turns_with_the_view},
       {"ui_view_rotation_tool_and_commands", ui_view_rotation_tool_and_commands},
       {"ui_view_menu_groups_rotate_commands_in_a_submenu", ui_view_menu_groups_rotate_commands_in_a_submenu},
+      {"ui_view_menu_groups_proof_and_seamless_tiling_in_submenus",
+       ui_view_menu_groups_proof_and_seamless_tiling_in_submenus},
       {"ui_outside_canvas_setting_persists", ui_outside_canvas_setting_persists},
       {"ui_content_outside_canvas", ui_content_outside_canvas},
       {"ui_saved_selection_menu", ui_saved_selection_menu},
