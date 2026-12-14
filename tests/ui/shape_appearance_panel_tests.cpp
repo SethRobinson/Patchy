@@ -1070,6 +1070,179 @@ void ui_polygon_options_bar_radius_shows_what_the_star_draws() {
   }
 }
 
+// GitHub #834 follow-up: the stay-open Shape Appearance window kept the numbers it was built
+// with after the same star was edited in the options bar or the Properties rows (Star inset
+// 81% to 60% in the bar left its Radius on the old value). It reads the shape again once the
+// edit ends: a quarter second after its last value, or at the release of a scrub. A scrub
+// that is still moving or resting does not rebuild the page for each value.
+void ui_shape_appearance_window_follows_options_bar_and_properties_edits() {
+  using patchy::LiveShapeParams;
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  SettingsValueRestorer saved_inner(QStringLiteral("tools/polygonInnerRadius"));
+  SettingsValueRestorer saved_left(QStringLiteral("tools/polygonLeftCurve"));
+  SettingsValueRestorer saved_right(QStringLiteral("tools/polygonRightCurve"));
+  {
+    auto settings = patchy::ui::app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius",
+                            "tools/polygonInnerRadius", "tools/polygonLeftCurve", "tools/polygonRightCurve"})
+      settings.remove(QLatin1String(key));
+    settings.setValue(QStringLiteral("tools/vectorFillColor"), QStringLiteral("#f2a33a"));
+    settings.setValue(QStringLiteral("tools/vectorStrokeEnabled"), false);
+    settings.setValue(QStringLiteral("tools/vectorFillFollowsForeground"), false);
+    settings.sync();
+  }
+  auto&& [window, canvas] = ShownWindowFixture{};
+  Access::show_panel(window, QStringLiteral("propertiesDock"));
+  auto& document = Access::document(window);
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->set_snap_enabled(false);
+  auto* bar_sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+  auto* bar_inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  auto* bar_radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  auto* properties_sides = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonSidesSpin"));
+  auto* properties_inset = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonStarInsetSpin"));
+  auto* properties_radius = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeRadiusSpin"));
+  auto* properties_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeWidthSpin"));
+  QLabel* inset_label = nullptr;
+  for (auto* label : window.findChildren<QLabel*>()) {
+    if (label->isVisible() && label->property("optionLabel").toBool() &&
+        label->text().startsWith(QStringLiteral("Star inset"))) {
+      inset_label = label;
+    }
+  }
+  CHECK(bar_sides != nullptr && bar_inset != nullptr && bar_radius != nullptr && properties_sides != nullptr &&
+        properties_inset != nullptr && properties_radius != nullptr && properties_width != nullptr &&
+        inset_label != nullptr);
+  if (bar_sides == nullptr || bar_inset == nullptr || bar_radius == nullptr || properties_sides == nullptr ||
+      properties_inset == nullptr || properties_radius == nullptr || properties_width == nullptr ||
+      inset_label == nullptr) {
+    return;
+  }
+  // The #834 star: 18 points, Star inset 81%, a stored Radius of 32 px (drawn plain, which
+  // has room for 32 px, then made a star: an edit of Star inset keeps the stored radius).
+  bar_sides->setValue(18);
+  bar_inset->setValue(0);
+  bar_radius->setValue(32);
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(300, 300)),
+       canvas->widget_position_for_document_point(QPoint(300, 100)));
+  QApplication::processEvents();
+  const auto id = document.active_layer_id();
+  CHECK(id.has_value());
+  if (!id) return;
+  CHECK(shape_of(document, *id).origination.size() == 1);
+  if (shape_of(document, *id).origination.size() != 1) return;
+  const auto params = [&]() -> const LiveShapeParams& { return shape_of(document, *id).origination.front(); };
+  bar_inset->setValue(81);
+  QApplication::processEvents();
+  process_events_for(450);
+  CHECK(params().polygon_sides == 18 && params().polygon_star_inset == 81 && params().polygon_corner_radius == 32.0);
+  auto* panel = open_panel(window);
+  if (panel == nullptr) return;
+  const auto window_field = [&](const char* name) { return field<QSpinBox>(*panel, name); };
+  const auto window_radius = [&] { return field<QDoubleSpinBox>(*panel, "shapePolygonCornerRadiusSpin"); };
+  const auto window_width = [&] { return field<QDoubleSpinBox>(*panel, "shapeGeometryWidthSpin"); };
+  const auto near = [](double value, double target) { return std::abs(value - target) < 0.06; };
+  // The window's Polygon fields show the star as it is now.
+  const auto window_shows_the_star = [&] {
+    return window_field("shapePolygonSidesSpin")->value() == params().polygon_sides &&
+           window_field("shapePolygonStarInsetSpin")->value() == params().polygon_star_inset &&
+           near(window_radius()->value(), patchy::live_polygon_used_corner_radius(params()));
+  };
+  // The edit's end: a quarter second without a value, then the page the window builds.
+  const auto after_the_edit = [&] {
+    process_events_for(450);
+    CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));
+  };
+  CHECK(window_shows_the_star());
+  const QRect star_rect(QPoint(60, 60), QPoint(540, 540));
+
+  // The report's case: Star inset 81% to 60% in the options bar.
+  const double radius_at_81 = window_radius()->value();
+  bar_inset->setValue(60);
+  QApplication::processEvents();
+  CHECK(params().polygon_star_inset == 60 && params().polygon_corner_radius == 32.0);
+  after_the_edit();
+  save_star_fields_and_options_bar("issue_834_followup_bar_inset_60", window, *panel, *canvas, star_rect);
+  CHECK(window_field("shapePolygonStarInsetSpin")->value() == 60);
+  CHECK(window_shows_the_star() && !near(window_radius()->value(), radius_at_81));
+
+  // Sides and Radius in the bar.
+  bar_sides->setValue(12);
+  QApplication::processEvents();
+  after_the_edit();
+  CHECK(params().polygon_sides == 12 && window_shows_the_star());
+  bar_radius->setValue(5);
+  QApplication::processEvents();
+  after_the_edit();
+  CHECK(params().polygon_corner_radius == 5.0 && window_shows_the_star() && near(window_radius()->value(), 5.0));
+
+  // The same three in the Properties rows.
+  properties_inset->setValue(40);
+  QApplication::processEvents();
+  after_the_edit();
+  CHECK(params().polygon_star_inset == 40 && window_shows_the_star());
+  properties_sides->setValue(9);
+  QApplication::processEvents();
+  after_the_edit();
+  CHECK(params().polygon_sides == 9 && window_shows_the_star());
+  properties_radius->setValue(7.5);
+  QApplication::processEvents();
+  after_the_edit();
+  CHECK(params().polygon_corner_radius == 7.5 && window_shows_the_star() && near(window_radius()->value(), 7.5));
+
+  // A scrub of the bar's Star inset label: the page stays the one it was while the scrub
+  // moves and while it rests, and is read again once, after the release.
+  {
+    const QPointer<QWidget> page(page_of(*panel));
+    CHECK(page != nullptr);
+    const int inset_before = params().polygon_star_inset;
+    const int drag_start = QApplication::startDragDistance();
+    const auto origin = inset_label->rect().center();
+    send_mouse(*inset_label, QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+    std::vector<int> insets;
+    for (const int travel : {6, 12, 20, 30, 42}) {
+      send_mouse(*inset_label, QEvent::MouseMove, origin + QPoint(drag_start + travel, 0), Qt::NoButton,
+                 Qt::LeftButton);
+      process_events_for(30);
+      insets.push_back(params().polygon_star_inset);
+      CHECK(page == page_of(*panel));  // no rebuild for this value
+    }
+    process_events_for(450);  // the scrub rests: still one gesture
+    CHECK(page == page_of(*panel));
+    CHECK(insets.back() > inset_before && insets.back() == bar_inset->value());
+    CHECK(window_field("shapePolygonStarInsetSpin")->value() == inset_before);  // not read yet
+    send_mouse(*inset_label, QEvent::MouseButtonRelease, origin + QPoint(drag_start + 42, 0), Qt::LeftButton,
+               Qt::NoButton);
+    after_the_edit();
+    CHECK(page == nullptr || page != page_of(*panel));  // read again, once the scrub ended
+    CHECK(params().polygon_star_inset == insets.back() && window_shows_the_star());
+  }
+
+  // Still the window's own fields: an edit there applies, and the bar follows it.
+  window_field("shapePolygonStarInsetSpin")->setValue(55);
+  CHECK(params().polygon_star_inset == 55);
+  process_events_for(800);
+  CHECK(bar_inset->value() == 55 && window_shows_the_star());
+
+  // The shape's width in the Properties panel: the window's Width follows. (Last: a W edit
+  // alone stretches the rounded star unevenly, which ends it as a live polygon.)
+  {
+    // Properties W is the outline's width; the window's is the star's box, which scales with it.
+    const double box_width = params().right - params().left;
+    CHECK(near(window_width()->value(), box_width));
+    properties_width->setValue(std::round(properties_width->value()) - 40.0);
+    QApplication::processEvents();
+    after_the_edit();
+    const double resized = params().right - params().left;
+    CHECK(resized < box_width - 20.0);
+    CHECK(near(window_width()->value(), resized));
+  }
+}
+
 // Selecting another shape rebuilds the page for it (a gradient fill gets the gradient rows,
 // several layers get the summary); a layer the window cannot edit greys it out with the
 // reason, and nothing a stale field sends is applied.
@@ -2238,6 +2411,8 @@ std::vector<patchy::test::TestCase> shape_appearance_panel_tests() {
       {"ui_shape_appearance_window_stays_open_while_editing", ui_shape_appearance_window_stays_open_while_editing},
       {"ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws", ui_shape_appearance_star_radius_fields_stop_at_what_the_star_draws},
       {"ui_polygon_options_bar_radius_shows_what_the_star_draws", ui_polygon_options_bar_radius_shows_what_the_star_draws},
+      {"ui_shape_appearance_window_follows_options_bar_and_properties_edits",
+       ui_shape_appearance_window_follows_options_bar_and_properties_edits},
       {"ui_shape_appearance_window_records_one_undo_step_per_gesture",
        ui_shape_appearance_window_records_one_undo_step_per_gesture},
       {"ui_shape_appearance_window_reconfigures_for_the_selected_shape",

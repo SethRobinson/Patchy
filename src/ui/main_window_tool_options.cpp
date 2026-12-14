@@ -2671,8 +2671,15 @@ void MainWindow::refresh_color_buttons() {
     gradient_controls_refresh_pending_ = true;
   } else {
     refresh_gradient_controls_from_canvas();
-    // The Shape Appearance window's Color rows show the two tool colors (GitHub #565).
-    sync_shape_appearance_panel();
+    // The Shape Appearance window's Color rows show the two tool colors (GitHub #565), so it
+    // looks again when they change. Only then: this also runs from every history push
+    // (refresh_document_info), before the edit has written the layers, and a look there read
+    // the shape one value late and rebuilt the page for each value of a scrub (GitHub #834).
+    const std::pair<QRgb, QRgb> colors{primary_color.rgba(), secondary_color.rgba()};
+    if (shape_appearance_window_colors_ != colors) {
+      shape_appearance_window_colors_ = colors;
+      sync_shape_appearance_panel();
+    }
   }
 }
 

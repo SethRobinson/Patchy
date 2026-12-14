@@ -232,6 +232,16 @@ drawn (possibly limited) value when the edit is finished. A scrub of one of thes
 of a live-shape row in the Properties panel, is one "Edit shape" undo step (GitHub #822,
 [options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)). Tests:
 `ui_polygon_options_bar_shows_the_selected_polygon`,
-`ui_polygon_options_bar_radius_shows_what_the_star_draws`. Not covered: the stay-open Shape
-Appearance window reads the shape again on a selection or history change, not after an edit
-in the bar or the Properties rows, so its fields can lag one of those until then.
+`ui_polygon_options_bar_radius_shows_what_the_star_draws`.
+
+The stay-open Shape Appearance window rebuilds its page from the shape, so it follows a bar
+or Properties edit once the edit ends, not per value (GitHub #834 follow-up: Star inset 81% to
+60% in the bar left the window on the old values; it was read only from the next edit's history
+push, which runs before that edit writes the layer, so it lagged one value behind and a scrub
+rebuilt it for every value; [the window](vector-tools-appearance-window.md) now reads the
+shape there only when the tool colors change). `apply_live_shape_component_edit`
+arms `schedule_live_shape_field_end`, a quarter-second timer that waits while a scrub is held,
+the rule of the bar's other shape gestures
+([options-bar-shape-rows.md](options-bar-shape-rows.md#shape-tool-rows)), and then calls
+`sync_shape_appearance_panel`; the end of a W / H / X / Y edit (`end_shape_size_edit`) does
+the same. Test: `ui_shape_appearance_window_follows_options_bar_and_properties_edits`.

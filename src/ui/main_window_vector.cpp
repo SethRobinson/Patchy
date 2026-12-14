@@ -3747,7 +3747,29 @@ bool MainWindow::apply_live_shape_component_edit(const std::function<void(LiveSh
   }
   refresh_paths_panel();
   sync_vector_shape_size_spins();
+  schedule_live_shape_field_end();
   return true;
+}
+
+void MainWindow::schedule_live_shape_field_end() {
+  // The options bar and the Properties rows follow every value of the gesture; the stay-open
+  // Shape Appearance window rebuilds its page from the shape, so it reads it once, when the
+  // gesture ends (GitHub #834: it kept the old Radius after a Star inset edit in the bar).
+  // As for the bar's other shape gestures: a quarter second without a value, and a scrub
+  // that rests is still one gesture until its release.
+  if (live_shape_field_end_timer_ == nullptr) {
+    live_shape_field_end_timer_ = new QTimer(this);
+    live_shape_field_end_timer_->setSingleShot(true);
+    live_shape_field_end_timer_->setInterval(250);
+    connect(live_shape_field_end_timer_, &QTimer::timeout, this, [this] {
+      if (scrub_in_progress()) {
+        live_shape_field_end_timer_->start();
+        return;
+      }
+      sync_shape_appearance_panel();
+    });
+  }
+  live_shape_field_end_timer_->start();
 }
 
 void MainWindow::refresh_path_component_controls() {
@@ -5157,8 +5179,12 @@ void MainWindow::end_shape_size_edit() {
     }
     refresh_paths_panel();
   }
-  // The fields settle on what the shape holds (a size that could not be applied goes back).
+  // The fields settle on what the shape holds (a size that could not be applied goes back),
+  // and the stay-open Shape Appearance window reads the new size (GitHub #834).
   sync_vector_shape_size_spins();
+  if (edit->recorded_step) {
+    sync_shape_appearance_panel();
+  }
 }
 
 void MainWindow::show_vector_paint_menu(bool for_stroke) {
