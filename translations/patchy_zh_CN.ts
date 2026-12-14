@@ -16870,16 +16870,8 @@ Do you want to replace it?</source>
         <translation>图层保留为可编辑对象(路径、文字、图像)。PDF 可能与画布不完全一致:调整图层、图层样式和剪贴蒙版在此处没有可编辑的 PDF 形式,必要时会拼合为图像。</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>形状和文字保持可编辑，并保留其不透明度、图层蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版将存储为图像；存储后的说明会列出它们。</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>PDF 导出说明</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>PDF 已存储。文档的以下部分在其中不是可编辑对象，或外观有所不同:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -16974,20 +16966,12 @@ Do you want to replace it?</source>
         <translation>高于每英寸 150 像素的图像缩小到 150，JPEG 品质 75。适合电子邮件和屏幕。</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>自行选择图像品质和缩减采样。</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>保留图层，以便在 Patchy 或 Photoshop 中重新打开</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>在 PDF 中保存一份带图层的文档副本，使 Patchy 和 Photoshop 能带着所有图层打开它。其他 PDF 程序只显示页面，文件也会更大。</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>图像缩减采样至：</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17036,6 +17020,76 @@ Do you want to replace it?</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>仅在整个画布的单页 PDF 中保留用于重新打开的图层，因此此 PDF 不包含图层。</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>自行选择压缩、品质和缩减像素采样。</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>无损 (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>每个像素都完全保留。文件最大。</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>至少与同等品质的 JPEG 一样好，而且绝不会更大，通常小得多。存储较慢。用于存储为图像的页面。</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>照片和扫描件的文件更小；任何 PDF 阅读器都能打开。</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>低(文件最小)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>形状和文字保持可编辑，并保留不透明度、图层蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版存储为图像，外观不变。</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>解析缺少的字体...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>打开 文字 &gt; 解析缺少的字体，在存储 PDF 前将每种缺少的字体替换为已安装的字体。</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>此文档使用了 %n 种缺少的字体。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>品质越低文件越小。保留可编辑形状或文字的页面，其图像使用固定的高品质 JPEG。</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>缩减像素采样:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>含可编辑对象的页面以 JPEG 存储其图像。JPEG 2000 用于存储为单个图像的页面。</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF 已存储。这些图层中的文字使用了替代字体，因此看起来可能与画布不同:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>要让这些文字保持画布上的外观，请用 文字 &gt; 解析缺少的字体 替换字体，或在 PDF 选项中勾选“缺少字体时，将该文字导出为图像”后重新存储。</translation>
     </message>
 </context>
 <context>
@@ -38932,10 +38986,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>存储带可编辑图层的 PDF 后显示导出说明</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>说明会列出每个存储为图像的图层及其原因。取消勾选后，仅在状态栏中显示。</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>拷贝图层样式</translation>
     </message>
@@ -39030,6 +39080,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Shape Attributes</source>
         <translation>形状属性</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>说明会指出以替代字体存储、外观可能与画布不同的文字。取消勾选时，只显示在状态栏中。</translation>
     </message>
 </context>
 <context>

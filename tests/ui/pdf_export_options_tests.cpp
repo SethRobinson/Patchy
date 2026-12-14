@@ -1,12 +1,17 @@
 // PDF Options' presets with downsampling, layers kept for reopening and the open password
 // (GitHub issue 832; docs/pdf.md "Presets and downsampling" and "Finishing pass",
-// docs/pdf-photoshop-layers.md "Writing").
+// docs/pdf-photoshop-layers.md "Writing"), its Images section with Compression and JPEG 2000
+// (832 follow-up, docs/pdf.md "Image compression") and the missing-font line (831 follow-up).
 #include "core/document.hpp"
+#include "core/layer_metadata.hpp"
+#include "formats/pdf_document_io.hpp"
 #include "formats/pdf_file.hpp"
 #include "formats/pdf_photoshop_layers.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/main_window.hpp"
+#include "ui/image_save_options_dialog.hpp"
 #include "ui/multipage_pdf_export_dialog.hpp"
+#include "ui/pdf_import.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/qt_paths.hpp"
 #include "test_harness.hpp"
@@ -19,6 +24,8 @@
 #include <QDialog>
 #include <QDir>
 #include <QFile>
+#include <QFormLayout>
+#include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -27,9 +34,12 @@
 #include <QTemporaryDir>
 #include <memory>
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -40,6 +50,7 @@ using namespace patchy::test::ui;
 struct PdfOptionSettings {
   SettingsValueRestorer preset{QStringLiteral("saveOptions/pdfPreset")};
   SettingsValueRestorer quality{QStringLiteral("saveOptions/pdfImageQuality")};
+  SettingsValueRestorer compression{QStringLiteral("saveOptions/pdfImageCompression")};
   SettingsValueRestorer lossless{QStringLiteral("saveOptions/pdfLossless")};
   SettingsValueRestorer downsample{QStringLiteral("saveOptions/pdfDownsamplePpi")};
   SettingsValueRestorer reopen{QStringLiteral("saveOptions/pdfKeepLayersForReopening")};
@@ -48,7 +59,8 @@ struct PdfOptionSettings {
   PdfOptionSettings() {
     auto settings = patchy::ui::app_settings();
     for (const auto* key : {"saveOptions/pdfPreset", "saveOptions/pdfImageQuality", "saveOptions/pdfLossless",
-                            "saveOptions/pdfDownsamplePpi", "saveOptions/pdfKeepLayersForReopening"}) {
+                            "saveOptions/pdfDownsamplePpi", "saveOptions/pdfKeepLayersForReopening",
+                            "saveOptions/pdfImageCompression"}) {
       settings.remove(QLatin1String(key));
     }
   }
@@ -83,15 +95,17 @@ void ui_pdf_options_presets_set_quality_and_downsampling() {
   bool saw = false;
   when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
     auto* preset = child<QComboBox>(dialog, "multiPagePdfPresetCombo");
+    auto* compression = child<QComboBox>(dialog, "multiPagePdfCompressionCombo");
     auto* quality = child<QComboBox>(dialog, "multiPagePdfImageQualityCombo");
     auto* downsample = child<QComboBox>(dialog, "multiPagePdfDownsampleCombo");
-    if (preset == nullptr || quality == nullptr || downsample == nullptr) {
+    if (preset == nullptr || compression == nullptr || quality == nullptr || downsample == nullptr) {
       dialog.reject();
       return;
     }
     CHECK(preset->count() == 4);
     CHECK(preset->currentData().toString() == QStringLiteral("print"));
-    CHECK(!quality->isEnabled() && !downsample->isEnabled());
+    CHECK(!compression->isEnabled() && !quality->isEnabled() && !downsample->isEnabled());
+    CHECK(compression->currentData().toString() == QStringLiteral("jpeg"));
     CHECK(quality->currentData().toString() == QStringLiteral("high"));
     CHECK(downsample->currentData().toInt() == 0);
     preset->setCurrentIndex(preset->findData(QStringLiteral("smallest")));
@@ -105,7 +119,10 @@ void ui_pdf_options_presets_set_quality_and_downsampling() {
     // Custom starts from what the preset showed.
     CHECK(downsample->currentData().toInt() == 150);
     downsample->setCurrentIndex(downsample->findData(200));
-    quality->setCurrentIndex(quality->findData(QStringLiteral("lossless")));
+    compression->setCurrentIndex(compression->findData(QStringLiteral("zip")));
+    QApplication::processEvents();
+    // Lossless has no quality level.
+    CHECK(compression->isEnabled() && !quality->isEnabled());
     patchy::test::ui::save_widget_artifact("ui_pdf_options_832_custom_preset", dialog);
     saw = true;
     dialog.accept();
@@ -121,6 +138,7 @@ void ui_pdf_options_presets_set_quality_and_downsampling() {
   }
   CHECK(patchy::ui::stored_pdf_preset_id() == QStringLiteral("custom"));
   CHECK(patchy::ui::stored_pdf_downsample_ppi() == 200);
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("zip"));
 
   // A named preset wins over the stored Custom values, and they stay for Custom.
   saw = false;
@@ -144,6 +162,8 @@ void ui_pdf_options_presets_set_quality_and_downsampling() {
     CHECK(!standard->options.lossless && standard->options.jpeg_quality == 90);
   }
   CHECK(patchy::ui::stored_pdf_downsample_ppi() == 200);
+  // The Custom compression stays too.
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("zip"));
   patchy::ui::ImageSaveOptions save_options;
   patchy::ui::apply_pdf_choice_to_save_options(*standard, save_options);
   CHECK(save_options.pdf_downsample_ppi == 300);
@@ -230,6 +250,260 @@ void ui_pdf_options_reopen_layers_and_open_password() {
   });
   const auto deep_choice = patchy::ui::run_pdf_options_dialog(nullptr, context);
   CHECK(saw && deep_choice.has_value() && !deep_choice->options.photoshop_layers);
+}
+
+// Images (832 follow-up): Preset, Compression, Quality and Downsampling in one form with their
+// combos lined up; Quality only for the lossy codecs; JPEG 2000 says it is for image pages
+// when editable objects are on; the answer is stored so an older build reads JPEG at the level.
+void ui_pdf_options_images_section_lines_up_compression_and_quality() {
+  PdfOptionSettings restore;
+  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfPreset"), QStringLiteral("custom"));
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* group = child<QGroupBox>(dialog, "multiPagePdfImagesGroup");
+    auto* preset = child<QComboBox>(dialog, "multiPagePdfPresetCombo");
+    auto* compression = child<QComboBox>(dialog, "multiPagePdfCompressionCombo");
+    auto* quality = child<QComboBox>(dialog, "multiPagePdfImageQualityCombo");
+    auto* downsample = child<QComboBox>(dialog, "multiPagePdfDownsampleCombo");
+    auto* note = child<QLabel>(dialog, "multiPagePdfJpeg2000Note");
+    auto* editable = child<QCheckBox>(dialog, "multiPagePdfEditableCheck");
+    if (group == nullptr || preset == nullptr || compression == nullptr || quality == nullptr ||
+        downsample == nullptr || note == nullptr || editable == nullptr) {
+      dialog.reject();
+      return;
+    }
+    CHECK(group->title() == QStringLiteral("Images"));
+    const QList<QComboBox*> combos{preset, compression, quality, downsample};
+    for (auto* combo : combos) {
+      CHECK(group->isAncestorOf(combo));
+      // One column: every combo starts where the first one does.
+      CHECK(combo->mapTo(&dialog, QPoint(0, 0)).x() == preset->mapTo(&dialog, QPoint(0, 0)).x());
+    }
+    auto* form = group->findChild<QFormLayout*>();
+    CHECK(form != nullptr && form->rowCount() == 4);
+    if (form != nullptr) {
+      auto* label = qobject_cast<QLabel*>(form->labelForField(downsample));
+      CHECK(label != nullptr && label->text() == QStringLiteral("Downsampling:"));
+    }
+    CHECK(compression->count() == 3);
+    CHECK(compression->itemData(0).toString() == QStringLiteral("zip"));
+    CHECK(compression->itemData(2).toString() == QStringLiteral("jpeg2000"));
+    CHECK(compression->itemText(2) == QStringLiteral("JPEG 2000"));
+    CHECK(quality->count() == 3);
+    CHECK(compression->isEnabled() && quality->isEnabled());
+    compression->setCurrentIndex(compression->findData(QStringLiteral("zip")));
+    QApplication::processEvents();
+    CHECK(!quality->isEnabled());
+    editable->setChecked(true);
+    compression->setCurrentIndex(compression->findData(QStringLiteral("jpeg2000")));
+    QApplication::processEvents();
+    CHECK(quality->isEnabled());
+    CHECK(note->isVisible() && note->text().contains(QStringLiteral("JPEG 2000")));
+    editable->setChecked(false);
+    QApplication::processEvents();
+    CHECK(!note->isVisible());
+    editable->setChecked(true);
+    quality->setCurrentIndex(quality->findData(QStringLiteral("low")));
+    QApplication::processEvents();
+    patchy::test::ui::save_widget_artifact("ui_pdf_options_832_images_section", dialog);
+    // A named preset is JPEG at its level.
+    preset->setCurrentIndex(preset->findData(QStringLiteral("smallest")));
+    QApplication::processEvents();
+    CHECK(compression->currentData().toString() == QStringLiteral("jpeg"));
+    CHECK(!note->isVisible());
+    preset->setCurrentIndex(preset->findData(QStringLiteral("custom")));
+    compression->setCurrentIndex(compression->findData(QStringLiteral("jpeg2000")));
+    quality->setCurrentIndex(quality->findData(QStringLiteral("low")));
+    QApplication::processEvents();
+    saw = true;
+    dialog.accept();
+  });
+  const auto choice = patchy::ui::run_pdf_options_dialog(nullptr, save_as_context());
+  CHECK(saw && choice.has_value());
+  if (choice.has_value()) {
+    CHECK(!choice->options.lossless && choice->options.jpeg2000 && choice->options.jpeg_quality == 50);
+    patchy::ui::ImageSaveOptions save_options;
+    patchy::ui::apply_pdf_choice_to_save_options(*choice, save_options);
+    CHECK(save_options.pdf_jpeg2000 && !save_options.pdf_lossless);
+  }
+  auto settings = patchy::ui::app_settings();
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString() == QStringLiteral("low"));
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageCompression")).toString() == QStringLiteral("jpeg2000"));
+  CHECK(patchy::ui::load_image_save_option_defaults().pdf_jpeg2000);
+}
+
+// The stored ids keep their meaning both ways: pdfImageQuality alone reads as before (lossless
+// is ZIP, a level is JPEG at it), the compression key only adds JPEG 2000 to a level, and a
+// "lossless" an older build wrote wins over it.
+void ui_pdf_options_stored_compression_ids_keep_their_meaning() {
+  PdfOptionSettings restore;
+  auto settings = patchy::ui::app_settings();
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("jpeg"));
+  CHECK(patchy::ui::stored_pdf_image_level_id() == QStringLiteral("high"));
+  settings.setValue(QStringLiteral("saveOptions/pdfImageQuality"), QStringLiteral("lossless"));
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("zip"));
+  CHECK(patchy::ui::stored_pdf_image_level_id() == QStringLiteral("high"));
+  settings.setValue(QStringLiteral("saveOptions/pdfImageCompression"), QStringLiteral("jpeg2000"));
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("zip"));
+  settings.setValue(QStringLiteral("saveOptions/pdfImageQuality"), QStringLiteral("medium"));
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("jpeg2000"));
+  CHECK(patchy::ui::stored_pdf_image_level_id() == QStringLiteral("medium"));
+  settings.setValue(QStringLiteral("saveOptions/pdfImageCompression"), QStringLiteral("nonsense"));
+  CHECK(patchy::ui::stored_pdf_image_compression_id() == QStringLiteral("jpeg"));
+
+  patchy::ui::store_pdf_image_compression(QStringLiteral("jpeg2000"), QStringLiteral("low"));
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString() == QStringLiteral("low"));
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageCompression")).toString() == QStringLiteral("jpeg2000"));
+  // What a build without the choice does with these: JPEG at the same level.
+  patchy::ui::PdfExportOptions older;
+  CHECK(patchy::ui::apply_pdf_image_quality(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString(),
+                                            older));
+  CHECK(!older.lossless && older.jpeg_quality == 50 && !older.jpeg2000);
+  patchy::ui::store_pdf_image_compression(QStringLiteral("zip"), QStringLiteral("medium"));
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString() == QStringLiteral("lossless"));
+  CHECK(!settings.contains(QStringLiteral("saveOptions/pdfImageCompression")));
+  patchy::ui::store_pdf_image_compression(QStringLiteral("jpeg"), QStringLiteral("medium"));
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString() == QStringLiteral("medium"));
+  CHECK(!settings.contains(QStringLiteral("saveOptions/pdfImageCompression")));
+  patchy::ui::store_pdf_image_compression(QStringLiteral("gif"), QStringLiteral("high"));  // ignored
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfImageQuality")).toString() == QStringLiteral("medium"));
+
+  patchy::ui::PdfExportOptions options;
+  CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg2000"), QStringLiteral("high"), options));
+  CHECK(!options.lossless && options.jpeg2000 && options.jpeg_quality == 90);
+  CHECK(patchy::ui::pdf_image_compression_id(options) == QStringLiteral("jpeg2000"));
+  CHECK(patchy::ui::pdf_image_level_id(options) == QStringLiteral("high"));
+  CHECK(!patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg"), QStringLiteral("lossless"), options));
+  // The quality ids scripts and the book dialogs use mean JPEG.
+  CHECK(patchy::ui::apply_pdf_image_quality(QStringLiteral("medium"), options));
+  CHECK(!options.jpeg2000);
+  CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("zip"), QString(), options));
+  CHECK(options.lossless && patchy::ui::pdf_image_compression_id(options) == QStringLiteral("zip"));
+  // A named preset is JPEG whatever Custom holds.
+  settings.setValue(QStringLiteral("saveOptions/pdfPreset"), QStringLiteral("standard"));
+  patchy::ui::store_pdf_image_compression(QStringLiteral("jpeg2000"), QStringLiteral("high"));
+  CHECK(!patchy::ui::load_image_save_option_defaults().pdf_jpeg2000);
+}
+
+// The missing-font line (831 follow-up): it names the count beside the button, hides without
+// missing fonts, and the button's answer updates it.
+void ui_pdf_options_missing_font_line_offers_resolve_before_saving() {
+  PdfOptionSettings restore;
+  auto context = save_as_context();
+  context.missing_font_count = 2;
+  int calls = 0;
+  context.resolve_missing_fonts = [&calls] {
+    ++calls;
+    return calls == 1 ? 1 : 0;
+  };
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* row = child<QWidget>(dialog, "multiPagePdfMissingFontsRow");
+    auto* count = child<QLabel>(dialog, "multiPagePdfMissingFontsCountLabel");
+    auto* button = child<QPushButton>(dialog, "multiPagePdfResolveMissingFontsButton");
+    auto* check = child<QCheckBox>(dialog, "multiPagePdfMissingFontsCheck");
+    if (row == nullptr || count == nullptr || button == nullptr || check == nullptr) {
+      dialog.reject();
+      return;
+    }
+    CHECK(row->isVisible() && button->isVisible());
+    CHECK(count->text().startsWith(QStringLiteral("This document uses 2 missing font")));
+    // Under the check box, starting where its text does.
+    CHECK(row->mapTo(&dialog, QPoint(0, 0)).y() > check->mapTo(&dialog, QPoint(0, 0)).y());
+    CHECK(count->mapTo(&dialog, QPoint(0, 0)).x() > check->mapTo(&dialog, QPoint(0, 0)).x());
+    CHECK(!button->autoDefault());
+    button->click();
+    QApplication::processEvents();
+    CHECK(count->text().startsWith(QStringLiteral("This document uses 1 missing font")));
+    button->click();
+    QApplication::processEvents();
+    CHECK(!row->isVisible());
+    saw = true;
+    dialog.accept();
+  });
+  CHECK(patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+  CHECK(saw && calls == 2);
+
+  // Nothing missing: no line.
+  saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* row = child<QWidget>(dialog, "multiPagePdfMissingFontsRow");
+    CHECK(row != nullptr && !row->isVisible());
+    saw = true;
+    dialog.reject();
+  });
+  CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, save_as_context()).has_value());
+  CHECK(saw);
+}
+
+// Through Save As on a document with text in two missing fonts: the line counts them and its
+// button opens Type > Resolve Missing Fonts over PDF Options.
+void ui_save_as_pdf_offers_resolve_missing_fonts() {
+  PdfOptionSettings restore;
+  SettingsValueRestorer layer_policy(QStringLiteral("saveOptions/pdfLayerPolicy"));
+  patchy::ui::app_settings().remove(QStringLiteral("saveOptions/pdfLayerPolicy"));
+  QTemporaryDir temp;
+  CHECK(temp.isValid());
+  patchy::Document document(320, 200, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 200, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const QString families[] = {QStringLiteral("PatchyDefinitelyMissingFont123456"),
+                              QStringLiteral("PatchyAnotherMissingFace98765")};
+  for (int index = 0; index < 2; ++index) {
+    auto pixels = solid_pixels(160, 36, patchy::PixelFormat::rgba8(), QColor(0, 0, 0, 0));
+    fill_pixel_rect(pixels, QRect(0, 0, 140, 30), QColor(20, 20, 20, 255));
+    const std::string name = index == 0 ? "Title" : "Caption";
+    patchy::Layer layer(document.allocate_layer_id(), name, std::move(pixels));
+    layer.set_bounds(patchy::Rect{40, 40 + index * 70, 160, 36});
+    layer.metadata()[patchy::kLayerMetadataText] = name;
+    layer.metadata()[patchy::kLayerMetadataTextFlow] = "point";
+    layer.metadata()[patchy::kLayerMetadataTextFont] = families[index].toStdString();
+    layer.metadata()[patchy::kLayerMetadataTextSize] = "24";
+    layer.metadata()[patchy::kLayerMetadataTextColor] = "#202020";
+    layer.metadata()[patchy::kLayerMetadataTextRasterStatus] = "psd_raster_preview";
+    document.add_layer(std::move(layer));
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Fonts"));
+  QApplication::processEvents();
+  auto seen = std::make_shared<bool>(false);
+  auto opened = std::make_shared<bool>(false);
+  accept_save_file_dialog_then(QStringLiteral("saveAsFileDialog"), temp.filePath(QStringLiteral("fonts.pdf")),
+                               [seen, opened] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("multiPagePdfExportDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* row = dialog->findChild<QWidget*>(QStringLiteral("multiPagePdfMissingFontsRow"));
+    auto* count = dialog->findChild<QLabel*>(QStringLiteral("multiPagePdfMissingFontsCountLabel"));
+    auto* button = dialog->findChild<QPushButton*>(QStringLiteral("multiPagePdfResolveMissingFontsButton"));
+    auto* editable = dialog->findChild<QCheckBox*>(QStringLiteral("multiPagePdfEditableCheck"));
+    CHECK(row != nullptr && count != nullptr && button != nullptr && editable != nullptr);
+    if (row == nullptr || count == nullptr || button == nullptr || editable == nullptr) {
+      dialog->reject();
+      return;
+    }
+    editable->setChecked(true);
+    QApplication::processEvents();
+    CHECK(row->isVisible());
+    CHECK(count->text().contains(QStringLiteral("2")));
+    patchy::test::ui::save_widget_artifact("ui_pdf_options_831_missing_fonts", *dialog);
+    when_dialog_visible(QStringLiteral("missingFontsDialog"), [opened](QDialog& fonts) {
+      *opened = true;
+      fonts.reject();
+    });
+    button->click();
+    QApplication::processEvents();
+    // Cancelled: both are still missing.
+    CHECK(row->isVisible() && count->text().contains(QStringLiteral("2")));
+    *seen = true;
+    dialog->reject();
+  });
+  require_action(window, "fileSaveAsAction")->trigger();
+  QApplication::processEvents();
+  CHECK(*seen && *opened);
+  CHECK(!QFile::exists(temp.filePath(QStringLiteral("fonts.pdf"))));
 }
 
 patchy::Document page_document(int width, int height, double ppi, bool two_layers) {
@@ -464,12 +738,117 @@ void ui_save_as_pdf_keeps_layers_and_password() {
   }
 }
 
+// A photo-like page: smooth gradients under seeded noise.
+patchy::Document photo_document(int width, int height, bool transparent_corner) {
+  patchy::Document document(width, height, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  patchy::PixelBuffer pixels(width, height, patchy::PixelFormat::rgba8());
+  std::uint64_t state = 0x832ULL;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+      const int grain = static_cast<int>(state >> 61U) - 4;
+      auto* pixel = pixels.pixel(x, y);
+      pixel[0] = static_cast<std::uint8_t>(std::clamp(60 + x * 150 / width + grain, 0, 255));
+      pixel[1] = static_cast<std::uint8_t>(std::clamp(90 + y * 120 / height + grain, 0, 255));
+      pixel[2] = static_cast<std::uint8_t>(std::clamp(200 - (x + y) * 100 / (width + height) + grain, 0, 255));
+      pixel[3] = transparent_corner && x < width / 4 && y < height / 4 ? 0 : 255;
+    }
+  }
+  document.add_pixel_layer("Photo", std::move(pixels));
+  return document;
+}
+
+bool contains_text(const std::vector<std::uint8_t>& bytes, std::string_view text) {
+  return std::search(bytes.begin(), bytes.end(), text.begin(), text.end()) != bytes.end();
+}
+
+// JPEG 2000 image pages (832 follow-up): /JPXDecode streams, the same bytes every run, no
+// larger than JPEG at the same quality, a soft mask for transparency, and Patchy's PDF import
+// opens the page as one image close to the canvas.
+void ui_pdf_export_jpeg2000_pages_are_deterministic_and_reopen() {
+  ensure_artifact_dir();
+  const auto jpx_path = QDir::current().absoluteFilePath(QStringLiteral("test-artifacts/pdf_jpeg2000_page.pdf"));
+  const auto jpeg_path = QDir::current().absoluteFilePath(QStringLiteral("test-artifacts/pdf_jpeg_page.pdf"));
+  const auto document = photo_document(480, 320, false);
+  for (const char* level : {"high", "medium", "low"}) {
+    patchy::ui::PdfExportOptions options;
+    options.pages = patchy::ui::PdfPageSource::Canvas;
+    CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg"), QLatin1String(level), options));
+    patchy::ui::write_pdf_document_file(document, jpeg_path, options);
+    CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg2000"), QLatin1String(level), options));
+    patchy::ui::write_pdf_document_file(document, jpx_path, options);
+    const auto jpeg = read_bytes(jpeg_path);
+    const auto jpx = read_bytes(jpx_path);
+    CHECK(contains_text(jpx, "/JPXDecode") && !contains_text(jpx, "/DCTDecode"));
+    CHECK(jpx.size() <= jpeg.size());
+    std::printf("  %s: JPEG %zu bytes, JPEG 2000 %zu bytes\n", level, jpeg.size(), jpx.size());
+    patchy::ui::write_pdf_document_file(document, jpx_path, options);
+    CHECK(read_bytes(jpx_path) == jpx);
+  }
+  // Transparency rides a Flate soft mask beside the JPX image.
+  const auto transparent = photo_document(160, 120, true);
+  patchy::ui::PdfExportOptions options;
+  options.pages = patchy::ui::PdfPageSource::Canvas;
+  CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg2000"), QStringLiteral("high"), options));
+  const auto masked_path = QDir::current().absoluteFilePath(QStringLiteral("test-artifacts/pdf_jpeg2000_masked.pdf"));
+  patchy::ui::write_pdf_document_file(transparent, masked_path, options);
+  const auto masked = read_bytes(masked_path);
+  CHECK(contains_text(masked, "/JPXDecode") && contains_text(masked, "/SMask"));
+
+  // Patchy's reader takes the opaque page as one JPX image an export can carry over.
+  CHECK(patchy::ui::apply_pdf_image_compression(QStringLiteral("jpeg2000"), QStringLiteral("high"), options));
+  patchy::ui::write_pdf_document_file(document, jpx_path, options);
+  const patchy::pdf::PageReader reader(read_bytes(jpx_path));
+  const auto probe = reader.probe_page(0);
+  CHECK(probe.source_page != nullptr && probe.source_page->filter == "JPXDecode");
+#if defined(PATCHY_HAVE_QT_PDF)
+  patchy::ui::PdfImportOptions import_options;
+  import_options.pages = {0};
+  import_options.resolution_ppi = 72;
+  QString error;
+  const auto reopened = patchy::ui::load_pdf_document(jpx_path, import_options, QString(), &error);
+  CHECK(reopened.has_value());
+  if (reopened.has_value()) {
+    const auto& back = std::as_const(reopened->document);
+    CHECK(back.width() == document.width() && back.height() == document.height());
+    if (back.width() == document.width() && back.height() == document.height() && !back.layers().empty()) {
+      const auto& original = std::as_const(document).layers().front().pixels();
+      const auto& pixels = back.layers().front().pixels();
+      double squared = 0.0;
+      for (int y = 0; y < back.height(); ++y) {
+        for (int x = 0; x < back.width(); ++x) {
+          for (int c = 0; c < 3; ++c) {
+            const double d = static_cast<double>(pixels.pixel(x, y)[c]) - original.pixel(x, y)[c];
+            squared += d * d;
+          }
+        }
+      }
+      const double mse = squared / (3.0 * back.width() * back.height());
+      const double psnr = mse > 0.0 ? 10.0 * std::log10(255.0 * 255.0 / mse) : 99.0;
+      std::printf("  reopened JPEG 2000 page: %.2f dB\n", psnr);
+      CHECK(psnr > 32.0);
+    }
+  }
+#endif
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> pdf_export_options_ui_tests() {
   return {
       {"ui_pdf_options_presets_set_quality_and_downsampling", ui_pdf_options_presets_set_quality_and_downsampling},
       {"ui_pdf_options_reopen_layers_and_open_password", ui_pdf_options_reopen_layers_and_open_password},
+      {"ui_pdf_options_images_section_lines_up_compression_and_quality",
+       ui_pdf_options_images_section_lines_up_compression_and_quality},
+      {"ui_pdf_options_stored_compression_ids_keep_their_meaning",
+       ui_pdf_options_stored_compression_ids_keep_their_meaning},
+      {"ui_pdf_options_missing_font_line_offers_resolve_before_saving",
+       ui_pdf_options_missing_font_line_offers_resolve_before_saving},
+      {"ui_save_as_pdf_offers_resolve_missing_fonts", ui_save_as_pdf_offers_resolve_missing_fonts},
+      {"ui_pdf_export_jpeg2000_pages_are_deterministic_and_reopen",
+       ui_pdf_export_jpeg2000_pages_are_deterministic_and_reopen},
       {"ui_pdf_export_downsamples_above_the_target_only", ui_pdf_export_downsamples_above_the_target_only},
       {"ui_pdf_export_keeps_layers_and_password_to_a_unicode_path",
        ui_pdf_export_keeps_layers_and_password_to_a_unicode_path},

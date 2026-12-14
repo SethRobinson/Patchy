@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 class QPainter;
@@ -31,6 +32,10 @@ namespace patchy::ui {
 // MainWindow adapts layer metadata to the shared text_render.hpp pipeline.
 [[nodiscard]] bool draw_text_layer_to_painter(const Layer& layer, QPainter& painter, bool missing_fonts_as_images,
                                               std::string* note);
+// How the substitute-face note starts. The PDF Export Notes window shows only notices that
+// carry it (show_pdf_export_notes): a substituted font is what can make the page look
+// different from the canvas.
+inline constexpr std::string_view kSubstituteFontNote = "text uses a substitute font: ";
 
 // The glyph outlines of a text layer in DOCUMENT coordinates, for Type > Convert to Shape and
 // Type > Create Work Path (GitHub issue 598): the same plan draw_text_layer_to_painter draws,

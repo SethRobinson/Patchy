@@ -16930,16 +16930,8 @@ Voulez-vous le remplacer ?</translation>
         <translation>Les calques sont conservés comme objets modifiables (tracés, texte, images). Le PDF peut différer de la zone de travail : les calques de réglage, les styles de calque et les masques d&apos;écrêtage n&apos;ont pas de forme PDF modifiable ici et sont aplatis en images si nécessaire.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>Les formes et le texte restent modifiables, avec leur opacité, leurs masques de fusion et la plupart des modes de fusion. Les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont enregistrés sous forme d&apos;images ; une note après l&apos;enregistrement en donne la liste.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>Notes d&apos;exportation PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>Le PDF a été enregistré. Ces parties du document n&apos;y sont pas des objets modifiables, ou y ont un aspect différent :</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17034,20 +17026,12 @@ Voulez-vous le remplacer ?</translation>
         <translation>Les images de plus de 150 pixels par pouce sont réduites à 150, qualité JPEG 75. Pour l’e-mail et les écrans.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>Choisissez vous-même la qualité d’image et le sous-échantillonnage.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Conserver les calques pour rouvrir dans Patchy ou Photoshop</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Enregistre une copie du document à calques dans le PDF, pour que Patchy et Photoshop l’ouvrent avec tous ses calques. Les autres logiciels PDF n’affichent que la page, et le fichier est plus gros.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>Sous-échantillonner les images à :</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17096,6 +17080,77 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Les calques pour la réouverture ne sont conservés que dans un PDF d’une seule page de toute la zone de travail ; ce PDF n’en contient donc pas.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Choisissez vous-même la compression, la qualité et le sous-échantillonnage.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Sans perte (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Chaque pixel est conservé exactement. Le fichier le plus volumineux.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Au moins aussi bon que JPEG à la même qualité et jamais plus volumineux, souvent bien plus léger. Plus lent à enregistrer. Utilisé pour les pages enregistrées comme images.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Des fichiers plus légers pour les photos et les numérisations ; tout lecteur PDF l&apos;ouvre.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Basse (fichier le plus léger)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>Les formes et le texte restent modifiables, avec leur opacité, leurs masques de fusion et la plupart des modes de fusion. Les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont enregistrés comme images, qui ont le même aspect.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Résoudre les polices manquantes...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Ouvre Texte &gt; Résoudre les polices manquantes, pour remplacer chaque police manquante par une police installée avant l&apos;enregistrement du PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>Ce document utilise %n police manquante.</numerusform>
+            <numerusform>Ce document utilise %n polices manquantes.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Une qualité plus basse donne un fichier plus léger. Les pages qui gardent des formes ou du texte modifiables utilisent une qualité JPEG haute fixe pour leurs images.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Sous-échantillonnage :</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Les pages avec des objets modifiables stockent leurs images en JPEG. JPEG 2000 est utilisé pour les pages enregistrées comme une seule image.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>Le PDF a été enregistré. Le texte de ces calques utilise une police de substitution et peut donc avoir un aspect différent de celui du canevas :</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Pour garder l&apos;aspect de ce texte sur le canevas, remplacez les polices avec Texte &gt; Résoudre les polices manquantes, ou enregistrez de nouveau en cochant « Quand une police est manquante, exporter ce texte sous forme d&apos;image » dans Options PDF.</translation>
     </message>
 </context>
 <context>
@@ -39078,10 +39133,6 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <translation>Afficher les notes d&apos;exportation après l&apos;enregistrement d&apos;un PDF à calques modifiables</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>Les notes indiquent chaque calque enregistré sous forme d&apos;image, et pourquoi. Si la case est décochée, elles n&apos;apparaissent que dans la barre d&apos;état.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>Copier les styles de calque</translation>
     </message>
@@ -39176,6 +39227,10 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Shape Attributes</source>
         <translation>Attributs de forme</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Les notes indiquent le texte enregistré dans une police de substitution, qui peut avoir un aspect différent du canevas. Décoché, elles ne s&apos;affichent que dans la barre d&apos;état.</translation>
     </message>
 </context>
 <context>

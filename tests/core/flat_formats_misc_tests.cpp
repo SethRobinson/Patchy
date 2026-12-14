@@ -22,6 +22,8 @@
 #include "formats/hdr_document_io.hpp"
 #include "formats/jp2_document_io.hpp"
 #include "formats/jpeg_deep_reader.hpp"
+#include "formats/pdf_document_io.hpp"
+#include "formats/pdf_image_writer.hpp"
 #include "core/pixel_depth.hpp"
 #include "formats/pcx_document_io.hpp"
 #include "formats/tga_document_io.hpp"
@@ -2578,6 +2580,135 @@ void jp2_round_trips_losslessly_at_8_and_16_bits() {
 }
 
 
+// The JP2 streams PDF image pages use for JPEG 2000 (docs/pdf.md, "Image compression"): the
+// same samples give the same bytes, lossy is smaller than lossless, the reference policy is
+// never larger than its budget, and Patchy's PDF reader takes the page as one JPX image.
+void jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader() {
+  constexpr int kWidth = 96;
+  constexpr int kHeight = 64;
+  // Smooth gradients under seeded noise, about what a photo gives the coder.
+  std::uint64_t state = 0x5EEDF00DULL;
+  const auto noise = [&state] {
+    state += 0x9E3779B97F4A7C15ULL;
+    std::uint64_t z = state;
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    z ^= z >> 31U;
+    return static_cast<int>(z >> 61U) - 4;  // -4..3
+  };
+  std::vector<std::uint8_t> rgb(static_cast<std::size_t>(kWidth) * kHeight * 3U);
+  for (int y = 0; y < kHeight; ++y) {
+    for (int x = 0; x < kWidth; ++x) {
+      const int base[3] = {40 + x * 2, 30 + y * 3, 200 - x - y};
+      for (int c = 0; c < 3; ++c) {
+        rgb[(static_cast<std::size_t>(y) * kWidth + static_cast<std::size_t>(x)) * 3U + static_cast<std::size_t>(c)] =
+            static_cast<std::uint8_t>(std::clamp(base[c] + noise(), 0, 255));
+      }
+    }
+  }
+  const patchy::jp2::SampleImage image{rgb, kWidth, kHeight, 3};
+  const auto lossy = patchy::jp2::encode_jp2_at_psnr(image, 36.0);
+  CHECK(patchy::jp2::sniff(lossy));
+  CHECK(lossy == patchy::jp2::encode_jp2_at_psnr(image, 36.0));
+
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  for (int y = 0; y < kHeight; ++y) {
+    for (int x = 0; x < kWidth; ++x) {
+      auto* pixel = pixels.pixel(x, y);
+      for (int c = 0; c < 3; ++c) {
+        pixel[c] = rgb[(static_cast<std::size_t>(y) * kWidth + static_cast<std::size_t>(x)) * 3U + static_cast<std::size_t>(c)];
+      }
+      pixel[3] = 255;
+    }
+  }
+  document.add_pixel_layer("Background", std::move(pixels));
+  const auto lossless = patchy::jp2::write_jp2(document);
+  CHECK(lossy.size() < lossless.size());
+
+  // What comes back is close to what went in.
+  const auto decoded_rgb = [](const std::vector<std::uint8_t>& bytes) {
+    const auto reopened = patchy::jp2::read_jp2(bytes);
+    std::vector<std::uint8_t> out;
+    const auto& back = std::as_const(reopened.document).layers().front().pixels();
+    for (int y = 0; y < back.height(); ++y) {
+      for (int x = 0; x < back.width(); ++x) {
+        const auto* pixel = back.pixel(x, y);
+        out.insert(out.end(), pixel, pixel + 3);
+      }
+    }
+    return out;
+  };
+  const auto back = decoded_rgb(lossy);
+  CHECK(back.size() == rgb.size());
+  CHECK(patchy::jp2::sample_psnr_db(rgb, back) > 33.0);
+  CHECK(std::isinf(patchy::jp2::sample_psnr_db(rgb, rgb)));
+
+  // A size budget is kept, and used (these samples hold about 18 KB).
+  const auto sized = patchy::jp2::encode_jp2_at_size(image, 2000U);
+  CHECK(sized.size() <= 2000U && sized.size() > 1000U);
+  // The reference policy: at least the reference's fidelity when that fits, never larger.
+  std::vector<std::uint8_t> reference = rgb;
+  for (std::size_t i = 0; i < reference.size(); i += 3U) {
+    reference[i] = static_cast<std::uint8_t>(std::clamp(static_cast<int>(reference[i]) + noise(), 0, 255));
+  }
+  const double reference_psnr = patchy::jp2::sample_psnr_db(rgb, reference);
+  const auto roomy = patchy::jp2::encode_jp2_like_reference(image, reference, rgb.size());
+  CHECK(roomy.size() <= rgb.size());
+  CHECK(patchy::jp2::sample_psnr_db(rgb, decoded_rgb(roomy)) >= reference_psnr);
+  CHECK(roomy == patchy::jp2::encode_jp2_like_reference(image, reference, rgb.size()));
+  const auto tight = patchy::jp2::encode_jp2_like_reference(image, reference, 1500U);
+  CHECK(tight.size() <= 1500U);
+
+  // Gray and CMYK samples are coded as they are.
+  std::vector<std::uint8_t> gray(static_cast<std::size_t>(kWidth) * kHeight);
+  std::vector<std::uint8_t> inks(gray.size() * 4U);
+  for (std::size_t i = 0; i < gray.size(); ++i) {
+    gray[i] = rgb[i * 3U];
+    for (std::size_t c = 0; c < 4U; ++c) {
+      inks[i * 4U + c] = static_cast<std::uint8_t>(rgb[i * 3U + c % 3U] / (c + 1U));
+    }
+  }
+  const auto gray_bytes = patchy::jp2::encode_jp2_at_psnr({gray, kWidth, kHeight, 1}, 36.0);
+  CHECK(patchy::jp2::read_jp2(gray_bytes).document.width() == kWidth);
+  CHECK(patchy::jp2::sniff(patchy::jp2::encode_jp2_at_size({inks, kWidth, kHeight, 4}, 4000U)));
+  bool refused = false;
+  try {
+    (void)patchy::jp2::encode_jp2_at_psnr({rgb, kWidth, kHeight, 2}, 36.0);
+  } catch (const std::runtime_error&) {
+    refused = true;
+  }
+  CHECK(refused);
+
+  // Through the PDF writer and back through Patchy's PDF reader: one page that is one JPX image,
+  // carried byte for byte.
+  std::filesystem::create_directories("test-artifacts");
+  const std::filesystem::path path = "test-artifacts/jp2_pdf_stream.pdf";
+  {
+    patchy::pdf::ImageWriter writer(path);
+    patchy::pdf::ImagePage page;
+    page.width_points = kWidth;
+    page.height_points = kHeight;
+    page.image.bytes = lossy;
+    page.image.filter = "JPXDecode";
+    page.image.color_space = "/DeviceRGB";
+    page.image.width = kWidth;
+    page.image.height = kHeight;
+    writer.add_page(page);
+    writer.finish();
+  }
+  std::ifstream in(path, std::ios::binary);
+  const std::vector<std::uint8_t> pdf_bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const patchy::pdf::PageReader reader(pdf_bytes);
+  const auto probe = reader.probe_page(0);
+  CHECK(probe.images == 1);
+  CHECK(probe.source_page != nullptr);
+  if (probe.source_page != nullptr) {
+    CHECK(probe.source_page->filter == "JPXDecode");
+    CHECK(probe.source_page->image_bytes != nullptr && *probe.source_page->image_bytes == lossy);
+  }
+}
+
 // AVIF through the vendored libavif + dav1d (docs/avif.md). An 8x8 lossless 4:4:4 file written
 // by Pillow 12.1 (libavif/aom): red, green over blue, half-transparent white, in 511 bytes.
 constexpr std::uint8_t kQuadrantsAvif[] = {
@@ -2858,6 +2989,8 @@ std::vector<patchy::test::TestCase> flat_formats_misc_tests() {
       {"hdr_rgbe_round_trips_linear_values", hdr_rgbe_round_trips_linear_values},
       {"exr_round_trips_float_rgba", exr_round_trips_float_rgba},
       {"jp2_round_trips_losslessly_at_8_and_16_bits", jp2_round_trips_losslessly_at_8_and_16_bits},
+      {"jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader",
+       jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader},
       {"jpeg_deep_reads_12bit_and_lossless_fixtures", jpeg_deep_reads_12bit_and_lossless_fixtures},
       {"avif_decodes_synthetic_still_and_rejects_damage", avif_decodes_synthetic_still_and_rejects_damage},
       {"avif_imports_image_sequence_frames_as_layers", avif_imports_image_sequence_frames_as_layers},

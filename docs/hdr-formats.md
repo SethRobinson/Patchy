@@ -60,6 +60,13 @@ tinyexr or OpenJPEG, or their filter-table rows. Registry and filter wiring rule
   six resolutions) JP2 at the document's integer depth; alpha is written only when some pixel
   is not opaque, and float documents flatten to 8-bit. `jp2_round_trips_losslessly_at_8_and_16_bits`
   pins the exact round trip.
+- Stream encoders for PDF JPEG 2000 pages (`encode_jp2_at_psnr`, `encode_jp2_at_size`,
+  `encode_jp2_like_reference` over 8-bit interleaved `SampleImage`s: gray, RGB through the
+  irreversible colour transform, CMYK as is): Part 1 9/7 irreversible JP2, one layer, up to six
+  resolutions, no tiles. The sizing policy against the page's JPEG is in [pdf.md](pdf.md)
+  ("Image compression"). Single-threaded OpenJPEG gives the same bytes on every run of a build;
+  the 9/7 transform is floating point, so other toolchains may differ in the last bits.
+  `jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader`.
 
 ## PQ and HLG
 

@@ -1815,19 +1815,25 @@ void ui_pdf_options_editable_note_is_indented_and_never_clipped() {
   }
 }
 
-// PDF Export Notes: the writer's notes one per line, shown after a save with editable
-// layers until "Don't show this again" is ticked; that choice is the Preferences one.
+// PDF Export Notes: the writer's substituted-font notes one per line (GitHub issue 831 follow-up:
+// a layer saved as an image looks the same, so it never opens the window), shown after a save
+// with editable layers until "Don't show this again" is ticked; that choice is the Preferences one.
 void ui_pdf_export_notes_dialog_lists_notes_and_can_be_turned_off() {
   SettingsValueRestorer shown_setting(QStringLiteral("saveOptions/pdfShowExportNotes"));
   patchy::ui::app_settings().remove(QStringLiteral("saveOptions/pdfShowExportNotes"));
   CHECK(patchy::ui::pdf_export_notes_shown_after_save());
-  const std::vector<std::string> notes = {
+  const std::vector<std::string> images_only = {
       "'Badge' was flattened to an image for PDF export (layer style)",
       "Merged into one flattened image for PDF export (adjustment layers, or blend modes PDF does not have): "
       "Photo, Curves 1",
   };
-  // Nothing to say: no window.
+  std::vector<std::string> notes = images_only;
+  notes.push_back("'Title' text uses a substitute font: font 'Brush Script Pro' is not installed");
+  notes.push_back("'Caption' text uses a substitute font: font 'Old Typewriter' is not installed");
+  // Nothing to say, or only layers saved as images: no window.
   patchy::ui::show_pdf_export_notes(nullptr, {});
+  CHECK(find_top_level_dialog(QStringLiteral("pdfExportNotesDialog")) == nullptr);
+  patchy::ui::show_pdf_export_notes(nullptr, images_only);
   CHECK(find_top_level_dialog(QStringLiteral("pdfExportNotesDialog")) == nullptr);
 
   int shown = 0;
@@ -1844,12 +1850,15 @@ void ui_pdf_export_notes_dialog_lists_notes_and_can_be_turned_off() {
       CHECK(text->isReadOnly());
       const QStringList lines = text->toPlainText().split(QLatin1Char('\n'));
       CHECK(lines.size() == 2);
-      CHECK(lines.value(0) == QString::fromStdString(notes[0]));
-      CHECK(lines.value(1).contains(QStringLiteral("Photo, Curves 1")));
+      CHECK(lines.value(0) == QString::fromStdString(notes[2]));
+      CHECK(lines.value(1).contains(QStringLiteral("Old Typewriter")));
+      CHECK(summary->text().contains(QStringLiteral("substitute font")));
       CHECK(summary->height() >= summary->heightForWidth(summary->width()));
+      auto* hint = dialog.findChild<QLabel*>(QStringLiteral("pdfExportNotesHint"));
+      CHECK(hint != nullptr && hint->text().contains(QStringLiteral("Resolve Missing Fonts")));
       CHECK(!dont_show->isChecked());
       if (!turn_off) {
-        patchy::test::ui::save_widget_artifact("ui_pdf_export_notes_dialog", dialog);
+        patchy::test::ui::save_widget_artifact("ui_pdf_export_notes_831_substitute_fonts", dialog);
       }
       dont_show->setChecked(turn_off);
       ++shown;
@@ -1894,10 +1903,11 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
     auto* editable = dialog->findChild<QCheckBox*>(QStringLiteral("multiPagePdfEditableCheck"));
     // Editable layers are the default for a fresh install.
     CHECK(editable != nullptr && editable->isChecked());
-    // The image-quality presets replaced the lossless checkbox (shared with PDF Options).
+    // Compression and Quality replaced the lossless checkbox (shared with PDF Options).
+    auto* compression = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfCompressionCombo"));
     auto* quality = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfImageQualityCombo"));
-    CHECK(quality != nullptr && quality->count() == 4);
-    CHECK(quality != nullptr && quality->currentData().toString() == patchy::ui::stored_pdf_image_quality_id());
+    CHECK(compression != nullptr && compression->count() == 3);
+    CHECK(quality != nullptr && quality->count() == 3);
     CHECK(dialog->findChild<QCheckBox*>(QStringLiteral("multiPagePdfLosslessCheck")) == nullptr);
     CHECK(list != nullptr && groups != nullptr && documents_radio != nullptr && ungrouped != nullptr &&
           summary != nullptr && export_button != nullptr);

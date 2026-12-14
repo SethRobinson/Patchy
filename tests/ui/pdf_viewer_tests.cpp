@@ -2728,6 +2728,9 @@ void ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available() {
   SettingsValueRestorer editable_setting(QStringLiteral("exportOptions/multiPagePdfEditableLayers"));
   SettingsValueRestorer source_setting(QStringLiteral("exportOptions/multiPagePdfSource"));
   SettingsValueRestorer quality_setting(QStringLiteral("saveOptions/pdfImageQuality"));
+  SettingsValueRestorer compression_setting(QStringLiteral("saveOptions/pdfImageCompression"));
+  SettingsValueRestorer preset_setting(QStringLiteral("saveOptions/pdfPreset"));
+  SettingsValueRestorer downsample_setting(QStringLiteral("saveOptions/pdfDownsamplePpi"));
   SettingsValueRestorer lossless_setting(QStringLiteral("saveOptions/pdfLossless"));
   SettingsValueRestorer export_notes_setting(QStringLiteral("saveOptions/pdfShowExportNotes"));
   patchy::ui::app_settings().setValue(QStringLiteral("imports/pdfOpenInViewer"), false);
@@ -2855,17 +2858,19 @@ void ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available() {
       }
       auto* check = dialog->findChild<QCheckBox*>(QStringLiteral("multiPagePdfEditableCheck"));
       auto* canvas = dialog->findChild<QRadioButton*>(QStringLiteral("multiPagePdfCanvasRadio"));
-      auto* quality = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfImageQualityCombo"));
+      auto* preset = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfPresetCombo"));
+      auto* compression = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfCompressionCombo"));
       auto* save = dialog->findChild<QPushButton*>(QStringLiteral("multiPagePdfExportButton"));
-      CHECK(check != nullptr && canvas != nullptr && quality != nullptr && save != nullptr);
-      if (check == nullptr || canvas == nullptr || quality == nullptr || save == nullptr) {
+      CHECK(check != nullptr && canvas != nullptr && preset != nullptr && compression != nullptr && save != nullptr);
+      if (check == nullptr || canvas == nullptr || preset == nullptr || compression == nullptr || save == nullptr) {
         dialog->reject();
         return;
       }
       CHECK(check->isVisible());
       check->setChecked(editable);
       canvas->setChecked(true);
-      quality->setCurrentIndex(std::max(0, quality->findData(QStringLiteral("lossless"))));
+      preset->setCurrentIndex(std::max(0, preset->findData(QStringLiteral("custom"))));
+      compression->setCurrentIndex(std::max(0, compression->findData(QStringLiteral("zip"))));
       QApplication::processEvents();
       *seen = true;
       save->click();
@@ -2880,17 +2885,9 @@ void ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available() {
     std::fflush(stdout);
     return path;
   };
-  // The notes window after the editable save: what it says about Stamp.
-  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfShowExportNotes"), true);
-  bool saw_notes = false;
-  when_dialog_visible(QStringLiteral("pdfExportNotesDialog"), [&saw_notes](QDialog& dialog) {
-    saw_notes = true;
-    patchy::test::ui::save_widget_artifact("ui_pdf_stamp_831_export_notes", dialog);
-    dialog.accept();
-  }, 60000);
+  // The notes window stays off: it opens only for a substituted font, which depends on the
+  // host's fonts (the status line printed above names every notice).
   const QString editable_pdf = save_as_pdf(QStringLiteral("Stamp-editable.pdf"), true);
-  CHECK(saw_notes);
-  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfShowExportNotes"), false);
   const QString flat_pdf = save_as_pdf(QStringLiteral("Stamp-flat.pdf"), false);
 
   const auto reopen = [&](const QString& path, const QString& label, Counts& counts, QImage& picture) {

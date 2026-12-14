@@ -16930,16 +16930,8 @@ Do you want to replace it?</source>
         <translation>Las capas se conservan como objetos editables (trazados, texto, imágenes). El PDF puede no tener exactamente el mismo aspecto que el lienzo: las capas de ajuste, los estilos de capa y las máscaras de recorte no tienen aquí una forma PDF editable y se acoplan en imágenes cuando es necesario.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>Las formas y el texto siguen siendo editables, con su opacidad, sus máscaras de capa y la mayoría de los modos de fusión. Las capas de ajuste, los estilos de capa y las máscaras de recorte se guardan como imágenes; una nota tras guardar las enumera.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>Notas de exportación de PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>El PDF se ha guardado. Estas partes del documento no son objetos editables en él, o se ven distintas allí:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17034,20 +17026,12 @@ Do you want to replace it?</source>
         <translation>Las imágenes de más de 150 píxeles por pulgada se reducen a 150, calidad JPEG 75. Para correo y pantallas.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>Elija usted la calidad de imagen y la reducción de resolución.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Conservar las capas para reabrir en Patchy o Photoshop</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Guarda una copia del documento con capas dentro del PDF, para que Patchy y Photoshop lo abran con todas sus capas. Otros programas de PDF solo muestran la página, y el archivo es más grande.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>Reducir la resolución de las imágenes a:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17096,6 +17080,77 @@ Do you want to replace it?</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Las capas para reabrir solo se conservan en un PDF de una página de todo el lienzo, así que este PDF no las tiene.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Elige tú mismo la compresión, la calidad y la reducción de resolución.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Sin pérdida (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Cada píxel se conserva exactamente. El archivo más grande.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Al menos tan bueno como JPEG con la misma calidad y nunca más grande, a menudo mucho más pequeño. Más lento al guardar. Se usa en las páginas guardadas como imagen.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Archivos más pequeños para fotos y escaneos; cualquier lector de PDF lo abre.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Baja (archivo más pequeño)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>Las formas y el texto siguen siendo editables, con su opacidad, sus máscaras de capa y la mayoría de los modos de fusión. Las capas de ajuste, los estilos de capa y las máscaras de recorte se guardan como imágenes, que se ven igual.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Resolver fuentes que faltan...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Abre Texto &gt; Resolver fuentes que faltan, para sustituir cada fuente que falta por una instalada antes de guardar el PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>Este documento usa %n fuente que falta.</numerusform>
+            <numerusform>Este documento usa %n fuentes que faltan.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Una calidad menor da un archivo más pequeño. Las páginas que conservan formas o texto editables usan una calidad JPEG alta fija para sus imágenes.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Reducción de resolución:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Las páginas con objetos editables guardan sus imágenes como JPEG. JPEG 2000 se usa en las páginas guardadas como una sola imagen.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>El PDF se ha guardado. El texto de estas capas usa una fuente sustituta, así que puede verse distinto del lienzo:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Para que ese texto se vea como en el lienzo, sustituye las fuentes con Texto &gt; Resolver fuentes que faltan, o vuelve a guardar con «Cuando falte una fuente, exportar ese texto como imagen» activado en Opciones de PDF.</translation>
     </message>
 </context>
 <context>
@@ -39078,10 +39133,6 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
         <translation>Mostrar las notas de exportación después de guardar un PDF con capas editables</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>Las notas indican cada capa que se guardó como imagen y por qué. Si está desactivado, solo aparecen en la barra de estado.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>Copiar estilos de capa</translation>
     </message>
@@ -39176,6 +39227,10 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>Shape Attributes</source>
         <translation>Atributos de forma</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Las notas indican el texto que se guardó con una fuente sustituta, que puede verse distinto del lienzo. Desactivado, solo aparecen en la barra de estado.</translation>
     </message>
 </context>
 <context>

@@ -28,4 +28,35 @@ namespace patchy::jp2 {
 
 [[nodiscard]] std::vector<std::uint8_t> write_jp2(const Document& document);
 
+// Interleaved 8-bit samples for the stream encoders below: 1 component (gray), 3 (RGB, coded
+// through the irreversible colour transform) or 4 (CMYK inks, coded as they are).
+struct SampleImage {
+  std::span<const std::uint8_t> samples;
+  int width{0};
+  int height{0};
+  int components{0};
+};
+
+// JP2 streams for PDF image XObjects (/JPXDecode, docs/pdf.md "Image compression"). Part 1
+// only: one quality layer, up to six resolutions, 64x64 code blocks, no tiles. OpenJPEG runs
+// single-threaded here, so the same samples give the same bytes on every run of a build.
+// Each throws std::runtime_error on bad input or an encoder failure.
+//
+// Lossy 9/7 (irreversible) aimed at `target_psnr_db`, OpenJPEG's distortion target (measured
+// after the colour transform, so the PSNR of the decoded RGB lands a few tenths lower).
+[[nodiscard]] std::vector<std::uint8_t> encode_jp2_at_psnr(const SampleImage& image, double target_psnr_db);
+// Lossy 9/7 in at most `max_bytes`: the rate control aims lower on each of up to six tries
+// until the stream fits (a budget too small for any stream returns the last try).
+[[nodiscard]] std::vector<std::uint8_t> encode_jp2_at_size(const SampleImage& image, std::size_t max_bytes);
+// PSNR in dB of two equally long 8-bit sample runs; infinity when they are equal.
+[[nodiscard]] double sample_psnr_db(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b);
+// How a PDF page's JPEG 2000 is sized: at least the fidelity of `reference` (the same samples
+// coded as JPEG at the chosen quality, then decoded) and never larger than that JPEG's
+// `reference_bytes`. The stream aims a little above the reference's PSNR and is decoded to
+// check it got there (aimed higher up to twice more when not); when the stream that reaches
+// it would be larger than the JPEG, it is coded again at the JPEG's size instead.
+[[nodiscard]] std::vector<std::uint8_t> encode_jp2_like_reference(const SampleImage& image,
+                                                                  std::span<const std::uint8_t> reference,
+                                                                  std::size_t reference_bytes);
+
 }  // namespace patchy::jp2

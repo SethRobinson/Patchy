@@ -1038,12 +1038,13 @@ ImageSaveOptions load_image_save_option_defaults() {
       options.ico_resample);
   {
     PdfExportOptions pdf_quality;
-    apply_pdf_image_quality(stored_pdf_image_quality_id(), pdf_quality);
+    apply_pdf_image_compression(stored_pdf_image_compression_id(), stored_pdf_image_level_id(), pdf_quality);
     pdf_quality.downsample_ppi = stored_pdf_downsample_ppi();
     // A named preset decides both; Custom keeps the separate choices read above.
     static_cast<void>(apply_pdf_preset(stored_pdf_preset_id(), pdf_quality));
     options.pdf_lossless = pdf_quality.lossless;
     options.pdf_jpeg_quality = pdf_quality.jpeg_quality;
+    options.pdf_jpeg2000 = pdf_quality.jpeg2000;
     options.pdf_downsample_ppi = pdf_quality.downsample_ppi;
   }
   options.pdf_photoshop_layers =
@@ -1124,7 +1125,13 @@ void save_image_save_option_defaults(const ImageSaveOptions& options) {
     settings.setValue(QStringLiteral("saveOptions/icoSizes"), tokens.join(QLatin1Char(',')));
   }
   settings.setValue(QStringLiteral("saveOptions/icoResample"), ico_resample_key(options.ico_resample));
-  store_pdf_image_quality_id(pdf_image_quality_id(options.pdf_lossless, options.pdf_jpeg_quality));
+  {
+    PdfExportOptions pdf_quality;
+    pdf_quality.lossless = options.pdf_lossless;
+    pdf_quality.jpeg_quality = options.pdf_jpeg_quality;
+    pdf_quality.jpeg2000 = options.pdf_jpeg2000;
+    store_pdf_image_compression(pdf_image_compression_id(pdf_quality), pdf_image_level_id(pdf_quality));
+  }
   settings.setValue(QStringLiteral("saveOptions/pdfMissingFontsAsImages"), options.pdf_missing_fonts_as_images);
   settings.setValue(QStringLiteral("saveOptions/pdfKeepOriginalImages"), options.pdf_keep_original_images);
   settings.setValue(QStringLiteral("saveOptions/pdfSearchableText"), options.pdf_searchable_text);
@@ -2084,6 +2091,8 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       apply_pdf_image_quality(quality->currentData().toString(), pdf_quality);
       options.pdf_lossless = pdf_quality.lossless;
       options.pdf_jpeg_quality = pdf_quality.jpeg_quality;
+      // This combo's lossy choices name JPEG.
+      options.pdf_jpeg2000 = false;
     }
     // This dialog (sprite sheets, image sequences) offers no presets: its pages keep every
     // pixel, and the layers-for-reopening and password choices are PDF Options' alone.

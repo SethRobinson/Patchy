@@ -7260,6 +7260,12 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QSt
   } else if (policy == QStringLiteral("flatten")) {
     context.editable_default = false;
   }
+  // Missing fonts can be replaced right here, before the save (GitHub issue 831).
+  context.missing_font_count = active_document_missing_font_count();
+  context.resolve_missing_fonts = [this] {
+    show_resolve_missing_fonts_dialog(false);
+    return active_document_missing_font_count();
+  };
   context.file_name = QFileInfo(path).fileName();
   return run_pdf_options_dialog(this, context);
 }

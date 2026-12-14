@@ -16930,16 +16930,8 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Ebenen bleiben als bearbeitbare Objekte erhalten (Pfade, Text, Bilder). Das PDF sieht möglicherweise nicht genau wie die Arbeitsfläche aus: Einstellungsebenen, Ebenenstile und Schnittmasken haben hier keine bearbeitbare PDF-Form und werden bei Bedarf auf Bilder reduziert.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>Formen und Text bleiben bearbeitbar, mit ihrer Deckkraft, ihren Ebenenmasken und den meisten Füllmethoden. Einstellungsebenen, Ebenenstile und Schnittmasken werden als Bilder gespeichert; ein Hinweis nach dem Speichern listet sie auf.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>PDF-Exporthinweise</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>Das PDF wurde gespeichert. Diese Teile des Dokuments sind darin keine bearbeitbaren Objekte oder sehen dort anders aus:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17034,20 +17026,12 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Bilder über 150 Pixel pro Zoll werden auf 150 verkleinert, JPEG-Qualität 75. Für E-Mail und Bildschirme.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>Bildqualität und Neuberechnung selbst wählen.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Ebenen zum erneuten Öffnen in Patchy oder Photoshop behalten</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Speichert eine Kopie des Dokuments mit Ebenen in der PDF-Datei, damit Patchy und Photoshop sie mit allen Ebenen öffnen. Andere PDF-Programme zeigen nur die Seite, und die Datei wird größer.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>Bilder neu berechnen auf:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17096,6 +17080,77 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Ebenen zum erneuten Öffnen bleiben nur in einer PDF-Datei mit einer Seite der gesamten Arbeitsfläche erhalten, daher hat diese PDF-Datei keine.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Komprimierung, Qualität und Neuberechnung selbst wählen.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Verlustfrei (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Jedes Pixel bleibt exakt erhalten. Die größte Datei.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Mindestens so gut wie JPEG in derselben Qualität und nie größer, oft viel kleiner. Langsamer beim Speichern. Gilt für Seiten, die als Bild gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Kleinere Dateien für Fotos und Scans; jedes PDF-Programm öffnet sie.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Niedrig (kleinste Datei)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>Formen und Text bleiben bearbeitbar, mit Deckkraft, Ebenenmasken und den meisten Füllmethoden. Einstellungsebenen, Ebenenstile und Schnittmasken werden als Bilder gespeichert, die gleich aussehen.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Fehlende Schriftarten auflösen...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Öffnet Schrift &gt; Fehlende Schriftarten auflösen, um jede fehlende Schrift vor dem Speichern des PDF durch eine installierte zu ersetzen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>Dieses Dokument verwendet %n fehlende Schriftart.</numerusform>
+            <numerusform>Dieses Dokument verwendet %n fehlende Schriftarten.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Geringere Qualität ergibt eine kleinere Datei. Seiten mit bearbeitbaren Formen oder Text verwenden für ihre Bilder eine feste hohe JPEG-Qualität.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Neuberechnung:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Seiten mit bearbeitbaren Objekten speichern ihre Bilder als JPEG. JPEG 2000 wird für Seiten verwendet, die als ein Bild gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>Das PDF wurde gespeichert. Der Text in diesen Ebenen verwendet eine Ersatzschrift und kann daher anders aussehen als auf der Arbeitsfläche:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Damit der Text wie auf der Arbeitsfläche aussieht, ersetzen Sie die Schriften mit Schrift &gt; Fehlende Schriftarten auflösen, oder speichern Sie erneut mit aktiviertem „Bei fehlender Schrift den Text als Bild exportieren“ in den PDF-Optionen.</translation>
     </message>
 </context>
 <context>
@@ -39078,10 +39133,6 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <translation>Exporthinweise nach dem Speichern eines PDF mit bearbeitbaren Ebenen anzeigen</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>Die Hinweise nennen jede Ebene, die als Bild gespeichert wurde, und den Grund. Deaktiviert erscheinen sie nur in der Statusleiste.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>Ebenenstile kopieren</translation>
     </message>
@@ -39176,6 +39227,10 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Shape Attributes</source>
         <translation>Formattribute</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Die Hinweise nennen Text, der in einer Ersatzschrift gespeichert wurde und daher anders aussehen kann als auf der Arbeitsfläche. Deaktiviert erscheinen sie nur in der Statusleiste.</translation>
     </message>
 </context>
 <context>

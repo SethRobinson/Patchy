@@ -16930,16 +16930,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>השכבות נשמרות כאובייקטים הניתנים לעריכה (נתיבים, טקסט, תמונות). ייתכן שה-PDF לא ייראה בדיוק כמו הקנבס: לשכבות התאמה, לסגנונות שכבה ולמסכות חיתוך אין כאן צורת PDF הניתנת לעריכה, והם משוטחים לתמונות בעת הצורך.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם האטימות, מסכות השכבה ורוב מצבי המיזוג שלהם. שכבות התאמה, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות; הערה לאחר השמירה מפרטת אותם.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>הערות ייצוא PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>ה-PDF נשמר. החלקים הבאים במסמך אינם אובייקטים ניתנים לעריכה בו, או נראים בו אחרת:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17034,20 +17026,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>תמונות מעל 150 פיקסלים לאינץ׳ מוקטנות ל-150, איכות JPEG 75. לדוא״ל ולמסכים.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>בחרו בעצמכם את איכות התמונה ואת הקטנת הרזולוציה.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>שמירת שכבות לפתיחה מחדש ב-Patchy או ב-Photoshop</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>שומר עותק של המסמך עם השכבות בתוך ה-PDF, כך ש-Patchy ו-Photoshop פותחים אותו עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>הקטנת רזולוציית התמונות ל:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17096,6 +17080,77 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>שכבות לפתיחה מחדש נשמרות רק ב-PDF בן עמוד אחד של כל משטח הציור, לכן ב-PDF הזה אין אותן.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>בחירה עצמית של הדחיסה, האיכות והקטנת הרזולוציה.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>ללא אובדן (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>כל פיקסל נשמר במדויק. הקובץ הגדול ביותר.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>טוב לפחות כמו JPEG באותה איכות ולעולם לא גדול יותר, ולעתים קרובות קטן בהרבה. השמירה איטית יותר. משמש לעמודים שנשמרים כתמונות.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>קבצים קטנים יותר לתמונות ולסריקות; כל קורא PDF פותח אותו.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>נמוכה (הקובץ הקטן ביותר)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם האטימות, מסכות השכבה ורוב מצבי המיזוג שלהם. שכבות כוונון, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות שנראות אותו דבר.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>פתרון גופנים חסרים...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>פותח את טקסט &gt; פתרון גופנים חסרים, כדי להחליף כל גופן חסר בגופן מותקן לפני שמירת ה-PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>המסמך משתמש בגופן חסר אחד (%n).</numerusform>
+            <numerusform>המסמך משתמש ב-%n גופנים חסרים.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>איכות נמוכה יותר יוצרת קובץ קטן יותר. עמודים ששומרים צורות או טקסט ניתנים לעריכה משתמשים באיכות JPEG גבוהה קבועה לתמונות שלהם.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>הקטנת רזולוציה:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>עמודים עם אובייקטים ניתנים לעריכה שומרים את התמונות שלהם כ-JPEG. JPEG 2000 משמש לעמודים שנשמרים כתמונה אחת.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>ה-PDF נשמר. הטקסט בשכבות האלה משתמש בגופן חלופי, ולכן הוא עשוי להיראות שונה מהבד:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>כדי שהטקסט ייראה כמו על הבד, החליפו את הגופנים בעזרת טקסט &gt; פתרון גופנים חסרים, או שמרו שוב כשהאפשרות &quot;כשגופן חסר, לייצא את הטקסט כתמונה&quot; מסומנת באפשרויות PDF.</translation>
     </message>
 </context>
 <context>
@@ -39078,10 +39133,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>הצגת הערות הייצוא לאחר שמירת PDF עם שכבות ניתנות לעריכה</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>ההערות מפרטות כל שכבה שנשמרה כתמונה, ומדוע. כשהתיבה אינה מסומנת, הן מופיעות בשורת המצב בלבד.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>העתקת סגנונות שכבה</translation>
     </message>
@@ -39176,6 +39227,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Shape Attributes</source>
         <translation>מאפייני צורה</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>ההערות מציינות טקסט שנשמר בגופן חלופי, שעשוי להיראות שונה מהבד. כשהאפשרות לא מסומנת, הן מוצגות בשורת המצב בלבד.</translation>
     </message>
 </context>
 <context>

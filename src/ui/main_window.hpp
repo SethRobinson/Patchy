@@ -3727,6 +3727,8 @@ private:
   // document's text layers name but cannot draw, and replaces each one the user maps to an
   // installed family in every text layer that uses it, as one undo step.
   void show_resolve_missing_fonts_dialog(bool on_open = false);
+  // How many families the dialog above would list for the active document (0 without one).
+  [[nodiscard]] int active_document_missing_font_count() const;
   // The replacement pass behind the dialog: keys are text_font_replacement_key(missing),
   // values the installed family. Returns the number of layers changed; locked layers are
   // skipped and counted in `skipped_locked`.
