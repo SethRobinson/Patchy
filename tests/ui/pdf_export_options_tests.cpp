@@ -607,11 +607,15 @@ void ui_pdf_export_downsamples_above_the_target_only() {
 
 // The layers and the password through the app's writer, to a Unicode path: Patchy's reader
 // gives back the layers, and the encrypted file opens only with its password, from the
-// image writer and from Qt's engine alike.
+// image writer and from Qt's engine alike. A short name: the finishing pass writes the file
+// to a temporary whose writer makes its own temporary beside it, so this path carries two
+// temporaries' growth, and the combined stem would pass kLongestTestRelativePath
+// (docs/testing.md, "Working folder depth"); ui_pdf_export_writes_unicode_paths saves under
+// every name class.
 void ui_pdf_export_keeps_layers_and_password_to_a_unicode_path() {
   const auto dir = patchy::test::unicode_artifact_dir(u8"pdf-finish");
-  const auto path = patchy::ui::to_qstring(
-      dir / patchy::test::unicode_path_piece(std::u8string(patchy::test::kUnicodeCombinedStem) + u8".pdf"));
+  const auto path =
+      patchy::ui::to_qstring(dir / patchy::test::unicode_path_piece(u8"せす café \U0001F3A8.pdf"));
   const auto document = page_document(80, 60, 72.0, true);
   patchy::ui::PdfExportOptions options;
   options.pages = patchy::ui::PdfPageSource::Canvas;
