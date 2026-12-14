@@ -241,6 +241,60 @@ void ui_move_snap_shift_constraint_drops_pinned_axis_guide() {
   CHECK(mover != nullptr && mover->bounds().x == 0 && mover->bounds().y == 100);
 }
 
+// GitHub issue 843: Ctrl (Cmd on macOS) held during a Move tool drag turns snapping
+// and its guide off for that move, read from each event; released mid-drag, the next
+// move snaps again. The press is plain: a Ctrl press draws a layer rectangle instead.
+void ui_move_snap_ctrl_held_mid_drag_skips_snapping() {
+  SnapScene scene;
+  const auto start = scene.canvas->widget_position_for_document_point(QPoint(22, 112));
+  const auto end = start + QPoint(82, 0);  // the left edge at 92, 2 px from the target's 90
+  const auto guide_point = scene.canvas->widget_position_for_document_point(QPoint(90, 85));
+  const auto expected = patchy::ui::theme().canvas_snap_guide;
+  const auto guide_drawn = [&] {
+    const auto frame = scene.canvas->grab().toImage();
+    for (int dx = -1; dx <= 1; ++dx) {
+      if (color_close(frame.pixelColor(guide_point + QPoint(dx, 0)), expected, 40)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  send_mouse(*scene.canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  send_mouse(*scene.canvas, QEvent::MouseMove, start + QPoint(41, 0), Qt::NoButton, Qt::LeftButton,
+             Qt::ControlModifier);
+  send_mouse(*scene.canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(82, 0));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(!guide_drawn());
+
+  // Ctrl let go: the next move snaps to 90 and draws the guide.
+  send_mouse(*scene.canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+  QApplication::processEvents();
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(80, 0));
+  CHECK(scene.canvas->move_snap_match_x().has_value());
+  CHECK(guide_drawn());
+
+  // Held again: unsnapped once more, and a release with Ctrl held lands unsnapped.
+  send_mouse(*scene.canvas, QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(82, 0));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!guide_drawn());
+  send_mouse(*scene.canvas, QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
+  QApplication::processEvents();
+  const auto* mover = find_layer(scene.window, "Mover");
+  CHECK(mover != nullptr && mover->bounds().x == 92 && mover->bounds().y == 100);
+
+  // The same drag without Ctrl still snaps on release.
+  patchy::ui::MainWindowTestAccess::undo(scene.window);
+  QApplication::processEvents();
+  scene.drag_mover(QPoint(22, 112), QPoint(82, 0));
+  mover = find_layer(scene.window, "Mover");
+  CHECK(mover != nullptr && mover->bounds().x == 90);
+}
+
 // Whole-shape drags (GitHub issue 695): Path Select, and Ctrl in a shape tool,
 // snap the moved shape's bounds like the Move tool snaps a layer.
 //
@@ -1259,6 +1313,7 @@ std::vector<patchy::test::TestCase> alignment_tests() {
       {"ui_move_snap_draws_alignment_guide_and_clears_on_release",
        ui_move_snap_draws_alignment_guide_and_clears_on_release},
       {"ui_move_snap_shift_constraint_drops_pinned_axis_guide", ui_move_snap_shift_constraint_drops_pinned_axis_guide},
+      {"ui_move_snap_ctrl_held_mid_drag_skips_snapping", ui_move_snap_ctrl_held_mid_drag_skips_snapping},
       {"ui_shape_drag_snap_path_select_lands_on_layer_edge_and_clears_guide",
        ui_shape_drag_snap_path_select_lands_on_layer_edge_and_clears_guide},
       {"ui_shape_drag_snap_ctrl_in_shape_tool_lands_on_layer_edge",

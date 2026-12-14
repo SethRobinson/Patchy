@@ -2812,7 +2812,10 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
   const bool pinned_x = shift && constrained.x() == 0.0;
   const bool pinned_y = shift && constrained.y() == 0.0;
   const bool diagonal = shift && !pinned_x && !pinned_y;
-  if (path_drag_snap_armed_ && snap_enabled_ && !diagonal && document_ != nullptr) {
+  // Ctrl held while the Move tool drags an unlinked vector mask skips snapping, as
+  // for a layer drag (GitHub issue 843).
+  if (path_drag_snap_armed_ && snap_enabled_ && !diagonal && document_ != nullptr &&
+      !move_tool_drag_skips_snap(modifiers)) {
     if (!path_drag_snap_sources_ready_) {
       collect_shape_drag_snap_sources(path);
     }

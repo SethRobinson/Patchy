@@ -2787,6 +2787,10 @@ private:
   [[nodiscard]] QPoint snapped_marquee_current_point(QPoint anchor, QPoint current) const;
   [[nodiscard]] QPoint snapped_move_delta(QPoint raw_delta) const;
   [[nodiscard]] MoveSnapResult snapped_move_delta_with_matches(QPoint raw_delta) const;
+  // Ctrl (Cmd on macOS) held in a Move tool drag turns snapping off for that move
+  // (GitHub issue 843), read from each event's own modifiers. Only the Move tool
+  // itself: where Ctrl is what makes another tool's drag a move, it snaps as before.
+  [[nodiscard]] bool move_tool_drag_skips_snap(Qt::KeyboardModifiers modifiers) const noexcept;
   // The scan behind it, shared with the whole-shape drag (docs/alignment.md): both
   // edges and the center of every source rect (document space, at a zero delta)
   // against the snap targets, `exclude_ids` left out. `whole_pixel_delta` rounds

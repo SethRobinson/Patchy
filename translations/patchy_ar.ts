@@ -29184,8 +29184,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>انقر على لون لمحوه. &quot;التفاوت&quot; يحدد مدى القرب المطلوب للون؛ و&quot;متجاور&quot; يقصر المحو على المنطقة المتصلة بموضع النقر.</translation>
     </message>
     <message>
-        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
+        <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
+        <translation>تحريك: اسحب للتحريك، والسحب مع Shift يبقيه أفقيا أو رأسيا، والسحب مع %ALT% يكرره، والضغط على %CTRL% أثناء السحب يوقف الانجذاب. النقر مع %CTRL% يحدد طبقة، والنقر مع Shift يبدّل تحديدها. السحب مع %CTRL% يحدد مستطيلا، وكذلك السحب في مساحة فارغة عند تفعيل التحديد التلقائي.</translation>
     </message>
     <message>
         <source>Pen: click to add points, drag for curves. On a path, click a segment to add a point, click a point to delete it, %ALT%+click converts it, %CTRL%+drag selects or moves points.</source>
