@@ -118,7 +118,7 @@ std::optional<std::vector<patchy::FontMatchInk>> render_font_match_texts(const F
     {
       QPainter painter(&image);
       painter.setRenderHint(QPainter::TextAntialiasing, true);
-      painter.setPen(Qt::black);
+      painter.setPen(Qt::black);  // color-literal-ok: ink for the match, read back as alpha, never shown
       const QPointF origin(pad + std::max(0.0, -spread), pad);
       qsizetype index = 0;
       for (auto run : runs) {
