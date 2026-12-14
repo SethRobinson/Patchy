@@ -17152,6 +17152,94 @@ Do you want to replace it?</source>
         <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
         <translation>Para que ese texto se vea como en el lienzo, sustituye las fuentes con Texto &gt; Resolver fuentes que faltan, o vuelve a guardar con «Cuando falte una fuente, exportar ese texto como imagen» activado en Opciones de PDF.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Buscar fuente similar</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>Escriba el texto que muestra la selección. Patchy lo dibuja con cada fuente instalada y muestra primero las más parecidas.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>El texto de la selección</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>Leer texto</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>Rellenar el texto con el reconocimiento de texto</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Texto:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>Comparar todas las capas</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>Buscar fuentes</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>Usar fuente</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Detenido.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>Escriba el texto que muestra la selección.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>%n fuente comparada</numerusform>
+            <numerusform>%n fuentes comparadas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>unos %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>Ninguna fuente instalada puede dibujar ese texto.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>Leyendo el texto...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>No se reconoció texto en la selección.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>Revise el texto y pulse Buscar fuentes.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>No hay nada en la selección para comparar.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>La selección no contiene texto para comparar: seleccione una línea de texto.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23923,6 +24011,10 @@ Do you want to replace it?</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>Leer las notas de versión de esta versión y de las anteriores</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>Mostrar las fuentes instaladas que se parecen al texto seleccionado</translation>
     </message>
 </context>
 <context>
@@ -39232,6 +39324,22 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
         <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
         <translation>Las notas indican el texto que se guardó con una fuente sustituta, que puede verse distinto del lienzo. Desactivado, solo aparecen en la barra de estado.</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>Buscar fuente similar...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Buscar fuente similar</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>Seleccione primero una línea de texto en la imagen y luego elija Buscar fuente similar.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>Fuente de la herramienta Texto: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42762,6 +42870,10 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: el texto que se busca no puede estar vacío.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>Opción de findMatchingFonts no válida: %1.</translation>
     </message>
 </context>
 <context>

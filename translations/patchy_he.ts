@@ -17152,6 +17152,94 @@ Each item&apos;s own View setting still applies.</source>
         <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
         <translation>כדי שהטקסט ייראה כמו על הבד, החליפו את הגופנים בעזרת טקסט &gt; פתרון גופנים חסרים, או שמרו שוב כשהאפשרות &quot;כשגופן חסר, לייצא את הטקסט כתמונה&quot; מסומנת באפשרויות PDF.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>חיפוש גופן תואם</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>הקלידו את הטקסט שמופיע בבחירה. Patchy מצייר אותו בכל גופן מותקן ומציג קודם את הדומים ביותר.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>הטקסט שבבחירה</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>קריאת טקסט</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>מילוי הטקסט באמצעות זיהוי טקסט</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>טקסט:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>השוואת כל השכבות</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>חיפוש גופנים</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>שימוש בגופן</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>עצירה</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>נעצר.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>הקלידו את הטקסט שמופיע בבחירה.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>הושווה גופן אחד</numerusform>
+            <numerusform>הושוו %n גופנים</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>בערך %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>אף גופן מותקן לא יכול לצייר את הטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>קורא את הטקסט...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>לא זוהה טקסט בבחירה.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>בדקו את הטקסט ולחצו על חיפוש גופנים.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>אין בבחירה דבר להשוואה.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>הבחירה אינה מכילה טקסט להשוואה: בחרו שורת טקסט אחת.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23923,6 +24011,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>קריאת הערות הגרסה של גרסה זו ושל הגרסאות שקדמו לה</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>הצגת גופנים מותקנים שנראים כמו הטקסט הנבחר</translation>
     </message>
 </context>
 <context>
@@ -39232,6 +39324,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
         <translation>ההערות מציינות טקסט שנשמר בגופן חלופי, שעשוי להיראות שונה מהבד. כשהאפשרות לא מסומנת, הן מוצגות בשורת המצב בלבד.</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>חיפוש גופן תואם...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>חיפוש גופן תואם</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>בחרו קודם שורת טקסט אחת בתמונה, ואז בחרו חיפוש גופן תואם.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>גופן כלי הטקסט: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42762,6 +42870,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: הטקסט לחיפוש אינו יכול להיות ריק.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>אפשרות findMatchingFonts לא חוקית: %1.</translation>
     </message>
 </context>
 <context>

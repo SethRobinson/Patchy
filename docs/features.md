@@ -7,7 +7,7 @@ Related documents:
 - [Painting, selections, and retouching](features-painting.md): painting and retouching tools, brushes, transforms, selections, filters, guides and measurement, and pen input
 - [Files and formats](features-files.md): multiple documents, templates, import, recovery, Export for Web, the formats Patchy reads and writes, camera raw and HDR photos, PDF documents, and what layered files from other editors keep
 - [Platforms, privacy, and interface](features-interface.md): supported platforms, privacy and file metadata, panels, Search Commands, screen modes, customization, menus, languages and themes
-- [Vectors and typography](features-vectors.md): the pen and shape tools, Shape Appearance, paths, vector preview, image tracing, point, paragraph, area and path text, fonts, Find and Replace Text and text recognition
+- [Vectors and typography](features-vectors.md): the pen and shape tools, Shape Appearance, paths, vector preview, image tracing, point, paragraph, area and path text, fonts, Find and Replace Text, text recognition and Find Matching Font
 
 ## Photoshop documents and non-destructive editing
 

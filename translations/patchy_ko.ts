@@ -17091,6 +17091,93 @@ Do you want to replace it?</source>
         <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
         <translation>텍스트를 캔버스와 같은 모양으로 유지하려면 문자 &gt; 누락된 글꼴 해결로 글꼴을 바꾸거나, PDF 옵션에서 &quot;글꼴이 누락된 경우 해당 텍스트를 이미지로 내보냅니다&quot;를 선택하고 다시 저장하십시오.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>일치하는 글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>선택 영역에 보이는 텍스트를 입력하세요. Patchy가 설치된 각 글꼴로 그려 보고 가장 비슷한 글꼴부터 보여 줍니다.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>선택 영역의 텍스트</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>텍스트 읽기</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>텍스트 인식으로 텍스트 채우기</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>텍스트:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>모든 레이어 비교</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>글꼴 사용</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>정지</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>중지되었습니다.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>선택 영역에 보이는 텍스트를 입력하세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>글꼴 %n개를 비교했습니다</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>약 %1pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>그 텍스트를 그릴 수 있는 설치된 글꼴이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>텍스트를 읽는 중...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>선택 영역에서 텍스트를 인식하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>텍스트를 확인한 다음 [글꼴 찾기]를 누르세요.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>선택 영역에 비교할 것이 없습니다.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>선택 영역에 비교할 텍스트가 없습니다. 텍스트 한 줄을 선택하세요.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23839,6 +23926,10 @@ Do you want to replace it?</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>이 버전과 이전 버전의 릴리스 노트 읽기</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>선택한 텍스트와 비슷한 설치된 서체 나열</translation>
     </message>
 </context>
 <context>
@@ -39085,6 +39176,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
         <translation>대체 글꼴로 저장되어 캔버스와 다르게 보일 수 있는 텍스트를 알려 줍니다. 선택하지 않으면 상태 표시줄에만 표시됩니다.</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>일치하는 글꼴 찾기...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>일치하는 글꼴 찾기</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>먼저 이미지에서 텍스트 한 줄을 선택한 다음 [일치하는 글꼴 찾기]를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>문자 도구 글꼴: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42610,6 +42717,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: 찾을 텍스트는 비워 둘 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>잘못된 findMatchingFonts 옵션: %1.</translation>
     </message>
 </context>
 <context>

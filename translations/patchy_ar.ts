@@ -17396,6 +17396,98 @@ Each item&apos;s own View setting still applies.</source>
         <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
         <translation>لإبقاء هذا النص كما يبدو على اللوحة، استبدل الخطوط عبر نص &gt; معالجة الخطوط المفقودة، أو احفظ مرة أخرى مع تحديد «عند فقدان خط، تصدير ذلك النص كصورة» في خيارات PDF.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>البحث عن خط مطابق</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>اكتب النص الظاهر في التحديد. يرسمه Patchy بكل خط مثبت ويعرض الأقرب أولاً.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>النص الموجود في التحديد</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>قراءة النص</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>ملء النص باستخدام التعرف على النص</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>النص:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>مقارنة كل الطبقات</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>البحث عن الخطوط</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>استخدام الخط</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>تم الإيقاف.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>اكتب النص الظاهر في التحديد.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>لم تتم مقارنة أي خط</numerusform>
+            <numerusform>تمت مقارنة خط واحد</numerusform>
+            <numerusform>تمت مقارنة خطين</numerusform>
+            <numerusform>تمت مقارنة %n خطوط</numerusform>
+            <numerusform>تمت مقارنة %n خطًا</numerusform>
+            <numerusform>تمت مقارنة %n خط</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>حوالي %1 نقطة</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>لا يوجد خط مثبت يمكنه رسم هذا النص.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>جارٍ قراءة النص...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>لم يتم التعرف على أي نص في التحديد.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>تحقق من النص، ثم اضغط البحث عن الخطوط.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>لا يوجد شيء في التحديد للمقارنة.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>لا يحتوي التحديد على نص للمقارنة: حدد سطرًا واحدًا من النص.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24259,6 +24351,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>قراءة ملاحظات هذا الإصدار والإصدارات السابقة</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>عرض الخطوط المثبتة التي تشبه النص المحدد</translation>
     </message>
 </context>
 <context>
@@ -39820,6 +39916,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
         <translation>تذكر الملاحظات النص الذي حُفظ بخط بديل، والذي قد يبدو مختلفا عن اللوحة. عند إلغاء التحديد، تظهر في شريط الحالة فقط.</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>البحث عن خط مطابق...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>البحث عن خط مطابق</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>حدد أولاً سطرًا واحدًا من النص في الصورة، ثم اختر البحث عن خط مطابق.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>خط أداة النص: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -43370,6 +43482,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: يجب ألا يكون النص المطلوب البحث عنه فارغًا.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>خيار findMatchingFonts غير صالح: %1.</translation>
     </message>
 </context>
 <context>

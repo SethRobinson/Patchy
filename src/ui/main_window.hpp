@@ -3793,6 +3793,8 @@ private:
   // engine and language and copies the text, opening the dialog only when no engine can run.
   void recognize_text();
   void copy_text_from_image();
+  // Type > Find Matching Font... (main_window_ocr.cpp, docs/font-matching.md).
+  void find_matching_font();
   [[nodiscard]] RecognizeTextDialogContext recognize_text_context();
   void run_recognize_text_choice(const RecognizeTextChoice& choice);
   // Sets a box session's frame height to its laid-out text, centered on document row

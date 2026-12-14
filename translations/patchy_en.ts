@@ -17134,6 +17134,94 @@ Do you want to replace it?</source>
         <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23904,6 +23992,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -39146,6 +39238,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42675,6 +42783,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>%1: the text to find must not be empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

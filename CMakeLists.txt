@@ -238,6 +238,7 @@ add_library(patchy_core
   src/core/selection_brush.cpp
   src/core/color_range.cpp
   src/core/color_replace.cpp
+  src/core/font_match.cpp
   src/core/color_match_stroke.cpp
   src/core/background_eraser.cpp
   src/core/rect_utils.cpp
@@ -1635,6 +1636,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/ocr_model_download.cpp
       src/ui/recognize_text_dialog.hpp
       src/ui/recognize_text_dialog.cpp
+      src/ui/font_matcher.hpp
+      src/ui/font_matcher.cpp
+      src/ui/find_matching_font_dialog.hpp
+      src/ui/find_matching_font_dialog.cpp
       src/ui/ocr_recognition.hpp
       src/ui/ocr_recognition.cpp
       src/ui/ocr_text_layers.hpp
@@ -1821,6 +1826,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/script_vector_host.cpp
       src/ui/script_ai_selection.cpp
       src/ui/script_ocr.cpp
+      src/ui/script_font_match.cpp
       src/ui/script_color_range.cpp
       src/ui/script_pixel_io.cpp
       src/ui/vector_operations.hpp
@@ -2737,6 +2743,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/infra_selection_tests.cpp
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
+    tests/core/font_match_tests.cpp
     tests/core/eraser_tools_tests.cpp
     tests/core/selection_brush_tests.cpp
     tests/core/pipl_tests.cpp
@@ -2992,6 +2999,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/ocr_ui_tests.cpp
       tests/ui/ocr_layers_tests.cpp
       tests/ui/ocr_command_tests.cpp
+      tests/ui/font_match_tests.cpp
       tests/ui/pdf_import_ocr_tests.cpp
       tests/ui/pdf_image_import_tests.cpp
       tests/ui/pdf_text_placement_tests.cpp
