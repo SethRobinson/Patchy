@@ -739,9 +739,10 @@ void ui_pdf_export_editable_pattern_fill_rotates_like_canvas() {
 #endif
 
 #if defined(PATCHY_HAVE_QT_PDF)
-// Qt's PDF engine writes no blend modes, so a Multiply layer is a barrier: everything
-// below it merges into one image (reported), hidden layers vanish, and the page still
-// composites exactly like the canvas.
+// PDF has no Linear Burn, so a layer in that mode is a barrier: everything below it merges
+// into one image (reported), hidden layers vanish, and the page still composites exactly
+// like the canvas. Without transparency groups (the fallback when the pass over Qt's file
+// refuses it) a Multiply layer is such a barrier too.
 void ui_pdf_export_editable_flattens_blend_modes_with_notice() {
   ensure_artifact_dir();
   patchy::Document document(100, 100, patchy::PixelFormat::rgba8());
@@ -755,7 +756,7 @@ void ui_pdf_export_editable_flattens_blend_modes_with_notice() {
   auto multiply_pixels = solid_pixels(100, 100, patchy::PixelFormat::rgba8(), QColor(0, 0, 0, 0));
   fill_pixel_rect(multiply_pixels, QRect(20, 20, 60, 60), QColor(128, 128, 128));
   patchy::Layer multiply(document.allocate_layer_id(), "Darken", std::move(multiply_pixels));
-  multiply.set_blend_mode(patchy::BlendMode::Multiply);
+  multiply.set_blend_mode(patchy::BlendMode::LinearBurn);
   document.add_layer(std::move(multiply));
   document.add_layer(solid_rect_shape_layer(document, "Badge", 70, 70, 95, 95, {10, 200, 30}, 0.0));
 
@@ -779,16 +780,360 @@ void ui_pdf_export_editable_flattens_blend_modes_with_notice() {
   CHECK(reader.load(path) == QPdfDocument::Error::None);
   const QImage rendered = reader.render(0, QSize(100, 100));
   CHECK(!rendered.isNull());
-  // 200 x 128 / 255 = 100: the multiply result survives inside the merged chunk.
-  CHECK(color_close(rendered.pixelColor(50, 50), QColor(100, 100, 100), 2));
+  // 200 + 128 - 255 = 73: the linear burn result survives inside the merged chunk.
+  CHECK(color_close(rendered.pixelColor(50, 50), QColor(73, 73, 73), 2));
   CHECK(color_close(rendered.pixelColor(5, 5), QColor(200, 200, 200), 2));
   // The shape above the barrier stays a real path drawn on top.
   CHECK(color_close(rendered.pixelColor(82, 82), QColor(10, 200, 30), 2));
+  CHECK(!bytes.contains("/BM "));
+
+  // Multiply is a mode PDF has: with groups the layer keeps it (no notice); without them
+  // it merges what is below it, as it always did. 200 x 128 / 255 = 100 either way.
+  for (auto& layer : document.layers()) {
+    if (std::as_const(layer).name() == "Darken") {
+      layer.set_blend_mode(patchy::BlendMode::Multiply);
+    }
+  }
+  for (const bool with_groups : {true, false}) {
+    const auto multiply_path = QStringLiteral("test-artifacts/ui_pdf_export_editable_blend_%1.pdf")
+                                   .arg(with_groups ? QStringLiteral("groups") : QStringLiteral("flattened"));
+    QFile::remove(multiply_path);
+    patchy::ui::PdfExportOptions multiply_options{true, true};
+    multiply_options.transparency_groups = with_groups;
+    std::vector<std::string> multiply_notices;
+    patchy::ui::write_pdf_document_file(document, multiply_path, multiply_options, &multiply_notices);
+    const bool merged = std::any_of(multiply_notices.begin(), multiply_notices.end(), [](const std::string& notice) {
+      return notice.find("Merged") != std::string::npos;
+    });
+    CHECK(merged == !with_groups);
+    CHECK(read_file_bytes(multiply_path).contains("/BM /Multiply") == with_groups);
+    QPdfDocument multiply_reader;
+    CHECK(multiply_reader.load(multiply_path) == QPdfDocument::Error::None);
+    CHECK(multiply_reader.pageCount() == 1);
+    const QImage multiplied = multiply_reader.render(0, QSize(100, 100));
+    CHECK(color_close(multiplied.pixelColor(50, 50), QColor(100, 100, 100), 2));
+    CHECK(color_close(multiplied.pixelColor(5, 5), QColor(200, 200, 200), 2));
+    CHECK(color_close(multiplied.pixelColor(82, 82), QColor(10, 200, 30), 2));
+  }
   // The flat mode is untouched by the option: no notices, still one picture.
   std::vector<std::string> flat_notices;
   patchy::ui::write_pdf_document_file(document, QStringLiteral("test-artifacts/ui_pdf_export_flat_check.pdf"),
                                       patchy::ui::PdfExportOptions{true, false}, &flat_notices);
   CHECK(flat_notices.empty());
+}
+#endif
+
+#if defined(PATCHY_HAVE_QT_PDF)
+// GitHub issue 831: what Qt's PDF engine cannot write is written as PDF transparency
+// groups, so these stay objects instead of flattening into images: a shape in a blend mode
+// at an opacity, a folder with an opacity, a shape and a folder with a layer mask, and a
+// text layer in a blend mode. No notices; the editable reader gets the same layers, modes,
+// opacities and masks back; PDFium agrees with the canvas.
+void ui_pdf_export_editable_keeps_blends_opacity_and_masks_as_objects() {
+  ensure_artifact_dir();
+  patchy::Document document(240, 200, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  document.add_pixel_layer("Paper", solid_pixels(240, 200, patchy::PixelFormat::rgba8(), QColor(250, 250, 245)));
+
+  // A two-value mask over `bounds`: 255 in the left half, 64 in the right.
+  const auto half_mask = [](patchy::Rect bounds) {
+    patchy::LayerMask mask;
+    mask.bounds = bounds;
+    mask.default_color = 0;
+    mask.pixels = patchy::PixelBuffer(bounds.width, bounds.height, patchy::PixelFormat::gray8());
+    for (std::int32_t y = 0; y < bounds.height; ++y) {
+      auto row = mask.pixels.row(y);
+      for (std::int32_t x = 0; x < bounds.width; ++x) {
+        row[static_cast<std::size_t>(x)] = x < bounds.width / 2 ? 255 : 64;
+      }
+    }
+    return mask;
+  };
+  {
+    auto layer = solid_rect_shape_layer(document, "Multiplied", 20, 20, 120, 80, {200, 60, 60}, 0.0);
+    layer.set_blend_mode(patchy::BlendMode::Multiply);
+    layer.set_opacity(0.75F);
+    document.add_layer(std::move(layer));
+  }
+  {
+    // A Normal folder at 50%: the upper shape hides the lower one before the fade.
+    patchy::Layer group(document.allocate_layer_id(), "Faded", patchy::LayerKind::Group);
+    group.set_blend_mode(patchy::BlendMode::Normal);
+    group.set_opacity(0.5F);
+    group.add_child(solid_rect_shape_layer(document, "Lower", 130, 20, 200, 70, {30, 30, 220}, 0.0));
+    group.add_child(solid_rect_shape_layer(document, "Upper", 160, 40, 230, 90, {240, 200, 20}, 0.0));
+    document.add_layer(std::move(group));
+  }
+  {
+    auto layer = solid_rect_shape_layer(document, "Masked", 20, 100, 220, 130, {20, 160, 60}, 0.0);
+    layer.set_mask(half_mask(patchy::Rect{20, 100, 200, 30}));
+    document.add_layer(std::move(layer));
+  }
+  {
+    patchy::Layer group(document.allocate_layer_id(), "Masked Pair", patchy::LayerKind::Group);
+    group.set_blend_mode(patchy::BlendMode::PassThrough);
+    group.add_child(solid_rect_shape_layer(document, "Left", 20, 140, 110, 190, {150, 40, 160}, 0.0));
+    group.add_child(solid_rect_shape_layer(document, "Right", 130, 140, 220, 190, {40, 150, 160}, 0.0));
+    group.set_mask(half_mask(patchy::Rect{20, 140, 200, 50}));
+    document.add_layer(std::move(group));
+  }
+
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_export_editable_groups.pdf");
+  QFile::remove(path);
+  std::vector<std::string> notices;
+  patchy::ui::write_pdf_document_file(document, path, patchy::ui::PdfExportOptions{true, true}, &notices);
+  for (const auto& notice : notices) {
+    std::printf("[pdf] unexpected notice: %s\n", notice.c_str());
+  }
+  CHECK(notices.empty());
+  const QByteArray bytes = read_file_bytes(path);
+  CHECK(bytes.contains("/BM /Multiply"));
+  CHECK(bytes.contains("/S /Luminosity"));
+  CHECK(bytes.contains("/S /Transparency"));
+  CHECK(bytes.contains("/I false"));  // the Pass Through folder is not isolated
+
+  // Structure, through Patchy's own reader: the paper is the only picture.
+  patchy::pdf::VectorReadOptions read_options;
+  read_options.pixels_per_point = 1.0;
+  const std::span<const std::uint8_t> span(reinterpret_cast<const std::uint8_t*>(bytes.constData()),
+                                           static_cast<std::size_t>(bytes.size()));
+  CHECK(patchy::pdf::page_count(span) == 1);
+  const auto read = patchy::pdf::read_page_as_vectors(span, read_options);
+  for (const auto& notice : read.notices) {
+    std::printf("[pdf] read notice: %s\n", notice.c_str());
+  }
+  CHECK(read.image_layers == 1);
+  CHECK(read.shape_layers == 6);
+  const auto& layers = std::as_const(read.document).layers();
+  CHECK(layers.size() == 5);
+  const auto mask_at = [](const patchy::Layer& layer, int x, int y) -> int {
+    const auto& mask = layer.mask();
+    if (!mask.has_value()) {
+      return -1;
+    }
+    if (!mask->bounds.contains(x, y)) {
+      return mask->default_color;
+    }
+    return mask->pixels.pixel(x - mask->bounds.x, y - mask->bounds.y)[0];
+  };
+  if (layers.size() == 5) {
+    CHECK(patchy::layer_is_vector_shape(layers[1]));
+    CHECK(layers[1].blend_mode() == patchy::BlendMode::Multiply);
+    CHECK(std::abs(layers[1].opacity() - 0.75F) < 0.01F);
+    CHECK(layers[2].kind() == patchy::LayerKind::Group);
+    CHECK(layers[2].blend_mode() == patchy::BlendMode::Normal);
+    CHECK(std::abs(layers[2].opacity() - 0.5F) < 0.01F);
+    CHECK(layers[2].children().size() == 2);
+    CHECK(!layers[2].mask().has_value());
+    CHECK(patchy::layer_is_vector_shape(layers[3]));
+    CHECK(layers[3].blend_mode() == patchy::BlendMode::Normal);
+    CHECK(mask_at(layers[3], 60, 115) == 255);
+    CHECK(std::abs(mask_at(layers[3], 180, 115) - 64) <= 1);
+    CHECK(mask_at(layers[3], 5, 115) == 0);
+    CHECK(layers[4].kind() == patchy::LayerKind::Group);
+    CHECK(layers[4].children().size() == 2);
+    CHECK(mask_at(layers[4], 60, 165) == 255);
+    CHECK(std::abs(mask_at(layers[4], 180, 165) - 64) <= 1);
+  }
+
+  // Pixels, through PDFium: the page is the canvas.
+  QPdfDocument reader;
+  CHECK(reader.load(path) == QPdfDocument::Error::None);
+  CHECK(reader.pageCount() == 1);
+  const QImage rendered = over_white(reader.render(0, QSize(240, 200)));
+  CHECK(!rendered.isNull());
+  const QImage composite = over_white(patchy::ui::qimage_from_document(document, true));
+  const double delta = mean_rgb_delta_over_white(rendered, composite);
+  const std::array<QPoint, 8> probes = {QPoint(70, 50),    // multiplied at 75%
+                                        QPoint(145, 30),   // the faded folder's lower shape
+                                        QPoint(180, 55),   // its overlap: the upper shape only
+                                        QPoint(60, 115),   // the mask's white half
+                                        QPoint(180, 115),  // its quarter-gray half
+                                        QPoint(60, 165),   // the masked folder, white half
+                                        QPoint(180, 165),  // and gray half
+                                        QPoint(8, 8)};     // the paper
+  bool probes_match = true;
+  for (const auto& probe : probes) {
+    if (!color_close(rendered.pixelColor(probe), composite.pixelColor(probe), 3)) {
+      probes_match = false;
+      const QColor got = rendered.pixelColor(probe);
+      const QColor want = composite.pixelColor(probe);
+      std::fprintf(stderr, "[pdf] groups export at %d,%d: PDF %d,%d,%d canvas %d,%d,%d\n", probe.x(), probe.y(),
+                   got.red(), got.green(), got.blue(), want.red(), want.green(), want.blue());
+    }
+  }
+  if (delta >= 6.0 || !probes_match) {
+    std::fprintf(stderr, "[pdf] groups export mean delta %f\n", delta);
+    rendered.save(QStringLiteral("test-artifacts/ui_pdf_export_editable_groups_pdfium.png"));
+    composite.save(QStringLiteral("test-artifacts/ui_pdf_export_editable_groups_composite.png"));
+  }
+  CHECK(delta < 6.0);
+  CHECK(probes_match);
+  // The canvas itself: Multiply darkens the paper, and the folder's overlap is not the
+  // lower shape showing through the upper one.
+  CHECK(composite.pixelColor(70, 50).green() < 130);
+  CHECK(composite.pixelColor(180, 55).blue() < composite.pixelColor(145, 30).blue());
+
+  // Without groups (the fallback) the same document still looks right, as pictures with
+  // notices that name what flattened.
+  const auto flattened_path = QStringLiteral("test-artifacts/ui_pdf_export_editable_groups_flattened.pdf");
+  QFile::remove(flattened_path);
+  patchy::ui::PdfExportOptions flattened_options{true, true};
+  flattened_options.transparency_groups = false;
+  std::vector<std::string> flattened_notices;
+  patchy::ui::write_pdf_document_file(document, flattened_path, flattened_options, &flattened_notices);
+  CHECK(!flattened_notices.empty());
+  const QByteArray flattened_bytes = read_file_bytes(flattened_path);
+  CHECK(!flattened_bytes.contains("/BM "));
+  QPdfDocument flattened_reader;
+  CHECK(flattened_reader.load(flattened_path) == QPdfDocument::Error::None);
+  CHECK(flattened_reader.pageCount() == 1);
+  const QImage flattened = over_white(flattened_reader.render(0, QSize(240, 200)));
+  CHECK(mean_rgb_delta_over_white(flattened, composite) < 6.0);
+}
+#endif
+
+#if defined(PATCHY_HAVE_QT_PDF)
+// A vector mask of several shape groups clips by the rasterizer's rule, each group even-odd
+// and the groups combined in order by their op (GitHub issue 831: a PDF import makes nested
+// clips Intersect groups, and one even-odd path of every subpath turned Stamp.ai's arrow
+// buttons into 1 px rings). An Intersect pair, the same rectangle twice, and a Subtract
+// first; PDFium agrees with the canvas.
+void ui_pdf_export_editable_vector_masks_combine_like_canvas() {
+  ensure_artifact_dir();
+  patchy::Document document(240, 80, patchy::PixelFormat::rgba8());
+  document.print_settings().horizontal_ppi = 72.0;
+  document.print_settings().vertical_ppi = 72.0;
+  document.add_pixel_layer("Paper", solid_pixels(240, 80, patchy::PixelFormat::rgba8(), QColor(250, 250, 245)));
+  const auto rect_subpaths = [](double left, double top, double right, double bottom, std::int32_t group,
+                                patchy::PathCombineOp op) {
+    patchy::LiveShapeParams params;
+    params.kind = patchy::LiveShapeKind::Rectangle;
+    params.left = left;
+    params.top = top;
+    params.right = right;
+    params.bottom = bottom;
+    params.index = 0;
+    patchy::populate_live_shape_box_corners(params);
+    auto subpaths = patchy::generate_live_shape_subpaths(params);
+    for (auto& subpath : subpaths) {
+      subpath.shape_group = group;
+      subpath.op = op;
+    }
+    return subpaths;
+  };
+  const auto masked = [&](const char* name, int left, const std::vector<std::vector<patchy::PathSubpath>>& groups) {
+    auto layer = solid_rect_shape_layer(document, name, left, 10, left + 70, 70, {120, 120, 120}, 0.0);
+    patchy::LayerVectorMask mask;
+    for (const auto& group : groups) {
+      mask.path.subpaths.insert(mask.path.subpaths.end(), group.begin(), group.end());
+    }
+    layer.set_vector_mask(std::move(mask));
+    patchy::update_vector_mask_raster(layer, patchy::Rect::from_size(document.width(), document.height()));
+    document.add_layer(std::move(layer));
+  };
+  // Outer 5..75 x 5..75 intersected with 20..60 x 25..55: the inner box.
+  masked("Intersect", 0,
+         {rect_subpaths(5, 5, 75, 75, 0, patchy::PathCombineOp::Add),
+          rect_subpaths(20, 25, 60, 55, 1, patchy::PathCombineOp::Intersect)});
+  // The same rectangle twice, both Add: that rectangle.
+  masked("Twice", 80,
+         {rect_subpaths(90, 20, 140, 60, 0, patchy::PathCombineOp::Add),
+          rect_subpaths(90, 20, 140, 60, 1, patchy::PathCombineOp::Add)});
+  // Subtract first: everything but 175..215 x 25..55.
+  masked("Subtract", 160, {rect_subpaths(175, 25, 215, 55, 0, patchy::PathCombineOp::Subtract)});
+
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_export_editable_vector_masks.pdf");
+  QFile::remove(path);
+  std::vector<std::string> notices;
+  patchy::ui::write_pdf_document_file(document, path, patchy::ui::PdfExportOptions{true, true}, &notices);
+  CHECK(notices.empty());
+  QPdfDocument reader;
+  CHECK(reader.load(path) == QPdfDocument::Error::None);
+  const QImage rendered = over_white(reader.render(0, QSize(240, 80)));
+  const QImage composite = over_white(patchy::ui::qimage_from_document(document, true));
+  const QColor gray(120, 120, 120);
+  const QColor paper(250, 250, 245);
+  // The canvas first, so the expectations are the compositor's.
+  CHECK(color_close(composite.pixelColor(40, 40), gray, 2));
+  CHECK(color_close(composite.pixelColor(10, 15), paper, 2));
+  CHECK(color_close(composite.pixelColor(115, 40), gray, 2));
+  CHECK(color_close(composite.pixelColor(165, 15), gray, 2));
+  CHECK(color_close(composite.pixelColor(195, 40), paper, 2));
+  for (const QPoint probe : {QPoint(40, 40), QPoint(10, 15), QPoint(115, 40), QPoint(165, 15), QPoint(195, 40)}) {
+    if (!color_close(rendered.pixelColor(probe), composite.pixelColor(probe), 3)) {
+      std::fprintf(stderr, "[pdf] vector mask at %d,%d: PDF %s canvas %s\n", probe.x(), probe.y(),
+                   qPrintable(rendered.pixelColor(probe).name()), qPrintable(composite.pixelColor(probe).name()));
+      rendered.save(QStringLiteral("test-artifacts/ui_pdf_export_editable_vector_masks_pdfium.png"));
+    }
+    CHECK(color_close(rendered.pixelColor(probe), composite.pixelColor(probe), 3));
+  }
+  CHECK(mean_rgb_delta_over_white(rendered, composite) < 3.0);
+}
+#endif
+
+#if defined(PATCHY_HAVE_QT_PDF)
+// Transparency groups in a file of several pages: each page's groups are painted on pages
+// of their own, in that page's size, and none of those is left as a page.
+void ui_pdf_export_multipage_editable_groups_follow_their_page() {
+  ensure_artifact_dir();
+  std::vector<patchy::Document> documents;
+  const std::array<QSize, 3> sizes = {QSize(200, 100), QSize(120, 160), QSize(90, 90)};
+  for (std::size_t index = 0; index < sizes.size(); ++index) {
+    patchy::Document document(sizes[index].width(), sizes[index].height(), patchy::PixelFormat::rgba8());
+    document.print_settings().horizontal_ppi = 72.0;
+    document.print_settings().vertical_ppi = 72.0;
+    document.add_pixel_layer("Paper", solid_pixels(sizes[index].width(), sizes[index].height(),
+                                                   patchy::PixelFormat::rgba8(), QColor(240, 240, 240)));
+    if (index != 1) {  // the middle page has nothing to group
+      auto layer = solid_rect_shape_layer(document, "Tint", 10, 10, 70, 70, {200, 100, 50}, 0.0);
+      layer.set_blend_mode(index == 0 ? patchy::BlendMode::Multiply : patchy::BlendMode::Screen);
+      document.add_layer(std::move(layer));
+    }
+    document.add_layer(solid_rect_shape_layer(document, "Plain", 40, 40, 85, 85, {20, 20, 200}, 0.0));
+    documents.push_back(std::move(document));
+  }
+  std::vector<const patchy::Document*> pages;
+  for (const auto& document : documents) {
+    pages.push_back(&document);
+  }
+  const auto path = QStringLiteral("test-artifacts/ui_pdf_export_multipage_groups.pdf");
+  QFile::remove(path);
+  patchy::ui::PdfExportOptions options;
+  options.editable_layers = true;
+  std::vector<std::string> notices;
+  CHECK(patchy::ui::write_multipage_pdf_file(pages, path, options, &notices));
+  CHECK(notices.empty());
+
+  const QByteArray bytes = read_file_bytes(path);
+  const std::span<const std::uint8_t> span(reinterpret_cast<const std::uint8_t*>(bytes.constData()),
+                                           static_cast<std::size_t>(bytes.size()));
+  CHECK(patchy::pdf::page_count(span) == 3);
+  QPdfDocument reader;
+  CHECK(reader.load(path) == QPdfDocument::Error::None);
+  CHECK(reader.pageCount() == 3);
+  for (int page = 0; page < 3 && page < reader.pageCount(); ++page) {
+    const QSize size = sizes[static_cast<std::size_t>(page)];
+    CHECK(std::abs(reader.pagePointSize(page).width() - size.width()) < 0.01);
+    CHECK(std::abs(reader.pagePointSize(page).height() - size.height()) < 0.01);
+    patchy::pdf::VectorReadOptions read_options;
+    read_options.page = page;
+    read_options.pixels_per_point = 1.0;
+    const auto vectors = patchy::pdf::read_page_as_vectors(span, read_options);
+    const auto& layers = std::as_const(vectors.document).layers();
+    CHECK(vectors.image_layers == 1);
+    CHECK(layers.size() == (page == 1 ? 2U : 3U));
+    if (page != 1 && layers.size() == 3) {
+      CHECK(layers[1].blend_mode() == (page == 0 ? patchy::BlendMode::Multiply : patchy::BlendMode::Screen));
+      CHECK(layers[2].blend_mode() == patchy::BlendMode::Normal);
+    }
+    const QImage rendered = over_white(reader.render(page, size));
+    const QImage composite =
+        over_white(patchy::ui::qimage_from_document(documents[static_cast<std::size_t>(page)], true));
+    CHECK(mean_rgb_delta_over_white(rendered, composite) < 6.0);
+    CHECK(color_close(rendered.pixelColor(20, 20), composite.pixelColor(20, 20), 3));
+  }
 }
 #endif
 
@@ -3455,6 +3800,12 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part2() {
 #endif
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_export_editable_flattens_blend_modes_with_notice", ui_pdf_export_editable_flattens_blend_modes_with_notice},
+      {"ui_pdf_export_editable_keeps_blends_opacity_and_masks_as_objects",
+       ui_pdf_export_editable_keeps_blends_opacity_and_masks_as_objects},
+      {"ui_pdf_export_multipage_editable_groups_follow_their_page",
+       ui_pdf_export_multipage_editable_groups_follow_their_page},
+      {"ui_pdf_export_editable_vector_masks_combine_like_canvas",
+       ui_pdf_export_editable_vector_masks_combine_like_canvas},
 #endif
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_font_bootstrap_never_registers_installed_families", ui_font_bootstrap_never_registers_installed_families},

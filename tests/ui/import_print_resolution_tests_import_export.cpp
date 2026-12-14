@@ -10,10 +10,12 @@
 #include "formats/pdf_file.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
+#include "ui/multipage_pdf_export_dialog.hpp"
 #include "ui/print_dialog.hpp"
 #include "ui/image_sequence_dialog.hpp"
 #include "ui/sprite_sheet_dialog.hpp"
 #include "ui/tile_preview_window.hpp"
+#include "ui/ui_text_size.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/script_engine.hpp"
 #include "unicode_path_names.hpp"
@@ -33,6 +35,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
 #include <QImage>
 #include <QImageReader>
 #include <QLabel>
@@ -42,6 +45,7 @@
 #include <QMenu>
 #include <QIODevice>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QThread>
 #if defined(PATCHY_HAVE_QT_PDF)
@@ -50,8 +54,11 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSpinBox>
 #include <QStringList>
+#include <QStyle>
+#include <QStyleOptionButton>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -1737,6 +1744,126 @@ void ui_print_page_layout_persists() {
 // File > Export Multi-Page PDF: the dialog lists every open document (checked, in
 // order), offers the group source only when the active document has a top-level group,
 // and gates the controls per source.
+// GitHub issue 830: the note under "Keep layers as editable objects" starts where the check
+// box's text starts and gets every line it wraps to, at the default text size and at a
+// larger one (the report was a desktop with larger text and a document with a group, whose
+// extra rows left the note a line short in the dialog's starting size).
+void ui_pdf_options_editable_note_is_indented_and_never_clipped() {
+  const int previous_percent = patchy::ui::ui_text_size_percent();
+  const QFont base_font = QApplication::font();
+  const auto restore_text_size = qScopeGuard([previous_percent, base_font] {
+    patchy::ui::set_ui_text_size_percent(previous_percent);
+    QApplication::setFont(base_font);
+  });
+  for (const bool larger_font : {false, true}) {
+    patchy::ui::set_ui_text_size_percent(larger_font ? 150 : 100);
+    QApplication::setFont(patchy::ui::ui_text_scaled_font(base_font));
+    patchy::ui::PdfOptionsDialogContext context;
+    context.title = QStringLiteral("PDF Options");
+    context.accept_text = QStringLiteral("Save");
+    context.file_name = QStringLiteral("Stamp.pdf");
+    // As in the report: a group and a hidden one, so the rows for them show too.
+    context.top_level_group_count = 2;
+    context.hidden_group_count = 1;
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw, larger_font](QDialog& dialog) {
+      auto* note = dialog.findChild<QLabel*>(QStringLiteral("multiPagePdfEditableNote"));
+      auto* editable = dialog.findChild<QCheckBox*>(QStringLiteral("multiPagePdfEditableCheck"));
+      CHECK(note != nullptr && editable != nullptr);
+      if (note == nullptr || editable == nullptr) {
+        dialog.reject();
+        return;
+      }
+      if (larger_font) {
+        CHECK(note->fontMetrics().height() > 16);  // the larger text reached the dialog
+      }
+      CHECK(note->isVisible() && note->wordWrap());
+      CHECK(note->text().contains(QStringLiteral("clipping masks")));
+      // Every wrapped line has its room, inside the dialog.
+      const int needed = note->heightForWidth(note->width());
+      if (note->height() < needed) {
+        std::fprintf(stderr, "[pdf options] note is %d px tall and needs %d at width %d (%s font)\n", note->height(),
+                     needed, note->width(), larger_font ? "larger" : "default");
+      }
+      CHECK(note->height() >= needed);
+      CHECK(note->fontMetrics().lineSpacing() * 2 <= note->height());  // it does wrap here
+      const QRect note_in_dialog(note->mapTo(&dialog, QPoint(0, 0)), note->size());
+      CHECK(dialog.rect().contains(note_in_dialog));
+      // The note's left edge is the check box's text, not the box.
+      QStyleOptionButton option;
+      option.initFrom(editable);
+      option.direction = Qt::LeftToRight;
+      option.rect = QRect(0, 0, 400, 40);
+      const int text_left =
+          editable->style()->subElementRect(QStyle::SE_CheckBoxContents, &option, editable).left();
+      CHECK(text_left > 4);
+      const int note_left = note->mapTo(&dialog, QPoint(0, 0)).x();
+      const int box_left = editable->mapTo(&dialog, QPoint(0, 0)).x();
+      CHECK(std::abs(note_left - (box_left + text_left)) <= 1);
+      CHECK(note_left > box_left + 4);
+      // And nothing below it was pushed out of the dialog.
+      auto* save = dialog.findChild<QPushButton*>(QStringLiteral("multiPagePdfExportButton"));
+      CHECK(save != nullptr && dialog.rect().contains(QRect(save->mapTo(&dialog, QPoint(0, 0)), save->size())));
+      patchy::test::ui::save_widget_artifact(larger_font ? "ui_pdf_options_note_larger_font"
+                                                         : "ui_pdf_options_note_default_font",
+                                             dialog);
+      saw = true;
+      dialog.reject();
+    });
+    CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+    CHECK(saw);
+  }
+}
+
+// PDF Export Notes: the writer's notes one per line, shown after a save with editable
+// layers until "Don't show this again" is ticked; that choice is the Preferences one.
+void ui_pdf_export_notes_dialog_lists_notes_and_can_be_turned_off() {
+  SettingsValueRestorer shown_setting(QStringLiteral("saveOptions/pdfShowExportNotes"));
+  patchy::ui::app_settings().remove(QStringLiteral("saveOptions/pdfShowExportNotes"));
+  CHECK(patchy::ui::pdf_export_notes_shown_after_save());
+  const std::vector<std::string> notes = {
+      "'Badge' was flattened to an image for PDF export (layer style)",
+      "Merged into one flattened image for PDF export (adjustment layers, or blend modes PDF does not have): "
+      "Photo, Curves 1",
+  };
+  // Nothing to say: no window.
+  patchy::ui::show_pdf_export_notes(nullptr, {});
+  CHECK(find_top_level_dialog(QStringLiteral("pdfExportNotesDialog")) == nullptr);
+
+  int shown = 0;
+  for (const bool turn_off : {false, true}) {
+    when_dialog_visible(QStringLiteral("pdfExportNotesDialog"), [&shown, turn_off, &notes](QDialog& dialog) {
+      auto* text = dialog.findChild<QPlainTextEdit*>(QStringLiteral("pdfExportNotesText"));
+      auto* summary = dialog.findChild<QLabel*>(QStringLiteral("pdfExportNotesSummary"));
+      auto* dont_show = dialog.findChild<QCheckBox*>(QStringLiteral("pdfExportNotesDontShowCheck"));
+      CHECK(text != nullptr && summary != nullptr && dont_show != nullptr);
+      if (text == nullptr || summary == nullptr || dont_show == nullptr) {
+        dialog.reject();
+        return;
+      }
+      CHECK(text->isReadOnly());
+      const QStringList lines = text->toPlainText().split(QLatin1Char('\n'));
+      CHECK(lines.size() == 2);
+      CHECK(lines.value(0) == QString::fromStdString(notes[0]));
+      CHECK(lines.value(1).contains(QStringLiteral("Photo, Curves 1")));
+      CHECK(summary->height() >= summary->heightForWidth(summary->width()));
+      CHECK(!dont_show->isChecked());
+      if (!turn_off) {
+        patchy::test::ui::save_widget_artifact("ui_pdf_export_notes_dialog", dialog);
+      }
+      dont_show->setChecked(turn_off);
+      ++shown;
+      dialog.accept();
+    });
+    patchy::ui::show_pdf_export_notes(nullptr, notes);
+    CHECK(patchy::ui::pdf_export_notes_shown_after_save() == !turn_off);
+  }
+  CHECK(shown == 2);
+  // Turned off: the call returns at once (a window here would park the test).
+  patchy::ui::show_pdf_export_notes(nullptr, notes);
+  CHECK(find_top_level_dialog(QStringLiteral("pdfExportNotesDialog")) == nullptr);
+}
+
 void ui_multipage_pdf_dialog_lists_documents_and_groups() {
   patchy::ui::app_settings().remove(QStringLiteral("exportOptions/multiPagePdfEditableLayers"));
   patchy::ui::MainWindow window;
@@ -2299,6 +2426,10 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part1() {
       {"ui_print_layout_and_pdf_output_work", ui_print_layout_and_pdf_output_work},
       {"ui_print_page_layout_persists", ui_print_page_layout_persists},
       {"ui_multipage_pdf_dialog_lists_documents_and_groups", ui_multipage_pdf_dialog_lists_documents_and_groups},
+      {"ui_pdf_options_editable_note_is_indented_and_never_clipped",
+       ui_pdf_options_editable_note_is_indented_and_never_clipped},
+      {"ui_pdf_export_notes_dialog_lists_notes_and_can_be_turned_off",
+       ui_pdf_export_notes_dialog_lists_notes_and_can_be_turned_off},
 #if defined(PATCHY_HAVE_QT_PDF)
       {"ui_pdf_export_page_size_and_round_trip", ui_pdf_export_page_size_and_round_trip},
 #endif

@@ -86,4 +86,14 @@ struct PdfOptionsDialogContext {
 // pages and the group choices) from the dialog's answer, for the single-document writers.
 void apply_pdf_choice_to_save_options(const MultiPagePdfExportChoice& choice, ImageSaveOptions& options);
 
+// PDF Export Notes (pdfExportNotesDialog): after an interactive save with editable layers,
+// what the writer reported, one note per line: each layer that became an image and why
+// (docs/pdf-editable-export.md), a substituted font and the like. Nothing shows for an
+// empty list or once "Don't show this again" turned it off; the notes still go to the
+// status bar. Callers skip it for quiet and unattended saves.
+void show_pdf_export_notes(QWidget* parent, const std::vector<std::string>& notices);
+// The persisted choice (saveOptions/pdfShowExportNotes, default on), also in Preferences.
+[[nodiscard]] bool pdf_export_notes_shown_after_save();
+void set_pdf_export_notes_shown_after_save(bool shown);
+
 }  // namespace patchy::ui

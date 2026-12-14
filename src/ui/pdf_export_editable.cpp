@@ -8,6 +8,7 @@
 #include "core/worker_budget.hpp"
 #include "formats/document_flatten.hpp"
 #include "formats/pdf_text_merge.hpp"
+#include "formats/pdf_transparency_groups.hpp"
 #include "formats/vector_export_plan.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/edit_conversions.hpp"
@@ -16,10 +17,12 @@
 #include "ui/ui_profile.hpp"
 
 #include <cstring>
+#include <deque>
 #include <future>
 #include <thread>
 #include <QBrush>
 #include <QColor>
+#include <QCoreApplication>
 #include <QFile>
 #include <QImage>
 #include <QLinearGradient>
@@ -46,10 +49,16 @@
 // with embedded fonts; constant opacity) and flattening the rest through the real
 // compositor into image chunks, each loss reported as a notice. The walk, the barrier
 // rule, and the shape representability checks are the shared vector export plan
-// (formats/vector_export_plan.hpp) that SVG export uses too; the PDF-only differences are
-// that Qt's PDF engine writes no blend modes, transparency groups, or soft masks, so every
-// non-Normal blend is a barrier, a group with opacity rasterizes whole, and a raster mask
-// on a vector or text layer sends the layer through the compositor.
+// (formats/vector_export_plan.hpp) that SVG export uses too.
+//
+// Qt's PDF engine writes no blend modes, transparency groups, or soft masks. A layer or
+// folder that needs one (a blend mode PDF has, a folder's opacity, a layer mask on a
+// shape, text or folder) is therefore painted on a page of its own, with a marker left
+// where it belongs, and formats/pdf_transparency_groups turns that page into a
+// transparency group afterwards (EditablePdfGroups). Without groups (the fallback when
+// that pass cannot read Qt's file) every non-Normal blend is a barrier, a group with
+// opacity rasterizes whole, and a raster mask on a vector or text layer sends the layer
+// through the compositor.
 //
 // Ordering: Patchy's layers()[0] is the bottom layer and PDF paints first-drawn first, so
 // the walk is forward with no reversal.
@@ -135,13 +144,77 @@ QColor qcolor(RgbColor color, float opacity = 1.0F) {
 
 bool opacity_is_full(double value) { return std::abs(value - 1.0) < 0.0001; }
 
+// The blend modes PDF has (ISO 32000-1 clause 11.3.5), by the names the import reads
+// back (pdf_content.cpp, blend_mode_from_name). Null for a mode PDF lacks.
+const char* pdf_blend_mode_name(BlendMode mode) noexcept {
+  switch (mode) {
+    case BlendMode::Normal:
+      return "Normal";
+    case BlendMode::Multiply:
+      return "Multiply";
+    case BlendMode::Screen:
+      return "Screen";
+    case BlendMode::Overlay:
+      return "Overlay";
+    case BlendMode::Darken:
+      return "Darken";
+    case BlendMode::Lighten:
+      return "Lighten";
+    case BlendMode::ColorDodge:
+      return "ColorDodge";
+    case BlendMode::ColorBurn:
+      return "ColorBurn";
+    case BlendMode::HardLight:
+      return "HardLight";
+    case BlendMode::SoftLight:
+      return "SoftLight";
+    case BlendMode::Difference:
+      return "Difference";
+    case BlendMode::Exclusion:
+      return "Exclusion";
+    case BlendMode::Hue:
+      return "Hue";
+    case BlendMode::Saturation:
+      return "Saturation";
+    case BlendMode::Color:
+      return "Color";
+    case BlendMode::Luminosity:
+      return "Luminosity";
+    default:
+      return nullptr;
+  }
+}
+
+// A visible layer below `layer` that blends in a mode of its own. Inside a folder that is
+// not Pass Through such a layer must blend with the folder's content only.
+bool has_blended_descendant(const Layer& layer) {
+  for (const auto& child : layer.children()) {
+    if (!child.visible()) {
+      continue;
+    }
+    if ((child.blend_mode() != BlendMode::Normal && child.blend_mode() != BlendMode::PassThrough) ||
+        has_blended_descendant(child)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 struct Writer {
   const Document& document;
   std::vector<std::string>* notices{};
   QPainter& painter;
   const PdfExportOptions& options;
+  // Null: no transparency groups, the flatten rules of Qt's engine alone.
+  EditablePdfGroups* groups{};
   // Set once a layer goes out as real text: only then is the glyph-run merge worth running.
   bool text_drawn{false};
+  // Units waiting for the page each is painted on (paint_deferred_groups).
+  struct DeferredGroup {
+    std::uint32_t id{0};
+    std::vector<Layer> run;
+  };
+  std::deque<DeferredGroup> deferred;
 
   void notice(std::string value) {
     if (notices != nullptr && std::find(notices->begin(), notices->end(), value) == notices->end()) {
@@ -241,14 +314,74 @@ struct Writer {
 
   // --- clips ---
 
+  QPainterPath canvas_path() const {
+    QPainterPath canvas;
+    canvas.addRect(0.0, 0.0, static_cast<qreal>(document.width()), static_cast<qreal>(document.height()));
+    return canvas;
+  }
+
+  // The area a vector mask keeps, by the rasterizer's own rule (rasterize_vector_path,
+  // core/vector_raster.cpp): consecutive subpaths of one shape group fill even-odd, and the
+  // groups combine in order by the op of each group's first subpath, a Subtract first
+  // starting from the whole canvas. One group is one even-odd path, exact; several go through
+  // QPainterPath's boolean operations. A PDF import makes nested clips Intersect groups,
+  // which one even-odd path of every subpath turned into a 1 px ring or nothing (#831).
+  QPainterPath combined_mask_path(const VectorPath& path) const {
+    std::vector<std::pair<std::size_t, std::size_t>> runs;
+    for (std::size_t i = 0; i < path.subpaths.size();) {
+      std::size_t j = i + 1;
+      while (j < path.subpaths.size() && path.subpaths[j].shape_group == path.subpaths[i].shape_group) {
+        ++j;
+      }
+      runs.emplace_back(i, j);
+      i = j;
+    }
+    const auto run_path = [&path](std::pair<std::size_t, std::size_t> run) {
+      VectorPath group;
+      group.subpaths.assign(path.subpaths.begin() + static_cast<std::ptrdiff_t>(run.first),
+                            path.subpaths.begin() + static_cast<std::ptrdiff_t>(run.second));
+      return painter_path(group);
+    };
+    if (runs.size() <= 1 && (runs.empty() || path.subpaths.front().op != PathCombineOp::Subtract)) {
+      return painter_path(path);
+    }
+    QPainterPath result;
+    for (std::size_t index = 0; index < runs.size(); ++index) {
+      const QPainterPath group = run_path(runs[index]);
+      const auto op = path.subpaths[runs[index].first].op;
+      if (index == 0) {
+        result = op == PathCombineOp::Subtract ? canvas_path().subtracted(group) : group;
+        continue;
+      }
+      switch (op) {
+        case PathCombineOp::Add:
+          result = result.united(group);
+          break;
+        case PathCombineOp::Subtract:
+          result = result.subtracted(group);
+          break;
+        case PathCombineOp::Intersect:
+          result = result.intersected(group);
+          break;
+        case PathCombineOp::Xor:
+          result = result.subtracted(group).united(group.subtracted(result));
+          break;
+      }
+    }
+    return result;
+  }
+
   QPainterPath vector_mask_clip(const LayerVectorMask& mask) const {
-    QPainterPath clip = painter_path(mask.path);
+    QPainterPath clip = combined_mask_path(mask.path);
     if (mask.inverted) {
-      QPainterPath inverted;
-      inverted.setFillRule(Qt::OddEvenFill);
-      inverted.addRect(0.0, 0.0, static_cast<qreal>(document.width()), static_cast<qreal>(document.height()));
-      inverted.addPath(clip);
-      return inverted;
+      if (clip.fillRule() == Qt::OddEvenFill) {
+        // One even-odd group: the canvas around it, curves kept exact.
+        QPainterPath inverted = canvas_path();
+        inverted.setFillRule(Qt::OddEvenFill);
+        inverted.addPath(clip);
+        return inverted;
+      }
+      return canvas_path().subtracted(clip);
     }
     return clip;
   }
@@ -265,18 +398,22 @@ struct Writer {
     return layer.mask().has_value() && !layer.mask()->disabled && !layer.mask()->pixels.empty();
   }
 
-  bool vector_representable(const Layer& layer) const {
+  // The shape itself can be a path; its raster mask is a separate question.
+  bool shape_paintable(const Layer& layer) const {
     if (!vector_export::shape_layer_exportable_as_vector(layer, document.metadata().patterns)) {
       return false;
     }
     const auto& shape = *layer.vector_shape();
-    if (shape.stroke.enabled && shape.stroke.content.kind == VectorFillKind::Pattern) {
-      return false;  // a pattern pen has no clean opacity/alignment story; bake it
-    }
-    return !raster_mask_applies(layer);  // Qt's PDF engine writes no soft masks
+    // A pattern pen has no clean opacity/alignment story; bake it.
+    return !(shape.stroke.enabled && shape.stroke.content.kind == VectorFillKind::Pattern);
   }
 
-  bool text_representable(const Layer& layer) const {
+  bool vector_representable(const Layer& layer) const {
+    // Drawn inline: Qt's PDF engine writes no soft masks (a group carries one).
+    return shape_paintable(layer) && !raster_mask_applies(layer);
+  }
+
+  static bool text_paintable(const Layer& layer) {
     if (!layer_is_text(layer) || !layer.layer_style().empty() || !opacity_is_full(layer.fill_opacity())) {
       return false;
     }
@@ -284,18 +421,205 @@ struct Writer {
         mask != nullptr && (mask->disabled || mask->density != 255 || mask->feather > 0.0001)) {
       return false;
     }
-    return !raster_mask_applies(layer);
+    return true;
   }
 
+  static bool text_representable(const Layer& layer) { return text_paintable(layer) && !raster_mask_applies(layer); }
+
   bool group_representable(const Layer& group) const {
-    // No transparency groups in Qt's PDF engine: a group's own opacity or blend cannot
-    // wrap its children, so those groups bake whole.
+    // Drawn inline, its children straight onto the page: a group's own opacity, blend or
+    // mask cannot wrap them there (a transparency group can, see defer_as_group).
     return vector_export::group_exportable(group) && opacity_is_full(group.opacity()) &&
            (group.blend_mode() == BlendMode::Normal || group.blend_mode() == BlendMode::PassThrough) &&
            !raster_mask_applies(group);
   }
 
-  static bool blend_expressible(BlendMode mode) { return mode == BlendMode::Normal; }
+  bool blend_expressible(BlendMode mode) const {
+    return mode == BlendMode::Normal || (groups != nullptr && pdf_blend_mode_name(mode) != nullptr);
+  }
+
+  // --- transparency groups ---
+
+  // The layer's raster mask as the group's soft mask: density and feather folded in,
+  // cropped to the canvas. A mask that is one value everywhere it can show comes back as
+  // that value alone.
+  struct GroupMask {
+    std::optional<pdf::TransparencyGroupMask> mask;
+    double constant{1.0};
+  };
+  GroupMask group_mask(const Layer& layer) const {
+    GroupMask result;
+    const auto& mask = *layer.mask();
+    const LayerMaskParts raster_only{true, false};
+    Rect area = mask.bounds;
+    if (const auto feathered = feathered_layer_mask(layer); feathered != nullptr) {
+      area = Rect{mask.bounds.x + feathered->offset_x, mask.bounds.y + feathered->offset_y, feathered->pixels.width(),
+                  feathered->pixels.height()};
+    }
+    area = intersect_rect(area, Rect::from_size(document.width(), document.height()));
+    // Outside its pixels a mask is its default colour, lifted by the density like the rest.
+    const float density = static_cast<float>(mask.density) / 255.0F;
+    const float outside = static_cast<float>(mask.default_color) / 255.0F * density + (1.0F - density);
+    const auto to_byte = [](float value) {
+      return static_cast<std::uint8_t>(std::clamp(static_cast<int>(std::lround(value * 255.0F)), 0, 255));
+    };
+    if (area.empty()) {
+      result.constant = outside;
+      return result;
+    }
+    pdf::TransparencyGroupMask out;
+    out.width = area.width;
+    out.height = area.height;
+    out.outside = to_byte(outside);
+    out.gray.resize(static_cast<std::size_t>(area.width) * static_cast<std::size_t>(area.height));
+    auto* cursor = out.gray.data();
+    for (std::int32_t y = 0; y < area.height; ++y) {
+      for (std::int32_t x = 0; x < area.width; ++x) {
+        *cursor++ = to_byte(layer_mask_alpha_at(layer, area.x + x, area.y + y, mask.bounds, raster_only));
+      }
+    }
+    // Image space is the unit square with y up; the top row sits at area.y.
+    const QTransform placed =
+        QTransform(area.width, 0.0, 0.0, -static_cast<qreal>(area.height), area.x, area.y + area.height) *
+        painter.deviceTransform();
+    out.device_matrix = {placed.m11(), placed.m12(), placed.m21(), placed.m22(), placed.dx(), placed.dy()};
+    result.mask = std::move(out);
+    return result;
+  }
+
+  // Decides whether the unit is drawn as a transparency group of its own and, when it is,
+  // leaves the marker here and queues the unit, stripped of what the group now carries,
+  // for a page of its own. False: draw it inline.
+  bool defer_as_group(std::span<const Layer> run) {
+    if (groups == nullptr) {
+      return false;
+    }
+    const Layer& base = run.front();
+    const bool single = run.size() == 1;
+    const bool is_group = base.kind() == LayerKind::Group;
+    const bool pass_through = is_group && base.blend_mode() == BlendMode::PassThrough;
+    const char* blend_name = pass_through ? "Normal" : pdf_blend_mode_name(base.blend_mode());
+    if (blend_name == nullptr) {
+      return false;  // a barrier; emit_siblings never sends one here
+    }
+    bool wrap = !pass_through && base.blend_mode() != BlendMode::Normal;
+    bool take_mask = false;
+    if (single && is_group && vector_export::group_exportable(base)) {
+      take_mask = raster_mask_applies(base);
+      // A folder that is not Pass Through composites its layers by themselves first; that
+      // only shows when one of them blends in a mode of its own.
+      wrap = wrap || take_mask || !opacity_is_full(base.opacity()) ||
+             (!pass_through && has_blended_descendant(base));
+    } else if (single && layer_is_vector_shape(base) && shape_paintable(base)) {
+      take_mask = raster_mask_applies(base);
+      const auto& shape = *base.vector_shape();
+      const bool stroked = shape.stroke.enabled && shape.stroke.width > 0.0;
+      const bool filled =
+          shape.fill.kind != VectorFillKind::None && !(shape.stroke.enabled && !shape.stroke.fill_enabled);
+      // Fill and stroke under one opacity: a group keeps their overlap from showing twice.
+      wrap = wrap || take_mask || (stroked && filled && !opacity_is_full(base.opacity()));
+    } else if (single && !is_group && text_paintable(base)) {
+      take_mask = raster_mask_applies(base);
+      wrap = wrap || take_mask;
+    }
+    if (!wrap) {
+      return false;
+    }
+
+    pdf::TransparencyGroup group;
+    group.id = groups->next_id++;
+    group.blend_mode = blend_name;
+    group.opacity = std::clamp(static_cast<double>(base.opacity()), 0.0, 1.0);
+    // A Pass Through folder's layers blend with what is behind the folder.
+    group.isolated = !pass_through;
+    DeferredGroup pending;
+    pending.id = group.id;
+    pending.run.assign(run.begin(), run.end());
+    Layer& copy = pending.run.front();
+    copy.set_visible(true);
+    copy.set_opacity(1.0F);
+    if (!pass_through) {
+      copy.set_blend_mode(BlendMode::Normal);
+    }
+    if (take_mask) {
+      auto mask = group_mask(base);
+      group.opacity *= mask.constant;
+      group.mask = std::move(mask.mask);
+      copy.clear_mask();
+    }
+    // The marker: one fill in the colour that names the group. Nothing of it is left in
+    // the file; the pass replaces it with the group's Do.
+    const auto color = pdf::transparency_marker_color(group.id);
+    groups->plan.groups.push_back(std::move(group));
+    deferred.push_back(std::move(pending));
+    painter.save();
+    painter.setOpacity(1.0);
+    painter.setPen(Qt::NoPen);
+    painter.fillRect(QRectF(0.0, 0.0, 1.0, 1.0), QColor::fromRgba64(color.red, color.green, color.blue, 65535));
+    painter.restore();
+    return true;
+  }
+
+  // Paints every queued unit on a page of its own; a unit may queue more (a masked folder
+  // inside a blended one).
+  void paint_deferred_groups() {
+    while (!deferred.empty()) {
+      const DeferredGroup pending = std::move(deferred.front());
+      deferred.pop_front();
+      if (groups->writer == nullptr || !groups->writer->newPage()) {
+        throw std::runtime_error("The PDF file could not start a new page.");
+      }
+      groups->plan.pages.push_back(pending.id);
+      emit_unit_inline(std::span<const Layer>(pending.run.data(), pending.run.size()));
+    }
+  }
+
+  // --- why a layer became an image (the notes shown after the save) ---
+
+  // A layer style or a fill opacity is the usual reason, whatever the kind of layer.
+  static QString common_flatten_reason(const Layer& layer) {
+    if (!layer.layer_style().empty()) {
+      return QCoreApplication::translate("QObject", "layer style");
+    }
+    if (!opacity_is_full(layer.fill_opacity())) {
+      return QCoreApplication::translate("QObject", "fill opacity");
+    }
+    return QString();
+  }
+
+  QString group_flatten_reason(const Layer& group) const {
+    if (const auto reason = common_flatten_reason(group); !reason.isEmpty()) {
+      return reason;
+    }
+    if (!vector_export::group_exportable(group)) {
+      return QCoreApplication::translate("QObject", "mask settings");
+    }
+    // Only without transparency groups: with them a folder's opacity, blend and mask stay.
+    return QCoreApplication::translate("QObject", "opacity, blend mode or layer mask");
+  }
+
+  QString shape_flatten_reason(const Layer& layer) const {
+    if (const auto reason = common_flatten_reason(layer); !reason.isEmpty()) {
+      return reason;
+    }
+    if (shape_paintable(layer)) {
+      return QCoreApplication::translate("QObject", "opacity, blend mode or layer mask");
+    }
+    return QCoreApplication::translate("QObject", "shape features PDF export cannot keep as a path");
+  }
+
+  static QString text_flatten_reason(const Layer& layer, const std::string& note) {
+    if (!note.empty()) {
+      return QString::fromStdString(note);
+    }
+    if (const auto reason = common_flatten_reason(layer); !reason.isEmpty()) {
+      return reason;
+    }
+    if (text_paintable(layer)) {
+      return QCoreApplication::translate("QObject", "opacity, blend mode or layer mask");
+    }
+    return QCoreApplication::translate("QObject", "text features PDF export cannot keep as text");
+  }
 
   // --- emission ---
 
@@ -395,7 +719,7 @@ struct Writer {
   // reapply the opacity on the image so it still composites correctly against what's
   // below. `why` names the feature that forced the bake (empty for plain pixel layers,
   // whose image form loses nothing).
-  void emit_raster_unit(std::span<const Layer> run, const std::string& why) {
+  void emit_raster_unit(std::span<const Layer> run, const QString& why) {
     const Layer& base = run.front();
     std::vector<Layer> copies;
     copies.reserve(run.size());
@@ -405,16 +729,17 @@ struct Writer {
     copies.front().set_visible(true);
     copies.front().set_opacity(1.0F);
     copies.front().set_blend_mode(BlendMode::Normal);
-    if (!why.empty()) {
-      notice("'" + base.name() + "' was flattened to an image for PDF export (" + why + ")");
+    if (!why.isEmpty()) {
+      notice(QCoreApplication::translate("QObject", "'%1' was flattened to an image for PDF export (%2)")
+                 .arg(QString::fromStdString(base.name()), why)
+                 .toStdString());
     }
     emit_raster_chunk(std::move(copies), base.opacity());
   }
 
   void emit_group(const Layer& group) {
     if (!group_representable(group)) {
-      emit_raster_unit(std::span<const Layer>(&group, 1),
-                       !opacity_is_full(group.opacity()) ? "group opacity" : "group masks or styles");
+      emit_raster_unit(std::span<const Layer>(&group, 1), group_flatten_reason(group));
       return;
     }
     painter.save();
@@ -453,7 +778,8 @@ struct Writer {
     const auto units = vector_export::build_units(siblings);
     std::size_t barrier_end = 0;
     for (std::size_t i = 0; i < units.size(); ++i) {
-      if (vector_export::unit_is_barrier(siblings, units[i], blend_expressible)) {
+      if (vector_export::unit_is_barrier(siblings, units[i],
+                                         [this](BlendMode mode) { return blend_expressible(mode); })) {
         barrier_end = i + 1;
       }
     }
@@ -468,57 +794,71 @@ struct Writer {
         }
         names += layer.name();
       }
-      notice("Merged into one flattened image for PDF export (adjustment layers or blend modes): " + names);
+      notice(QCoreApplication::translate("QObject", "Merged into one flattened image for PDF export (%1): %2")
+                 .arg(QCoreApplication::translate("QObject", "adjustment layers, or blend modes PDF does not have"),
+                      QString::fromStdString(names))
+                 .toStdString());
       emit_raster_chunk(std::move(chunk), 1.0);
       resume_at = barrier_end;
     }
     for (std::size_t i = resume_at; i < units.size(); ++i) {
       const auto& unit = units[i];
-      const Layer& base = siblings[unit.begin];
-      if (unit.end - unit.begin > 1) {
-        emit_raster_unit(std::span<const Layer>(siblings.data() + unit.begin, unit.end - unit.begin),
-                         "clipping mask");
-        continue;
+      const std::span<const Layer> run(siblings.data() + unit.begin, unit.end - unit.begin);
+      if (!defer_as_group(run)) {
+        emit_unit_inline(run);
       }
-      if (base.kind() == LayerKind::Group) {
-        emit_group(base);
-        continue;
-      }
-      if (layer_is_vector_shape(base)) {
-        if (vector_representable(base)) {
-          emit_vector_layer(base);
-        } else {
-          emit_raster_unit(std::span<const Layer>(&base, 1), "shape features PDF export cannot keep as a path");
-        }
-        continue;
-      }
-      if (layer_is_text(base)) {
-        std::string note;
-        if (text_representable(base) && emit_text_layer(base, note)) {
-          if (!note.empty()) {
-            notice("'" + base.name() + "' " + note);
-          }
-          continue;
-        }
-        emit_raster_unit(std::span<const Layer>(&base, 1),
-                         note.empty() ? std::string("text features PDF export cannot keep as text") : note);
-        continue;
-      }
-      // Pixel, smart-object, and everything else: an image is their natural PDF form.
-      // Styles and masks bake in silently; the pixels were never anything else.
-      emit_raster_unit(std::span<const Layer>(&base, 1), std::string());
     }
   }
 
-  void run() { emit_siblings(document.layers()); }
+  // One unit drawn where the painter is, as itself.
+  void emit_unit_inline(std::span<const Layer> run) {
+    const Layer& base = run.front();
+    if (run.size() > 1) {
+      emit_raster_unit(run, QCoreApplication::translate("QObject", "clipping mask"));
+      return;
+    }
+    if (base.kind() == LayerKind::Group) {
+      emit_group(base);
+      return;
+    }
+    if (layer_is_vector_shape(base)) {
+      if (vector_representable(base)) {
+        emit_vector_layer(base);
+      } else {
+        emit_raster_unit(run, shape_flatten_reason(base));
+      }
+      return;
+    }
+    if (layer_is_text(base)) {
+      std::string note;
+      if (text_representable(base) && emit_text_layer(base, note)) {
+        if (!note.empty()) {
+          notice("'" + base.name() + "' " + note);
+        }
+        return;
+      }
+      emit_raster_unit(run, text_flatten_reason(base, note));
+      return;
+    }
+    // Pixel, smart-object, and everything else: an image is their natural PDF form.
+    // Styles and masks bake in silently; the pixels were never anything else.
+    emit_raster_unit(run, QString());
+  }
+
+  void run() {
+    emit_siblings(document.layers());
+    if (groups != nullptr) {
+      paint_deferred_groups();
+    }
+  }
 };
 
 }  // namespace
 
 void paint_editable_document(QPainter& painter, const Document& document, const PdfExportOptions& options,
-                             std::vector<std::string>* notices, bool* text_drawn) {
+                             std::vector<std::string>* notices, bool* text_drawn, EditablePdfGroups* groups) {
   if (document_has_compound_vectors(document)) {
-    paint_editable_document(painter, expand_compound_vectors(document, true), options, notices, text_drawn);
+    paint_editable_document(painter, expand_compound_vectors(document, true), options, notices, text_drawn, groups);
     return;
   }
   if (document.width() <= 0 || document.height() <= 0) {
@@ -532,7 +872,10 @@ void paint_editable_document(QPainter& painter, const Document& document, const 
   // physical size, including the 14400 pt cap shrink.
   painter.setWindow(QRect(0, 0, document.width(), document.height()));
 
-  Writer layer_writer{document, notices, painter, options};
+  if (groups != nullptr) {
+    groups->plan.pages.push_back(std::nullopt);  // the page the caller began
+  }
+  Writer layer_writer{document, notices, painter, options, groups, false, {}};
   layer_writer.run();
   if (text_drawn != nullptr && layer_writer.text_drawn) {
     *text_drawn = true;
@@ -544,20 +887,42 @@ void write_editable_pdf_document_file(const Document& document, const QString& p
   if (document.width() <= 0 || document.height() <= 0) {
     throw std::runtime_error("The document could not be rendered for PDF export.");
   }
-  QtPdfOutput output(path);
-  QPdfWriter writer(output.device());
-  configure_document_page(writer, document);
+  // With transparency groups first; should the pass over Qt's file ever refuse it, once
+  // more under the flatten rules, which need no pass.
+  for (const bool with_groups : {options.transparency_groups, false}) {
+    std::vector<std::string> attempt_notices;
+    QtPdfOutput output(path);
+    QPdfWriter writer(output.device());
+    configure_document_page(writer, document);
 
-  QPainter painter;
-  if (!painter.begin(&writer)) {
-    throw std::runtime_error("The PDF file could not be opened for writing.");
+    QPainter painter;
+    if (!painter.begin(&writer)) {
+      throw std::runtime_error("The PDF file could not be opened for writing.");
+    }
+    bool text_drawn = false;
+    EditablePdfGroups groups{&writer};
+    paint_editable_document(painter, document, options, &attempt_notices, &text_drawn,
+                            with_groups ? &groups : nullptr);
+    painter.end();
+    // The text pass rewrites glyph runs; a file with no text has none, and reading a large
+    // image-only file back just to find that out is slow.
+    if (output.commit(text_drawn, with_groups ? &groups.plan : nullptr)) {
+      append_export_notices(notices, std::move(attempt_notices));
+      return;
+    }
   }
-  bool text_drawn = false;
-  paint_editable_document(painter, document, options, notices, &text_drawn);
-  painter.end();
-  // The pass rewrites glyph runs; a file with no text has none, and reading a large
-  // image-only file back just to find that out is slow.
-  output.commit(text_drawn);
+  throw std::runtime_error("The PDF file could not be written.");
+}
+
+void append_export_notices(std::vector<std::string>* notices, std::vector<std::string> more) {
+  if (notices == nullptr) {
+    return;
+  }
+  for (auto& notice : more) {
+    if (std::find(notices->begin(), notices->end(), notice) == notices->end()) {
+      notices->push_back(std::move(notice));
+    }
+  }
 }
 
 QtPdfOutput::QtPdfOutput(const QString& path) : replacement_(to_filesystem_path(path)) {
@@ -567,7 +932,7 @@ QtPdfOutput::QtPdfOutput(const QString& path) : replacement_(to_filesystem_path(
   }
 }
 
-void QtPdfOutput::commit(bool merge_text) {
+bool QtPdfOutput::commit(bool merge_text, const pdf::TransparencyPlan* groups) {
   // QPdfEngine never reports a failed write (a full disk), but QFile records it.
   const bool flushed = file_.flush();
   const bool written = flushed && file_.error() == QFileDevice::NoError;
@@ -575,26 +940,43 @@ void QtPdfOutput::commit(bool merge_text) {
   if (!written || file_.error() != QFileDevice::NoError) {
     throw std::runtime_error("The PDF file could not be written.");
   }
-  if (merge_text) {
-    apply_text_merge_post_pass(file_.fileName());
+  if (!apply_qt_pdf_post_passes(file_.fileName(), merge_text, groups)) {
+    return false;
   }
   replacement_.commit("The PDF file could not be written.");
+  return true;
 }
 
-void apply_text_merge_post_pass(const QString& path) {
-  // Qt wrote every glyph as its own Tj; fold each line of text back into one TJ run so
-  // importers see words, not letters (formats/pdf_text_merge.hpp). A file that does not
-  // match the pass's expectations is left as Qt wrote it.
-  const UiProfileScope profile_scope("pdf_export.text_merge");
+bool apply_qt_pdf_post_passes(const QString& path, bool merge_text, const pdf::TransparencyPlan* groups) {
+  const bool has_groups = groups != nullptr && !groups->empty();
+  if (!merge_text && !has_groups) {
+    // A plan without groups lists one page per page Qt wrote: nothing to take out.
+    return true;
+  }
+  const UiProfileScope profile_scope("pdf_export.post_passes");
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) {
-    return;
+    return !has_groups;
   }
   const QByteArray written = file.readAll();
   file.close();
   std::vector<std::uint8_t> bytes(written.begin(), written.end());
-  if (!pdf::merge_glyph_runs_in_qt_pdf(bytes)) {
-    return;
+  // Qt wrote every glyph as its own Tj; fold each line of text back into one TJ run so
+  // importers see words, not letters (formats/pdf_text_merge.hpp). A file that does not
+  // match that pass's expectations is left as Qt wrote it. It runs first: it knows the
+  // pages Qt wrote, and the group pages are still pages.
+  bool changed = merge_text && pdf::merge_glyph_runs_in_qt_pdf(bytes);
+  if (has_groups) {
+    // The pages painted for a group become transparency groups
+    // (formats/pdf_transparency_groups.hpp). A file left with those pages would be wrong,
+    // so a refusal is the caller's to handle.
+    if (!pdf::apply_transparency_groups(bytes, *groups)) {
+      return false;
+    }
+    changed = true;
+  }
+  if (!changed) {
+    return true;
   }
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     throw std::runtime_error("The PDF file could not be rewritten after export.");
@@ -605,6 +987,7 @@ void apply_text_merge_post_pass(const QString& path) {
   if (!rewritten || file.error() != QFileDevice::NoError) {
     throw std::runtime_error("The PDF file could not be rewritten after export.");
   }
+  return true;
 }
 
 }  // namespace patchy::ui::pdf_detail

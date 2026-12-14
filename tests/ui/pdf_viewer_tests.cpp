@@ -22,6 +22,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/pdf_book_print_dialog.hpp"
+#include "ui/pdf_export.hpp"
 #include "ui/pdf_image_import.hpp"
 #include "ui/pdf_page_view.hpp"
 #include "ui/pdf_text_search.hpp"
@@ -59,6 +60,7 @@
 #include <QPdfDocumentRenderOptions>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QScrollBar>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -2708,6 +2710,273 @@ void ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available() {
   CHECK(difference.far_fraction < 0.001);
 }
 
+// Issue 831: the editable import of Stamp.ai saved as a PDF through Save As and PDF Options,
+// once with "Keep layers as editable objects" and once without, and both files opened again
+// as editable layers. Twelve of its layers blend in a mode of their own (Multiply, Overlay,
+// Hard Light, Exclusion); they are written as PDF transparency groups, so the shapes and the
+// text come back as shapes and text with those modes, where the flat save comes back as one
+// picture. The files, the layer lists and the pictures stay in the artifact folder.
+void ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-778-Stamp.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  SettingsValueRestorer viewer_setting(QStringLiteral("imports/pdfOpenInViewer"));
+  SettingsValueRestorer mode_setting(QStringLiteral("imports/pdfMode"));
+  SettingsValueRestorer target_setting(QStringLiteral("imports/pdfPagesTarget"));
+  SettingsValueRestorer resolution_setting(QStringLiteral("imports/pdfResolution"));
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  SettingsValueRestorer recent_setting(QStringLiteral("recentFiles"));
+  SettingsValueRestorer editable_setting(QStringLiteral("exportOptions/multiPagePdfEditableLayers"));
+  SettingsValueRestorer source_setting(QStringLiteral("exportOptions/multiPagePdfSource"));
+  SettingsValueRestorer quality_setting(QStringLiteral("saveOptions/pdfImageQuality"));
+  SettingsValueRestorer lossless_setting(QStringLiteral("saveOptions/pdfLossless"));
+  SettingsValueRestorer export_notes_setting(QStringLiteral("saveOptions/pdfShowExportNotes"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/pdfOpenInViewer"), false);
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), false);
+  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfShowExportNotes"), false);
+  const QString dir = QDir::current().absoluteFilePath(QStringLiteral("test-artifacts/stamp-pdf-831"));
+  CHECK(QDir().mkpath(dir));
+  const QString stamp = QDir(dir).filePath(QStringLiteral("Stamp.ai"));
+  QFile::remove(stamp);
+  CHECK(QFile::copy(patchy::ui::to_qstring(fixture_path), stamp));
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // Opens `path` through Import PDF as editable layers; the new session's index, or nothing.
+  const auto import_editable = [&window](const QString& path,
+                                         const QString& pages_become =
+                                             QStringLiteral("documents")) -> std::optional<std::size_t> {
+    const auto sessions_before = MainWindowTestAccess::session_count(window);
+    when_dialog_visible(QStringLiteral("pdfImportDialog"), [pages_become](QDialog& dialog) {
+      auto* mode = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportModeCombo"));
+      auto* target = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportPagesTargetCombo"));
+      auto* resolution = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportResolutionCombo"));
+      auto* import_button = dialog.findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      CHECK(mode != nullptr && target != nullptr && resolution != nullptr && import_button != nullptr);
+      if (mode == nullptr || target == nullptr || resolution == nullptr || import_button == nullptr) {
+        dialog.reject();
+        return;
+      }
+      mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
+      target->setCurrentIndex(std::max(0, target->findData(pages_become)));
+      resolution->setCurrentText(QStringLiteral("144"));
+      import_button->click();
+    });
+    MainWindowTestAccess::open_document_path_as_user(window, path);
+    QApplication::processEvents();
+    if (MainWindowTestAccess::session_count(window) != sessions_before + 1) {
+      return std::nullopt;
+    }
+    return sessions_before;
+  };
+  const auto write_lines = [&dir](const QString& name, const QStringList& lines) {
+    (void)write_file(QDir(dir).filePath(name), lines.join(QLatin1Char('\n')).toUtf8());
+  };
+  struct Counts {
+    int shapes{0};
+    int texts{0};
+    int images{0};
+    int folders{0};
+    int pixels{0};
+    int blended{0};  // layers and folders in a mode other than Normal and Pass Through
+    int masked{0};
+  };
+  const auto count = [](const std::vector<patchy::Layer>& layers) {
+    Counts counts;
+    const auto visit = [&counts](const auto& self, const std::vector<patchy::Layer>& siblings) -> void {
+      for (const auto& layer : siblings) {
+        counts.blended += layer.blend_mode() != patchy::BlendMode::Normal &&
+                                  layer.blend_mode() != patchy::BlendMode::PassThrough
+                              ? 1
+                              : 0;
+        counts.masked += layer.mask().has_value() ? 1 : 0;
+        if (layer.kind() == patchy::LayerKind::Group) {
+          ++counts.folders;
+          self(self, layer.children());
+        } else if (patchy::layer_is_text(layer)) {
+          ++counts.texts;
+        } else if (patchy::layer_is_smart_object(layer)) {
+          ++counts.images;
+        } else if (patchy::layer_is_vector_shape(layer)) {
+          ++counts.shapes;
+        } else {
+          ++counts.pixels;
+        }
+      }
+    };
+    visit(visit, layers);
+    return counts;
+  };
+  const auto print = [](const char* what, const Counts& counts) {
+    std::printf("  %s: %d shapes, %d text, %d images, %d folders, %d pixel layers; %d blended, %d masked\n", what,
+                counts.shapes, counts.texts, counts.images, counts.folders, counts.pixels, counts.blended,
+                counts.masked);
+    std::fflush(stdout);
+  };
+
+  const auto imported_session = import_editable(stamp);
+  CHECK(imported_session.has_value());
+  if (!imported_session.has_value()) {
+    return;
+  }
+  Counts imported_counts;
+  QImage imported_picture;
+  int flattened_notes = 0;  // layers the writer says it saved as images
+  {
+    const auto& imported = std::as_const(MainWindowTestAccess::document(window));
+    imported_counts = count(imported.layers());
+    write_lines(QStringLiteral("imported-layers.txt"), layer_tree_lines(imported.layers()));
+    imported_picture = patchy::ui::qimage_from_document(imported, false).convertToFormat(QImage::Format_RGB32);
+    CHECK(imported_picture.save(QDir(dir).filePath(QStringLiteral("imported.png"))));
+    // What the writer reports for this document, whatever the dialogs show of it.
+    std::vector<std::string> notices;
+    patchy::ui::write_pdf_document_file(imported, QDir(dir).filePath(QStringLiteral("direct-editable.pdf")),
+                                        patchy::ui::PdfExportOptions{true, true}, &notices);
+    QStringList notice_lines;
+    for (const auto& notice : notices) {
+      notice_lines << QString::fromStdString(notice);
+      flattened_notes += notice.find("was flattened to an image") != std::string::npos ? 1 : 0;
+      CHECK(notice.find("Merged into one") == std::string::npos);  // no blend mode merges the page any more
+    }
+    write_lines(QStringLiteral("editable-notices.txt"), notice_lines);
+    std::printf("  writer notices: %d\n", static_cast<int>(notices.size()));
+  }
+  print("imported", imported_counts);
+
+  // Save As, the file name, then PDF Options with the editable check on or off.
+  const auto save_as_pdf = [&window, &dir](const QString& name, bool editable) {
+    const QString path = QDir(dir).filePath(name);
+    QFile::remove(path);
+    auto seen = std::make_shared<bool>(false);
+    patchy::test::ui::accept_save_file_dialog_then(QStringLiteral("saveAsFileDialog"), path, [seen, editable] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("multiPagePdfExportDialog"));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      auto* check = dialog->findChild<QCheckBox*>(QStringLiteral("multiPagePdfEditableCheck"));
+      auto* canvas = dialog->findChild<QRadioButton*>(QStringLiteral("multiPagePdfCanvasRadio"));
+      auto* quality = dialog->findChild<QComboBox*>(QStringLiteral("multiPagePdfImageQualityCombo"));
+      auto* save = dialog->findChild<QPushButton*>(QStringLiteral("multiPagePdfExportButton"));
+      CHECK(check != nullptr && canvas != nullptr && quality != nullptr && save != nullptr);
+      if (check == nullptr || canvas == nullptr || quality == nullptr || save == nullptr) {
+        dialog->reject();
+        return;
+      }
+      CHECK(check->isVisible());
+      check->setChecked(editable);
+      canvas->setChecked(true);
+      quality->setCurrentIndex(std::max(0, quality->findData(QStringLiteral("lossless"))));
+      QApplication::processEvents();
+      *seen = true;
+      save->click();
+    });
+    patchy::test::ui::require_action(window, "fileSaveAsAction")->trigger();
+    QApplication::processEvents();
+    CHECK(*seen);
+    CHECK(QFileInfo(path).size() > 0);
+    std::printf("  saved %s (%s): %lld bytes; status: %s\n", qPrintable(name), editable ? "editable" : "flat",
+                static_cast<long long>(QFileInfo(path).size()),
+                qPrintable(window.statusBar()->currentMessage().left(300)));
+    std::fflush(stdout);
+    return path;
+  };
+  // The notes window after the editable save: what it says about Stamp.
+  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfShowExportNotes"), true);
+  bool saw_notes = false;
+  when_dialog_visible(QStringLiteral("pdfExportNotesDialog"), [&saw_notes](QDialog& dialog) {
+    saw_notes = true;
+    patchy::test::ui::save_widget_artifact("ui_pdf_stamp_831_export_notes", dialog);
+    dialog.accept();
+  }, 60000);
+  const QString editable_pdf = save_as_pdf(QStringLiteral("Stamp-editable.pdf"), true);
+  CHECK(saw_notes);
+  patchy::ui::app_settings().setValue(QStringLiteral("saveOptions/pdfShowExportNotes"), false);
+  const QString flat_pdf = save_as_pdf(QStringLiteral("Stamp-flat.pdf"), false);
+
+  const auto reopen = [&](const QString& path, const QString& label, Counts& counts, QImage& picture) {
+    const auto session = import_editable(path);
+    CHECK(session.has_value());
+    if (!session.has_value()) {
+      return;
+    }
+    const auto& reopened = std::as_const(MainWindowTestAccess::session_document(window, *session));
+    counts = count(reopened.layers());
+    write_lines(label + QStringLiteral("-layers.txt"), layer_tree_lines(reopened.layers()));
+    picture = patchy::ui::qimage_from_document(reopened, false).convertToFormat(QImage::Format_RGB32);
+    CHECK(picture.save(QDir(dir).filePath(label + QStringLiteral(".png"))));
+    // The window as a user sees it after the open: the page and its Layers panel.
+    window.resize(1500, 950);
+    QApplication::processEvents();
+    patchy::test::ui::save_widget_artifact("ui_pdf_stamp_831_" + label.toStdString(), window);
+  };
+  Counts editable_counts;
+  Counts flat_counts;
+  QImage editable_picture;
+  QImage flat_picture;
+  reopen(editable_pdf, QStringLiteral("reopened-editable"), editable_counts, editable_picture);
+  reopen(flat_pdf, QStringLiteral("reopened-flat"), flat_counts, flat_picture);
+  print("reopened, saved with editable layers", editable_counts);
+  print("reopened, saved flat", flat_counts);
+  const auto editable_difference = battery_difference(imported_picture, editable_picture);
+  const auto flat_difference = battery_difference(imported_picture, flat_picture);
+  std::printf("  editable against imported: mean %.3f, far %.5f; flat against imported: mean %.3f, far %.5f\n",
+              editable_difference.mean, editable_difference.far_fraction, flat_difference.mean,
+              flat_difference.far_fraction);
+  std::fflush(stdout);
+
+  // The report's own document: the page imported as a layer folder ("Layers in one
+  // document"), saved as one page of the whole canvas. The folder is Pass Through, so a
+  // blend mode inside it used to make the whole folder one picture.
+  const QString stamp_folder = QDir(dir).filePath(QStringLiteral("Stamp-folder.ai"));
+  QFile::remove(stamp_folder);
+  CHECK(QFile::copy(patchy::ui::to_qstring(fixture_path), stamp_folder));
+  const auto folder_session = import_editable(stamp_folder, QStringLiteral("layers"));
+  CHECK(folder_session.has_value());
+  if (!folder_session.has_value()) {
+    return;
+  }
+  const Counts folder_counts = count(std::as_const(MainWindowTestAccess::document(window)).layers());
+  print("imported as a page folder", folder_counts);
+  const QString folder_pdf = save_as_pdf(QStringLiteral("Stamp-folder-editable.pdf"), true);
+  Counts folder_reopened_counts;
+  QImage folder_picture;
+  reopen(folder_pdf, QStringLiteral("reopened-folder-editable"), folder_reopened_counts, folder_picture);
+  print("reopened, page folder saved with editable layers", folder_reopened_counts);
+  const auto folder_difference = battery_difference(imported_picture, folder_picture);
+  std::printf("  page folder, editable against imported: mean %.3f, far %.5f\n", folder_difference.mean,
+              folder_difference.far_fraction);
+  std::fflush(stdout);
+  // The flat save is one picture of the page (over the import's white Background).
+  CHECK(flat_counts.shapes == 0 && flat_counts.texts == 0 && flat_counts.images == 1);
+  CHECK(flat_difference.comparable && flat_difference.mean < 1.0);
+  // The editable save keeps every shape a shape and the pictures pictures; the twelve
+  // blended layers keep their modes.
+  CHECK(editable_counts.shapes >= imported_counts.shapes);
+  CHECK(editable_counts.texts >= 1);
+  // The pictures are the three images plus the shapes the notes name (strokes PDF export
+  // cannot keep as paths), each its own image, never a merged page.
+  CHECK(flattened_notes < 10);
+  CHECK(editable_counts.images <= imported_counts.images + imported_counts.pixels + flattened_notes);
+  CHECK(imported_counts.blended == 12);
+  CHECK(editable_counts.blended == imported_counts.blended);
+  CHECK(editable_difference.comparable);
+  CHECK(editable_difference.mean < 2.0);
+  CHECK(editable_difference.far_fraction < 0.01);
+  // Where nested clips meet (vector masks of Intersect groups): the two arrow buttons and
+  // the RÉPUBLIQUE stamp, at 144 ppi. One even-odd clip made the buttons 1 px rings.
+  for (const QRect area : {QRect(222, 690, 70, 41), QRect(1291, 690, 70, 41), QRect(672, 476, 168, 156)}) {
+    const auto local = battery_difference(imported_picture.copy(area), editable_picture.copy(area));
+    std::printf("  area %d,%d %dx%d: mean %.3f, far %.5f\n", area.x(), area.y(), area.width(), area.height(),
+                local.mean, local.far_fraction);
+    CHECK(local.comparable && local.mean < 8.0 && local.far_fraction < 0.03);
+  }
+  // And from the page folder the same.
+  CHECK(folder_counts.folders == 1 && folder_counts.shapes == imported_counts.shapes);
+  CHECK(folder_reopened_counts.shapes >= imported_counts.shapes);
+  CHECK(folder_reopened_counts.blended == imported_counts.blended);
+  CHECK(folder_difference.comparable && folder_difference.mean < 2.0);
+}
+
 // Text in a font with no Unicode table (a composite font of Adobe's Japan1 collection, the
 // way Illustrator writes Kozuka Gothic) comes in as editable text: the reader asks the PDF
 // library what the glyphs read as (docs/pdf-import-fonts.md). A made-up file whose font is
@@ -2983,6 +3252,8 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
        ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available},
       {"ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available",
        ui_pdf_local_stamp_ai_psd_save_keeps_masks_if_available},
+      {"ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available",
+       ui_pdf_local_stamp_ai_pdf_save_keeps_layers_if_available},
       {"ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table",
        ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table},
       {"ui_illustrator_local_battery_matches_references_if_available",

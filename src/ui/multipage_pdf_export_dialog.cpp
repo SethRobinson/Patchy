@@ -3,6 +3,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/localization.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -12,8 +13,11 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QStyle>
+#include <QStyleOptionButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -28,6 +32,22 @@ constexpr auto kEditableKey = "exportOptions/multiPagePdfEditableLayers";
 constexpr auto kMissingFontsKey = "saveOptions/pdfMissingFontsAsImages";
 constexpr auto kKeepOriginalKey = "saveOptions/pdfKeepOriginalImages";
 constexpr auto kSearchableTextKey = "saveOptions/pdfSearchableText";
+constexpr auto kShowExportNotesKey = "saveOptions/pdfShowExportNotes";
+
+// How far a check box's text sits from the box's leading edge in the dialog's style: the
+// indicator and the gap after it, never a pixel count of our own (GitHub issue 830).
+int checkbox_text_indent(const QCheckBox& box) {
+  QStyleOptionButton option;
+  option.initFrom(&box);
+  // Measured left to right: the layout mirrors the indent itself.
+  option.direction = Qt::LeftToRight;
+  option.rect = QRect(0, 0, 400, 40);
+  const auto* style = box.style();
+  const int contents = style->subElementRect(QStyle::SE_CheckBoxContents, &option, &box).left();
+  return contents > 0 ? contents
+                      : style->pixelMetric(QStyle::PM_IndicatorWidth, &option, &box) +
+                            style->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, &option, &box);
+}
 
 }  // namespace
 
@@ -110,14 +130,22 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   editable->setChecked(context.editable_default.value_or(settings.value(QLatin1String(kEditableKey), true).toBool()));
   editable->setVisible(context.layered);
   options_layout->addWidget(editable);
+  // The note belongs to the check box above it, so it starts where that box's text does
+  // (the layout mirrors the indent in a right-to-left language).
   auto* editable_note = new QLabel(
-      QObject::tr("Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to "
-                  "images on each page."),
+      QObject::tr("Shapes and text stay editable, with their opacity, layer masks and most blend modes. "
+                  "Adjustment layers, layer styles and clipping masks are saved as images; a note after "
+                  "the save lists them."),
       options_group);
   editable_note->setObjectName(QStringLiteral("multiPagePdfEditableNote"));
   editable_note->setWordWrap(true);
   editable_note->setVisible(context.layered);
-  options_layout->addWidget(editable_note);
+  auto* editable_note_row = new QHBoxLayout();
+  editable_note_row->setContentsMargins(0, 0, 0, 0);
+  editable_note_row->setSpacing(0);
+  editable_note_row->addSpacing(checkbox_text_indent(*editable));
+  editable_note_row->addWidget(editable_note, 1);
+  options_layout->addLayout(editable_note_row);
   auto* missing_fonts = new QCheckBox(
       QObject::tr("When a font is missing, export that text as an image instead of substituting a font"),
       options_group);
@@ -221,6 +249,10 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   QObject::connect(editable, &QCheckBox::toggled, &dialog, sync);
   QObject::connect(hidden_groups, &QCheckBox::toggled, &dialog, sync);
 
+  // The wrapped note needs as many lines as the dialog's width and font give it: Qt sizes
+  // the window from the label's width-independent hint, and the starting size above would
+  // cut the last line off in a larger font (GitHub issue 830).
+  keep_dialog_tall_enough_for_wrapped_text(dialog);
   remember_dialog_position(dialog);
   if (exec_dialog(dialog) != QDialog::Accepted) {
     return std::nullopt;
@@ -266,6 +298,53 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     settings.setValue(QLatin1String(kSearchableTextKey), choice.options.searchable_text);
   }
   return choice;
+}
+
+bool pdf_export_notes_shown_after_save() {
+  return app_settings().value(QLatin1String(kShowExportNotesKey), true).toBool();
+}
+
+void set_pdf_export_notes_shown_after_save(bool shown) {
+  app_settings().setValue(QLatin1String(kShowExportNotesKey), shown);
+}
+
+void show_pdf_export_notes(QWidget* parent, const std::vector<std::string>& notices) {
+  if (notices.empty() || !pdf_export_notes_shown_after_save()) {
+    return;
+  }
+  QStringList lines;
+  for (const auto& notice : notices) {
+    lines << translate_data_text(notice);
+  }
+  QDialog dialog(parent);
+  dialog.setObjectName(QStringLiteral("pdfExportNotesDialog"));
+  dialog.setWindowTitle(QObject::tr("PDF Export Notes"));
+  auto* layout = new QVBoxLayout(&dialog);
+  auto* summary = new QLabel(QObject::tr("The PDF was saved. These parts of the document are not editable "
+                                         "objects in it, or look different there:"),
+                             &dialog);
+  summary->setObjectName(QStringLiteral("pdfExportNotesSummary"));
+  summary->setWordWrap(true);
+  layout->addWidget(summary);
+  auto* details = new QPlainTextEdit(lines.join(QLatin1Char('\n')), &dialog);
+  details->setObjectName(QStringLiteral("pdfExportNotesText"));
+  details->setReadOnly(true);
+  details->setMinimumSize(520, 160);
+  layout->addWidget(details, 1);
+  auto* dont_show = new QCheckBox(QObject::tr("Don't show this again"), &dialog);
+  dont_show->setObjectName(QStringLiteral("pdfExportNotesDontShowCheck"));
+  dont_show->setToolTip(QObject::tr("Export notes go to the status bar from now on. Turn this window back on in "
+                                    "Preferences > Application."));
+  layout->addWidget(dont_show);
+  auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  layout->addWidget(buttons);
+  keep_dialog_tall_enough_for_wrapped_text(dialog);
+  remember_dialog_position(dialog);
+  exec_dialog(dialog);
+  if (dont_show->isChecked()) {
+    set_pdf_export_notes_shown_after_save(false);
+  }
 }
 
 void apply_pdf_choice_to_save_options(const MultiPagePdfExportChoice& choice, ImageSaveOptions& options) {

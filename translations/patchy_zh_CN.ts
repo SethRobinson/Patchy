@@ -5323,10 +5323,6 @@
         <translation>PDF 选项</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>图层保留为可编辑对象(路径、文字、图像)。PDF 可能与画布不完全一致:混合模式、调整图层、组不透明度、图层样式和像素蒙版在此处没有可编辑的 PDF 形式,必要时会拼合为图像。</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>缺少字体时,将该文字导出为图像,而不是替换字体</translation>
     </message>
@@ -8825,10 +8821,6 @@ RGB：%2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>将图层保留为可编辑对象</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>形状和文本保持可编辑;混合模式、调整图层和图层样式在每一页上拼合为图像。</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16872,6 +16864,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>快速蒙版颜色</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>图层保留为可编辑对象(路径、文字、图像)。PDF 可能与画布不完全一致:调整图层、图层样式和剪贴蒙版在此处没有可编辑的 PDF 形式,必要时会拼合为图像。</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>形状和文字保持可编辑，并保留其不透明度、图层蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版将存储为图像；存储后的说明会列出它们。</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>PDF 导出说明</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>PDF 已存储。文档的以下部分在其中不是可编辑对象，或外观有所不同:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>今后导出说明将显示在状态栏中。可在 首选项 &gt; 应用程序 中重新开启此窗口。</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>图层样式</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>填充不透明度</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>蒙版设置</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>不透明度、混合模式或图层蒙版</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>PDF 导出无法保留为路径的形状特性</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>PDF 导出无法保留为文字的文字特性</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>“%1”在导出 PDF 时已拼合为图像(%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>导出 PDF 时已合并为一张拼合图像(%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>调整图层，或 PDF 不具备的混合模式</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>剪贴蒙版</translation>
     </message>
 </context>
 <context>
@@ -27523,18 +27575,6 @@ RGB: -
         <translation>应如何将此文档的图层写入 PDF？</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>保持图层可编辑: 形状图层变为路径，文字保持为真正的文字，像素图层变为图像，因此该 PDF 在 Patchy 和其他编辑器中会以独立的部件打开。混合模式、调整图层、组不透明度、图层样式和像素蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。
-
-拼合为单张图像: 页面与画布完全一致。
-
-无论哪种方式，Patchy 都会写入一份副本；当前打开的文档仍会保留其图层和未保存的更改。在“首选项 &gt; 将分层文档存储为 PDF”中设置默认值后将不再询问。</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>保持图层可编辑</translation>
     </message>
@@ -29783,10 +29823,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>将图层保留为可编辑对象</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>可编辑对象会将形状图层保留为路径、文字保留为真实文字、像素图层保留为图像，因此 PDF 会以独立元素打开；混合模式、调整、图层样式和像素蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。单张拼合图像始终与画布完全一致。</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38806,6 +38842,30 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>基线偏移:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>保持图层可编辑: 形状图层变为路径，文字保持为真正的文字，像素图层变为图像，因此该 PDF 在 Patchy 和其他编辑器中会以独立的部件打开。调整图层、图层样式和剪贴蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。
+
+拼合为单张图像: 页面与画布完全一致。
+
+无论哪种方式，Patchy 都会写入一份副本；当前打开的文档仍会保留其图层和未保存的更改。在“首选项 &gt; 将分层文档存储为 PDF”中设置默认值后将不再询问。</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>可编辑对象会将形状图层保留为路径、文字保留为真实文字、像素图层保留为图像，因此 PDF 会以独立元素打开；调整图层、图层样式和剪贴蒙版会在需要时拼合为图像，因此页面可能与画布不完全一致。单张拼合图像始终与画布完全一致。</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>存储带可编辑图层的 PDF 后显示导出说明</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>说明会列出每个存储为图像的图层及其原因。取消勾选后，仅在状态栏中显示。</translation>
     </message>
 </context>
 <context>

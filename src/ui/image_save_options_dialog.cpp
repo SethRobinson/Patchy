@@ -2022,8 +2022,8 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     // structure, which the banner says out loud while the choice is on.
     auto* editable_warning = new QLabel(
         QObject::tr("Layers are kept as editable objects (paths, text, images). The PDF may not look exactly "
-                    "like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel "
-                    "masks have no editable PDF form here and are flattened into images where needed."),
+                    "like the canvas: adjustment layers, layer styles, and clipping masks have no editable "
+                    "PDF form here and are flattened into images where needed."),
         &dialog);
     editable_warning->setObjectName(QStringLiteral("pdfEditableLayersWarning"));
     editable_warning->setWordWrap(true);

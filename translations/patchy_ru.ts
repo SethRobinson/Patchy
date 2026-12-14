@@ -5519,10 +5519,6 @@
         <translation>Качество изображения:</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Слои сохраняются как редактируемые объекты (контуры, текст, изображения). PDF-файл может выглядеть не совсем так, как холст: режимы наложения, корректирующие слои, непрозрачность группы, стили слоев и пиксельные маски здесь не имеют редактируемой PDF-формы и при необходимости сводятся к изображениям.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Если шрифт отсутствует, экспортируйте этот текст как изображение вместо замены шрифта.</translation>
     </message>
@@ -7419,10 +7415,6 @@ Flow: %6
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Фигуры и текст остаются редактируемыми; режимы наложения, корректирующие слои и стили слоёв сводятся в растровые изображения на каждой странице.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16992,6 +16984,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>Цвет быстрой маски</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Слои сохраняются как редактируемые объекты (контуры, текст, изображения). PDF-файл может выглядеть не совсем так, как холст: корректирующие слои, стили слоёв и обтравочные маски здесь не имеют редактируемой PDF-формы и при необходимости сводятся к изображениям.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>Фигуры и текст остаются редактируемыми вместе с непрозрачностью, слоями-масками и большинством режимов наложения. Корректирующие слои, стили слоёв и обтравочные маски сохраняются как изображения; примечание после сохранения перечисляет их.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Примечания об экспорте PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>PDF сохранён. Эти части документа не являются в нём редактируемыми объектами или выглядят там иначе:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>Теперь примечания об экспорте показываются в строке состояния. Это окно можно снова включить в разделе Настройки &gt; Приложение.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>стиль слоя</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>непрозрачность заливки</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>параметры маски</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>непрозрачность, режим наложения или слой-маска</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>свойства фигуры, которые экспорт PDF не может сохранить как контур</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>свойства текста, которые экспорт PDF не может сохранить как текст</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>Слой «%1» сведён в изображение при экспорте PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Объединены в одно сведённое изображение при экспорте PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>корректирующие слои или режимы наложения, которых нет в PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>обтравочная маска</translation>
     </message>
 </context>
 <context>
@@ -28351,18 +28403,6 @@ Baked into images: %1.</source>
         <translation>Как слои этого документа следует записать в PDF?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Сохраняйте редактируемые слои: слои-фигуры становятся путями, текст остается реальным текстом, а пиксельные слои становятся изображениями, поэтому PDF-файл открывается как отдельные части в Patchy и других редакторах. Режимы наложения, корректирующие слои, непрозрачность группы, стили слоев и пиксельные маски сводятся к изображениям там, где это необходимо, поэтому страница может выглядеть не совсем так, как холст.
-
-Сведение к одному изображению: страница выглядит точно так же, как холст.
-
-В любом случае Patchy пишет копию; открытый документ сохраняет свои слои и несохраненные изменения. «Настройки» &gt; «Сохранение многослойных документов в формате PDF» устанавливает значение по умолчанию, которое пропускает этот вопрос.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>Сохраняйте редактируемые слои</translation>
     </message>
@@ -30961,10 +31001,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Редактируемые объекты сохраняют слои-фигуры как контуры, текст как текст, растровые слои как изображения, поэтому PDF открывается отдельными частями. Режимы наложения, коррекции, стили слоёв и растровые маски при необходимости сводятся в изображения; вид страницы может отличаться от холста. Одно сведённое изображение всегда выглядит в точности как холст.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -39098,6 +39134,30 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>Смещение базовой линии:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Сохраняйте редактируемые слои: слои-фигуры становятся путями, текст остается реальным текстом, а пиксельные слои становятся изображениями, поэтому PDF-файл открывается как отдельные части в Patchy и других редакторах. Корректирующие слои, стили слоёв и обтравочные маски сводятся к изображениям там, где это необходимо, поэтому страница может выглядеть не совсем так, как холст.
+
+Сведение к одному изображению: страница выглядит точно так же, как холст.
+
+В любом случае Patchy пишет копию; открытый документ сохраняет свои слои и несохраненные изменения. «Настройки» &gt; «Сохранение многослойных документов в формате PDF» устанавливает значение по умолчанию, которое пропускает этот вопрос.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Редактируемые объекты сохраняют слои-фигуры как контуры, текст как текст, растровые слои как изображения, поэтому PDF открывается отдельными частями. Корректирующие слои, стили слоёв и обтравочные маски при необходимости сводятся в изображения; вид страницы может отличаться от холста. Одно сведённое изображение всегда выглядит в точности как холст.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Показывать примечания об экспорте после сохранения PDF с редактируемыми слоями</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>В примечаниях перечислены все слои, сохранённые как изображения, и причины. Если флажок снят, они показываются только в строке состояния.</translation>
     </message>
 </context>
 <context>

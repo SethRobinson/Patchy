@@ -5331,10 +5331,6 @@
         <translation>Opciones de PDF</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Las capas se conservan como objetos editables (trazados, texto, imágenes). El PDF puede no tener exactamente el mismo aspecto que el lienzo: los modos de fusión, las capas de ajuste, la opacidad de grupo, los estilos de capa y las máscaras de píxeles no tienen aquí una forma PDF editable y se acoplan en imágenes cuando es necesario.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Cuando falte una fuente, exportar ese texto como imagen en lugar de sustituir la fuente</translation>
     </message>
@@ -8850,10 +8846,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Mantener las capas como objetos editables</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Las formas y el texto siguen siendo editables; los modos de fusión, las capas de ajuste y los estilos de capa se acoplan como imágenes en cada página.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16932,6 +16924,66 @@ Do you want to replace it?</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>Color de la máscara rápida</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Las capas se conservan como objetos editables (trazados, texto, imágenes). El PDF puede no tener exactamente el mismo aspecto que el lienzo: las capas de ajuste, los estilos de capa y las máscaras de recorte no tienen aquí una forma PDF editable y se acoplan en imágenes cuando es necesario.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>Las formas y el texto siguen siendo editables, con su opacidad, sus máscaras de capa y la mayoría de los modos de fusión. Las capas de ajuste, los estilos de capa y las máscaras de recorte se guardan como imágenes; una nota tras guardar las enumera.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Notas de exportación de PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>El PDF se ha guardado. Estas partes del documento no son objetos editables en él, o se ven distintas allí:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>A partir de ahora, las notas de exportación aparecen en la barra de estado. Puede volver a activar esta ventana en Preferencias &gt; Aplicación.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>estilo de capa</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>opacidad de relleno</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>ajustes de máscara</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>opacidad, modo de fusión o máscara de capa</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>características de forma que la exportación a PDF no puede conservar como trazado</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>características de texto que la exportación a PDF no puede conservar como texto</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>«%1» se acopló en una imagen para la exportación a PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Combinadas en una sola imagen acoplada para la exportación a PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>capas de ajuste, o modos de fusión que PDF no tiene</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>máscara de recorte</translation>
     </message>
 </context>
 <context>
@@ -27613,18 +27665,6 @@ Rect.: -</translation>
         <translation>¿Cómo desea escribir las capas de este documento en el PDF?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Mantener capas editables: las capas de forma se convierten en trazados, el texto sigue siendo texto real y las capas de píxeles se convierten en imágenes, de modo que el PDF se abre como piezas separadas en Patchy y en otros editores. Los modos de fusión, las capas de ajuste, la opacidad de grupo, los estilos de capa y las máscaras de píxeles se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo.
-
-Acoplar en una sola imagen: la página se ve exactamente igual que el lienzo.
-
-En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas y los cambios sin guardar. Preferencias &gt; Guardar documentos con capas como PDF define un valor por defecto que omite esta pregunta.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>Mantener capas editables</translation>
     </message>
@@ -29880,10 +29920,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Conservar las capas como objetos editables</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Los objetos editables conservan las capas de forma como trazados, el texto como texto real y las capas de píxeles como imágenes, de modo que el PDF se abre como piezas separadas; los modos de fusión, los ajustes, los estilos de capa y las máscaras de píxeles se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo. Una sola imagen acoplada siempre se ve exactamente igual que el lienzo.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38952,6 +38988,30 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
     <message>
         <source>Baseline shift:</source>
         <translation>Desplazamiento de línea de base:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Mantener capas editables: las capas de forma se convierten en trazados, el texto sigue siendo texto real y las capas de píxeles se convierten en imágenes, de modo que el PDF se abre como piezas separadas en Patchy y en otros editores. Las capas de ajuste, los estilos de capa y las máscaras de recorte se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo.
+
+Acoplar en una sola imagen: la página se ve exactamente igual que el lienzo.
+
+En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas y los cambios sin guardar. Preferencias &gt; Guardar documentos con capas como PDF define un valor por defecto que omite esta pregunta.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Los objetos editables conservan las capas de forma como trazados, el texto como texto real y las capas de píxeles como imágenes, de modo que el PDF se abre como piezas separadas; las capas de ajuste, los estilos de capa y las máscaras de recorte se acoplan en imágenes cuando es necesario, por lo que la página puede no verse exactamente igual que el lienzo. Una sola imagen acoplada siempre se ve exactamente igual que el lienzo.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Mostrar las notas de exportación después de guardar un PDF con capas editables</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>Las notas indican cada capa que se guardó como imagen y por qué. Si está desactivado, solo aparecen en la barra de estado.</translation>
     </message>
 </context>
 <context>

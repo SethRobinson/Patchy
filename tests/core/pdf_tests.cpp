@@ -15,6 +15,7 @@
 #include "formats/pdf_image_writer.hpp"
 #include "formats/pdf_syntax.hpp"
 #include "formats/pdf_text_merge.hpp"
+#include "formats/pdf_transparency_groups.hpp"
 #include "local_psd_fixtures.hpp"
 #include "pdf_encrypted_fixture.hpp"
 #include "psd/psd_document_io.hpp"
@@ -2962,6 +2963,228 @@ void pdf_vector_import_builds_editable_text_layers() {
   CHECK(transform.find(" 40") != std::string::npos);
 }
 
+// The export post-pass for what Qt's PDF engine cannot write: a page painted for a
+// transparency group becomes that group's form XObject, the marker left on the page it
+// belongs to becomes its Do under an ExtGState with the blend mode, the opacity and the
+// soft mask, and the group's page leaves the page tree. The file is laid out the way
+// QPdfWriter writes one (Flate content with an indirect /Length, indirect page resources,
+// the page matrix before `q q`, a classic xref table); the importer reads the result back
+// as the layers the export started from.
+void pdf_transparency_groups_turn_group_pages_into_forms() {
+  const auto marker = [](std::uint32_t id) {
+    const auto color = patchy::pdf::transparency_marker_color(id);
+    char text[96];
+    // Qt writes a colour component as a real with nine decimals.
+    std::snprintf(text, sizeof(text), "%.9f %.9f %.9f scn", color.red / 65535.0, color.green / 65535.0,
+                  color.blue / 65535.0);
+    return std::string(text);
+  };
+  const std::string resources = "<<\n/ColorSpace <<\n/CSp /DeviceRGB\n>>\n/ExtGState <<\n/GSa 4 0 R\n>>\n"
+                                "/Pattern <<\n>>\n/Font <<\n>>\n/XObject <<\n>>\n>>";
+  // Page 1: a gray sheet, then group 1's marker under a scaled matrix, then a blue bar.
+  const std::string page_content =
+      "/GSa gs /CSp cs /CSp CS\n1 0 0 -1 0 100 cm\nq q\nQ\nQ q\nq\n/CSp cs\n0.9 0.9 0.9 scn\n/GSa gs\n"
+      "0 0 m\n200 0 l\n200 100 l\n0 100 l\nh\nf*\nQ\nq\n2 0 0 2 7 9 cm\n/CSp cs\n" +
+      marker(1) + "\n/GSa gs\n0 0 1 1 re\nf\nQ\nq\n/CSp cs\n0 0 1 scn\n/GSa gs\n150 60 m\n200 60 l\n200 100 l\n"
+                  "150 100 l\nh\nf*\nQ Q\n";
+  // Group 1's page: two overlapping shapes, and group 2's marker between them.
+  const std::string group_content =
+      "/GSa gs /CSp cs /CSp CS\n1 0 0 -1 0 100 cm\nq q\n/CSp cs\n1 0 0 scn\n/GSa gs\n20 20 m\n120 20 l\n"
+      "120 80 l\n20 80 l\nh\nf*\n/CSp cs\n" +
+      marker(2) + "\n/GSa gs\n0 0 1 1 re\nf\n/CSp cs\n0 1 0 scn\n60 40 m\n140 40 l\n140 90 l\n60 90 l\nh\nf*\nQ Q\n";
+  // Group 2's page: one shape.
+  const std::string inner_content =
+      "/GSa gs /CSp cs /CSp CS\n1 0 0 -1 0 100 cm\nq q\n/CSp cs\n1 1 0 scn\n/GSa gs\n30 30 m\n50 30 l\n"
+      "50 50 l\n30 50 l\nh\nf*\nQ Q\n";
+  const auto stream = [](const std::string& content, int length_object) {
+    return std::pair<std::string, std::string>{
+        "<<\n/Length " + std::to_string(length_object) + " 0 R\n/Filter /FlateDecode\n>>\nstream\n" +
+            as_text(zlib_compress(content)) + "\nendstream",
+        std::to_string(zlib_compress(content).size())};
+  };
+  const auto page = [](int contents, int page_resources) {
+    return "<<\n/Type /Page\n/Parent 2 0 R\n/Contents " + std::to_string(contents) + " 0 R\n/Resources " +
+           std::to_string(page_resources) + " 0 R\n/MediaBox [0 0 200.000000 100.000000]\n>>";
+  };
+  const auto [page_stream, page_length] = stream(page_content, 7);
+  const auto [group_stream, group_length] = stream(group_content, 11);
+  const auto [inner_stream, inner_length] = stream(inner_content, 15);
+  const auto bytes = build_pdf({
+      "<<\n/Type /Catalog\n/Pages 2 0 R\n>>",
+      "<<\n/Type /Pages\n/Kids \n[\n5 0 R\n9 0 R\n13 0 R\n]\n/Count 3\n>>",
+      "(unused)",
+      "<<\n/Type /ExtGState\n/SA true\n/ca 1.0\n/CA 1.0\n/AIS false\n/SMask /None>>",
+      page(6, 8),
+      page_stream,
+      page_length,
+      resources,
+      page(10, 12),
+      group_stream,
+      group_length,
+      resources,
+      page(14, 16),
+      inner_stream,
+      inner_length,
+      resources,
+  });
+
+  patchy::pdf::TransparencyPlan plan;
+  plan.pages = {std::nullopt, 1U, 2U};
+  patchy::pdf::TransparencyGroup outer;
+  outer.id = 1;
+  outer.blend_mode = "Multiply";
+  outer.opacity = 0.5;
+  // A 2 x 1 mask over device x 20..140, y 20..90: white on the left, black on the right.
+  patchy::pdf::TransparencyGroupMask mask;
+  mask.width = 2;
+  mask.height = 1;
+  mask.gray = {255, 0};
+  mask.device_matrix = {120.0, 0.0, 0.0, -70.0, 20.0, 90.0};
+  mask.outside = 0;
+  outer.mask = mask;
+  patchy::pdf::TransparencyGroup inner;
+  inner.id = 2;
+  inner.blend_mode = "Screen";
+  inner.opacity = 1.0;
+  plan.groups = {outer, inner};
+
+  auto grouped = bytes;
+  CHECK(patchy::pdf::apply_transparency_groups(grouped, plan));
+  CHECK(grouped != bytes);
+
+  // One page is left, the file opens through its own table, and the markers are gone.
+  std::vector<std::string> notices;
+  const auto file = patchy::pdf::File::open(grouped, &notices);
+  CHECK(file.has_value());
+  CHECK(notices.empty());
+  if (!file.has_value()) {
+    return;
+  }
+  CHECK(file->pages().size() == 1);
+  const auto& page_dict = file->pages().front().dict;
+  CHECK(file->get(file->get(page_dict, "Group"), "S").name() == "Transparency");
+  const auto decoded = file->stream_data(file->get(page_dict, "Contents"));
+  CHECK(decoded.error.empty());
+  const auto text = as_text(decoded.data);
+  CHECK(text.find(marker(1)) != text.npos);  // the colour stays; the path it filled is gone
+  CHECK(text.find("0 0 1 1 re") == text.npos);
+  // The Do undoes the matrix in force at the marker (2 0 0 2 7 9 over the page matrix
+  // 1 0 0 -1 0 100, which is 2 0 0 -2 7 91) so the group starts from the page's own space.
+  CHECK(text.find("q 0.5 0 0 -0.5 -3.5 45.5 cm /PGS1 gs /PFm1 Do Q") != text.npos);
+  const auto& form = file->get(file->get(file->pages().front().resources, "XObject"), "PFm1");
+  CHECK(form.stream() != nullptr);
+  CHECK(file->get(form, "Subtype").name() == "Form");
+  CHECK(file->get(file->get(form, "Group"), "I").boolean() == true);
+  const auto form_text = as_text(file->stream_data(form).data);
+  CHECK(form_text.find("/PGS2 gs /PFm2 Do Q") != form_text.npos);
+  const auto& state = file->get(file->get(file->pages().front().resources, "ExtGState"), "PGS1");
+  CHECK(file->get(state, "BM").name() == "Multiply");
+  CHECK(std::abs(file->get(state, "ca").number() - 0.5) < 1e-9);
+  CHECK(file->get(file->get(state, "SMask"), "S").name() == "Luminosity");
+
+  // The importer: the sheet, a Multiply folder at 50% with the mask, holding a shape, the
+  // Screen shape and another shape, then the bar.
+  const auto result = read_vectors(grouped);
+  const auto& layers = std::as_const(result.document).layers();
+  CHECK(result.image_layers == 0);
+  CHECK(layers.size() == 3);
+  if (layers.size() != 3) {
+    return;
+  }
+  const auto& folder = layers[1];
+  CHECK(folder.kind() == patchy::LayerKind::Group);
+  CHECK(folder.blend_mode() == patchy::BlendMode::Multiply);
+  CHECK(std::abs(folder.opacity() - 0.5F) < 0.001F);
+  CHECK(folder.children().size() == 3);
+  if (folder.children().size() == 3) {
+    CHECK(patchy::layer_is_vector_shape(folder.children()[0]));
+    CHECK(folder.children()[1].blend_mode() == patchy::BlendMode::Screen);
+    CHECK(folder.children()[0].blend_mode() == patchy::BlendMode::Normal);
+    CHECK(folder.children()[2].blend_mode() == patchy::BlendMode::Normal);
+  }
+  const auto& folder_mask = folder.mask();
+  CHECK(folder_mask.has_value());
+  if (folder_mask.has_value()) {
+    CHECK(folder_mask->default_color == 0);
+    const auto value_at = [&](int x, int y) -> int {
+      if (!folder_mask->bounds.contains(x, y)) {
+        return folder_mask->default_color;
+      }
+      return folder_mask->pixels.pixel(x - folder_mask->bounds.x, y - folder_mask->bounds.y)[0];
+    };
+    CHECK(value_at(30, 50) > 240);   // the white texel
+    CHECK(value_at(130, 50) < 15);   // the black one
+    CHECK(value_at(10, 50) == 0);    // left of the mask image
+    CHECK(value_at(30, 95) == 0);    // below it
+  }
+
+  // Refusals leave the bytes alone: a plan for another page count, a marker no group of
+  // the plan has, and a group without a page.
+  {
+    auto untouched = bytes;
+    auto wrong = plan;
+    wrong.pages.pop_back();
+    CHECK(!patchy::pdf::apply_transparency_groups(untouched, wrong));
+    CHECK(untouched == bytes);
+    wrong = plan;
+    wrong.groups.pop_back();
+    wrong.pages[2] = std::nullopt;
+    CHECK(!patchy::pdf::apply_transparency_groups(untouched, wrong));
+    CHECK(untouched == bytes);
+    wrong = plan;
+    wrong.pages[2] = std::nullopt;
+    CHECK(!patchy::pdf::apply_transparency_groups(untouched, wrong));
+    CHECK(untouched == bytes);
+  }
+  // A plan with no groups has nothing to do.
+  {
+    auto untouched = bytes;
+    patchy::pdf::TransparencyPlan none;
+    none.pages = {std::nullopt, std::nullopt, std::nullopt};
+    CHECK(patchy::pdf::apply_transparency_groups(untouched, none));
+    CHECK(untouched == bytes);
+  }
+  // A group whose marker Qt never wrote (everything it drew was clipped away) simply
+  // leaves the file: its page is gone and nothing draws it.
+  {
+    patchy::pdf::TransparencyPlan lonely;
+    lonely.pages = {std::nullopt, 1U, std::nullopt};
+    patchy::pdf::TransparencyGroup unused;
+    unused.id = 1;
+    lonely.groups = {unused};
+    const std::string plain_page = "/GSa gs /CSp cs /CSp CS\n1 0 0 -1 0 100 cm\nq q\n/CSp cs\n0 0 1 scn\n/GSa gs\n"
+                                   "150 60 m\n200 60 l\n200 100 l\n150 100 l\nh\nf*\nQ Q\n";
+    const auto [first_stream, first_length] = stream(plain_page, 7);
+    const auto [second_stream, second_length] = stream(inner_content, 11);
+    auto dropped = build_pdf({
+        "<<\n/Type /Catalog\n/Pages 2 0 R\n>>",
+        "<<\n/Type /Pages\n/Kids \n[\n5 0 R\n9 0 R\n13 0 R\n]\n/Count 3\n>>",
+        "(unused)",
+        "<<\n/Type /ExtGState\n/SA true\n/ca 1.0\n/CA 1.0\n/AIS false\n/SMask /None>>",
+        page(6, 8),
+        first_stream,
+        first_length,
+        resources,
+        page(10, 12),
+        second_stream,
+        second_length,
+        resources,
+        page(14, 16),
+        first_stream,
+        first_length,
+        resources,
+    });
+    CHECK(patchy::pdf::apply_transparency_groups(dropped, lonely));
+    std::vector<std::string> dropped_notices;
+    const auto dropped_file = patchy::pdf::File::open(dropped, &dropped_notices);
+    CHECK(dropped_file.has_value() && dropped_notices.empty());
+    if (dropped_file.has_value()) {
+      CHECK(dropped_file->pages().size() == 2);
+    }
+    CHECK(read_vectors(dropped).document.layers().size() == 1);
+  }
+}
+
 // The export post-pass: Qt's one-Tj-per-glyph text, laid out the way QPdfWriter
 // writes it (Flate content with an indirect /Length, a Type0 font with /W widths,
 // a classic xref table), folds into one TJ run per baseline whose kerning numbers
@@ -4375,6 +4598,7 @@ std::vector<patchy::test::TestCase> pdf_tests() {
        illustrator_local_presets_classify_and_read_if_available},
       {"pdf_vector_import_builds_editable_text_layers", pdf_vector_import_builds_editable_text_layers},
       {"pdf_text_merge_folds_qt_glyph_runs_into_tj", pdf_text_merge_folds_qt_glyph_runs_into_tj},
+      {"pdf_transparency_groups_turn_group_pages_into_forms", pdf_transparency_groups_turn_group_pages_into_forms},
       {"pdf_vector_import_places_images_as_smart_objects", pdf_vector_import_places_images_as_smart_objects},
       {"pdf_vector_import_keeps_jpeg_bytes_untranscoded", pdf_vector_import_keeps_jpeg_bytes_untranscoded},
       {"pdf_crypto_primitives_match_known_answers", pdf_crypto_primitives_match_known_answers},

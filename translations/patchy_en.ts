@@ -5331,10 +5331,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8841,10 +8837,6 @@ RGB: %2, %3, %4</source>
     </message>
     <message>
         <source>Keep layers as editable objects</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -16913,6 +16905,66 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Quick Mask Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -27589,14 +27641,6 @@ Rect: -</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -29835,10 +29879,6 @@ Y: %2
     </message>
     <message>
         <source>Keep layers as editable objects</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -38865,6 +38905,26 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Baseline shift:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

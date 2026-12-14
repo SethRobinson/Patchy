@@ -5331,10 +5331,6 @@
         <translation>Opzioni PDF</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>I livelli vengono mantenuti come oggetti modificabili (tracciati, testo, immagini). Il PDF potrebbe non corrispondere esattamente al quadro: metodi di fusione, livelli di regolazione, opacità dei gruppi, stili di livello e maschere pixel non hanno qui una forma PDF modificabile e vengono uniti in immagini dove necessario.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Quando manca un font, esporta quel testo come immagine invece di sostituire il font</translation>
     </message>
@@ -8850,10 +8846,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Mantieni i livelli come oggetti modificabili</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Forme e testo restano modificabili; metodi di fusione, livelli di regolazione e stili di livello vengono uniti in immagini su ogni pagina.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16932,6 +16924,66 @@ Sostituirlo?</translation>
     <message>
         <source>Quick Mask Color</source>
         <translation>Colore della maschera veloce</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>I livelli vengono mantenuti come oggetti modificabili (tracciati, testo, immagini). Il PDF potrebbe non corrispondere esattamente al quadro: livelli di regolazione, stili di livello e maschere di ritaglio non hanno qui una forma PDF modificabile e vengono uniti in immagini dove necessario.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>Forme e testo restano modificabili, con la loro opacità, le maschere di livello e la maggior parte dei metodi di fusione. Livelli di regolazione, stili di livello e maschere di ritaglio vengono salvati come immagini; una nota dopo il salvataggio li elenca.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Note di esportazione PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>Il PDF è stato salvato. Queste parti del documento non sono oggetti modificabili al suo interno, oppure vi appaiono diverse:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>D&apos;ora in poi le note di esportazione appaiono nella barra di stato. Riattiva questa finestra in Preferenze &gt; Applicazione.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>stile livello</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>opacità riempimento</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>impostazioni della maschera</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>opacità, metodo di fusione o maschera di livello</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>caratteristiche della forma che l&apos;esportazione PDF non può mantenere come tracciato</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>caratteristiche del testo che l&apos;esportazione PDF non può mantenere come testo</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>«%1» è stato unito in un&apos;immagine per l&apos;esportazione PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Uniti in un&apos;unica immagine per l&apos;esportazione PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>livelli di regolazione, o metodi di fusione che il PDF non ha</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>maschera di ritaglio</translation>
     </message>
 </context>
 <context>
@@ -27613,18 +27665,6 @@ Rett.: -</translation>
         <translation>Come devono essere scritti nel PDF i livelli di questo documento?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Mantieni livelli modificabili: i livelli forma diventano tracciati, il testo resta testo reale e i livelli pixel diventano immagini, quindi il PDF si apre come elementi separati in Patchy e in altri editor. Metodi di fusione, livelli di regolazione, opacità dei gruppi, stili di livello e maschere pixel vengono uniti in immagini dove necessario, quindi la pagina potrebbe non corrispondere esattamente al quadro.
-
-Unisci in un&apos;unica immagine: la pagina corrisponde esattamente al quadro.
-
-In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livelli e le modifiche non salvate. Preferenze &gt; Salvataggio di documenti con livelli in PDF imposta un valore predefinito che evita questa domanda.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>Mantieni livelli modificabili</translation>
     </message>
@@ -29880,10 +29920,6 @@ Y: %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Mantieni i livelli come oggetti modificabili</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Gli oggetti modificabili mantengono i livelli forma come tracciati, il testo come testo reale e i livelli pixel come immagini, così il PDF si apre come elementi separati; metodi di fusione, regolazioni, stili di livello e maschere pixel vengono uniti in immagini dove necessario, quindi la pagina potrebbe non corrispondere esattamente al quadro. Un&apos;unica immagine unita corrisponde sempre esattamente al quadro.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38952,6 +38988,30 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
     <message>
         <source>Baseline shift:</source>
         <translation>Spostamento linea di base:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Mantieni livelli modificabili: i livelli forma diventano tracciati, il testo resta testo reale e i livelli pixel diventano immagini, quindi il PDF si apre come elementi separati in Patchy e in altri editor. Livelli di regolazione, stili di livello e maschere di ritaglio vengono uniti in immagini dove necessario, quindi la pagina potrebbe non corrispondere esattamente al quadro.
+
+Unisci in un&apos;unica immagine: la pagina corrisponde esattamente al quadro.
+
+In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livelli e le modifiche non salvate. Preferenze &gt; Salvataggio di documenti con livelli in PDF imposta un valore predefinito che evita questa domanda.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Gli oggetti modificabili mantengono i livelli forma come tracciati, il testo come testo reale e i livelli pixel come immagini, così il PDF si apre come elementi separati; livelli di regolazione, stili di livello e maschere di ritaglio vengono uniti in immagini dove necessario, quindi la pagina potrebbe non corrispondere esattamente al quadro. Un&apos;unica immagine unita corrisponde sempre esattamente al quadro.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Mostra le note di esportazione dopo il salvataggio di un PDF con livelli modificabili</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>Le note elencano ogni livello salvato come immagine e il motivo. Se deselezionata, appaiono solo nella barra di stato.</translation>
     </message>
 </context>
 <context>

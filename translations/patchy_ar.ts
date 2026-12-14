@@ -9614,10 +9614,6 @@ Do you want to replace it?</source>
         <translation>صفحات ألواح الرسم والمجموعات تأخذ كل منها حجمها الخاص؛ والمجموعات المخفية صفحات أيضا.</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>تبقى الطبقات كائنات قابلة للتحرير (مسارات ونص وصور). قد لا يطابق ملف PDF مظهر لوحة الرسم تماما: أوضاع المزج وطبقات الضبط وعتامة المجموعة وأنماط الطبقة وأقنعة البكسل ليس لها هنا شكل PDF قابل للتحرير، فيتم تسطيحها إلى صور عند الحاجة.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>عند فقدان خط، تصدير ذلك النص كصورة بدلا من استخدام خط بديل</translation>
     </message>
@@ -12604,10 +12600,6 @@ Flow: %6
     <message>
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>تبقى الأشكال والنصوص قابلة للتحرير؛ أما أوضاع المزج وطبقات الضبط وأنماط الطبقة فتسطّح إلى صور في كل صفحة.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -17172,6 +17164,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>لون القناع السريع</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>تبقى الطبقات كائنات قابلة للتحرير (مسارات ونص وصور). قد لا يطابق ملف PDF مظهر لوحة الرسم تماما: طبقات الضبط وأنماط الطبقة وأقنعة القطع ليس لها هنا شكل PDF قابل للتحرير، فيتم تسطيحها إلى صور عند الحاجة.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>تبقى الأشكال والنصوص قابلة للتحرير مع عتامتها وأقنعة طبقاتها ومعظم أوضاع المزج. أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فتُحفظ كصور؛ وتسردها ملاحظة تظهر بعد الحفظ.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>ملاحظات تصدير PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>تم حفظ ملف PDF. هذه الأجزاء من المستند ليست كائنات قابلة للتحرير فيه، أو يختلف مظهرها هناك:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>ستظهر ملاحظات التصدير في شريط الحالة من الآن فصاعدا. يمكن إعادة تفعيل هذه النافذة من التفضيلات &gt; التطبيق.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>نمط الطبقة</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>عتامة التعبئة</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>إعدادات القناع</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>العتامة أو وضع المزج أو قناع الطبقة</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>خصائص شكل لا يستطيع تصدير PDF إبقاءها كمسار</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>خصائص نص لا يستطيع تصدير PDF إبقاءها كنص</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>تم تسطيح «%1» إلى صورة عند تصدير PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>تم الدمج في صورة مسطحة واحدة عند تصدير PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>طبقات الضبط، أو أوضاع مزج غير موجودة في PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>قناع قطع</translation>
     </message>
 </context>
 <context>
@@ -32112,18 +32164,6 @@ Baked into images: %1.</source>
         <translation>كيف تريد كتابة طبقات هذا المستند في ملف PDF؟</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>إبقاء الطبقات قابلة للتحرير: تتحول طبقات الأشكال إلى مسارات، ويبقى النص نصا حقيقيا، وتتحول طبقات البكسل إلى صور، فيُفتح ملف PDF كقطع منفصلة في Patchy وفي المحررات الأخرى. أما أوضاع المزج وطبقات الضبط وعتامة المجموعة وأنماط الطبقة وأقنعة البكسل فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما.
-
-التسطيح إلى صورة واحدة: تطابق الصفحة مظهر لوحة الرسم تماما.
-
-في الحالتين يكتب Patchy نسخة؛ ويحتفظ المستند المفتوح بطبقاته وبتغييراته غير المحفوظة. يمكن من التفضيلات &gt; حفظ المستندات ذات الطبقات بتنسيق PDF تعيين خيار افتراضي يتخطى هذا السؤال.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>إبقاء الطبقات قابلة للتحرير</translation>
     </message>
@@ -36530,10 +36570,6 @@ Y: %2
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
     </message>
     <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>الكائنات القابلة للتحرير تُبقي طبقات الأشكال مسارات، والنص نصا حقيقيا، وطبقات البكسل صورا، فيُفتح ملف PDF كقطع منفصلة؛ أما أوضاع المزج وعمليات الضبط وأنماط الطبقة وأقنعة البكسل فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما. أما الصورة المسطحة الواحدة فتطابق مظهر لوحة الرسم تماما دائما.</translation>
-    </message>
-    <message>
         <source>Saving layered documents as PDF:</source>
         <translation>حفظ المستندات ذات الطبقات بتنسيق PDF:</translation>
     </message>
@@ -39536,6 +39572,30 @@ Y: %2
     <message>
         <source>Baseline shift:</source>
         <translation>إزاحة خط الأساس:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>إبقاء الطبقات قابلة للتحرير: تتحول طبقات الأشكال إلى مسارات، ويبقى النص نصا حقيقيا، وتتحول طبقات البكسل إلى صور، فيُفتح ملف PDF كقطع منفصلة في Patchy وفي المحررات الأخرى. أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما.
+
+التسطيح إلى صورة واحدة: تطابق الصفحة مظهر لوحة الرسم تماما.
+
+في الحالتين يكتب Patchy نسخة؛ ويحتفظ المستند المفتوح بطبقاته وبتغييراته غير المحفوظة. يمكن من التفضيلات &gt; حفظ المستندات ذات الطبقات بتنسيق PDF تعيين خيار افتراضي يتخطى هذا السؤال.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>الكائنات القابلة للتحرير تُبقي طبقات الأشكال مسارات، والنص نصا حقيقيا، وطبقات البكسل صورا، فيُفتح ملف PDF كقطع منفصلة؛ أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فيتم تسطيحها إلى صور عند الحاجة، ولذلك قد لا تطابق الصفحة مظهر لوحة الرسم تماما. أما الصورة المسطحة الواحدة فتطابق مظهر لوحة الرسم تماما دائما.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>إظهار ملاحظات التصدير بعد حفظ ملف PDF بطبقات قابلة للتحرير</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>تسرد الملاحظات كل طبقة حُفظت كصورة مع السبب. عند إلغاء التحديد تظهر في شريط الحالة فقط.</translation>
     </message>
 </context>
 <context>

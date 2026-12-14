@@ -9546,10 +9546,6 @@ Do you want to replace it?</source>
         <translation>עמודי משטח יצירה ועמודי קבוצה מקבלים כל אחד את גודלו; גם קבוצות מוסתרות הן עמודים.</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>השכבות נשמרות כאובייקטים הניתנים לעריכה (נתיבים, טקסט, תמונות). ייתכן שה-PDF לא ייראה בדיוק כמו הקנבס: למצבי מיזוג, לשכבות התאמה, לאטימות קבוצה, לסגנונות שכבה ולמסכות פיקסלים אין כאן צורת PDF הניתנת לעריכה, והם משוטחים לתמונות בעת הצורך.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>כשגופן חסר, לייצא את הטקסט כתמונה במקום להחליף גופן</translation>
     </message>
@@ -12496,10 +12492,6 @@ Flow: %6
     <message>
         <source>Keep layers as editable objects</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>צורות וטקסט נשארים ניתנים לעריכה; מצבי מיזוג, שכבות התאמה וסגנונות שכבה משוטחים לתמונות בכל עמוד.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16932,6 +16924,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Quick Mask Color</source>
         <translation>צבע המסכה המהירה</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>השכבות נשמרות כאובייקטים הניתנים לעריכה (נתיבים, טקסט, תמונות). ייתכן שה-PDF לא ייראה בדיוק כמו הקנבס: לשכבות התאמה, לסגנונות שכבה ולמסכות חיתוך אין כאן צורת PDF הניתנת לעריכה, והם משוטחים לתמונות בעת הצורך.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם האטימות, מסכות השכבה ורוב מצבי המיזוג שלהם. שכבות התאמה, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות; הערה לאחר השמירה מפרטת אותם.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>הערות ייצוא PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>ה-PDF נשמר. החלקים הבאים במסמך אינם אובייקטים ניתנים לעריכה בו, או נראים בו אחרת:</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>מעתה הערות ייצוא יופיעו בשורת המצב. ניתן להפעיל שוב את החלון הזה דרך העדפות &gt; יישום.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>סגנון שכבה</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>אטימות מילוי</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>הגדרות מסכה</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>אטימות, מצב מיזוג או מסכת שכבה</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>מאפייני צורה שייצוא PDF אינו יכול לשמור כנתיב</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>מאפייני טקסט שייצוא PDF אינו יכול לשמור כטקסט</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>&apos;%1&apos; שוטח לתמונה לצורך ייצוא PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>מוזגו לתמונה משוטחת אחת לצורך ייצוא PDF (%1): %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>שכבות התאמה, או מצבי מיזוג שאין ב-PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>מסכת חיתוך</translation>
     </message>
 </context>
 <context>
@@ -31716,18 +31768,6 @@ Baked into images: %1.</source>
         <translation>כיצד לכתוב את שכבות המסמך ל-PDF?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>השארת השכבות ניתנות לעריכה: שכבות צורה הופכות לנתיבים, טקסט נשאר טקסט אמיתי ושכבות פיקסלים הופכות לתמונות, כך שה-PDF נפתח כחלקים נפרדים ב-Patchy ובעורכים אחרים. מצבי מיזוג, שכבות התאמה, אטימות קבוצה, סגנונות שכבה ומסכות פיקסלים משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס.
-
-שיטוח לתמונה אחת: העמוד נראה בדיוק כמו הקנבס.
-
-בשני המקרים Patchy כותב עותק; המסמך הפתוח שומר על השכבות ועל השינויים שלא נשמרו. תחת העדפות &gt; שמירת מסמכים עם שכבות כ-PDF ניתן לקבוע ברירת מחדל שמדלגת על שאלה זו.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>השארת השכבות ניתנות לעריכה</translation>
     </message>
@@ -36010,10 +36050,6 @@ Y: %2
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
     </message>
     <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>אובייקטים ניתנים לעריכה משאירים שכבות צורה כנתיבים, טקסט כטקסט אמיתי ושכבות פיקסלים כתמונות, כך שה-PDF נפתח כחלקים נפרדים; מצבי מיזוג, התאמות, סגנונות שכבה ומסכות פיקסלים משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס. תמונה משוטחת אחת נראית תמיד בדיוק כמו הקנבס.</translation>
-    </message>
-    <message>
         <source>Saving layered documents as PDF:</source>
         <translation>שמירת מסמכים עם שכבות כ-PDF:</translation>
     </message>
@@ -38952,6 +38988,30 @@ Y: %2
     <message>
         <source>Baseline shift:</source>
         <translation>הסטת קו הבסיס:</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>השארת השכבות ניתנות לעריכה: שכבות צורה הופכות לנתיבים, טקסט נשאר טקסט אמיתי ושכבות פיקסלים הופכות לתמונות, כך שה-PDF נפתח כחלקים נפרדים ב-Patchy ובעורכים אחרים. שכבות התאמה, סגנונות שכבה ומסכות חיתוך משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס.
+
+שיטוח לתמונה אחת: העמוד נראה בדיוק כמו הקנבס.
+
+בשני המקרים Patchy כותב עותק; המסמך הפתוח שומר על השכבות ועל השינויים שלא נשמרו. תחת העדפות &gt; שמירת מסמכים עם שכבות כ-PDF ניתן לקבוע ברירת מחדל שמדלגת על שאלה זו.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>אובייקטים ניתנים לעריכה משאירים שכבות צורה כנתיבים, טקסט כטקסט אמיתי ושכבות פיקסלים כתמונות, כך שה-PDF נפתח כחלקים נפרדים; שכבות התאמה, סגנונות שכבה ומסכות חיתוך משוטחים לתמונות בעת הצורך, ולכן ייתכן שהעמוד לא ייראה בדיוק כמו הקנבס. תמונה משוטחת אחת נראית תמיד בדיוק כמו הקנבס.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>הצגת הערות הייצוא לאחר שמירת PDF עם שכבות ניתנות לעריכה</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>ההערות מפרטות כל שכבה שנשמרה כתמונה, ומדוע. כשהתיבה אינה מסומנת, הן מופיעות בשורת המצב בלבד.</translation>
     </message>
 </context>
 <context>

@@ -5331,10 +5331,6 @@
         <translation>Options PDF</translation>
     </message>
     <message>
-        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: blend modes, adjustment layers, group opacity, layer styles, and pixel masks have no editable PDF form here and are flattened into images where needed.</source>
-        <translation>Les calques sont conservés comme objets modifiables (tracés, texte, images). Le PDF peut différer de la zone de travail : les modes de fusion, les calques de réglage, l&apos;opacité des groupes, les styles de calque et les masques de pixels n&apos;ont pas de forme PDF modifiable ici et sont aplatis en images si nécessaire.</translation>
-    </message>
-    <message>
         <source>When a font is missing, export that text as an image instead of substituting a font</source>
         <translation>Quand une police est manquante, exporter ce texte sous forme d&apos;image au lieu de substituer une police</translation>
     </message>
@@ -8850,10 +8846,6 @@ RVB : %2, %3, %4</translation>
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Conserver les calques comme objets modifiables</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable; blend modes, adjustment layers, and layer styles flatten to images on each page.</source>
-        <translation>Les formes et le texte restent modifiables ; les modes de fusion, les calques de réglage et les styles de calque sont aplatis en images sur chaque page.</translation>
     </message>
     <message numerus="yes">
         <source>%n page(s) will be written.</source>
@@ -16932,6 +16924,66 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Quick Mask Color</source>
         <translation>Couleur du masque rapide</translation>
+    </message>
+    <message>
+        <source>Layers are kept as editable objects (paths, text, images). The PDF may not look exactly like the canvas: adjustment layers, layer styles, and clipping masks have no editable PDF form here and are flattened into images where needed.</source>
+        <translation>Les calques sont conservés comme objets modifiables (tracés, texte, images). Le PDF peut différer de la zone de travail : les calques de réglage, les styles de calque et les masques d&apos;écrêtage n&apos;ont pas de forme PDF modifiable ici et sont aplatis en images si nécessaire.</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
+        <translation>Les formes et le texte restent modifiables, avec leur opacité, leurs masques de fusion et la plupart des modes de fusion. Les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont enregistrés sous forme d&apos;images ; une note après l&apos;enregistrement en donne la liste.</translation>
+    </message>
+    <message>
+        <source>PDF Export Notes</source>
+        <translation>Notes d&apos;exportation PDF</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
+        <translation>Le PDF a été enregistré. Ces parties du document n&apos;y sont pas des objets modifiables, ou y ont un aspect différent :</translation>
+    </message>
+    <message>
+        <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
+        <translation>Les notes d&apos;exportation s&apos;affichent désormais dans la barre d&apos;état. Réactivez cette fenêtre dans Préférences &gt; Application.</translation>
+    </message>
+    <message>
+        <source>layer style</source>
+        <translation>style de calque</translation>
+    </message>
+    <message>
+        <source>fill opacity</source>
+        <translation>opacité du fond</translation>
+    </message>
+    <message>
+        <source>mask settings</source>
+        <translation>paramètres de masque</translation>
+    </message>
+    <message>
+        <source>opacity, blend mode or layer mask</source>
+        <translation>opacité, mode de fusion ou masque de fusion</translation>
+    </message>
+    <message>
+        <source>shape features PDF export cannot keep as a path</source>
+        <translation>caractéristiques de forme que l&apos;exportation PDF ne peut pas conserver sous forme de tracé</translation>
+    </message>
+    <message>
+        <source>text features PDF export cannot keep as text</source>
+        <translation>caractéristiques de texte que l&apos;exportation PDF ne peut pas conserver sous forme de texte</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; was flattened to an image for PDF export (%2)</source>
+        <translation>« %1 » a été aplati en image pour l&apos;exportation PDF (%2)</translation>
+    </message>
+    <message>
+        <source>Merged into one flattened image for PDF export (%1): %2</source>
+        <translation>Fusionnés en une seule image aplatie pour l&apos;exportation PDF (%1) : %2</translation>
+    </message>
+    <message>
+        <source>adjustment layers, or blend modes PDF does not have</source>
+        <translation>calques de réglage, ou modes de fusion absents du PDF</translation>
+    </message>
+    <message>
+        <source>clipping mask</source>
+        <translation>masque d&apos;écrêtage</translation>
     </message>
 </context>
 <context>
@@ -27613,18 +27665,6 @@ Rect : -</translation>
         <translation>Comment les calques de ce document doivent-ils être écrits dans le PDF ?</translation>
     </message>
     <message>
-        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Blend modes, adjustment layers, group opacity, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas.
-
-Flatten to one image: the page looks exactly like the canvas.
-
-Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
-        <translation>Conserver les calques modifiables : les calques de forme deviennent des tracés, le texte reste du vrai texte et les calques de pixels deviennent des images ; le PDF s&apos;ouvre donc en éléments séparés dans Patchy et d&apos;autres éditeurs. Les modes de fusion, les calques de réglage, l&apos;opacité des groupes, les styles de calque et les masques de pixels sont aplatis en images si nécessaire ; la page peut donc ne pas ressembler exactement à la zone de travail.
-
-Aplatir en une seule image : la page ressemble exactement à la zone de travail.
-
-Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses calques et ses modifications non enregistrées. Préférences &gt; Enregistrement des documents à calques en PDF définit une valeur par défaut qui évite cette question.</translation>
-    </message>
-    <message>
         <source>Keep Layers Editable</source>
         <translation>Conserver les calques modifiables</translation>
     </message>
@@ -29880,10 +29920,6 @@ Y : %2
     <message>
         <source>Keep layers as editable objects</source>
         <translation>Conserver les calques comme objets modifiables</translation>
-    </message>
-    <message>
-        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; blend modes, adjustments, layer styles, and pixel masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
-        <translation>Les objets modifiables conservent les calques de forme sous forme de tracés, le texte sous forme de texte réel et les calques de pixels sous forme d&apos;images, de sorte que le PDF s&apos;ouvre en éléments séparés ; les modes de fusion, les réglages, les styles de calque et les masques de pixels sont aplatis en images si nécessaire, la page peut donc ne pas ressembler exactement à la zone de travail. Une seule image aplatie ressemble toujours exactement à la zone de travail.</translation>
     </message>
     <message>
         <source>Saving layered documents as PDF:</source>
@@ -38952,6 +38988,30 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Baseline shift:</source>
         <translation>Décalage de la ligne de base :</translation>
+    </message>
+    <message>
+        <source>Keep layers editable: shape layers become paths, text stays real text, and pixel layers become images, so the PDF opens as separate pieces in Patchy and other editors. Adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas.
+
+Flatten to one image: the page looks exactly like the canvas.
+
+Either way Patchy writes a copy; the open document keeps its layers and unsaved changes. Preferences &gt; Saving layered documents as PDF sets a default that skips this question.</source>
+        <translation>Conserver les calques modifiables : les calques de forme deviennent des tracés, le texte reste du vrai texte et les calques de pixels deviennent des images ; le PDF s&apos;ouvre donc en éléments séparés dans Patchy et d&apos;autres éditeurs. Les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont aplatis en images si nécessaire ; la page peut donc ne pas ressembler exactement à la zone de travail.
+
+Aplatir en une seule image : la page ressemble exactement à la zone de travail.
+
+Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses calques et ses modifications non enregistrées. Préférences &gt; Enregistrement des documents à calques en PDF définit une valeur par défaut qui évite cette question.</translation>
+    </message>
+    <message>
+        <source>Editable objects keep shape layers as paths, text as real text, and pixel layers as images, so the PDF opens as separate pieces; adjustment layers, layer styles, and clipping masks are flattened into images where needed, so the page may not look exactly like the canvas. One flattened image always looks exactly like the canvas.</source>
+        <translation>Les objets modifiables conservent les calques de forme sous forme de tracés, le texte sous forme de texte réel et les calques de pixels sous forme d&apos;images, de sorte que le PDF s&apos;ouvre en éléments séparés ; les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont aplatis en images si nécessaire, la page peut donc ne pas ressembler exactement à la zone de travail. Une seule image aplatie ressemble toujours exactement à la zone de travail.</translation>
+    </message>
+    <message>
+        <source>Show the export notes after saving a PDF with editable layers</source>
+        <translation>Afficher les notes d&apos;exportation après l&apos;enregistrement d&apos;un PDF à calques modifiables</translation>
+    </message>
+    <message>
+        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
+        <translation>Les notes indiquent chaque calque enregistré sous forme d&apos;image, et pourquoi. Si la case est décochée, elles n&apos;apparaissent que dans la barre d&apos;état.</translation>
     </message>
 </context>
 <context>
