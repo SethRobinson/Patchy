@@ -19,6 +19,11 @@ nested names. Picking a row replaces the layer selection; **Select All Layers
 Here** appears for multiple hits and selects them with the topmost active. Works
 with Auto-Select off; locks do not block explicit selection.
 
+These entries stay first, also when the active layer's section follows (Seth's decision on
+GitHub #842: they are the menu's most used entries). That section, below a separator, starts
+with Free Transform and the Transform and Rotate & Flip submenus (shape layers: after Shape
+Appearance); [canvas-context-menu.md](canvas-context-menu.md) owns its contents.
+
 Hit testing reads the const tree once, using raster alpha and masks or the text
 rectangle. Hidden and zero-opacity trees, transparent pixels, masked-out
 folder contents, and a clipped layer off its base's pixels (issue 782,

@@ -7786,15 +7786,26 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
   canvas->set_brush_rotate_callback([this, canvas](int degrees) { return canvas == canvas_ && rotate_brush_tip(degrees); });
   // A right-click on the active shape layer: the Layer > Shape and Edit menus'
   // own QActions (docs/tools.md, "Canvas right-click menu").
+  // Free Transform leads a group with the Edit > Transform and Layer > Rotate & Flip
+  // submenus (GitHub #842), between separators.
   canvas->set_shape_context_actions_callback([this] {
-    return QList<QAction*>{layer_shape_appearance_action_, free_transform_action_, path_simplify_action_,
-                           nullptr, define_custom_shape_action_, layer_rasterize_action_};
+    return QList<QAction*>{layer_shape_appearance_action_,
+                           nullptr,
+                           free_transform_action_,
+                           canvas_transform_menu_->menuAction(),
+                           canvas_rotate_flip_menu_->menuAction(),
+                           nullptr,
+                           path_simplify_action_,
+                           nullptr,
+                           define_custom_shape_action_,
+                           layer_rasterize_action_};
   });
   // A Move-tool right-click on any other active leaf layer (pixel, text, smart
-  // object): Free Transform, as the shape section offers it.
+  // object): Free Transform and the two submenus, as the shape section offers them.
   // A text layer adds the Type menu's outline commands (GitHub issue 598).
   canvas->set_layer_context_actions_callback([this] {
-    QList<QAction*> actions{free_transform_action_};
+    QList<QAction*> actions{free_transform_action_, canvas_transform_menu_->menuAction(),
+                            canvas_rotate_flip_menu_->menuAction()};
     const auto& doc = std::as_const(document());
     const auto active_id = doc.active_layer_id();
     const auto* active = active_id.has_value() ? doc.find_layer(*active_id) : nullptr;

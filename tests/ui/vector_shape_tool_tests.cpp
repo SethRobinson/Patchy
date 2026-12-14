@@ -11963,6 +11963,32 @@ void ui_shape_context_menu_offers_shape_commands() {
     CHECK(find_action(*menu, "editFreeTransformAction") != nullptr);
     CHECK(find_action(*menu, "pathSimplifyAction") != nullptr);
     CHECK(find_action(*menu, "editDefineCustomShapeAction") != nullptr);
+    // GitHub #842: the layers under the pointer lead the menu (and Select All Layers Here
+    // where there are several), then Shape Appearance, a separator, Free Transform with the
+    // Edit > Transform and Layer > Rotate & Flip submenus, a separator, Simplify Path.
+    auto* canvas_transform = window.findChild<QMenu*>(QStringLiteral("canvasTransformMenu"));
+    auto* canvas_rotate_flip = window.findChild<QMenu*>(QStringLiteral("canvasRotateFlipMenu"));
+    CHECK(canvas_transform != nullptr && canvas_rotate_flip != nullptr);
+    const auto actions = menu->actions();
+    const auto appearance_index = actions.indexOf(appearance);
+    CHECK(appearance_index >= 2);
+    CHECK(!actions.isEmpty() && std::as_const(patchy::ui::MainWindowTestAccess::document(window)).active_layer_id() ==
+              std::optional<patchy::LayerId>(actions.front()->data().toULongLong()));
+    for (qsizetype i = 0; i + 1 < appearance_index; ++i) {
+      CHECK(actions[i]->data().toULongLong() != 0 || actions[i]->isSeparator() ||
+            actions[i]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    }
+    CHECK(appearance_index + 6 < actions.size());
+    if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && appearance_index >= 2 &&
+        appearance_index + 6 < actions.size()) {
+      CHECK(actions[appearance_index - 1]->isSeparator());
+      CHECK(actions[appearance_index + 1]->isSeparator());
+      CHECK(actions[appearance_index + 2]->objectName() == QStringLiteral("editFreeTransformAction"));
+      CHECK(actions[appearance_index + 3] == canvas_transform->menuAction());
+      CHECK(actions[appearance_index + 4] == canvas_rotate_flip->menuAction());
+      CHECK(actions[appearance_index + 5]->isSeparator());
+      CHECK(actions[appearance_index + 6]->objectName() == QStringLiteral("pathSimplifyAction"));
+    }
     save_widget_artifact("shape-context-menu", *menu);
     menu->close();
     QApplication::processEvents();
