@@ -1148,11 +1148,156 @@ void ui_layer_mask_thumbnails_frame_the_mask() {
   CHECK(qGray(vector_image.pixel(20, 3)) == 0);
 }
 
+// The row menu's New submenu has New Fill Layer above New Adjustment Layer, with the entries of
+// Layer > New Fill Layer, and Solid Color there makes the fill layer above the clicked row
+// (#848). The menu's top level keeps its rows: ui_layer_context_menu_fits_short_screens.
+void ui_layer_context_menu_new_offers_fill_layers() {
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  window.resize(1100, 720);
+  patchy::Document built(200, 120, patchy::PixelFormat::rgba8());
+  built.add_layer(solid_layer(built, "Paper", QRect(0, 0, 200, 120), QColor(Qt::white)));
+  built.add_layer(solid_layer(built, "Sun", QRect(40, 20, 50, 50), QColor(240, 180, 40)));
+  built.add_layer(solid_layer(built, "Top", QRect(120, 30, 40, 40), QColor(40, 90, 200)));
+  window.add_document_session(std::move(built), QStringLiteral("Fill Menu"));
+  show_window(window);
+  auto* layers = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  auto* layer_menu_fill = window.findChild<QMenu*>(QStringLiteral("layerNewFillMenu"));
+  CHECK(layers != nullptr && layer_menu_fill != nullptr);
+  if (layers == nullptr || layer_menu_fill == nullptr) {
+    return;
+  }
+  const auto entry_texts = [](const QMenu& menu) {
+    QStringList texts;
+    for (auto* action : menu.actions()) {
+      texts.push_back(action->isSeparator() ? QStringLiteral("-") : action->text().remove(QLatin1Char('&')));
+    }
+    return texts;
+  };
+  const auto layer_menu_entries = entry_texts(*layer_menu_fill);
+  CHECK(layer_menu_entries == (QStringList{QStringLiteral("Solid Color..."), QStringLiteral("Gradient..."),
+                                           QStringLiteral("Pattern...")}));
+
+  QStringList new_entries;
+  QStringList fill_entries;
+  bool fill_submenu_shown = false;
+  QTimer::singleShot(0, guarded([&] {
+    QMenu* row_menu = nullptr;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      auto* menu = qobject_cast<QMenu*>(widget);
+      if (menu != nullptr && menu->isVisible() && menu->objectName() == QStringLiteral("layerContextMenu")) {
+        row_menu = menu;
+        break;
+      }
+    }
+    CHECK(row_menu != nullptr);
+    if (row_menu == nullptr) {
+      return;
+    }
+    QAction* new_entry = nullptr;
+    for (auto* action : row_menu->actions()) {
+      if (action->menu() != nullptr && action->menu()->objectName() == QStringLiteral("layerContextNewMenu")) {
+        new_entry = action;
+      }
+    }
+    CHECK(new_entry != nullptr);
+    if (new_entry == nullptr) {
+      row_menu->close();
+      return;
+    }
+    auto* new_menu = new_entry->menu();
+    QAction* fill_entry = nullptr;
+    for (auto* action : new_menu->actions()) {
+      new_entries.push_back(action->isSeparator() ? QStringLiteral("-") : action->text().remove(QLatin1Char('&')));
+      if (action->menu() != nullptr && action->menu()->objectName() == QStringLiteral("layerContextNewFillMenu")) {
+        fill_entry = action;
+      }
+    }
+    CHECK(fill_entry != nullptr);
+    if (fill_entry == nullptr) {
+      row_menu->close();
+      return;
+    }
+    auto* fill_menu = fill_entry->menu();
+    fill_entries = entry_texts(*fill_menu);
+    // Open New, then New Fill Layer, the way the keyboard does, and save the three popups.
+    row_menu->setActiveAction(new_entry);
+    QTest::keyClick(row_menu, Qt::Key_Right);
+    QApplication::processEvents();
+    new_menu->setActiveAction(fill_entry);
+    QTest::keyClick(new_menu, Qt::Key_Right);
+    QApplication::processEvents();
+    fill_submenu_shown = new_menu->isVisible() && fill_menu->isVisible();
+    if (fill_submenu_shown) {
+      const auto origin = window.mapToGlobal(QPoint(0, 0));
+      const std::vector<QWidget*> popups{row_menu, new_menu, fill_menu};
+      QRect crop;
+      for (auto* popup : popups) {
+        crop = crop.united(QRect(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->size()));
+      }
+      crop = crop.adjusted(-12, -12, 12, 12);
+      QImage shot(crop.size(), QImage::Format_ARGB32_Premultiplied);
+      shot.fill(window.palette().color(QPalette::Window));
+      {
+        QPainter painter(&shot);
+        painter.drawPixmap(-crop.topLeft(), window.grab());
+        for (auto* popup : popups) {
+          painter.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin - crop.topLeft(), popup->grab());
+        }
+      }
+      save_image_artifact("issue848_row_menu_new_fill_layer", shot);
+    }
+    // Solid Color... from the open submenu, as a click would; its color window takes the
+    // foreground color.
+    QTimer::singleShot(0, guarded([] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyColorDialog"));
+      CHECK(dialog != nullptr);
+      if (dialog != nullptr) {
+        dialog->accept();
+      }
+    }));
+    fill_menu->setActiveAction(fill_menu->actions().value(0));
+    QTest::keyClick(fill_menu, Qt::Key_Return);
+    QApplication::processEvents();
+    if (row_menu->isVisible()) {
+      row_menu->close();
+    }
+  }));
+  auto* row = layers->itemWidget(require_layer_item(*layers, QStringLiteral("Sun")));
+  auto* name = row != nullptr ? row->findChild<QWidget*>(QStringLiteral("layerRowName")) : nullptr;
+  CHECK(name != nullptr);
+  if (name == nullptr) {
+    return;
+  }
+  const auto local = name->rect().center();
+  QContextMenuEvent event(QContextMenuEvent::Mouse, local, name->mapToGlobal(local));
+  QApplication::sendEvent(name, &event);
+  QApplication::processEvents();
+
+  CHECK(fill_submenu_shown);
+  const auto fill_row = new_entries.indexOf(QStringLiteral("New Fill Layer"));
+  CHECK(fill_row >= 0 && new_entries.value(fill_row + 1) == QStringLiteral("New Adjustment Layer"));
+  CHECK(new_entries.mid(0, 2) == (QStringList{QStringLiteral("New Layer"), QStringLiteral("New Folder")}));
+  CHECK(fill_entries == layer_menu_entries);
+
+  const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto& stack = doc.layers();
+  CHECK(stack.size() == 4U);
+  if (stack.size() != 4U) {
+    return;
+  }
+  CHECK(stack[1].name() == "Sun");
+  CHECK(patchy::layer_is_fill_layer(stack[2]));
+  CHECK(stack[3].name() == "Top");
+  CHECK(doc.active_layer_id() == stack[2].id());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> layer_export_tests() {
   return {
       {"ui_layer_context_menu_fits_short_screens", ui_layer_context_menu_fits_short_screens},
+      {"ui_layer_context_menu_new_offers_fill_layers", ui_layer_context_menu_new_offers_fill_layers},
       {"ui_layer_thumbnail_menu_offers_layer_export", ui_layer_thumbnail_menu_offers_layer_export},
       {"ui_copy_css_copies_selected_layers_as_classes", ui_copy_css_copies_selected_layers_as_classes},
       {"ui_copy_css_describes_shape_text_and_pixel_layers", ui_copy_css_describes_shape_text_and_pixel_layers},

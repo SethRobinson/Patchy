@@ -4871,6 +4871,11 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   auto* new_action = new_menu->addAction(simple_icon(QStringLiteral("new")), tr("New Layer"));
   auto* new_folder_action =
       new_menu->addAction(simple_icon(QStringLiteral("dir"), QColor(245, 205, 105)), tr("New Folder"));
+  // New Fill Layer above New Adjustment Layer, as in Layer > New Fill Layer, from the same
+  // function so the entries match (#848).
+  auto* new_fill_menu = new_menu->addMenu(tr("New Fill Layer"));
+  new_fill_menu->setObjectName(QStringLiteral("layerContextNewFillMenu"));
+  populate_new_fill_layer_menu(new_fill_menu);
   auto* new_adjustment_menu = new_menu->addMenu(simple_icon(QStringLiteral("ADJ"), QColor(190, 220, 255)),
                                                 tr("New Adjustment Layer"));
   populate_new_adjustment_layer_menu(new_adjustment_menu);
