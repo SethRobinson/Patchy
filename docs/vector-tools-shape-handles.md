@@ -41,9 +41,16 @@ the pending shape ("A pending pixel shape").
 An uneven scale (a side handle, or one W / H field) would stretch a rounded
 rectangle's corner arcs into a curve its live parameters no longer generate.
 `transform_path_component_target` rebuilds such a rectangle from its scaled
-parameters (`keep_rectangles_round`; the radii follow the mean factor, as in
+parameters (`keep_live_corners_round`; the radii follow the mean factor, as in
 `scale_live_shape_params`), so the corners stay round and Radius keeps editing
-it. A Line resized unevenly is stretched like any path and stops being a live line
+it. A live polygon with a corner Radius, an Inner radius or a curved side gets the same
+rebuild (a sharp straight-sided one stretches exactly and stays live without it): Sides,
+Star inset, both radii and the curves are kept, and `fit_polygon_outline` moves the
+scaled vertex box until the regenerated outline has the bounds the scale asked for,
+since rounded corners sit inside that box by an amount that follows its proportions.
+The trade-off, as for rectangles: a stretched rounded star keeps circular corners
+instead of stretched ones. Free Transform and the scripting transforms are outside this:
+they stretch any shape layer as a path (`transform_layer_vector_data`), rectangles included. A Line resized unevenly is stretched like any path and stops being a live line
 (a line now shows its end points instead of the box, so this takes a W / H edit).
 
 The handles are the same plain bounding-box resize as the Move tool's transform
@@ -191,8 +198,9 @@ recognizes at any angle (`recognize_live_polygon`, GitHub #643); a re-aimed line
 writes its Line origination like one whose ends were typed into Shape Appearance.
 
 Tests: tests/ui/shape_resize_handles_tests.cpp (`ui_shape_tool_`) for the box and
-the points, `ui_shape_tool_path_mode_box_resizes_the_drawn_path` and
-`ui_shape_tool_rotate_band_turns_*` among them;
+the points, `ui_shape_tool_path_mode_box_resizes_the_drawn_path`,
+`ui_shape_stretch_keeps_rounded_and_curved_stars_live` (W / H, Properties and a side handle on a
+rounded and a curved star) and `ui_shape_tool_rotate_band_turns_*` among them;
 `ui_pending_pixel_shape_turns_by_the_band_outside_a_corner` and
 `ui_pending_pixel_shape_turned_pixels_match_a_turned_shape_layer` for Pixels mode;
 `ui_shape_drag_snap_polygon_center_point_*` (tests/ui/alignment_tests.cpp)

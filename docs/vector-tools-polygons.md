@@ -43,7 +43,9 @@ corners stay sharp unless it has an Inner radius ([below](#a-stars-inner-radius-
 The generator uses at
 most `live_polygon_max_corner_radius`: two arcs may meet at a side's middle, a star's arc takes at
 most half a side. At that limit a plain polygon is its inscribed circle, so an edit stores less
-([Radius limit](#radius-limit-for-edits)). No canvas handle edits it
+([Radius limit](#radius-limit-for-edits)). A resize with only W or only H (the fields, Properties, a
+side handle) rebuilds a rounded or curved polygon from its scaled parameters so it stays live, its
+corners still circular ([handles](vector-tools-shape-handles.md#resize-handles-on-the-shape-tools)). No canvas handle edits it
 ([legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points)). Patchy writes
 no polygon vogk (`live_polygon_regenerates_resolves_and_writes_a_plain_path`); Photoshop's own
 record (keyOriginType 8) opens as a live polygon when the stored path is what it describes, and
