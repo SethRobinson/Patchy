@@ -30,8 +30,20 @@ Type > Find Matching Font... (GitHub issue 844) ranks the installed fonts by how
 
 A `--headless` run on Windows (offscreen platform, installed fonts registered as application fonts) gets slower with each further search in the same process (about 2 s, 5 s, 9 s); the desktop app does not (about 2 s every time on BRAIN). Evaluation runs use the windowed app.
 
-Facts measured on BRAIN's fonts are in "Evaluation" below; the evaluation corpus and scripts are local only (`local-test-fixtures/font-match`).
-
 ## Evaluation
 
-(filled in by the evaluation)
+Measured on the windowed app with 228 families (484 faces per search) on December 14, 2026; the corpus and scripts are local only (`local-test-fixtures/font-match/README.txt`). Family in the top 5, and the exact face first, per kind of text:
+
+| Text | Family top-5 | Exact face first |
+|---|---|---|
+| Clean digital, cap height 20 px or more (Pillow, Chrome, Photoshop text layers) | 98% | 90% |
+| Colors, inverted, gradient backgrounds; JPEG 20 to 75; letter spacing | 96 to 98% | 83 to 88% |
+| Small web and UI text (cap 8 to 14 px) | 88% | 69% |
+| Windows ClearType UI text, 9 to 14 pt | 67% | 40% |
+| Blur 2 px; rotation 1.5 degrees | 86 to 88% | 57 to 62% |
+| Rotation 4 degrees; text over a photo; photographed signs | 25 to 45% | 0 to 30% |
+
+- Sans-serif misses are mostly clones: the Latin letters of Leelawadee UI, Nirmala UI or Microsoft YaHei UI against Segoe UI, MS Reference Sans Serif against Verdana, Microsoft Himalaya against Times New Roman.
+- Text over a photo is weak because the background color comes from the selection's border; the fit is a level box, so a slanted line drifts.
+- The fitted size of the true face was within 1 pt on every Photoshop sample. A search takes about 2 s (3 s for long strings); a low-end laptop with 184 faces about the same.
+- Sweeps of the blur (0.7 to 1.5), ratio weight (1 to 4), grid height (24 to 48) and ink threshold moved family top-5 by at most 2 points.
