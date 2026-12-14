@@ -4855,32 +4855,15 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   if (layer_delete_style_action_ != nullptr) {
     style_menu->addAction(layer_delete_style_action_);
   }
-  // Shape, under Layer Styles, for shapes with a path: Layer > Shape's Copy / Paste Shape
-  // Attributes (#839) and, for two or more combinable shape layers, its Combine Shapes commands
-  // (GitHub #521) in their own submenu. One row for both keeps two selected shapes inside the
-  // row bound (#461); the actions are enabled by refresh_combine_shapes_action_states above.
+  // Shape Attributes, under Layer Styles, for shapes with a path: Layer > Shape's Copy / Paste
+  // Shape Attributes (#839). Combine Shapes is in the Merge submenu below, which keeps two selected
+  // shapes inside the row bound (#461).
   if (layer_copy_shape_attributes_action_ != nullptr && layer_paste_shape_attributes_action_ != nullptr &&
       (shape_attributes_source() != nullptr || !options_bar_shape_layer_ids().empty())) {
-    auto* shape_menu = menu.addMenu(tr("Shape"));
-    shape_menu->setObjectName(QStringLiteral("layerContextShapeMenu"));
+    auto* shape_menu = menu.addMenu(tr("Shape Attributes"));
+    shape_menu->setObjectName(QStringLiteral("layerContextShapeAttributesMenu"));
     shape_menu->addAction(layer_copy_shape_attributes_action_);
     shape_menu->addAction(layer_paste_shape_attributes_action_);
-    if (layer_combine_actions_[0] != nullptr && layer_combine_actions_[0]->isEnabled() &&
-        editable_selected_shape_layer_ids().size() >= 2) {
-      shape_menu->addSeparator();
-      auto* combine_menu = shape_menu->addMenu(simple_icon(QStringLiteral("SHP"), QColor(190, 220, 255)),
-                                               tr("Combine Shapes"));
-      combine_menu->setObjectName(QStringLiteral("layerContextCombineShapesMenu"));
-      for (auto* action : layer_combine_actions_) {
-        combine_menu->addAction(action);
-      }
-      // Merge Shapes bakes the layers into one outline (GitHub #555).
-      if (path_merge_shapes_action_ != nullptr) {
-        refresh_path_edit_action_states();
-        combine_menu->addSeparator();
-        combine_menu->addAction(path_merge_shapes_action_);
-      }
-    }
   }
   menu.addSeparator();
   auto* new_menu = menu.addMenu(tr("New"));
@@ -4963,6 +4946,23 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   }
   if (image_flatten_action_ != nullptr) {
     merge_menu->addAction(image_flatten_action_);
+  }
+  // For two or more combinable shape layers, the Combine Shapes commands (GitHub #521) and Merge
+  // Shapes, which bakes the layers into one outline (GitHub #555; in the Merge submenu since #839).
+  // refresh_combine_shapes_action_states above enabled them.
+  if (layer_combine_actions_[0] != nullptr && layer_combine_actions_[0]->isEnabled() &&
+      editable_selected_shape_layer_ids().size() >= 2) {
+    merge_menu->addSeparator();
+    auto* combine_menu = merge_menu->addMenu(simple_icon(QStringLiteral("SHP"), QColor(190, 220, 255)),
+                                             tr("Combine Shapes"));
+    combine_menu->setObjectName(QStringLiteral("layerContextCombineShapesMenu"));
+    for (auto* action : layer_combine_actions_) {
+      combine_menu->addAction(action);
+    }
+    if (path_merge_shapes_action_ != nullptr) {
+      refresh_path_edit_action_states();
+      merge_menu->addAction(path_merge_shapes_action_);
+    }
   }
   auto* rasterize_menu = menu.addMenu(tr("Rasterize"));
   rasterize_menu->setObjectName(QStringLiteral("layerContextRasterizeMenu"));

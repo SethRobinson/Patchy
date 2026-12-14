@@ -60,8 +60,8 @@ Tests: `tests/core/vector_raster_tests.cpp` (`combine_shape_layers_truth_table`,
 
 `Layer > Shape > Copy Shape Attributes / Paste Shape Attributes` (ids
 `layer.copy_shape_attributes`, `layer.paste_shape_attributes`; `layerCopyShapeAttributesAction`,
-`layerPasteShapeAttributesAction`; #839), also in the row menu's Shape submenu (`layerContextShapeMenu`, with Combine
-Shapes for two or more shapes) under Layer Styles. Copy reads the active layer when it is a shape with a path
+`layerPasteShapeAttributesAction`; #839), also in the row menu's Shape Attributes submenu (`layerContextShapeAttributesMenu`, only these two)
+under Layer Styles. Copy reads the active layer when it is a shape with a path
 (`shape_attributes_source`; a fill layer has no stroke to give): its `VectorFill` and `VectorStroke`
 whole, plus the pattern tiles they reference, into `shape_attributes_clipboard_` (this session only,
 no setting). Paste puts every `fill`/`stroke.*` property of `shape_appearance_properties` on

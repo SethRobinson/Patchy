@@ -569,7 +569,8 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
   require_layer_item(*layer_list, QStringLiteral("Rectangle 1"))->setSelected(true);
   QApplication::processEvents();
 
-  // The Layers panel menu lists the four commands in a Combine Shapes submenu (inside Shape, #839).
+  // The Layers panel menu lists the four commands in a Combine Shapes submenu, with Merge Shapes
+  // after it, both in the Merge submenu (#839).
   bool layer_menu_listed = false;
   QTimer::singleShot(0, [&] {
     for (auto* widget : QApplication::topLevelWidgets()) {
@@ -577,20 +578,24 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
       if (menu == nullptr || menu->objectName() != QStringLiteral("layerContextMenu")) {
         continue;
       }
-      if (auto* combine = menu->findChild<QMenu*>(QStringLiteral("layerContextCombineShapesMenu"));
-          combine != nullptr) {
+      auto* merge = menu->findChild<QMenu*>(QStringLiteral("layerContextMergeMenu"));
+      auto* combine = menu->findChild<QMenu*>(QStringLiteral("layerContextCombineShapesMenu"));
+      if (merge != nullptr && combine != nullptr && combine->parent() == merge) {
         QStringList names;
         for (auto* action : combine->actions()) {
           if (!action->isSeparator()) {
             names << action->objectName();
           }
         }
-        // The four combine commands, then Merge Shapes (GitHub #555).
+        // The four combine commands, then Merge Shapes after the submenu (GitHub #555).
+        const auto merge_actions = merge->actions();
+        const auto at = merge_actions.indexOf(combine->menuAction());
         layer_menu_listed = names == QStringList{QStringLiteral("layerCombineUniteAction"),
                                                  QStringLiteral("layerCombineSubtractAction"),
                                                  QStringLiteral("layerCombineIntersectAction"),
-                                                 QStringLiteral("layerCombineExcludeAction"),
-                                                 QStringLiteral("pathMergeShapesAction")};
+                                                 QStringLiteral("layerCombineExcludeAction")} &&
+                            at >= 0 && merge_actions.value(at + 1) != nullptr &&
+                            merge_actions.value(at + 1)->objectName() == QStringLiteral("pathMergeShapesAction");
       }
       menu->close();
       return;
@@ -739,8 +744,8 @@ void ui_shape_attributes_copy_paste_onto_selected_shapes() {
   CHECK(same_attributes(content_of(second_id), second_before));
   CHECK(!color_close(canvas_pixel(*canvas, QPoint(250, 80)), QColor(200, 30, 40), 8));
 
-  // The Layers panel menu: a Shape submenu with the two Layer > Shape actions (one shape
-  // selected, so no Combine Shapes).
+  // The Layers panel menu: a Shape Attributes submenu with only the two Layer > Shape actions
+  // (one shape selected, so no Combine Shapes in Merge either).
   patchy::ui::MainWindowTestAccess::select_layers(window, {first_id}, first_id);
   QApplication::processEvents();
   QStringList listed;
@@ -752,7 +757,7 @@ void ui_shape_attributes_copy_paste_onto_selected_shapes() {
       if (menu == nullptr || menu->objectName() != QStringLiteral("layerContextMenu")) {
         continue;
       }
-      if (auto* submenu = menu->findChild<QMenu*>(QStringLiteral("layerContextShapeMenu"));
+      if (auto* submenu = menu->findChild<QMenu*>(QStringLiteral("layerContextShapeAttributesMenu"));
           submenu != nullptr) {
         listed << submenu->title();
         for (auto* action : submenu->actions()) {
@@ -767,7 +772,7 @@ void ui_shape_attributes_copy_paste_onto_selected_shapes() {
                                   Q_ARG(QPoint, layer_list->visualItemRect(
                                       require_layer_item(*layer_list, QStringLiteral("Rectangle 2"))).center())));
   QApplication::processEvents();
-  CHECK(listed == (QStringList{QStringLiteral("Shape"), QStringLiteral("layerCopyShapeAttributesAction"),
+  CHECK(listed == (QStringList{QStringLiteral("Shape Attributes"), QStringLiteral("layerCopyShapeAttributesAction"),
                                QStringLiteral("layerPasteShapeAttributesAction")}));
 }
 

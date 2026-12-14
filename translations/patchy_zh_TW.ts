@@ -39027,6 +39027,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>與 Photoshop 一樣，不適用於寬度或高度超過 30000 像素的文件。</translation>
     </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>形狀屬性</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

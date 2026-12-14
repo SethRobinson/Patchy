@@ -39173,6 +39173,10 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Indisponible pour un document de plus de 30000 pixels de large ou de haut, comme dans Photoshop.</translation>
     </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>Attributs de forme</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

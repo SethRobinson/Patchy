@@ -225,7 +225,7 @@ A near-reversal can produce a wedge under Photoshop's miter limit of 100. The or
 |---|---|---|---|
 | Combine shapes into one outline, then move or edit it | Draw, Shift-drag a second (Add), Merge Shapes button; drag with Path Select or edit points | 3 | `ui_path_merge_shapes_bakes_the_combine` |
 | Cut a hole | Combine: Subtract, draw the hole (or pick a shape and choose Subtract); Merge Shapes bakes it | 2 to 3 | `path_merge_components_matches_the_live_combine` |
-| Merge two shape layers into one outline | Select both in Layers, Merge Shapes (Layer > Shape or Combine Shapes submenu) | 2 | `ui_path_merge_shapes_bakes_the_combine` |
+| Merge two shape layers into one outline | Select both in Layers, Merge Shapes (Layer > Shape or the row menu's Merge submenu) | 2 | `ui_path_merge_shapes_bakes_the_combine` |
 | Weld two open paths at a point | Direct Select drag an end onto the other end | 1 | `ui_path_weld_on_drag_joins_end_points` |
 | Merge two neighbouring points into one | Direct Select drag a point onto the next one (a rectangle corner: a triangle) | 1 | `ui_path_weld_on_drag_merges_neighbours` |
 | Fuse two shapes that touch | Merge Shapes (the shared edge goes) | 1 | `path_merge_components_matches_the_live_combine` |

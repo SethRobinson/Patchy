@@ -35392,7 +35392,7 @@ Il documento aperto mantiene i suoi metodi di fusione in entrambi i casi.</trans
     </message>
     <message>
         <source>Move: drag to move, Shift+drag keeps it horizontal or vertical, %ALT%+drag duplicates, and %CTRL% held while dragging turns snapping off. %CTRL%+click selects a layer, Shift+click toggles it. %CTRL%+drag selects a rectangle, as does a drag on empty space with Auto-Select on.</source>
-        <translation>Sposta: trascina per spostare, Maiusc+trascina lo mantiene orizzontale o verticale, %ALT%+trascina duplica, e tenere premuto %CTRL% durante il trascinamento disattiva l'aggancio. %CTRL%+clic seleziona un livello, Maiusc+clic lo attiva o disattiva. %CTRL%+trascina seleziona un rettangolo, come trascinare su uno spazio vuoto con Selezione automatica attiva.</translation>
+        <translation>Sposta: trascina per spostare, Maiusc+trascina lo mantiene orizzontale o verticale, %ALT%+trascina duplica, e tenere premuto %CTRL% durante il trascinamento disattiva l&apos;aggancio. %CTRL%+clic seleziona un livello, Maiusc+clic lo attiva o disattiva. %CTRL%+trascina seleziona un rettangolo, come trascinare su uno spazio vuoto con Selezione automatica attiva.</translation>
     </message>
     <message>
         <source>&amp;Target Path</source>
@@ -39172,6 +39172,10 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Non disponibile per un documento oltre 30000 pixel di larghezza o altezza, come in Photoshop.</translation>
+    </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>Attributi forma</translation>
     </message>
 </context>
 <context>

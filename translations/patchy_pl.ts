@@ -39319,6 +39319,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Niedostępne dla dokumentu szerszego lub wyższego niż 30000 pikseli, jak w Photoshopie.</translation>
     </message>
+    <message>
+        <source>Shape Attributes</source>
+        <translation>Atrybuty kształtu</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

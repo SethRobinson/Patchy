@@ -119,7 +119,7 @@ inside counts only where no shape and not the target's own fill is. A pick retar
 Paths panel row (`set_path_retarget_callback`); a shape pick drops a work-path target even
 when its layer was already active (`ui_path_select_picks_work_path_among_shape_layers`).
 
-Combine Shapes: the Layers panel menu has a Combine Shapes submenu (inside its Shape submenu, #839) for two or more
+Combine Shapes: the Layers panel menu has a Combine Shapes submenu (inside its Merge submenu, followed by Merge Shapes, #839) for two or more
 combinable layers, and the canvas path menu has the same submenu under Path/Direct Select
 while the four commands are enabled. With fewer than two layers but two or more selected components of
 the target path (shape layer, work path, saved path or vector mask) they combine those

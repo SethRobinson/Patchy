@@ -79,6 +79,8 @@ struct RowMenuSeen {
   QStringList texts;
   QStringList submenus;
   QStringList merge;
+  QStringList merge_submenus;  // the Merge submenu's own submenus (Combine Shapes, #839)
+  QStringList shape_attributes;
   QStringList rasterize;
   QStringList export_entries;
   QStringList export_texts;
@@ -119,6 +121,13 @@ RowMenuSeen read_row_menu(patchy::ui::MainWindow& window, QListWidget& layers, c
         }
         if (submenu->objectName() == QStringLiteral("layerContextMergeMenu")) {
           seen.merge = action_names(*submenu);
+          for (auto* entry : submenu->actions()) {
+            if (entry->menu() != nullptr) {
+              seen.merge_submenus.push_back(entry->menu()->objectName());
+            }
+          }
+        } else if (submenu->objectName() == QStringLiteral("layerContextShapeAttributesMenu")) {
+          seen.shape_attributes = action_names(*submenu);
         } else if (submenu->objectName() == QStringLiteral("layerContextRasterizeMenu")) {
           seen.rasterize = action_names(*submenu);
         } else if (submenu->objectName() == QStringLiteral("layerContextExportMenu")) {
@@ -241,15 +250,16 @@ void ui_layer_context_menu_fits_short_screens() {
   CHECK(folder.height > 0 && folder.height < kLayerMenuMaxHeight);
   CHECK(folder.texts.contains(QStringLiteral("Ungroup Layers")));
   CHECK(folder.export_texts.value(3) == QStringLiteral("Duplicate Group to Document..."));
-  CHECK(!folder.submenus.contains(QStringLiteral("layerContextShapeMenu")));
-  CHECK(!pixel.submenus.contains(QStringLiteral("layerContextShapeMenu")));
-  CHECK(!text.submenus.contains(QStringLiteral("layerContextShapeMenu")));
+  CHECK(!folder.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(!pixel.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(!text.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
   // The plural labels (#840).
   CHECK(pixel.texts.contains(QStringLiteral("Layer Styles")));
 
-  // A shape layer adds Edit Shape Appearance... and the Shape submenu right after Layer Styles
-  // (#839: Copy and Paste Shape Attributes); two shapes add Link Layers, and Combine Shapes goes
-  // inside Shape, so they stay inside the text layer's bound and the height.
+  // A shape layer adds Edit Shape Appearance... and the Shape Attributes submenu right after Layer
+  // Styles (#839: Copy and Paste Shape Attributes only); two shapes add Link Layers, and Combine
+  // Shapes and Merge Shapes go in the Merge submenu, so they stay inside the text layer's bound
+  // and the height.
   namespace script = patchy::test::ui::scripting_support;
   CHECK(script::run_script(window, QStringLiteral(R"JS(
     var doc = app.activeDocument;
@@ -269,19 +279,30 @@ void ui_layer_context_menu_fits_short_screens() {
   CHECK(shape.height > 0 && shape.height < kLayerMenuMaxHeight);
   std::printf("[INFO] shape layer menu: %d rows, %d px\n", shape.rows, shape.height);
   const auto styles = shape.submenus.indexOf(QStringLiteral("layerContextStyleMenu"));
-  CHECK(styles >= 0 && shape.submenus.value(styles + 1) == QStringLiteral("layerContextShapeMenu"));
-  CHECK(shape.texts.contains(QStringLiteral("Layer Styles")) && shape.texts.contains(QStringLiteral("Shape")));
+  CHECK(styles >= 0 && shape.submenus.value(styles + 1) == QStringLiteral("layerContextShapeAttributesMenu"));
+  CHECK(shape.texts.contains(QStringLiteral("Layer Styles")) &&
+        shape.texts.contains(QStringLiteral("Shape Attributes")) && !shape.texts.contains(QStringLiteral("Shape")));
+  CHECK(shape.shape_attributes == (QStringList{QStringLiteral("layerCopyShapeAttributesAction"),
+                                               QStringLiteral("layerPasteShapeAttributesAction")}));
+  CHECK(shape.merge_submenus.isEmpty() && !shape.merge.contains(QStringLiteral("pathMergeShapesAction")));
   read_row_menu(window, *layers, QStringLiteral("Box"), "issue839_shape_layer_menu",
-                QStringLiteral("layerContextShapeMenu"));
+                QStringLiteral("layerContextShapeAttributesMenu"));
   require_layer_item(*layers, QStringLiteral("Box 2"))->setSelected(true);
   QApplication::processEvents();
-  const auto shapes = read_row_menu(window, *layers, QStringLiteral("Box"));
+  const auto shapes = read_row_menu(window, *layers, QStringLiteral("Box"), "issue839_two_shapes_menu",
+                                    QStringLiteral("layerContextMergeMenu"));
   CHECK(shapes.shown);
   CHECK(shapes.rows <= 20);
   CHECK(shapes.height > 0 && shapes.height < kLayerMenuMaxHeight);
   std::printf("[INFO] two shape layers menu: %d rows, %d px\n", shapes.rows, shapes.height);
   CHECK(!shapes.submenus.contains(QStringLiteral("layerContextCombineShapesMenu")));
-  CHECK(shapes.submenus.contains(QStringLiteral("layerContextShapeMenu")));
+  CHECK(shapes.submenus.contains(QStringLiteral("layerContextShapeAttributesMenu")));
+  CHECK(shapes.shape_attributes == (QStringList{QStringLiteral("layerCopyShapeAttributesAction"),
+                                                QStringLiteral("layerPasteShapeAttributesAction")}));
+  // Merge: the four document merges, then Combine Shapes and Merge Shapes (#839).
+  CHECK(shapes.merge_submenus == QStringList{QStringLiteral("layerContextCombineShapesMenu")});
+  CHECK(shapes.merge.mid(0, 4) == pixel.merge && shapes.merge.value(4) == QStringLiteral("-") &&
+        shapes.merge.value(6) == QStringLiteral("pathMergeShapesAction") && shapes.merge.size() == 7);
 }
 
 // Layer > Export > Copy CSS (GitHub issue 688): the selected layers as CSS classes on the
