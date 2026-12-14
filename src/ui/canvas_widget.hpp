@@ -3162,8 +3162,9 @@ private:
   // (begin_move_selected_pixels_drag) and any other press the painting tools' layer move.
   // Available only while nothing else owns the press: no selection gesture or trace in
   // progress, no transform session, no Quick Mask, no filter dialog lock, and not on a resize
-  // handle of a committed marquee, which keeps its own grab.
-  [[nodiscard]] bool selection_temporary_move_available(QPoint widget_position) const;
+  // handle of a committed marquee, which keeps its own grab. `ignoring_edit_lock` asks whether
+  // the press would be that Move were there no dialog lock (the lock refuses it, GitHub issue 847).
+  [[nodiscard]] bool selection_temporary_move_available(QPoint widget_position, bool ignoring_edit_lock = false) const;
   [[nodiscard]] bool selection_temporary_move_held(Qt::KeyboardModifiers modifiers) const noexcept;
   void begin_selection_temporary_move(QMouseEvent* event, QPoint document_point);
   void select_paint_layer_at(QPoint document_point);
@@ -4351,6 +4352,9 @@ private:
   // keeps the hand cursor, the tool's hover feedback goes, and this returns true. False when
   // the move is the tool's: no Space, a button down, or a lasso trace following the pointer.
   bool space_hand_hover(QMouseEvent* event);
+  // The Space key's first press: it slides a drag's rectangle while one is live, else takes the
+  // Hand. The same with or without a dialog's edit lock (GitHub issue 847).
+  void begin_space_key_hold(Qt::KeyboardModifiers modifiers);
   // The tool's hover highlights and hints (not its cursor), cleared while the Hand has the hover.
   void clear_tool_hover_feedback();
   // Space released: the tool's hover cursor and feedback at the pointer, without a move.

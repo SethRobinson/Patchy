@@ -6137,6 +6137,12 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
         return false;
       }
       if (target_is_canvas) {
+        // The canvas drops its own Space state when it loses focus, which a dialog taking the
+        // keyboard back does while the key is still held: this press is the Hand's, as the
+        // cursor shows, and must not start the tool's gesture (GitHub issue 847).
+        if (!canvas_->pointer_gesture_active()) {
+          canvas_->set_spacebar_panning(true);
+        }
         spacebar_canvas_pan_dragging_ = true;
         update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
         return false;
