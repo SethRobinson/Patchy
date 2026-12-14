@@ -588,11 +588,12 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   auto* menu = right_click_move_canvas(*canvas, QPoint(30, 30));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
-    // The layer entry first, then the separator and Free Transform.
-    CHECK(menu->actions().size() == 3);
+    // The layer entry first, then the separator, Free Transform and the Transform and
+    // Rotate & Flip submenus (GitHub #842).
+    CHECK(menu->actions().size() == 5);
     CHECK(menu->actions().front()->data().toULongLong() == photo_id);
     auto* transform = free_transform_in(*menu);
-    CHECK(transform != nullptr && transform == menu->actions().back());
+    CHECK(transform != nullptr && menu->actions().size() == 5 && transform == menu->actions()[2]);
     save_widget_artifact("ui_move_context_menu_free_transform", *menu);
     if (transform != nullptr) {
       transform->trigger();
@@ -634,6 +635,135 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
     CHECK(free_transform_in(*menu) == nullptr);
     menu->close();
     QApplication::processEvents();
+  }
+}
+
+// The window with the canvas menu and one open submenu painted in place (each is its own
+// top-level popup, so a window grab alone shows neither), cropped around the two menus.
+void save_canvas_menu_with_submenu_artifact(const std::string& name, QWidget& window, QMenu& menu,
+                                            QMenu& submenu) {
+  const ThemedCaptureScope themed_window(window);
+  const ThemedCaptureScope themed_menu(menu);
+  const ThemedCaptureScope themed_submenu(submenu);
+  const auto origin = window.mapToGlobal(QPoint(0, 0));
+  QRect all(QPoint(0, 0), window.size());
+  QRect menus;
+  for (QMenu* popup : {&menu, &submenu}) {
+    const QRect area(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->size());
+    all = all.united(area);
+    menus = menus.united(area);
+  }
+  QImage shot(all.size(), QImage::Format_ARGB32_Premultiplied);
+  shot.fill(Qt::transparent);
+  {
+    QPainter painter(&shot);
+    painter.drawPixmap(-all.topLeft(), window.grab());
+    for (QMenu* popup : {&menu, &submenu}) {
+      painter.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin - all.topLeft(), popup->grab());
+    }
+  }
+  save_image_artifact(name,
+                      shot.copy(menus.translated(-all.topLeft()).adjusted(-90, -40, 30, 30).intersected(shot.rect())));
+}
+
+// Opens `submenu_action`'s submenu the way the keyboard does and returns it while visible.
+QMenu* open_canvas_submenu(QMenu& menu, QAction* submenu_action) {
+  if (submenu_action == nullptr || submenu_action->menu() == nullptr) {
+    return nullptr;
+  }
+  menu.setActiveAction(submenu_action);
+  QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+  QCoreApplication::sendEvent(&menu, &right);
+  QApplication::processEvents();
+  return submenu_action->menu()->isVisible() ? submenu_action->menu() : nullptr;
+}
+
+// GitHub #842: on the active layer the Move tool's right-click menu keeps the layers under
+// the pointer and Select All Layers Here first; below a separator Free Transform leads the
+// Edit > Transform and Layer > Rotate & Flip submenus, which hold the menu bar's own QActions.
+void ui_move_context_menu_offers_transform_submenus() {
+  patchy::Document document(480, 320, patchy::PixelFormat::rgba8());
+  patchy::Layer sky(document.allocate_layer_id(), "Sky",
+      solid_pixels(480, 320, patchy::PixelFormat::rgba8(), QColor(120, 170, 220)));
+  const auto sky_id = sky.id();
+  document.add_layer(std::move(sky));
+  patchy::Layer logo(document.allocate_layer_id(), "Logo",
+      solid_pixels(160, 100, patchy::PixelFormat::rgba8(), QColor(230, 120, 40)));
+  logo.set_bounds({60, 60, 160, 100});
+  const auto logo_id = logo.id();
+  document.add_layer(std::move(logo));
+  document.set_active_layer(logo_id);
+
+  patchy::ui::MainWindow window;
+  show_window_empty(window);
+  window.add_document_session(std::move(document), QStringLiteral("Transform submenus"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  canvas->set_rulers_visible(false);
+  QApplication::processEvents();
+
+  auto* menu = right_click_move_canvas(*canvas, QPoint(100, 100));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  save_widget_artifact("issue842_move_menu", *menu);
+  auto* edit_transform = window.findChild<QMenu*>(QStringLiteral("editTransformMenu"));
+  auto* layer_rotate_flip = window.findChild<QMenu*>(QStringLiteral("layerRotateFlipMenu"));
+  auto* canvas_transform = window.findChild<QMenu*>(QStringLiteral("canvasTransformMenu"));
+  auto* canvas_rotate_flip = window.findChild<QMenu*>(QStringLiteral("canvasRotateFlipMenu"));
+  CHECK(edit_transform != nullptr && layer_rotate_flip != nullptr);
+  CHECK(canvas_transform != nullptr && canvas_rotate_flip != nullptr);
+  if (edit_transform == nullptr || layer_rotate_flip == nullptr || canvas_transform == nullptr ||
+      canvas_rotate_flip == nullptr) {
+    menu->close();
+    QApplication::processEvents();
+    return;
+  }
+  // The same QActions (ids, hotkeys, enabled state) and titles as the menu bar's submenus.
+  CHECK(canvas_transform->actions() == edit_transform->actions());
+  CHECK(canvas_transform->title() == edit_transform->title());
+  CHECK(canvas_rotate_flip->actions() == layer_rotate_flip->actions());
+  CHECK(canvas_rotate_flip->title() == layer_rotate_flip->title());
+  CHECK(canvas_transform->actions().contains(require_action(window, "editTransformScaleAction")));
+  CHECK(canvas_rotate_flip->actions().contains(require_action(window, "layerRotateClockwiseAction")));
+
+  const auto actions = menu->actions();
+  // Logo, Sky, separator, Select All Layers Here, separator, Free Transform, Transform,
+  // Rotate & Flip.
+  CHECK(actions.size() == 8);
+  if (actions.size() == 8) {
+    CHECK(actions[0]->data().toULongLong() == logo_id);
+    CHECK(actions[1]->data().toULongLong() == sky_id);
+    CHECK(actions[2]->isSeparator());
+    CHECK(actions[3]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(actions[4]->isSeparator());
+    CHECK(actions[5]->objectName() == QStringLiteral("editFreeTransformAction"));
+    CHECK(actions[6] == canvas_transform->menuAction());
+    CHECK(actions[7] == canvas_rotate_flip->menuAction());
+    if (auto* submenu = open_canvas_submenu(*menu, actions[6]); submenu != nullptr) {
+      save_canvas_menu_with_submenu_artifact("issue842_move_menu_transform", window, *menu, *submenu);
+      submenu->hide();
+    } else {
+      CHECK(false);  // the Transform submenu did not open
+    }
+    if (auto* submenu = open_canvas_submenu(*menu, actions[7]); submenu != nullptr) {
+      save_canvas_menu_with_submenu_artifact("issue842_move_menu_rotate_flip", window, *menu, *submenu);
+      submenu->hide();
+    } else {
+      CHECK(false);  // the Rotate & Flip submenu did not open
+    }
+  }
+  // An entry of the copy runs the menu bar's command: Rotate Layer Right turns the Logo.
+  const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  require_action(window, "layerRotateClockwiseAction")->trigger();
+  QApplication::processEvents();
+  menu->close();
+  QApplication::processEvents();
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  if (const auto* logo_layer = std::as_const(patchy::ui::MainWindowTestAccess::document(window)).find_layer(logo_id)) {
+    CHECK(logo_layer->bounds().width == 100 && logo_layer->bounds().height == 160);
   }
 }
 
@@ -6270,6 +6400,7 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
        ui_stroke_selection_from_context_menu_survives_following_mouse_input},
       {"ui_move_context_menu_offers_free_transform_on_raster_layer",
        ui_move_context_menu_offers_free_transform_on_raster_layer},
+      {"ui_move_context_menu_offers_transform_submenus", ui_move_context_menu_offers_transform_submenus},
       {"ui_layer_style_color_overlay_swatch_opens_picker", ui_layer_style_color_overlay_swatch_opens_picker},
       {"ui_layer_context_menu_exposes_blending_options_dialog",
        ui_layer_context_menu_exposes_blending_options_dialog},

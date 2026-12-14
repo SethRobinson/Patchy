@@ -4298,6 +4298,11 @@ private:
   // Edit > Transform's type entries (Scale to Perspective) and Warp, for the session menu.
   QList<QAction*> transform_mode_actions_;
   QAction* warp_transform_action_{nullptr};
+  // Copies of Edit > Transform and Layer > Rotate & Flip holding the same QActions, for the
+  // canvas right-click menu's layer and shape sections (GitHub #842). Never in the menu bar,
+  // so a popup never borrows a native menu bar submenu.
+  QMenu* canvas_transform_menu_{nullptr};
+  QMenu* canvas_rotate_flip_menu_{nullptr};
   // Context-menu-only commands (no hotkey ids, never in the menu bar).
   QAction* transform_context_apply_action_{nullptr};
   QAction* transform_context_cancel_action_{nullptr};

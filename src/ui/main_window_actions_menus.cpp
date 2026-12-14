@@ -794,6 +794,12 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     transform_menu->addAction(warp_transform_action);
     warp_transform_action->setMenuRole(QAction::NoRole);
     warp_transform_action_ = warp_transform_action;
+    // The canvas right-click menu's copy (GitHub #842): the same actions, ids and hotkeys.
+    canvas_transform_menu_ = new QMenu(tr("Transform"), this);
+    bind_widget_text(canvas_transform_menu_, QT_TR_NOOP("Transform"));
+    canvas_transform_menu_->setObjectName(QStringLiteral("canvasTransformMenu"));
+    canvas_transform_menu_->menuAction()->setMenuRole(QAction::NoRole);
+    canvas_transform_menu_->addActions(transform_menu->actions());
   }
   create_canvas_session_context_actions();
   edit_menu->addSeparator();
@@ -1679,6 +1685,14 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   layer_rotate_flip_menu->addSeparator();
   auto* flip_h_action = layer_rotate_flip_menu->addAction(tr("Flip Layer &Horizontal"));
   auto* flip_v_action = layer_rotate_flip_menu->addAction(tr("Flip Layer &Vertical"));
+  // The canvas right-click menu's copy (GitHub #842): the same actions, ids and hotkeys.
+  canvas_rotate_flip_menu_ = new QMenu(tr("Ro&tate && Flip"), this);
+  canvas_rotate_flip_menu_->setObjectName(QStringLiteral("canvasRotateFlipMenu"));
+  bind_action_text(canvas_rotate_flip_menu_->menuAction(),
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Ro&tate && Flip"));
+  canvas_rotate_flip_menu_->menuAction()->setIcon(simple_icon(QStringLiteral("rotate")));
+  canvas_rotate_flip_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  canvas_rotate_flip_menu_->addActions(layer_rotate_flip_menu->actions());
   // Align / Distribute nest under Arrange: the Layer menu keeps its 21-row
   // cap (ui_main_window_renders_color_controls). The Move tool's options-bar
   // buttons wrap these same QActions (docs/alignment.md).
