@@ -1064,6 +1064,12 @@ std::optional<Settings> request_adjustment_settings_dialog(
 
 namespace {
 
+// The gray-point picker's corner square: Levels' gray point and the Vibrance White Balance
+// eyedropper (a content color).
+QColor gray_point_tone() {
+  return QColor(128, 128, 128);
+}
+
 // A Levels eyedropper (#589): the Pick tool's icon with a corner square of the tone it sets
 // (black, gray or white: content colors).
 QToolButton* make_levels_eyedropper(QWidget* parent, const QString& object_name, QColor tone, const QString& tip) {
@@ -1191,7 +1197,7 @@ std::optional<LevelsSettings> request_levels_settings(
   // B:, G: and W: fields, each with the eyedropper that sets it from the image (#589).
   auto* black_pick = make_levels_eyedropper(&dialog, QStringLiteral("levelsBlackPointButton"), QColor(0, 0, 0),
                                             QObject::tr("Set the black point from the image"));
-  auto* gray_pick = make_levels_eyedropper(&dialog, QStringLiteral("levelsGrayPointButton"), QColor(128, 128, 128),
+  auto* gray_pick = make_levels_eyedropper(&dialog, QStringLiteral("levelsGrayPointButton"), gray_point_tone(),
                                            QObject::tr("Neutralize a gray point from the image"));
   auto* white_pick = make_levels_eyedropper(&dialog, QStringLiteral("levelsWhitePointButton"),
                                             QColor(255, 255, 255), QObject::tr("Set the white point from the image"));
@@ -2837,8 +2843,16 @@ std::optional<SelectiveColorSettings> request_selective_color_settings(
 }
 
 std::optional<VibranceSettings> request_vibrance_settings(
-    QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed, VibranceSettings initial) {
+    QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed, VibranceSettings initial,
+    CurvesDialogHooks hooks) {
   initial = clamp_vibrance(initial);
+  // Use Legacy picks Photoshop 27's algorithm (docs/adjustment-kinds-photoshop-27.md, "In
+  // Patchy"); the slider rows read it from this shared state.
+  auto newer = std::make_shared<bool>(initial.newer_algorithm);
+  const auto build_settings = [newer](const std::vector<QSpinBox*>& spins) {
+    return clamp_vibrance(
+        VibranceSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(), spins[3]->value(), *newer});
+  };
   // Temperature and Tint are the white balance Photoshop 27 keeps in the same layer; it runs
   // before Vibrance and Saturation whatever the row order.
   return request_adjustment_settings_dialog<VibranceSettings>(
@@ -2847,13 +2861,75 @@ std::optional<VibranceSettings> request_vibrance_settings(
        {QObject::tr("Saturation"), QStringLiteral("vibranceSaturation"), -100, 100, initial.saturation, {}},
        {QObject::tr("Temperature"), QStringLiteral("vibranceTemperature"), -100, 100, initial.temperature, {}},
        {QObject::tr("Tint", "white balance"), QStringLiteral("vibranceTint"), -100, 100, initial.tint, {}}},
-      // A layer from Photoshop 27 keeps its newer-algorithm mark until Vibrance or Saturation
-      // is set here, which makes it a legacy layer (clamp_vibrance).
-      [mark = initial.newer_algorithm_mark](const std::vector<QSpinBox*>& spins) {
-        return clamp_vibrance(VibranceSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(),
-                                               spins[3]->value(), mark});
-      },
-      std::move(preview_changed));
+      build_settings, std::move(preview_changed), {},
+      [newer, hooks = std::move(hooks)](QDialog& dialog, QFormLayout* form, const std::vector<QSpinBox*>& spins,
+                                        const std::function<void()>& flush_preview) {
+        // The White Balance eyedropper (Levels' gray-point picker, #589): a click sets
+        // Temperature and Tint so the color under the pointer, in the layers below this one,
+        // comes out gray.
+        auto* pick = make_levels_eyedropper(&dialog, QStringLiteral("vibranceWhiteBalanceButton"), gray_point_tone(),
+                                            QObject::tr("Set Temperature and Tint from a color in the image that "
+                                                        "should be neutral"));
+        pick->setEnabled(static_cast<bool>(hooks.set_canvas_mode));
+        auto* pick_row = new QWidget(&dialog);
+        auto* pick_layout = new QHBoxLayout(pick_row);
+        pick_layout->setContentsMargins(0, 0, 0, 0);
+        pick_layout->addWidget(pick);
+        pick_layout->addStretch(1);
+        form->addRow(QObject::tr("White Balance"), pick_row);
+        if (auto* label = qobject_cast<QLabel*>(form->labelForField(pick_row)); label != nullptr) {
+          label->setObjectName(QStringLiteral("vibranceWhiteBalanceLabel"));
+        }
+
+        auto* legacy = new QCheckBox(QObject::tr("Use Legacy"), &dialog);
+        legacy->setObjectName(QStringLiteral("vibranceUseLegacyCheck"));
+        legacy->setToolTip(QObject::tr("Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)"));
+        legacy->setChecked(!*newer);
+        form->addRow(QString(), legacy);
+        QObject::connect(legacy, &QCheckBox::toggled, &dialog, [newer, flush_preview](bool checked) {
+          *newer = !checked;
+          flush_preview();
+        });
+
+        auto* temperature = spins[2];
+        auto* tint = spins[3];
+        QObject::connect(pick, &QToolButton::toggled, &dialog,
+                         [&dialog, hooks, temperature, tint, flush_preview](bool checked) {
+                           if (!checked) {
+                             if (hooks.clear_canvas_mode) {
+                               hooks.clear_canvas_mode();
+                             }
+                             return;
+                           }
+                           if (!hooks.set_canvas_mode) {
+                             return;
+                           }
+                           hooks.set_canvas_mode(CurvesCanvasMode::GrayPoint, [&dialog, temperature, tint,
+                                                                               flush_preview](
+                                                                                  const CurvesCanvasSample& sample) {
+                             const auto& gesture = sample.gesture;
+                             if (gesture.phase == CanvasReadPhase::Dismiss) {
+                               dialog.reject();
+                               return;
+                             }
+                             if (gesture.phase != CanvasReadPhase::Press || !sample.input_color.isValid() ||
+                                 sample.input_color.alpha() == 0) {
+                               return;
+                             }
+                             const auto values =
+                                 neutral_temperature_tint(sample.input_color.red(), sample.input_color.green(),
+                                                          sample.input_color.blue());
+                             temperature->setValue(values[0]);
+                             tint->setValue(values[1]);
+                             flush_preview();
+                           });
+                         });
+        QObject::connect(&dialog, &QDialog::finished, &dialog, [hooks] {
+          if (hooks.clear_canvas_mode) {
+            hooks.clear_canvas_mode();
+          }
+        });
+      });
 }
 
 std::optional<ColorLookupSettings> request_color_lookup_settings(

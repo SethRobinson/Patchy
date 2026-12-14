@@ -1624,8 +1624,6 @@ VibranceAdjustment clamp_vibrance(VibranceAdjustment settings) noexcept {
   settings.saturation = std::clamp(settings.saturation, -100, 100);
   settings.temperature = std::clamp(settings.temperature, -100, 100);
   settings.tint = std::clamp(settings.tint, -100, 100);
-  // Vibrance and Saturation are the legacy algorithm in Patchy: setting either ends the mark.
-  settings.newer_algorithm_mark = settings.newer_algorithm_mark && settings.vibrance == 0 && settings.saturation == 0;
   return settings;
 }
 
@@ -1684,6 +1682,17 @@ double vibrance_red_weight(const std::array<double, 3>& in, double high, double 
 std::array<double, 3> vibrance_transfer(const VibranceAdjustment& settings, double red, double green,
                                         double blue, bool linear_values) {
   const auto clamped = clamp_vibrance(settings);
+  if (clamped.newer_algorithm && (clamped.vibrance != 0 || clamped.saturation != 0)) {
+    const auto linear = [linear_values](double value) {
+      const double clamped_value = std::clamp(value, 0.0, 255.0);
+      return linear_values ? clamped_value / 255.0 : srgb_byte_to_linear(clamped_value);
+    };
+    const auto out = color_vibrance_transfer(clamped, {linear(red), linear(green), linear(blue)});
+    if (linear_values) {
+      return {out[0] * 255.0, out[1] * 255.0, out[2] * 255.0};
+    }
+    return {linear_to_srgb_byte(out[0]), linear_to_srgb_byte(out[1]), linear_to_srgb_byte(out[2])};
+  }
   // Temperature and Tint come first (measured on Photoshop 2027: the other order is 3 to 24
   // levels off). With both at zero nothing below changes for the legacy sliders.
   const bool white_balance = clamped.temperature != 0 || clamped.tint != 0;
@@ -3162,7 +3171,7 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
     }
   }
   {
-    // Two values, four once Temperature or Tint is set, five with the newer-algorithm mark.
+    // Two values, four once Temperature or Tint is set, five with the newer algorithm (Use Legacy off).
     const auto encoded = metadata_string_or(layer, kLayerMetadataAdjustmentVibrance, {});
     if (const auto vibrance = parse_int_list(encoded, 2); vibrance.has_value()) {
       settings.vibrance = clamp_vibrance(VibranceAdjustment{(*vibrance)[0], (*vibrance)[1]});
@@ -3349,10 +3358,10 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
     {
       const auto vibrance = clamp_vibrance(settings.vibrance);
       auto encoded = std::to_string(vibrance.vibrance) + ';' + std::to_string(vibrance.saturation);
-      if (vibrance.temperature != 0 || vibrance.tint != 0 || vibrance.newer_algorithm_mark) {
+      if (vibrance.temperature != 0 || vibrance.tint != 0 || vibrance.newer_algorithm) {
         encoded += ';' + std::to_string(vibrance.temperature) + ';' + std::to_string(vibrance.tint);
       }
-      if (vibrance.newer_algorithm_mark) {
+      if (vibrance.newer_algorithm) {
         encoded += ";1";
       }
       set_metadata_string(layer, kLayerMetadataAdjustmentVibrance, encoded);

@@ -637,11 +637,24 @@ void MainWindow::black_white_dialog() {
 }
 
 void MainWindow::vibrance_dialog() {
-  direct_adjustment_dialog(tr("Vibrance"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer&) {
+  direct_adjustment_dialog(tr("Vibrance"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer& source) {
     constexpr auto kind = AdjustmentKind::Vibrance;
     constexpr auto member = &AdjustmentSettings::vibrance;
+    // The White Balance eyedropper reads the image as it was before the preview, as Levels does.
+    CurvesDialogHooks hooks;
+    const auto& read_only = std::as_const(document());
+    if (const auto active_id = read_only.active_layer_id(); active_id.has_value()) {
+      if (const auto* layer = read_only.find_layer(*active_id); layer != nullptr) {
+        hooks = curves_canvas_hooks(
+            canvas_, [this, id = *active_id, &source, bounds = layer->bounds()](QPoint point) {
+              const auto image = qimage_from_document_rect_with_layer_pixels(
+                  std::as_const(document()), QRect(point, QSize(1, 1)), true, id, source, bounds);
+              return image.isNull() ? QColor{} : image.pixelColor(0, 0);
+            });
+      }
+    }
     return wrap_adjustment(kind, member,
-                           request_vibrance_settings(this, wrap_adjustment_preview(kind, member, preview)));
+                           request_vibrance_settings(this, wrap_adjustment_preview(kind, member, preview), {}, hooks));
   });
 }
 

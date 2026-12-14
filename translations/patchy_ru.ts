@@ -16993,6 +16993,14 @@ Do you want to replace it?</source>
         <source>Quick Mask Color</source>
         <translation>Цвет быстрой маски</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>Задать температуру и оттенок по цвету изображения, который должен быть нейтральным</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>Использовать прежний алгоритм сочности и насыщенности (Photoshop 2026 и более ранние)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

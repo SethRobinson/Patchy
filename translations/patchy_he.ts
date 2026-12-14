@@ -16933,6 +16933,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Quick Mask Color</source>
         <translation>צבע המסכה המהירה</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>הגדרת טמפרטורה וגוון משני מצבע בתמונה שאמור להיות ניטרלי</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>שימוש באלגוריתם החיוניות והרוויה הישן (Photoshop 2026 ומוקדם יותר)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

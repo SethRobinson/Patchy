@@ -16933,6 +16933,14 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Quick Mask Color</source>
         <translation>Farbe der Schnellmaske</translation>
     </message>
+    <message>
+        <source>Set Temperature and Tint from a color in the image that should be neutral</source>
+        <translation>Temperatur und Farbton aus einer Farbe im Bild setzen, die neutral sein soll</translation>
+    </message>
+    <message>
+        <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
+        <translation>Den älteren Dynamik- und Sättigungsalgorithmus verwenden (Photoshop 2026 und früher)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
