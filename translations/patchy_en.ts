@@ -42956,7 +42956,11 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Never show again</source>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

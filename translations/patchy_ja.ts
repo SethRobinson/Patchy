@@ -42890,8 +42890,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>リリースノートを読み込めませんでした。</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>今後は表示しない</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>このノートは更新のたびに一度だけ表示されます。「ヘルプ &gt; 新機能」からいつでも開けます。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>今後の更新後に「新機能」を表示しない</translation>
     </message>
 </context>
 </TS>

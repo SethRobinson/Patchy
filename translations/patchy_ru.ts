@@ -43194,8 +43194,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Не удалось загрузить список изменений.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Больше не показывать</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Этот список изменений показывается один раз после каждого обновления. Справка &gt; Что нового открывает его в любое время.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Не показывать «Что нового» после следующих обновлений</translation>
     </message>
 </context>
 </TS>

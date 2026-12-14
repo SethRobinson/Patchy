@@ -43042,8 +43042,12 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Não foi possível carregar as notas de versão.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Não mostrar novamente</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Estas notas aparecem uma vez após cada atualização. Ajuda &gt; Novidades as abre a qualquer momento.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Não mostrar Novidades após futuras atualizações</translation>
     </message>
 </context>
 </TS>

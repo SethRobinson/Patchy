@@ -43042,8 +43042,12 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
         <translation>Impossibile caricare le note di rilascio.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Non mostrare più</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Queste note compaiono una volta dopo ogni aggiornamento. Aiuto &gt; Novità le apre in qualsiasi momento.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Non mostrare Novità dopo i prossimi aggiornamenti</translation>
     </message>
 </context>
 </TS>

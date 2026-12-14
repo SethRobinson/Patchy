@@ -42890,8 +42890,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>릴리스 노트를 불러올 수 없습니다.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>다시 표시하지 않음</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>이 노트는 업데이트할 때마다 한 번 표시됩니다. 도움말 &gt; 새로운 기능에서 언제든지 열 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>이후 업데이트 후에 새로운 기능 표시 안 함</translation>
     </message>
 </context>
 </TS>

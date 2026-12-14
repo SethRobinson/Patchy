@@ -43042,8 +43042,12 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <translation>Impossible de charger les notes de version.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>Ne plus afficher</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>Ces notes s&apos;affichent une fois après chaque mise à jour. Aide &gt; Nouveautés les ouvre à tout moment.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>Ne plus afficher les nouveautés après les prochaines mises à jour</translation>
     </message>
 </context>
 </TS>

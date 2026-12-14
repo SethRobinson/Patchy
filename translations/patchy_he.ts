@@ -43042,8 +43042,12 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>לא ניתן לטעון את הערות הגרסה.</translation>
     </message>
     <message>
-        <source>Never show again</source>
-        <translation>לא להציג שוב</translation>
+        <source>These notes show once after each update. Help &gt; What&apos;s New opens them at any time.</source>
+        <translation>ההערות האלה מוצגות פעם אחת אחרי כל עדכון. עזרה &gt; מה חדש פותח אותן בכל עת.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show What&apos;s New after future updates</source>
+        <translation>לא להציג את &quot;מה חדש&quot; אחרי עדכונים עתידיים</translation>
     </message>
 </context>
 </TS>
