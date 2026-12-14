@@ -315,6 +315,8 @@ word-space justification of a right-to-left or cursive line on a path (Qt's own 
   text follows, the range stays where it was in segment units, and points cannot be added or
   removed there. Its Paths panel row ("<name> Text Boundary") is the layer's content: Delete
   Path, or Delete in the list, deletes the text layer ([vector-tools.md](vector-tools.md#paths-panel)).
+  Right after an open its outline stays hidden with the Move box until a layer pick
+  ([layer-panel-selection.md](layer-panel-selection.md#after-a-document-opens)).
 - Free Transform, Image Size and the other document operations compose onto the text
   transform; the contour is text-local, so it follows.
 

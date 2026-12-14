@@ -1538,6 +1538,7 @@ void CanvasWidget::hide_move_transform_box_until_layer_pick() {
   update_move_transform_controls_dirty(old_transform_controls_rect);
   clear_move_hover_outline();
   notify_transform_controls_changed();
+  update();  // the active layer's text boundary outline hides with the box
 }
 
 void CanvasWidget::show_move_transform_box_for_layer_pick() {
@@ -1549,6 +1550,7 @@ void CanvasWidget::show_move_transform_box_for_layer_pick() {
   update_move_transform_controls_dirty(old_transform_controls_rect);
   clear_move_hover_outline();
   notify_transform_controls_changed();
+  update();  // and the text boundary outline returns with it
 }
 
 bool CanvasWidget::move_transform_box_awaits_layer_pick() const noexcept {
@@ -2142,7 +2144,10 @@ void CanvasWidget::set_selected_layer_ids(std::vector<LayerId> layer_ids) {
     // Another selection than the one the document opened with is a layer pick (GitHub
     // issue 785). The first push after an open goes from empty to the active layer, and
     // panel rebuilds re-push the same ids: neither counts.
-    move_transform_box_awaits_layer_pick_ = false;
+    if (move_transform_box_awaits_layer_pick_) {
+      move_transform_box_awaits_layer_pick_ = false;
+      update();  // the active layer's text boundary outline returns with the box
+    }
   }
   selected_layer_ids_ = std::move(layer_ids);
   clear_guide_selection();

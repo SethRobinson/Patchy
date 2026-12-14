@@ -28,6 +28,8 @@ The flag clears, and the box behaves as before, on:
 - a tool change on that canvas (taking the Move tool asks for its box; so does a temporary tool switch and back);
 - a Free Transform or Warp session starting, and an arrow-key nudge.
 
+The active layer's own text boundary (path text's contour or an area text frame, its "<name> Text Boundary" Paths row, which the open targets) follows the same flag: `target_path_outline_tool_allows` draws it under no tool but the path tools while the flag is set, so the open shows neither box nor contour (the #785 follow-up). Everything above that clears the flag brings the outline back, and so does a click on that Paths row (`handle_paths_panel_target`). A work path, saved path or vector mask the user targets draws as before. Test: `ui_move_box_after_open_hides_the_text_boundary_until_a_pick`.
+
 A Move drag and Ctrl+T work on the active layer straight after an open, box or no box. The flag is never saved and writes no history. Tests: `ui_move_box_hidden_after_open_until_layer_pick`, `ui_move_box_after_open_shows_for_layers_panel_picks`, `ui_move_drag_and_transform_work_right_after_open`, `ui_move_box_after_open_survives_undo_tabs_and_reopen`, `ui_move_box_hidden_for_first_document_with_stored_move_tool` (tests/ui/move_box_after_open_tests.cpp).
 
 ### Deselected state

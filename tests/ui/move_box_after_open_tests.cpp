@@ -10,12 +10,15 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/main_window.hpp"
 #include "ui/qt_paths.hpp"
+#include "ui/script_engine.hpp"
 #include "test_harness.hpp"
 #include <QAction>
 #include <QApplication>
 #include <QColor>
 #include <QCursor>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QImage>
 #include <QListWidget>
@@ -23,6 +26,7 @@
 #include <QRect>
 #include <QString>
 #include <QTabWidget>
+#include <cstdio>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -393,6 +397,148 @@ void ui_move_box_hidden_for_first_document_with_stored_move_tool() {
   CHECK(box_shown(*canvas, kBlueBounds));
 }
 
+// --- The active layer's text boundary after an open (GitHub issue 785 follow-up) ---
+
+// Writes a PSD whose top layer is text on a closed oval ("Ring") or area text in a
+// rectangle ("Frame"), through the scripting API, and closes the scripted document.
+QString write_text_boundary_file(patchy::ui::MainWindow& window, const QString& name, bool area) {
+  const auto dir = QFileInfo(QStringLiteral("test-artifacts/move-box-after-open")).absoluteFilePath();
+  CHECK(QDir().mkpath(dir));
+  const auto path = dir + QLatin1Char('/') + name;
+  auto& host = window.script_engine_host();
+  patchy::ui::ScriptEngineHost::RunOptions options;
+  options.name = "move-box-text-boundary";
+  options.unattended = true;
+  const auto source =
+      QStringLiteral(
+          "var d=app.newDocument(480,360);"
+          "var ring={subpaths:[{closed:true,anchors:["
+          "{x:240,y:60,inX:173.7,inY:60,outX:306.3,outY:60},"
+          "{x:400,y:180,inX:400,inY:113.7,outX:400,outY:246.3},"
+          "{x:240,y:300,inX:306.3,inY:300,outX:173.7,outY:300},"
+          "{x:80,y:180,inX:80,inY:246.3,outX:80,outY:113.7}]}]};"
+          "var frame={subpaths:[{closed:true,anchors:[{x:60,y:60},{x:420,y:60},{x:420,y:300},{x:60,y:300}]}]};"
+          "var t=%1?d.addTextLayer('Fresh greens and sunflowers. '.repeat(6),{font:'Arial',size:22,area:frame})"
+          ":d.addTextLayer('MIDORI ORGANICS FRESH FROM THE FIELD',{font:'Arial',size:26,path:ring});"
+          "t.name=%2;"
+          "if(!d.saveAs(%3))throw Error('save');d.close();")
+          .arg(area ? QStringLiteral("true") : QStringLiteral("false"),
+               area ? QStringLiteral("'Frame'") : QStringLiteral("'Ring'"),
+               QStringLiteral("'") + QString(path).replace(QLatin1Char('\\'), QLatin1Char('/')) + QStringLiteral("'"));
+  const bool started = host.run_source(source, options);
+  CHECK(started);
+  QElapsedTimer timer;
+  timer.start();
+  while (host.run_active() && timer.elapsed() < 30000) {
+    QApplication::processEvents(QEventLoop::AllEvents, 10);
+  }
+  CHECK(!host.run_active());
+  if (host.last_run_had_error()) {
+    for (const auto& message : host.message_backlog()) {
+      std::fprintf(stderr, "%s\n", message.toUtf8().constData());
+    }
+  }
+  CHECK(!host.last_run_had_error());
+  return path;
+}
+
+// Whether the canvas draws the targeted path outline: the canvas with View > Show >
+// Target Path on differs from the same canvas with it off.
+bool text_boundary_drawn(patchy::ui::CanvasWidget& canvas) {
+  const auto shown = grab_without_pointer(canvas);
+  canvas.set_target_path_visible(false);
+  const auto hidden = grab_without_pointer(canvas);
+  canvas.set_target_path_visible(true);
+  QApplication::processEvents();
+  return shown != hidden;
+}
+
+struct TextBoundaryWindow {
+  MoveWindow scene;
+  QString ring_file;
+  QString frame_file;
+
+  TextBoundaryWindow() {
+    scene.window.set_cli_automation_mode(true);  // the scripts' missing-font substitution
+    ring_file = write_text_boundary_file(scene.window, QStringLiteral("text-on-path.psd"), false);
+    frame_file = write_text_boundary_file(scene.window, QStringLiteral("area-text.psd"), true);
+    // The scripted documents are gone; Move is the tool, as in the report.
+    require_action_by_text(scene.window, QStringLiteral("Move"))->trigger();
+    QApplication::processEvents();
+  }
+
+  patchy::ui::CanvasWidget& open(const QString& file) {
+    MainWindowTestAccess::open_document_path(scene.window, file);
+    QApplication::processEvents();
+    auto* canvas = require_canvas(scene.window);
+    CHECK(canvas->tool() == patchy::ui::CanvasTool::Move);
+    canvas->set_snap_enabled(false);
+    canvas->set_auto_select_layer(false);
+    // The open targets the top layer's own boundary row, as it always has.
+    MainWindowTestAccess::refresh_paths_panel(scene.window);
+    QApplication::processEvents();
+    CHECK(canvas->panel_path_targeted());
+    CHECK(canvas->text_area_edit_target_path() != nullptr);
+    CHECK(canvas->move_transform_box_awaits_layer_pick());
+    return *canvas;
+  }
+};
+
+void ui_move_box_after_open_hides_the_text_boundary_until_a_pick() {
+  TextBoundaryWindow fixture;
+  auto& window = fixture.scene.window;
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+
+  // Text on a path: no box and no contour after the open; the review shot comes first.
+  auto& ring = fixture.open(fixture.ring_file);
+  (void)grab_without_pointer(ring);
+  save_widget_artifact("ui_issue_785_text_boundary_after_open", window);
+  CHECK(!text_boundary_drawn(ring));
+  // A Layers row pick brings back both.
+  click_layer_row_thumbnail(*layer_list, QStringLiteral("Ring"), QStringLiteral("layerContentThumbnail"));
+  CHECK(!ring.move_transform_box_awaits_layer_pick());
+  CHECK(text_boundary_drawn(ring));
+  save_widget_artifact("ui_issue_785_text_boundary_after_layer_pick", window);
+
+  // Taking a path tool shows the contour, and it stays when Move comes back.
+  auto& pen = fixture.open(fixture.ring_file);
+  CHECK(!text_boundary_drawn(pen));
+  require_action(window, "toolPenAction")->trigger();
+  QApplication::processEvents();
+  CHECK(text_boundary_drawn(pen));
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  QApplication::processEvents();
+  CHECK(text_boundary_drawn(pen));
+
+  // A canvas click is a pick too.
+  auto& clicked = fixture.open(fixture.ring_file);
+  CHECK(!text_boundary_drawn(clicked));
+  click(clicked, QPoint(240, 180));
+  CHECK(text_boundary_drawn(clicked));
+
+  // So is a click on the boundary's own row in the Paths panel.
+  auto& row = fixture.open(fixture.ring_file);
+  CHECK(!text_boundary_drawn(row));
+  auto* paths = window.findChild<QListWidget*>(QStringLiteral("pathsList"));
+  CHECK(paths != nullptr && paths->count() >= 1);
+  if (paths != nullptr && paths->count() >= 1) {
+    click_widget_like_a_user(*paths->viewport(), paths->visualItemRect(paths->item(0)).center());
+    QApplication::processEvents();
+    CHECK(paths->item(0)->text() == QStringLiteral("Ring Text Boundary"));
+    CHECK(text_boundary_drawn(row));
+  }
+
+  // Area text follows the same rule.
+  auto& frame = fixture.open(fixture.frame_file);
+  CHECK(!text_boundary_drawn(frame));
+  click_layer_row_thumbnail(*layer_list, QStringLiteral("Frame"), QStringLiteral("layerContentThumbnail"));
+  CHECK(text_boundary_drawn(frame));
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> move_box_after_open_tests() {
@@ -403,5 +549,7 @@ std::vector<patchy::test::TestCase> move_box_after_open_tests() {
       {"ui_move_box_after_open_survives_undo_tabs_and_reopen", ui_move_box_after_open_survives_undo_tabs_and_reopen},
       {"ui_move_box_hidden_for_first_document_with_stored_move_tool",
        ui_move_box_hidden_for_first_document_with_stored_move_tool},
+      {"ui_move_box_after_open_hides_the_text_boundary_until_a_pick",
+       ui_move_box_after_open_hides_the_text_boundary_until_a_pick},
   };
 }
