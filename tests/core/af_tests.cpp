@@ -450,6 +450,11 @@ void af_guides_match_the_source_psd_if_available() {
   const auto path = patchy::test::local_format_fixture_path("af-spike/corpus",
                                                            "restaurant-menu-inside.af");
   patchy::test::skip_unless_exists(path);
+#if defined(__EMSCRIPTEN__)
+  // Its layers (4403 x 6116 and 5776 x 3044 among them) do not fit wasm32's address space:
+  // the reader catches the std::bad_alloc and opens the embedded preview instead.
+  patchy::test::skip(patchy::test::SkipKind::platform, "the full import needs more memory than wasm32 has");
+#endif
   std::ifstream stream(path, std::ios::binary);
   const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)),
                                         std::istreambuf_iterator<char>());
