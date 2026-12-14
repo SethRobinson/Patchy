@@ -17157,6 +17157,95 @@ Do you want to replace it?</source>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы всего холста, поэтому в этом PDF их нет.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Найти похожий шрифт</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>Введите текст, который виден в выделении. Patchy рисует его каждым установленным шрифтом и показывает сначала самые похожие.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>Текст в выделении</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>Прочитать текст</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>Заполнить текст с помощью распознавания текста</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Текст:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>Сравнивать все слои</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>Найти шрифты</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>Использовать шрифт</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Остановлено.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>Введите текст, который виден в выделении.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>Сравнён %n шрифт</numerusform>
+            <numerusform>Сравнено %n шрифта</numerusform>
+            <numerusform>Сравнено %n шрифтов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>около %1 пт</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>Ни один установленный шрифт не может нарисовать этот текст.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>Чтение текста...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>В выделении текст не распознан.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>Проверьте текст и нажмите «Найти шрифты».</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>В выделении нечего сравнивать.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>В выделении нет текста для сравнения: выделите одну строку текста.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23951,6 +24040,10 @@ Do you want to replace it?</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>Прочитать список изменений этой и предыдущих версий</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>Показать установленные гарнитуры, похожие на выделенный текст</translation>
     </message>
 </context>
 <context>
@@ -39323,6 +39416,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Shape Attributes</source>
         <translation>Атрибуты фигуры</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>Найти похожий шрифт...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Найти похожий шрифт</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>Сначала выделите одну строку текста на изображении, затем выберите «Найти похожий шрифт».</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>Шрифт инструмента «Текст»: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42858,6 +42967,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: искомый текст не должен быть пустым.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>Недопустимый параметр findMatchingFonts: %1.</translation>
     </message>
 </context>
 <context>

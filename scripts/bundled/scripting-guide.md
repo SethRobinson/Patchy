@@ -768,6 +768,23 @@ if (patchy.ocr.available) {
 }
 ```
 
+### Find Matching Font
+
+Ranks the installed fonts (bundled and user-added ones included, each style on its own) by how closely each draws a given text like one line of text in the image. The script passes the text the line shows; Patchy draws it in every font that has all its characters, fits each drawing to the line's ink and compares the two after a slight blur. Works best on clean digital text (screenshots, flat graphics) of five or more characters; photos and decorative lettering match poorly. Nothing is guessed from the image except the comparison itself, and nothing leaves the computer.
+
+| Member | Meaning |
+| --- | --- |
+| `layer.findMatchingFonts(text, options?)` | Compares against the layer rendered on its own. Returns `{matches, fontsTried, fontsSkipped}`: each match is `{family, style, difference, size, pixelSize, tracking}`, best first. `difference` is 0 for an identical drawing; `size` is in points at the document's resolution and `pixelSize` in pixels, from fitting the font's ink to the line's; `tracking` is the letter spacing (a fraction of the size) that matched best. `fontsSkipped` counts fonts missing a character of the text. |
+| `doc.findMatchingFonts(text, options?)` | The same over the image as composited. |
+
+Options: `rect` (`{x, y, width, height}`, the line to compare; default the whole layer or image, so pass the line's box); `count` (1 to 200, default 20); `families` (an array of family names as `app.listFonts()` gives them: only those are compared). An unknown option throws. Throws when the area holds no ink or the text is empty.
+
+```js
+const doc = app.activeDocument;
+const found = doc.findMatchingFonts("Grand Opening", {rect: {x: 40, y: 30, width: 420, height: 60}, count: 5});
+found.matches.forEach(m => console.log(m.family + " " + m.style + ": " + m.difference));
+```
+
 ### G'MIC filters (patchy.gmic)
 
 Builds that include the G'MIC engine offer its filter library to scripts. Check

@@ -199,6 +199,7 @@ int main(int argc, char** argv) {
            infra_selection_tests,
            color_range_tests,
            color_replace_tests,
+           font_match_tests,
            eraser_tools_tests,
            selection_brush_tests,
            pipl_tests,

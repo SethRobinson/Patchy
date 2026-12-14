@@ -17,6 +17,7 @@
 #include "ui/main_window_shared.hpp"
 #include "ai/ocr_models.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/find_matching_font_dialog.hpp"
 #include "ui/model_download_dialog.hpp"
 #include "ui/object_selection_model_download.hpp"
 #include "ui/ocr_model_download.hpp"
@@ -27,6 +28,9 @@
 #include "ui/unit_spin_box.hpp"
 
 #include <QApplication>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QFontComboBox>
 #include <QClipboard>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -240,6 +244,80 @@ void MainWindow::copy_text_from_image() {
   choice.mode = OcrLayerMode::None;
   choice.copy_text = true;
   run_recognize_text_choice(choice);
+}
+
+void MainWindow::find_matching_font() {
+  if (canvas_ == nullptr || !has_active_document() || preview_dialog_edit_locked()) {
+    return;
+  }
+  finish_active_text_editor();
+  if (canvas_->quick_mask_active()) {
+    show_status_error(tr("%1 is unavailable in Quick Mask mode").arg(tr("Find Matching Font")));
+    return;
+  }
+  // One line of raster text the user selected is the only reference (docs/legal-constraints-
+  // scanning.md, "Font matching"): never a text layer's text, font or frame.
+  const auto rect = canvas_->has_selection() ? canvas_->selected_document_rect() : std::nullopt;
+  if (!rect.has_value()) {
+    show_status_error(tr("Select one line of text in the image first, then choose Find Matching Font."));
+    return;
+  }
+  const auto& document = std::as_const(active_session()->document);
+  QString error;
+  const auto composite = ocr_source_image(document, std::nullopt, rect, &error);
+  if (!composite.has_value()) {
+    show_status_error(error);
+    return;
+  }
+  FindMatchingFontContext context;
+  context.all_layers = composite->image;
+  select_only_layer_if_none_active();
+  if (const auto layer = document.active_layer_id(); layer.has_value()) {
+    if (const auto alone = ocr_source_image(document, layer, rect, nullptr); alone.has_value()) {
+      context.active_layer = alone->image;
+    }
+  }
+  if (const auto choice = resolve_ocr_choice({}, {}, &error); choice.engine != nullptr) {
+    // Read Text: the user's engine and language, only when the button is pressed.
+    context.read_text = [choice](const QImage& image, QString* read_error) {
+      ocr::Cancel cancel;
+      try {
+        const auto found = recognize_on_worker(choice.engine, choice.language,
+                                               image.convertToFormat(QImage::Format_RGBA8888), cancel,
+                                               [] { QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents); });
+        return QString::fromStdString(found.text());
+      } catch (const std::exception& failure) {
+        if (read_error != nullptr) {
+          *read_error = tr("Text recognition failed: %1").arg(translate_data_text(failure.what()));
+        }
+        return QString();
+      }
+    };
+  } else {
+    context.read_text_unavailable = error;
+  }
+  const auto session_id = active_session()->session_id;
+  context.points_for_pixels = [this, session_id](int pixels) {
+    const auto* session = session_with_id(session_id);
+    return session != nullptr ? text_pixels_to_points(pixels, session->document) : static_cast<double>(pixels);
+  };
+  const auto picked = request_find_matching_font(this, context);
+  if (!picked.has_value()) {
+    return;
+  }
+  // The pick becomes the Type tool's font, style and size, as if chosen in its options bar.
+  if (type_tool_action_ != nullptr && !type_tool_action_->isChecked()) {
+    type_tool_action_->trigger();
+  }
+  show_text_family_in_options_bar(picked->family);
+  refresh_text_style_combo(picked->family, picked->style);
+  if (text_size_spin_ != nullptr && session_with_id(session_id) != nullptr) {
+    text_size_spin_->setValue(text_pixels_to_points(picked->pixel_size, session_with_id(session_id)->document));
+  }
+  statusBar()->showMessage(tr("Type tool font: %1").arg(picked->style.isEmpty()
+                                                             ? picked->family
+                                                             : QObject::tr("%1 %2", "font family, then style")
+                                                                   .arg(picked->family, picked->style)));
 }
 
 void MainWindow::run_recognize_text_choice(const RecognizeTextChoice& choice) {

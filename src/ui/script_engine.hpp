@@ -68,6 +68,8 @@ class CustomShapeLibrary;
 class McpActivity;
 struct OcrRecognitionOutcome;  // ocr_recognition.hpp
 struct OcrRecognitionRequest;
+struct FontMatchRequest;  // font_matcher.hpp
+struct FontMatchOutcome;
 
 // Interrupts a STUCK script from a helper thread: the UI thread arms an
 // inactivity window around every evaluate()/callback invocation, and every
@@ -355,6 +357,11 @@ public:
   // empty on success.
   QString recognize_text(std::int64_t session_id, const OcrRecognitionRequest& request,
                          OcrRecognitionOutcome& outcome);
+  // layer.findMatchingFonts / doc.findMatchingFonts (script_font_match.cpp,
+  // docs/font-matching.md): the match runs on workers while the call waits and keeps the
+  // watchdog fed. Error text, empty on success.
+  QString find_matching_fonts(std::int64_t session_id, std::optional<LayerId> layer, std::optional<QRect> rect,
+                              FontMatchRequest request, FontMatchOutcome& outcome);
 
   // Palette-mode write constraint for script pixel writes (setPixels/fill are
   // tool-like writes and snap; filters deliberately stay advisory, matching the

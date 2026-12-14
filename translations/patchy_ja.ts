@@ -17037,6 +17037,93 @@ Do you want to replace it?</source>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>再オープン用のレイヤーはカンバス全体を 1 ページにした PDF でのみ保持されるため、この PDF には含まれません。</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>一致するフォントを検索</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>選択範囲に写っている文字を入力してください。Patchy がインストール済みの各フォントで描画し、近いものから順に表示します。</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>選択範囲内の文字</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>文字を読み取る</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>文字認識で文字を入力</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>文字:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>すべてのレイヤーを比較</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>フォントを検索</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>フォントを使用</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>停止しました。</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>選択範囲に写っている文字を入力してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>%n 個のフォントを比較しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>約 %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>その文字を描画できるフォントがインストールされていません。</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>文字を読み取っています...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>選択範囲で文字が認識されませんでした。</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>文字を確認してから［フォントを検索］を押してください。</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>選択範囲に比較するものがありません。</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>選択範囲に比較する文字がありません。文字を 1 行選択してください。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23785,6 +23872,10 @@ Do you want to replace it?</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>このバージョンとそれ以前のバージョンのリリースノートを読む</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>選択した文字に似たインストール済みの書体を一覧表示</translation>
     </message>
 </context>
 <context>
@@ -39031,6 +39122,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Shape Attributes</source>
         <translation>シェイプの属性</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>一致するフォントを検索...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>一致するフォントを検索</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>まず画像内の文字を 1 行選択してから、［一致するフォントを検索］を選んでください。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>文字ツールのフォント: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42556,6 +42663,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: 検索するテキストは空にできません。</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>findMatchingFonts のオプションが無効です: %1。</translation>
     </message>
 </context>
 <context>

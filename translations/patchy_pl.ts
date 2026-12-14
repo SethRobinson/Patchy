@@ -17157,6 +17157,95 @@ Czy chcesz go zastąpić?</translation>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Warstwy do ponownego otwarcia są zachowywane tylko w jednostronicowym pliku PDF całego obszaru roboczego, więc ten plik PDF ich nie ma.</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Znajdź pasującą czcionkę</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>Wpisz tekst widoczny w zaznaczeniu. Patchy rysuje go każdą zainstalowaną czcionką i pokazuje najpierw najbardziej podobne.</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>Tekst w zaznaczeniu</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>Odczytaj tekst</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>Wypełnij tekst za pomocą rozpoznawania tekstu</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>Tekst:</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>Porównaj wszystkie warstwy</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>Znajdź czcionki</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>Użyj czcionki</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Zatrzymaj</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>Zatrzymano.</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>Wpisz tekst widoczny w zaznaczeniu.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>Porównano %n czcionkę</numerusform>
+            <numerusform>Porównano %n czcionki</numerusform>
+            <numerusform>Porównano %n czcionek</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>około %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>Żadna zainstalowana czcionka nie może narysować tego tekstu.</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>Odczytywanie tekstu...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>W zaznaczeniu nie rozpoznano tekstu.</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>Sprawdź tekst, a potem naciśnij Znajdź czcionki.</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>W zaznaczeniu nie ma nic do porównania.</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>Zaznaczenie nie zawiera tekstu do porównania: zaznacz jeden wiersz tekstu.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23951,6 +24040,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>Przeczytaj informacje o wydaniu tej wersji i wcześniejszych</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>Wyświetl zainstalowane kroje podobne do zaznaczonego tekstu</translation>
     </message>
 </context>
 <context>
@@ -39323,6 +39416,22 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <source>Shape Attributes</source>
         <translation>Atrybuty kształtu</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>Znajdź pasującą czcionkę...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>Znajdź pasującą czcionkę</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>Najpierw zaznacz jeden wiersz tekstu na obrazie, a potem wybierz Znajdź pasującą czcionkę.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>Czcionka narzędzia Tekst: %1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42858,6 +42967,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1: szukany tekst nie może być pusty.</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>Nieprawidłowa opcja findMatchingFonts: %1.</translation>
     </message>
 </context>
 <context>

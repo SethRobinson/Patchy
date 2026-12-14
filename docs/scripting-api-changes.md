@@ -17,6 +17,11 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-14 (addition): `doc.findMatchingFonts(text, options?)` and `layer.findMatchingFonts(text, options?)`,
+Find Matching Font from a script ([font-matching.md](font-matching.md)): `{matches: [{family, style, difference,
+size, pixelSize, tracking}], fontsTried, fontsSkipped}` with the options `rect`, `count` and `families`. Pinned
+by `ui_script_find_matching_fonts_ranks_the_drawn_font_first`.
+
 2026-12-12 (behavior): the `polygon` geometry's `leftCurve` / `rightCurve` take -200..200 (was -100..100; a
 value past the range is still refused), and `innerRadius` stops at the whole indent on straight sides (was
 three quarters of it), with a curved side keeping part of its length: three quarters of the way at a 100

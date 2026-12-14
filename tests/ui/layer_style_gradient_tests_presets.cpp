@@ -101,6 +101,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "ui/find_matching_font_dialog.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -2494,6 +2495,15 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       viewer_ocr.accept_text = QStringLiteral("Recognize");
       (void)patchy::ui::request_ocr_choice(nullptr, viewer_ocr);
     }
+    // Find Matching Font before a search: the selection, the text row, Find Fonts.
+    grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
+    {
+      patchy::ui::FindMatchingFontContext font_match;
+      font_match.all_layers = QImage(220, 40, QImage::Format_RGBA8888);
+      font_match.all_layers.fill(Qt::white);
+      font_match.read_text_unavailable = QStringLiteral("No text recognition engine is available.");
+      (void)patchy::ui::request_find_matching_font(nullptr, font_match);
+    }
     // The color picker is a top-level widget, not a dialog.
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
     picker.show();
@@ -2531,7 +2541,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 72);
+  CHECK(captured == 74);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

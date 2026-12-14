@@ -728,6 +728,12 @@ interface PatchyLayer {
    * hidden or empty. See PatchyOcrOptions.
    */
   recognizeText(options?: PatchyOcrOptions): PatchyOcrResult;
+  /**
+   * Find Matching Font over this layer rendered on its own: the installed fonts ranked by how
+   * closely each draws `text` like the line of text in `options.rect` (default: the whole
+   * layer). Throws when the area holds no ink or `text` is empty, and on an unknown option.
+   */
+  findMatchingFonts(text: string, options?: PatchyFontMatchOptions): PatchyFontMatchResult;
   removeObject(options?: {
     method?: "contentAware" | "nearestEdge";
     attempt?: number;
@@ -1413,6 +1419,11 @@ interface PatchyDocument {
    * layer on its own). Same options, result and errors.
    */
   recognizeText(options?: PatchyOcrOptions): PatchyOcrResult;
+  /**
+   * Find Matching Font over the image as composited (layer.findMatchingFonts reads one layer
+   * on its own). Same options, result and errors.
+   */
+  findMatchingFonts(text: string, options?: PatchyFontMatchOptions): PatchyFontMatchResult;
   /**
    * Files as Layers: adds each image file as a new layer directly above the
    * active layer, bottom to top in argument order (the last file ends on top
@@ -2383,6 +2394,34 @@ interface PatchyOcrOptions {
   matchStyle?: boolean;
   /** "sample" (default, with matchStyle) or a fixed "#rrggbb". */
   color?: string;
+}
+
+interface PatchyFontMatchOptions {
+  /** The line of text to compare, in document pixels. Default: the whole layer or image. */
+  rect?: { x: number; y: number; width: number; height: number };
+  /** How many matches to return, 1 to 200. Default 20. */
+  count?: number;
+  /** Only these families (names as app.listFonts() gives them). Default: every installed family. */
+  families?: string[];
+}
+
+interface PatchyFontMatchResult {
+  /** Best first. */
+  matches: {
+    family: string;
+    style: string;
+    /** 0 for an identical drawing; larger is further apart. */
+    difference: number;
+    /** Points at the document's resolution, from fitting the font's ink to the line's. */
+    size: number;
+    pixelSize: number;
+    /** The letter spacing that matched best, as a fraction of the size. */
+    tracking: number;
+  }[];
+  /** Fonts (faces) that could draw every character of the text. */
+  fontsTried: number;
+  /** Fonts missing a character of the text. */
+  fontsSkipped: number;
 }
 
 interface PatchyOcr {

@@ -379,6 +379,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Read the text in an image (OCR) and make text layers from it")},
     {"type.copy_text_from_image",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Read the text in the selection or layer and copy it")},
+    {"type.find_matching_font",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "List installed typefaces that look like the selected text")},
     {"type.convert_to_shape", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn text into editable vector outlines")},
     {"type.flip_text_on_path",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Move text on a path to the other side of the path")},

@@ -17037,6 +17037,93 @@ Do you want to replace it?</source>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>僅在整個畫布的單頁 PDF 中保留用於重新開啟的圖層，因此此 PDF 不包含圖層。</translation>
     </message>
+    <message>
+        <source>%1 %2</source>
+        <comment>font family, then style</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>尋找相符字型</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows. Patchy draws it in each installed font and lists the closest ones first.</source>
+        <translation>輸入選取範圍中顯示的文字。Patchy 會用每種已安裝的字型繪製它，並先列出最接近的字型。</translation>
+    </message>
+    <message>
+        <source>The text in the selection</source>
+        <translation>選取範圍中的文字</translation>
+    </message>
+    <message>
+        <source>Read Text</source>
+        <translation>讀取文字</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition</source>
+        <translation>以文字辨識填入文字</translation>
+    </message>
+    <message>
+        <source>Text:</source>
+        <translation>文字：</translation>
+    </message>
+    <message>
+        <source>Compare all layers</source>
+        <translation>比較所有圖層</translation>
+    </message>
+    <message>
+        <source>Find Fonts</source>
+        <translation>尋找字型</translation>
+    </message>
+    <message>
+        <source>Use Font</source>
+        <translation>使用字型</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation>已停止。</translation>
+    </message>
+    <message>
+        <source>Type the text the selection shows.</source>
+        <translation>輸入選取範圍中顯示的文字。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n fonts compared</source>
+        <translation>
+            <numerusform>已比較 %n 種字型</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>about %1 pt</source>
+        <translation>約 %1 pt</translation>
+    </message>
+    <message>
+        <source>No installed font can draw that text.</source>
+        <translation>沒有已安裝的字型能繪製這些文字。</translation>
+    </message>
+    <message>
+        <source>Reading the text...</source>
+        <translation>正在讀取文字...</translation>
+    </message>
+    <message>
+        <source>No text was recognized in the selection.</source>
+        <translation>選取範圍中未辨識到文字。</translation>
+    </message>
+    <message>
+        <source>Check the text, then press Find Fonts.</source>
+        <translation>檢查文字後按「尋找字型」。</translation>
+    </message>
+    <message>
+        <source>There is nothing in the selection to compare.</source>
+        <translation>選取範圍中沒有可比較的內容。</translation>
+    </message>
+    <message>
+        <source>The selection holds no text to compare: select one line of text.</source>
+        <translation>選取範圍中沒有可比較的文字：請選取一行文字。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -23785,6 +23872,10 @@ Do you want to replace it?</source>
     <message>
         <source>Read the release notes of this version and the ones before it</source>
         <translation>閱讀此版本及更早版本的版本資訊</translation>
+    </message>
+    <message>
+        <source>List installed typefaces that look like the selected text</source>
+        <translation>列出與所選文字相似的已安裝字型</translation>
     </message>
 </context>
 <context>
@@ -39031,6 +39122,22 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Shape Attributes</source>
         <translation>形狀屬性</translation>
     </message>
+    <message>
+        <source>Find Matching Font...</source>
+        <translation>尋找相符字型...</translation>
+    </message>
+    <message>
+        <source>Find Matching Font</source>
+        <translation>尋找相符字型</translation>
+    </message>
+    <message>
+        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
+        <translation>請先在影像中選取一行文字，再選擇「尋找相符字型」。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1</source>
+        <translation>文字工具字型：%1</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -42556,6 +42663,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>%1: the text to find must not be empty.</source>
         <translation>%1：要尋找的文字不可為空白。</translation>
+    </message>
+    <message>
+        <source>Invalid findMatchingFonts option: %1.</source>
+        <translation>無效的 findMatchingFonts 選項：%1。</translation>
     </message>
 </context>
 <context>

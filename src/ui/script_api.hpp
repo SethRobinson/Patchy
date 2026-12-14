@@ -222,6 +222,8 @@ public:
   Q_INVOKABLE void removeBackground(const QJSValue& options = QJSValue());
   // Text recognition over this layer on its own (script_ocr.cpp, docs/ocr.md).
   Q_INVOKABLE QJSValue recognizeText(const QJSValue& options = QJSValue());
+  // Find Matching Font over this layer on its own (script_font_match.cpp, docs/font-matching.md).
+  Q_INVOKABLE QJSValue findMatchingFonts(const QString& text, const QJSValue& options = QJSValue());
   Q_INVOKABLE QJSValue getPixels();
   Q_INVOKABLE void setPixels(const QJSValue& imageData);
   // Raster layer masks (script_pixel_io.cpp).
@@ -382,6 +384,8 @@ public:
                                    const QJSValue& options = QJSValue());
   // Text recognition over the whole image as composited (script_ocr.cpp, docs/ocr.md).
   Q_INVOKABLE QJSValue recognizeText(const QJSValue& options = QJSValue());
+  // Find Matching Font over the image as composited (script_font_match.cpp, docs/font-matching.md).
+  Q_INVOKABLE QJSValue findMatchingFonts(const QString& text, const QJSValue& options = QJSValue());
   // Files as Layers: each path (a string or an array of strings) becomes a
   // layer above the active layer, bottom to top in argument order; a
   // multi-layer file becomes a folder named after it. Throws, adding nothing,
