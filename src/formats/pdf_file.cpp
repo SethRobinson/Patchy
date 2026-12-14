@@ -624,6 +624,15 @@ const Object& File::object(Reference reference) const {
   return slot->second;
 }
 
+std::vector<std::uint32_t> File::object_numbers() const {
+  std::vector<std::uint32_t> numbers;
+  numbers.reserve(locations_.size());
+  for (const auto& [number, location] : locations_) {
+    numbers.push_back(number);
+  }
+  return numbers;
+}
+
 const Object& File::resolve(const Object& value) const {
   if (!value.is_reference()) {
     return value;

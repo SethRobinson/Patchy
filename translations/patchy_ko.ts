@@ -16933,6 +16933,110 @@ Do you want to replace it?</source>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>이전 활기 및 채도 알고리즘을 사용합니다(Photoshop 2026 이하).</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>PDF를 마무리하지 못했습니다. Patchy가 기록한 내용을 다시 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF가 상호 참조 테이블이 다룰 수 있는 크기를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>다시 열기용 레이어는 한 페이지짜리 PDF에서만 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32비트 문서에서는 다시 열기용 레이어가 유지되지 않습니다. Photoshop은 16비트까지 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>다시 열기용 레이어는 Photoshop과 마찬가지로 너비와 높이가 30000픽셀 이하일 때만 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>고품질 인쇄</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>최소 파일 크기</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>모든 이미지를 전체 해상도로, JPEG 품질 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>인치당 300픽셀을 넘는 이미지는 300으로 줄이고, JPEG 품질 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>인치당 150픽셀을 넘는 이미지는 150으로 줄이고, JPEG 품질 75. 이메일과 화면용.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>이미지 품질과 다운샘플링을 직접 선택합니다.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Patchy 또는 Photoshop에서 다시 열 수 있도록 레이어 유지</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>레이어가 있는 문서의 사본을 PDF 안에 저장하여 Patchy와 Photoshop이 모든 레이어와 함께 열 수 있게 합니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>이미지 다운샘플링:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>페이지에서 인치당 픽셀이 이 값보다 많은 이미지는 이 값으로 줄어듭니다. 이 값 이하인 이미지는 절대 확대되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>끔 (전체 해상도)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>인치당 %1픽셀</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>보안</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>PDF를 열 때 암호 요구</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>암호:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>암호 확인:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF는 AES-256으로 암호화됩니다. Patchy는 암호를 어디에도 저장하지 않으며, 암호가 없으면 아무도 파일을 열 수 없으니 안전한 곳에 보관하세요.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>전체 캔버스의 한 페이지에서 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>PDF를 열 때 사용할 암호를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>두 암호가 같지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>다시 열기용 레이어는 전체 캔버스를 한 페이지로 담은 PDF에서만 유지되므로 이 PDF에는 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -38914,6 +39018,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>모양 레이어 %1개에 모양 속성을 붙여넣었습니다</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>32비트 문서에서는 사용할 수 없습니다. 다시 열기용 레이어는 Photoshop과 마찬가지로 16비트까지 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Photoshop과 마찬가지로 너비나 높이가 30000픽셀을 넘는 문서에서는 사용할 수 없습니다.</translation>
     </message>
 </context>
 <context>

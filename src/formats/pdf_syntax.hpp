@@ -203,4 +203,12 @@ private:
 // #-decodes a name body (7.3.5): "A#20B" -> "A B".
 [[nodiscard]] std::string decode_name(std::string_view raw);
 
+// Writing objects back. A real with up to nine decimals, never an exponent and never the C
+// locale's decimal point.
+[[nodiscard]] std::string pdf_real_text(double value);
+// A parsed object as PDF syntax: strings as hex, names #-escaped. A stream object writes its
+// dictionary only; the callers that rebuild a stream write its data.
+void serialize_object(const Object& object, std::string& out);
+[[nodiscard]] std::string serialized_dictionary(const Dictionary& dictionary);
+
 }  // namespace patchy::pdf

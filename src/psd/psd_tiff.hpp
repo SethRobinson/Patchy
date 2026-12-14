@@ -54,6 +54,34 @@ struct LayeredTiffWriteOptions {
 void write_layered_tiff_file(const Document& document, const std::filesystem::path& path,
                              const LayeredTiffWriteOptions& options = {});
 
+// Photoshop's limit for the layers it keeps in a PDF: no side above this many pixels.
+inline constexpr std::int32_t kPhotoshopPdfLayersMaxPixels = 30000;
+
+// The layered document in the form a Photoshop PDF keeps it beside its page
+// (docs/pdf-photoshop-layers.md, "Writing"; formats/pdf_finish.hpp attaches it). Always RGB,
+// like the layered TIFF, at 8 or 16 bits.
+struct PhotoshopPdfLayers {
+  std::uint32_t width{0};
+  std::uint32_t height{0};
+  std::uint16_t depth{8};
+  // PSD image resource blocks without the ICC profile (the composite's ICCBased space), the
+  // metadata resources a TIFF also keeps elsewhere, and the saved channels' resources.
+  std::vector<std::uint8_t> image_resources;
+  // /StandardImageFileData decoded: big-endian tagged blocks padded to 4 bytes ('Layr' or
+  // 'Lr16' with a positive layer count, 'LMsk', the document blocks).
+  std::vector<std::uint8_t> layer_data;
+  // The flattened picture: red, green and blue planes of big-endian samples, and the alpha
+  // plane when the document has no Background (empty otherwise). Saved channels are left out.
+  std::vector<std::vector<std::uint8_t>> composite_planes;
+  std::vector<std::uint8_t> composite_alpha;
+  // The document's embedded profile, empty when it has none.
+  std::vector<std::uint8_t> icc_profile;
+};
+// Throws std::runtime_error (a translatable message) for a 32-bit document, one with a side
+// above kPhotoshopPdfLayersMaxPixels, or one the PSD writer refuses.
+[[nodiscard]] PhotoshopPdfLayers photoshop_pdf_layers(const Document& document,
+                                                      const LayeredTiffWriteOptions& options = {});
+
 // Full-resolution pages in the file (directories not marked as reduced-resolution
 // previews), or 0 when the header or the first directory is unreadable.
 [[nodiscard]] std::size_t tiff_page_count(std::span<const std::uint8_t> bytes) noexcept;

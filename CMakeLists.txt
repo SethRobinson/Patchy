@@ -778,6 +778,7 @@ add_library(patchy_formats
   src/formats/pdf_syntax.cpp
   src/formats/pdf_text_merge.cpp
   src/formats/pdf_transparency_groups.cpp
+  src/formats/pdf_finish.cpp
   src/formats/raw_document_io.cpp
   src/formats/raw_tone.cpp
   src/formats/raw_white_balance.cpp
@@ -2815,6 +2816,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/tiff_layers_tests.cpp
     tests/core/tiff_flat_tests.cpp
     tests/core/pdf_photoshop_layers_tests.cpp
+    tests/core/pdf_finish_tests.cpp
   )
   target_link_libraries(patchy_core_tests PRIVATE patchy_gmic)
   # jxl_tests.cpp builds unusual source files (PQ, gray, premultiplied) straight through libjxl.
@@ -3070,6 +3072,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/save_metadata_tests.cpp
       tests/ui/layered_tiff_tests.cpp
       tests/ui/photoshop_pdf_tests.cpp
+      tests/ui/pdf_export_options_tests.cpp
       tests/ui/perspective_planes_ui_tests.cpp
       tests/ui/appimage_menu_entry_tests.cpp
       tests/ui/open_with_registration_tests.cpp

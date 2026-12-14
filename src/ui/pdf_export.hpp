@@ -8,6 +8,7 @@
 
 #include <QFile>
 #include <QPageSize>
+#include <QSize>
 #include <QString>
 
 #include <optional>
@@ -91,6 +92,21 @@ struct PdfExportOptions {
   // rules of Qt's engine alone, where each of those flattens into an image. The writer
   // also falls back to that by itself when its pass over Qt's file refuses the file.
   bool transparency_groups{true};
+  // Downsampling (docs/pdf.md, "Presets and downsampling"): an image whose resolution on the
+  // page is above this many pixels per inch is resampled down to it (Bicubic), on image pages
+  // and on the images of a page through Qt's engine alike; 0 never resamples, and nothing is
+  // ever upsampled. A page that would be resampled is re-encoded even when
+  // keep_original_image_data could pass it through.
+  int downsample_ppi{0};
+  // Layers for reopening (docs/pdf-photoshop-layers.md, "Writing"): the layered document goes
+  // into the file beside the page in Photoshop's form, so Patchy and Photoshop open the PDF
+  // with its layers. Kept only in a one-page PDF of a whole canvas at 8 or 16 bits up to
+  // 30000 pixels a side (Photoshop's limits); otherwise the PDF is written without it and a
+  // notice says why. Persists as saveOptions/pdfKeepLayersForReopening.
+  bool photoshop_layers{false};
+  // A password to open the document: the finished file is encrypted with AES-256
+  // (formats/pdf_finish.hpp). Empty writes no encryption. Never persisted anywhere.
+  QString open_password{};
 };
 
 // The "did this page change since import" fingerprint: the size and RGBA bytes of
@@ -128,6 +144,32 @@ bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options);
 // (and it says "JPEG"); with the new key absent the answer is the default preset.
 [[nodiscard]] QString stored_pdf_image_quality_id();
 void store_pdf_image_quality_id(const QString& id);
+
+// PDF presets (docs/pdf.md, "Presets and downsampling"): each sets a downsampling target and
+// an image-quality preset together. The ids are persisted (saveOptions/pdfPreset) and never
+// change; "custom" (kCustomPdfPresetId) takes the separate choices (saveOptions/pdfImageQuality
+// and saveOptions/pdfDownsamplePpi).
+struct PdfPreset {
+  const char* id;
+  int downsample_ppi;
+  const char* image_quality_id;
+};
+[[nodiscard]] std::span<const PdfPreset> pdf_presets();
+inline constexpr const char* kCustomPdfPresetId = "custom";
+inline constexpr const char* kDefaultPdfPresetId = "print";
+// Sets lossless, jpeg_quality and downsample_ppi from a preset id other than "custom"; false
+// (options untouched) for "custom" or an unknown id.
+bool apply_pdf_preset(const QString& id, PdfExportOptions& options);
+// The stored preset: saveOptions/pdfPreset when it names one; without it "custom" when an
+// older build stored an image quality other than the default (that choice is kept), else
+// the default preset, which writes exactly what those builds wrote by default.
+[[nodiscard]] QString stored_pdf_preset_id();
+void store_pdf_preset_id(const QString& id);
+// The downsampling targets the Custom choice offers, 0 (none) first.
+[[nodiscard]] std::span<const int> pdf_downsample_choices();
+// saveOptions/pdfDownsamplePpi, one of pdf_downsample_choices (0 when unset or not one).
+[[nodiscard]] int stored_pdf_downsample_ppi();
+void store_pdf_downsample_ppi(int ppi);
 
 // Writes a one-page PDF of the document. Flat mode holds the flattened composite
 // (document alpha becomes a PDF /SMask); editable mode walks the layer stack (see
@@ -261,6 +303,15 @@ void append_export_notices(std::vector<std::string>* notices, std::vector<std::s
                                                const PdfExportOptions& options);
 // The page an unchanged import writes: the source's bytes, page box, /Rotate, and placement.
 [[nodiscard]] pdf::ImagePage source_image_page(const PdfSourcePage& source);
+// How many of the document's pixels fall on an inch of its page (document_page_size, so a
+// page shrunk to the 14400 pt cap counts its pixels as denser).
+[[nodiscard]] double document_page_pixels_per_inch(const Document& document);
+// The pixel size an image of `width` x `height` at `pixels_per_inch` takes once downsampled to
+// `target_ppi`: unchanged when target_ppi is 0 or the image is not above it.
+[[nodiscard]] QSize downsampled_size(int width, int height, double pixels_per_inch, int target_ppi);
+// `image` resampled to `size` (Bicubic, alpha premultiplied while it is filtered), RGBA8888.
+// Safe on a worker thread.
+[[nodiscard]] QImage resampled_page_image(const QImage& image, QSize size);
 // The passes over a file Qt just wrote, on the temporary file (QtPdfOutput::commit), never
 // on the destination: they rewrite in place. With `merge_text`, the glyph-run merge
 // (formats/pdf_text_merge.hpp), so importers see words rather than one object per letter;

@@ -52,6 +52,15 @@ struct ImageSaveOptions {
   // nothing is stored, while this struct default stays lossless for scripts and the CLI.
   bool pdf_lossless{true};
   int pdf_jpeg_quality{90};
+  // PDF downsampling target in pixels per inch, 0 for none (PdfExportOptions::downsample_ppi):
+  // from the PDF preset (saveOptions/pdfPreset), or saveOptions/pdfDownsamplePpi for Custom.
+  int pdf_downsample_ppi{0};
+  // PDF: keep the layered document in the file for reopening (PdfExportOptions::photoshop_layers).
+  // Persists as saveOptions/pdfKeepLayersForReopening (default off).
+  bool pdf_photoshop_layers{false};
+  // PDF: the password to open the file, empty for none. Per save, NEVER persisted: no settings
+  // key, recent-file entry or script default holds it.
+  QString pdf_open_password;
   // PDF: a page imported from a PDF and not visibly changed since is written with its
   // original image bytes (PdfExportOptions::keep_original_image_data). Persists as
   // saveOptions/pdfKeepOriginalImages. pdf_original_image_data_available is per save and

@@ -16933,6 +16933,110 @@ Do you want to replace it?</source>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>以前の自然な彩度と彩度のアルゴリズムを使用 (Photoshop 2026 以前)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>PDF を完成できませんでした。Patchy が書き込んだ内容を読み戻せませんでした。</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>PDF が相互参照テーブルで扱えるサイズを超えます。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>再オープン用のレイヤーは 1 ページの PDF でのみ保持されます。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>32 ビットのドキュメントでは再オープン用のレイヤーは保持されません。Photoshop は 16 ビットまで保持します。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>再オープン用のレイヤーは、Photoshop と同じく幅と高さが 30000 ピクセルまでの場合にのみ保持されます。</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>高品質印刷</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>最小ファイルサイズ</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>すべての画像をフル解像度で、JPEG 画質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>300 ピクセル/インチを超える画像は 300 に縮小、JPEG 画質 90。</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>150 ピクセル/インチを超える画像は 150 に縮小、JPEG 画質 75。メールや画面表示向け。</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>画質とダウンサンプルを自分で選びます。</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Patchy や Photoshop で開き直せるようにレイヤーを保持</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>レイヤー付きドキュメントのコピーを PDF 内に保存し、Patchy と Photoshop がすべてのレイヤー付きで開けるようにします。他の PDF ソフトではページだけが表示され、ファイルは大きくなります。</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>画像のダウンサンプル先:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>ページ上でこの値より多くのピクセル/インチを持つ画像はこの値に縮小されます。この値以下の画像が拡大されることはありません。</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>オフ (フル解像度)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 ピクセル/インチ</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>セキュリティ</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>PDF を開くときにパスワードを要求</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>パスワード:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>パスワードの確認:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>PDF は AES-256 で暗号化されます。Patchy はパスワードをどこにも保存しません。パスワードがないと誰もファイルを開けないので、安全な場所に控えてください。</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>カンバス全体の 1 ページで使用できます。</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>PDF を開くためのパスワードを入力してください。</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>2 つのパスワードが一致しません。</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>再オープン用のレイヤーはカンバス全体を 1 ページにした PDF でのみ保持されるため、この PDF には含まれません。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -38914,6 +39018,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>%1 個のシェイプレイヤーにシェイプの属性を貼り付けました</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>32 ビットのドキュメントでは使用できません。再オープン用のレイヤーは Photoshop と同じく 16 ビットまで保持されます。</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Photoshop と同じく、幅または高さが 30000 ピクセルを超えるドキュメントでは使用できません。</translation>
     </message>
 </context>
 <context>

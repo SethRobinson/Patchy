@@ -16993,6 +16993,110 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Use the older Vibrance and Saturation algorithm (Photoshop 2026 and earlier)</source>
         <translation>Den älteren Dynamik- und Sättigungsalgorithmus verwenden (Photoshop 2026 und früher)</translation>
     </message>
+    <message>
+        <source>The PDF could not be finished: Patchy could not read back what it wrote.</source>
+        <translation>Die PDF-Datei konnte nicht fertiggestellt werden: Patchy konnte das Geschriebene nicht zurücklesen.</translation>
+    </message>
+    <message>
+        <source>The PDF would pass the size its cross-reference table can address.</source>
+        <translation>Die PDF-Datei würde die Größe überschreiten, die ihre Querverweistabelle adressieren kann.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page.</source>
+        <translation>Ebenen zum erneuten Öffnen bleiben nur in einer PDF-Datei mit einer Seite erhalten.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are not kept for a 32-bit document: Photoshop keeps them up to 16 bits.</source>
+        <translation>Ebenen zum erneuten Öffnen bleiben in einem 32-Bit-Dokument nicht erhalten: Photoshop behält sie bis 16 Bit.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only up to 30000 pixels wide and high, as in Photoshop.</source>
+        <translation>Ebenen zum erneuten Öffnen bleiben nur bis 30000 Pixel Breite und Höhe erhalten, wie in Photoshop.</translation>
+    </message>
+    <message>
+        <source>High quality print</source>
+        <translation>Hochwertiger Druck</translation>
+    </message>
+    <message>
+        <source>Smallest file size</source>
+        <translation>Kleinste Dateigröße</translation>
+    </message>
+    <message>
+        <source>Every image at its full resolution, JPEG quality 90.</source>
+        <translation>Jedes Bild in voller Auflösung, JPEG-Qualität 90.</translation>
+    </message>
+    <message>
+        <source>Images above 300 pixels per inch are reduced to 300, JPEG quality 90.</source>
+        <translation>Bilder über 300 Pixel pro Zoll werden auf 300 verkleinert, JPEG-Qualität 90.</translation>
+    </message>
+    <message>
+        <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation>Bilder über 150 Pixel pro Zoll werden auf 150 verkleinert, JPEG-Qualität 75. Für E-Mail und Bildschirme.</translation>
+    </message>
+    <message>
+        <source>Choose the image quality and downsampling yourself.</source>
+        <translation>Bildqualität und Neuberechnung selbst wählen.</translation>
+    </message>
+    <message>
+        <source>Keep layers for reopening in Patchy or Photoshop</source>
+        <translation>Ebenen zum erneuten Öffnen in Patchy oder Photoshop behalten</translation>
+    </message>
+    <message>
+        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Speichert eine Kopie des Dokuments mit Ebenen in der PDF-Datei, damit Patchy und Photoshop sie mit allen Ebenen öffnen. Andere PDF-Programme zeigen nur die Seite, und die Datei wird größer.</translation>
+    </message>
+    <message>
+        <source>Downsample images to:</source>
+        <translation>Bilder neu berechnen auf:</translation>
+    </message>
+    <message>
+        <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
+        <translation>Bilder mit mehr Pixeln pro Zoll auf der Seite werden auf diesen Wert verkleinert. Bilder mit diesem Wert oder weniger werden nie vergrößert.</translation>
+    </message>
+    <message>
+        <source>Off (full resolution)</source>
+        <translation>Aus (volle Auflösung)</translation>
+    </message>
+    <message>
+        <source>%1 pixels per inch</source>
+        <translation>%1 Pixel pro Zoll</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Sicherheit</translation>
+    </message>
+    <message>
+        <source>Require a password to open the PDF</source>
+        <translation>Zum Öffnen der PDF-Datei ein Kennwort verlangen</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Kennwort:</translation>
+    </message>
+    <message>
+        <source>Confirm password:</source>
+        <translation>Kennwort bestätigen:</translation>
+    </message>
+    <message>
+        <source>The PDF is encrypted with AES-256. Patchy does not keep the password anywhere, and without it nobody can open the file, so keep it somewhere safe.</source>
+        <translation>Die PDF-Datei wird mit AES-256 verschlüsselt. Patchy speichert das Kennwort nirgends, und ohne es kann niemand die Datei öffnen. Bewahren Sie es also sicher auf.</translation>
+    </message>
+    <message>
+        <source>Available for one page of the whole canvas.</source>
+        <translation>Verfügbar für eine Seite der gesamten Arbeitsfläche.</translation>
+    </message>
+    <message>
+        <source>Enter the password to open the PDF with.</source>
+        <translation>Geben Sie das Kennwort ein, mit dem die PDF-Datei geöffnet wird.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Die beiden Kennwörter stimmen nicht überein.</translation>
+    </message>
+    <message>
+        <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
+        <translation>Ebenen zum erneuten Öffnen bleiben nur in einer PDF-Datei mit einer Seite der gesamten Arbeitsfläche erhalten, daher hat diese PDF-Datei keine.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39060,6 +39164,14 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation>Formattribute auf %1 Formebene(n) eingefügt</translation>
+    </message>
+    <message>
+        <source>Not available for a 32-bit document: layers for reopening are kept up to 16 bits, as in Photoshop.</source>
+        <translation>Für ein 32-Bit-Dokument nicht verfügbar: Ebenen zum erneuten Öffnen bleiben bis 16 Bit erhalten, wie in Photoshop.</translation>
+    </message>
+    <message>
+        <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
+        <translation>Für ein Dokument über 30000 Pixel Breite oder Höhe nicht verfügbar, wie in Photoshop.</translation>
     </message>
 </context>
 <context>
