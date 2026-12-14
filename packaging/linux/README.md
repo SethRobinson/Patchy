@@ -126,6 +126,10 @@ The committed manifest is never rewritten by packaging.
   release publishes their source as `PatchyLinuxScannerSources.zip` (`release-linux.ps1`
   runs `scripts/release/make-linux-scanner-sources.ps1`; docs/legal-licensing.md), and
   `upload-flatpak-repo-to-rtsoft.bat` puts it and `PatchyGeglSources.zip` beside the repository.
+  `--device=all` also exposes `/dev/dri`, so the manifest lists no `--device=dri`
+  (`flatpak-builder-lint` warns `finish-args-redundant-device-all` on the pair). Patchy itself
+  uses no GPU API (CPU compositor, raster Qt windows); if scanner access is ever dropped, add
+  `--device=dri` back for Mesa and the runtime's GL extensions.
 - `--share=network` exists for the update check (and network scanners). A `-DPATCHY_STORE_BUILD=ON` build
   has no update check and no preference for it (`update_checks_available()` in
   `src/ui/update_checker.cpp`); `PATCHY_NO_UPDATE_CHECK=1` does the same at run time.

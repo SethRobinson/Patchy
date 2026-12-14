@@ -11,7 +11,6 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --share=ipc
-  - --device=dri
   # Theme and script sounds through paplay (PipeWire serves this socket too).
   - --socket=pulseaudio
   # Update check and Object Selection's High Quality model download (it lands in the
@@ -21,6 +20,8 @@ finish-args:
   - --filesystem=home
   # USB scanners (SANE) and cameras (libgphoto2) for File > Import > From Scanner or
   # Camera (docs/import-scanner.md). Network scanners need only --share=network.
+  # It includes the GPU (/dev/dri), so --device=dri is not listed (flatpak-builder-lint
+  # warns about the pair); put it back if this line ever goes.
   - --device=all
 cleanup:
   - /include
