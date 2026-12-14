@@ -6459,6 +6459,9 @@ void selection_brush_lag_perf() {
   canvas->installEventFilter(&paint_counter);
   // Where the drag's moves go: the zigzag itself, or the zigzag carried to another start.
   QPointF drag_offset;
+  // The last drag's first move and the repaint it asked for: the start of a stroke.
+  double first_move_ms = 0.0;
+  double first_move_paint_ms = 0.0;
   const auto drag = [&](const std::string& phase, double step, int moves, Qt::MouseButtons buttons,
                         Qt::KeyboardModifiers modifiers) {
 #ifdef Q_OS_WIN
@@ -6477,6 +6480,8 @@ void selection_brush_lag_perf() {
       paint.push_back(elapsed_ms([&] { QApplication::processEvents(); }));
     }
     const auto paints = paint_counter.paints - paints_before;
+    first_move_ms = input.empty() ? 0.0 : input.front();
+    first_move_paint_ms = paint.empty() ? 0.0 : paint.front();
 #ifdef Q_OS_WIN
     if (sampler) {
       std::cout << "[SAMPLER_PHASE] selectionbrushlag " << phase << " paints=" << paints << '\n';
@@ -6492,18 +6497,32 @@ void selection_brush_lag_perf() {
     report(phase, std::move(input), std::move(paint), std::move(whole));
     return zigzag(moves, step) + drag_offset;
   };
+  // The start of a stroke (GitHub issue 834 follow-up: "the brush jumps when you start the new
+  // one"): the press, the repaint it asks for (the first dab on screen), and the first move
+  // with its repaint.
+  const auto report_start = [&](const std::string& name, double press_ms, double press_paint_ms) {
+    std::cout << std::fixed << std::setprecision(2) << "[PERF] selectionbrushlag " << name
+              << " press_ms=" << press_ms << " press_paint_ms=" << press_paint_ms
+              << " first_move_ms=" << first_move_ms << " first_move_paint_ms=" << first_move_paint_ms
+              << " start_total_ms=" << press_ms + press_paint_ms + first_move_ms + first_move_paint_ms << '\n'
+              << std::flush;
+  };
   const auto stroke = [&](const std::string& name, double step, int moves, Qt::KeyboardModifiers modifiers) {
-    send(QEvent::MouseButtonPress, zigzag(0, step), Qt::LeftButton, Qt::LeftButton, modifiers);
-    canvas->repaint();
+    const auto live_traces_before = canvas->selection_brush_live_traces_for_testing();
+    const auto press_ms = elapsed_ms(
+        [&] { send(QEvent::MouseButtonPress, zigzag(0, step), Qt::LeftButton, Qt::LeftButton, modifiers); });
+    const auto press_paint_ms = elapsed_ms([&] { QApplication::processEvents(); });
     const auto end = drag(name, step, moves, Qt::LeftButton, modifiers);
+    report_start(name, press_ms, press_paint_ms);
     const auto traces_before = canvas->selection_outline_trace_count_for_testing();
     const auto release_ms =
         elapsed_ms([&] { send(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, modifiers); });
     const auto paint_ms = elapsed_ms([&] { canvas->repaint(); });
     std::cout << std::fixed << std::setprecision(2) << "[PERF] selectionbrushlag " << name << " release_ms="
               << release_ms << " first_paint_ms=" << paint_ms << " outline_traces="
-              << canvas->selection_outline_trace_count_for_testing() - traces_before << " region_rects="
-              << canvas->selected_document_region().rectCount() << '\n'
+              << canvas->selection_outline_trace_count_for_testing() - traces_before
+              << " live_outline_traces=" << canvas->selection_brush_live_traces_for_testing() - live_traces_before
+              << " region_rects=" << canvas->selected_document_region().rectCount() << '\n'
               << std::flush;
     QApplication::processEvents();
     settle();
@@ -6519,6 +6538,35 @@ void selection_brush_lag_perf() {
   // Once more each: the first strokes also pay for the tiles' first allocation.
   stroke("add_fast_again", 30.0, 80, Qt::NoModifier);
   stroke("subtract_fast_again", 30.0, 80, Qt::AltModifier);
+
+  // A new stroke pressed right after a release, before the event loop painted the release
+  // (a quick lift and press): release_to_first_dab_ms is the release, its repaint and the
+  // press with its own repaint, which the application delivers together. The stroke then goes
+  // on as usual, so its first move is measured as well.
+  const auto stroke_after_release = [&](const std::string& name, Qt::KeyboardModifiers first_modifiers,
+                                        Qt::KeyboardModifiers modifiers) {
+    send(QEvent::MouseButtonPress, zigzag(0, 30.0), Qt::LeftButton, Qt::LeftButton, first_modifiers);
+    const auto end = drag(name + "_lead", 30.0, 40, Qt::LeftButton, first_modifiers);
+    const auto release_ms =
+        elapsed_ms([&] { send(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, first_modifiers); });
+    drag_offset = end - zigzag(0, 30.0) + QPointF(-40.0, 25.0);
+    const auto press_ms = elapsed_ms([&] {
+      send(QEvent::MouseButtonPress, zigzag(0, 30.0) + drag_offset, Qt::LeftButton, Qt::LeftButton, modifiers);
+    });
+    const auto press_paint_ms = elapsed_ms([&] { QApplication::processEvents(); });
+    const auto next_end = drag(name, 30.0, 40, Qt::LeftButton, modifiers);
+    report_start(name, press_ms, press_paint_ms);
+    std::cout << std::fixed << std::setprecision(2) << "[PERF] selectionbrushlag " << name
+              << " release_ms=" << release_ms << " release_to_first_dab_ms=" << release_ms + press_ms + press_paint_ms
+              << '\n'
+              << std::flush;
+    send(QEvent::MouseButtonRelease, next_end, Qt::LeftButton, Qt::NoButton, modifiers);
+    drag_offset = {};
+    QApplication::processEvents();
+    settle();
+  };
+  stroke_after_release("add_after_release", Qt::NoModifier, Qt::NoModifier);
+  stroke_after_release("subtract_after_release", Qt::AltModifier, Qt::AltModifier);
 
   // The Move tool on the painted selection: a press inside it floats the selected pixels and
   // the drag moves them with the selection (docs/move-tool.md). Each drag starts where the

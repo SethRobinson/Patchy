@@ -1974,6 +1974,9 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       selection_edges_visible_ = true;
       update();
     }
+    // The circle stands where the first dab lands, even when no hover move came first (a pen
+    // that touches down where it was not hovering).
+    track_brush_hover_position(event->pos());
     begin_selection_brush_stroke(document_point, event->modifiers());
     emit_info_for_widget_position(event->pos());
     update_tool_cursor();
@@ -6028,8 +6031,14 @@ void CanvasWidget::timerEvent(QTimerEvent* event) {
   }
   if (event->timerId() == selection_timer_.timerId()) {
     selection_dash_offset_ = (selection_dash_offset_ + 1) % 8;
-    if ((!quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn()) || lassoing_ ||
-        magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
+    if (selection_brushing_) {
+      // The Selection Brush's live ants: what the stroke painted since the last tick goes to a
+      // worker, which retraces them (docs/selection-brush.md, Overlay).
+      schedule_selection_brush_live_outline();
+    }
+    if ((!quick_mask_active_ && (!selection_.isEmpty() || (selection_brushing_ && selection_brush_live_paths_valid_)) &&
+         selection_edges_drawn()) ||
+        lassoing_ || magnetic_lassoing_ || polygon_lassoing_ || (zooming_ && !zoom_scrubbing_)) {
       update();
     }
     event->accept();

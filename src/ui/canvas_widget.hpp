@@ -962,6 +962,26 @@ public:
   }
   // Drops the overlay tiles, so the next paint builds each from the selection and the stroke.
   void clear_selection_brush_tiles_for_testing() { selection_brush_tiles_.clear(); }
+  // The live marching ants of a stroke (GitHub issue 834 follow-up): the selection the stroke
+  // makes so far, as its ants show it (folded up to the last retrace), the retraces finished
+  // on the worker, and the stroke plane's rect (it follows the stroke, never the canvas).
+  [[nodiscard]] QRegion selection_brush_live_region_for_testing() const { return selection_brush_live_region_; }
+  [[nodiscard]] int selection_brush_live_traces_for_testing() const noexcept { return selection_brush_live_traces_; }
+  [[nodiscard]] bool selection_brush_live_outline_shown_for_testing() const noexcept {
+    return selection_brushing_ && selection_brush_live_paths_valid_;
+  }
+  // The live outline shows everything painted so far: no job runs and nothing waits for one.
+  [[nodiscard]] bool selection_brush_live_outline_settled_for_testing() const noexcept {
+    return selection_brushing_ && selection_brush_live_paths_valid_ && !selection_brush_live_in_flight_ &&
+           selection_brush_live_pending_.isEmpty();
+  }
+  [[nodiscard]] QRect selection_brush_stroke_plane_for_testing() const;
+  // A release's outline trace still runs on its worker (the ants on screen are the bridge), and
+  // the traces such jobs installed so far.
+  [[nodiscard]] bool selection_outline_tracing_for_testing() const noexcept { return selection_outline_tracing_; }
+  [[nodiscard]] int selection_outline_background_traces_for_testing() const noexcept {
+    return selection_outline_background_traces_;
+  }
   // Magnetic Lasso options (Photoshop parity): Width = edge search diameter in document px,
   // Edge Contrast = minimum gradient percentage that counts as an edge, Frequency = how
   // eagerly anchors drop while tracing.
@@ -3562,6 +3582,15 @@ private:
   [[nodiscard]] QImage selection_brush_tile(QPoint tile_origin, const std::array<QRgb, 256>& colors) const;
   void draw_selection_brush_overlay(QPainter& painter, const QRectF& target_rect, QRect exposed);
   [[nodiscard]] QCursor selection_brush_cursor(SelectionMode mode) const;
+  // The live ants (docs/selection-brush.md, Overlay): a marching-ants tick hands what the stroke
+  // painted since the last retrace to a worker, which folds it into the live region and traces
+  // it for the view; the paint draws those paths, mapped to the current view, instead of the
+  // committed selection's.
+  void schedule_selection_brush_live_outline();
+  void reset_selection_brush_live_outline();
+  [[nodiscard]] std::optional<SelectionOutlineScreenPaths> selection_brush_live_outline_paths() const;
+  void trace_selection_outline_in_background(SelectionOutlineScreenPaths bridge);
+  [[nodiscard]] const SelectionOutlineScreenPaths* selection_outline_bridge() const;
   // Object Selection gesture (canvas_widget_object_select.cpp, docs/ai-selection.md). The
   // drag only draws a plain rectangle outline; the network solves ONCE on release from ONE
   // prompt (the box, or the click point) and the result combines by plain selection
@@ -4984,6 +5013,27 @@ private:
   mutable int selection_brush_tile_builds_{0};
   int selection_brush_tile_patches_{0};
   bool committing_selection_brush_{false};
+  // Live ants during a stroke: the result's display region as far as folded, the document rect
+  // painted since, the stroke the worker's job belongs to, and the traced paths with the
+  // document-to-widget map they were built for.
+  QRegion selection_brush_live_region_;
+  QRect selection_brush_live_pending_;
+  std::uint64_t selection_brush_live_generation_{0};
+  bool selection_brush_live_in_flight_{false};
+  SelectionOutlineScreenPaths selection_brush_live_paths_;
+  QTransform selection_brush_live_paths_map_;
+  QRect selection_brush_live_paths_viewport_;
+  bool selection_brush_live_paths_valid_{false};
+  int selection_brush_live_traces_{0};
+  // A Selection Brush release traces the committed ants on a worker
+  // (trace_selection_outline_in_background): the job is current while selection_outline_tracing_
+  // holds and selection_outline_generation_ (bumped by every outline invalidation or shift) is the
+  // one it started with; the bridge paths are drawn meanwhile.
+  std::uint64_t selection_outline_generation_{0};
+  bool selection_outline_tracing_{false};
+  SelectionOutlineScreenPaths selection_outline_bridge_paths_;
+  QTransform selection_outline_bridge_map_;
+  int selection_outline_background_traces_{0};
   bool object_selecting_{false};
   QPoint object_select_press_widget_{};
   QPoint object_select_release_widget_{};

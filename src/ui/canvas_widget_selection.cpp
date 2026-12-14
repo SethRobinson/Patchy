@@ -1212,6 +1212,8 @@ void stroke_marching_ants(QPainter& painter, const QPolygon& polyline, int dash_
 }  // namespace
 
 void CanvasWidget::invalidate_selection_outline() noexcept {
+  ++selection_outline_generation_;
+  selection_outline_tracing_ = false;
   selection_outline_dirty_ = true;
   selection_outline_screen_valid_ = false;
   selection_outline_offset_ = {};
@@ -1222,6 +1224,8 @@ void CanvasWidget::invalidate_selection_outline() noexcept {
 }
 
 void CanvasWidget::shift_selection_outline(QPoint step) noexcept {
+  ++selection_outline_generation_;
+  selection_outline_tracing_ = false;
   selection_outline_offset_ += step;
   selection_outline_device_offset_ += step;
   selection_outline_screen_valid_ = false;
@@ -1340,18 +1344,28 @@ void CanvasWidget::draw_selection_overlay(QPainter& painter) const {
     draw_transform_selection_outline(painter);
   }
   // The Selection Brush draws these over its tint (GitHub issue 823). While a stroke is
-  // painted they stay on the committed selection, and the release moves them to the result.
-  if (!quick_mask_active_ && !selection_.isEmpty() && selection_edges_drawn() && !hidden_by_crop &&
-      !hidden_by_transform && !selection_outline_hidden_for_testing_) {
-    ensure_selection_outline_screen_path();
-    if (!selection_outline_screen_paths_.marching.isEmpty()) {
-      stroke_marching_ants(painter, selection_outline_screen_paths_.marching, selection_dash_offset_);
+  // painted they show the result so far, retraced on a worker at most once a tick (GitHub
+  // issue 834 follow-up); until the first retrace lands they stay on the committed selection.
+  const auto live_paths = selection_brush_live_outline_paths();
+  if (!quick_mask_active_ && (!selection_.isEmpty() || live_paths.has_value()) && selection_edges_drawn() &&
+      !hidden_by_crop && !hidden_by_transform && !selection_outline_hidden_for_testing_) {
+    // After a Selection Brush release its trace runs on a worker; the ants that were on
+    // screen stay until it lands.
+    const auto* bridge = live_paths.has_value() ? nullptr : selection_outline_bridge();
+    if (!live_paths.has_value() && bridge == nullptr) {
+      ensure_selection_outline_screen_path();
     }
-    if (!selection_outline_screen_paths_.pinpoint.isEmpty()) {
+    const auto& paths = live_paths.has_value() ? *live_paths
+                        : bridge != nullptr    ? *bridge
+                                               : selection_outline_screen_paths_;
+    if (!paths.marching.isEmpty()) {
+      stroke_marching_ants(painter, paths.marching, selection_dash_offset_);
+    }
+    if (!paths.pinpoint.isEmpty()) {
       // Loops shorter than one 4-4 dash period would spend whole phases fully
       // covered by the white dash and blink out; a finer pattern keeps a dark
       // edge on them at every phase.
-      stroke_marching_ants(painter, selection_outline_screen_paths_.pinpoint, selection_dash_offset_, 2.0);
+      stroke_marching_ants(painter, paths.pinpoint, selection_dash_offset_, 2.0);
     }
   }
 

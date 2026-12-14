@@ -542,6 +542,16 @@ struct AntsInk {
   bool light{false};
 };
 
+// A release traces the new outline on a worker; the ants on screen stay until it lands.
+void wait_for_selection_outline(CanvasWidget& canvas) {
+  QElapsedTimer timer;
+  timer.start();
+  while (canvas.selection_outline_tracing_for_testing() && timer.elapsed() < 5000) {
+    QTest::qWait(5);
+  }
+  CHECK(!canvas.selection_outline_tracing_for_testing());
+}
+
 AntsInk ants_ink_near(const QImage& frame, QPoint center, int radius) {
   AntsInk ink;
   for (int dy = -radius; dy <= radius; ++dy) {
@@ -681,6 +691,7 @@ void ui_selection_brush_shows_marching_ants_with_the_tint() {
   (void)capture_widget_artifact("ui_selection_brush_ants_while_painting", window);
   send_mouse(*canvas, QEvent::MouseButtonRelease, at(add_end), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
+  wait_for_selection_outline(*canvas);
   CHECK(canvas->has_selection());
   // After the release the outline follows the stroke: along its top edge, not through the
   // part of the old cut edge the stroke covered.
@@ -700,6 +711,7 @@ void ui_selection_brush_shows_marching_ants_with_the_tint() {
   send_mouse(*canvas, QEvent::MouseMove, at(cut_end), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
   send_mouse(*canvas, QEvent::MouseButtonRelease, at(cut_end), Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
   QApplication::processEvents();
+  wait_for_selection_outline(*canvas);
   CHECK(canvas->selection_alpha_at(base_left + QPoint(40, 0)) == 0);
   CHECK(plain(base_left));
   CHECK(outlined(QPoint(1500 + reach, 2150)));
@@ -715,6 +727,150 @@ void ui_selection_brush_shows_marching_ants_with_the_tint() {
   canvas->set_selection_brush_overlay(Qt::red, 0);
   CHECK(!tinted(QPoint(2700, 2150)));
   CHECK(outlined(QPoint(1500 + reach, 2150)));
+}
+
+// GitHub issue 834 follow-up: the ants follow a stroke while it is painted, on the report's
+// setup (5001 x 4000 at 21%, Size 763, Hardness 88%). The press lays its plane around the first
+// dab, not over the canvas. The marching-ants tick hands what the stroke painted to a worker,
+// which folds it into the result and traces it: the paint never retraces the committed outline
+// during the stroke, and the live outline equals the one the release commits (the pixels at
+// least half selected). An Add stroke, a Subtract stroke, and an Add stroke at 100%.
+void ui_selection_brush_ants_follow_the_stroke_while_painting() {
+  const auto restorers = clear_selection_brush_settings();
+  constexpr int kWidth = 5001;
+  constexpr int kHeight = 4000;
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Photo",
+                           solid_pixels(kWidth, kHeight, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  patchy::ui::MainWindow window;
+  window.resize(1600, 1000);
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Live ants"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  require_action(window, "toolSelectionBrushAction")->trigger();
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushSizeSpin"))->setValue(763);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushHardnessSpin"))->setValue(88);
+  window.findChild<QSpinBox*>(QStringLiteral("selectionBrushOverlayOpacitySpin"))->setValue(75);
+  canvas->set_selection_mode(SelectionMode::Add);
+  canvas->center_view_on_document_point(QPointF(kWidth / 2.0, kHeight / 2.0), 0.21);
+  QApplication::processEvents();
+  wait_for_render(*canvas);
+
+  const auto at = [canvas](QPoint document_point) { return widget_point(*canvas, document_point); };
+  // Waits for the live outline to catch up with everything painted so far.
+  const auto live_until = [canvas](const auto& condition) {
+    QElapsedTimer timer;
+    timer.start();
+    while (!(canvas->selection_brush_live_outline_settled_for_testing() && condition()) && timer.elapsed() < 5000) {
+      QTest::qWait(10);
+    }
+    return canvas->selection_brush_live_outline_settled_for_testing() && condition();
+  };
+  // The dark underlay of the ants shows at every dash phase on the outline; nothing else in
+  // these frames (gray, the red tint) is that dark.
+  const auto ants_at = [canvas](QPoint document_point) {
+    const auto image = canvas->grab().toImage().convertToFormat(QImage::Format_RGB32);
+    return ants_ink_near(image, widget_point(*canvas, document_point) * image.devicePixelRatio(), 4).dark;
+  };
+  // The live region against the committed selection, on a grid over `area`: the ants run
+  // around the pixels at least half selected.
+  const auto live_matches_commit = [canvas](const QRegion& live, QRect area) {
+    int mismatches = 0;
+    for (int y = area.top(); y <= area.bottom(); y += 7) {
+      for (int x = area.left(); x <= area.right(); x += 7) {
+        if ((canvas->selection_alpha_at(QPoint(x, y)) >= 128) != live.contains(QPoint(x, y))) {
+          ++mismatches;
+        }
+      }
+    }
+    return mismatches;
+  };
+  const int reach = 381 * 94 / 100;  // where the 88% tip's coverage crosses one half
+
+  // An Add stroke on an empty selection. The press's plane holds the first dab and little more.
+  const QPoint add_start(1500, 2000);
+  const QPoint add_end(3100, 2000);
+  send_mouse(*canvas, QEvent::MouseButtonPress, at(add_start), Qt::LeftButton, Qt::LeftButton);
+  const auto plane = canvas->selection_brush_stroke_plane_for_testing();
+  CHECK(plane.contains(QRect(add_start - QPoint(381, 381), QSize(763, 763))));
+  CHECK(static_cast<std::int64_t>(plane.width()) * plane.height() * 8 < std::int64_t{kWidth} * kHeight);
+  const auto traces_before = canvas->selection_outline_trace_count_for_testing();
+  send_mouse(*canvas, QEvent::MouseMove, at(QPoint(2300, 2000)), Qt::NoButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseMove, at(add_end), Qt::NoButton, Qt::LeftButton);
+  CHECK(live_until([&] { return canvas->selection_brush_live_region_for_testing().contains(add_end); }));
+  CHECK(canvas->selection_brush_live_traces_for_testing() >= 1);
+  CHECK(ants_at(QPoint(2300, 2000 - reach)));
+  CHECK(ants_at(QPoint(2300, 2000 + reach)));
+  CHECK(!ants_at(QPoint(2300, 2000)));
+  CHECK(canvas->selection_outline_trace_count_for_testing() == traces_before);
+  CHECK(!canvas->has_selection());  // the selection itself changes at release
+  (void)capture_widget_artifact("ui_selection_brush_live_ants_add", window);
+  auto live = canvas->selection_brush_live_region_for_testing();
+  // The release commits; its first repaint keeps the live ants and the new outline is traced
+  // on a worker, so a stroke pressed right after it does not wait for the trace.
+  const auto background_before = canvas->selection_outline_background_traces_for_testing();
+  send_mouse(*canvas, QEvent::MouseButtonRelease, at(add_end), Qt::LeftButton, Qt::NoButton);
+  CHECK(canvas->selection_outline_tracing_for_testing());
+  canvas->repaint();
+  CHECK(canvas->selection_outline_trace_count_for_testing() == traces_before);
+  CHECK(ants_at(QPoint(2300, 2000 - reach)));
+  QApplication::processEvents();
+  wait_for_selection_outline(*canvas);
+  CHECK(canvas->selection_outline_background_traces_for_testing() == background_before + 1);
+  CHECK(ants_at(QPoint(2300, 2000 - reach)));
+  CHECK(!ants_at(QPoint(2300, 2000)));
+  CHECK(!canvas->selection_brush_live_outline_shown_for_testing());
+  CHECK(canvas->has_selection());
+  CHECK(live_matches_commit(live, QRect(1000, 1500, 2600, 1000)) == 0);
+  // The tint tiles the stroke drew stay at the release: they equal tiles built from the commit.
+  const auto kept_equals_rebuilt = [canvas] {
+    canvas->set_selection_outline_hidden_for_testing(true);
+    const auto kept = canvas->grab().toImage();
+    canvas->clear_selection_brush_tiles_for_testing();
+    const auto rebuilt = canvas->grab().toImage();
+    canvas->set_selection_outline_hidden_for_testing(false);
+    return kept == rebuilt;
+  };
+  CHECK(kept_equals_rebuilt());
+
+  // A Subtract stroke across it: the live outline opens at the cut before the release.
+  const QPoint cut_start(2300, 1400);
+  const QPoint cut_end(2300, 2600);
+  CHECK(!ants_at(QPoint(2300 - reach, 2000)));
+  send_mouse(*canvas, QEvent::MouseButtonPress, at(cut_start), Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(*canvas, QEvent::MouseMove, at(QPoint(2300, 2000)), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+  send_mouse(*canvas, QEvent::MouseMove, at(cut_end), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+  CHECK(live_until([&] {
+    const auto region = canvas->selection_brush_live_region_for_testing();
+    return !region.contains(QPoint(2300, 2000)) && region.contains(QPoint(1300, 2000));
+  }));
+  CHECK(ants_at(QPoint(2300 - reach, 2000)));
+  CHECK(ants_at(QPoint(2300 + reach, 2000)));
+  CHECK(canvas->selection_alpha_at(QPoint(2300, 2000)) == 255);  // still committed as before
+  (void)capture_widget_artifact("ui_selection_brush_live_ants_subtract", window);
+  live = canvas->selection_brush_live_region_for_testing();
+  send_mouse(*canvas, QEvent::MouseButtonRelease, at(cut_end), Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+  QApplication::processEvents();
+  wait_for_selection_outline(*canvas);
+  CHECK(ants_at(QPoint(2300 - reach, 2000)));
+  CHECK(canvas->selection_alpha_at(QPoint(2300, 2000)) == 0);
+  CHECK(live_matches_commit(live, QRect(1000, 1500, 2600, 1000)) == 0);
+  CHECK(kept_equals_rebuilt());
+
+  // At 100% the outline is traced in document space; the result is the same region.
+  canvas->center_view_on_document_point(QPointF(2300, 2000), 1.0);
+  QApplication::processEvents();
+  wait_for_render(*canvas);
+  const QPoint join_start(2300, 1700);
+  const QPoint join_end(2300, 2300);
+  send_mouse(*canvas, QEvent::MouseButtonPress, at(join_start), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseMove, at(join_end), Qt::NoButton, Qt::LeftButton);
+  CHECK(live_until([&] { return canvas->selection_brush_live_region_for_testing().contains(QPoint(2300, 2000)); }));
+  live = canvas->selection_brush_live_region_for_testing();
+  send_mouse(*canvas, QEvent::MouseButtonRelease, at(join_end), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(live_matches_commit(live, QRect(1800, 1200, 1000, 1600)) == 0);
 }
 
 // Ctrl+H (View > Extras) hid the selection edges, and with them the tool's tint: the next
@@ -952,6 +1108,7 @@ void ui_selection_brush_path_through_release() {
       const auto drag_image = canvas->grab(bend_box.normalized()).toImage();
       send_mouse(*canvas, QEvent::MouseButtonRelease, end_screen, Qt::LeftButton, Qt::NoButton, modifiers);
       CHECK(canvas->grab(bend_box.normalized()).toImage() == drag_image);
+      wait_for_selection_outline(*canvas);  // the result's ants are traced on a worker
       canvas->set_selection_outline_hidden_for_testing(false);
       CHECK(canvas->grab(bend_box.normalized()).toImage() != drag_image);
       for (QPoint point : {start, bend, last, end}) {
@@ -1261,6 +1418,8 @@ std::vector<patchy::test::TestCase> selection_brush_ui_tests() {
        ui_selection_brush_soft_edge_selects_partly_at_every_depth},
       {"ui_selection_brush_shows_overlay_while_painting", ui_selection_brush_shows_overlay_while_painting},
       {"ui_selection_brush_shows_marching_ants_with_the_tint", ui_selection_brush_shows_marching_ants_with_the_tint},
+      {"ui_selection_brush_ants_follow_the_stroke_while_painting",
+       ui_selection_brush_ants_follow_the_stroke_while_painting},
       {"ui_selection_brush_press_shows_hidden_selection_edges",
        ui_selection_brush_press_shows_hidden_selection_edges},
       {"ui_selection_brush_moves_patch_the_tint_instead_of_rebuilding_it",
