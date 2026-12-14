@@ -12,6 +12,7 @@
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
@@ -2032,6 +2033,251 @@ void ui_shape_tool_rotate_band_turns_a_path_in_path_mode() {
   CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
 }
 
+// Local card (no GitHub issue): a star with rounded corners or curved sides, resized with
+// only W or only H, was stretched as a plain path and stopped being a live polygon, so a
+// later Sides, Star inset or Radius edit changed nothing. It is now rebuilt from its scaled
+// parameters, as a rounded rectangle is (issue 690): still live, with its Sides, Star inset,
+// radii and curves, its outline on the bounds asked for, one undo step per edit.
+void ui_shape_stretch_keeps_rounded_and_curved_stars_live() {
+  using patchy::LiveShapeParams;
+  using patchy::ui::MainWindowTestAccess;
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  SettingsValueRestorer saved_radius(QStringLiteral("tools/polygonCornerRadius"));
+  SettingsValueRestorer saved_inner(QStringLiteral("tools/polygonInnerRadius"));
+  SettingsValueRestorer saved_left(QStringLiteral("tools/polygonLeftCurve"));
+  SettingsValueRestorer saved_right(QStringLiteral("tools/polygonRightCurve"));
+  {
+    auto settings = patchy::ui::app_settings();
+    for (const char* key : {"tools/polygonSides", "tools/polygonStarInset", "tools/polygonCornerRadius",
+                            "tools/polygonInnerRadius", "tools/polygonLeftCurve", "tools/polygonRightCurve"}) {
+      settings.remove(QLatin1String(key));
+    }
+    settings.sync();
+  }
+  auto&& [window, canvas] = ShownWindowFixture{};
+  MainWindowTestAccess::show_panel(window, QStringLiteral("propertiesDock"));
+  auto& document = MainWindowTestAccess::document(window);
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  canvas->setFocus(Qt::MouseFocusReason);
+  canvas->set_snap_enabled(false);
+  if (auto* sides = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin")); sides != nullptr) {
+    sides->setValue(8);
+  }
+  auto* bar_inset = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
+  auto* bar_radius = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"));
+  auto* bar_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorShapeWidthSpin"));
+  auto* bar_height = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorShapeHeightSpin"));
+  auto* bar_link = window.findChild<QAbstractButton*>(QStringLiteral("vectorShapeLinkSizeButton"));
+  auto* properties_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeWidthSpin"));
+  auto* properties_link = window.findChild<QAbstractButton*>(QStringLiteral("propertiesShapeLinkSizeButton"));
+  auto* properties_left = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonLeftCurveSpin"));
+  auto* properties_right = window.findChild<QSpinBox*>(QStringLiteral("propertiesPolygonRightCurveSpin"));
+  auto* properties_inner = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesPolygonInnerRadiusSpin"));
+  auto* properties_inner_row = window.findChild<QWidget*>(QStringLiteral("propertiesPolygonInnerRadiusRow"));
+  CHECK(bar_inset != nullptr && bar_radius != nullptr && bar_width != nullptr && bar_height != nullptr &&
+        properties_width != nullptr && properties_left != nullptr && properties_right != nullptr &&
+        properties_inner != nullptr && properties_inner_row != nullptr);
+  if (bar_inset == nullptr || bar_radius == nullptr || bar_width == nullptr || bar_height == nullptr ||
+      properties_width == nullptr || properties_left == nullptr || properties_right == nullptr ||
+      properties_inner == nullptr || properties_inner_row == nullptr) {
+    return;
+  }
+  for (auto* link : {bar_link, properties_link}) {
+    if (link != nullptr && link->isChecked()) {
+      link->click();
+    }
+  }
+  QApplication::processEvents();
+  const auto depth = [&window] { return MainWindowTestAccess::active_session_undo_depth(window); };
+  const auto undo = [&window] {
+    MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+  };
+  // The quarter second without a value that ends a W / H / Properties gesture.
+  const auto end_gesture = [&canvas] {
+    process_events_for(400);
+    CHECK(process_events_until([&] { return !canvas->processing_operation_active(); }));
+  };
+
+  // Draws an 8-point star (Star inset 50) of `radius` about `center`. Its corner Radius
+  // stops at the edit limit (about 9 px at radius 120). The tool's own settings: the bar's
+  // fields would edit the star selected now.
+  const auto draw_star = [&](QPoint center, int radius, int corner_radius) {
+    canvas->set_polygon_star_inset(50);
+    canvas->set_polygon_corner_radius(corner_radius);
+    QApplication::processEvents();
+    shape_drag(*canvas, center, center - QPoint(0, radius));
+    return *document.active_layer_id();
+  };
+  // The star's live parameters, if its outline is still what they generate, and checks that
+  // its Sides, Star inset, radii and curves are `want`'s with the radii scaled by `factor`.
+  const auto still_the_star = [&](patchy::LayerId id, const LiveShapeParams& want, double factor) {
+    const auto live = live_shape(document, id);
+    CHECK(live.has_value());
+    if (!live.has_value()) {
+      return false;
+    }
+    CHECK(live->kind == patchy::LiveShapeKind::Polygon);
+    CHECK(live->polygon_sides == want.polygon_sides && live->polygon_star_inset == want.polygon_star_inset);
+    // The factor is read from the outline's bounds, the edit's from the fields' box: close.
+    CHECK(std::abs(live->polygon_corner_radius - want.polygon_corner_radius * factor) < 0.01);
+    CHECK(std::abs(live->polygon_inner_radius - want.polygon_inner_radius * factor) < 0.01);
+    CHECK(live->polygon_left_curve == want.polygon_left_curve);
+    CHECK(live->polygon_right_curve == want.polygon_right_curve);
+    return live->kind == patchy::LiveShapeKind::Polygon;
+  };
+  // A Star inset edit in the bar still reshapes the star; undone again.
+  const auto bar_inset_edits_it = [&](patchy::LayerId id) {
+    const auto outline = std::as_const(document).find_layer(id)->vector_shape()->path;
+    const auto before = depth();
+    bar_inset->setValue(42);
+    QApplication::processEvents();
+    process_events_for(400);
+    const auto live = live_shape(document, id);
+    CHECK(live.has_value() && live->polygon_star_inset == 42);
+    CHECK(!(std::as_const(document).find_layer(id)->vector_shape()->path == outline));
+    CHECK(depth() == before + 1);
+    undo();
+    CHECK(std::as_const(document).find_layer(id)->vector_shape()->path == outline);
+  };
+
+  // A rounded star, twice as wide through the Properties W.
+  const auto rounded_id = draw_star(QPoint(160, 240), 120, 8);
+  const auto rounded = live_shape(document, rounded_id);
+  CHECK(rounded.has_value() && rounded->polygon_corner_radius > 7.0);
+  const auto rounded_bounds = shape_bounds(document, rounded_id);
+  CHECK(rounded.has_value() && rounded_bounds.has_value());
+  if (!rounded.has_value() || !rounded_bounds.has_value()) {
+    return;
+  }
+  const double wide = std::round(rounded_bounds->width() * 2.0);
+  const double factor = (wide / rounded_bounds->width() + 1.0) / 2.0;  // the mean of the two scale factors
+  {
+    const auto before = depth();
+    properties_width->setValue(wide);
+    QApplication::processEvents();
+    end_gesture();
+    CHECK(depth() == before + 1);
+  }
+  save_widget_artifact("local_star_stretch_live_properties_width", window);
+  if (auto* properties = window.findChild<QWidget*>(QStringLiteral("propertiesPanel")); properties != nullptr) {
+    save_widget_artifact("local_star_stretch_live_properties_panel", *properties);
+  }
+  const auto widened = shape_bounds(document, rounded_id);
+  CHECK(rect_near(widened, QRectF(rounded_bounds->left(), rounded_bounds->top(), wide, rounded_bounds->height()), 0.01));
+  CHECK(still_the_star(rounded_id, *rounded, factor));
+  CHECK(properties_inner_row->isVisible());  // the live polygon rows are still there
+  bar_inset_edits_it(rounded_id);
+
+  // A side handle of the stretched star's box (it shows the box now, not the drag points).
+  const auto box = canvas->shape_resize_box_rect();
+  CHECK(box.has_value());
+  if (box.has_value()) {
+    const QPoint grab(static_cast<int>(std::lround(box->right())), static_cast<int>(std::lround(box->center().y())));
+    const auto before_bounds = shape_bounds(document, rounded_id);
+    const auto before = depth();
+    shape_drag(*canvas, grab, grab + QPoint(60, 0));
+    CHECK(depth() == before + 1);
+    const auto dragged = shape_bounds(document, rounded_id);
+    CHECK(before_bounds.has_value() && dragged.has_value());
+    if (before_bounds.has_value() && dragged.has_value()) {
+      CHECK(std::abs(dragged->left() - before_bounds->left()) < 0.01 &&
+            std::abs(dragged->right() - (grab.x() + 60)) < 0.01);
+      CHECK(std::abs(dragged->top() - before_bounds->top()) < 0.01 &&
+            std::abs(dragged->bottom() - before_bounds->bottom()) < 0.01);
+    }
+    const auto live = live_shape(document, rounded_id);
+    CHECK(live.has_value() && live->polygon_sides == 8 && live->polygon_star_inset == 50);
+    bar_inset_edits_it(rounded_id);
+    undo();  // the handle drag
+  }
+  undo();  // the Properties W: back to the star as drawn
+  CHECK(rect_near(shape_bounds(document, rounded_id), *rounded_bounds, 0.01));
+  CHECK(still_the_star(rounded_id, *rounded, 1.0));
+
+  // The options bar's H, half as tall again.
+  {
+    const double tall = std::round(rounded_bounds->height() * 1.5);
+    const auto before = depth();
+    bar_height->setValue(tall);
+    QApplication::processEvents();
+    end_gesture();
+    CHECK(depth() == before + 1);
+    CHECK(rect_near(shape_bounds(document, rounded_id),
+                    QRectF(rounded_bounds->left(), rounded_bounds->top(), rounded_bounds->width(), tall), 0.01));
+    CHECK(still_the_star(rounded_id, *rounded, (tall / rounded_bounds->height() + 1.0) / 2.0));
+    bar_inset_edits_it(rounded_id);
+    undo();
+  }
+
+  // A curved star with an Inner radius and sharp points: its curves and Inner radius survive.
+  const auto curved_id = draw_star(QPoint(520, 240), 80, 0);
+  properties_left->setValue(40);
+  QApplication::processEvents();
+  properties_right->setValue(-20);
+  QApplication::processEvents();
+  properties_inner->setValue(4.0);
+  QApplication::processEvents();
+  process_events_for(400);
+  const auto curved = live_shape(document, curved_id);
+  CHECK(curved.has_value() && curved->polygon_left_curve == 40 && curved->polygon_right_curve == -20 &&
+        curved->polygon_inner_radius == 4.0);
+  const auto curved_bounds = shape_bounds(document, curved_id);
+  if (!curved.has_value() || !curved_bounds.has_value()) {
+    return;
+  }
+  {
+    const double narrow = std::round(curved_bounds->width() * 0.6);
+    const auto before = depth();
+    bar_width->setValue(narrow);
+    QApplication::processEvents();
+    end_gesture();
+    CHECK(depth() == before + 1);
+    CHECK(rect_near(shape_bounds(document, curved_id),
+                    QRectF(curved_bounds->left(), curved_bounds->top(), narrow, curved_bounds->height()), 0.01));
+    CHECK(still_the_star(curved_id, *curved, (narrow / curved_bounds->width() + 1.0) / 2.0));
+    bar_inset_edits_it(curved_id);
+  }
+  const auto curved_box = canvas->shape_resize_box_rect();
+  CHECK(curved_box.has_value());
+  if (curved_box.has_value()) {
+    const QPoint grab(static_cast<int>(std::lround(curved_box->center().x())),
+                      static_cast<int>(std::lround(curved_box->bottom())));
+    shape_drag(*canvas, grab, grab + QPoint(0, 50));
+    const auto dragged = shape_bounds(document, curved_id);
+    CHECK(dragged.has_value() && std::abs(dragged->bottom() - (grab.y() + 50)) < 0.01 &&
+          std::abs(dragged->top() - curved_box->top()) < 0.01);
+    const auto live = live_shape(document, curved_id);
+    CHECK(live.has_value() && live->polygon_left_curve == 40 && live->polygon_right_curve == -20 &&
+          live->polygon_inner_radius > 0.0);
+    bar_inset_edits_it(curved_id);
+  }
+
+  // Both stars stay live polygons through a PSD save: the stored outline is what the
+  // reopened parameters generate (the rounded one stretched by the bar's H again first).
+  bar_height->setValue(std::round(rounded_bounds->height() * 1.5));
+  QApplication::processEvents();
+  end_gesture();
+  const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document), {});
+  int live_stars = 0;
+  for (const auto& layer : reread.layers()) {
+    const auto* content = layer.vector_shape();
+    if (content == nullptr || content->path.subpaths.empty()) {
+      continue;
+    }
+    const auto live =
+        patchy::resolve_live_shape_group(content->path, content->origination, content->path.subpaths.front().shape_group);
+    CHECK(live.has_value() && live->kind == patchy::LiveShapeKind::Polygon && live->polygon_sides == 8);
+    if (live.has_value() && live->kind == patchy::LiveShapeKind::Polygon) {
+      ++live_stars;
+    }
+  }
+  CHECK(live_stars == 2);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> shape_resize_handles_tests() {
@@ -2062,5 +2308,6 @@ std::vector<patchy::test::TestCase> shape_resize_handles_tests() {
       {"ui_shape_tool_path_mode_box_resizes_the_drawn_path", ui_shape_tool_path_mode_box_resizes_the_drawn_path},
       {"ui_shape_tool_rotate_band_turns_a_shape_layer", ui_shape_tool_rotate_band_turns_a_shape_layer},
       {"ui_shape_tool_rotate_band_turns_a_path_in_path_mode", ui_shape_tool_rotate_band_turns_a_path_in_path_mode},
+      {"ui_shape_stretch_keeps_rounded_and_curved_stars_live", ui_shape_stretch_keeps_rounded_and_curved_stars_live},
   };
 }

@@ -3205,24 +3205,69 @@ struct ComponentScale {
     return entries;
   }
 
+  // A rounded polygon's outline sits inside its vertex box by an amount that depends on the
+  // box's proportions, so after the scale its outline would miss the bounds the W / H fields
+  // or the handle asked for. The box is moved until the generated outline has those bounds.
+  static void fit_polygon_outline(LiveShapeParams& params, const VectorPathBounds& want) {
+    for (int pass = 0; pass < 12; ++pass) {
+      VectorPath generated;
+      generated.subpaths = generate_live_shape_subpaths(params);
+      const auto got = generated.bounds();
+      if (!got.has_value()) {
+        return;
+      }
+      const double dl = want.left - got->left;
+      const double dt = want.top - got->top;
+      const double dr = want.right - got->right;
+      const double db = want.bottom - got->bottom;
+      if (std::max({std::abs(dl), std::abs(dt), std::abs(dr), std::abs(db)}) < 1e-7) {
+        break;
+      }
+      if (params.right + dr - (params.left + dl) < 1e-3 || params.bottom + db - (params.top + dt) < 1e-3) {
+        break;
+      }
+      params.left += dl;
+      params.top += dt;
+      params.right += dr;
+      params.bottom += db;
+    }
+    populate_live_shape_box_corners(params);
+  }
+
   // An uneven scale stretches a rounded rectangle's corners into a curve its parameters
   // (the radii follow the mean factor) no longer generate, which would end the live shape.
   // Such a rectangle is rebuilt from its scaled parameters instead: the corners stay round
-  // and it stays live (GitHub issue 690). `entries` is the list after the scale.
-  bool keep_rectangles_round(VectorPath& path, std::vector<LiveShapeParams>& entries, const VectorPath& before,
-                             const std::vector<LiveShapeParams>& entries_before) const {
+  // and it stays live (GitHub issue 690). A live polygon with rounded corners or curved
+  // sides is rebuilt the same way, its outline fitted to the scaled bounds; a sharp
+  // straight-sided one stretches exactly and needs nothing. `entries` is the list after
+  // the scale.
+  bool keep_live_corners_round(VectorPath& path, std::vector<LiveShapeParams>& entries, const VectorPath& before,
+                               const std::vector<LiveShapeParams>& entries_before) const {
     bool rebuilt = false;
     for (auto& entry : entries) {
-      if ((entry.kind != LiveShapeKind::Rectangle && entry.kind != LiveShapeKind::RoundedRectangle) ||
+      if ((entry.kind != LiveShapeKind::Rectangle && entry.kind != LiveShapeKind::RoundedRectangle &&
+           entry.kind != LiveShapeKind::Polygon) ||
           !in_groups(entry.index) || resolve_live_shape_group(path, {entry}, entry.index).has_value()) {
         continue;
       }
       auto scaled = resolve_live_shape_group(before, entries_before, entry.index);
       if (!scaled.has_value()) {
-        continue;  // it was no live rectangle before the scale either
+        continue;  // it was no live shape before the scale either
       }
       scale_live_shape_params(*scaled, scale_x, scale_y, translate_x, translate_y);
       populate_live_shape_box_corners(*scaled);
+      if (scaled->kind == LiveShapeKind::Polygon) {
+        const auto old_bounds = path_component_subset(before, {entry.index}).bounds();
+        if (!old_bounds.has_value()) {
+          continue;
+        }
+        auto want = *old_bounds;
+        want.left = (old_bounds->left * scale_x) + translate_x;
+        want.right = (old_bounds->right * scale_x) + translate_x;
+        want.top = (old_bounds->top * scale_y) + translate_y;
+        want.bottom = (old_bounds->bottom * scale_y) + translate_y;
+        fit_polygon_outline(*scaled, want);
+      }
       if (replace_live_shape_group(path, *scaled)) {
         entry = std::move(*scaled);
         rebuilt = true;
@@ -3242,7 +3287,7 @@ struct ComponentScale {
       // live-shape annotations for exactly this matrix family.
       transform_layer_vector_data(patterns_document, layer, matrix(), canvas_rect);
       auto content = *std::as_const(layer).vector_shape();
-      if (keep_rectangles_round(content.path, content.origination, before, origination_before)) {
+      if (keep_live_corners_round(content.path, content.origination, before, origination_before)) {
         layer.set_vector_shape(std::move(content));
         update_vector_shape_raster(layer, canvas_rect, &patterns_document.metadata().patterns);
       }
@@ -3253,7 +3298,7 @@ struct ComponentScale {
     const auto origination_before = content.origination;
     transform_components(content.path);
     content.origination = transform_live(content.origination, before);
-    keep_rectangles_round(content.path, content.origination, before, origination_before);
+    keep_live_corners_round(content.path, content.origination, before, origination_before);
     layer.set_vector_shape(std::move(content));
     layer.metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPatchy;
     mark_layer_vector_block_dirty(layer);
@@ -3300,7 +3345,7 @@ bool MainWindow::transform_path_component_target(const PathComponentTarget& targ
     const auto before = path;
     scale.transform_components(path);
     auto live_shapes = scale.transform_live(document_path->live_shapes(), before);
-    scale.keep_rectangles_round(path, live_shapes, before, document_path->live_shapes());
+    scale.keep_live_corners_round(path, live_shapes, before, document_path->live_shapes());
     document_path->set_path(std::move(path));
     document_path->set_live_shapes(std::move(live_shapes));
     canvas_->update();
