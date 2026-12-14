@@ -24993,18 +24993,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Modifier les &amp;styles de calque...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Copier le style de calque</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Coller le style de calque</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Effacer le style de calque</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Pixelliser</translation>
     </message>
@@ -28734,26 +28722,6 @@ Enregistrez votre travail et fermez Patchy avant de lancer le programme d&apos;i
         <translation>Style de calque mis à jour</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Style de calque copié</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Coller le style de calque</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Style de calque collé sur %1 calque(s)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Supprimer le style de calque</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Style de calque supprimé de %1 calque(s)</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Supprimer le calque</translation>
     </message>
@@ -28772,10 +28740,6 @@ Enregistrez votre travail et fermez Patchy avant de lancer le programme d&apos;i
     <message>
         <source>Warp Text...</source>
         <translation>Déformer le texte...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Style de calque</translation>
     </message>
     <message>
         <source>New</source>
@@ -33315,10 +33279,6 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
         <translation>Faire du groupe de premier niveau sélectionné un plan de travail autour de son contenu</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Plan de travail depuis les &amp;calques</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>Placer les calques sélectionnés sur un nouveau plan de travail qui les entoure</translation>
     </message>
@@ -37210,10 +37170,6 @@ Verrouillé : %1</translation>
         <translation>&amp;Masquer et verrouiller</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>&amp;Style de calque</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Options de fusion...</translation>
     </message>
@@ -38952,6 +38908,90 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
     <message>
         <source>Baseline shift:</source>
         <translation>Décalage de la ligne de base :</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Copier les styles de calque</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Coller les styles de calque</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Effacer les styles de calque</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Plan de travail depuis les &amp;calques...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Copier les attributs de forme</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Prendre le fond et le contour de la forme active pour les appliquer à d&apos;autres formes</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Coller les attributs de forme</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Appliquer le fond et le contour copiés aux formes sélectionnées</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>&amp;Styles de calque</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Plan de travail depuis les calques</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Styles de calque copiés</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Coller les styles de calque</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Styles de calque collés sur %1 calque(s)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Supprimer les styles de calque</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Styles de calque supprimés de %1 calque(s)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Sélectionnez un calque de forme pour copier ses attributs</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Attributs de forme de %1 copiés</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Sélectionnez les calques de forme sur lesquels coller les attributs</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Les formes sélectionnées ont déjà ces attributs</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Coller les attributs de forme</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Attributs de forme collés sur %1 calque(s) de forme</translation>
     </message>
 </context>
 <context>

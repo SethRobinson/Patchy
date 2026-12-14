@@ -6,7 +6,7 @@ Photoshop's Background (#274) is `background_layer` (core/layer_metadata.hpp): t
 
 A copy of the Background is an ordinary layer (#604): `clear_background_locks` (the position, transparency and auto-nest locks; other locks stay) runs on every copy, through `clear_background_locks_if_copy_of_background` in Duplicate Layer and the Move tool's Alt-drag (`duplicate_layers`), the panel's Alt-drop, Edit > Copy's layer payload, copies to another document (`copy_layers_between_documents`) and a script's `layer.duplicate()`. The one exception is a copy into an empty document (Duplicate Layer to Document > New Document): as its first layer it stays that document's Background. An ordinary layer's duplicate keeps its locks.
 
-Every stack change goes through `refuse_background_stack_change` / `layer_stack_keeps_background` (panel drops and Alt-drop copies, the list reorder, Move Layer Up/Down; grouping it is refused; Bring to Front, Send to Back and Reverse leave it out of the selection and stop above it), and it takes no layer styles (`can_edit_layer_styles`, `edit_active_layer_style`, Paste Layer Style).
+Every stack change goes through `refuse_background_stack_change` / `layer_stack_keeps_background` (panel drops and Alt-drop copies, the list reorder, Move Layer Up/Down; grouping it is refused; Bring to Front, Send to Back and Reverse leave it out of the selection and stop above it), and it takes no layer styles (`can_edit_layer_styles`, `edit_active_layer_style`, Paste Layer Styles).
 
 ## Canvas changes
 

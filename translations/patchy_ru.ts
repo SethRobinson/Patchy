@@ -25206,18 +25206,6 @@ Do you want to replace it?</source>
         <translation>Изменить &amp;стили слоя...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Копировать стиль слоя</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Вставить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Удалить стиль слоя</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Растрировать</translation>
     </message>
@@ -29511,26 +29499,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation>Обновлен стиль слоя</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Скопированный стиль слоя</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Вставить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Стиль слоя вставлен в %1 слой(и).</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Удалить стиль слоя</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Удален стиль слоя из %1 слоев.</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Удалить слой</translation>
     </message>
@@ -29557,10 +29525,6 @@ Save your work and close Patchy before running the installer.</source>
     <message>
         <source>Vertical Text</source>
         <translation>Вертикальный текст</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Стиль слоя</translation>
     </message>
     <message>
         <source>New</source>
@@ -33430,10 +33394,6 @@ Patchy может скачать обновление, заменить этот
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>Сделать выбранную группу верхнего уровня монтажной областью вокруг её содержимого</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Монтажная область из &amp;слоёв</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -37333,10 +37293,6 @@ Locked: %1</source>
         <translation>&amp;Скрыть и заблокировать</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>Сти&amp;ль слоя</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Параметры наложения...</translation>
     </message>
@@ -39098,6 +39054,90 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>Смещение базовой линии:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Копировать стили слоя</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Вставить стили слоя</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Удалить стили слоя</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Монтажная область из &amp;слоёв...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Копировать атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Взять заливку и обводку активной фигуры, чтобы применить их к другим фигурам</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Вставить атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Применить скопированные заливку и обводку к выбранным фигурам</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>Сти&amp;ли слоя</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Монтажная область из слоёв</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Стили слоя скопированы</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Вставить стили слоя</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Стили слоя вставлены в %1 слой(и)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Удалить стили слоя</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Стили слоя удалены из %1 слоя(ёв)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Выберите слой-фигуру, чтобы скопировать её атрибуты</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Атрибуты фигуры скопированы из %1</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Выберите слои-фигуры, на которые нужно вставить атрибуты</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>У выбранных фигур уже есть эти атрибуты</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Вставить атрибуты фигуры</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Атрибуты фигуры вставлены в слои-фигуры: %1</translation>
     </message>
 </context>
 <context>

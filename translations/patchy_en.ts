@@ -24975,18 +24975,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation type="unfinished"></translation>
     </message>
@@ -28698,26 +28686,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -28735,10 +28703,6 @@ Save your work and close Patchy before running the installer.</source>
     </message>
     <message>
         <source>Warp Text...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -33243,10 +33207,6 @@ Patchy can download the update, replace this AppImage, and start again. You will
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation type="unfinished"></translation>
     </message>
@@ -37128,10 +37088,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38865,6 +38821,90 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Baseline shift:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

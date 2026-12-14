@@ -2111,6 +2111,17 @@ private:
   void add_adjacent_artboard(LayerId id, int side);
   void rename_artboard(LayerId id);
   void new_artboard();
+  // The New Artboard dialog: Name, Size preset, Width, Height, Background. `layers_size`
+  // (Artboard from Layers, #838) starts Width and Height there with Size on Custom, and the
+  // size is not remembered for the next New Artboard. Nullopt on Cancel.
+  struct NewArtboardChoice {
+    std::string name;
+    QSize size;
+    ArtboardBackground background{ArtboardBackground::White};
+    RgbColor color{255, 255, 255};
+  };
+  [[nodiscard]] std::optional<NewArtboardChoice> request_new_artboard(const QString& title,
+                                                                      std::optional<QSize> layers_size);
   void artboard_from_group();
   void artboard_from_layers();
   void convert_artboard_to_group();
@@ -2421,6 +2432,12 @@ private:
   void simplify_target_path();
   void combine_selected_shape_layers(patchy::PathCombineOp op);
   void refresh_combine_shapes_action_states();
+  // Copy / Paste Shape Attributes (#839): the active shape's fill and stroke, pasted onto every
+  // selected editable shape with a path in one undo step; the geometry stays.
+  void copy_shape_attributes();
+  void paste_shape_attributes();
+  // The shape Copy Shape Attributes reads: the active layer when it is a shape with a path.
+  [[nodiscard]] const Layer* shape_attributes_source() const;
   // Point, segment and component commands (GitHub #555, main_window_path_components.cpp;
   // docs/vector-path-edits.md "Point and segment commands", "Component commands").
   void create_path_component_actions(QMenu* layer_shape_menu);
@@ -4273,6 +4290,8 @@ private:
   QAction* path_new_action_{nullptr};
   QAction* path_simplify_action_{nullptr};
   QAction* layer_shape_appearance_action_{nullptr};
+  QAction* layer_copy_shape_attributes_action_{nullptr};
+  QAction* layer_paste_shape_attributes_action_{nullptr};
   // Edit-menu actions the canvas right-click menu's shape section reuses.
   QAction* free_transform_action_{nullptr};
   QAction* transform_selection_action_{nullptr};
@@ -5158,6 +5177,14 @@ private:
     std::vector<PatternResource> patterns;
   };
   std::optional<LayerStyleClipboard> layer_style_clipboard_;
+  // What Copy Shape Attributes took (#839), for this app session only: the fill, the stroke,
+  // and the pattern tiles they reference so a paste into another document can embed them.
+  struct ShapeAttributesClipboard {
+    VectorFill fill;
+    VectorStroke stroke;
+    std::vector<PatternResource> patterns;
+  };
+  std::optional<ShapeAttributesClipboard> shape_attributes_clipboard_;
   // The folder of the last successful Relink to File, the next relink dialog's starting
   // folder for this app session only (in memory, never a settings key; GitHub issue 257).
   QString last_relink_directory_;

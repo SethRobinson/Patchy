@@ -164,6 +164,9 @@ struct LayerEffectRow {
   bool enabled{true};
 };
 [[nodiscard]] std::vector<LayerEffectRow> layer_effect_rows(const LayerStyle& style);
+// The int property each Layer > Layer Styles page entry carries: its LayerStyleEffect, or -1 for
+// Blending Options... The fx badge menu builds its entries from those actions (#841).
+inline constexpr const char* kLayerStylePageEffectProperty = "patchy.layerStylePageEffect";
 // The instance's `enabled` flag, or null when `index` is past that kind's list.
 [[nodiscard]] bool* layer_effect_enabled_flag(LayerStyle& style, LayerStyleEffect effect, std::size_t index);
 // The effect's name as the Layer Style dialog lists it ("Drop Shadow").

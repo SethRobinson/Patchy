@@ -678,7 +678,7 @@ void ui_issue_627_layer_menu_submenus() {
     return;
   }
   CHECK(hide_lock->title() == QStringLiteral("&Hide && Lock"));
-  CHECK(style_menu->title() == QStringLiteral("Layer &Style"));
+  CHECK(style_menu->title() == QStringLiteral("Layer &Styles"));
   CHECK(fill_adjustment->title() == QStringLiteral("Fi&ll and Adjustment Layer"));
   const auto rows = [](QMenu& menu) {
     QStringList names;

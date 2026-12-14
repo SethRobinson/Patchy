@@ -1227,8 +1227,10 @@ void ui_layer_effect_row_context_menu_edits_hides_and_deletes() {
   CHECK(*seen == 4);
 }
 
-// A right-click on the fx badge (#473) opens Copy, Paste and Delete Layer Style and the Layer Styles
-// master switch for that row; it does not open Layer Style (the left click) or the row's menu.
+// A right-click on the fx badge (#473) opens Blending Options... and the effect pages with a check on
+// each effect the layer has (#841), Copy, Paste and Delete Layer Styles and the Layer Styles master
+// switch for that row; it does not open Layer Style (the left click) or the row's menu. An effect
+// entry opens Layer Style; the Layer menu's own entries take no checks.
 void ui_layer_fx_badge_right_click_opens_style_menu() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -1261,18 +1263,60 @@ void ui_layer_fx_badge_right_click_opens_style_menu() {
     }
   });
   dialog_guard.start(20);
-  auto seen = fx_menu("", "issue473_fx_badge_menu");
+  auto seen = fx_menu("", "issue841_fx_badge_menu");
   process_events_for(100);
   dialog_guard.stop();
   CHECK(!dialog_opened);
   CHECK(seen.name == QStringLiteral("layerFxBadgeMenu"));
-  CHECK(seen.actions == (QStringList{QStringLiteral("layerCopyStyleAction"), QStringLiteral("layerPasteStyleAction"),
-                                     QStringLiteral("layerDeleteStyleAction"), QStringLiteral("-"),
-                                     QStringLiteral("layerFxBadgeShowStylesAction")}));
-  CHECK(seen.texts.value(0) == QStringLiteral("Copy Layer Style"));
-  CHECK(seen.texts.value(4) == QStringLiteral("Show Layer Styles"));
-  CHECK(seen.enabled.value(0) && !seen.enabled.value(1) && seen.enabled.value(2));  // nothing copied yet
-  CHECK(seen.enabled.value(4) && seen.checked.value(4));
+  // Entries: Blending Options... [0], the ten effects [2..11], Copy, Paste, Delete [13..15], Show [17].
+  CHECK(seen.actions ==
+        (QStringList{QStringLiteral("layerFxBadgeStyleBlendingOptionsAction"), QStringLiteral("-"),
+                     QStringLiteral("layerFxBadgeStyleBevelEmbossAction"), QStringLiteral("layerFxBadgeStyleStrokeAction"),
+                     QStringLiteral("layerFxBadgeStyleInnerShadowAction"), QStringLiteral("layerFxBadgeStyleInnerGlowAction"),
+                     QStringLiteral("layerFxBadgeStyleSatinAction"), QStringLiteral("layerFxBadgeStyleColorOverlayAction"),
+                     QStringLiteral("layerFxBadgeStyleGradientOverlayAction"),
+                     QStringLiteral("layerFxBadgeStylePatternOverlayAction"),
+                     QStringLiteral("layerFxBadgeStyleOuterGlowAction"), QStringLiteral("layerFxBadgeStyleDropShadowAction"),
+                     QStringLiteral("-"), QStringLiteral("layerCopyStyleAction"), QStringLiteral("layerPasteStyleAction"),
+                     QStringLiteral("layerDeleteStyleAction"), QStringLiteral("-"),
+                     QStringLiteral("layerFxBadgeShowStylesAction")}));
+  CHECK(seen.texts.value(0) == QStringLiteral("Blending Options..."));
+  CHECK(seen.texts.value(2) == QStringLiteral("Bevel && Emboss..."));
+  CHECK(seen.texts.value(11) == QStringLiteral("Drop Shadow..."));
+  CHECK(seen.texts.value(13) == QStringLiteral("Copy Layer Styles"));
+  CHECK(seen.texts.value(17) == QStringLiteral("Show Layer Styles"));
+  // The Badge layer has a Stroke and a Color Overlay: those two are checked, nothing else.
+  for (int index = 0; index < 12; ++index) {
+    CHECK(seen.enabled.value(index) || seen.actions.value(index) == QStringLiteral("-"));
+    CHECK(seen.checked.value(index) == (index == 3 || index == 7));
+  }
+  CHECK(seen.enabled.value(13) && !seen.enabled.value(14) && seen.enabled.value(15));  // nothing copied yet
+  CHECK(seen.enabled.value(17) && seen.checked.value(17));
+  // The Layer menu's shared entries stay plain menu commands.
+  CHECK(!require_action(window, "layerMenuStyleStrokeAction")->isCheckable());
+
+  // An effect entry opens Layer Style for the clicked row; Cancel leaves the style as it was.
+  QString dialog_title;
+  QTimer style_guard;
+  QObject::connect(&style_guard, &QTimer::timeout, [&dialog_opened, &dialog_title] {
+    if (auto* dialog = find_top_level_dialog(QStringLiteral("patchyLayerStyleDialog"));
+        dialog != nullptr && dialog->isVisible()) {
+      dialog_opened = true;
+      dialog_title = dialog->windowTitle();
+      dialog->reject();
+    }
+  });
+  dialog_opened = false;
+  style_guard.start(20);
+  const auto effects_before = badge_layer()->layer_style().effect_count();
+  fx_menu("layerFxBadgeStyleDropShadowAction");
+  for (int wait = 0; wait < 100 && !dialog_opened; ++wait) {
+    process_events_for(20);
+  }
+  style_guard.stop();
+  CHECK(dialog_opened);
+  CHECK(dialog_title.contains(QStringLiteral("Layer Style")));
+  CHECK(badge_layer()->layer_style().effect_count() == effects_before);
   CHECK(doc.active_layer_id() == badge_id);
   CHECK(require_layer_item(*list, QStringLiteral("Badge"))->isSelected());
 
@@ -1282,14 +1326,14 @@ void ui_layer_fx_badge_right_click_opens_style_menu() {
   CHECK(!badge_layer()->layer_style().effects_visible);
   CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
   seen = fx_menu("layerFxBadgeShowStylesAction");
-  CHECK(!seen.checked.value(4));
+  CHECK(!seen.checked.value(17));
   CHECK(badge_layer()->layer_style().effects_visible);
   CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 2);
 
   // Copy fills the clipboard (Paste turns on); Delete clears the clicked row's styles.
   fx_menu("layerCopyStyleAction");
   seen = fx_menu("layerDeleteStyleAction");
-  CHECK(seen.enabled.value(1));
+  CHECK(seen.enabled.value(14));
   CHECK(badge_layer()->layer_style().empty());
   CHECK(badge_row(*list)->findChild<QToolButton*>(QStringLiteral("layerFxBadgeButton")) == nullptr);
 }

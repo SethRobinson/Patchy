@@ -24908,18 +24908,6 @@ Do you want to replace it?</source>
         <translation>編輯圖層樣式(&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>拷貝圖層樣式</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>貼上圖層樣式</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>刪除圖層樣式</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>點陣化</translation>
     </message>
@@ -28641,26 +28629,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation>已更新圖層樣式</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>已複製圖層樣式</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>貼上圖層樣式</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>已將圖層樣式貼到 %1 個圖層</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>刪除圖層樣式</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>已從 %1 個圖層刪除圖層樣式</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>刪除圖層</translation>
     </message>
@@ -28679,10 +28647,6 @@ Save your work and close Patchy before running the installer.</source>
     <message>
         <source>Warp Text...</source>
         <translation>彎曲文字...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>圖層樣式</translation>
     </message>
     <message>
         <source>New</source>
@@ -33198,10 +33162,6 @@ Patchy 可以下載更新、取代這個 AppImage 並重新啟動。在此之前
         <translation>將所選的最上層群組變為包圍其內容的工作區域</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>從圖層建立工作區域(&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>將所選圖層放入包圍它們的新工作區域</translation>
     </message>
@@ -37087,10 +37047,6 @@ Locked: %1</source>
         <translation>隱藏和鎖定(&amp;H)</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>圖層樣式(&amp;S)</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>混合選項...</translation>
     </message>
@@ -38806,6 +38762,90 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>基線位移:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>拷貝圖層樣式</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>貼上圖層樣式</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>刪除圖層樣式</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>從圖層建立工作區域(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>拷貝形狀屬性</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>取用作用中形狀的填滿和筆畫，以便套用到其他形狀</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>貼上形狀屬性</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>將拷貝的填滿和筆畫套用到選取的形狀</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>圖層樣式(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>從圖層建立工作區域</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>已複製圖層樣式</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>貼上圖層樣式</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>已將圖層樣式貼到 %1 個圖層</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>刪除圖層樣式</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>已從 %1 個圖層刪除圖層樣式</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>請選取一個形狀圖層以拷貝其屬性</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>已拷貝 %1 的形狀屬性</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>請選取要貼上屬性的形狀圖層</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>選取的形狀已具有這些屬性</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>貼上形狀屬性</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>已將形狀屬性貼到 %1 個形狀圖層</translation>
     </message>
 </context>
 <context>

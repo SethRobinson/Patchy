@@ -25036,18 +25036,6 @@ Do you want to replace it?</source>
         <translation>레이어 스타일 편집(&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>레이어 스타일 복사</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>레이어 스타일 붙여넣기</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>레이어 스타일 삭제</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>래스터화</translation>
     </message>
@@ -29315,26 +29303,6 @@ Save your work and close Patchy before running the installer.</source>
         <translation>업데이트된 레이어 스타일</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>복사된 레이어 스타일</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>레이어 스타일 붙여넣기</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>레이어 스타일을 %1 레이어에 붙여넣었습니다</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>레이어 스타일 삭제</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>레이어 %1개에서 레이어 스타일을 삭제했습니다</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>레이어 삭제</translation>
     </message>
@@ -29361,10 +29329,6 @@ Save your work and close Patchy before running the installer.</source>
     <message>
         <source>Vertical Text</source>
         <translation>세로 텍스트</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>레이어 스타일</translation>
     </message>
     <message>
         <source>New</source>
@@ -33196,10 +33160,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
     <message>
         <source>Make the selected top-level group an artboard around its content</source>
         <translation>선택한 최상위 그룹을 내용을 감싸는 대지로 만듭니다</translation>
-    </message>
-    <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>레이어에서 대지(&amp;L)</translation>
     </message>
     <message>
         <source>Put the selected layers on a new artboard around them</source>
@@ -37087,10 +37047,6 @@ Locked: %1</source>
         <translation>숨기기 및 잠금(&amp;H)</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>레이어 스타일(&amp;S)</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>혼합 옵션...</translation>
     </message>
@@ -38806,6 +38762,90 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>기준선 이동:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>레이어 스타일 복사</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>레이어 스타일 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>레이어 스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>레이어에서 대지(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>모양 속성 복사</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>활성 모양의 칠과 획을 다른 모양에 넣을 수 있도록 가져옵니다</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>모양 속성 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>선택한 모양에 복사한 칠과 획을 적용합니다</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>레이어 스타일(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>레이어에서 대지</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>레이어 스타일을 복사했습니다</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>레이어 스타일 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>레이어 스타일을 레이어 %1개에 붙여넣었습니다</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>레이어 스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>레이어 %1개에서 레이어 스타일을 삭제했습니다</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>속성을 복사할 모양 레이어를 선택하세요</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>%1의 모양 속성을 복사했습니다</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>속성을 붙여넣을 모양 레이어를 선택하세요</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>선택한 모양에 이미 이 속성이 있습니다</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>모양 속성 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>모양 레이어 %1개에 모양 속성을 붙여넣었습니다</translation>
     </message>
 </context>
 <context>

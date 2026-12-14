@@ -24993,18 +24993,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Ebenen&amp;stile bearbeiten...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>Ebenenstil kopieren</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>Ebenenstil einfügen</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>Ebenenstil löschen</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>Rastern</translation>
     </message>
@@ -28734,26 +28722,6 @@ Speichern Sie Ihre Arbeit und schließen Sie Patchy, bevor Sie das Installations
         <translation>Ebenenstil aktualisiert</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>Ebenenstil kopiert</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>Ebenenstil einfügen</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>Ebenenstil in %1 Ebene(n) eingefügt</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>Ebenenstil löschen</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>Ebenenstil von %1 Ebene(n) gelöscht</translation>
-    </message>
-    <message>
         <source>Delete layer</source>
         <translation>Ebene löschen</translation>
     </message>
@@ -28772,10 +28740,6 @@ Speichern Sie Ihre Arbeit und schließen Sie Patchy, bevor Sie das Installations
     <message>
         <source>Warp Text...</source>
         <translation>Text verkrümmen...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>Ebenenstil</translation>
     </message>
     <message>
         <source>New</source>
@@ -33315,10 +33279,6 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
         <translation>Die ausgewählte Gruppe der obersten Ebene zu einer Zeichenfläche um ihren Inhalt machen</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>Zeichenfläche aus &amp;Ebenen</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>Die ausgewählten Ebenen auf eine neue Zeichenfläche um sie herum legen</translation>
     </message>
@@ -37210,10 +37170,6 @@ Fixiert: %1</translation>
         <translation>Ausblenden und &amp;fixieren</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>Ebenen&amp;stil</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>Fülloptionen...</translation>
     </message>
@@ -38952,6 +38908,90 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     <message>
         <source>Baseline shift:</source>
         <translation>Grundlinienversatz:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>Ebenenstile kopieren</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>Ebenenstile einfügen</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>Ebenenstile löschen</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>Zeichenfläche aus &amp;Ebenen...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>Formattribute kopieren</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>Füllung und Kontur der aktiven Form für andere Formen übernehmen</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>Formattribute einfügen</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>Den ausgewählten Formen die kopierte Füllung und Kontur geben</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>Ebenen&amp;stile</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>Zeichenfläche aus Ebenen</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>Ebenenstile kopiert</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>Ebenenstile einfügen</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>Ebenenstile in %1 Ebene(n) eingefügt</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>Ebenenstile löschen</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>Ebenenstile von %1 Ebene(n) gelöscht</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>Wählen Sie eine Formebene, um ihre Attribute zu kopieren</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>Formattribute von %1 kopiert</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>Wählen Sie die Formebenen, auf die die Attribute eingefügt werden sollen</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>Die ausgewählten Formen haben diese Attribute bereits</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>Formattribute einfügen</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>Formattribute auf %1 Formebene(n) eingefügt</translation>
     </message>
 </context>
 <context>

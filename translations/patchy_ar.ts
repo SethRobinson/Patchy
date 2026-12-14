@@ -25808,18 +25808,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحرير أنماط الطبقة (&amp;S)...</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>نسخ نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>لصق نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>حذف نمط الطبقة</translation>
-    </message>
-    <message>
         <source>Rasterize</source>
         <translation>تنقيط</translation>
     </message>
@@ -26640,10 +26628,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>جعل المجموعة المحددة من المستوى الأعلى لوح رسم يحيط بمحتواها</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>لوح رسم من طبقات (&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>وضع الطبقات المحددة على لوح رسم جديد يحيط بها</translation>
     </message>
@@ -26954,10 +26938,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
         <translation>إخفاء وقفل (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Layer &amp;Style</source>
-        <translation>نمط الطبقة (&amp;S)</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -33818,26 +33798,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>تحرير %1...</translation>
     </message>
     <message>
-        <source>Copied layer style</source>
-        <translation>تم نسخ نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>لصق نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>تم لصق نمط الطبقة (عدد الطبقات: %1)</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>حذف نمط الطبقة</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>تم حذف نمط الطبقة (عدد الطبقات: %1)</translation>
-    </message>
-    <message>
         <source>Orange</source>
         <translation>برتقالي</translation>
     </message>
@@ -33940,10 +33900,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Vertical Text</source>
         <translation>نص رأسي</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>نمط الطبقة</translation>
     </message>
     <message>
         <source>New</source>
@@ -39536,6 +39492,90 @@ Y: %2
     <message>
         <source>Baseline shift:</source>
         <translation>إزاحة خط الأساس:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>نسخ أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>لصق أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>حذف أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>لوح رسم من طبقات (&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>نسخ سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>أخذ التعبئة والحد من الشكل النشط لوضعهما على أشكال أخرى</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>لصق سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>منح الأشكال المحددة التعبئة والحد المنسوخين</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>أنماط الطبقة (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>لوح رسم من طبقات</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>تم نسخ أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>لصق أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>تم لصق أنماط الطبقة (عدد الطبقات: %1)</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>حذف أنماط الطبقة</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>تم حذف أنماط الطبقة (عدد الطبقات: %1)</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>حدد طبقة شكل لنسخ سماتها</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>تم نسخ سمات الشكل من %1</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>حدد طبقات الأشكال للصق السمات عليها</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>الأشكال المحددة لديها هذه السمات بالفعل</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>لصق سمات الشكل</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>تم لصق سمات الشكل (عدد طبقات الأشكال: %1)</translation>
     </message>
 </context>
 <context>

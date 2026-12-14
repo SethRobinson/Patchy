@@ -569,7 +569,7 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
   require_layer_item(*layer_list, QStringLiteral("Rectangle 1"))->setSelected(true);
   QApplication::processEvents();
 
-  // The Layers panel menu lists the four commands in a Combine Shapes submenu.
+  // The Layers panel menu lists the four commands in a Combine Shapes submenu (inside Shape, #839).
   bool layer_menu_listed = false;
   QTimer::singleShot(0, [&] {
     for (auto* widget : QApplication::topLevelWidgets()) {
@@ -662,6 +662,113 @@ void ui_combine_shapes_in_context_menus_and_on_path_components() {
   CHECK(work->path().subpaths[0].op == patchy::PathCombineOp::Add);
   CHECK(work->path().subpaths[1].op == patchy::PathCombineOp::Xor);
   CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
+}
+
+// Copy / Paste Shape Attributes (#839): the source's fill and stroke onto two other shapes in
+// one undo step that restores both, each keeping its own outline. Paste waits for a copy and a
+// selected shape; the Layers panel menu lists both in its Shape submenu.
+void ui_shape_attributes_copy_paste_onto_selected_shapes() {
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto source_id = make_rect_shape_layer(window, *canvas, QPoint(40, 40), QPoint(140, 120));
+  const auto first_id = make_rect_shape_layer(window, *canvas, QPoint(200, 40), QPoint(300, 120));
+  const auto second_id = make_rect_shape_layer(window, *canvas, QPoint(40, 200), QPoint(140, 300));
+  {
+    auto* layer = document.find_layer(source_id);
+    auto content = *std::as_const(*layer).vector_shape();
+    content.fill.kind = patchy::VectorFillKind::Solid;
+    content.fill.color = patchy::RgbColor{200, 30, 40};
+    content.stroke.enabled = true;
+    content.stroke.width = 6.0;
+    content.stroke.alignment = patchy::VectorStrokeAlignment::Outside;
+    content.stroke.cap = patchy::VectorStrokeCap::Round;
+    content.stroke.join = patchy::VectorStrokeJoin::Round;
+    content.stroke.dashes = {2.0, 1.0};
+    content.stroke.opacity = 0.75;
+    content.stroke.content.kind = patchy::VectorFillKind::Solid;
+    content.stroke.content.color = patchy::RgbColor{20, 60, 220};
+    layer->set_vector_shape(std::move(content));
+  }
+  const auto content_of = [&](patchy::LayerId id) {
+    const auto* layer = std::as_const(document).find_layer(id);
+    CHECK(layer != nullptr && layer->vector_shape() != nullptr);
+    return *layer->vector_shape();
+  };
+  const auto same_attributes = [](const patchy::VectorShapeContent& a, const patchy::VectorShapeContent& b) {
+    return a.fill.kind == b.fill.kind && a.fill.color == b.fill.color && a.stroke.enabled == b.stroke.enabled &&
+           a.stroke.width == b.stroke.width && a.stroke.alignment == b.stroke.alignment && a.stroke.cap == b.stroke.cap &&
+           a.stroke.join == b.stroke.join && a.stroke.dashes == b.stroke.dashes && a.stroke.opacity == b.stroke.opacity &&
+           a.stroke.content.kind == b.stroke.content.kind && a.stroke.content.color == b.stroke.content.color;
+  };
+  auto* copy = require_action(window, "layerCopyShapeAttributesAction");
+  auto* paste = require_action(window, "layerPasteShapeAttributesAction");
+  CHECK(copy->menuRole() == QAction::NoRole && paste->menuRole() == QAction::NoRole);
+  patchy::ui::MainWindowTestAccess::select_layers(window, {source_id}, source_id);
+  QApplication::processEvents();
+  CHECK(copy->isEnabled());
+  CHECK(!paste->isEnabled());  // nothing copied yet
+  copy->trigger();
+  CHECK(paste->isEnabled());
+
+  patchy::ui::MainWindowTestAccess::select_layers(window, {first_id, second_id}, first_id);
+  QApplication::processEvents();
+  CHECK(paste->isEnabled());
+  const auto source = content_of(source_id);
+  const auto first_before = content_of(first_id);
+  const auto second_before = content_of(second_id);
+  CHECK(!same_attributes(first_before, source));
+  const auto undo_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  paste->trigger();
+  QApplication::processEvents();
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before + 1);
+  for (const auto& [id, before] : {std::pair{first_id, first_before}, std::pair{second_id, second_before}}) {
+    const auto after = content_of(id);
+    CHECK(same_attributes(after, source));
+    CHECK(after.path == before.path);  // the geometry stays
+  }
+  // The pasted fill is on the pixels too.
+  CHECK(color_close(canvas_pixel(*canvas, QPoint(250, 80)), QColor(200, 30, 40), 8));
+  CHECK(window.statusBar()->currentMessage().startsWith(QStringLiteral("Pasted the shape attributes on 2")));
+
+  patchy::ui::MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(same_attributes(content_of(first_id), first_before));
+  CHECK(same_attributes(content_of(second_id), second_before));
+  CHECK(!color_close(canvas_pixel(*canvas, QPoint(250, 80)), QColor(200, 30, 40), 8));
+
+  // The Layers panel menu: a Shape submenu with the two Layer > Shape actions (one shape
+  // selected, so no Combine Shapes).
+  patchy::ui::MainWindowTestAccess::select_layers(window, {first_id}, first_id);
+  QApplication::processEvents();
+  QStringList listed;
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  QTimer::singleShot(0, [&] {
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      auto* menu = qobject_cast<QMenu*>(widget);
+      if (menu == nullptr || menu->objectName() != QStringLiteral("layerContextMenu")) {
+        continue;
+      }
+      if (auto* submenu = menu->findChild<QMenu*>(QStringLiteral("layerContextShapeMenu"));
+          submenu != nullptr) {
+        listed << submenu->title();
+        for (auto* action : submenu->actions()) {
+          listed << action->objectName();
+        }
+      }
+      menu->close();
+      return;
+    }
+  });
+  CHECK(QMetaObject::invokeMethod(layer_list, "customContextMenuRequested", Qt::DirectConnection,
+                                  Q_ARG(QPoint, layer_list->visualItemRect(
+                                      require_layer_item(*layer_list, QStringLiteral("Rectangle 2"))).center())));
+  QApplication::processEvents();
+  CHECK(listed == (QStringList{QStringLiteral("Shape"), QStringLiteral("layerCopyShapeAttributesAction"),
+                               QStringLiteral("layerPasteShapeAttributesAction")}));
 }
 
 // GitHub #521: a Polygon/Star stays live. Its Sides and Star inset change afterwards in the
@@ -816,6 +923,7 @@ std::vector<patchy::test::TestCase> vector_commands_tests() {
       {"ui_simplify_path_from_canvas_menu_previews_and_explains_no_change",
        ui_simplify_path_from_canvas_menu_previews_and_explains_no_change},
       {"ui_combine_shapes_subtracts_front_and_undoes", ui_combine_shapes_subtracts_front_and_undoes},
+      {"ui_shape_attributes_copy_paste_onto_selected_shapes", ui_shape_attributes_copy_paste_onto_selected_shapes},
       {"ui_combine_shapes_in_context_menus_and_on_path_components",
        ui_combine_shapes_in_context_menus_and_on_path_components},
       {"ui_polygon_stays_live_and_edits_in_properties_panel", ui_polygon_stays_live_and_edits_in_properties_panel},

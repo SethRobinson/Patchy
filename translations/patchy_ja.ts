@@ -27303,38 +27303,6 @@ To update, paste this into a terminal:
         <translation>レイヤースタイル</translation>
     </message>
     <message>
-        <source>Copy Layer Style</source>
-        <translation>レイヤースタイルをコピー</translation>
-    </message>
-    <message>
-        <source>Paste Layer Style</source>
-        <translation>レイヤースタイルを貼り付け</translation>
-    </message>
-    <message>
-        <source>Delete Layer Style</source>
-        <translation>レイヤースタイルを削除</translation>
-    </message>
-    <message>
-        <source>Copied layer style</source>
-        <translation>レイヤースタイルをコピーしました</translation>
-    </message>
-    <message>
-        <source>Paste layer style</source>
-        <translation>レイヤースタイルを貼り付け</translation>
-    </message>
-    <message>
-        <source>Pasted layer style to %1 layer(s)</source>
-        <translation>%1 個のレイヤーにレイヤースタイルを貼り付けました</translation>
-    </message>
-    <message>
-        <source>Delete layer style</source>
-        <translation>レイヤースタイルを削除</translation>
-    </message>
-    <message>
-        <source>Deleted layer style from %1 layer(s)</source>
-        <translation>%1 個のレイヤーからレイヤースタイルを削除しました</translation>
-    </message>
-    <message>
         <source>Updated layer style</source>
         <translation>レイヤースタイルを更新しました</translation>
     </message>
@@ -27911,10 +27879,6 @@ To update, paste this into a terminal:
     <message>
         <source>Warp Text...</source>
         <translation>ワープテキスト...</translation>
-    </message>
-    <message>
-        <source>Layer Style</source>
-        <translation>レイヤースタイル</translation>
     </message>
     <message>
         <source>New</source>
@@ -33198,10 +33162,6 @@ Patchy はアップデートをダウンロードし、この AppImage を置き
         <translation>選択した最上位のグループを、内容を囲むアートボードにします</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers</source>
-        <translation>レイヤーからアートボード(&amp;L)</translation>
-    </message>
-    <message>
         <source>Put the selected layers on a new artboard around them</source>
         <translation>選択したレイヤーを、それらを囲む新しいアートボードに入れます</translation>
     </message>
@@ -37087,10 +37047,6 @@ Locked: %1</source>
         <translation>非表示とロック(&amp;H)</translation>
     </message>
     <message>
-        <source>Layer &amp;Style</source>
-        <translation>レイヤースタイル(&amp;S)</translation>
-    </message>
-    <message>
         <source>Blending Options...</source>
         <translation>描画オプション...</translation>
     </message>
@@ -38806,6 +38762,90 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Baseline shift:</source>
         <translation>ベースラインシフト:</translation>
+    </message>
+    <message>
+        <source>Copy Layer Styles</source>
+        <translation>レイヤースタイルをコピー</translation>
+    </message>
+    <message>
+        <source>Paste Layer Styles</source>
+        <translation>レイヤースタイルを貼り付け</translation>
+    </message>
+    <message>
+        <source>Delete Layer Styles</source>
+        <translation>レイヤースタイルを削除</translation>
+    </message>
+    <message>
+        <source>Artboard from &amp;Layers...</source>
+        <translation>レイヤーからアートボード(&amp;L)...</translation>
+    </message>
+    <message>
+        <source>Copy Shape Attributes</source>
+        <translation>シェイプの属性をコピー</translation>
+    </message>
+    <message>
+        <source>Take the active shape&apos;s fill and stroke to put on other shapes</source>
+        <translation>アクティブなシェイプの塗りと線を、ほかのシェイプに使えるように取り込みます</translation>
+    </message>
+    <message>
+        <source>Paste Shape Attributes</source>
+        <translation>シェイプの属性を貼り付け</translation>
+    </message>
+    <message>
+        <source>Give the selected shapes the copied fill and stroke</source>
+        <translation>選択したシェイプにコピーした塗りと線を適用します</translation>
+    </message>
+    <message>
+        <source>Layer &amp;Styles</source>
+        <translation>レイヤースタイル(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Artboard from Layers</source>
+        <translation>レイヤーからアートボード</translation>
+    </message>
+    <message>
+        <source>Copied layer styles</source>
+        <translation>レイヤースタイルをコピーしました</translation>
+    </message>
+    <message>
+        <source>Paste layer styles</source>
+        <translation>レイヤースタイルを貼り付け</translation>
+    </message>
+    <message>
+        <source>Pasted layer styles to %1 layer(s)</source>
+        <translation>%1 個のレイヤーにレイヤースタイルを貼り付けました</translation>
+    </message>
+    <message>
+        <source>Delete layer styles</source>
+        <translation>レイヤースタイルを削除</translation>
+    </message>
+    <message>
+        <source>Deleted layer styles from %1 layer(s)</source>
+        <translation>%1 個のレイヤーからレイヤースタイルを削除しました</translation>
+    </message>
+    <message>
+        <source>Select a shape layer to copy its attributes</source>
+        <translation>属性をコピーするシェイプレイヤーを選択してください</translation>
+    </message>
+    <message>
+        <source>Copied the shape attributes of %1</source>
+        <translation>%1 のシェイプの属性をコピーしました</translation>
+    </message>
+    <message>
+        <source>Select the shape layers to paste the attributes on</source>
+        <translation>属性を貼り付けるシェイプレイヤーを選択してください</translation>
+    </message>
+    <message>
+        <source>The selected shapes already have these attributes</source>
+        <translation>選択したシェイプには既にこの属性があります</translation>
+    </message>
+    <message>
+        <source>Paste shape attributes</source>
+        <translation>シェイプの属性を貼り付け</translation>
+    </message>
+    <message>
+        <source>Pasted the shape attributes on %1 shape layer(s)</source>
+        <translation>%1 個のシェイプレイヤーにシェイプの属性を貼り付けました</translation>
     </message>
 </context>
 <context>
