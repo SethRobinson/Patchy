@@ -52,6 +52,9 @@ struct ImageSaveOptions {
   // nothing is stored, while this struct default stays lossless for scripts and the CLI.
   bool pdf_lossless{true};
   int pdf_jpeg_quality{90};
+  // With pdf_lossless off: JPEG 2000 instead of JPEG on image pages (PdfExportOptions::jpeg2000;
+  // saveOptions/pdfImageCompression).
+  bool pdf_jpeg2000{false};
   // PDF downsampling target in pixels per inch, 0 for none (PdfExportOptions::downsample_ppi):
   // from the PDF preset (saveOptions/pdfPreset), or saveOptions/pdfDownsamplePpi for Custom.
   int pdf_downsample_ppi{0};

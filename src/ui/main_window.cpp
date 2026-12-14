@@ -4669,7 +4669,7 @@ bool draw_text_layer_to_painter(const Layer& layer, QPainter& painter, bool miss
   draw_text_render_plan(plan, painter);
   painter.restore();
   if (note != nullptr && !missing.isEmpty()) {
-    *note = "text uses a substitute font: " + font_problem;
+    *note = std::string(kSubstituteFontNote) + font_problem;
   }
   return true;
 }

@@ -1059,7 +1059,8 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
       new WrappingCheckBox(tr("Show the export notes after saving a PDF with editable layers"), application_group);
   pdf_export_notes_check->setObjectName(QStringLiteral("preferencesPdfExportNotesCheck"));
   pdf_export_notes_check->setToolTip(
-      tr("The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only."));
+      tr("The notes name text that was saved in a substitute font, which can look different from the canvas. "
+         "Unchecked, they go to the status bar only."));
   pdf_export_notes_check->setChecked(pdf_export_notes_shown_after_save());
   application_form->addRow(pdf_export_notes_check);
 #ifndef Q_OS_WASM

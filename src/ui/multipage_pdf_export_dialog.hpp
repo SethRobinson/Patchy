@@ -7,6 +7,7 @@
 #include <QString>
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -70,6 +71,12 @@ struct PdfOptionsDialogContext {
   // Why the active document cannot keep its layers for reopening (32-bit, larger than
   // Photoshop's 30000 pixels), shown in place of that option's note; empty when it can.
   QString reopen_layers_unavailable;
+  // How many font families the active document's text needs and cannot draw. Above zero a
+  // line under the missing-fonts check names the count beside a Resolve Missing Fonts button
+  // (GitHub issue 831), which calls resolve_missing_fonts (set it, or the button hides): it
+  // runs Type > Resolve Missing Fonts and answers the count left after it.
+  int missing_font_count{0};
+  std::function<int()> resolve_missing_fonts;
   // The editable check's starting state; nullopt takes the remembered one
   // (exportOptions/multiPagePdfEditableLayers).
   std::optional<bool> editable_default;
@@ -90,10 +97,12 @@ struct PdfOptionsDialogContext {
 void apply_pdf_choice_to_save_options(const MultiPagePdfExportChoice& choice, ImageSaveOptions& options);
 
 // PDF Export Notes (pdfExportNotesDialog): after an interactive save with editable layers,
-// what the writer reported, one note per line: each layer that became an image and why
-// (docs/pdf-editable-export.md), a substituted font and the like. Nothing shows for an
-// empty list or once "Don't show this again" turned it off; the notes still go to the
-// status bar. Callers skip it for quiet and unattended saves.
+// the writer's notices that name text drawn in a substitute font (kSubstituteFontNote), one
+// per line: the one case where the page can look different from the canvas
+// (docs/pdf-editable-export.md). Other notices (a layer saved as an image looks the same)
+// never open it. Nothing shows without such a notice or once "Don't show this again" turned
+// it off; every notice still goes to the status bar. Callers skip it for quiet and
+// unattended saves.
 void show_pdf_export_notes(QWidget* parent, const std::vector<std::string>& notices);
 // The persisted choice (saveOptions/pdfShowExportNotes, default on), also in Preferences.
 [[nodiscard]] bool pdf_export_notes_shown_after_save();

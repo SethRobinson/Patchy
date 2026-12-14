@@ -13,6 +13,7 @@
 #include "core/worker_budget.hpp"
 #include "core/resample.hpp"
 #include "formats/miniz/miniz.h"
+#include "formats/jp2_document_io.hpp"
 #include "formats/pdf_finish.hpp"
 #include "psd/psd_tiff.hpp"
 #include "support/translate_noop.hpp"
@@ -161,6 +162,35 @@ std::vector<std::uint8_t> jpeg_bytes(const QImage& image, int quality) {
   }
   const auto* data = reinterpret_cast<const std::uint8_t*>(encoded.constData());
   return std::vector<std::uint8_t>(data, data + encoded.size());
+}
+
+// The tightly packed 8-bit samples of a Grayscale8, RGB888 or CMYK8888 image.
+std::vector<std::uint8_t> packed_samples(const QImage& image, int channels) {
+  const auto row_bytes = static_cast<std::size_t>(image.width()) * static_cast<std::size_t>(channels);
+  std::vector<std::uint8_t> samples(row_bytes * static_cast<std::size_t>(image.height()));
+  for (int y = 0; y < image.height(); ++y) {
+    std::memcpy(samples.data() + static_cast<std::size_t>(y) * row_bytes, image.constScanLine(y), row_bytes);
+  }
+  return samples;
+}
+
+// JPEG 2000 in place of the JPEG `jpeg` that `source` gave at the chosen quality
+// (docs/pdf.md, "Image compression"): at least that JPEG's fidelity and never its size.
+// CMYK is sized to the JPEG alone: Qt hands its Adobe-style inks back in a form the
+// comparison cannot rely on.
+std::vector<std::uint8_t> jpeg2000_like_jpeg(const QImage& source, int channels, const std::vector<std::uint8_t>& jpeg) {
+  const auto samples = packed_samples(source, channels);
+  const jp2::SampleImage image{samples, source.width(), source.height(), channels};
+  if (channels != 4) {
+    const QImage decoded = QImage::fromData(jpeg.data(), static_cast<int>(jpeg.size()), "JPEG");
+    if (decoded.size() == source.size()) {
+      const auto reference =
+          packed_samples(decoded.convertToFormat(channels == 1 ? QImage::Format_Grayscale8 : QImage::Format_RGB888),
+                         channels);
+      return jp2::encode_jp2_like_reference(image, reference, jpeg.size());
+    }
+  }
+  return jp2::encode_jp2_at_size(image, jpeg.size());
 }
 
 QSizeF document_page_points(const Document& document) {
@@ -320,6 +350,7 @@ bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options) {
     if (id == QLatin1String(preset.id)) {
       options.lossless = preset.lossless;
       options.jpeg_quality = preset.jpeg_quality;
+      options.jpeg2000 = false;
       return true;
     }
   }
@@ -362,6 +393,77 @@ void store_pdf_image_quality_id(const QString& id) {
   settings.setValue(QStringLiteral("saveOptions/pdfImageQuality"), id);
   // Builds before the presets read only this bool.
   settings.setValue(QStringLiteral("saveOptions/pdfLossless"), probe.lossless);
+}
+
+std::span<const char* const> pdf_image_compression_ids() {
+  static constexpr std::array<const char*, 3> kIds{kPdfCompressionZipId, kPdfCompressionJpegId,
+                                                   kPdfCompressionJpeg2000Id};
+  return kIds;
+}
+
+std::span<const char* const> pdf_image_level_ids() {
+  static constexpr std::array<const char*, 3> kIds{"high", "medium", "low"};
+  return kIds;
+}
+
+bool apply_pdf_image_compression(const QString& compression, const QString& level, PdfExportOptions& options) {
+  if (compression == QLatin1String(kPdfCompressionZipId)) {
+    return apply_pdf_image_quality(QStringLiteral("lossless"), options);
+  }
+  const bool jpeg2000 = compression == QLatin1String(kPdfCompressionJpeg2000Id);
+  if (!jpeg2000 && compression != QLatin1String(kPdfCompressionJpegId)) {
+    return false;
+  }
+  const auto& levels = pdf_image_level_ids();
+  if (std::none_of(levels.begin(), levels.end(), [&](const char* id) { return level == QLatin1String(id); })) {
+    return false;
+  }
+  if (!apply_pdf_image_quality(level, options)) {
+    return false;
+  }
+  options.jpeg2000 = jpeg2000;
+  return true;
+}
+
+QString pdf_image_compression_id(const PdfExportOptions& options) {
+  return QLatin1String(options.lossless ? kPdfCompressionZipId
+                       : options.jpeg2000 ? kPdfCompressionJpeg2000Id
+                                          : kPdfCompressionJpegId);
+}
+
+QString pdf_image_level_id(const PdfExportOptions& options) {
+  return options.lossless ? QString::fromLatin1(kDefaultPdfImageQualityId)
+                          : pdf_image_quality_id(false, options.jpeg_quality);
+}
+
+QString stored_pdf_image_compression_id() {
+  const auto quality = stored_pdf_image_quality_id();
+  if (quality == QLatin1String("lossless")) {
+    return QLatin1String(kPdfCompressionZipId);
+  }
+  const auto stored = app_settings().value(QStringLiteral("saveOptions/pdfImageCompression")).toString();
+  return QLatin1String(stored == QLatin1String(kPdfCompressionJpeg2000Id) ? kPdfCompressionJpeg2000Id
+                                                                          : kPdfCompressionJpegId);
+}
+
+QString stored_pdf_image_level_id() {
+  const auto quality = stored_pdf_image_quality_id();
+  return quality == QLatin1String("lossless") ? QString::fromLatin1(kDefaultPdfImageQualityId) : quality;
+}
+
+void store_pdf_image_compression(const QString& compression, const QString& level) {
+  PdfExportOptions probe;
+  if (!apply_pdf_image_compression(compression, level, probe)) {
+    return;
+  }
+  store_pdf_image_quality_id(pdf_image_quality_id(probe.lossless, probe.jpeg_quality));
+  // Absent means JPEG; with "lossless" stored it says nothing at all.
+  auto settings = app_settings();
+  if (probe.jpeg2000) {
+    settings.setValue(QStringLiteral("saveOptions/pdfImageCompression"), compression);
+  } else {
+    settings.remove(QStringLiteral("saveOptions/pdfImageCompression"));
+  }
 }
 
 std::span<const PdfPreset> pdf_presets() {
@@ -599,9 +701,14 @@ pdf::ImagePage encode_page_image(const QImage& composite, double width_points, d
                     static_cast<std::size_t>(width) * 4U);
       }
       page.image.bytes = jpeg_bytes(source, options.jpeg_quality);
-      page.image.filter = "DCTDecode";
-      // Qt writes Adobe-style CMYK JPEG, which stores every ink inverted.
-      page.image.decode = "[1 0 1 0 1 0 1 0]";
+      if (options.jpeg2000) {
+        page.image.bytes = jpeg2000_like_jpeg(source, 4, page.image.bytes);
+        page.image.filter = "JPXDecode";
+      } else {
+        page.image.filter = "DCTDecode";
+        // Qt writes Adobe-style CMYK JPEG, which stores every ink inverted.
+        page.image.decode = "[1 0 1 0 1 0 1 0]";
+      }
     }
   } else if (options.lossless) {
     std::vector<std::uint8_t> samples(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) *
@@ -637,6 +744,10 @@ pdf::ImagePage encode_page_image(const QImage& composite, double width_points, d
     }
     page.image.bytes = jpeg_bytes(source, options.jpeg_quality);
     page.image.filter = "DCTDecode";
+    if (options.jpeg2000) {
+      page.image.bytes = jpeg2000_like_jpeg(source, channels, page.image.bytes);
+      page.image.filter = "JPXDecode";
+    }
   }
 
   if (!opaque) {

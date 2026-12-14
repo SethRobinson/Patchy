@@ -3087,6 +3087,7 @@ void write_flat_image_file(const Document& document, const QString& path, const 
     // depth); vectors and text scale by the page, so the export transforms do not apply.
     PdfExportOptions pdf_options{options.pdf_lossless, options.pdf_editable_layers,
                                  options.pdf_missing_fonts_as_images, options.pdf_jpeg_quality};
+    pdf_options.jpeg2000 = options.pdf_jpeg2000 && !options.pdf_lossless;
     pdf_options.keep_original_image_data = options.pdf_keep_original_images;
     pdf_options.searchable_text = options.pdf_searchable_text;
     pdf_options.pages = pdf_page_source_from_token(options.pdf_pages).value_or(PdfPageSource::Artboards);
@@ -3260,6 +3261,7 @@ void write_flat_image_file(const Document& document, const QString& path, const 
   }
   if (lower == "pdf") {
     PdfExportOptions pdf_options{options.pdf_lossless, false, false, options.pdf_jpeg_quality};
+    pdf_options.jpeg2000 = options.pdf_jpeg2000 && !options.pdf_lossless;
     pdf_options.keep_original_image_data = options.pdf_keep_original_images;
     pdf_options.searchable_text = options.pdf_searchable_text;
     pdf_options.pages = pdf_page_source_from_token(options.pdf_pages).value_or(PdfPageSource::Artboards);

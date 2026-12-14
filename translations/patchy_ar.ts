@@ -17170,16 +17170,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تبقى الطبقات كائنات قابلة للتحرير (مسارات ونص وصور). قد لا يطابق ملف PDF مظهر لوحة الرسم تماما: طبقات الضبط وأنماط الطبقة وأقنعة القطع ليس لها هنا شكل PDF قابل للتحرير، فيتم تسطيحها إلى صور عند الحاجة.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>تبقى الأشكال والنصوص قابلة للتحرير مع عتامتها وأقنعة طبقاتها ومعظم أوضاع المزج. أما طبقات الضبط وأنماط الطبقة وأقنعة القطع فتُحفظ كصور؛ وتسردها ملاحظة تظهر بعد الحفظ.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>ملاحظات تصدير PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>تم حفظ ملف PDF. هذه الأجزاء من المستند ليست كائنات قابلة للتحرير فيه، أو يختلف مظهرها هناك:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17274,20 +17266,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تُخفَّض الصور التي تتجاوز 150 بكسل لكل بوصة إلى 150، جودة JPEG 75. للبريد الإلكتروني والشاشات.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>اختر جودة الصورة وتقليل الدقة بنفسك.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>الاحتفاظ بالطبقات لإعادة الفتح في Patchy أو Photoshop</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>يحفظ نسخة من المستند متعدد الطبقات داخل ملف PDF، فيفتحه Patchy وPhotoshop بكل طبقاته. تعرض برامج PDF الأخرى الصفحة فقط، ويكون الملف أكبر.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>تقليل دقة الصور إلى:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17336,6 +17320,81 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>لا تُحفظ الطبقات لإعادة الفتح إلا في ملف PDF من صفحة واحدة للوحة كاملة، لذا لا يحتوي هذا الملف عليها.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>اختر الضغط والجودة وتقليل الدقة بنفسك.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>بلا فقد (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>يُحفظ كل بكسل كما هو تماما. أكبر ملف.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>جيد على الأقل مثل JPEG بالجودة نفسها ولا يكون أكبر أبدا، وغالبا أصغر بكثير. الحفظ أبطأ. يُستخدم للصفحات المحفوظة كصور.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>ملفات أصغر للصور الفوتوغرافية والمستندات الممسوحة؛ يفتحه كل قارئ PDF.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>منخفضة (أصغر ملف)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>تبقى الأشكال والنصوص قابلة للتحرير، مع عتامتها وأقنعة طبقاتها ومعظم أوضاع الدمج. تُحفظ طبقات الضبط وأنماط الطبقات وأقنعة القص كصور تبدو بالشكل نفسه.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>معالجة الخطوط المفقودة...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>يفتح نص &gt; معالجة الخطوط المفقودة، لاستبدال كل خط مفقود بخط مثبت قبل حفظ ملف PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>لا يستخدم هذا المستند أي خط مفقود (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند خطا مفقودا واحدا (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند خطين مفقودين (%n).</numerusform>
+            <numerusform>يستخدم هذا المستند %n خطوط مفقودة.</numerusform>
+            <numerusform>يستخدم هذا المستند %n خطا مفقودا.</numerusform>
+            <numerusform>يستخدم هذا المستند %n خط مفقود.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>الجودة الأقل تعطي ملفا أصغر. تستخدم الصفحات التي تحتفظ بأشكال أو نصوص قابلة للتحرير جودة JPEG عالية ثابتة لصورها.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>تقليل الدقة:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>تخزن الصفحات ذات الكائنات القابلة للتحرير صورها بتنسيق JPEG. يُستخدم JPEG 2000 للصفحات المحفوظة كصورة واحدة.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>تم حفظ ملف PDF. يستخدم النص في هذه الطبقات خطا بديلا، لذا قد يبدو مختلفا عن اللوحة:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>لإبقاء هذا النص كما يبدو على اللوحة، استبدل الخطوط عبر نص &gt; معالجة الخطوط المفقودة، أو احفظ مرة أخرى مع تحديد «عند فقدان خط، تصدير ذلك النص كصورة» في خيارات PDF.</translation>
     </message>
 </context>
 <context>
@@ -39662,10 +39721,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>إظهار ملاحظات التصدير بعد حفظ ملف PDF بطبقات قابلة للتحرير</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>تسرد الملاحظات كل طبقة حُفظت كصورة مع السبب. عند إلغاء التحديد تظهر في شريط الحالة فقط.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>نسخ أنماط الطبقة</translation>
     </message>
@@ -39756,6 +39811,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>غير متاح لمستند يتجاوز عرضه أو ارتفاعه 30000 بكسل، كما في Photoshop.</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>تذكر الملاحظات النص الذي حُفظ بخط بديل، والذي قد يبدو مختلفا عن اللوحة. عند إلغاء التحديد، تظهر في شريط الحالة فقط.</translation>
     </message>
 </context>
 <context>

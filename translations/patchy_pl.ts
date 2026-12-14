@@ -16990,16 +16990,8 @@ Czy chcesz go zastąpić?</translation>
         <translation>Warstwy są zachowywane jako edytowalne obiekty (ścieżki, tekst, obrazy). PDF może wyglądać inaczej niż płótno: warstwy dopasowania, style warstw i maski przycinające nie mają tutaj edytowalnej postaci PDF i w razie potrzeby są spłaszczane do obrazów.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>Kształty i tekst pozostają edytowalne, wraz z kryciem, maskami warstw i większością trybów mieszania. Warstwy dopasowania, style warstw i maski przycinające są zapisywane jako obrazy; uwaga po zapisaniu je wymienia.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>Uwagi dotyczące eksportu PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>Plik PDF został zapisany. Te części dokumentu nie są w nim edytowalnymi obiektami albo wyglądają tam inaczej:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17094,20 +17086,12 @@ Czy chcesz go zastąpić?</translation>
         <translation>Obrazy powyżej 150 pikseli na cal są zmniejszane do 150, jakość JPEG 75. Do poczty i na ekrany.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>Samodzielnie wybierz jakość obrazu i zmniejszanie rozdzielczości.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Zachowaj warstwy do ponownego otwarcia w Patchy lub Photoshopie</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Zapisuje kopię dokumentu z warstwami wewnątrz pliku PDF, aby Patchy i Photoshop otwierały go ze wszystkimi warstwami. Inne programy PDF pokazują tylko stronę, a plik jest większy.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>Zmniejsz rozdzielczość obrazów do:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17156,6 +17140,78 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Warstwy do ponownego otwarcia są zachowywane tylko w jednostronicowym pliku PDF całego obszaru roboczego, więc ten plik PDF ich nie ma.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Samodzielnie wybierz kompresję, jakość i zmniejszanie rozdzielczości.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Bezstratny (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Każdy piksel zostaje zachowany dokładnie. Największy plik.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Co najmniej tak dobry jak JPEG przy tej samej jakości i nigdy większy, często znacznie mniejszy. Wolniejszy zapis. Używany dla stron zapisywanych jako obrazy.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Mniejsze pliki dla zdjęć i skanów; otworzy go każdy czytnik PDF.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Niska (najmniejszy plik)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>Kształty i tekst pozostają edytowalne, z kryciem, maskami warstw i większością trybów mieszania. Warstwy dopasowania, style warstw i maski przycinające są zapisywane jako obrazy, które wyglądają tak samo.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Rozwiąż brakujące czcionki...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Otwiera Tekst &gt; Rozwiąż brakujące czcionki, aby przed zapisaniem pliku PDF zastąpić każdą brakującą czcionkę zainstalowaną.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>Ten dokument używa %n brakującej czcionki.</numerusform>
+            <numerusform>Ten dokument używa %n brakujących czcionek.</numerusform>
+            <numerusform>Ten dokument używa %n brakujących czcionek.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Niższa jakość daje mniejszy plik. Strony z edytowalnymi kształtami lub tekstem używają dla swoich obrazów stałej, wysokiej jakości JPEG.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Zmniejszanie rozdzielczości:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Strony z edytowalnymi obiektami zapisują swoje obrazy jako JPEG. JPEG 2000 jest używany dla stron zapisywanych jako jeden obraz.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>Plik PDF został zapisany. Tekst w tych warstwach używa czcionki zastępczej, więc może wyglądać inaczej niż na obszarze roboczym:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Aby tekst wyglądał jak na obszarze roboczym, zastąp czcionki poleceniem Tekst &gt; Rozwiąż brakujące czcionki albo zapisz ponownie z zaznaczoną opcją „Jeśli brakuje czcionki, eksportuj tekst jako obraz” w Opcjach PDF.</translation>
     </message>
 </context>
 <context>
@@ -39224,10 +39280,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Pokazuj uwagi dotyczące eksportu po zapisaniu pliku PDF z edytowalnymi warstwami</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>Uwagi wymieniają każdą warstwę zapisaną jako obraz oraz powód. Po odznaczeniu trafiają tylko na pasek stanu.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>Skopiuj style warstwy</translation>
     </message>
@@ -39318,6 +39370,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Niedostępne dla dokumentu szerszego lub wyższego niż 30000 pikseli, jak w Photoshopie.</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Uwagi wskazują tekst zapisany czcionką zastępczą, który może wyglądać inaczej niż na obszarze roboczym. Gdy opcja jest wyłączona, pojawiają się tylko na pasku stanu.</translation>
     </message>
 </context>
 <context>

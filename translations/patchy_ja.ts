@@ -16870,16 +16870,8 @@ Do you want to replace it?</source>
         <translation>レイヤーは編集可能なオブジェクト (パス、テキスト、画像) として保持されます。PDF はキャンバスと完全には同じ見た目にならない場合があります。調整レイヤー、レイヤースタイル、クリッピングマスクは編集可能な PDF 形式にできないため、必要に応じて画像に統合されます。</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>シェイプとテキストは、不透明度、レイヤーマスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは画像として保存され、保存後の注意に一覧が表示されます。</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>PDF 書き出しに関する注意</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>PDF を保存しました。ドキュメントの次の部分は、PDF 内で編集可能なオブジェクトになっていないか、見た目が異なります:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -16974,20 +16966,12 @@ Do you want to replace it?</source>
         <translation>150 ピクセル/インチを超える画像は 150 に縮小、JPEG 画質 75。メールや画面表示向け。</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>画質とダウンサンプルを自分で選びます。</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Patchy や Photoshop で開き直せるようにレイヤーを保持</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>レイヤー付きドキュメントのコピーを PDF 内に保存し、Patchy と Photoshop がすべてのレイヤー付きで開けるようにします。他の PDF ソフトではページだけが表示され、ファイルは大きくなります。</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>画像のダウンサンプル先:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17036,6 +17020,76 @@ Do you want to replace it?</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>再オープン用のレイヤーはカンバス全体を 1 ページにした PDF でのみ保持されるため、この PDF には含まれません。</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>圧縮、品質、ダウンサンプルを自分で選びます。</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>可逆圧縮 (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>すべてのピクセルをそのまま保持します。ファイルサイズは最大です。</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>同じ品質の JPEG と同等以上の画質で、サイズが大きくなることはなく、多くの場合ずっと小さくなります。保存に時間がかかります。画像として保存するページに使われます。</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>写真やスキャンのファイルが小さくなります。どの PDF リーダーでも開けます。</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>低 (ファイルサイズ最小)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>シェイプとテキストは、不透明度、レイヤーマスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは画像として保存され、見た目は変わりません。</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>見つからないフォントを解決...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>文字 &gt; 見つからないフォントを解決 を開き、PDF を保存する前に見つからないフォントをインストール済みのフォントに置き換えます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>このドキュメントでは、見つからないフォントが %n 個使われています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>品質を下げるとファイルが小さくなります。編集可能なシェイプやテキストを保持するページの画像には、固定の高品質 JPEG が使われます。</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>ダウンサンプル:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>編集可能なオブジェクトを含むページは画像を JPEG で保存します。JPEG 2000 は 1 枚の画像として保存するページに使われます。</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF を保存しました。次のレイヤーのテキストは代替フォントを使っているため、カンバスと見た目が異なる場合があります:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>テキストをカンバスと同じ見た目に保つには、文字 &gt; 見つからないフォントを解決 でフォントを置き換えるか、PDF オプションで「フォントが見つからないテキストは、代替フォントにせず画像として書き出す」をオンにして保存し直してください。</translation>
     </message>
 </context>
 <context>
@@ -38932,10 +38986,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>編集可能なレイヤー付きの PDF を保存した後に書き出しに関する注意を表示</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>注意には、画像として保存された各レイヤーとその理由が一覧表示されます。オフにすると、ステータスバーにのみ表示されます。</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>レイヤースタイルをコピー</translation>
     </message>
@@ -39026,6 +39076,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Photoshop と同じく、幅または高さが 30000 ピクセルを超えるドキュメントでは使用できません。</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>代替フォントで保存されたテキストを知らせます。カンバスと見た目が異なる場合があります。オフにすると、ステータスバーにだけ表示されます。</translation>
     </message>
 </context>
 <context>

@@ -2408,7 +2408,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       grab_dialog(QStringLiteral("pdfExportNotesDialog"), "pdf_export_notes");
       patchy::ui::show_pdf_export_notes(
           nullptr, {"'Badge' was flattened to an image for PDF export (layer style)",
-                    "'Photo Group' was flattened to an image for PDF export (clipping mask)"});
+                    "'Title' text uses a substitute font: font 'Brush Script Pro' is not installed"});
     }
     grab_dialog(QStringLiteral("quickMaskOptionsDialog"), "quick_mask_options");
     (void)patchy::ui::request_quick_mask_options(nullptr, {});

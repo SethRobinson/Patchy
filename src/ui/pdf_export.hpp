@@ -107,6 +107,11 @@ struct PdfExportOptions {
   // A password to open the document: the finished file is encrypted with AES-256
   // (formats/pdf_finish.hpp). Empty writes no encryption. Never persisted anywhere.
   QString open_password{};
+  // With lossless off: image pages (encode_page_image) are JPEG 2000 (/JPXDecode) instead of
+  // JPEG, sized against the JPEG that jpeg_quality would give (jp2::encode_jp2_like_reference:
+  // no larger, at least as faithful where 9/7 can be). Pages through Qt's engine keep its
+  // JPEG. Persists as saveOptions/pdfImageCompression "jpeg2000" (pdf_image_compression_ids).
+  bool jpeg2000{false};
 };
 
 // The "did this page change since import" fingerprint: the size and RGBA bytes of
@@ -134,8 +139,8 @@ struct PdfImageQualityPreset {
 };
 [[nodiscard]] std::span<const PdfImageQualityPreset> pdf_image_quality_presets();
 inline constexpr const char* kDefaultPdfImageQualityId = "high";
-// Sets lossless and jpeg_quality from a preset id; false (options untouched) when the
-// id is unknown.
+// Sets lossless and jpeg_quality from a preset id (and jpeg2000 off: these ids mean JPEG);
+// false (options untouched) when the id is unknown.
 bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options);
 // The preset an option pair corresponds to (lossless wins; else the nearest quality).
 [[nodiscard]] QString pdf_image_quality_id(bool lossless, int jpeg_quality);
@@ -144,6 +149,31 @@ bool apply_pdf_image_quality(const QString& id, PdfExportOptions& options);
 // (and it says "JPEG"); with the new key absent the answer is the default preset.
 [[nodiscard]] QString stored_pdf_image_quality_id();
 void store_pdf_image_quality_id(const QString& id);
+
+// Image compression in PDF Options (docs/pdf.md, "Image compression"): "zip" (lossless
+// Flate), "jpeg" or "jpeg2000", with a level ("high", "medium", "low", the lossy
+// pdf_image_quality_presets ids) for the two lossy ones. Persisted ids, never changed. The
+// level stays in saveOptions/pdfImageQuality ("lossless" for zip), so a build without this
+// choice reads JPEG at the same level; the codec is saveOptions/pdfImageCompression, which
+// only says something when pdfImageQuality holds a level.
+inline constexpr const char* kPdfCompressionZipId = "zip";
+inline constexpr const char* kPdfCompressionJpegId = "jpeg";
+inline constexpr const char* kPdfCompressionJpeg2000Id = "jpeg2000";
+[[nodiscard]] std::span<const char* const> pdf_image_compression_ids();
+// The lossy levels, best first: the lossy pdf_image_quality_presets ids.
+[[nodiscard]] std::span<const char* const> pdf_image_level_ids();
+// Sets lossless, jpeg_quality and jpeg2000 from a compression and a level (the level is
+// ignored for zip); false (options untouched) for an unknown id.
+bool apply_pdf_image_compression(const QString& compression, const QString& level, PdfExportOptions& options);
+// The compression id options stand for, and their level (the nearest one; "high" for zip).
+[[nodiscard]] QString pdf_image_compression_id(const PdfExportOptions& options);
+[[nodiscard]] QString pdf_image_level_id(const PdfExportOptions& options);
+// The stored choice: zip when saveOptions/pdfImageQuality is "lossless" (whatever wrote it),
+// else jpeg2000 when saveOptions/pdfImageCompression says so, else jpeg; the level is the
+// stored quality id, or the default one for zip.
+[[nodiscard]] QString stored_pdf_image_compression_id();
+[[nodiscard]] QString stored_pdf_image_level_id();
+void store_pdf_image_compression(const QString& compression, const QString& level);
 
 // PDF presets (docs/pdf.md, "Presets and downsampling"): each sets a downsampling target and
 // an image-quality preset together. The ids are persisted (saveOptions/pdfPreset) and never
@@ -157,7 +187,7 @@ struct PdfPreset {
 [[nodiscard]] std::span<const PdfPreset> pdf_presets();
 inline constexpr const char* kCustomPdfPresetId = "custom";
 inline constexpr const char* kDefaultPdfPresetId = "print";
-// Sets lossless, jpeg_quality and downsample_ppi from a preset id other than "custom"; false
+// Sets lossless, jpeg_quality (JPEG, jpeg2000 off) and downsample_ppi from a preset id other than "custom"; false
 // (options untouched) for "custom" or an unknown id.
 bool apply_pdf_preset(const QString& id, PdfExportOptions& options);
 // The stored preset: saveOptions/pdfPreset when it names one; without it "custom" when an

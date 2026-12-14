@@ -16870,16 +16870,8 @@ Do you want to replace it?</source>
         <translation>레이어를 편집 가능한 개체(패스, 텍스트, 이미지)로 유지합니다. PDF가 캔버스와 완전히 같아 보이지 않을 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 편집 가능한 PDF 개체로 표현할 수 없어 필요한 부분을 이미지로 병합합니다.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>모양과 텍스트는 불투명도, 레이어 마스크, 대부분의 혼합 모드와 함께 편집 가능한 상태로 유지됩니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 이미지로 저장되며, 저장 후 노트에 목록이 표시됩니다.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>PDF 내보내기 노트</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>PDF를 저장했습니다. 문서의 다음 부분은 PDF에서 편집 가능한 개체가 아니거나 다르게 보입니다:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -16974,20 +16966,12 @@ Do you want to replace it?</source>
         <translation>인치당 150픽셀을 넘는 이미지는 150으로 줄이고, JPEG 품질 75. 이메일과 화면용.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>이미지 품질과 다운샘플링을 직접 선택합니다.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Patchy 또는 Photoshop에서 다시 열 수 있도록 레이어 유지</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>레이어가 있는 문서의 사본을 PDF 안에 저장하여 Patchy와 Photoshop이 모든 레이어와 함께 열 수 있게 합니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>이미지 다운샘플링:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17036,6 +17020,76 @@ Do you want to replace it?</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>다시 열기용 레이어는 전체 캔버스를 한 페이지로 담은 PDF에서만 유지되므로 이 PDF에는 없습니다.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>압축, 품질, 다운샘플링을 직접 선택합니다.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>무손실(ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>모든 픽셀을 정확히 유지합니다. 파일이 가장 큽니다.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>같은 품질의 JPEG만큼 좋고 결코 더 크지 않으며, 대개 훨씬 작습니다. 저장이 더 느립니다. 이미지로 저장되는 페이지에 사용됩니다.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>사진과 스캔의 파일이 작아집니다. 모든 PDF 리더에서 열립니다.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>낮음(가장 작은 파일)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>모양과 텍스트는 불투명도, 레이어 마스크, 대부분의 혼합 모드를 유지한 채 편집할 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 이미지로 저장되며 모양은 같습니다.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>누락된 글꼴 해결...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>문자 &gt; 누락된 글꼴 해결을 열어 PDF를 저장하기 전에 누락된 각 글꼴을 설치된 글꼴로 바꿉니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>이 문서에서 누락된 글꼴 %n개를 사용합니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>품질이 낮을수록 파일이 작아집니다. 편집 가능한 모양이나 텍스트를 유지하는 페이지의 이미지는 고정된 높은 JPEG 품질을 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>다운샘플링:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>편집 가능한 개체가 있는 페이지는 이미지를 JPEG로 저장합니다. JPEG 2000은 하나의 이미지로 저장되는 페이지에 사용됩니다.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF를 저장했습니다. 다음 레이어의 텍스트는 대체 글꼴을 사용하므로 캔버스와 다르게 보일 수 있습니다:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>텍스트를 캔버스와 같은 모양으로 유지하려면 문자 &gt; 누락된 글꼴 해결로 글꼴을 바꾸거나, PDF 옵션에서 "글꼴이 누락된 경우 해당 텍스트를 이미지로 내보냅니다"를 선택하고 다시 저장하십시오.</translation>
     </message>
 </context>
 <context>
@@ -38932,10 +38986,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>편집 가능한 레이어가 있는 PDF를 저장한 후 내보내기 노트 표시</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>노트에는 이미지로 저장된 각 레이어와 그 이유가 나열됩니다. 선택을 해제하면 상태 표시줄에만 표시됩니다.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>레이어 스타일 복사</translation>
     </message>
@@ -39026,6 +39076,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Photoshop과 마찬가지로 너비나 높이가 30000픽셀을 넘는 문서에서는 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>대체 글꼴로 저장되어 캔버스와 다르게 보일 수 있는 텍스트를 알려 줍니다. 선택하지 않으면 상태 표시줄에만 표시됩니다.</translation>
     </message>
 </context>
 <context>

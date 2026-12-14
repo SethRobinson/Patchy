@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -407,6 +408,201 @@ std::vector<std::uint8_t> write_jp2(const Document& document) {
   }
   stream.reset();  // flushes
   return std::move(sink.bytes);
+}
+
+namespace {
+
+// The stream encoders' common part: `configure` fills in how the code is sized.
+template <typename Configure>
+std::vector<std::uint8_t> encode_samples(const SampleImage& source, Configure configure) {
+  const int components = source.components;
+  if (source.width <= 0 || source.height <= 0 || source.width > kMaxSide || source.height > kMaxSide ||
+      (components != 1 && components != 3 && components != 4) ||
+      source.samples.size() != static_cast<std::size_t>(source.width) * static_cast<std::size_t>(source.height) *
+                                   static_cast<std::size_t>(components)) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Cannot write an empty image as JPEG 2000"));
+  }
+  opj_image_cmptparm_t params[4];
+  std::memset(params, 0, sizeof(params));
+  for (int c = 0; c < components; ++c) {
+    params[c].dx = 1;
+    params[c].dy = 1;
+    params[c].w = static_cast<OPJ_UINT32>(source.width);
+    params[c].h = static_cast<OPJ_UINT32>(source.height);
+    params[c].prec = 8;
+    params[c].sgnd = 0;
+  }
+  const auto space = components == 1 ? OPJ_CLRSPC_GRAY : components == 3 ? OPJ_CLRSPC_SRGB : OPJ_CLRSPC_CMYK;
+  std::unique_ptr<opj_image_t, ImageDeleter> image(
+      opj_image_create(static_cast<OPJ_UINT32>(components), params, space));
+  if (!image) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"));
+  }
+  image->x0 = 0;
+  image->y0 = 0;
+  image->x1 = static_cast<OPJ_UINT32>(source.width);
+  image->y1 = static_cast<OPJ_UINT32>(source.height);
+  const std::size_t pixels = static_cast<std::size_t>(source.width) * static_cast<std::size_t>(source.height);
+  const auto* in = source.samples.data();
+  for (std::size_t i = 0; i < pixels; ++i) {
+    for (int c = 0; c < components; ++c) {
+      image->comps[c].data[i] = *in++;
+    }
+  }
+  opj_cparameters_t parameters;
+  opj_set_default_encoder_parameters(&parameters);
+  parameters.tcp_numlayers = 1;
+  parameters.irreversible = 1;
+  // The colour transform decorrelates RGB; inks and a single gray channel are coded as they are.
+  parameters.tcp_mct = components == 3 ? 1 : 0;
+  int resolutions = 1;
+  while (resolutions < 6 && (std::min(source.width, source.height) >> resolutions) >= 1) {
+    ++resolutions;
+  }
+  parameters.numresolution = resolutions;
+  configure(parameters);
+  std::string error;
+  std::unique_ptr<opj_codec_t, CodecDeleter> codec(opj_create_compress(OPJ_CODEC_JP2));
+  if (!codec) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"));
+  }
+  opj_set_error_handler(codec.get(), record_error, &error);
+  opj_set_warning_handler(codec.get(), ignore_message, nullptr);
+  opj_set_info_handler(codec.get(), ignore_message, nullptr);
+  if (!opj_setup_encoder(codec.get(), &parameters, image.get())) {
+    throw failure(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"), error);
+  }
+  WriteStream sink;
+  std::unique_ptr<opj_stream_t, StreamDeleter> stream(opj_stream_default_create(OPJ_FALSE));
+  opj_stream_set_write_function(stream.get(), write_bytes);
+  opj_stream_set_skip_function(stream.get(), skip_write);
+  opj_stream_set_seek_function(stream.get(), seek_write);
+  opj_stream_set_user_data(stream.get(), &sink, nullptr);
+  if (!opj_start_compress(codec.get(), image.get(), stream.get()) || !opj_encode(codec.get(), stream.get()) ||
+      !opj_end_compress(codec.get(), stream.get())) {
+    throw failure(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"), error);
+  }
+  stream.reset();  // flushes
+  return std::move(sink.bytes);
+}
+
+// The interleaved 8-bit samples of a stream encode_samples wrote for `like` (same size and
+// component count), to measure what a decoder gives back.
+std::vector<std::uint8_t> decode_samples(std::span<const std::uint8_t> bytes, const SampleImage& like) {
+  std::string error;
+  std::unique_ptr<opj_codec_t, CodecDeleter> codec(opj_create_decompress(OPJ_CODEC_JP2));
+  if (!codec) {
+    throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"));
+  }
+  opj_set_error_handler(codec.get(), record_error, &error);
+  opj_set_warning_handler(codec.get(), ignore_message, nullptr);
+  opj_set_info_handler(codec.get(), ignore_message, nullptr);
+  opj_dparameters_t parameters;
+  opj_set_default_decoder_parameters(&parameters);
+  ReadStream source{bytes, 0};
+  std::unique_ptr<opj_stream_t, StreamDeleter> stream(opj_stream_default_create(OPJ_TRUE));
+  opj_stream_set_read_function(stream.get(), read_bytes);
+  opj_stream_set_skip_function(stream.get(), skip_bytes);
+  opj_stream_set_seek_function(stream.get(), seek_bytes);
+  opj_stream_set_user_data(stream.get(), &source, nullptr);
+  opj_stream_set_user_data_length(stream.get(), static_cast<OPJ_UINT64>(bytes.size()));
+  opj_image_t* raw_image = nullptr;
+  if (!opj_setup_decoder(codec.get(), &parameters) || !opj_read_header(stream.get(), codec.get(), &raw_image)) {
+    opj_image_destroy(raw_image);
+    throw failure(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"), error);
+  }
+  std::unique_ptr<opj_image_t, ImageDeleter> image(raw_image);
+  if (!opj_decode(codec.get(), stream.get(), image.get()) || !opj_end_decompress(codec.get(), stream.get()) ||
+      image->numcomps != static_cast<OPJ_UINT32>(like.components)) {
+    throw failure(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"), error);
+  }
+  const std::size_t pixels = static_cast<std::size_t>(like.width) * static_cast<std::size_t>(like.height);
+  for (int c = 0; c < like.components; ++c) {
+    const auto& comp = image->comps[c];
+    if (comp.data == nullptr || comp.w != static_cast<OPJ_UINT32>(like.width) ||
+        comp.h != static_cast<OPJ_UINT32>(like.height)) {
+      throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "The JPEG 2000 file could not be written"));
+    }
+  }
+  std::vector<std::uint8_t> samples(pixels * static_cast<std::size_t>(like.components));
+  auto* out = samples.data();
+  for (std::size_t i = 0; i < pixels; ++i) {
+    for (int c = 0; c < like.components; ++c) {
+      *out++ = static_cast<std::uint8_t>(std::clamp(image->comps[c].data[i], 0, 255));
+    }
+  }
+  return samples;
+}
+
+}  // namespace
+
+std::vector<std::uint8_t> encode_jp2_at_psnr(const SampleImage& image, double target_psnr_db) {
+  return encode_samples(image, [&](opj_cparameters_t& parameters) {
+    parameters.cp_fixed_quality = 1;
+    parameters.tcp_distoratio[0] = static_cast<float>(std::clamp(target_psnr_db, 10.0, 99.0));
+  });
+}
+
+std::vector<std::uint8_t> encode_jp2_at_size(const SampleImage& image, std::size_t max_bytes) {
+  const double raw = static_cast<double>(image.samples.size());
+  // OpenJPEG's rate control aims at the codestream and can overshoot a little (headers, the
+  // JP2 boxes, a small image's last code-block passes): aim lower until the stream fits. The
+  // steps are fixed, so the result stays deterministic.
+  double budget = static_cast<double>(std::max<std::size_t>(max_bytes, 1));
+  std::vector<std::uint8_t> bytes;
+  for (int attempt = 0; attempt < 6; ++attempt) {
+    bytes = encode_samples(image, [&](opj_cparameters_t& parameters) {
+      parameters.cp_disto_alloc = 1;
+      // A compression ratio over the raw samples; 1 would mean "no limit" to OpenJPEG.
+      parameters.tcp_rates[0] = static_cast<float>(std::max(1.0, raw / budget));
+    });
+    if (bytes.size() <= max_bytes) {
+      break;
+    }
+    budget *= 0.9 * static_cast<double>(max_bytes) / static_cast<double>(bytes.size());
+  }
+  return bytes;
+}
+
+double sample_psnr_db(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b) {
+  if (a.size() != b.size() || a.empty()) {
+    return 0.0;
+  }
+  // Integer sum of squares: exact, so the result does not depend on summation order.
+  std::uint64_t sum = 0;
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    const int d = static_cast<int>(a[i]) - static_cast<int>(b[i]);
+    sum += static_cast<std::uint64_t>(d * d);
+  }
+  if (sum == 0U) {
+    return std::numeric_limits<double>::infinity();
+  }
+  const double mse = static_cast<double>(sum) / static_cast<double>(a.size());
+  return 10.0 * std::log10(255.0 * 255.0 / mse);
+}
+
+std::vector<std::uint8_t> encode_jp2_like_reference(const SampleImage& image, std::span<const std::uint8_t> reference,
+                                                    std::size_t reference_bytes) {
+  // OpenJPEG measures its target after the colour transform, so the decoded samples land
+  // 0.5 to 0.8 dB under it (calibrated on photos, docs/pdf.md): aim that much higher, then
+  // decode and check, and aim higher again by what was missing. Every step is fixed, so the
+  // result is deterministic.
+  const double reference_psnr = sample_psnr_db(image.samples, reference);
+  if (std::isfinite(reference_psnr) && reference_psnr > 0.0) {
+    double target = reference_psnr + 0.8;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+      auto bytes = encode_jp2_at_psnr(image, target);
+      if (bytes.size() > reference_bytes) {
+        break;
+      }
+      const double reached = sample_psnr_db(image.samples, decode_samples(bytes, image));
+      if (reached >= reference_psnr) {
+        return bytes;
+      }
+      target += reference_psnr - reached + 0.25;
+    }
+  }
+  return encode_jp2_at_size(image, reference_bytes);
 }
 
 }  // namespace patchy::jp2

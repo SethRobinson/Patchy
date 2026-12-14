@@ -331,6 +331,13 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   statusBar()->showMessage(message);
 }
 
+int MainWindow::active_document_missing_font_count() const {
+  if (!has_active_document()) {
+    return 0;
+  }
+  return static_cast<int>(document_missing_fonts(std::as_const(document())).size());
+}
+
 int MainWindow::resolve_missing_fonts(const QHash<QString, QString>& replacements, int* skipped_locked) {
   if (skipped_locked != nullptr) {
     *skipped_locked = 0;

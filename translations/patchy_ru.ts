@@ -16990,16 +16990,8 @@ Do you want to replace it?</source>
         <translation>Слои сохраняются как редактируемые объекты (контуры, текст, изображения). PDF-файл может выглядеть не совсем так, как холст: корректирующие слои, стили слоёв и обтравочные маски здесь не имеют редактируемой PDF-формы и при необходимости сводятся к изображениям.</translation>
     </message>
     <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images; a note after the save lists them.</source>
-        <translation>Фигуры и текст остаются редактируемыми вместе с непрозрачностью, слоями-масками и большинством режимов наложения. Корректирующие слои, стили слоёв и обтравочные маски сохраняются как изображения; примечание после сохранения перечисляет их.</translation>
-    </message>
-    <message>
         <source>PDF Export Notes</source>
         <translation>Примечания об экспорте PDF</translation>
-    </message>
-    <message>
-        <source>The PDF was saved. These parts of the document are not editable objects in it, or look different there:</source>
-        <translation>PDF сохранён. Эти части документа не являются в нём редактируемыми объектами или выглядят там иначе:</translation>
     </message>
     <message>
         <source>Export notes go to the status bar from now on. Turn this window back on in Preferences &gt; Application.</source>
@@ -17094,20 +17086,12 @@ Do you want to replace it?</source>
         <translation>Изображения выше 150 пикселей на дюйм уменьшаются до 150, качество JPEG 75. Для почты и экранов.</translation>
     </message>
     <message>
-        <source>Choose the image quality and downsampling yourself.</source>
-        <translation>Выберите качество изображения и понижение разрешения сами.</translation>
-    </message>
-    <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
         <translation>Сохранить слои для повторного открытия в Patchy или Photoshop</translation>
     </message>
     <message>
         <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Сохраняет копию документа со слоями внутри PDF, чтобы Patchy и Photoshop открывали его со всеми слоями. Другие программы для PDF показывают только страницу, а файл становится больше.</translation>
-    </message>
-    <message>
-        <source>Downsample images to:</source>
-        <translation>Понизить разрешение изображений до:</translation>
     </message>
     <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
@@ -17156,6 +17140,78 @@ Do you want to replace it?</source>
     <message>
         <source>Layers for reopening are kept only in a PDF of one page of the whole canvas, so this PDF has none.</source>
         <translation>Слои для повторного открытия сохраняются только в PDF из одной страницы всего холста, поэтому в этом PDF их нет.</translation>
+    </message>
+    <message>
+        <source>Choose the compression, quality and downsampling yourself.</source>
+        <translation>Выберите сжатие, качество и понижение разрешения самостоятельно.</translation>
+    </message>
+    <message>
+        <source>Lossless (ZIP)</source>
+        <translation>Без потерь (ZIP)</translation>
+    </message>
+    <message>
+        <source>JPEG 2000</source>
+        <translation>JPEG 2000</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>Every pixel is kept exactly. The largest file.</source>
+        <translation>Каждый пиксель сохраняется точно. Самый большой файл.</translation>
+    </message>
+    <message>
+        <source>At least as good as JPEG at the same quality and never larger, often much smaller. Slower to save. Used for pages saved as images.</source>
+        <translation>Не хуже JPEG того же качества и никогда не больше, часто намного меньше. Сохраняется медленнее. Применяется к страницам, сохраняемым как изображения.</translation>
+    </message>
+    <message>
+        <source>Smaller files for photos and scans; every PDF reader opens it.</source>
+        <translation>Файлы меньше для фотографий и сканов; открывается в любой программе для PDF.</translation>
+    </message>
+    <message>
+        <source>Low (smallest file)</source>
+        <translation>Низкое (самый маленький файл)</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
+        <translation>Фигуры и текст остаются редактируемыми, с непрозрачностью, масками слоёв и большинством режимов наложения. Корректирующие слои, стили слоёв и обтравочные маски сохраняются как изображения, которые выглядят так же.</translation>
+    </message>
+    <message>
+        <source>Resolve Missing Fonts...</source>
+        <translation>Заменить отсутствующие шрифты...</translation>
+    </message>
+    <message>
+        <source>Opens Type &gt; Resolve Missing Fonts, to replace each missing font with an installed one before the PDF is saved.</source>
+        <translation>Открывает Текст &gt; Заменить отсутствующие шрифты, чтобы до сохранения PDF заменить каждый отсутствующий шрифт установленным.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This document uses %n missing font(s).</source>
+        <translation>
+            <numerusform>В документе используется %n отсутствующий шрифт.</numerusform>
+            <numerusform>В документе используются %n отсутствующих шрифта.</numerusform>
+            <numerusform>В документе используется %n отсутствующих шрифтов.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Lower quality makes a smaller file. Pages that keep editable shapes or text use a fixed high JPEG quality for their images.</source>
+        <translation>Чем ниже качество, тем меньше файл. Страницы с редактируемыми фигурами или текстом используют для своих изображений фиксированное высокое качество JPEG.</translation>
+    </message>
+    <message>
+        <source>Downsampling:</source>
+        <translation>Понижение разрешения:</translation>
+    </message>
+    <message>
+        <source>Pages with editable objects store their images as JPEG. JPEG 2000 is used for pages saved as one image.</source>
+        <translation>Страницы с редактируемыми объектами хранят свои изображения в JPEG. JPEG 2000 используется для страниц, сохраняемых одним изображением.</translation>
+    </message>
+    <message>
+        <source>The PDF was saved. Text in these layers uses a substitute font, so it can look different from the canvas:</source>
+        <translation>PDF сохранён. Текст в этих слоях использует замещающий шрифт, поэтому может выглядеть иначе, чем на холсте:</translation>
+    </message>
+    <message>
+        <source>To keep that text as it looks on the canvas, replace the fonts with Type &gt; Resolve Missing Fonts, or save again with &quot;When a font is missing, export that text as an image&quot; checked in PDF Options.</source>
+        <translation>Чтобы текст выглядел как на холсте, замените шрифты через Текст &gt; Заменить отсутствующие шрифты или сохраните снова, включив «Если шрифт отсутствует, экспортировать текст как изображение» в параметрах PDF.</translation>
     </message>
 </context>
 <context>
@@ -39224,10 +39280,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Показывать примечания об экспорте после сохранения PDF с редактируемыми слоями</translation>
     </message>
     <message>
-        <source>The notes list each layer that was saved as an image, and why. Unchecked, they go to the status bar only.</source>
-        <translation>В примечаниях перечислены все слои, сохранённые как изображения, и причины. Если флажок снят, они показываются только в строке состояния.</translation>
-    </message>
-    <message>
         <source>Copy Layer Styles</source>
         <translation>Копировать стили слоя</translation>
     </message>
@@ -39318,6 +39370,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Not available for a document over 30000 pixels wide or high, as in Photoshop.</source>
         <translation>Недоступно для документа шире или выше 30000 пикселей, как в Photoshop.</translation>
+    </message>
+    <message>
+        <source>The notes name text that was saved in a substitute font, which can look different from the canvas. Unchecked, they go to the status bar only.</source>
+        <translation>Примечания называют текст, сохранённый замещающим шрифтом, который может выглядеть иначе, чем на холсте. Если флажок снят, они выводятся только в строке состояния.</translation>
     </message>
 </context>
 <context>
