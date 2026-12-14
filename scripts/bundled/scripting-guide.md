@@ -409,11 +409,12 @@ doc.exportAs("page.pdf", {imageQuality: "high", editableLayers: true});
 
 | Extension | Keys |
 | --- | --- |
-| `.jpg`, `.jpeg` | `quality` (0 to 100), `progressive` and `optimizeCoding` (smaller web files, both off by default), `thumbnail` (the EXIF preview thumbnail, on by default; written when EXIF is kept, and with every `metadata` choice when set to `true` explicitly) |
+| `.jpg`, `.jpeg` | `quality` (0 to 100), `progressive` and `optimizeCoding` (smaller web files; without them, the JPEG Options dialog's choice, off until turned on there), `thumbnail` (the EXIF preview thumbnail, on by default; written when EXIF is kept, and with every `metadata` choice when set to `true` explicitly) |
 | `.webp` | `quality` (0 to 100), `lossless` |
 | `.jxr` | `quality` (1 to 100), `lossless` |
 | `.jxl` | `quality` (1 to 100), `lossless`, `effort` (1 to 9), `animate` (visible top-level layers become frames, top first), `frameDelayMs`, `loopCount` (0 loops forever), `keepEarlierFrames` |
 | `.avif` | `quality` (0 to 100), `lossless`, `speed` (0 to 10, lower is smaller and slower) |
+| `.jp2`, `.j2k`, `.j2c`, `.jpc`, `.jpx`, `.jpf` | `lossless` (on by default), `quality` (1 to 100, default 80; used when `lossless` is `false`) |
 | `.dds` | `compression` (`"auto"`, `"uncompressed"`, `"bc1"`, `"bc3"`, `"bc4"`, `"bc5"`, `"bc7"`), `mipmaps` (`"auto"`, `"on"`, `"off"`). Automatic keeps an opened .dds file's format and otherwise picks BC1 for opaque images and BC3 with transparency. |
 | `.ico`, `.cur` | `sizes` (an array from 16, 24, 32, 48, 64, 128, 256), `resample` (`"auto"`, `"nearest"`, `"smooth"`); `.cur` also `hotspot: {x, y}` |
 | `.bmp` | `encoding` (`"rgba32"`, `"rgb24"`, `"indexed8"`, `"indexed4"`, `"indexed2"`), `paletteMode` (`"exact"`, `"quantize"`, `"paletteFile"`), `palettePath` |

@@ -17178,6 +17178,10 @@ Do you want to replace it?</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>선택 영역에 비교할 텍스트가 없습니다. 텍스트 한 줄을 선택하세요.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000 옵션</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

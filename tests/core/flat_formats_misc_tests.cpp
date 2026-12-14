@@ -2580,6 +2580,78 @@ void jp2_round_trips_losslessly_at_8_and_16_bits() {
 }
 
 
+// Save As's JPEG 2000 Options (GitHub issue 845): the default WriteOptions write the lossless
+// bytes a save always wrote, and a lossy save is smaller, grows with the quality, keeps the
+// document's depth and alpha, and reopens near its PSNR target.
+void jp2_lossy_save_follows_its_quality_and_lossless_stays_byte_identical() {
+  using patchy::BitDepth;
+  CHECK(patchy::jp2::jp2_quality_psnr_db(1) > 20.0 && patchy::jp2::jp2_quality_psnr_db(1) < 21.0);
+  CHECK(patchy::jp2::jp2_quality_psnr_db(80) == 44.0);
+  CHECK(patchy::jp2::jp2_quality_psnr_db(100) == 50.0);
+  CHECK(patchy::jp2::jp2_quality_psnr_db(400) == 50.0);
+  constexpr int kWidth = 96;
+  constexpr int kHeight = 64;
+  for (const auto depth : {BitDepth::UInt8, BitDepth::UInt16}) {
+    const auto format = patchy::with_bit_depth(patchy::PixelFormat::rgba8(), depth);
+    patchy::Document document(kWidth, kHeight, format);
+    document.color_state().bit_depth = depth;
+    patchy::PixelBuffer pixels(kWidth, kHeight, format);
+    std::uint64_t state = 0x845ULL;
+    std::vector<std::uint8_t> expected8;
+    for (std::int32_t y = 0; y < kHeight; ++y) {
+      auto row = pixels.row(y);
+      for (std::int32_t x = 0; x < kWidth; ++x) {
+        state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+        const int noise = static_cast<int>((state >> 59) & 7U);
+        // A soft alpha edge on the right, so the lossy file keeps an alpha channel.
+        const int values[4] = {(x * 2 + noise) % 256, (y * 3 + noise) % 256, (x + y + noise) % 256,
+                               x < 80 ? 255 : 160};
+        for (int c = 0; c < 4; ++c) {
+          expected8.push_back(static_cast<std::uint8_t>(values[c]));
+          if (depth == BitDepth::UInt8) {
+            row[x * 4 + c] = static_cast<std::uint8_t>(values[c]);
+          } else {
+            reinterpret_cast<std::uint16_t*>(row.data())[x * 4 + c] = static_cast<std::uint16_t>(values[c] * 257);
+          }
+        }
+      }
+    }
+    document.add_pixel_layer("Background", std::move(pixels));
+    const auto lossless = patchy::jp2::write_jp2(document);
+    // Quality means nothing while lossless: the bytes stay those of a plain save.
+    CHECK(patchy::jp2::write_jp2(document, {true, 20}) == lossless);
+    const auto low = patchy::jp2::write_jp2(document, {false, 30});
+    const auto high = patchy::jp2::write_jp2(document, {false, 90});
+    CHECK(patchy::jp2::sniff(low) && patchy::jp2::sniff(high));
+    CHECK(low.size() < high.size());
+    CHECK(high.size() < lossless.size());
+    // The same choices give the same bytes.
+    CHECK(patchy::jp2::write_jp2(document, {false, 30}) == low);
+    const auto reopened = patchy::jp2::read_jp2(high);
+    CHECK(reopened.document.width() == kWidth && reopened.document.height() == kHeight);
+    CHECK(std::as_const(reopened.document).color_state().bit_depth == depth);
+    const auto& back = std::as_const(reopened.document).layers().front().pixels();
+    CHECK(back.format().channels == 4);
+    std::vector<std::uint8_t> back8;
+    bool alpha_kept = false;
+    for (std::int32_t y = 0; y < kHeight; ++y) {
+      const auto row = back.row(y);
+      for (std::int32_t x = 0; x < kWidth * 4; ++x) {
+        const int value = depth == BitDepth::UInt8
+                              ? row[x]
+                              : (reinterpret_cast<const std::uint16_t*>(row.data())[x] + 128) / 257;
+        back8.push_back(static_cast<std::uint8_t>(value));
+        alpha_kept = alpha_kept || (x % 4 == 3 && value < 200);
+      }
+    }
+    CHECK(alpha_kept);
+    // Quality 90 aims at 47 dB; the decoded samples land a little under the target.
+    const double psnr = patchy::jp2::sample_psnr_db(expected8, back8);
+    CHECK(psnr > 40.0);
+    CHECK(std::isfinite(psnr));
+  }
+}
+
 // The JP2 streams PDF image pages use for JPEG 2000 (docs/pdf.md, "Image compression"): the
 // same samples give the same bytes, lossy is smaller than lossless, the reference policy is
 // never larger than its budget, and Patchy's PDF reader takes the page as one JPX image.
@@ -2989,6 +3061,8 @@ std::vector<patchy::test::TestCase> flat_formats_misc_tests() {
       {"hdr_rgbe_round_trips_linear_values", hdr_rgbe_round_trips_linear_values},
       {"exr_round_trips_float_rgba", exr_round_trips_float_rgba},
       {"jp2_round_trips_losslessly_at_8_and_16_bits", jp2_round_trips_losslessly_at_8_and_16_bits},
+      {"jp2_lossy_save_follows_its_quality_and_lossless_stays_byte_identical",
+       jp2_lossy_save_follows_its_quality_and_lossless_stays_byte_identical},
       {"jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader",
        jp2_pdf_streams_are_deterministic_and_reopen_through_the_pdf_reader},
       {"jpeg_deep_reads_12bit_and_lossless_fixtures", jpeg_deep_reads_12bit_and_lossless_fixtures},

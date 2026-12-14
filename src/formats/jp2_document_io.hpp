@@ -15,8 +15,8 @@ namespace patchy::jp2 {
 // docs/hdr-formats.md and the licensing record in docs/legal-licensing.md). Reads the
 // first image: gray, gray+alpha, RGB(A), sYCC (converted to RGB, chroma upsampled) and
 // CMYK (naive ink mix) at 1 to 16 bits per component, 8-bit components opening as an 8-bit
-// document and deeper ones as 16-bit. Writes the flattened document as a lossless (5/3
-// reversible) JP2 at the document's integer depth, RGB(A) or grayscale.
+// document and deeper ones as 16-bit. Writes the flattened document as a JP2 at the
+// document's integer depth, RGB(A): lossless (5/3 reversible) unless WriteOptions ask for 9/7.
 
 [[nodiscard]] const std::vector<std::string>& jp2_extensions();
 [[nodiscard]] bool is_jp2_extension(std::string_view extension);
@@ -26,7 +26,17 @@ namespace patchy::jp2 {
 // unsupported file; OpenJPEG's own English reason, when it gave one, follows a colon.
 [[nodiscard]] FormatReadResult read_jp2(std::span<const std::uint8_t> bytes);
 
-[[nodiscard]] std::vector<std::uint8_t> write_jp2(const Document& document);
+// Save As's JPEG 2000 Options (GitHub issue 845; ImageSaveOptions::jp2_lossless and
+// jp2_quality): lossless by default, the bytes every save wrote before the option existed.
+// Lossy codes the same image (depth, alpha) 9/7 irreversible at jp2_quality_psnr_db(quality).
+struct WriteOptions {
+  bool lossless{true};
+  int quality{80};  // 1..100, lossy only
+};
+[[nodiscard]] std::vector<std::uint8_t> write_jp2(const Document& document, const WriteOptions& options = {});
+// The Quality percent's PSNR target in dB: 20 + 0.3 x quality (1 gives 20.3, 50 gives 35, 80
+// gives 44, 100 gives 50). Out-of-range values clamp to 1..100.
+[[nodiscard]] double jp2_quality_psnr_db(int quality);
 
 // Interleaved 8-bit samples for the stream encoders below: 1 component (gray), 3 (RGB, coded
 // through the irreversible colour transform) or 4 (CMYK inks, coded as they are).

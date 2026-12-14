@@ -17222,6 +17222,10 @@ Do you want to replace it?</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

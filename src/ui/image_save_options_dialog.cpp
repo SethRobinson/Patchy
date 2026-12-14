@@ -12,6 +12,7 @@
 #include "ui/theme_qss.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/pdf_export.hpp"
+#include "ui/web_export.hpp"
 
 #include <QBrush>
 #include <QButtonGroup>
@@ -42,6 +43,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardItemModel>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -58,6 +60,8 @@ namespace patchy::ui {
 namespace {
 
 constexpr int kDefaultJpegQuality = 95;
+// The Quality fields with their - and + buttons: room for "100 %" beside the buttons.
+constexpr int kQualitySpinWithButtonsWidth = 112;
 
 bool is_pdf_extension(const QString& extension) {
   return normalized_save_extension(extension) == QStringLiteral("pdf");
@@ -958,7 +962,7 @@ bool image_save_options_apply_to_extension(const QString& extension) {
   return is_jpeg_extension(extension) || is_webp_extension(extension) || is_bmp_extension(extension) ||
          is_ico_extension(extension) || is_cur_extension(extension) || is_pdf_extension(extension) ||
          is_jxr_extension(extension) || is_jxl_extension(extension) || is_avif_extension(extension) ||
-         is_rttex_extension(extension) || is_dds_extension(extension);
+         is_rttex_extension(extension) || is_dds_extension(extension) || is_jp2_extension(extension);
 }
 
 void populate_pdf_image_quality_combo(QComboBox& combo, const QString& current_id) {
@@ -997,11 +1001,56 @@ QString pdf_searchable_text_tooltip() {
                      "A match inside a long line is highlighted approximately.");
 }
 
+void show_dialog_spin_step_buttons(QAbstractSpinBox* spin) {
+  spin->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
+  // On the field itself, so the dialog's other fields keep their own look. The edit area
+  // already stops at the + button, so the right padding only clears the - button.
+  append_themed_style(*spin, dialog_spinbox_button_style() +
+                                 ThemedQss(QStringLiteral("QSpinBox, QDoubleSpinBox { padding-right: 30px; }")));
+}
+
+QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object_name) {
+  std::vector<SpinPreset> presets;
+  for (const auto& preset : web_export_quality_presets()) {
+    presets.push_back({QCoreApplication::translate("QObject", preset.name), preset.quality});
+  }
+  auto* row = quality->parentWidget();
+  auto* button = make_spin_presets_button(quality, row, object_name + QStringLiteral("Button"),
+                                          object_name + QStringLiteral("Menu"), QObject::tr("Quality presets"),
+                                          presets);
+  append_themed_style(*button, spin_presets_button_style());
+  if (auto* layout = qobject_cast<QBoxLayout*>(row->layout())) {
+    // The chevron sits against the field, as its drop-down.
+    const auto index = layout->indexOf(quality);
+    layout->removeWidget(quality);
+    auto* field = new QHBoxLayout();
+    field->setContentsMargins(0, 0, 0, 0);
+    field->setSpacing(1);
+    field->addWidget(quality);
+    field->addWidget(button);
+    layout->insertLayout(index < 0 ? layout->count() : index, field);
+  }
+  return button;
+}
+
+namespace {
+
+// A save dialog's Quality field: the - and + buttons and the presets chevron (GitHub issue 845).
+void add_quality_field_controls(QSpinBox* quality, const QString& presets_object_name) {
+  show_dialog_spin_step_buttons(quality);
+  (void)add_quality_presets_button(quality, presets_object_name);
+}
+
+}  // namespace
+
 ImageSaveOptions load_image_save_option_defaults() {
   auto settings = app_settings();
   ImageSaveOptions options;
   options.jpeg_quality =
       std::clamp(settings.value(QStringLiteral("saveOptions/jpegQuality"), kDefaultJpegQuality).toInt(), 0, 100);
+  options.jpeg_progressive =
+      settings.value(QStringLiteral("saveOptions/jpegProgressive"), options.jpeg_progressive).toBool();
+  options.jpeg_optimize = settings.value(QStringLiteral("saveOptions/jpegOptimize"), options.jpeg_optimize).toBool();
   options.webp_quality =
       std::clamp(settings.value(QStringLiteral("saveOptions/webpQuality"), options.webp_quality).toInt(), 0, 100);
   options.webp_lossless = settings.value(QStringLiteral("saveOptions/webpLossless"), options.webp_lossless).toBool();
@@ -1072,6 +1121,9 @@ ImageSaveOptions load_image_save_option_defaults() {
   options.jxl_lossless = settings.value(QStringLiteral("saveOptions/jxlLossless"), options.jxl_lossless).toBool();
   options.jxl_effort =
       std::clamp(settings.value(QStringLiteral("saveOptions/jxlEffort"), options.jxl_effort).toInt(), 1, 9);
+  options.jp2_lossless = settings.value(QStringLiteral("saveOptions/jp2Lossless"), options.jp2_lossless).toBool();
+  options.jp2_quality =
+      std::clamp(settings.value(QStringLiteral("saveOptions/jp2Quality"), options.jp2_quality).toInt(), 1, 100);
   options.avif_quality =
       std::clamp(settings.value(QStringLiteral("saveOptions/avifQuality"), options.avif_quality).toInt(), 0, 100);
   options.avif_lossless = settings.value(QStringLiteral("saveOptions/avifLossless"), options.avif_lossless).toBool();
@@ -1109,6 +1161,8 @@ ImageSaveOptions load_image_save_option_defaults() {
 void save_image_save_option_defaults(const ImageSaveOptions& options) {
   auto settings = app_settings();
   settings.setValue(QStringLiteral("saveOptions/jpegQuality"), std::clamp(options.jpeg_quality, 0, 100));
+  settings.setValue(QStringLiteral("saveOptions/jpegProgressive"), options.jpeg_progressive);
+  settings.setValue(QStringLiteral("saveOptions/jpegOptimize"), options.jpeg_optimize);
   settings.setValue(QStringLiteral("saveOptions/webpQuality"), std::clamp(options.webp_quality, 0, 100));
   settings.setValue(QStringLiteral("saveOptions/webpLossless"), options.webp_lossless);
   settings.setValue(QStringLiteral("saveOptions/bmpEncoding"), bmp_encoding_key(options.bmp_encoding));
@@ -1143,6 +1197,8 @@ void save_image_save_option_defaults(const ImageSaveOptions& options) {
   settings.setValue(QStringLiteral("saveOptions/jxlQuality"), std::clamp(options.jxl_quality, 1, 100));
   settings.setValue(QStringLiteral("saveOptions/jxlLossless"), options.jxl_lossless);
   settings.setValue(QStringLiteral("saveOptions/jxlEffort"), std::clamp(options.jxl_effort, 1, 9));
+  settings.setValue(QStringLiteral("saveOptions/jp2Lossless"), options.jp2_lossless);
+  settings.setValue(QStringLiteral("saveOptions/jp2Quality"), std::clamp(options.jp2_quality, 1, 100));
   settings.setValue(QStringLiteral("saveOptions/avifQuality"), std::clamp(options.avif_quality, 0, 100));
   settings.setValue(QStringLiteral("saveOptions/avifLossless"), options.avif_lossless);
   settings.setValue(QStringLiteral("saveOptions/avifSpeed"), std::clamp(options.avif_speed, 0, 10));
@@ -1183,19 +1239,35 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     quality->setRange(0, 100);
     quality->setSuffix(percent_suffix());
     quality->setValue(std::clamp(options.jpeg_quality, 0, 100));
-    configure_dialog_spinbox(quality, 88);
+    configure_dialog_spinbox(quality, kQualitySpinWithButtonsWidth);
     QObject::connect(quality_slider, &QSlider::valueChanged, quality, &QSpinBox::setValue);
     QObject::connect(quality, &QSpinBox::valueChanged, quality_slider, &QSlider::setValue);
     quality_layout->addWidget(quality_slider, 1);
     quality_layout->addWidget(quality);
+    add_quality_field_controls(quality, QStringLiteral("jpegQualityPresets"));
     form->addRow(new QLabel(QObject::tr("Quality:"), &dialog), quality_row);
     content->addLayout(form);
+
+    // Export for Web's JPEG coding, with its wording and tooltips (GitHub issue 845). Both stay
+    // off until chosen, so a save keeps the bytes it always wrote.
+    auto* progressive = new QCheckBox(QObject::tr("Progressive"), &dialog);
+    progressive->setObjectName(QStringLiteral("jpegProgressiveCheck"));
+    progressive->setToolTip(QObject::tr("Shows a rough image first while the file loads."));
+    progressive->setChecked(options.jpeg_progressive);
+    content->addWidget(progressive);
+    auto* optimize = new QCheckBox(QObject::tr("Optimize coding"), &dialog);
+    optimize->setObjectName(QStringLiteral("jpegOptimizeCheck"));
+    optimize->setToolTip(QObject::tr("Makes the file smaller without changing the image."));
+    optimize->setChecked(options.jpeg_optimize);
+    content->addWidget(optimize);
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
     options.jpeg_quality = quality->value();
+    options.jpeg_progressive = progressive->isChecked();
+    options.jpeg_optimize = optimize->isChecked();
     if (section.has_value()) {
       apply_export_section(options, *section);
     }
@@ -1349,14 +1421,32 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     auto* quality = add_dialog_slider_spin_row(form, &dialog, QObject::tr("Quality:"),
                                                QStringLiteral("jxlQualitySlider"), QStringLiteral("jxlQualitySpin"),
                                                1, 100, std::clamp(options.jxl_quality, 1, 100),
-                                               QStringLiteral("%"), 88, 8);
+                                               QStringLiteral("%"), kQualitySpinWithButtonsWidth, 8);
+    add_quality_field_controls(quality, QStringLiteral("jxlQualityPresets"));
+    const auto effort_text = QObject::tr("Higher effort makes smaller files and takes longer to save.");
     auto* effort = new QSpinBox(&dialog);
     effort->setObjectName(QStringLiteral("jxlEffortSpin"));
     effort->setRange(1, 9);
     effort->setValue(std::clamp(options.jxl_effort, 1, 9));
-    effort->setToolTip(QObject::tr("Higher effort makes smaller files and takes longer to save."));
-    configure_dialog_spinbox(effort, 72);
-    form->addRow(QObject::tr("Effort:"), effort);
+    effort->setToolTip(effort_text);
+    configure_dialog_spinbox(effort, 96);
+    show_dialog_spin_step_buttons(effort);
+    // The field and its buttons keep their width; the row's spare room stays empty.
+    auto* effort_row = new QWidget(&dialog);
+    auto* effort_layout = new QHBoxLayout(effort_row);
+    effort_layout->setContentsMargins(0, 0, 0, 0);
+    effort_layout->addWidget(effort);
+    effort_layout->addStretch(1);
+    // As tall as the field: a dialog grown for its wrapped notes must not stretch the row and
+    // drop the field below its label.
+    effort_row->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    form->addRow(QObject::tr("Effort:"), effort_row);
+    // What Effort does, in sight rather than only in the tooltip (GitHub issue 845).
+    auto* effort_hint = new QLabel(effort_text, &dialog);
+    effort_hint->setObjectName(QStringLiteral("jxlEffortHint"));
+    effort_hint->setWordWrap(true);
+    set_themed_style(*effort_hint, QStringLiteral("color: @hint_text;"));
+    form->addRow(QString(), effort_hint);
     content->addLayout(form);
 
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
@@ -1400,6 +1490,48 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     options.jxl_quality = quality->value();
     options.jxl_effort = effort->value();
     options.jxl_lossless = lossless->isChecked();
+    if (section.has_value()) {
+      apply_export_section(options, *section);
+    }
+    return options;
+  }
+
+  if (is_jp2_extension(extension)) {
+    // JPEG 2000 Options (GitHub issue 845): lossless, the default and what every save wrote
+    // before, or a lossy file at a quality (docs/hdr-formats.md).
+    QDialog dialog(parent);
+    dialog.setObjectName(QStringLiteral("jp2SaveOptionsDialog"));
+    auto* content = create_options_dialog_chrome(dialog, QObject::tr("JPEG 2000 Options"));
+    dialog.resize(400, 150);
+    auto* form = new QFormLayout();
+    form->setContentsMargins(0, 0, 0, 0);
+    form->setHorizontalSpacing(10);
+    form->setVerticalSpacing(8);
+    auto* quality = add_dialog_slider_spin_row(form, &dialog, QObject::tr("Quality:"),
+                                               QStringLiteral("jp2QualitySlider"), QStringLiteral("jp2QualitySpin"),
+                                               1, 100, std::clamp(options.jp2_quality, 1, 100),
+                                               QStringLiteral("%"), kQualitySpinWithButtonsWidth, 8);
+    add_quality_field_controls(quality, QStringLiteral("jp2QualityPresets"));
+    content->addLayout(form);
+
+    auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
+    lossless->setObjectName(QStringLiteral("jp2LosslessCheck"));
+    lossless->setChecked(options.jp2_lossless);
+    content->addWidget(lossless);
+    const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
+
+    // Lossless ignores the quality value, so the row goes dead rather than showing a
+    // number the file will not use.
+    auto* quality_row = quality->parentWidget();
+    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
+    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
+    sync_quality_enabled();
+
+    if (exec_dialog(dialog) != QDialog::Accepted) {
+      return std::nullopt;
+    }
+    options.jp2_quality = quality->value();
+    options.jp2_lossless = lossless->isChecked();
     if (section.has_value()) {
       apply_export_section(options, *section);
     }

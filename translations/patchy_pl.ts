@@ -17302,6 +17302,10 @@ Czy chcesz go zastąpić?</translation>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>Zaznaczenie nie zawiera tekstu do porównania: zaznacz jeden wiersz tekstu.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>Opcje JPEG 2000</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

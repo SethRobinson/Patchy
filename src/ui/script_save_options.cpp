@@ -335,6 +335,19 @@ bool apply_key(KeyReader& reader, const QString& extension, const QString& key, 
     }
     return false;
   }
+  // JPEG 2000 (GitHub issue 845): lossless unless `lossless: false`; `quality` sizes the
+  // lossy file and is ignored while lossless.
+  if (is_jp2_extension(extension)) {
+    if (key == QStringLiteral("quality")) {
+      reader.read_int(key, value, 1, 100, options.jp2_quality);
+      return true;
+    }
+    if (key == QStringLiteral("lossless")) {
+      reader.read_bool(key, value, options.jp2_lossless);
+      return true;
+    }
+    return false;
+  }
   if (is_dds_extension(extension)) {
     if (key == QStringLiteral("compression")) {
       reader.read_token(key, value, dds_compression_tokens(), [&](const QString& token) {

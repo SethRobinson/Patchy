@@ -26,8 +26,10 @@ struct ImageSaveOptions {
   metadata::MetadataPolicy metadata_policy{metadata::MetadataPolicy::All};
   int jpeg_quality{95};
   // JPEG coding (File > Export for Web, docs/web-export.md; scripts pass `progressive` and
-  // `optimizeCoding`): progressive scans and optimized Huffman tables. Off here, so Save,
-  // Save As and Export Flat Image keep their bytes; the Export for Web dialog turns both on.
+  // `optimizeCoding`): progressive scans and optimized Huffman tables. Off here, so a save
+  // nobody asked for them in keeps its bytes. The JPEG Options dialog (Save As, Export Flat
+  // Image) offers both and persists them as saveOptions/jpegProgressive and
+  // saveOptions/jpegOptimize (default off); the Export for Web dialog keeps its own choice.
   bool jpeg_progressive{false};
   bool jpeg_optimize{false};
   // JPEG: a save that writes EXIF adds an IFD1 thumbnail of the saved image
@@ -195,6 +197,11 @@ struct ImageSaveOptions {
   int jxl_quality{90};
   bool jxl_lossless{false};
   int jxl_effort{7};
+  // JPEG 2000 (docs/hdr-formats.md): lossless 5/3, the default and every save's bytes before
+  // GitHub issue 845, or lossy 9/7 at jp2_quality 1-100 (jp2::jp2_quality_psnr_db). Persist as
+  // saveOptions/jp2Lossless and saveOptions/jp2Quality; scripts pass `lossless` and `quality`.
+  bool jp2_lossless{true};
+  int jp2_quality{80};
   // AVIF (docs/avif.md): 0-100 on libavif's quality scale, lossless (identity matrix), and
   // encoder speed 0-10 (0 slowest and smallest, 6 avifenc's default). Persist as
   // saveOptions/avifQuality, saveOptions/avifLossless and saveOptions/avifSpeed.

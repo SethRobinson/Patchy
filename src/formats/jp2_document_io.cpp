@@ -308,7 +308,12 @@ FormatReadResult read_jp2(std::span<const std::uint8_t> bytes) {
   return result;
 }
 
-std::vector<std::uint8_t> write_jp2(const Document& document) {
+double jp2_quality_psnr_db(int quality) {
+  // Tenths of a dB as an integer first, so every value is exact (0.3 * 100 is not 30).
+  return 20.0 + static_cast<double>(3 * std::clamp(quality, 1, 100)) / 10.0;
+}
+
+std::vector<std::uint8_t> write_jp2(const Document& document, const WriteOptions& options) {
   const auto doc_depth = document.color_state().bit_depth;
   const bool deep = doc_depth == BitDepth::UInt16;
   const PixelBuffer flat = deep ? Compositor{}.flatten_rgba_deep(document) : flatten_document_rgba8(document);
@@ -377,9 +382,18 @@ std::vector<std::uint8_t> write_jp2(const Document& document) {
   opj_cparameters_t parameters;
   opj_set_default_encoder_parameters(&parameters);
   parameters.tcp_numlayers = 1;
-  parameters.tcp_rates[0] = 0;  // lossless
-  parameters.cp_disto_alloc = 1;
-  parameters.irreversible = 0;
+  if (options.lossless) {
+    parameters.tcp_rates[0] = 0;  // lossless
+    parameters.cp_disto_alloc = 1;
+    parameters.irreversible = 0;
+  } else {
+    // The PDF pages' 9/7 coding (encode_jp2_at_psnr) at the document's depth and alpha. OpenJPEG
+    // measures the target against each component's own peak, so one dB value means the same at
+    // 8 and 16 bits.
+    parameters.irreversible = 1;
+    parameters.cp_fixed_quality = 1;
+    parameters.tcp_distoratio[0] = static_cast<float>(jp2_quality_psnr_db(options.quality));
+  }
   int resolutions = 1;
   while (resolutions < 6 && (std::min(w, h) >> resolutions) >= 1) {
     ++resolutions;

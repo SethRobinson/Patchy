@@ -27,11 +27,13 @@
 #include "ui/image_document_io.hpp"
 #include "formats/avif_document_io.hpp"
 #include "formats/format_file_io.hpp"
+#include "formats/jp2_document_io.hpp"
 #include "formats/jxl_document_io.hpp"
 #include "formats/jxr_document_io.hpp"
 #include "formats/dds_document_io.hpp"
 #include "formats/rttex_document_io.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/script_save_options.hpp"
 #include "ui/main_window.hpp"
 #include "ui/app_settings.hpp"
 #include "psd/psd_document_io.hpp"
@@ -64,7 +66,10 @@
 #include <QIODevice>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QJSEngine>
+#include <QMenu>
 #include <QSpinBox>
+#include <QToolButton>
 #include <QStringList>
 #include <QSlider>
 #include <QStandardItemModel>
@@ -788,6 +793,8 @@ void ui_flat_alpha_open_captures() {
   }
 }
 
+bool no_clipped_labels(QDialog& dialog);
+
 void ui_image_save_options_defaults_and_dialogs() {
   auto settings = patchy::ui::app_settings();
   settings.remove(QStringLiteral("saveOptions"));
@@ -795,6 +802,9 @@ void ui_image_save_options_defaults_and_dialogs() {
 
   auto defaults = patchy::ui::load_image_save_option_defaults();
   CHECK(defaults.jpeg_quality == 95);
+  // Progressive and Optimize coding stay off until chosen (GitHub issue 845).
+  CHECK(!defaults.jpeg_progressive);
+  CHECK(!defaults.jpeg_optimize);
   CHECK(defaults.bmp_encoding == patchy::bmp::BmpEncoding::Rgba32);
   CHECK(defaults.bmp_palette_mode == patchy::bmp::BmpPaletteMode::Exact);
   CHECK(defaults.bmp_palette_path.isEmpty());
@@ -825,11 +835,32 @@ void ui_image_save_options_defaults_and_dialogs() {
     auto* quality = dialog->findChild<QSpinBox*>(QStringLiteral("jpegQualitySpin"));
     CHECK(quality != nullptr);
     CHECK(quality->value() == 37);
+    patchy::test::ui::save_widget_artifact("jpeg-save-options", *dialog);
     auto* quality_slider = dialog->findChild<QSlider*>(QStringLiteral("jpegQualitySlider"));
     CHECK(quality_slider != nullptr);
     CHECK(quality_slider->value() == 37);
     quality_slider->setValue(64);
     CHECK(quality->value() == 64);
+    // The - and + buttons and the presets chevron of Export for Web (GitHub issue 845).
+    CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+    quality->stepUp();
+    CHECK(quality->value() == 65);
+    auto* presets = dialog->findChild<QToolButton*>(QStringLiteral("jpegQualityPresetsButton"));
+    CHECK(presets != nullptr && presets->menu() != nullptr);
+    QAction* high = nullptr;
+    for (auto* action : presets->menu()->actions()) {
+      if (action->data().toInt() == 70) high = action;
+    }
+    CHECK(high != nullptr);
+    high->trigger();
+    CHECK(quality->value() == 70);
+    auto* progressive = dialog->findChild<QCheckBox*>(QStringLiteral("jpegProgressiveCheck"));
+    auto* optimize = dialog->findChild<QCheckBox*>(QStringLiteral("jpegOptimizeCheck"));
+    CHECK(progressive != nullptr && optimize != nullptr);
+    CHECK(!progressive->isChecked() && !optimize->isChecked());
+    CHECK(no_clipped_labels(*dialog));
+    progressive->setChecked(true);
+    optimize->setChecked(true);
     quality->setValue(82);
     CHECK(quality_slider->value() == 82);
     saw_jpeg_dialog = true;
@@ -839,6 +870,8 @@ void ui_image_save_options_defaults_and_dialogs() {
   CHECK(saw_jpeg_dialog);
   CHECK(jpeg_options.has_value());
   CHECK(jpeg_options->jpeg_quality == 82);
+  CHECK(jpeg_options->jpeg_progressive);
+  CHECK(jpeg_options->jpeg_optimize);
   CHECK(jpeg_options->bmp_encoding == patchy::bmp::BmpEncoding::Indexed4);
 
   bool saw_bmp_dialog = false;
@@ -3777,6 +3810,178 @@ void ui_avif_save_options_persist_and_dialog() {
   settings.sync();
 }
 
+// Progressive and Optimize coding in JPEG Options (GitHub issue 845): remembered as
+// saveOptions/jpegProgressive and saveOptions/jpegOptimize, off by default, so a JPEG saved
+// with the remembered defaults keeps the bytes a save always wrote.
+void ui_jpeg_save_options_progressive_and_optimize_persist() {
+  ensure_artifact_dir();
+  auto settings = patchy::ui::app_settings();
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.sync();
+  patchy::Document document(48, 32, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(48, 32, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < 32; ++y) {
+    auto row = pixels.row(y);
+    for (std::int32_t x = 0; x < 48; ++x) {
+      row[x * 4 + 0] = static_cast<std::uint8_t>(x * 5);
+      row[x * 4 + 1] = static_cast<std::uint8_t>(y * 7);
+      row[x * 4 + 2] = static_cast<std::uint8_t>((x * y) % 256);
+      row[x * 4 + 3] = 255;
+    }
+  }
+  document.add_pixel_layer("Background", std::move(pixels));
+  const auto write = [&document](const QString& name, const patchy::ui::ImageSaveOptions& options) {
+    const auto path = QStringLiteral("test-artifacts/") + name;
+    patchy::ui::write_flat_image_file(document, path, QStringLiteral("jpg"), options);
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const auto bytes = file.readAll();
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  patchy::ui::ImageSaveOptions plain;
+  plain.jpeg_quality = 95;
+  const auto plain_bytes = write(QStringLiteral("jpeg-845-plain.jpg"), plain);
+  const auto remembered = patchy::ui::load_image_save_option_defaults();
+  CHECK(!remembered.jpeg_progressive && !remembered.jpeg_optimize);
+  CHECK(write(QStringLiteral("jpeg-845-defaults.jpg"), remembered) == plain_bytes);
+
+  auto chosen = remembered;
+  chosen.jpeg_progressive = true;
+  chosen.jpeg_optimize = true;
+  patchy::ui::save_image_save_option_defaults(chosen);
+  CHECK(settings.value(QStringLiteral("saveOptions/jpegProgressive")).toBool());
+  CHECK(settings.value(QStringLiteral("saveOptions/jpegOptimize")).toBool());
+  const auto reloaded = patchy::ui::load_image_save_option_defaults();
+  CHECK(reloaded.jpeg_progressive && reloaded.jpeg_optimize);
+  const auto progressive_bytes = write(QStringLiteral("jpeg-845-progressive.jpg"), reloaded);
+  CHECK(progressive_bytes != plain_bytes);
+  // The first start-of-frame marker says progressive (0xC2), and the file reopens.
+  int frame_marker = -1;
+  for (std::size_t at = 2; at + 4 <= progressive_bytes.size() && progressive_bytes[at] == 0xFF;) {
+    const auto marker = progressive_bytes[at + 1];
+    if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+      frame_marker = marker;
+      break;
+    }
+    at += 2 + static_cast<std::size_t>((progressive_bytes[at + 2] << 8) | progressive_bytes[at + 3]);
+  }
+  CHECK(frame_marker == 0xC2);
+  const QImage reopened(QStringLiteral("test-artifacts/jpeg-845-progressive.jpg"));
+  CHECK(reopened.width() == 48 && reopened.height() == 32);
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.sync();
+}
+
+// JPEG 2000 Options (GitHub issue 845): Lossless by default (the bytes every save wrote) or a
+// quality, remembered as saveOptions/jp2Lossless and saveOptions/jp2Quality; scripts pass
+// `lossless` and `quality`.
+void ui_jp2_save_options_persist_and_dialog() {
+  ensure_artifact_dir();
+  auto settings = patchy::ui::app_settings();
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.sync();
+  auto defaults = patchy::ui::load_image_save_option_defaults();
+  CHECK(defaults.jp2_lossless);
+  CHECK(defaults.jp2_quality == 80);
+  for (const char* extension : {"jp2", ".J2K", "j2c", "jpc", "jpx", "jpf"}) {
+    CHECK(patchy::ui::image_save_options_apply_to_extension(QString::fromLatin1(extension)));
+  }
+  settings.setValue(QStringLiteral("saveOptions/jp2Quality"), 0);
+  settings.sync();
+  CHECK(patchy::ui::load_image_save_option_defaults().jp2_quality == 1);
+  settings.remove(QStringLiteral("saveOptions/jp2Quality"));
+  settings.sync();
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  std::exception_ptr failure;
+  QTimer::singleShot(0, [&] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("jp2SaveOptionsDialog"));
+    try {
+      CHECK(dialog != nullptr);
+      auto* quality = dialog->findChild<QSpinBox*>(QStringLiteral("jp2QualitySpin"));
+      auto* lossless = dialog->findChild<QCheckBox*>(QStringLiteral("jp2LosslessCheck"));
+      auto* presets = dialog->findChild<QToolButton*>(QStringLiteral("jp2QualityPresetsButton"));
+      CHECK(quality && lossless && presets && presets->menu());
+      CHECK(lossless->isChecked());
+      CHECK(quality->value() == 80);
+      CHECK(!quality->parentWidget()->isEnabled());
+      CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+      CHECK(no_clipped_labels(*dialog));
+      patchy::test::ui::save_widget_artifact("jp2-save-options", *dialog);
+      lossless->setChecked(false);
+      CHECK(quality->parentWidget()->isEnabled());
+      for (auto* action : presets->menu()->actions()) {
+        if (action->data().toInt() == 30) action->trigger();
+      }
+      CHECK(quality->value() == 30);
+      patchy::test::ui::save_widget_artifact("jp2-save-options-lossy", *dialog);
+      dialog->accept();
+    } catch (...) {
+      failure = std::current_exception();
+      if (dialog) dialog->reject();
+    }
+  });
+  const auto chosen = patchy::ui::prompt_image_save_options(&window, QStringLiteral("jp2"), defaults);
+  if (failure) std::rethrow_exception(failure);
+  CHECK(chosen.has_value());
+  CHECK(!chosen->jp2_lossless);
+  CHECK(chosen->jp2_quality == 30);
+  patchy::ui::save_image_save_option_defaults(*chosen);
+  const auto reloaded = patchy::ui::load_image_save_option_defaults();
+  CHECK(!reloaded.jp2_lossless);
+  CHECK(reloaded.jp2_quality == 30);
+
+  // The save path: the default options write the plain lossless file, the chosen ones a
+  // smaller lossy file that reopens at the document's size.
+  patchy::Document document(64, 48, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(64, 48, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < 48; ++y) {
+    auto row = pixels.row(y);
+    for (std::int32_t x = 0; x < 64; ++x) {
+      row[x * 4 + 0] = static_cast<std::uint8_t>(x * 4 + (x * y) % 5);
+      row[x * 4 + 1] = static_cast<std::uint8_t>(y * 5);
+      row[x * 4 + 2] = static_cast<std::uint8_t>((x + y) * 2);
+      row[x * 4 + 3] = 255;
+    }
+  }
+  document.add_pixel_layer("Background", std::move(pixels));
+  const auto read = [](const QString& path) {
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const auto bytes = file.readAll();
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  patchy::ui::write_flat_image_file(document, QStringLiteral("test-artifacts/jp2-845-lossless.jp2"),
+                                    QStringLiteral("jp2"), patchy::ui::ImageSaveOptions{});
+  patchy::ui::write_flat_image_file(document, QStringLiteral("test-artifacts/jp2-845-lossy.jp2"),
+                                    QStringLiteral("jp2"), reloaded);
+  const auto lossless_bytes = read(QStringLiteral("test-artifacts/jp2-845-lossless.jp2"));
+  const auto lossy_bytes = read(QStringLiteral("test-artifacts/jp2-845-lossy.jp2"));
+  CHECK(lossless_bytes == patchy::jp2::write_jp2(document));
+  CHECK(lossy_bytes.size() < lossless_bytes.size());
+  const auto reopened = patchy::jp2::read_jp2(lossy_bytes);
+  CHECK(reopened.document.width() == 64 && reopened.document.height() == 48);
+
+  // Script saveAs / exportAs keys.
+  QJSEngine engine;
+  patchy::ui::ImageSaveOptions scripted;
+  CHECK(patchy::ui::apply_script_image_save_options(QStringLiteral("doc.saveAs"), QStringLiteral("jp2"),
+                                                    engine.evaluate(QStringLiteral("({lossless: false, quality: 45})")),
+                                                    scripted)
+            .isEmpty());
+  CHECK(!scripted.jp2_lossless);
+  CHECK(scripted.jp2_quality == 45);
+  CHECK(!patchy::ui::apply_script_image_save_options(QStringLiteral("doc.saveAs"), QStringLiteral("j2k"),
+                                                     engine.evaluate(QStringLiteral("({quality: 0})")), scripted)
+             .isEmpty());
+  CHECK(!patchy::ui::apply_script_image_save_options(QStringLiteral("doc.saveAs"), QStringLiteral("jp2"),
+                                                     engine.evaluate(QStringLiteral("({effort: 3})")), scripted)
+             .isEmpty());
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.sync();
+}
+
 void ui_jxl_save_options_persist_and_dialog() {
   auto settings = patchy::ui::app_settings();
   settings.remove(QStringLiteral("saveOptions"));
@@ -3821,6 +4026,14 @@ void ui_jxl_save_options_persist_and_dialog() {
       CHECK(dialog->findChild<QLabel*>(QStringLiteral("jxlSaveNote")) != nullptr);
       CHECK(quality->value() == 90);
       CHECK(effort->value() == 7);
+      // GitHub issue 845: the Quality field's buttons and presets, Effort's buttons, and what
+      // Effort does in sight under it.
+      CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+      CHECK(effort->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+      CHECK(dialog->findChild<QToolButton*>(QStringLiteral("jxlQualityPresetsButton")) != nullptr);
+      auto* effort_hint = dialog->findChild<QLabel*>(QStringLiteral("jxlEffortHint"));
+      CHECK(effort_hint != nullptr && effort_hint->isVisible());
+      CHECK(effort_hint != nullptr && effort_hint->text() == effort->toolTip());
       CHECK(no_clipped_labels(*dialog));
       patchy::test::ui::save_widget_artifact("jxl-save-options", *dialog);
       effort->setValue(4);
@@ -4491,6 +4704,8 @@ std::vector<patchy::test::TestCase> flat_image_format_tests() {
        ui_jxr_save_options_persist_quality_and_lossless},
       {"ui_jxl_opens_and_saves_as_a_read_write_format", ui_jxl_opens_and_saves_as_a_read_write_format},
       {"ui_jxl_save_options_persist_and_dialog", ui_jxl_save_options_persist_and_dialog},
+      {"ui_jpeg_save_options_progressive_and_optimize_persist", ui_jpeg_save_options_progressive_and_optimize_persist},
+      {"ui_jp2_save_options_persist_and_dialog", ui_jp2_save_options_persist_and_dialog},
       {"ui_avif_opens_and_saves_as_a_read_write_format", ui_avif_opens_and_saves_as_a_read_write_format},
       {"ui_portable_anymap_files_open", ui_portable_anymap_files_open},
       {"ui_avif_save_options_persist_and_dialog", ui_avif_save_options_persist_and_dialog},

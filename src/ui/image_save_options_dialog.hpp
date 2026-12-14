@@ -9,6 +9,7 @@
 #include <functional>
 #include <optional>
 
+class QAbstractSpinBox;
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
@@ -17,6 +18,7 @@ class QLabel;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
+class QToolButton;
 class QVBoxLayout;
 class QWidget;
 
@@ -100,6 +102,16 @@ void set_transparency_choice_forced_fill(const TransparencyChoiceWidgets& widget
 void set_transparency_choice_fills(const TransparencyChoiceWidgets& widgets, bool fill);
 [[nodiscard]] QColor transparency_choice_color(const TransparencyChoiceWidgets& widgets);
 void set_transparency_choice_color(const TransparencyChoiceWidgets& widgets, QColor color);
+
+// The Quality fields of File > Export for Web and the JPEG, JPEG XL and JPEG 2000 options
+// dialogs (GitHub issues 571, 845): a chevron of web_export_quality_presets against the spin
+// box, which sits in a box-layout row (add_dialog_slider_spin_row's or one built alike). The
+// button is `<object_name>Button`, its menu `<object_name>Menu`.
+QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object_name);
+// Shows a dialog spin box's own - and + buttons, styled on the field itself
+// (dialog_spinbox_button_style), so the dialog's other fields keep their look. Call it after
+// configure_dialog_spinbox, which hides them.
+void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
 
 // "Show in Explorer when done" (Finder, file manager), the export dialogs' reveal checkbox.
 [[nodiscard]] QString export_reveal_check_label();

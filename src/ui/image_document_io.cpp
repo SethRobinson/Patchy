@@ -3224,7 +3224,7 @@ void write_flat_image_file(const Document& document, const QString& path, const 
     return;
   }
   if (jp2::is_jp2_extension(lower)) {
-    write_bytes_with_save_file(path, jp2::write_jp2(document));
+    write_bytes_with_save_file(path, jp2::write_jp2(document, {options.jp2_lossless, options.jp2_quality}));
     return;
   }
   if (lower == "gif") {

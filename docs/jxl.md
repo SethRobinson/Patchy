@@ -97,7 +97,9 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   (sets `uses_original_profile`), effort 1 to 9 (default 7). Settings keys
   `saveOptions/jxlQuality`, `jxlLossless`, `jxlEffort`; script `saveAs`/`exportAs` keys
   `quality`, `lossless`, `effort`, `animate`, `frameDelayMs`, `loopCount`, `keepEarlierFrames`, `metadata`.
-  The registry writer uses the defaults.
+  The registry writer uses the defaults. The JPEG XL Options dialog gives Quality and Effort
+  their - and + buttons, Quality the presets chevron (`add_quality_presets_button`), and shows
+  Effort's explanation under the field (`jxlEffortHint`, GitHub issue 845).
 - File Info: EXIF (a 4-byte zero offset, then the TIFF stream) and XMP go in uncompressed
   `Exif` and `xml ` boxes, which switches the file to the ISOBMFF container. Without
   metadata the output is a bare codestream.

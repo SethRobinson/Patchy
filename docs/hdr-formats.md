@@ -56,10 +56,19 @@ tinyexr or OpenJPEG, or their filter-table rows. Registry and filter wiring rule
   planes repeated to full resolution when subsampled), 4 RGBA or CMYK (naive ink mix plus a
   notice). Signed samples are offset to unsigned, precision 1..32 is rescaled to 8 bits (or
   16 when the first component exceeds 8). An embedded ICC profile lands in
-  `color_state().embedded_icc_profile`. Writes a lossless (5/3 reversible, one layer, up to
-  six resolutions) JP2 at the document's integer depth; alpha is written only when some pixel
-  is not opaque, and float documents flatten to 8-bit. `jp2_round_trips_losslessly_at_8_and_16_bits`
-  pins the exact round trip.
+  `color_state().embedded_icc_profile`. Writes a JP2 (one layer, up to six resolutions) at the
+  document's integer depth; alpha is written only when some pixel is not opaque, and float
+  documents flatten to 8-bit. `jp2_round_trips_losslessly_at_8_and_16_bits` pins the exact round
+  trip.
+- Lossless 5/3 reversible is the default (`jp2::WriteOptions`, the registry writer, scripts
+  without keys). The JPEG 2000 Options dialog (Save As and Export, `jp2SaveOptionsDialog`,
+  GitHub issue 845) offers Lossless (on by default) or Quality 1 to 100: 9/7 irreversible with
+  OpenJPEG's fixed-quality target at `jp2_quality_psnr_db` = 20 + 0.3 x quality dB (Quality 30
+  gives 29 dB, 80 gives 44, 100 gives 50), the same depth and alpha as lossless; alpha is coded
+  lossy too. Settings keys `saveOptions/jp2Lossless`, `saveOptions/jp2Quality` (default 80);
+  script keys `lossless` and `quality`. A lossy target is per component peak, so it means the same
+  at 16 bits. `jp2_lossy_save_follows_its_quality_and_lossless_stays_byte_identical`,
+  `ui_jp2_save_options_persist_and_dialog`.
 - Stream encoders for PDF JPEG 2000 pages (`encode_jp2_at_psnr`, `encode_jp2_at_size`,
   `encode_jp2_like_reference` over 8-bit interleaved `SampleImage`s: gray, RGB through the
   irreversible colour transform, CMYK as is): Part 1 9/7 irreversible JP2, one layer, up to six

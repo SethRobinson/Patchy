@@ -17240,6 +17240,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>הבחירה אינה מכילה טקסט להשוואה: בחרו שורת טקסט אחת.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>אפשרויות JPEG 2000</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

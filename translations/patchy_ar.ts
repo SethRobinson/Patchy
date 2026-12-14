@@ -17488,6 +17488,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>لا يحتوي التحديد على نص للمقارنة: حدد سطرًا واحدًا من النص.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>خيارات JPEG 2000</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

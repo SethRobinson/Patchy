@@ -134,7 +134,13 @@ The dialog opens at its minimum size the first time, then at the size it last cl
 
 `jpeg_progressive` and `jpeg_optimize` default to false in `ImageSaveOptions`, so Save, Save As,
 Export Flat Image and the byte canaries keep their bytes; `configure_image_writer` sets the Qt
-writer options only when asked for.
+writer options only when asked for. The JPEG Options dialog (Save As and Export, GitHub issue
+845) offers both with this dialog's wording and tooltips, remembered as
+`saveOptions/jpegProgressive` and `saveOptions/jpegOptimize` (default off, apart from
+`exportForWeb/*`); `ui_jpeg_save_options_progressive_and_optimize_persist` pins that the
+remembered defaults write the plain bytes. The Quality presets chevron is
+`add_quality_presets_button` (image_save_options_dialog.hpp), shared with the JPEG, JPEG XL and
+JPEG 2000 options dialogs.
 
 ### Quantizer
 

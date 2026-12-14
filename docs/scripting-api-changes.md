@@ -17,6 +17,16 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-15 (addition): `doc.saveAs` and `doc.exportAs` to a JPEG 2000 file (.jp2, .j2k, .j2c, .jpc, .jpx,
+.jpf) take `lossless` (default true, the file every save wrote before) and `quality` (1..100, default 80,
+for `lossless: false`): a lossy 9/7 file ([hdr-formats.md](hdr-formats.md), GitHub issue 845). Permanent
+identifiers. Pinned by `ui_jp2_save_options_persist_and_dialog`.
+
+2026-12-15 (behavior): a JPEG `saveAs` or `exportAs` without `progressive` or `optimizeCoding` follows the
+JPEG Options dialog's remembered choice (`saveOptions/jpegProgressive`, `saveOptions/jpegOptimize`), as
+`quality` follows its remembered quality (was always off). Both stay off until the user turns them on there,
+so existing scripts write the same bytes. Pinned by `ui_jpeg_save_options_progressive_and_optimize_persist`.
+
 2026-12-14 (addition): `doc.findMatchingFonts(text, options?)` and `layer.findMatchingFonts(text, options?)`,
 Find Matching Font from a script ([font-matching.md](font-matching.md)): `{matches: [{family, style, difference,
 size, pixelSize, tracking}], fontsTried, fontsSkipped}` with the options `rect`, `count` and `families`. Pinned

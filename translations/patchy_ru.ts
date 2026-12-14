@@ -17302,6 +17302,10 @@ Do you want to replace it?</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>В выделении нет текста для сравнения: выделите одну строку текста.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>Параметры JPEG 2000</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

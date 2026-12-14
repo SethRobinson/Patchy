@@ -17178,6 +17178,10 @@ Do you want to replace it?</source>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>選取範圍中沒有可比較的文字：請選取一行文字。</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000 選項</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

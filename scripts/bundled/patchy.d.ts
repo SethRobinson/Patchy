@@ -1025,9 +1025,12 @@ interface PatchySelection {
  * Tokens are the persisted spellings and never change.
  */
 interface PatchySaveOptions {
-  /** .jpg/.jpeg (0..100), .webp (0..100), .jxr (1..100), .jxl (1..100), .avif (0..100), .rttex JPEG encoding (1..100). */
+  /** .jpg/.jpeg (0..100), .webp (0..100), .jxr (1..100), .jxl (1..100), .avif (0..100), .jp2 and the other
+   *  JPEG 2000 extensions with lossless false (1..100, default 80), .rttex JPEG encoding (1..100). */
   quality?: number;
-  /** .webp, .jxr, .jxl, .avif: lossless compression; .pdf: Flate image data (an imageQuality preset wins). */
+  /** .webp, .jxr, .jxl, .avif: lossless compression; JPEG 2000 (.jp2, .j2k, .j2c, .jpc, .jpx, .jpf):
+   *  lossless, the default, or false for a smaller lossy file at `quality`; .pdf: Flate image data
+   *  (an imageQuality preset wins). */
   lossless?: boolean;
   /** .gif, and .png with pngColors "palette": at most this many colors, 2..256 (default 256;
    *  a transparent entry counts toward it). */
@@ -1040,11 +1043,11 @@ interface PatchySaveOptions {
   /** .png: "palette" writes an indexed PNG (up to 256 colors, pixels under 50% alpha transparent);
    *  "full" (the default) writes full color. colors, dither and ditherAmount need "palette". */
   pngColors?: "full" | "palette";
-  /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default false;
-   *  File > Export for Web turns it on. */
+  /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default: the
+   *  JPEG Options dialog's choice, off until the user turns it on there. */
   progressive?: boolean;
-  /** .jpg/.jpeg: optimized Huffman tables, a smaller file with the same image. Default false;
-   *  File > Export for Web turns it on. */
+  /** .jpg/.jpeg: optimized Huffman tables, a smaller file with the same image. Default: the
+   *  JPEG Options dialog's choice, off until the user turns it on there. */
   optimizeCoding?: boolean;
   /** .jpg/.jpeg: write a small preview thumbnail into the EXIF data. Without the key it is
    *  written when the file keeps EXIF; an explicit true writes it with every metadata choice

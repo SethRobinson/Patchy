@@ -24,6 +24,8 @@ namespace patchy::ui {
 [[nodiscard]] bool is_cur_extension(const QString& extension);
 [[nodiscard]] bool is_jxr_extension(const QString& extension);
 [[nodiscard]] bool is_jxl_extension(const QString& extension);
+// JPEG 2000: .jp2, .j2k, .j2c, .jpc, .jpx, .jpf (jp2::jp2_extensions).
+[[nodiscard]] bool is_jp2_extension(const QString& extension);
 [[nodiscard]] bool is_avif_extension(const QString& extension);
 [[nodiscard]] bool is_rttex_extension(const QString& extension);
 [[nodiscard]] bool is_dds_extension(const QString& extension);

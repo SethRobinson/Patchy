@@ -17240,6 +17240,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>Die Auswahl enthält keinen Text zum Vergleichen: Wählen Sie eine Textzeile aus.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>JPEG 2000-Optionen</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

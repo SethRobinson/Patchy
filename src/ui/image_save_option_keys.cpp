@@ -2,6 +2,7 @@
 
 #include "formats/dds_document_io.hpp"
 #include "formats/avif_document_io.hpp"
+#include "formats/jp2_document_io.hpp"
 #include "formats/jxl_document_io.hpp"
 #include "formats/jxr_document_io.hpp"
 #include "formats/rttex_document_io.hpp"
@@ -66,6 +67,10 @@ bool is_jxr_extension(const QString& extension) {
 
 bool is_jxl_extension(const QString& extension) {
   return jxl::is_jxl_extension(normalized_save_extension(extension).toStdString());
+}
+
+bool is_jp2_extension(const QString& extension) {
+  return jp2::is_jp2_extension(normalized_save_extension(extension).toStdString());
 }
 
 bool is_avif_extension(const QString& extension) {

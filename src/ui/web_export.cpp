@@ -1906,27 +1906,10 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   };
   // Each Quality field has a chevron of presets against it (Patchy's own names and values; the
   // drop-down Preferences > Interface scale uses): picking one sets the quality, and the preset
-  // the field holds is ticked.
-  std::vector<SpinPreset> quality_presets;
-  for (const auto& preset : web_export_quality_presets()) {
-    quality_presets.push_back({QCoreApplication::translate("QObject", preset.name), preset.quality});
-  }
+  // the field holds is ticked. The save options dialogs share it (GitHub issue 845).
   const auto add_quality_presets = [&](QSpinBox* quality, const char* object_name) {
     with_step_buttons(quality);
-    auto* row = quality->parentWidget();
-    auto* button = make_spin_presets_button(quality, row, QLatin1String(object_name) + QStringLiteral("Button"),
-                                            QLatin1String(object_name) + QStringLiteral("Menu"),
-                                            QObject::tr("Quality presets"), quality_presets);
-    if (auto* layout = qobject_cast<QBoxLayout*>(row->layout())) {
-      // The chevron sits against the field, as its drop-down.
-      layout->removeWidget(quality);
-      auto* field = new QHBoxLayout();
-      field->setContentsMargins(0, 0, 0, 0);
-      field->setSpacing(1);
-      field->addWidget(quality);
-      field->addWidget(button);
-      layout->addLayout(field);
-    }
+    (void)add_quality_presets_button(quality, QLatin1String(object_name));
   };
 
   // JPEG settings.

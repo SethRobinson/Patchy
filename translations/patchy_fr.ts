@@ -17240,6 +17240,10 @@ Voulez-vous le remplacer ?</translation>
         <source>The selection holds no text to compare: select one line of text.</source>
         <translation>La sélection ne contient aucun texte à comparer : sélectionnez une ligne de texte.</translation>
     </message>
+    <message>
+        <source>JPEG 2000 Options</source>
+        <translation>Options JPEG 2000</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
