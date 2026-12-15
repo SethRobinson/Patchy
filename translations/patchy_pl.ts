@@ -17090,10 +17090,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Zachowaj warstwy do ponownego otwarcia w Patchy lub Photoshopie</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>Zapisuje kopię dokumentu z warstwami wewnątrz pliku PDF, aby Patchy i Photoshop otwierały go ze wszystkimi warstwami. Inne programy PDF pokazują tylko stronę, a plik jest większy.</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>Obrazy mające na stronie więcej pikseli na cal niż ta wartość są do niej zmniejszane. Obrazy o tej wartości lub mniejszej nigdy nie są powiększane.</translation>
     </message>
@@ -17172,10 +17168,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Low (smallest file)</source>
         <translation>Niska (najmniejszy plik)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>Kształty i tekst pozostają edytowalne, z kryciem, maskami warstw i większością trybów mieszania. Warstwy dopasowania, style warstw i maski przycinające są zapisywane jako obrazy, które wyglądają tak samo.</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17305,6 +17297,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>Opcje JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>Kształty i tekst pozostają edytowalne, z kryciem, maskami i większością trybów mieszania. Warstwy dopasowania, style warstw i maski przycinające są zapisywane jako identycznie wyglądające obrazy.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy i Photoshop ponownie otwierają plik PDF ze wszystkimi warstwami. Inne programy PDF pokazują tylko stronę, a plik jest większy.</translation>
     </message>
 </context>
 <context>

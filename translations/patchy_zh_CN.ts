@@ -16970,10 +16970,6 @@ Do you want to replace it?</source>
         <translation>保留图层，以便在 Patchy 或 Photoshop 中重新打开</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>在 PDF 中保存一份带图层的文档副本，使 Patchy 和 Photoshop 能带着所有图层打开它。其他 PDF 程序只显示页面，文件也会更大。</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>页面上每英寸像素数高于此值的图像会缩小到此值。等于或低于此值的图像绝不会被放大。</translation>
     </message>
@@ -17052,10 +17048,6 @@ Do you want to replace it?</source>
     <message>
         <source>Low (smallest file)</source>
         <translation>低(文件最小)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>形状和文字保持可编辑，并保留不透明度、图层蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版存储为图像，外观不变。</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17181,6 +17173,14 @@ Do you want to replace it?</source>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>JPEG 2000 选项</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>形状和文字保持可编辑，并保留不透明度、蒙版和大多数混合模式。调整图层、图层样式和剪贴蒙版存储为外观相同的图像。</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy 和 Photoshop 可带着所有图层重新打开此 PDF。其他 PDF 程序只显示页面，文件也会更大。</translation>
     </message>
 </context>
 <context>

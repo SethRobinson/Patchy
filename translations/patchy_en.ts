@@ -17012,10 +17012,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17093,10 +17089,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Low (smallest file)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17224,6 +17216,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>JPEG 2000 Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

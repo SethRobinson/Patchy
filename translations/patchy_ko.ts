@@ -16970,10 +16970,6 @@ Do you want to replace it?</source>
         <translation>Patchy 또는 Photoshop에서 다시 열 수 있도록 레이어 유지</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>레이어가 있는 문서의 사본을 PDF 안에 저장하여 Patchy와 Photoshop이 모든 레이어와 함께 열 수 있게 합니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>페이지에서 인치당 픽셀이 이 값보다 많은 이미지는 이 값으로 줄어듭니다. 이 값 이하인 이미지는 절대 확대되지 않습니다.</translation>
     </message>
@@ -17052,10 +17048,6 @@ Do you want to replace it?</source>
     <message>
         <source>Low (smallest file)</source>
         <translation>낮음(가장 작은 파일)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>모양과 텍스트는 불투명도, 레이어 마스크, 대부분의 혼합 모드를 유지한 채 편집할 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 이미지로 저장되며 모양은 같습니다.</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17181,6 +17173,14 @@ Do you want to replace it?</source>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>JPEG 2000 옵션</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>모양과 텍스트는 불투명도, 마스크, 대부분의 혼합 모드를 유지한 채 편집할 수 있습니다. 조정 레이어, 레이어 스타일, 클리핑 마스크는 같은 모양의 이미지로 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy와 Photoshop에서 모든 레이어와 함께 PDF를 다시 열 수 있습니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
     </message>
 </context>
 <context>

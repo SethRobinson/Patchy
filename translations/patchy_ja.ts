@@ -16970,10 +16970,6 @@ Do you want to replace it?</source>
         <translation>Patchy や Photoshop で開き直せるようにレイヤーを保持</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>レイヤー付きドキュメントのコピーを PDF 内に保存し、Patchy と Photoshop がすべてのレイヤー付きで開けるようにします。他の PDF ソフトではページだけが表示され、ファイルは大きくなります。</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>ページ上でこの値より多くのピクセル/インチを持つ画像はこの値に縮小されます。この値以下の画像が拡大されることはありません。</translation>
     </message>
@@ -17052,10 +17048,6 @@ Do you want to replace it?</source>
     <message>
         <source>Low (smallest file)</source>
         <translation>低 (ファイルサイズ最小)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>シェイプとテキストは、不透明度、レイヤーマスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは画像として保存され、見た目は変わりません。</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17181,6 +17173,14 @@ Do you want to replace it?</source>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>JPEG 2000 オプション</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>シェイプとテキストは、不透明度、マスク、ほとんどの描画モードを保ったまま編集可能です。調整レイヤー、レイヤースタイル、クリッピングマスクは同じ見た目の画像として保存されます。</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy と Photoshop では、すべてのレイヤー付きで PDF を開き直せます。他の PDF ソフトではページだけが表示され、ファイルは大きくなります。</translation>
     </message>
 </context>
 <context>
