@@ -837,13 +837,14 @@ void ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab() {
   CHECK(batch_message == QStringLiteral("animated.gif: ") + note);
   CHECK(fixture.bar->notice_message_active());
 
-  // The batch's message was the batch's, not the clean tab's: it does not come back.
+  // The batch's message was the batch's, not the clean tab's: it does not come back. The
+  // note has been seen on its own tab now, so it does not come back either (GitHub issue 853).
   fixture.select_tab(2);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(1);
-  CHECK(fixture.message() == note);
-  CHECK(fixture.bar->notice_message_active());
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(0);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
@@ -862,9 +863,12 @@ void ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab() {
   CHECK(fixture.bar->notice_message_active());
 }
 
-// The note stays with its tab through tab switches and other status messages, and a save
-// drops it (GitHub issue 781; docs/file-formats.md, "Import notices").
-void ui_import_note_follows_its_tab_until_a_save() {
+// The note shows once (GitHub issue 853): on its tab when the file opens in front, and for a
+// file left behind another tab, the first time that tab comes forward. Leaving the tab drops
+// it, so a tab switch back (or the close of a document in front of it) shows nothing and
+// starts no flash. A save drops the note too (GitHub issue 781; docs/file-formats.md,
+// "Import notices").
+void ui_import_note_shows_once_on_its_tab() {
   const auto noted = import_note_test_file(QStringLiteral("animated.gif"), true);
   const auto clean = import_note_test_file(QStringLiteral("clean.png"), false);
   ImportNoteWindow fixture;
@@ -880,33 +884,51 @@ void ui_import_note_follows_its_tab_until_a_save() {
   patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, clean);
   fixture.settle();
   CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
 
+  // Back on the noted tab: nothing, and no flash.
   fixture.select_tab(0);
-  CHECK(fixture.message() == note);
-  CHECK(fixture.bar->notice_message_active());
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(!fixture.bar->notice_flash_running());
   fixture.select_tab(1);
+  fixture.select_tab(0);
   CHECK(fixture.message().isEmpty());
   CHECK(!fixture.bar->notice_message_active());
 
-  // Another message replaces the note on screen. It was about this document, so a switch
-  // to the clean tab clears it (GitHub issue 817). Back on its tab, the note shows again.
-  fixture.select_tab(0);
-  fixture.window.statusBar()->showMessage(QStringLiteral("Applied Levels"));
-  fixture.select_tab(1);
-  CHECK(fixture.message().isEmpty());
-  fixture.select_tab(0);
+  // The report's case: a new document in front of the noted file, then closed.
+  const auto second = import_note_test_file(QStringLiteral("second.gif"), true);
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, second);
+  fixture.settle();
   CHECK(fixture.message() == note);
   CHECK(fixture.bar->notice_message_active());
+  accept_new_document_dialog(320, 200);
+  require_action(fixture.window, "fileNewAction")->trigger();
+  fixture.settle();
+  CHECK(fixture.tabs->count() == 4);
+  save_widget_artifact("import_note_new_document_in_front", fixture.window);
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(patchy::ui::MainWindowTestAccess::close_document_tab(fixture.window, 3));
+  fixture.settle();
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_title(fixture.window) == QStringLiteral("second.gif"));
+  save_widget_artifact("import_note_after_closing_the_new_document", fixture.window);
+  CHECK(fixture.message().isEmpty());
+  CHECK(!fixture.bar->notice_message_active());
+  CHECK(!fixture.bar->notice_flash_running());
 
-  // A save makes the document Patchy's own: the note is gone, from the bar and the tab.
+  // A save takes the note off the bar at once, without a tab switch.
   const auto saved = QFileInfo(QStringLiteral("test-artifacts/import-note-tabs/saved.psd")).absoluteFilePath();
   QFile::remove(saved);
+  const auto third = import_note_test_file(QStringLiteral("third.gif"), true);
+  patchy::ui::MainWindowTestAccess::open_document_path(fixture.window, third);
+  fixture.settle();
+  CHECK(fixture.message() == note);
   CHECK(patchy::ui::MainWindowTestAccess::save_document_to_path(fixture.window, saved));
   fixture.settle();
   CHECK(fixture.message() != note);
   CHECK(!fixture.bar->notice_message_active());
   fixture.select_tab(1);
-  fixture.select_tab(0);
+  fixture.select_tab(3);
   CHECK(fixture.message() != note);
   CHECK(!fixture.bar->notice_message_active());
 }
@@ -1183,7 +1205,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part4() {
       {"ui_open_with_import_notes_shows_notes_as_a_notice", ui_open_with_import_notes_shows_notes_as_a_notice},
       {"ui_import_note_leaves_the_status_bar_with_its_closed_tab", ui_import_note_leaves_the_status_bar_with_its_closed_tab},
       {"ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab", ui_import_note_of_an_open_batch_names_its_file_on_a_clean_tab},
-      {"ui_import_note_follows_its_tab_until_a_save", ui_import_note_follows_its_tab_until_a_save},
+      {"ui_import_note_shows_once_on_its_tab", ui_import_note_shows_once_on_its_tab},
       {"ui_status_message_does_not_follow_to_another_document", ui_status_message_does_not_follow_to_another_document},
       {"ui_created_document_notice_clears_by_itself", ui_created_document_notice_clears_by_itself},
       {"ui_blocking_refusal_shows_error_status_and_info_clears_it", ui_blocking_refusal_shows_error_status_and_info_clears_it},

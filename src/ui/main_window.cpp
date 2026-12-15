@@ -7324,6 +7324,7 @@ void MainWindow::set_session_import_status_note(DocumentSession& target_session,
     }
   }
   target_session.import_status_note = text;
+  target_session.import_status_note_shown = false;
   if (!text.isEmpty() && open_batch_depth_ > 0 &&
       std::find(open_batch_noted_sessions_.begin(), open_batch_noted_sessions_.end(), target_session.session_id) ==
           open_batch_noted_sessions_.end()) {
@@ -7338,9 +7339,15 @@ void MainWindow::sync_import_note_status() {
   if (zoom_status_bar_ == nullptr) {
     return;
   }
-  const auto* current = active_session();
+  auto* current = active_session();
   if (current != nullptr && !current->import_status_note.isEmpty()) {
     zoom_status_bar_->show_notice_message(current->import_status_note);
+    // A tab an open batch only passes through (each file opens in front, its prompts
+    // run on its tab) has not been seen yet: its note waits for the user to bring the
+    // tab forward. The tab the batch ends on is marked at its end (show_open_batch_import_note).
+    if (open_batch_depth_ == 0) {
+      current->import_status_note_shown = true;
+    }
   } else if (zoom_status_bar_->notice_message_active()) {
     // Another tab's note, or a batch's (show_open_batch_import_note), when the active
     // session's own note is dropped (a save). Only import notes use the notice
@@ -7356,7 +7363,11 @@ void MainWindow::forget_open_batch_import_note(std::int64_t session_id) {
 
 void MainWindow::show_open_batch_import_note() {
   const auto noted = std::exchange(open_batch_noted_sessions_, {});
-  const auto* current = active_session();
+  auto* current = active_session();
+  if (current != nullptr && !current->import_status_note.isEmpty()) {
+    // The batch ends on this tab with its note in front: leaving the tab drops it (issue 853).
+    current->import_status_note_shown = true;
+  }
   if (zoom_status_bar_ == nullptr || current == nullptr || !current->import_status_note.isEmpty() ||
       !zoom_status_bar_->currentMessage().isEmpty()) {
     return;  // the active tab's own note, or a message that says something else, stays
