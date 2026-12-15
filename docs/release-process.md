@@ -86,7 +86,9 @@ When bumping the release version, update the version fields:
   URLs at `v<version>` when `docs/images/screenshots/` changed since the tag they pin, and
   must end in `passed` ([packaging/linux/README.md](../packaging/linux/README.md)).
 - The latest-release line in `README.md`'s Download section, with the published
-  version and release date matching the newest "What's New" entry.
+  version and release date matching the newest "What's New" entry. A release never changes
+  the Download table's experimental Intel Mac row: it names the Intel DMG's own version
+  ([platform.md](platform.md#intel-mac-test-build)).
 - A new top entry under `README.md`'s "What's New" section for that version,
   dated with the release date and summarizing the user-visible changes.
 - Keep only the newest release entry in `README.md`. After adding the new

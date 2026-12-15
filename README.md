@@ -33,12 +33,22 @@ checksums.
 | Windows 11 (ARM64)        | Installer                      | [PatchyWindowsArm64Installer.exe](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsArm64Installer.exe) (129 MB) |
 | Windows 11 (ARM64)        | ZIP file (no installer)    | [PatchyWindowsArm64NoInstaller.zip](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsArm64NoInstaller.zip) (129 MB) |
 | macOS 12+ (Apple Silicon) | DMG - drag to Applications     | [PatchyMacOS.dmg](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyMacOS.dmg) (139 MB)                           |
+| macOS 12+ (Intel), experimental | DMG, separate test build (1.53) | [PatchyMacOSIntel.dmg](https://www.rtsoft.com/patchy/PatchyMacOSIntel.dmg) (119 MB, [details](#intel-macs))                      |
 | Linux (x86_64)            | Flatpak, from our repository   | The [command below](#linux), or [com.rtsoft.patchy.flatpakref](https://rtsoft.com/flatpak/com.rtsoft.patchy.flatpakref)            |
 | Linux (x86_64)            | Flatpak bundle (single file)   | [PatchyLinux.flatpak](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinux.flatpak) (65 MB)                   |
 | Linux (x86_64)            | AppImage (Ubuntu 22.04+)       | [PatchyLinux.AppImage](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinux.AppImage) (114 MB, [details](docs/install-linux.md#appimage)) |
 | Linux (ARM64)             | Flatpak, from our repository   | The same [command below](#linux) ([Raspberry Pi 5 and other ARM computers](docs/install-linux.md#linux-on-arm64-raspberry-pi-5-and-others)) |
 | Linux (ARM64)             | Flatpak bundle (single file)   | [PatchyLinuxArm64.flatpak](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinuxArm64.flatpak) (59 MB)         |
 | Any modern browser        | Nothing to install             | [patchyimageeditor.com](https://www.patchyimageeditor.com) or [rtsoft.com/patchy](https://www.rtsoft.com/patchy/)                    |
+
+### Intel Macs
+
+The Intel build is an experimental download outside the regular releases, so it can be
+a version or more behind the latest release, and it does not check for updates. It lacks
+Object Selection, text recognition (OCR), the TrustMark watermark scan and the GEGL
+filters. It has run on real Intel hardware (a 2011 iMac on macOS 14) but is tested mainly
+under Rosetta; newer builds are announced, and test reports are welcome, in
+[issue #763](https://github.com/SethRobinson/Patchy/issues/763).
 
 ### Linux
 
