@@ -1761,7 +1761,6 @@ void ui_pdf_options_editable_note_is_indented_and_never_clipped() {
     patchy::ui::PdfOptionsDialogContext context;
     context.title = QStringLiteral("PDF Options");
     context.accept_text = QStringLiteral("Save");
-    context.file_name = QStringLiteral("Stamp.pdf");
     // As in the report: a group and a hidden one, so the rows for them show too.
     context.top_level_group_count = 2;
     context.hidden_group_count = 1;

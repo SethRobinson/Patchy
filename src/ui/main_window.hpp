@@ -1619,10 +1619,10 @@ private:
   // preference alone and never shows the question.
   std::optional<bool> resolve_pdf_layer_choice(bool for_export, bool allow_prompt);
   // PDF Options (run_pdf_options_dialog, docs/pdf.md) for the active document, after the
-  // file name `path` is chosen: Save As and Export Flat Image page the active document
+  // file name is chosen: Save As and Export Flat Image page the active document
   // only; `export_pages` (File > Export > Multi-Page PDF) also offers the open documents.
   // nullopt = cancelled.
-  std::optional<MultiPagePdfExportChoice> prompt_pdf_options(const QString& path, bool export_pages);
+  std::optional<MultiPagePdfExportChoice> prompt_pdf_options(bool export_pages);
   // The Saving dialog around a writer (docs/file-formats-saving.md, "Save progress"): appears
   // when a save runs past kSaveProgressDelayMs, names the step (compositing, layer or
   // artboard N of M, page N of M, writing), and blocks input while it runs. `on_worker`

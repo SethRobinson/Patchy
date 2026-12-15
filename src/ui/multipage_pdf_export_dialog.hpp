@@ -84,7 +84,6 @@ struct PdfOptionsDialogContext {
   // (exportOptions/multiPagePdfSource), artboards first for an artboard document.
   std::optional<MultiPagePdfSource> default_source;
   QString title;        // the window title
-  QString file_name;    // the chosen file, named above the choices
   QString accept_text;  // "Save" or "Export"
 };
 

@@ -1,7 +1,8 @@
 // PDF Options' presets with downsampling, layers kept for reopening and the open password
 // (GitHub issue 832; docs/pdf.md "Presets and downsampling" and "Finishing pass",
 // docs/pdf-photoshop-layers.md "Writing"), its Images section with Compression and JPEG 2000
-// (832 follow-up, docs/pdf.md "Image compression") and the missing-font line (831 follow-up).
+// (832 follow-up, docs/pdf.md "Image compression"), the missing-font line (831 follow-up) and
+// its fit on a short screen (831 follow-up 2).
 #include "core/document.hpp"
 #include "core/layer_metadata.hpp"
 #include "formats/pdf_document_io.hpp"
@@ -30,6 +31,9 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <memory>
@@ -70,7 +74,6 @@ patchy::ui::PdfOptionsDialogContext save_as_context() {
   patchy::ui::PdfOptionsDialogContext context;
   context.title = QStringLiteral("PDF Options");
   context.accept_text = QStringLiteral("Save");
-  context.file_name = QStringLiteral("Stamp.pdf");
   context.default_source = patchy::ui::MultiPagePdfSource::Canvas;
   context.top_level_group_count = 2;
   return context;
@@ -167,6 +170,183 @@ void ui_pdf_options_presets_set_quality_and_downsampling() {
   patchy::ui::ImageSaveOptions save_options;
   patchy::ui::apply_pdf_choice_to_save_options(*standard, save_options);
   CHECK(save_options.pdf_downsample_ppi == 300);
+}
+
+// The dialog's height at its width: everything its content asks for, scroll body included.
+int pdf_options_content_height(QDialog& dialog) {
+  auto* layout = dialog.layout();
+  if (layout == nullptr) {
+    return 0;
+  }
+  layout->activate();
+  return layout->hasHeightForWidth() ? layout->totalHeightForWidth(dialog.width()) : layout->sizeHint().height();
+}
+
+// The whole dialog for a screenshot: on the offscreen 800 x 600 screen the body would scroll.
+void save_whole_pdf_options(const std::string& name, QDialog& dialog) {
+  dialog.resize(dialog.width(), std::max(dialog.height(), pdf_options_content_height(dialog)));
+  QApplication::processEvents();
+  patchy::test::ui::save_widget_artifact(name, dialog);
+}
+
+// PDF Options fits a 1366 x 768 screen at 100% text size (728 px above a taskbar, less a title
+// bar) with Security unticked and the rows a layered document with groups and missing fonts
+// shows; no file name line. Shorter than its content, the body scrolls with the summary and
+// the buttons in view (GitHub issue 831, follow-up 2).
+void ui_pdf_options_fits_a_short_screen() {
+  PdfOptionSettings restore;
+  auto context = save_as_context();
+  context.hidden_group_count = 1;
+  context.missing_font_count = 2;
+  context.resolve_missing_fonts = [] { return 2; };
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    QApplication::processEvents();
+    save_whole_pdf_options("ui_pdf_options_831_short_screen", dialog);
+    constexpr int kAvailableHeight = 728;  // 768 less a 40 px taskbar
+    constexpr int kTitleBar = 40;
+    const int content = pdf_options_content_height(dialog);
+    std::printf("[INFO] PDF Options needs %d x %d at 100%%\n", dialog.width(), content);
+    CHECK(content > 0 && content + kTitleBar <= kAvailableHeight);
+    CHECK(dialog.width() <= 1366 - 16);
+    CHECK(dialog.findChild<QLabel*>(QStringLiteral("multiPagePdfFileLabel")) == nullptr);
+    for (const auto* label : dialog.findChildren<QLabel*>()) {
+      CHECK(!label->text().contains(QStringLiteral("Stamp.pdf")));
+    }
+    auto* password = dialog.findChild<QLineEdit*>(QStringLiteral("multiPagePdfPasswordEdit"));
+    CHECK(password != nullptr && !password->isVisibleTo(&dialog));
+    // Not taller than the screen it is on, offscreen too.
+    if (auto* screen = dialog.screen(); screen != nullptr) {
+      CHECK(dialog.height() <= screen->availableGeometry().height());
+    }
+
+    auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("multiPagePdfBodyScroll"));
+    auto* save = dialog.findChild<QPushButton*>(QStringLiteral("multiPagePdfExportButton"));
+    auto* summary = dialog.findChild<QLabel*>(QStringLiteral("multiPagePdfSummaryLabel"));
+    CHECK(scroll != nullptr && save != nullptr && summary != nullptr);
+    if (scroll != nullptr && save != nullptr && summary != nullptr) {
+      CHECK(scroll->verticalScrollBar()->maximum() == 0);
+      // A screen with room for half of it.
+      const int squeezed = content / 2;
+      dialog.setMinimumHeight(0);
+      dialog.setMaximumHeight(squeezed);
+      dialog.resize(dialog.width(), squeezed);
+      QApplication::processEvents();
+      CHECK(dialog.height() <= squeezed);
+      CHECK(scroll->verticalScrollBar()->maximum() > 0);
+      CHECK(save->isVisible() && summary->isVisible());
+      CHECK(dialog.rect().contains(QRect(save->mapTo(&dialog, QPoint(0, 0)), save->size())));
+      CHECK(dialog.rect().contains(QRect(summary->mapTo(&dialog, QPoint(0, 0)), summary->size())));
+      // Nothing is squeezed sideways: no horizontal scrolling.
+      CHECK(scroll->horizontalScrollBar()->maximum() == 0);
+      patchy::test::ui::save_widget_artifact("ui_pdf_options_831_squeezed", dialog);
+      dialog.setMaximumHeight(QWIDGETSIZE_MAX);
+    }
+    saw = true;
+    dialog.reject();
+  });
+  CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+  CHECK(saw);
+}
+
+// Security shows only its check box; ticking it shows Password, Confirm and the note and
+// grows the dialog, unticking hides them and gives the height back (831 follow-up 2).
+void ui_pdf_options_password_fields_show_when_ticked() {
+  PdfOptionSettings restore;
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* check = child<QCheckBox>(dialog, "multiPagePdfPasswordCheck");
+    auto* password = child<QLineEdit>(dialog, "multiPagePdfPasswordEdit");
+    auto* confirm = child<QLineEdit>(dialog, "multiPagePdfPasswordConfirmEdit");
+    auto* note = child<QLabel>(dialog, "multiPagePdfPasswordNote");
+    if (check == nullptr || password == nullptr || confirm == nullptr || note == nullptr) {
+      dialog.reject();
+      return;
+    }
+    QApplication::processEvents();
+    CHECK(check->isVisible() && !check->isChecked());
+    CHECK(!password->isVisibleTo(&dialog) && !confirm->isVisibleTo(&dialog) && !note->isVisibleTo(&dialog));
+    const int unticked_content = pdf_options_content_height(dialog);
+    const int unticked_height = dialog.height();
+    check->setChecked(true);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    CHECK(password->isVisible() && confirm->isVisible() && note->isVisible());
+    const int ticked_content = pdf_options_content_height(dialog);
+    CHECK(ticked_content > unticked_content);
+    CHECK(dialog.height() >= unticked_height);
+    if (auto* screen = dialog.screen(); screen != nullptr) {
+      // Grown to the content, or to the screen when the content is taller.
+      CHECK(dialog.height() >= std::min(ticked_content, screen->availableGeometry().height() - 40));
+    }
+    check->setChecked(false);
+    for (int round = 0; round < 4; ++round) {
+      QApplication::processEvents();
+    }
+    CHECK(!password->isVisibleTo(&dialog) && !confirm->isVisibleTo(&dialog));
+    CHECK(pdf_options_content_height(dialog) == unticked_content);
+    CHECK(dialog.height() == unticked_height);
+    check->setChecked(true);
+    QApplication::processEvents();
+    save_whole_pdf_options("ui_pdf_options_831_password_ticked", dialog);
+    saw = true;
+    dialog.reject();
+  });
+  CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, save_as_context()).has_value());
+  CHECK(saw);
+}
+
+// Pages lists the whole canvas, the groups (their two check boxes under them), the artboards
+// (often disabled), then the open documents; the stored source ids keep their meaning (831
+// follow-up 2).
+void ui_pdf_options_page_choices_put_artboards_after_groups() {
+  PdfOptionSettings restore;
+  auto context = save_as_context();
+  context.hidden_group_count = 1;
+  context.documents = {{QStringLiteral("One"), 1}, {QStringLiteral("Two"), 2}};
+  context.active_session_id = 1;
+  context.default_source.reset();
+  patchy::ui::app_settings().setValue(QStringLiteral("exportOptions/multiPagePdfSource"), QStringLiteral("groups"));
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* pages = child<QGroupBox>(dialog, "multiPagePdfPagesGroup");
+    if (pages == nullptr || pages->layout() == nullptr) {
+      dialog.reject();
+      return;
+    }
+    const auto index = [&](const char* name) {
+      auto* widget = dialog.findChild<QWidget*>(QLatin1String(name));
+      CHECK(widget != nullptr);
+      return widget == nullptr ? -1 : pages->layout()->indexOf(widget);
+    };
+    const int canvas = index("multiPagePdfCanvasRadio");
+    const int groups = index("multiPagePdfGroupsRadio");
+    const int ungrouped = index("multiPagePdfUngroupedCheck");
+    const int hidden = index("multiPagePdfHiddenGroupsCheck");
+    const int artboards = index("multiPagePdfArtboardsRadio");
+    const int documents = index("multiPagePdfDocumentsRadio");
+    CHECK(canvas == 0);
+    CHECK(groups == canvas + 1 && ungrouped == groups + 1 && hidden == ungrouped + 1);
+    CHECK(artboards == hidden + 1 && documents == artboards + 1);
+    auto* artboards_radio = child<QRadioButton>(dialog, "multiPagePdfArtboardsRadio");
+    auto* groups_radio = child<QRadioButton>(dialog, "multiPagePdfGroupsRadio");
+    CHECK(artboards_radio != nullptr && !artboards_radio->isEnabled());
+    // The stored "groups" still starts on the groups.
+    CHECK(groups_radio != nullptr && groups_radio->isChecked());
+    auto* documents_radio = child<QRadioButton>(dialog, "multiPagePdfDocumentsRadio");
+    if (documents_radio != nullptr) {
+      documents_radio->setChecked(true);
+    }
+    saw = true;
+    dialog.accept();
+  });
+  const auto choice = patchy::ui::run_pdf_options_dialog(nullptr, context);
+  CHECK(saw && choice.has_value());
+  if (choice.has_value()) {
+    CHECK(choice->source == patchy::ui::MultiPagePdfSource::OpenDocuments);
+  }
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("exportOptions/multiPagePdfSource")).toString() ==
+        QStringLiteral("documents"));
 }
 
 // Layers for reopening need one page of the whole canvas; the password must be typed twice
@@ -844,6 +1024,10 @@ std::vector<patchy::test::TestCase> pdf_export_options_ui_tests() {
   return {
       {"ui_pdf_options_presets_set_quality_and_downsampling", ui_pdf_options_presets_set_quality_and_downsampling},
       {"ui_pdf_options_reopen_layers_and_open_password", ui_pdf_options_reopen_layers_and_open_password},
+      {"ui_pdf_options_fits_a_short_screen", ui_pdf_options_fits_a_short_screen},
+      {"ui_pdf_options_password_fields_show_when_ticked", ui_pdf_options_password_fields_show_when_ticked},
+      {"ui_pdf_options_page_choices_put_artboards_after_groups",
+       ui_pdf_options_page_choices_put_artboards_after_groups},
       {"ui_pdf_options_images_section_lines_up_compression_and_quality",
        ui_pdf_options_images_section_lines_up_compression_and_quality},
       {"ui_pdf_options_stored_compression_ids_keep_their_meaning",

@@ -16970,10 +16970,6 @@ Do you want to replace it?</source>
         <translation>保留圖層，以便在 Patchy 或 Photoshop 中重新開啟</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>在 PDF 中儲存一份含圖層的文件副本，讓 Patchy 和 Photoshop 能連同所有圖層開啟它。其他 PDF 程式只顯示頁面，檔案也會更大。</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>頁面上每英寸像素數高於此值的影像會縮小到此值。等於或低於此值的影像絕不會被放大。</translation>
     </message>
@@ -17052,10 +17048,6 @@ Do you want to replace it?</source>
     <message>
         <source>Low (smallest file)</source>
         <translation>低（檔案最小）</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>形狀和文字保持可編輯，並保留不透明度、圖層遮色片和大多數混合模式。調整圖層、圖層樣式和剪裁遮色片儲存為影像，外觀不變。</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17181,6 +17173,14 @@ Do you want to replace it?</source>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>JPEG 2000 選項</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>形狀和文字保持可編輯，並保留不透明度、遮色片和大多數混合模式。調整圖層、圖層樣式和剪裁遮色片儲存為外觀相同的影像。</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy 和 Photoshop 可連同所有圖層重新開啟此 PDF。其他 PDF 程式只顯示頁面，檔案也會更大。</translation>
     </message>
 </context>
 <context>

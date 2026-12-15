@@ -17030,10 +17030,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>שמירת שכבות לפתיחה מחדש ב-Patchy או ב-Photoshop</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>שומר עותק של המסמך עם השכבות בתוך ה-PDF, כך ש-Patchy ו-Photoshop פותחים אותו עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>תמונות עם יותר פיקסלים לאינץ׳ בעמוד מערך זה מוקטנות אליו. תמונות בערך זה או מתחתיו לעולם אינן מוגדלות.</translation>
     </message>
@@ -17112,10 +17108,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Low (smallest file)</source>
         <translation>נמוכה (הקובץ הקטן ביותר)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם האטימות, מסכות השכבה ורוב מצבי המיזוג שלהם. שכבות כוונון, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות שנראות אותו דבר.</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17243,6 +17235,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>אפשרויות JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>צורות וטקסט נשארים ניתנים לעריכה, עם אטימות, מסכות ורוב מצבי המיזוג. שכבות כוונון, סגנונות שכבה ומסכות חיתוך נשמרים כתמונות זהות במראה.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy ו-Photoshop פותחים מחדש את ה-PDF עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
     </message>
 </context>
 <context>

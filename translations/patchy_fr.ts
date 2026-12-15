@@ -17030,10 +17030,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Conserver les calques pour rouvrir dans Patchy ou Photoshop</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>Enregistre une copie du document à calques dans le PDF, pour que Patchy et Photoshop l’ouvrent avec tous ses calques. Les autres logiciels PDF n’affichent que la page, et le fichier est plus gros.</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>Les images ayant plus de pixels par pouce que cette valeur sur la page y sont réduites. Les images égales ou inférieures ne sont jamais agrandies.</translation>
     </message>
@@ -17112,10 +17108,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Low (smallest file)</source>
         <translation>Basse (fichier le plus léger)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>Les formes et le texte restent modifiables, avec leur opacité, leurs masques de fusion et la plupart des modes de fusion. Les calques de réglage, les styles de calque et les masques d&apos;écrêtage sont enregistrés comme images, qui ont le même aspect.</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17243,6 +17235,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>Options JPEG 2000</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>Les formes et le texte restent modifiables, avec l’opacité, les masques et la plupart des modes de fusion. Les calques de réglage, les styles de calque et les masques d’écrêtage sont enregistrés comme images identiques.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy et Photoshop rouvrent le PDF avec tous ses calques. Les autres logiciels PDF n’affichent que la page, et le fichier est plus gros.</translation>
     </message>
 </context>
 <context>

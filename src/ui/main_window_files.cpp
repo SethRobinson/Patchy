@@ -6956,7 +6956,7 @@ bool MainWindow::save_document_as() {
   } else if (is_pdf_extension(extension) && !linked_external_child) {
     // PDF Options answers everything a PDF save asks, the flatten-or-editable question
     // included (docs/pdf.md).
-    const auto choice = prompt_pdf_options(path, /*export_pages*/ false);
+    const auto choice = prompt_pdf_options(/*export_pages*/ false);
     if (!choice.has_value() || !still_saving_same_session()) {
       return false;
     }
@@ -7197,7 +7197,7 @@ void MainWindow::show_cmyk_proof_open_notice(const CmykProofOpenNotice& notice) 
 // (saveOptions/pdfLayerPolicy: "ask" / "flatten" / "editable", also in Preferences)
 // answers without a dialog; the dialog's "Remember this choice" sets it. Returns the
 // choice (true = keep layers editable) or nullopt for Cancel.
-std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QString& path, bool export_pages) {
+std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(bool export_pages) {
   if (!has_active_document()) {
     return std::nullopt;
   }
@@ -7266,7 +7266,6 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(const QSt
     show_resolve_missing_fonts_dialog(false);
     return active_document_missing_font_count();
   };
-  context.file_name = QFileInfo(path).fileName();
   return run_pdf_options_dialog(this, context);
 }
 
@@ -7584,7 +7583,7 @@ void MainWindow::export_flat_image() {
     std::optional<ImageSaveOptions> image_options;
     if (is_pdf_extension(extension)) {
       // The one PDF Options dialog (docs/pdf.md), like Save As.
-      const auto choice = prompt_pdf_options(path, /*export_pages*/ false);
+      const auto choice = prompt_pdf_options(/*export_pages*/ false);
       if (!choice.has_value()) {
         return;
       }
@@ -7767,7 +7766,7 @@ void MainWindow::export_multipage_pdf() {
   if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive)) {
     path += QStringLiteral(".pdf");
   }
-  const auto choice = prompt_pdf_options(path, /*export_pages*/ true);
+  const auto choice = prompt_pdf_options(/*export_pages*/ true);
   if (!choice.has_value() || !has_active_document()) {
     return;
   }

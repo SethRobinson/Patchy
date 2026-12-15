@@ -17030,10 +17030,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Ebenen zum erneuten Öffnen in Patchy oder Photoshop behalten</translation>
     </message>
     <message>
-        <source>Saves a copy of the layered document inside the PDF, so Patchy and Photoshop open it with all its layers. Other PDF programs show only the page, and the file is larger.</source>
-        <translation>Speichert eine Kopie des Dokuments mit Ebenen in der PDF-Datei, damit Patchy und Photoshop sie mit allen Ebenen öffnen. Andere PDF-Programme zeigen nur die Seite, und die Datei wird größer.</translation>
-    </message>
-    <message>
         <source>Images with more pixels per inch than this on the page are reduced to it. Images at or below it are never enlarged.</source>
         <translation>Bilder mit mehr Pixeln pro Zoll auf der Seite werden auf diesen Wert verkleinert. Bilder mit diesem Wert oder weniger werden nie vergrößert.</translation>
     </message>
@@ -17112,10 +17108,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Low (smallest file)</source>
         <translation>Niedrig (kleinste Datei)</translation>
-    </message>
-    <message>
-        <source>Shapes and text stay editable, with their opacity, layer masks and most blend modes. Adjustment layers, layer styles and clipping masks are saved as images, which look the same.</source>
-        <translation>Formen und Text bleiben bearbeitbar, mit Deckkraft, Ebenenmasken und den meisten Füllmethoden. Einstellungsebenen, Ebenenstile und Schnittmasken werden als Bilder gespeichert, die gleich aussehen.</translation>
     </message>
     <message>
         <source>Resolve Missing Fonts...</source>
@@ -17243,6 +17235,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>JPEG 2000 Options</source>
         <translation>JPEG 2000-Optionen</translation>
+    </message>
+    <message>
+        <source>Shapes and text stay editable, with opacity, masks and most blend modes. Adjustments, layer styles and clipping masks are saved as matching images.</source>
+        <translation>Formen und Text bleiben bearbeitbar, mit Deckkraft, Masken und den meisten Füllmethoden. Einstellungsebenen, Ebenenstile und Schnittmasken werden als gleich aussehende Bilder gespeichert.</translation>
+    </message>
+    <message>
+        <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
+        <translation>Patchy und Photoshop öffnen die PDF-Datei wieder mit allen Ebenen. Andere PDF-Programme zeigen nur die Seite, und die Datei wird größer.</translation>
     </message>
 </context>
 <context>
