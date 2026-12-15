@@ -118,8 +118,12 @@ public:
   }
 
 private:
+  // The width QAbstractScrollArea lays the bar out at: its size hint, which a themed bar's border
+  // and margins make wider than PM_ScrollBarExtent (18 px against 14 on macOS, where the
+  // narrower reserve let the body scroll sideways by 3 px).
   [[nodiscard]] int scroll_bar_extent() const {
-    return style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, verticalScrollBar());
+    return std::max(verticalScrollBar()->sizeHint().width(),
+                    style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, verticalScrollBar()));
   }
 };
 
