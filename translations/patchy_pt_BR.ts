@@ -7403,13 +7403,6 @@ Fluxo: %6
         <source>Keep layers as editable objects</source>
         <translation>Mantenha as camadas como objetos editáveis</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n página será gravada.</numerusform>
-            <numerusform>%n páginas serão gravadas.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Clipboard</source>
         <translation>Área de transferência</translation>

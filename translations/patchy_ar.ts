@@ -12601,17 +12601,6 @@ Flow: %6
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>لن تتم كتابة أي صفحة.</numerusform>
-            <numerusform>ستتم كتابة صفحة واحدة.</numerusform>
-            <numerusform>ستتم كتابة صفحتين.</numerusform>
-            <numerusform>ستتم كتابة %n صفحات.</numerusform>
-            <numerusform>ستتم كتابة %n صفحة.</numerusform>
-            <numerusform>ستتم كتابة %n صفحة.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Screen</source>
         <comment>new document template group</comment>

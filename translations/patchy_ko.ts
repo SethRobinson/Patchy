@@ -7390,12 +7390,6 @@ Flow: %6
         <source>Keep layers as editable objects</source>
         <translation>레이어를 편집 가능한 개체로 유지</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n페이지가 기록됩니다.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Clipboard</source>
         <translation>클립보드</translation>

@@ -8822,12 +8822,6 @@ RGB：%2, %3, %4</translation>
         <source>Keep layers as editable objects</source>
         <translation>將圖層保留為可編輯物件</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>將寫入 %n 頁。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 pages opened as separate documents.</source>
         <translation>已將 %1 頁作為個別文件開啟。</translation>

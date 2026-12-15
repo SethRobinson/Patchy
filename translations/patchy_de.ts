@@ -8847,13 +8847,6 @@ RGB: %2, %3, %4</translation>
         <source>Keep layers as editable objects</source>
         <translation>Ebenen als bearbeitbare Objekte behalten</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n Seite wird geschrieben.</numerusform>
-            <numerusform>%n Seiten werden geschrieben.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 pages opened as separate documents.</source>
         <translation>%1 Seiten als separate Dokumente geöffnet.</translation>

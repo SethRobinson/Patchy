@@ -12493,13 +12493,6 @@ Flow: %6
         <source>Keep layers as editable objects</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>ייכתב עמוד אחד.</numerusform>
-            <numerusform>ייכתבו %n עמודים.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Screen</source>
         <comment>new document template group</comment>

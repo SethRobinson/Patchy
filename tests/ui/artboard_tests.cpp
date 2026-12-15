@@ -1435,11 +1435,13 @@ void ui_save_as_pdf_uses_the_pdf_options_dialog() {
     }
     CHECK(!documents->isVisible());
     CHECK(artboards->isChecked());
-    CHECK(summary->text().contains(QStringLiteral("2")));
+    // The choice names its page count; the line under the body is only for what keeps Save off.
+    CHECK(artboards->text().contains(QStringLiteral("2")));
+    CHECK(!summary->isVisibleTo(dialog) && save->isEnabled());
     CHECK(save->text() == QStringLiteral("Save"));
     canvas->setChecked(true);
     QApplication::processEvents();
-    CHECK(summary->text().contains(QStringLiteral("1")));
+    CHECK(!summary->isVisibleTo(dialog) && save->isEnabled());
     *seen = true;
     save->click();
   });

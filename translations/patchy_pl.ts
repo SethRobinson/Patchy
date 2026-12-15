@@ -7416,14 +7416,6 @@ Przepływ:%6
         <source>Keep layers as editable objects</source>
         <translation>Zachowaj warstwy jako obiekty edytowalne</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>Zostanie zapisana %n strona.</numerusform>
-            <numerusform>Zostaną zapisane %n strony.</numerusform>
-            <numerusform>Zostanie zapisanych %n stron.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Clipboard</source>
         <translation>Schowek</translation>

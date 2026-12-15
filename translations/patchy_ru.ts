@@ -7416,14 +7416,6 @@ Flow: %6
         <source>Keep layers as editable objects</source>
         <translation>Сохраняйте слои как редактируемые объекты</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>Будет записана %n страница.</numerusform>
-            <numerusform>Будет записано %n страницы.</numerusform>
-            <numerusform>Будет записано %n страниц.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Clipboard</source>
         <translation>Буфер обмена</translation>
