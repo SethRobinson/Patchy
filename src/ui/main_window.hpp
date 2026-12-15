@@ -57,6 +57,7 @@
 #include <QMainWindow>
 #include <QPageLayout>
 #include <QPixmap>
+#include <QPersistentModelIndex>
 #include <QPoint>
 #include <QPointer>
 #include <QRect>
@@ -3454,6 +3455,23 @@ private:
     bool row_clipped{false};
     bool background_row{false};
   };
+  // A row whose widget waits for the event loop (GitHub issue 853): a document switch builds
+  // the widgets of the rows in and near the view at once and the rest a few at a time, the
+  // rows in view first, so a return to a document with many layers shows at once. Every
+  // other rebuild builds all its rows; any rebuild drops the rows still waiting.
+  struct DeferredLayerRow {
+    QPersistentModelIndex index;
+    LayerId layer_id{0};
+    int depth{0};
+    bool ancestors_visible{true};
+    bool group_expanded{true};
+    LayerLockFlags ancestor_lock_flags{kLayerLockNone};
+    bool row_clipped{false};
+    bool background_row{false};
+  };
+  // Builds waiting row widgets: those in or near the view, or (all_rows) every one; with
+  // rows left, schedules the next pass for the next event-loop turn.
+  void build_deferred_layer_rows(bool all_rows);
   [[nodiscard]] QString layer_list_item_tooltip(const LayerListRowSpec& row) const;
   QListWidgetItem* make_layer_list_item(const LayerListRowSpec& row, std::optional<LayerId> active);
   QWidget* make_layer_list_row_widget(const LayerListRowSpec& row, std::optional<LayerId> active,
@@ -3511,6 +3529,15 @@ private:
                                                        int document_height);
   [[nodiscard]] QPixmap cached_layer_mask_thumbnail(const Layer& layer, int document_width,
                                                     int document_height);
+  // The layer thumbnail cache follows the active document (GitHub issue 853): a document
+  // switch parks the outgoing session's tiles and takes back the incoming one's, so a return
+  // to a document draws its rows from tiles it already made. Layer ids restart per document,
+  // so tiles never cross sessions. An empty cache never replaces a parked one.
+  void park_layer_thumbnail_cache(std::int64_t session_id);
+  void restore_layer_thumbnail_cache(std::int64_t session_id);
+  // Drops every session's tiles: a shape input the revision keys do not track changed
+  // (theme colors, tile size, zoom to content).
+  void clear_all_layer_thumbnail_caches();
   // Crop for the zoom-thumbnails-to-content preference; nullopt (document
   // mapping) while the preference is off.
   [[nodiscard]] std::optional<Rect> layer_thumbnail_crop(const Layer& layer) const;
@@ -3576,7 +3603,8 @@ private:
   // The note belongs to the active session (set_session_import_status_note).
   void show_import_notes_status(const QStringList& notices);
   // Stores a session's status bar note (GitHub issue 781: the note follows its tab) and
-  // shows it when that session is the active one; empty notices drop the note.
+  // shows it when that session is the active one; empty notices drop the note. It shows
+  // once: leaving its tab after it has been seen drops it (issue 853).
   void set_session_import_status_note(DocumentSession& target_session, const QStringList& notices);
   // The status bar shows the active session's import note, and loses a note that belongs
   // to another one. Other messages are left alone.
@@ -4208,6 +4236,9 @@ private:
   // once a document floats in its own window.
   CanvasWidget* canvas_{nullptr};
   std::unordered_map<LayerId, LayerThumbnailCacheEntry> layer_thumbnail_cache_;
+  // The other sessions' layer thumbnail caches, by session id (park_layer_thumbnail_cache).
+  std::unordered_map<std::int64_t, std::unordered_map<LayerId, LayerThumbnailCacheEntry>>
+      parked_layer_thumbnail_caches_;
   // Canvas extent the layer rows' thumbnails were last stamped for. A resize
   // reshapes every tile without moving any layer revision, so the per-widget
   // revision stamps alone would leave the old shapes on screen.
@@ -4751,6 +4782,12 @@ private:
   bool deferred_options_bar_refresh_{false};
   // How many Layers panel rebuilds ran; tests pin that a batch pass rebuilds once.
   std::uint64_t layer_list_rebuild_count_{0};
+  // Set by activate_document_canvas around its rebuild on a return to a document whose rows
+  // the panel has shown before: rows out of view wait (issue 853).
+  bool defer_offscreen_layer_rows_{false};
+  std::vector<DeferredLayerRow> deferred_layer_rows_;
+  // layer_list_rebuild_count_ of the rebuild that left deferred_layer_rows_.
+  std::uint64_t deferred_layer_rows_generation_{0};
   std::uint64_t layer_row_replace_count_{0};
   // Skips the layer-to-widgets sync when nothing it shows has changed (it runs from every
   // layer-controls refresh).

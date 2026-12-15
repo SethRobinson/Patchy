@@ -1478,7 +1478,7 @@ void MainWindow::apply_color_scheme() {
   // 3. Pixmaps built from theme colors. Qt sends no event for a palette-struct
   //    change, so anything cached has to be dropped by hand or it keeps
   //    painting the old scheme forever.
-  layer_thumbnail_cache_.clear();
+  clear_all_layer_thumbnail_caches();
   channel_thumbnail_cache_.clear();
   path_thumbnail_cache_.clear();
   // The shape and text color swatches bake theme().swatch_border into their outline.

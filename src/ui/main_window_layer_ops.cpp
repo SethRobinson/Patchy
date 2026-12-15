@@ -5350,7 +5350,7 @@ void MainWindow::set_layer_thumbnail_size(LayerThumbnailSize size) {
   }
   // The tile size is a shape input the revision-keyed cache does not track (the
   // zoom-to-content preference precedent): drop the pixmaps and rebuild the rows.
-  layer_thumbnail_cache_.clear();
+  clear_all_layer_thumbnail_caches();
   if (has_active_document()) {
     refresh_layer_list();
   }
@@ -5418,7 +5418,7 @@ void MainWindow::set_zoom_layer_thumbnails_to_content(bool zoom) {
   }
   // The mode is a shape input the revision-keyed cache does not track; drop the pixmaps and
   // rebuild (the color-scheme precedent).
-  layer_thumbnail_cache_.clear();
+  clear_all_layer_thumbnail_caches();
   if (has_active_document()) {
     refresh_layer_list();
   }

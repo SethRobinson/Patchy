@@ -97,6 +97,12 @@ struct DocumentSession {
   // 781): the first note plus "(+N more import notes)", empty for a clean open. Set when the
   // file opens or reopens, dropped by a save. docs/file-formats.md, "Import notices".
   QString import_status_note;
+  // The note has been in front of the user (shown on this tab outside an open batch, or
+  // this tab is the one a batch ended on): leaving the tab drops it (GitHub issue 853).
+  bool import_status_note_shown{false};
+  // The Layers panel has shown this session's rows once: a return to it builds the rows out
+  // of view after the switch (MainWindow::build_deferred_layer_rows, GitHub issue 853).
+  bool layer_rows_shown{false};
   // Added in the background (SessionActivation::Background): its canvas has never been
   // shown, so it has no real size to fit to yet. The first activation fits it.
   bool fit_view_on_first_activation{false};

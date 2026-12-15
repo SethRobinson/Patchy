@@ -4996,6 +4996,7 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
     return;
   }
   ++layer_list_rebuild_count_;
+  deferred_layer_rows_.clear();
   const auto started = std::chrono::steady_clock::now();
   const auto phase_ms = [](std::chrono::steady_clock::time_point from) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
@@ -5159,7 +5160,13 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
     }
   }
   item_ms += phase_ms(insert_started);
+  // A return to a document (GitHub issue 853): the rows' widgets are built once the view is
+  // placed, those in view first (build_deferred_layer_rows below).
+  const bool defer_rows = defer_offscreen_layer_rows_ && !progress && !pending_rows.empty();
   for (const auto& pending : pending_rows) {
+    if (defer_rows) {
+      break;
+    }
     const auto widget_started = std::chrono::steady_clock::now();
     auto* row_widget = make_layer_list_row_widget(pending, active, edit_target, session_layer);
     widget_ms += phase_ms(widget_started);
@@ -5196,6 +5203,19 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   if (auto* scroll_bar = layer_list_->horizontalScrollBar(); scroll_bar != nullptr) {
     scroll_bar->setValue(std::clamp(horizontal_scroll_value, scroll_bar->minimum(), scroll_bar->maximum()));
   }
+  if (defer_rows) {
+    const auto deferred_started = std::chrono::steady_clock::now();
+    deferred_layer_rows_.reserve(pending_rows.size());
+    for (const auto& pending : pending_rows) {
+      deferred_layer_rows_.push_back({QPersistentModelIndex(layer_list_->indexFromItem(pending.item)),
+                                      pending.layer->id(), pending.depth, pending.ancestors_visible,
+                                      pending.group_expanded, pending.ancestor_lock_flags, pending.row_clipped,
+                                      pending.background_row});
+    }
+    deferred_layer_rows_generation_ = layer_list_rebuild_count_;
+    build_deferred_layer_rows(false);
+    widget_ms += phase_ms(deferred_started);
+  }
   const auto repaint_started = std::chrono::steady_clock::now();
   layer_list_->setUpdatesEnabled(true);
   layer_list_->viewport()->update();
@@ -5208,12 +5228,114 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   refresh_paths_panel();
   const auto paths_ms = phase_ms(paths_started);
   std::ostringstream detail;
-  detail << "rows=" << layer_list_->count() << " clear_ms=" << clear_ms << " build_ms=" << build_ms
+  detail << "rows=" << layer_list_->count() << " deferred=" << deferred_layer_rows_.size()
+         << " clear_ms=" << clear_ms << " build_ms=" << build_ms
          << " item_ms=" << item_ms << " widget_ms=" << widget_ms
          << " set_widget_ms=" << set_widget_ms << " restyle_ms=" << restyle_ms
          << " widths_ms=" << widths_ms << " repaint_ms=" << repaint_ms << " paths_ms=" << paths_ms;
   log_ui_profile("refresh_layer_list", phase_ms(started), detail.str());
   refresh_layer_filter_controls();
+}
+
+void MainWindow::build_deferred_layer_rows(bool all_rows) {
+  if (deferred_layer_rows_.empty()) {
+    return;
+  }
+  if (layer_list_ == nullptr || !has_active_document() || updating_layer_list_ ||
+      deferred_layer_rows_generation_ != layer_list_rebuild_count_) {
+    deferred_layer_rows_.clear();
+    return;
+  }
+  const auto& doc = std::as_const(document());
+  const auto active = doc.active_layer_id();
+  const auto edit_target =
+      canvas_ != nullptr ? canvas_->layer_edit_target() : CanvasWidget::LayerEditTarget::Content;
+  const auto session_layer = live_text_session_layer_id();
+  // In view, and half a view above and below it: a short scroll finds its rows built.
+  const auto view = layer_list_->viewport()->rect();
+  const auto near_view = view.adjusted(0, -view.height() / 2, 0, view.height() / 2);
+  const auto started = std::chrono::steady_clock::now();
+  const auto elapsed_ms = [&started] {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+  };
+  // The rows outside the view are built in passes of a few frames each: every pass lays the
+  // list out again, so short passes cost more in all.
+  constexpr double kPassBudgetMs = 40.0;
+  const auto viewport_width = layer_list_->viewport()->width();
+  int built_rows = 0;
+  double scan_ms = 0.0;
+  const bool updates_were_enabled = layer_list_->updatesEnabled();
+  layer_list_->setUpdatesEnabled(false);
+  updating_layer_list_ = true;
+  bool built_any = false;
+  {
+    QSignalBlocker blocker(layer_list_);
+    const auto build = [&](DeferredLayerRow& waiting) {
+      auto* item = waiting.index.isValid() ? layer_list_->itemFromIndex(waiting.index) : nullptr;
+      const auto* layer = doc.find_layer(waiting.layer_id);
+      waiting.layer_id = 0;  // done, or gone
+      if (item == nullptr || layer == nullptr || layer_list_->itemWidget(item) != nullptr ||
+          static_cast<LayerId>(item->data(kLayerIdRole).toULongLong()) != layer->id()) {
+        return;
+      }
+      const LayerListRowSpec spec{item, layer, waiting.depth, waiting.ancestors_visible, waiting.group_expanded,
+                                  waiting.ancestor_lock_flags, waiting.row_clipped, waiting.background_row};
+      auto* row_widget = make_layer_list_row_widget(spec, active, edit_target, session_layer);
+      layer_list_->setItemWidget(item, row_widget);
+      // The width refresh_row_widths gives a row, without remeasuring every other row.
+      const auto height = item->sizeHint().height();
+      item->setSizeHint(QSize(std::max(viewport_width, row_widget->minimumSizeHint().width()),
+                              height > 0 ? height : std::max(1, row_widget->sizeHint().height())));
+      built_any = true;
+      ++built_rows;
+    };
+    // The rows in view always; then, on the passes after the first, the rest in list order.
+    for (auto& waiting : deferred_layer_rows_) {
+      auto* item = waiting.index.isValid() ? layer_list_->itemFromIndex(waiting.index) : nullptr;
+      if (waiting.layer_id != 0 && item != nullptr && layer_list_->visualItemRect(item).intersects(near_view)) {
+        build(waiting);
+      }
+    }
+    scan_ms = elapsed_ms();
+    if (all_rows) {
+      for (auto& waiting : deferred_layer_rows_) {
+        if (waiting.layer_id == 0) {
+          continue;
+        }
+        build(waiting);
+        if (elapsed_ms() > kPassBudgetMs) {
+          break;
+        }
+      }
+    }
+    std::erase_if(deferred_layer_rows_, [](const DeferredLayerRow& waiting) { return waiting.layer_id == 0; });
+  }
+  updating_layer_list_ = false;
+  const auto build_ms = elapsed_ms();
+  if (built_any) {
+    restyle_layer_rows(layer_list_);
+    // The whole-list pass (the extents, the row masks under the scroll bars) once the last
+    // rows are in; each pass above sized its own rows.
+    if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_);
+        list != nullptr && deferred_layer_rows_.empty()) {
+      list->refresh_row_widths();
+    }
+  }
+  layer_list_->setUpdatesEnabled(updates_were_enabled);
+  if (built_any && updates_were_enabled) {
+    layer_list_->viewport()->update();
+  }
+  std::ostringstream detail;
+  detail << "built=" << built_rows << " left=" << deferred_layer_rows_.size() << " scan_ms=" << scan_ms
+         << " build_ms=" << build_ms;
+  log_ui_profile("build_deferred_layer_rows", elapsed_ms(), detail.str());
+  if (!deferred_layer_rows_.empty()) {
+    QTimer::singleShot(0, this, [this, generation = deferred_layer_rows_generation_] {
+      if (generation == layer_list_rebuild_count_) {
+        build_deferred_layer_rows(true);
+      }
+    });
+  }
 }
 
 QString MainWindow::layer_list_item_tooltip(const LayerListRowSpec& row) const {
@@ -5810,6 +5932,26 @@ QPixmap MainWindow::cached_layer_mask_thumbnail(const Layer& layer, int document
     entry.mask_render_revision = revision;
   }
   return entry.mask;
+}
+
+void MainWindow::park_layer_thumbnail_cache(std::int64_t session_id) {
+  if (!layer_thumbnail_cache_.empty()) {
+    parked_layer_thumbnail_caches_[session_id] = std::exchange(layer_thumbnail_cache_, {});
+  }
+}
+
+void MainWindow::restore_layer_thumbnail_cache(std::int64_t session_id) {
+  layer_thumbnail_cache_.clear();
+  if (const auto parked = parked_layer_thumbnail_caches_.find(session_id);
+      parked != parked_layer_thumbnail_caches_.end()) {
+    layer_thumbnail_cache_ = std::move(parked->second);
+    parked_layer_thumbnail_caches_.erase(parked);
+  }
+}
+
+void MainWindow::clear_all_layer_thumbnail_caches() {
+  layer_thumbnail_cache_.clear();
+  parked_layer_thumbnail_caches_.clear();
 }
 
 void MainWindow::refresh_layer_thumbnails() {

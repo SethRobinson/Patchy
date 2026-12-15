@@ -4531,6 +4531,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
         if (auto* session = target(); session != nullptr && session->revision == revision) {
           convert_af_image_layers(session->document);
           layer_thumbnail_cache_.clear();
+          parked_layer_thumbnail_caches_.erase(session->session_id);
           session->advance_revision();
           session->saved_revision = session->revision;
           if (session->canvas != nullptr) {
@@ -5331,6 +5332,7 @@ void MainWindow::reopen_document_session(DocumentSession& target_session) {
     // inline text edit still targets the outgoing document, so settle it first.
     finish_active_text_editor();
     layer_thumbnail_cache_.clear();
+    parked_layer_thumbnail_caches_.erase(target_session.session_id);
     channel_thumbnail_cache_.clear();
     target_session.document = std::move(loaded->document);
     (void)adopt_library_patterns(target_session.document);  // as add_document_session does

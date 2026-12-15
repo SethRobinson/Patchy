@@ -139,6 +139,84 @@ void ui_tab_switch_layers_follow_the_canvas_after_tab_reorder() {
   save_widget_artifact("ui_tab_session_layers", window);
 }
 
+// A switch back to a document with many layers builds the widgets of the rows in and near
+// the view before the tab shows and the rest on the next event-loop turns, so the return does
+// not wait for rows nobody sees (GitHub issue 853). Every row has its widget once the event
+// loop has run, and a switch away while rows still wait leaves nothing behind.
+void ui_tab_switch_builds_layer_rows_in_view_first() {
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(tabs != nullptr);
+  CHECK(layer_list != nullptr);
+  if (tabs == nullptr || layer_list == nullptr) {
+    return;
+  }
+  for (int layer = 0; layer < 60; ++layer) {
+    require_action(window, "layerNewAction")->trigger();
+  }
+  QApplication::processEvents();
+  auto* layered_canvas = tabs->currentWidget();
+  const auto row_count = layer_list->count();
+  CHECK(row_count == 62);
+
+  const auto rows_with_widgets = [layer_list] {
+    int built = 0;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      built += layer_list->itemWidget(layer_list->item(row)) != nullptr ? 1 : 0;
+    }
+    return built;
+  };
+  const auto rows_in_view_have_widgets = [layer_list] {
+    const auto view = layer_list->viewport()->rect();
+    int in_view = 0;
+    for (int row = 0; row < layer_list->count(); ++row) {
+      auto* item = layer_list->item(row);
+      if (!layer_list->visualItemRect(item).intersects(view)) {
+        continue;
+      }
+      ++in_view;
+      if (layer_list->itemWidget(item) == nullptr) {
+        return false;
+      }
+    }
+    return in_view > 0;
+  };
+  CHECK(rows_with_widgets() == row_count);
+
+  accept_new_document_dialog(360, 240);
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  auto* small_canvas = tabs->currentWidget();
+  const auto small_rows = layer_list->count();
+  CHECK(small_rows >= 1 && small_rows <= 2);
+
+  // The switch itself: the rows in view are there, most of the others are not yet.
+  tabs->setCurrentWidget(layered_canvas);
+  CHECK(layer_list->count() == row_count);
+  CHECK(rows_in_view_have_widgets());
+  const auto built_at_switch = rows_with_widgets();
+  CHECK(built_at_switch < row_count);
+  CHECK(require_layer_item(*layer_list, QStringLiteral("Layer 62")) != nullptr);
+  CHECK(process_events_until([&] { return rows_with_widgets() == row_count; }));
+  save_widget_artifact("ui_tab_switch_layer_rows_built", window);
+
+  // A switch away and back while rows wait: the new rebuild drops the old waiting rows.
+  tabs->setCurrentWidget(small_canvas);
+  tabs->setCurrentWidget(layered_canvas);
+  tabs->setCurrentWidget(small_canvas);
+  CHECK(layer_list->count() == small_rows);
+  CHECK(rows_with_widgets() == small_rows);
+  for (int turn = 0; turn < 10; ++turn) {
+    QApplication::processEvents();
+  }
+  CHECK(layer_list->count() == small_rows);
+  CHECK(rows_with_widgets() == small_rows);
+  tabs->setCurrentWidget(layered_canvas);
+  CHECK(process_events_until([&] { return rows_with_widgets() == row_count; }));
+  CHECK(rows_in_view_have_widgets());
+}
+
 void ui_new_layer_defaults_and_multiselect_layers_work() {
   auto&& [window, canvas] = ShownWindowFixture{};
   auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
@@ -8005,6 +8083,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests() {
   std::vector<patchy::test::TestCase> tests{
       {"ui_tab_switch_layers_follow_the_canvas_after_tab_reorder",
        ui_tab_switch_layers_follow_the_canvas_after_tab_reorder},
+      {"ui_tab_switch_builds_layer_rows_in_view_first", ui_tab_switch_builds_layer_rows_in_view_first},
       {"ui_new_layer_defaults_and_multiselect_layers_work", ui_new_layer_defaults_and_multiselect_layers_work},
       {"ui_ungroup_layers_releases_children_in_order_and_undoes",
        ui_ungroup_layers_releases_children_in_order_and_undoes},

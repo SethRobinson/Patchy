@@ -38,6 +38,10 @@ every LATER insert pay an update walk (interleaving goes quadratic). Never mutat
 inserted item mid-rebuild or attach a row widget before the last item is in.
 Duplicate Layer adds only its copies' rows (`insert_duplicated_layer_rows`, #402).
 Profiling: [performance.md](performance.md) (`layerpanel`, `manylayers`, `duplicate`).
+A return to a document shown before (`defer_offscreen_layer_rows_`, #853) attaches only the row
+widgets in or within half a view of the view; `build_deferred_layer_rows` adds the rest on later event-loop
+turns (12 ms passes, in-view rows first); any rebuild drops them
+(`ui_tab_switch_builds_layer_rows_in_view_first`).
 
 New sessions build rows once; row attachment pumps paints/timers with input excluded
 and the preview edit lock held, refusing recursive rebuilds. Slow setup shows an opening
