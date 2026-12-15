@@ -44,6 +44,7 @@
 #include <QBuffer>
 #include <QByteArray>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QColor>
 #include <QContextMenuEvent>
 #include <QDir>
@@ -3718,6 +3719,141 @@ void ui_recent_thumbnails_opened_svg_keeps_its_drawing() {
   CHECK(next.loads_in_flight() == 0);
 }
 
+#ifdef PATCHY_HAVE_QT_PDF
+// A PDF keeps the worker's page-1 render after Patchy opened it: the canvas carries the Import
+// PDF choices (here Grayscale), which are not the file's (GitHub issue 850). A PDF saved from
+// the gray document is drawn from the saved file, so it is gray; one the worker cannot draw
+// (a password) keeps the canvas picture, and later looks do not try to draw it again.
+void ui_recent_thumbnails_opened_pdf_keeps_its_page_one() {
+  using namespace patchy::test::ui;
+  GridTestSettings settings;
+  settings.set_grid(true);
+  SettingsValueRestorer color_mode(QStringLiteral("imports/pdfColorMode"));
+  SettingsValueRestorer pdf_mode(QStringLiteral("imports/pdfMode"));
+  SettingsValueRestorer pages_target(QStringLiteral("imports/pdfPagesTarget"));
+  SettingsValueRestorer resolution(QStringLiteral("imports/pdfResolution"));
+  SettingsValueRestorer pdf_ocr(QStringLiteral("imports/pdfOcr"));
+  EnvironmentGuard cache_guard("PATCHY_RECENT_THUMBNAILS_DIR", fresh_cache_dir(QStringLiteral("pdf-cache")));
+  const auto root = scratch_file(QStringLiteral("pdf-pictures"));
+  CHECK(QDir().mkpath(root));
+  const auto in_root = [&](const char* name) { return root + QLatin1Char('/') + QString::fromLatin1(name); };
+  constexpr int kSide = patchy::ui::kRecentThumbnailStoredSide;
+  const QColor red(210, 40, 40);
+  const auto is_gray = [](QColor color) {
+    return std::abs(color.red() - color.green()) <= 6 && std::abs(color.green() - color.blue()) <= 6;
+  };
+  const auto opened = write_pdf(in_root("opened.pdf"), {red});
+  const auto saved = in_root("saved-gray.pdf");
+  QFile::remove(saved);
+  settings.set_recent({opened});
+
+  {
+    MainWindow window;
+    show_window_empty(window);
+    window.resize(1280, 860);
+    auto parts = panel_parts(window);
+    auto& thumbnails = parts.panel->recent_thumbnails();
+    CHECK(process_events_until([&] { return parts.list->count() == 1; }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(thumbnails));
+
+    // Opened in Grayscale: the canvas is gray, the stored picture is the file's red page 1.
+    auto drove = std::make_shared<bool>(false);
+    when_dialog_visible(QStringLiteral("pdfImportDialog"), [drove](QDialog& dialog) {
+      auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("pdfImportColorModeCombo"));
+      auto* import_button = dialog.findChild<QPushButton*>(QStringLiteral("pdfImportButton"));
+      CHECK(combo != nullptr && import_button != nullptr);
+      if (combo == nullptr || import_button == nullptr) {
+        dialog.reject();
+        return;
+      }
+      const int row = combo->findData(QStringLiteral("grayscale"));
+      CHECK(row >= 0);
+      combo->setCurrentIndex(row);
+      if (auto* ocr = dialog.findChild<QCheckBox*>(QStringLiteral("pdfImportOcrCheck")); ocr != nullptr) {
+        ocr->setChecked(false);
+      }
+      QApplication::processEvents();
+      import_button->click();
+      *drove = true;
+    });
+    MainWindowTestAccess::open_document_path(window, opened);
+    CHECK(*drove);
+    CHECK(process_events_until([&] { return parts.tabs->count() > 0; }, 10000));
+    CHECK(parts.tabs->count() == 1);
+    CHECK(process_events_until([&] { return !require_canvas(window)->current_composite().isNull(); }, 10000));
+    const auto canvas = require_canvas(window)->current_composite();
+    CHECK(is_gray(center_color(canvas)));
+    CHECK(wait_until_idle(thumbnails));
+    process_events_for(50);
+    CHECK(stored_size(opened) == QSize(kSide, kSide / 2));
+
+    // Saved as a PDF from the gray document: that file's picture is gray.
+    CHECK(MainWindowTestAccess::save_document_to_path(window, saved, patchy::ui::ImageSaveOptions{}));
+    CHECK(QFileInfo::exists(saved));
+    CHECK(wait_until_idle(thumbnails));
+    process_events_for(50);
+
+    CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+    CHECK(process_events_until([&] { return parts.panel->isVisible(); }));
+    CHECK(all_thumbnails_settled(parts));
+    CHECK(wait_until_idle(thumbnails));
+    process_events_for(50);
+    CHECK(stored_size(opened) == QSize(kSide, kSide / 2));
+    CHECK(thumbnails.image(opened) != nullptr);
+    if (const auto* image = thumbnails.image(opened); image != nullptr) {
+      std::cout << "[i850] opened in Grayscale: stored " << stored_size(opened).width() << " x "
+                << stored_size(opened).height() << ", center " << center_color(*image).name().toStdString() << "\n";
+      CHECK(near_color(center_color(*image), red));
+    }
+    const auto saved_picture = stored_size(saved);
+    CHECK(saved_picture.width() == kSide || saved_picture.height() == kSide);
+    QImage saved_image;
+    CHECK(saved_image.load(patchy::ui::recent_thumbnail_cache_file(saved), "PNG"));
+    if (!saved_image.isNull()) {
+      std::cout << "[i850] saved as PDF: stored " << saved_image.width() << " x " << saved_image.height()
+                << ", center " << center_color(saved_image).name().toStdString() << "\n";
+      CHECK(is_gray(center_color(saved_image)));
+    }
+    // The Home Screen as the user sees it now, for the issue's before and after pictures.
+    CHECK(window.grab().save(scratch_file(QStringLiteral("issue-850-home-screen.png")), "PNG"));
+  }
+
+  // The cache alone. A gray canvas picture stored for a color PDF gives the page; one an
+  // earlier build stored over the page is replaced at the next look.
+  QImage canvas_picture(40, 20, QImage::Format_RGB32);
+  canvas_picture.fill(QColor(90, 90, 90));
+  RecentThumbnailCache cache;
+  const auto fresh = write_pdf(in_root("fresh.pdf"), {red});
+  cache.store(fresh, canvas_picture);
+  CHECK(wait_until_idle(cache));
+  CHECK(process_events_until([&] { return cache.state(fresh) == RecentThumbnailState::ready; }));
+  CHECK(stored_size(fresh) == QSize(kSide, kSide / 2));
+  CHECK(cache.image(fresh) != nullptr && near_color(center_color(*cache.image(fresh)), red));
+  const auto earlier = write_pdf(in_root("earlier.pdf"), {red});
+  write_cache_picture(earlier, canvas_picture);
+  CHECK(settled_state(cache, earlier) == RecentThumbnailState::ready);
+  CHECK(wait_until_idle(cache));
+  CHECK(stored_size(earlier) == QSize(kSide, kSide / 2));
+  CHECK(near_color(center_color(*cache.image(earlier)), red));
+
+  // A PDF that needs a password shows the canvas picture, and later looks neither lose it nor
+  // render the file again.
+  const auto locked = write_bytes(in_root("locked.pdf"), encrypted_aesv2_pdf_bytes());
+  cache.store(locked, canvas_picture);
+  CHECK(wait_until_idle(cache));
+  CHECK(process_events_until([&] { return cache.state(locked) == RecentThumbnailState::ready; }));
+  CHECK(stored_size(locked) == QSize(40, 20));
+  CHECK(QFileInfo::exists(marker_file(locked)));
+  const int reads = patchy::ui::recent_thumbnail_document_reads_for_testing();
+  RecentThumbnailCache next;
+  CHECK(settled_state(next, locked) == RecentThumbnailState::ready);
+  CHECK(near_color(center_color(*next.image(locked)), QColor(90, 90, 90)));
+  CHECK(wait_until_idle(next));
+  CHECK(patchy::ui::recent_thumbnail_document_reads_for_testing() == reads);
+}
+#endif
+
 // The cell draws the transparency checkerboard behind a transparent picture's own area, and
 // behind nothing else.
 void ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard() {
@@ -4417,6 +4553,10 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests() {
        ui_recent_thumbnails_picture_reported_jpeg_tiffs_if_available},
       {"ui_recent_thumbnails_opened_svg_keeps_its_drawing",
        ui_recent_thumbnails_opened_svg_keeps_its_drawing},
+#ifdef PATCHY_HAVE_QT_PDF
+      {"ui_recent_thumbnails_opened_pdf_keeps_its_page_one",
+       ui_recent_thumbnails_opened_pdf_keeps_its_page_one},
+#endif
       {"ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard",
        ui_start_panel_recent_grid_shows_transparency_as_a_checkerboard},
       {"ui_start_panel_recent_list_then_grid_keeps_the_pictures",

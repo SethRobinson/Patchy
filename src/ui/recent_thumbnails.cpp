@@ -437,8 +437,9 @@ LoadResult make_thumbnail(const QString& directory, const QString& key, const QI
   const auto file = folder.filePath(cache_file_name(key));
   const auto marker = folder.filePath(marker_file_name(key));
   // The canvas picture of an opened document is the file's picture, except for a file the
-  // worker draws (an SVG): its drawing fills the cell however small the document is, so the
-  // canvas picture is kept only when it cannot be drawn (GitHub issue 750).
+  // worker draws: an SVG, whose drawing fills the cell however small the document is (GitHub
+  // issue 750), and a PDF, whose canvas carries the Import PDF choices (page, color mode, trim,
+  // OCR; issue 850). Their canvas picture is kept only when the file cannot be drawn.
   const bool drawn = recent_thumbnail_is_drawn(key);
   const bool store_composite = !stored_source.isNull() && !drawn;
   CachedPicture cached;

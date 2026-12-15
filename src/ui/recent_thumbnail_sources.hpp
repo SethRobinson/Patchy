@@ -74,9 +74,10 @@ struct RecentThumbnailRead {
                                                         RecentThumbnailPass pass,
                                                         const RecentThumbnailLimits& limits = {});
 
-// True for a file the worker draws at the stored size whatever size the document has (an
-// SVG): its drawing is then the file's picture, and the canvas picture of the opened
-// document, which is only as large as the document, stands in when it cannot be drawn.
+// True for a file the worker draws at the stored size whatever the opened document shows (an
+// SVG, or a PDF, whose canvas carries the Import PDF choices: page, color mode, trim, OCR;
+// GitHub issue 850): its drawing is then the file's picture, and the canvas picture of the
+// opened document stands in only when it cannot be drawn.
 [[nodiscard]] bool recent_thumbnail_is_drawn(const QString& path);
 
 // Tests: how many times a document reader or renderer (the slow pass's work) has started, and
