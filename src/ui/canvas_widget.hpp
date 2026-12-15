@@ -2806,18 +2806,23 @@ private:
   [[nodiscard]] QPoint snapped_rect_delta(QRect source_rect, QPoint raw_delta) const;
   [[nodiscard]] QPoint snapped_marquee_current_point(QPoint anchor, QPoint current) const;
   [[nodiscard]] QPoint snapped_move_delta(QPoint raw_delta) const;
-  [[nodiscard]] MoveSnapResult snapped_move_delta_with_matches(QPoint raw_delta) const;
+  // `exact_only` (Ctrl held, below) keeps `raw_delta` and reports only the lines a
+  // source feature already sits on, so their guides show without any pull.
+  [[nodiscard]] MoveSnapResult snapped_move_delta_with_matches(QPoint raw_delta, bool exact_only = false) const;
   // Ctrl (Cmd on macOS) held in a Move tool drag turns snapping off for that move
-  // (GitHub issue 843), read from each event's own modifiers. Only the Move tool
-  // itself: where Ctrl is what makes another tool's drag a move, it snaps as before.
+  // (GitHub issue 843), read from each event's own modifiers; the guides of exact
+  // line-ups still show. Only the Move tool itself: where Ctrl is what makes another
+  // tool's drag a move, it snaps as before.
   [[nodiscard]] bool move_tool_drag_skips_snap(Qt::KeyboardModifiers modifiers) const noexcept;
   // The scan behind it, shared with the whole-shape drag (docs/alignment.md): both
   // edges and the center of every source rect (document space, at a zero delta)
   // against the snap targets, `exclude_ids` left out. `whole_pixel_delta` rounds
-  // the result for layers; shapes keep the exact landing.
+  // the result for layers; shapes keep the exact landing. `exact_only` matches only
+  // lines at zero distance and returns `raw_delta` unchanged (GitHub issue 843).
   [[nodiscard]] RectSnapResult snapped_rects_delta_with_matches(const std::vector<QRectF>& source_rects,
                                                                 const std::vector<LayerId>& exclude_ids,
-                                                                QPointF raw_delta, bool whole_pixel_delta) const;
+                                                                QPointF raw_delta, bool whole_pixel_delta,
+                                                                bool exact_only = false) const;
   // Alignment-guide overlay bookkeeping (the drag-readout pattern: bounded
   // repaints over the previous and next widget rects, cleared on release).
   [[nodiscard]] QRect move_snap_guides_widget_rect() const;
@@ -3403,10 +3408,10 @@ private:
   // tool, a live polygon's center point): the Move tool's scan of `sources` (the moved
   // shapes' bounds at a zero delta) for the travel `total`, a pinned axis keeping its
   // value, with the matches stored for the alignment-guide overlay. Returns the total
-  // to apply.
+  // to apply; `exact_only` returns `total` and stores only exact line-ups.
   [[nodiscard]] QPointF snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                               const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                              bool pinned_y);
+                                              bool pinned_y, bool exact_only = false);
   // The tight bounds of one shape group's curves, the source rect of that scan.
   [[nodiscard]] static std::optional<QRectF> shape_group_snap_bounds(const VectorPath& path, int shape_group);
   // Applies the drag at the latest pointer position if mouse moves arrived since the
