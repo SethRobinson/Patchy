@@ -808,6 +808,8 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"processing_render_wait_active_", "not a drag"},
       {"defer_coalesced_drag_move(*event)", "the coalescing itself"},
       {"!handling_tablet_event_", "not a drag"},
+      {"selecting_ && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0",
+       "not a drag: ends a marquee whose release went to another window (GitHub #847)"},
       {"preview_point_drag_ >= 0 && move_preview_point_handle(event, false)", "cheap"},
       {"!brush_adjust_dragging_", "not a drag"},
       {"!preview_points_.empty()", "not a drag"},
