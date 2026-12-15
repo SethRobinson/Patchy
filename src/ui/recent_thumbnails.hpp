@@ -121,8 +121,8 @@ class RecentThumbnailCache final : public QObject {
 
   // Stores the picture of a document Patchy has open, as the thumbnail of the file it was just
   // opened from or saved to. `composite` is an 8-bit display image (never linear floats). A
-  // file the worker draws (recent_thumbnail_is_drawn: an SVG) keeps its drawing, made now if
-  // there is none; `composite` is stored only when it cannot be drawn. With `pictured` (the
+  // file the worker draws (recent_thumbnail_is_drawn: an SVG or a PDF) keeps its drawing, made now
+  // if there is none; `composite` is stored only when it cannot be drawn. With `pictured` (the
   // version of the file `composite` shows), the worker drops `composite` when the file on
   // disk is another version by now and makes the picture from the file. A file on a network
   // location is not looked at: `composite` is stored as it is, whatever kind the file is.

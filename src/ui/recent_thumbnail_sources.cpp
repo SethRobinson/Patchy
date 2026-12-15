@@ -755,7 +755,8 @@ RecentThumbnailRead read_recent_thumbnail(const QString& path, qint64 source_byt
 
 bool recent_thumbnail_is_drawn(const QString& path) {
   try {
-    return source_for(path).kind == Kind::svg;
+    const auto kind = source_for(path).kind;
+    return kind == Kind::svg || kind == Kind::pdf;
   } catch (const std::exception&) {
     return false;
   }
