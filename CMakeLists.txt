@@ -3024,6 +3024,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/font_match_tests.cpp
       tests/ui/pdf_import_ocr_tests.cpp
       tests/ui/pdf_image_import_tests.cpp
+      tests/ui/pdf_import_notes_tests.cpp
       tests/ui/pdf_text_placement_tests.cpp
       tests/ui/ocr_model_engine_tests.cpp
       tests/ui/ocr_download_tests.cpp

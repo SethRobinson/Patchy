@@ -1482,8 +1482,10 @@ private:
   // Recognized Text group, after the pending passes and before a merge. Reports through the
   // open's progress, whose Cancel keeps the pages already done. What happened lands in
   // `notices`. Defined in main_window_ocr.cpp.
+  // `answered`, when given, also gets the lines that only say recognition ran as asked (#849).
   void recognize_imported_pdf_pages(Document& first, std::vector<PdfImportedDocument>& extras,
-                                    const RecognizeTextChoice& choice, QStringList& notices);
+                                    const RecognizeTextChoice& choice, QStringList& notices,
+                                    QStringList* answered = nullptr);
   // Reopened Patchy PSDs: layout metrics for the kept text rasters
   // (docs/text-render-calibration-patchy-authored.md).
   void record_text_layout_metrics_for_reopened_text(Document& target);

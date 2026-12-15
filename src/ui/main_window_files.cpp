@@ -1329,8 +1329,9 @@ struct OpenDocumentResult {
   // interactive open offers to allow them and reload (docs/kra.md, "File layers").
   QStringList blocked_link_servers{};
   // The notes in import_notices that only restate an answer the user gave in an open-time
-  // question (a multi-page TIFF's page choice): the status bar shows them, the Import Notes
-  // box leaves them out (#551, #625). Empty when nobody was asked (scripts, CLI, headless).
+  // question (a multi-page TIFF's page choice) or in the Import PDF dialog: the status bar shows
+  // them, the Import Notes box leaves them out (#551, #625, #849). Empty when nobody was asked
+  // (scripts, CLI, headless).
   QStringList answered_notices{};
   // How a multi-page TIFF actually opened (Layers or Documents when its pages opened, FirstPage
   // when only page 1 did); nullopt for every other file.
@@ -2579,8 +2580,21 @@ bool show_import_notices_popup(QWidget* parent, const QString& file_name, const 
   if (forced) {
     (void)show_warning_message(parent, QObject::tr("Import Notes"), text, QMessageBox::Ok, QMessageBox::Ok,
                                object_name);
-  } else {
-    show_information_message(parent, QObject::tr("Import Notes"), text, object_name);
+    return true;
+  }
+  QMessageBox box(QMessageBox::Information, QObject::tr("Import Notes"), text, QMessageBox::Ok, parent);
+  box.setObjectName(object_name);
+  // The compatibility report's own check, same text and setting (#559, #849): the box is the
+  // preference's, so it is the place to turn it off. A data-loss warning above has none.
+  auto* dont_show = new QCheckBox(QObject::tr("Don't show this again"), &box);
+  dont_show->setObjectName(QStringLiteral("importNoticesDontShowCheck"));
+  dont_show->setToolTip(QObject::tr("Import warnings and notes go to the status bar from now on. Turn the popup "
+                                    "back on in Preferences > Application."));
+  box.setCheckBox(dont_show);
+  exec_dialog(box);
+  if (dont_show->isChecked()) {
+    // Persisted settings key shared with Preferences (never rename).
+    app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), false);
   }
   return true;
 }
@@ -2744,6 +2758,13 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
       // and pass through unchanged.
       notices.push_back(translated_file_message(notice));
     }
+    // The lines that only restate a choice made in Import PDF: the status bar keeps them, the
+    // Import Notes box leaves them out (#849, as #551 does for a question's answer).
+    QStringList answered;
+    answered.reserve(static_cast<qsizetype>(outcome->answered_notices.size()));
+    for (const auto& notice : outcome->answered_notices) {
+      answered.push_back(translated_file_message(notice));
+    }
     if (!outcome->images.empty()) {
       // The Images choice: no page was imported, so none of the page settings below apply.
       OpenDocumentResult loaded{Document(), info.fileName(), extension, std::move(notices), {}, {}, {}};
@@ -2763,6 +2784,7 @@ std::optional<OpenDocumentResult> load_document_interactive_once(QWidget* parent
     loaded.pdf_white_background = outcome->white_background;
     loaded.pdf_import_ms = outcome->import_ms;
     loaded.pdf_ocr = outcome->ocr;
+    loaded.answered_notices = std::move(answered);
     // CMYK is the session's CMYK Proof, the same state a CMYK JPEG opens in.
     loaded.cmyk_source = outcome->color_mode == PdfImportColorMode::Cmyk;
     if (const auto default_layer_id = default_non_group_layer_id(loaded.document.layers());
@@ -4371,7 +4393,7 @@ void MainWindow::open_document_path(QString path, OpenExisting existing, PdfOpen
     render_imported_pdf_pages(loaded->document, loaded->extra_documents, loaded->pdf_merge);
     if (loaded->pdf_ocr.has_value()) {
       recognize_imported_pdf_pages(loaded->document, loaded->extra_documents, *loaded->pdf_ocr,
-                                   loaded->import_notices);
+                                   loaded->import_notices, &loaded->answered_notices);
     }
     if (loaded->pdf_merge != PdfPagesMerge::None) {
       const UiProfileScope profile_scope("pdf_merge.total");

@@ -88,6 +88,11 @@ struct PdfImportResult {
   Document document;
   // Plain-English import notes, surfaced through the same path as FormatReadResult::notices.
   std::vector<std::string> notices;
+  // The lines of `notices` that only restate a choice made in the Import PDF dialog (rasterized,
+  // how the pages opened, Annotations, trim): the status bar shows them, the Import Notes box
+  // leaves them out (#849). What the user could not know (a page scaled down, a stopped import,
+  // a flattened page of an editable import) is never in it.
+  std::vector<std::string> answered_notices;
   // Set only for separate_documents imports: the first page's label, and every page
   // after it as its own document.
   QString document_title;

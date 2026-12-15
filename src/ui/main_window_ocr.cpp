@@ -407,7 +407,8 @@ void MainWindow::run_recognize_text_choice(const RecognizeTextChoice& choice) {
 }
 
 void MainWindow::recognize_imported_pdf_pages(Document& first, std::vector<PdfImportedDocument>& extras,
-                                              const RecognizeTextChoice& choice, QStringList& notices) {
+                                              const RecognizeTextChoice& choice, QStringList& notices,
+                                              QStringList* answered) {
   // What is read: a page that brought no text of its own. That is every flattened page, and
   // in an editable import the scans (a page that is an image, whatever its codec). A page
   // with real text is left alone: its text is editable already, and reading it again would
@@ -537,6 +538,10 @@ void MainWindow::recognize_imported_pdf_pages(Document& first, std::vector<PdfIm
                              "group.",
                              nullptr, with_text));
         break;
+    }
+    if (answered != nullptr) {
+      // The dialog's OCR choice did what it said: the Import Notes box need not repeat it.
+      answered->push_back(notices.back());
     }
   } else if (failure.isEmpty() && !cancelled) {
     notices.push_back(tr("No text was recognized on the pages without text of their own."));

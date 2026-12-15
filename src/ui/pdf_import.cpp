@@ -93,6 +93,9 @@ constexpr int kThumbnailHeight = 96;
 constexpr double kHugeMergedCanvasPixels = 250.0e6;
 // Set on a page-list row whose thumbnail has not been rendered yet.
 constexpr int kThumbnailPendingRole = Qt::UserRole + 1;
+// A Pages-list row's rendered page (QImage, transparent where the page paints nothing), kept so
+// the White page background check can redraw its icon without rendering the page again.
+constexpr int kPageThumbnailImageRole = Qt::UserRole + 2;
 
 // What PDFium reads between two points of a page, for text whose font carries no Unicode
 // table (pdf::UnmappedTextSpan). It knows Adobe's CJK character collections, which is how
@@ -249,6 +252,27 @@ QImage over_transparency_checkerboard(const QImage& image) {
   return backed;
 }
 
+// A Pages-list icon (#852): PDFium renders the page onto transparency, so dark text on it
+// vanished into a dark list. On white when the page will be (White page background), else over
+// the transparency checkerboard, as the import will open it. The selected row shows it as it is,
+// as the Images list does: every row starts selected, and Qt washes a selected icon.
+QIcon page_thumbnail_icon(const QImage& page, bool on_white) {
+  QImage backed;
+  if (on_white) {
+    backed = QImage(page.size(), QImage::Format_RGB32);
+    backed.fill(Qt::white);  // the page's paper, not chrome
+    QPainter painter(&backed);
+    painter.drawImage(0, 0, page);
+    painter.end();
+  } else {
+    backed = over_transparency_checkerboard(page);
+  }
+  const QPixmap pixmap = QPixmap::fromImage(backed);
+  QIcon icon(pixmap);
+  icon.addPixmap(pixmap, QIcon::Selected);
+  return icon;
+}
+
 // A page's original image can stand in for gray pixels only when it is gray itself.
 bool source_page_is_gray(const PdfSourcePage& source) {
   return source.color_space == "/DeviceGray" || (source.icc_profile != nullptr && source.icc_components == 1);
@@ -310,6 +334,10 @@ std::string scanned_pages_notice(int count) {
   return QObject::tr("%n scanned page(s) had nothing to keep editable and were imported as flattened images.",
                      nullptr, count)
       .toStdString();
+}
+
+QString rasterized_pages_notice(int resolution_ppi) {
+  return QObject::tr("PDF content was rasterized at %1 ppi; text and vectors are pixels now.").arg(resolution_ppi);
 }
 
 // One page in two steps, so an interactive import can overlap them: PDFium's render
@@ -538,28 +566,28 @@ std::optional<PdfImportResult> render_pages(QPdfDocument& pdf, const PdfImportOp
   result.bit_depth = options.bit_depth;
   result.merge = options.merge;
   result.white_background = options.white_background;
-  result.notices.push_back(QObject::tr("PDF content was rasterized at %1 ppi; text and vectors are pixels now.")
-                               .arg(resolution_ppi)
-                               .toStdString());
+  // Each of these says what a choice in the dialog did: status bar only (#849).
+  const auto restate = [&result](const QString& note) {
+    result.notices.push_back(note.toStdString());
+    result.answered_notices.push_back(result.notices.back());
+  };
+  restate(rasterized_pages_notice(resolution_ppi));
   if (page_count > 1 && options.merge == PdfPagesMerge::Artboards) {
-    result.notices.push_back(QObject::tr("%1 pages became artboards.").arg(page_count).toStdString());
+    restate(QObject::tr("%1 pages became artboards.").arg(page_count));
   } else if (page_count > 1 && options.merge == PdfPagesMerge::Layers) {
-    result.notices.push_back(
-        QObject::tr("%1 pages imported as folders; only the first starts visible.").arg(page_count).toStdString());
+    restate(QObject::tr("%1 pages imported as folders; only the first starts visible.").arg(page_count));
   } else if (page_count > 1 && options.separate_documents) {
-    result.notices.push_back(
-        QObject::tr("%1 pages opened as separate documents.").arg(page_count).toStdString());
+    restate(QObject::tr("%1 pages opened as separate documents.").arg(page_count));
   } else if (page_count > 1) {
-    result.notices.push_back(
-        QObject::tr("%1 pages imported as layers; only the first starts visible.").arg(page_count).toStdString());
+    restate(QObject::tr("%1 pages imported as layers; only the first starts visible.").arg(page_count));
   } else if (pdf.pageCount() > 1) {
-    result.notices.push_back(QObject::tr("Only page 1 of %1 was imported.").arg(pdf.pageCount()).toStdString());
+    restate(QObject::tr("Only page 1 of %1 was imported.").arg(pdf.pageCount()));
   }
   if (!options.annotations) {
-    result.notices.push_back(QObject::tr("Annotations were not drawn.").toStdString());
+    restate(QObject::tr("Annotations were not drawn."));
   }
   if (options.trim_to_bounding_box) {
-    result.notices.push_back(QObject::tr("Pages were trimmed to their content.").toStdString());
+    restate(QObject::tr("Pages were trimmed to their content."));
   }
   if (clamped) {
     result.notices.push_back(
@@ -734,10 +762,13 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
       item->setData(kThumbnailPendingRole, true);
     }
   }
+  // Follows the White page background check, created further down (#852).
+  bool page_thumbnails_on_white = options.white_background;
   auto* thumbnail_timer = new QTimer(&dialog);
   thumbnail_timer->setObjectName(QStringLiteral("pdfImportThumbnailTimer"));
   thumbnail_timer->setInterval(0);
-  QObject::connect(thumbnail_timer, &QTimer::timeout, &dialog, [&pdf, pages_list, thumbnail_timer, thumbnail_size] {
+  QObject::connect(thumbnail_timer, &QTimer::timeout, &dialog,
+                   [&pdf, &page_thumbnails_on_white, pages_list, thumbnail_timer, thumbnail_size] {
     const QRect viewport = pages_list->viewport()->rect();
     QListWidgetItem* next = nullptr;
     for (int row = 0; row < pages_list->count(); ++row) {
@@ -762,7 +793,8 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     const UiProfileScope profile_scope("pdf_import.thumbnail");
     const QImage thumbnail = pdf.render(page, thumbnail_size(page));
     if (!thumbnail.isNull()) {
-      next->setIcon(QIcon(QPixmap::fromImage(thumbnail)));
+      next->setData(kPageThumbnailImageRole, thumbnail);
+      next->setIcon(page_thumbnail_icon(thumbnail, page_thumbnails_on_white));
     }
   });
   // The import renders through the same QPdfDocument from a worker: no thumbnail may
@@ -916,6 +948,18 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
   white_background->setObjectName(QStringLiteral("pdfImportWhiteBackgroundCheck"));
   white_background->setChecked(options.white_background);
   page_options_layout->addWidget(white_background);
+  // The page thumbnails show the paper the import will give the pages (#852), redrawn from the
+  // pages already rendered.
+  QObject::connect(white_background, &QCheckBox::toggled, &dialog,
+                   [&page_thumbnails_on_white, pages_list](bool on_white) {
+                     page_thumbnails_on_white = on_white;
+                     for (int row = 0; row < pages_list->count(); ++row) {
+                       auto* item = pages_list->item(row);
+                       if (const auto page = item->data(kPageThumbnailImageRole).value<QImage>(); !page.isNull()) {
+                         item->setIcon(page_thumbnail_icon(page, on_white));
+                       }
+                     }
+                   });
 
   auto* reverse_order = new QCheckBox(QObject::tr("Open in reverse order"), &dialog);
   reverse_order->setObjectName(QStringLiteral("pdfImportReverseOrderCheck"));
@@ -1561,17 +1605,18 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
       if (scanned_pages > 0) {
         result.notices.push_back(scanned_pages_notice(scanned_pages));
       }
+      // How the pages opened is what the dialog's "Pages become" said: status bar only (#849).
+      const auto restate = [&result](const QString& note) {
+        result.notices.push_back(note.toStdString());
+        result.answered_notices.push_back(result.notices.back());
+      };
+      const auto opened_pages = static_cast<int>(1 + result.extra_documents.size());
       if (options.merge == PdfPagesMerge::Layers && editable_pages.size() > 1) {
-        result.notices.push_back(QObject::tr("%1 pages imported as folders; only the first starts visible.")
-                                     .arg(1 + result.extra_documents.size())
-                                     .toStdString());
+        restate(QObject::tr("%1 pages imported as folders; only the first starts visible.").arg(opened_pages));
       } else if (options.merge == PdfPagesMerge::Artboards && editable_pages.size() > 1) {
-        result.notices.push_back(
-            QObject::tr("%1 pages became artboards.").arg(1 + result.extra_documents.size()).toStdString());
+        restate(QObject::tr("%1 pages became artboards.").arg(opened_pages));
       } else if (options.separate_documents && editable_pages.size() > 1) {
-        result.notices.push_back(QObject::tr("%1 pages opened as separate documents.")
-                                     .arg(1 + result.extra_documents.size())
-                                     .toStdString());
+        restate(QObject::tr("%1 pages opened as separate documents.").arg(opened_pages));
       }
       if (stopped) {
         result.notices.push_back(QObject::tr("Import stopped after %1 of %2 pages.")
@@ -1598,6 +1643,12 @@ std::optional<PdfImportResult> run_pdf_import_dialog(QWidget* parent, const QStr
     box.setObjectName(QStringLiteral("pdfOpenFailedMessageBox"));
     exec_dialog(box);
     return std::nullopt;
+  }
+  if (editable) {
+    // The user asked for editable: that the pages are pixels now is news, not a restated choice.
+    std::erase(result->answered_notices,
+               rasterized_pages_notice(std::clamp(options.resolution_ppi, kMinResolutionPpi, kMaxResolutionPpi))
+                   .toStdString());
   }
   if (!editable_failure.isEmpty()) {
     // The user asked for editable and got a flattened page instead: that swap must

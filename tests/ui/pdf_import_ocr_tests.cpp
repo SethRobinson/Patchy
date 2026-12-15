@@ -35,10 +35,12 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QTimer>
 
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -653,6 +655,68 @@ void ui_pdf_non_interactive_import_never_recognizes() {
   CHECK(find_recognized_group(std::as_const(MainWindowTestAccess::document(fixture.window)).layers()) == nullptr);
 }
 
+// #849: with the Import Notes popup on, "Text was recognized" only says the dialog's OCR choice
+// did its job, so it stays in the status bar and a flattened import shows no box; recognition
+// that fails is news, and the box opens with it.
+void ui_pdf_import_ocr_notes_popup_only_when_recognition_fails() {
+  SettingsValueRestorer notes_setting(QStringLiteral("imports/showPsdWarningsAndInfo"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showPsdWarningsAndInfo"), true);
+  for (const bool fail : {false, true}) {
+    ImportFixture fixture;
+    if (fail) {
+      fixture.engines.reset();
+      FakeEngineConfig config;
+      config.fail_with = "The engine stopped.";
+      fixture.fake = patchy::ocr::make_fake_engine(std::move(config));
+      fixture.engines =
+          std::make_unique<ScopedOcrEngines>(std::vector<std::shared_ptr<patchy::ocr::Engine>>{fixture.fake});
+    }
+    const auto path = write_pdf(fail ? "ui_pdf_import_ocr_notes_failed" : "ui_pdf_import_ocr_notes_read",
+                                pdf_of({fixture.scan()}));
+    QString box_text;
+    bool seen = false;
+    int polls = 0;
+    QTimer poller;
+    QObject::connect(&poller, &QTimer::timeout, [&] {
+      if (++polls > 3000) {
+        poller.stop();
+        return;
+      }
+      for (auto* widget : QApplication::topLevelWidgets()) {
+        auto* box = qobject_cast<QMessageBox*>(widget);
+        if (box != nullptr && box->objectName() == QStringLiteral("importNoticesMessageBox") && box->isVisible()) {
+          seen = true;
+          box_text = box->text();
+          box->accept();
+          poller.stop();
+          return;
+        }
+      }
+    });
+    poller.start(10);
+    ImportPick pick;
+    pick.mode = QStringLiteral("flatten");
+    if (!fixture.import(path, pick)) {
+      continue;
+    }
+    patchy::test::ui::process_events_for(300);
+    poller.stop();
+    const auto notes = fixture.notes();
+    if (fail) {
+      CHECK(seen);
+      CHECK(box_text.contains(QStringLiteral("Text recognition failed on page 1 of 1")));
+      CHECK(!box_text.contains(QStringLiteral("rasterized")));
+    } else {
+      CHECK(!seen);
+      if (seen) {
+        std::printf("  unexpected Import Notes box: %s\n", qPrintable(box_text));
+      }
+      CHECK(notes.contains(QStringLiteral("Text was recognized on 1 page")));
+    }
+    CHECK(notes.contains(QStringLiteral("rasterized")));
+  }
+}
+
 #endif  // PATCHY_HAVE_QT_PDF
 
 }  // namespace
@@ -670,6 +734,8 @@ std::vector<patchy::test::TestCase> pdf_import_ocr_ui_tests() {
       {"ui_pdf_import_ocr_cancel_keeps_recognized_pages", ui_pdf_import_ocr_cancel_keeps_recognized_pages},
       {"ui_pdf_import_ocr_palette_and_bit_depth", ui_pdf_import_ocr_palette_and_bit_depth},
       {"ui_pdf_non_interactive_import_never_recognizes", ui_pdf_non_interactive_import_never_recognizes},
+      {"ui_pdf_import_ocr_notes_popup_only_when_recognition_fails",
+       ui_pdf_import_ocr_notes_popup_only_when_recognition_fails},
 #endif
   };
 }
