@@ -1920,16 +1920,18 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
     CHECK(!groups->isEnabled());
     CHECK(!ungrouped->isEnabled());
     CHECK(export_button->isEnabled());
-    CHECK(summary->text().contains(QString::number(list->count())));
+    // No page count line: the line under the body appears only while Export is off.
+    CHECK(!summary->isVisibleTo(dialog));
     // Every document starts selected; deselecting them all disables Export.
     CHECK(list->selectedItems().size() == list->count());
     list->clearSelection();
     QApplication::processEvents();
     CHECK(!export_button->isEnabled());
+    CHECK(summary->isVisibleTo(dialog) && summary->text().contains(QStringLiteral("Select at least one document")));
     list->item(0)->setSelected(true);
     QApplication::processEvents();
     CHECK(export_button->isEnabled());
-    CHECK(summary->text().contains(QStringLiteral("1")));
+    CHECK(!summary->isVisibleTo(dialog));
     *seen = 1;
     dialog->reject();
   });
@@ -1969,7 +1971,8 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
       CHECK(button != nullptr && !button->isEnabled());
     }
     CHECK(ungrouped->isEnabled());
-    CHECK(summary->text().contains(QStringLiteral("1")));
+    CHECK(groups->text().contains(QStringLiteral("1")));
+    CHECK(!summary->isVisibleTo(dialog));
     *seen = 2;
     dialog->reject();
   });

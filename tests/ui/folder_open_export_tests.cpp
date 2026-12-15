@@ -805,7 +805,8 @@ void ui_document_order_auto_sort_and_reverse() {
     CHECK(!list->item(row_of(page2))->isSelected());
     CHECK(list->item(row_of(page10))->isSelected());
     CHECK(list->currentItem() != nullptr && list->currentItem()->text() == page10);
-    CHECK(summary->text().contains(QString::number(list->count() - 1)));
+    CHECK(list->selectedItems().size() == list->count() - 1);
+    CHECK(!summary->isVisibleTo(dialog));
     reverse->click();
     CHECK(row_of(page10) < row_of(page2));
     CHECK(row_of(page2) < row_of(page1));
@@ -840,7 +841,7 @@ void ui_document_order_auto_sort_and_reverse() {
     select_all->click();
     CHECK(list->selectedItems().size() == list->count());
     CHECK(!select_all->isEnabled());
-    CHECK(summary->text().contains(QString::number(list->count())));
+    CHECK(!summary->isVisibleTo(dialog));
     seen = true;
     dialog->reject();
   });

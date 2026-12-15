@@ -8822,12 +8822,6 @@ Mixed selection</source>
         <source>Keep layers as editable objects</source>
         <translation>レイヤーを編集可能なオブジェクトとして保持</translation>
     </message>
-    <message numerus="yes">
-        <source>%n page(s) will be written.</source>
-        <translation>
-            <numerusform>%n ページを書き込みます。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 pages opened as separate documents.</source>
         <translation>%1 ページを個別のドキュメントとして開きました。</translation>
