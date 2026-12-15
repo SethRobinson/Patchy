@@ -339,6 +339,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.55" date="2026-12-16">
+      <description>
+        <ul>
+          <li>Filter dialogs open with the settings you last applied, and their preview at 100% is real size.</li>
+          <li>JPEG, JPEG XL and JPEG 2000 save options get quality presets; JPEG adds Progressive and Optimize coding.</li>
+          <li>Space pans and Ctrl+Space zooms the canvas while a filter dialog is open.</li>
+          <li>The Layers panel's right-click New menu has New Fill Layer.</li>
+          <li>The View menu's proof and seamless tiling views moved into submenus.</li>
+          <li>PDF Options fits a short screen.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.54" date="2026-12-15">
       <description>
         <ul>
