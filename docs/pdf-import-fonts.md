@@ -1,6 +1,6 @@
-# PDF import: fonts without a Unicode table, and vertical text
+# PDF import: font names, fonts without a Unicode table, and vertical text
 
-Part of [pdf-import.md](pdf-import.md): how the editable import ("Editable shapes and text") reads text whose font does not say which characters its codes are, and how it places vertical text.
+Part of [pdf-import.md](pdf-import.md): how the editable import ("Editable shapes and text") names the font of a text layer, reads text whose font does not say which characters its codes are, and how it places vertical text.
 
 ## CID fonts without a Unicode table
 
@@ -16,6 +16,13 @@ A composite font whose CIDs follow one of Adobe's character collections (`/CIDSy
 - **The notice names the fonts** (issue 778 follow-up 2): `unmapped_font_notice` puts each font's `/BaseFont`, subset tag stripped, between a fixed prefix and suffix, and `add_pdf_notice` (the document reader and the Import PDF page loop) merges those notes so an import says it once, listing each font once. The UI translates it as one sentence around the names (`translated_file_message`). A font with no `/BaseFont` keeps the plain sentence.
 - **A line end is no lost text.** Illustrator ends a paragraph's last line with `(\n)Tj` in its WinAnsi Type1 font. A tab, line feed or carriage return code in a non-symbolic simple font that neither its encoding nor `/ToUnicode` maps names no glyph, so it draws nothing: `Glyph::blank_control` keeps it out of the run's text and out of the unmapped count. A symbolic font's codes there can be real glyphs and still count. Test: `pdf_interpreter_ignores_line_end_codes_in_simple_fonts`.
 - Tests: `pdf_interpreter_asks_a_resolver_about_unmapped_text` (core, a made-up resolver), `pdf_unmapped_font_notices_merge_into_one`, `ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table` (a made-up Japan1 file through Import PDF and PDFium); with local fixtures the battery's `cjk-text.ai` and `cjk-vertical.ai` ([pdf-import-illustrator.md](pdf-import-illustrator.md)), judged by the text of their layers because the offscreen suite has no CJK font to draw them with.
+
+## Font names
+
+A text layer's family and face come from the font's `/BaseFont` (`parse_base_font_name`, formats/pdf_fonts.cpp). The subset tag (six capitals and `+`) goes, then the name splits at its first comma or hyphen: family before it, face after it ("Arial-BoldItalic", "Arial,Bold"); bold and italic come from the face words, or from the whole name when it has no separator. The layer's bold and italic flags are `"true"`/`"false"` like every reader's (the text engine reads nothing else), and it stores the face only when the flags cannot say it (pdf_document_io's `style_is_plain`); the text engine resolves the family against installed fonts, PostScript names included, when it draws.
+
+- **Monotype's markers are dropped** (issue 851). LibreOffice and Word write the Windows core fonts as "TimesNewRomanPS-BoldMT", "CourierNewPS-ItalicMT" and "TimesNewRomanPSMT". A family ending in `PS` or `PSMT` goes through the PSD reader's `heuristic_resolved_photoshop_font` ("Times New Roman"), and a face ending in `MT` loses it ("Bold"). Split at the hyphen alone, "TimesNewRomanPS" is no font's name, so every Bold and Italic line was flagged missing where Times New Roman is installed. Other names keep the plain split: "GillSansMT-Bold" is a face of "Gill Sans MT".
+- Tests: `pdf_font_names_split_subset_tags_and_styles`, `pdf_font_names_drop_monotype_markers` (core); `ui_pdf_import_names_monotype_faces_by_their_family`, and with the local fixture `ui_pdf_local_times_new_roman_faces_are_not_missing_if_available`.
 
 ## Vertical text
 

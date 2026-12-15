@@ -1,5 +1,7 @@
 #include "formats/pdf_fonts.hpp"
 
+#include "psd/psd_text_runs.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -349,7 +351,24 @@ ParsedFontName parse_base_font_name(std::string_view base_font) {
                 contains_insensitive(style_source, "heavy");
   parsed.italic = contains_insensitive(style_source, "italic") || contains_insensitive(style_source, "oblique");
 
-  parsed.family = std::string(family);
+  // Monotype's PostScript names mark the family with "PS" and the face with "MT":
+  // "TimesNewRomanPS-BoldMT", "CourierNewPS-ItalicMT", "TimesNewRomanPSMT". "TimesNewRomanPS" is
+  // no font's family name, so such a family goes through the PSD reader's resolver, which drops
+  // the markers and spaces the words ("Times New Roman", GitHub issue 851). Other names keep the
+  // split: "GillSansMT-Bold" is a face of the family "Gill Sans MT", and a split family still
+  // finds an installed face through the text engine's PostScript-name lookup.
+  const auto ends_with = [](std::string_view text, std::string_view suffix) {
+    return text.size() > suffix.size() && text.substr(text.size() - suffix.size()) == suffix;
+  };
+  if (ends_with(family, "PS") || ends_with(family, "PSMT")) {
+    parsed.family = psd::heuristic_resolved_photoshop_font(family).family;
+  } else {
+    parsed.family = std::string(family);
+  }
+  // "BoldMT" is the face "Bold": the marker is no part of a face name.
+  if (ends_with(style, "MT")) {
+    style.remove_suffix(2);
+  }
   parsed.style = std::string(style);
   return parsed;
 }
