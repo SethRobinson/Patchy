@@ -2812,15 +2812,14 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
   const bool pinned_x = shift && constrained.x() == 0.0;
   const bool pinned_y = shift && constrained.y() == 0.0;
   const bool diagonal = shift && !pinned_x && !pinned_y;
-  // Ctrl held while the Move tool drags an unlinked vector mask skips snapping, as
-  // for a layer drag (GitHub issue 843).
-  if (path_drag_snap_armed_ && snap_enabled_ && !diagonal && document_ != nullptr &&
-      !move_tool_drag_skips_snap(modifiers)) {
+  // Ctrl held while the Move tool drags an unlinked vector mask skips snapping but
+  // keeps the guides of exact line-ups, as for a layer drag (GitHub issue 843).
+  if (path_drag_snap_armed_ && snap_enabled_ && !diagonal && document_ != nullptr) {
     if (!path_drag_snap_sources_ready_) {
       collect_shape_drag_snap_sources(path);
     }
     return snap_whole_shape_drag(path_drag_snap_sources_, path_drag_snap_exclude_ids_, constrained, pinned_x,
-                                 pinned_y);
+                                 pinned_y, move_tool_drag_skips_snap(modifiers));
   }
   move_snap_x_.reset();
   move_snap_y_.reset();
@@ -2830,10 +2829,10 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
 
 QPointF CanvasWidget::snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                             const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                            bool pinned_y) {
+                                            bool pinned_y, bool exact_only) {
   // Every edge and the center of every moved shape is a source, whatever point
   // was grabbed (docs/legal-constraints.md, alignment guides): the Move tool's scan.
-  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, false);
+  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, false, exact_only);
   // Constrain, snap, constrain again: the pinned axis takes no correction and
   // shows no guide (docs/alignment.md).
   const QPointF snapped(pinned_x ? total.x() : snap.delta.x(), pinned_y ? total.y() : snap.delta.y());

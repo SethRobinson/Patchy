@@ -64,7 +64,7 @@ GitHub issue 170. The four-way move cursor shows only where a plain press drags 
 
 ## Status bar hint
 
-Picking the Move tool shows `tool_activation_hint_source`'s Move sentence (GitHub issue 446): drag, Shift+drag (the axis lock is horizontal or vertical only, `axis_constrained_move_delta`, never 45 degrees), Alt+drag, Ctrl held while dragging (no snapping, GitHub issue 843), then Ctrl+click, Shift+click and the selection rectangle, which a plain drag on empty space draws only with Auto-Select on. Keep it true to the gestures below when they change. Coverage: `ui_move_tool_status_hint_names_drag_gestures`.
+Picking the Move tool shows `tool_activation_hint_source`'s Move sentence (GitHub issue 446): drag, Shift+drag (the axis lock is horizontal or vertical only, `axis_constrained_move_delta`, never 45 degrees), Alt+drag, Ctrl held while dragging (no snapping, though exact line-ups still show their guide, GitHub issue 843), then Ctrl+click, Shift+click and the selection rectangle, which a plain drag on empty space draws only with Auto-Select on. Keep it true to the gestures below when they change. Coverage: `ui_move_tool_status_hint_names_drag_gestures`.
 
 ## Edge scrolling
 

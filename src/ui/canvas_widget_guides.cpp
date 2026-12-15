@@ -779,7 +779,7 @@ QPoint CanvasWidget::snapped_move_delta(QPoint raw_delta) const {
   return snapped_move_delta_with_matches(raw_delta).delta;
 }
 
-CanvasWidget::MoveSnapResult CanvasWidget::snapped_move_delta_with_matches(QPoint raw_delta) const {
+CanvasWidget::MoveSnapResult CanvasWidget::snapped_move_delta_with_matches(QPoint raw_delta, bool exact_only) const {
   MoveSnapResult result;
   result.delta = raw_delta;
   if (document_ == nullptr || !snap_enabled_ || moving_layers_.empty()) {
@@ -802,7 +802,7 @@ CanvasWidget::MoveSnapResult CanvasWidget::snapped_move_delta_with_matches(QPoin
     }
   }
   // Layers sit on whole pixels, so the snapped delta is rounded to them.
-  const auto snap = snapped_rects_delta_with_matches(source_rects, moving_ids, QPointF(raw_delta), true);
+  const auto snap = snapped_rects_delta_with_matches(source_rects, moving_ids, QPointF(raw_delta), true, exact_only);
   result.delta = QPoint(static_cast<int>(std::lround(snap.delta.x())), static_cast<int>(std::lround(snap.delta.y())));
   result.x = snap.x;
   result.y = snap.y;
@@ -812,18 +812,22 @@ CanvasWidget::MoveSnapResult CanvasWidget::snapped_move_delta_with_matches(QPoin
 CanvasWidget::RectSnapResult CanvasWidget::snapped_rects_delta_with_matches(const std::vector<QRectF>& source_rects,
                                                                            const std::vector<LayerId>& exclude_ids,
                                                                            QPointF raw_delta,
-                                                                           bool whole_pixel_delta) const {
+                                                                           bool whole_pixel_delta,
+                                                                           bool exact_only) const {
   RectSnapResult result;
   result.delta = raw_delta;
   if (document_ == nullptr || !snap_enabled_ || source_rects.empty()) {
     return result;
   }
 
-  const auto tolerance = kSnapToleranceScreenPixels / std::max(zoom_, 0.0001);
+  // Exact-only (Ctrl held, GitHub issue 843) accepts a line only where a feature
+  // already sits on it: the same scan, so the guide shows, but nothing pulls.
+  constexpr double kExactMatchDistance = 1e-6;
+  const auto tolerance = exact_only ? kExactMatchDistance : kSnapToleranceScreenPixels / std::max(zoom_, 0.0001);
   auto adjusted_x = raw_delta.x();
   auto adjusted_y = raw_delta.y();
-  double best_x = tolerance + 0.0001;
-  double best_y = tolerance + 0.0001;
+  double best_x = exact_only ? tolerance : tolerance + 0.0001;
+  double best_y = exact_only ? tolerance : tolerance + 0.0001;
 
   // The shared scan of the Move tool and the whole-shape drag (docs/alignment.md):
   // both edges and the center of every source rect against every target line, a
@@ -903,9 +907,13 @@ CanvasWidget::RectSnapResult CanvasWidget::snapped_rects_delta_with_matches(cons
     }
   }
 
-  result.delta = whole_pixel_delta ? QPointF(static_cast<double>(std::lround(adjusted_x)),
-                                             static_cast<double>(std::lround(adjusted_y)))
-                                   : QPointF(adjusted_x, adjusted_y);
+  if (exact_only) {
+    result.delta = raw_delta;
+  } else {
+    result.delta = whole_pixel_delta ? QPointF(static_cast<double>(std::lround(adjusted_x)),
+                                               static_cast<double>(std::lround(adjusted_y)))
+                                     : QPointF(adjusted_x, adjusted_y);
+  }
   // Report the matched lines where the set actually lands (the final delta),
   // spanning every moving rect that carries the winning feature.
   const auto finish_match = [&](std::optional<SnapMatch>& match, const std::optional<double>& matched_source,
