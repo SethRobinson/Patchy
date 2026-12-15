@@ -16,6 +16,7 @@
 #include "local_psd_fixtures.hpp"
 #include "ui/qt_paths.hpp"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QFont>
 #include <QFontDatabase>
@@ -36,6 +37,7 @@ enum class TestFontRole {
   ChineseUi,       // Simplified and Traditional Chinese UI families (Preferences captures)
   Wingdings,       // a symbol-writing-system family (font picker preview tests)
   TimesNewRoman,   // .af mixed-run text fixture face
+  TimesNewRomanFaces,  // Times New Roman with all four faces, where the machine has it (issue 851)
   CourierNew,      // .af mixed-run text fixture face
   FranklinGothicMedium,  // a GDI family DirectWrite files as "Franklin Gothic" + face "Medium"
   BalmoralLet,     // the issue 16/20 reporter's script face, from the gitignored local fixtures only
@@ -210,6 +212,38 @@ inline QStringList test_font_candidates(TestFontRole role) {
 #else
       return {};  // Liberation Serif registers under its own family name
 #endif
+    case TestFontRole::TimesNewRomanFaces: {
+#if defined(Q_OS_WIN)
+      return {
+          QStringLiteral("C:/Windows/Fonts/times.ttf"),
+          QStringLiteral("C:/Windows/Fonts/timesbd.ttf"),
+          QStringLiteral("C:/Windows/Fonts/timesi.ttf"),
+          QStringLiteral("C:/Windows/Fonts/timesbi.ttf"),
+      };
+#elif defined(Q_OS_MACOS)
+      return {
+          QStringLiteral("/System/Library/Fonts/Supplemental/Times New Roman.ttf"),
+          QStringLiteral("/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf"),
+          QStringLiteral("/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf"),
+          QStringLiteral("/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf"),
+      };
+#else
+      // ttf-mscorefonts-installer's files, seen from the host or from the Flatpak, and the
+      // same names in the user's own font folder.
+      QStringList candidates;
+      for (const auto& folder : {QStringLiteral("/usr/share/fonts/truetype/msttcorefonts"),
+                                 QStringLiteral("/run/host/fonts/truetype/msttcorefonts"),
+                                 QStringLiteral("/run/host/user-fonts"),
+                                 QDir::homePath() + QStringLiteral("/.local/share/fonts")}) {
+        for (const auto& face : {QStringLiteral("Times_New_Roman.ttf"), QStringLiteral("Times_New_Roman_Bold.ttf"),
+                                 QStringLiteral("Times_New_Roman_Italic.ttf"),
+                                 QStringLiteral("Times_New_Roman_Bold_Italic.ttf")}) {
+          candidates.push_back(folder + QLatin1Char('/') + face);
+        }
+      }
+      return candidates;
+#endif
+    }
     case TestFontRole::CourierNew:
 #if defined(Q_OS_WIN)
       return {

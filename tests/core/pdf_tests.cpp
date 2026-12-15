@@ -638,6 +638,41 @@ void pdf_local_real_documents_parse_if_available() {
   }
 }
 
+// Monotype's PostScript names, which LibreOffice and Word write for the Windows core fonts, mark
+// the family with "PS" and the face with "MT". "TimesNewRomanPS" is no font's family, so the
+// Bold and Italic lines of a Times New Roman PDF came in with a missing font (GitHub issue 851).
+// The markers go and the family is spaced as the font names it; other names keep the split.
+void pdf_font_names_drop_monotype_markers() {
+  struct Expected {
+    const char* base_font;
+    const char* family;
+    const char* style;
+    bool bold;
+    bool italic;
+  };
+  const std::array<Expected, 11> cases{{
+      {"TimesNewRomanPSMT", "Times New Roman", "", false, false},
+      {"TimesNewRomanPS-BoldMT", "Times New Roman", "Bold", true, false},
+      {"TimesNewRomanPS-ItalicMT", "Times New Roman", "Italic", false, true},
+      {"TimesNewRomanPS-BoldItalicMT", "Times New Roman", "BoldItalic", true, true},
+      {"QWERTY+TimesNewRomanPS-BoldMT", "Times New Roman", "Bold", true, false},
+      {"CourierNewPS-ItalicMT", "Courier New", "Italic", false, true},
+      {"CourierNewPS-BoldMT", "Courier New", "Bold", true, false},
+      {"Arial-BoldMT", "Arial", "Bold", true, false},
+      // Names outside the convention keep the split at the first hyphen.
+      {"GillSansMT-Bold", "GillSansMT", "Bold", true, false},
+      {"PatchyNoSuchFont-SemiboldCondensed", "PatchyNoSuchFont", "SemiboldCondensed", true, false},
+      {"Futura-Black", "Futura", "Black", true, false},
+  }};
+  for (const auto& expected : cases) {
+    const auto parsed = patchy::pdf::parse_base_font_name(expected.base_font);
+    CHECK(parsed.family == expected.family);
+    CHECK(parsed.style == expected.style);
+    CHECK(parsed.bold == expected.bold);
+    CHECK(parsed.italic == expected.italic);
+  }
+}
+
 void pdf_font_names_split_subset_tags_and_styles() {
   // A subset tag is exactly six uppercase letters and a '+'.
   const auto subset = patchy::pdf::parse_base_font_name("AAAAAA+SegoeUI-Bold");
@@ -652,7 +687,7 @@ void pdf_font_names_split_subset_tags_and_styles() {
   CHECK(patchy::pdf::parse_base_font_name("aaaaaa+Times").family == "aaaaaa+Times");
 
   const auto both = patchy::pdf::parse_base_font_name("BCDEFG+TimesNewRomanPS-BoldItalicMT");
-  CHECK(both.family == "TimesNewRomanPS");
+  CHECK(both.family == "Times New Roman");
   CHECK(both.bold);
   CHECK(both.italic);
 
@@ -2948,7 +2983,7 @@ void pdf_vector_import_builds_editable_text_layers() {
   CHECK(layer.name() == "Hello PDF");
   // Subset tag stripped, style split, bold detected from the name.
   CHECK(metadata.at(patchy::kLayerMetadataTextFont) == "SegoeUI");
-  CHECK(metadata.at(patchy::kLayerMetadataTextBold) == "1");
+  CHECK(metadata.at(patchy::kLayerMetadataTextBold) == "true");
   CHECK(metadata.at(patchy::kLayerMetadataTextColor) == "#0000ff");
   CHECK(metadata.at(patchy::kLayerMetadataTextSize) == "18");
   // Style runs carry the fractional size and the family the missing-font warning reads.
@@ -4549,6 +4584,7 @@ std::vector<patchy::test::TestCase> pdf_tests() {
        pdf_file_recovers_pages_when_a_stale_offset_rebuilds_the_table},
       {"pdf_file_resolves_object_streams", pdf_file_resolves_object_streams},
       {"pdf_font_names_split_subset_tags_and_styles", pdf_font_names_split_subset_tags_and_styles},
+      {"pdf_font_names_drop_monotype_markers", pdf_font_names_drop_monotype_markers},
       {"pdf_glyph_names_map_to_unicode", pdf_glyph_names_map_to_unicode},
       {"pdf_to_unicode_cmap_reads_chars_and_ranges", pdf_to_unicode_cmap_reads_chars_and_ranges},
       {"pdf_simple_font_encodings_decode_text", pdf_simple_font_encodings_decode_text},

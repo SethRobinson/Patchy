@@ -7,7 +7,7 @@ Related documents:
 - [pdf-import-illustrator.md](pdf-import-illustrator.md): Illustrator `.ai` files, which open as the PDFs they are; the two kinds turned away with a message; what a battery of files saved by Illustrator showed, the fixes it led to and the editable import's known gaps.
 - [pdf-import-soft-masks.md](pdf-import-soft-masks.md): soft masks (opacity masks, gradient opacity stops) as layer masks in the editable import.
 - [pdf-import-text.md](pdf-import-text.md): which show-text operators become one text layer, letters at other heights as baseline shifts, and how text keeps the file's baseline and word positions in a substituted font.
-- [pdf-import-fonts.md](pdf-import-fonts.md): text in fonts without a Unicode table (Adobe's CJK fonts), which the app asks PDFium about, and vertical text.
+- [pdf-import-fonts.md](pdf-import-fonts.md): how a font's `/BaseFont` becomes a layer's family and face, text in fonts without a Unicode table (Adobe's CJK fonts), which the app asks PDFium about, and vertical text.
 
 ## Import
 

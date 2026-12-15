@@ -15,6 +15,7 @@
 #include "ui/edit_conversions.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
@@ -28,9 +29,12 @@
 #include <QFile>
 #include <QFont>
 #include <QFontInfo>
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QImage>
+#include <QLabel>
 #include <QPushButton>
+#include <QStringList>
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
@@ -448,6 +452,159 @@ void ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available() {
   CHECK(QFile(psd).size() > 0);
 }
 
+// A text layer's metadata value, or "" when it has none.
+std::string text_metadata(const patchy::Layer& layer, const char* key) {
+  const auto found = layer.metadata().find(key);
+  return found == layer.metadata().end() ? std::string() : found->second;
+}
+
+// A text layer's bold or italic flag.
+bool text_flag(const patchy::Layer& layer, const char* key) {
+  return text_metadata(layer, key) == "true";
+}
+
+// Every text layer, folders included, bottom to top.
+void collect_all_text_layers(const std::vector<patchy::Layer>& layers, std::vector<const patchy::Layer*>& found) {
+  for (const auto& layer : layers) {
+    collect_all_text_layers(layer.children(), found);
+    if (patchy::layer_is_text(layer)) {
+      found.push_back(&layer);
+    }
+  }
+}
+
+// Monotype's PostScript names, which LibreOffice and Word write for Times New Roman, mark the
+// family with "PS" and the face with "MT". The reader took the part before the hyphen as the
+// family, "TimesNewRomanPS", which no font is called, so every Bold and Italic line came in
+// with a missing font although Times New Roman was installed (GitHub issue 851). Each face now
+// names the family "Times New Roman" with its bold and italic flags: not missing where Times New
+// Roman is installed, and missing under its real name where it is not.
+void ui_pdf_import_names_monotype_faces_by_their_family() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::TimesNewRomanFaces);
+  const bool installed = QFontDatabase::families().contains(QStringLiteral("Times New Roman"));
+  struct Face {
+    const char* base_font;
+    bool bold;
+    bool italic;
+  };
+  const std::array<Face, 5> faces{{{"TimesNewRomanPSMT", false, false},
+                                   {"TimesNewRomanPS-BoldMT", true, false},
+                                   {"TimesNewRomanPS-ItalicMT", false, true},
+                                   {"TimesNewRomanPS-BoldItalicMT", true, true},
+                                   {"ABCDEF+TimesNewRomanPS-BoldMT", true, false}}};
+  patchy::ui::MainWindow window;
+  show_window(window);
+  int file_number = 0;
+  for (const auto& face : faces) {
+    // A file of its own each time: opening a path that is already open only shows its tab.
+    const auto name = "ui_pdf_monotype_face_" + std::to_string(++file_number) + ".pdf";
+    const auto path = write_text_pdf(name.c_str(), face.base_font, 72, "722", "BT /F1 40 Tf 40 80 Td (H) Tj ET");
+    import_editable_at_144(window, path);
+    const auto* layer = text_layer_named(std::as_const(MainWindowTestAccess::document(window)).layers(), "H");
+    CHECK(layer != nullptr);
+    if (layer == nullptr) {
+      continue;
+    }
+    CHECK(text_metadata(*layer, patchy::kLayerMetadataTextFont) == "Times New Roman");
+    CHECK(text_flag(*layer, patchy::kLayerMetadataTextBold) == face.bold);
+    CHECK(text_flag(*layer, patchy::kLayerMetadataTextItalic) == face.italic);
+    const auto problems = patchy::ui::text_font_problems_for_layer(*layer);
+    if (installed) {
+      CHECK(problems.empty());
+    } else {
+      CHECK(problems.not_installed == QStringList{QStringLiteral("Times New Roman")});
+    }
+  }
+}
+
+// GitHub issue 851's own file: a LibreOffice PDF in the four Times New Roman faces (embedded
+// subsets). It opens without the Missing Fonts dialog where Times New Roman is installed, and
+// no layer names "TimesNewRomanPS" anywhere. The layer listing, the window and any dialog that
+// opens go to test-artifacts/ui_pdf_851_*.
+void ui_pdf_local_times_new_roman_faces_are_not_missing_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-851-Times-New-Roman.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::TimesNewRomanFaces);
+  const bool installed = QFontDatabase::families().contains(QStringLiteral("Times New Roman"));
+  SettingsValueRestorer restorer(QStringLiteral("imports/showMissingFontsDialog"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showMissingFontsDialog"), true);
+  ensure_artifact_dir();
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto dialog_names = std::make_shared<QStringList>();
+  auto dialog_seen = std::make_shared<bool>(false);
+  auto stop = std::make_shared<bool>(false);
+  auto watch = std::make_shared<std::function<bool()>>();
+  *watch = [dialog_names, dialog_seen, stop] {
+    if (*stop) {
+      return true;
+    }
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingFontsDialog"));
+    if (dialog == nullptr || !dialog->isVisible()) {
+      return false;
+    }
+    *dialog_seen = true;
+    for (int index = 0; index < 32; ++index) {
+      auto* name = dialog->findChild<QLabel*>(QStringLiteral("missingFontName%1").arg(index));
+      if (name == nullptr) {
+        break;
+      }
+      dialog_names->push_back(name->property(patchy::ui::kMissingFontFullNameProperty).toString());
+    }
+    (void)dialog->grab().save(QStringLiteral("test-artifacts/ui_pdf_851_missing_fonts_dialog.png"));
+    dialog->reject();
+    return true;
+  };
+  drive_modal_dialog(watch);
+  import_editable_at_144(window, QString::fromStdString(fixture_path.string()));
+  process_events_for(300);
+  *stop = true;
+  (void)window.grab().save(QStringLiteral("test-artifacts/ui_pdf_851_window.png"));
+
+  std::vector<const patchy::Layer*> layers;
+  collect_all_text_layers(std::as_const(MainWindowTestAccess::document(window)).layers(), layers);
+  QFile listing(QStringLiteral("test-artifacts/ui_pdf_851_layers.txt"));
+  const bool listing_open = listing.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text);
+  CHECK(!layers.empty());
+  // The whole listing first: a failed check ends the test.
+  int bold_layers = 0;
+  int italic_layers = 0;
+  QStringList fonts;
+  bool any_problem = false;
+  for (const auto* layer : layers) {
+    const auto font = text_metadata(*layer, patchy::kLayerMetadataTextFont);
+    const bool bold = text_flag(*layer, patchy::kLayerMetadataTextBold);
+    const bool italic = text_flag(*layer, patchy::kLayerMetadataTextItalic);
+    const auto problems = patchy::ui::text_font_problems_for_layer(*layer);
+    if (listing_open) {
+      listing.write(QStringLiteral("%1 | %2%3%4 | missing: %5\n")
+                        .arg(QString::fromStdString(text_metadata(*layer, patchy::kLayerMetadataText)).left(40),
+                             QString::fromStdString(font), bold ? QStringLiteral(" bold") : QString(),
+                             italic ? QStringLiteral(" italic") : QString(),
+                             problems.not_installed.join(QStringLiteral(", ")))
+                        .toUtf8());
+    }
+    fonts.push_back(QString::fromStdString(font));
+    any_problem = any_problem || !problems.empty();
+    bold_layers += bold ? 1 : 0;
+    italic_layers += italic ? 1 : 0;
+  }
+  listing.close();
+  fonts.removeDuplicates();
+  CHECK(fonts == QStringList{QStringLiteral("Times New Roman")});
+  if (installed) {
+    CHECK(!any_problem);
+  }
+  CHECK(bold_layers > 0 && italic_layers > 0);
+  CHECK(!dialog_names->contains(QStringLiteral("TimesNewRomanPS")));
+  if (installed) {
+    CHECK(!*dialog_seen);
+  }
+}
+
 #endif  // PATCHY_HAVE_QT_PDF
 
 // The Character panel's Baseline shift field (GitHub issue 778): points, positive up. It sets
@@ -616,6 +773,9 @@ std::vector<patchy::test::TestCase> pdf_text_placement_ui_tests() {
        ui_pdf_import_keeps_each_word_where_the_file_starts_it},
       {"ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available",
        ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available},
+      {"ui_pdf_import_names_monotype_faces_by_their_family", ui_pdf_import_names_monotype_faces_by_their_family},
+      {"ui_pdf_local_times_new_roman_faces_are_not_missing_if_available",
+       ui_pdf_local_times_new_roman_faces_are_not_missing_if_available},
 #endif
       {"ui_text_character_panel_baseline_shift_raises_the_selection",
        ui_text_character_panel_baseline_shift_raises_the_selection},

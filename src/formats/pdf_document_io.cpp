@@ -249,8 +249,10 @@ public:
     // The layer-level size is an integer; the run below carries the real value.
     metadata[kLayerMetadataTextSize] = std::to_string(std::max(1, static_cast<int>(std::lround(run.font_size))));
     metadata[kLayerMetadataTextColor] = hex_color(paint.color);
-    metadata[kLayerMetadataTextBold] = run.bold ? "1" : "0";
-    metadata[kLayerMetadataTextItalic] = run.italic ? "1" : "0";
+    // "true"/"false" as every other reader writes them: the text engine reads nothing else, so
+    // "1" lost the layer's own flags when the import finished the layer (GitHub issue 851).
+    metadata[kLayerMetadataTextBold] = run.bold ? "true" : "false";
+    metadata[kLayerMetadataTextItalic] = run.italic ? "true" : "false";
 
     // One style run covering the whole string, which is what carries the real
     // (fractional) size and the family the missing-font machinery reads.

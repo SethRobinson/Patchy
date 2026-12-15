@@ -101,6 +101,8 @@ struct Font {
 
 // "AAAAAA+SegoeUI-Bold" -> family "SegoeUI", style "Bold", bold true.
 // The subset tag is exactly six uppercase letters and a '+' (clause 9.6.4).
+// Monotype's "PS" family and "MT" face markers are dropped: "TimesNewRomanPS-BoldMT" ->
+// family "Times New Roman", style "Bold" (GitHub issue 851).
 struct ParsedFontName {
   std::string family;
   std::string style;
