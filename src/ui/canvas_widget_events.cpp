@@ -5920,7 +5920,12 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     drawing_shape_ = false;
     cancel_smart_filter_mask_edit();
   }
+  // A pan only moves the view: it outlives the keyboard moving away (a filter dialog taking it
+  // back mid-drag, GitHub issue 847) and ends at its release, at the first move without its
+  // button or when the application deactivates.
+  const bool was_panning = panning_;
   cancel_pointer_gestures();
+  panning_ = was_panning;
   if (was_painting) {
     // A click cut short keeps its held first dab, like a released one.
     const auto held_dab = finish_brush_tip_stroke(effective_tool_for_input() == CanvasTool::Eraser);
