@@ -1136,6 +1136,7 @@ void transform_origination_or_drop(VectorShapeContent& content,
     return;
   }
   if (!matrix_keeps_live_shapes(matrix)) {
+    record_drawn_kinds(content);
     content.origination.clear();
     return;
   }
@@ -1268,6 +1269,7 @@ void transform_layer_vector_data_projective(Document& document, Layer& layer,
                                (homography[3] * anchor[0] + homography[4] * anchor[1] + homography[5]) / w};
       }
     }
+    record_drawn_kinds(content);
     content.origination.clear();
     content.library_shape_id.clear();
     layer.set_vector_shape(std::move(content));

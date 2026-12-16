@@ -4859,7 +4859,7 @@ void MainWindow::show_layer_context_menu(QPoint position) {
   // Shape Attributes (#839). Combine Shapes is in the Merge submenu below, which keeps two selected
   // shapes inside the row bound (#461).
   if (layer_copy_shape_attributes_action_ != nullptr && layer_paste_shape_attributes_action_ != nullptr &&
-      (shape_attributes_source() != nullptr || !options_bar_shape_layer_ids().empty())) {
+      (shape_attributes_source() != nullptr || !selected_path_shape_layer_ids().empty())) {
     auto* shape_menu = menu.addMenu(tr("Shape Attributes"));
     shape_menu->setObjectName(QStringLiteral("layerContextShapeAttributesMenu"));
     shape_menu->addAction(layer_copy_shape_attributes_action_);

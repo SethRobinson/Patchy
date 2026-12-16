@@ -94,6 +94,7 @@ std::optional<ShapeCombineResult> combine_shape_layers(Document& document,
     if (front == nullptr || front->vector_shape() == nullptr) {
       return std::nullopt;
     }
+    record_drawn_kinds(content, shape_component_kinds(*front->vector_shape()));
     append_shape_groups(content, front->vector_shape()->path, op);
   }
   auto* base = document.find_layer(base_id);

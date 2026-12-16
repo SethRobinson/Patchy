@@ -726,6 +726,7 @@ void MainWindow::merge_selected_path_components() {
       return;
     }
     auto content = *std::as_const(*layer).vector_shape();
+    record_drawn_kinds(content);  // before the merge takes the components away
     content.path = std::move(merged->path);
     drop_live_shape_origination(content, merging);
     write_shape_layer_content(*layer, std::move(content));
@@ -808,6 +809,7 @@ void MainWindow::split_selected_path_components() {
     auto& doc = document();
     auto* layer = doc.find_layer(*doc.active_layer_id());
     auto content = *std::as_const(*layer).vector_shape();
+    record_drawn_kinds(content);
     content.path = std::move(split->path);
     drop_live_shape_origination(content, split->split_groups);
     // On a merged shape each piece keeps its source's paint parts.

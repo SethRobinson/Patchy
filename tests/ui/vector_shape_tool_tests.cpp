@@ -58,6 +58,7 @@
 #include "core/document_path.hpp"
 #include "core/palette_presets.hpp"
 #include "core/pixel_buffer.hpp"
+#include "core/pixel_tools.hpp"
 #include "core/vector_shape.hpp"
 #include "core/vector_raster.hpp"
 #include "ui/custom_shape_library.hpp"
@@ -8884,6 +8885,269 @@ void select_pixels_mode(patchy::ui::MainWindow& window, const char* tool_action)
 
 }  // namespace
 
+// GitHub #858: a shape tool's bar shows and edits a selected shape only when that tool draws
+// shapes of its kind. With a line selected, Polygon's, Custom Shape's and the Pen's bars set
+// up the next shape and leave the line alone; the Line tool's bar still edits it.
+void ui_options_bar_leaves_shapes_of_another_kind_alone() {
+  using patchy::ui::MainWindowTestAccess;
+  VectorSettingsGuard settings_guard;
+  const auto restorers = clear_shared_shape_row_settings();
+  store_own_shape_paints(QColor(0x20, 0x20, 0x20), QColor(0x1e, 0xb4, 0x3c), 4.0, true);
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto& document = MainWindowTestAccess::document(window);
+  require_action(window, "toolLineAction")->trigger();
+  QApplication::processEvents();
+  auto* fill_only = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawFillButton"));
+  auto* stroke_only = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawStrokeButton"));
+  auto* both = window.findChild<QAbstractButton*>(QStringLiteral("shapeDrawBothButton"));
+  auto* width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
+  auto* weight = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorLineWeightSpin"));
+  auto* dashes = window.findChild<QComboBox*>(QStringLiteral("vectorStrokeDashCombo"));
+  auto* align = window.findChild<QComboBox*>(QStringLiteral("vectorStrokeAlignCombo"));
+  CHECK(fill_only != nullptr && stroke_only != nullptr && both != nullptr && width != nullptr && weight != nullptr &&
+        dashes != nullptr && align != nullptr);
+  if (fill_only == nullptr || stroke_only == nullptr || both == nullptr || width == nullptr || weight == nullptr ||
+      dashes == nullptr || align == nullptr) {
+    return;
+  }
+  stroke_only->click();
+  weight->setValue(28.0);
+  Q_EMIT weight->editingFinished();
+  QApplication::processEvents();
+  shape_drag(*canvas, QPoint(120, 320), QPoint(420, 120));
+  const auto line_id = document.active_layer_id();
+  CHECK(line_id.has_value());
+  if (!line_id.has_value()) {
+    return;
+  }
+  const auto drawn = shape_content_of(document, *line_id);
+  CHECK(drawn.fill.kind == patchy::VectorFillKind::None);
+  CHECK(drawn.stroke.enabled && drawn.stroke.width == 4.0);
+  auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto line_untouched = [&](const patchy::VectorShapeContent& before) {
+    const auto now = shape_content_of(document, *line_id);
+    CHECK(now.fill.kind == before.fill.kind && now.fill.color == before.fill.color);
+    CHECK(now.stroke.enabled == before.stroke.enabled && now.stroke.width == before.stroke.width);
+    CHECK(now.stroke.content.color == before.stroke.content.color);
+    CHECK(now.stroke.dashes == before.stroke.dashes && now.stroke.alignment == before.stroke.alignment);
+    CHECK(now.path == before.path);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  };
+  const auto select_line = [&] {
+    MainWindowTestAccess::select_layers(window, {*line_id}, *line_id);
+    QApplication::processEvents();
+  };
+  const auto rgb = [](QColor color) {
+    return patchy::RgbColor{static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()),
+                            static_cast<std::uint8_t>(color.blue())};
+  };
+  const auto pick_foreground = [&](bool for_stroke, QColor color) {
+    canvas->set_primary_color(color);
+    QApplication::processEvents();
+    pick_paint_menu_entry(window, for_stroke,
+                          for_stroke ? "vectorStrokeForegroundAction" : "vectorFillForegroundAction");
+    QApplication::processEvents();
+  };
+
+  require_action(window, "toolPolygonAction")->trigger();
+  QApplication::processEvents();
+  both->click();
+  QApplication::processEvents();
+  // The reporter's case: the line filled here.
+  save_widget_artifact("issue_858_polygon_bar_line_selected", window);
+  line_untouched(drawn);
+  fill_only->click();
+  QApplication::processEvents();
+  line_untouched(drawn);
+
+  for (const char* tool : {"toolPolygonAction", "toolCustomShapeAction"}) {
+    select_line();
+    require_action(window, tool)->trigger();
+    QApplication::processEvents();
+    const bool polygon = std::string_view(tool) == "toolPolygonAction";
+    const QColor fill = polygon ? QColor(210, 40, 30) : QColor(30, 90, 220);
+    const QColor stroke = polygon ? QColor(250, 200, 10) : QColor(140, 20, 160);
+    const double stroke_width = polygon ? 7.0 : 9.0;
+    both->click();
+    QApplication::processEvents();
+    pick_foreground(false, fill);
+    pick_foreground(true, stroke);
+    width->setValue(stroke_width);
+    Q_EMIT width->editingFinished();
+    dashes->setCurrentIndex(dashes->findData(static_cast<int>(patchy::StrokeDashPreset::Dashed)));
+    align->setCurrentIndex(align->findData(static_cast<int>(patchy::VectorStrokeAlignment::Outside)));
+    QApplication::processEvents();
+    line_untouched(drawn);
+    // The bar keeps what was set, also when the line is selected again.
+    select_line();
+    CHECK(both->isChecked());
+    CHECK(width->value() == stroke_width);
+    CHECK(align->currentData().toInt() == static_cast<int>(patchy::VectorStrokeAlignment::Outside));
+    // The next shape is drawn with it.
+    shape_drag(*canvas, QPoint(460, 120), QPoint(560, 220));
+    const auto next_id = document.active_layer_id();
+    CHECK(next_id.has_value() && *next_id != *line_id);
+    if (!next_id.has_value() || *next_id == *line_id) {
+      return;
+    }
+    const auto next = shape_content_of(document, *next_id);
+    CHECK(next.fill.kind == patchy::VectorFillKind::Solid);
+    CHECK(next.fill.color == rgb(fill));
+    CHECK(next.stroke.enabled && next.stroke.width == stroke_width);
+    CHECK(next.stroke.content.color == rgb(stroke));
+    CHECK(!next.stroke.dashes.empty());
+    CHECK(next.stroke.alignment == patchy::VectorStrokeAlignment::Outside);
+    // A shape of the tool's own kind takes the bar's edits.
+    fill_only->click();
+    QApplication::processEvents();
+    CHECK(!shape_content_of(document, *next_id).stroke.enabled);
+    depth = MainWindowTestAccess::active_session_undo_depth(window);
+    line_untouched(drawn);
+  }
+
+  // The Pen's bar too, with its width and height fields.
+  select_line();
+  require_action(window, "toolPenAction")->trigger();
+  QApplication::processEvents();
+  auto* bar_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorShapeWidthSpin"));
+  auto* properties_width = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeWidthSpin"));
+  auto* properties_height = window.findChild<QDoubleSpinBox*>(QStringLiteral("propertiesShapeHeightSpin"));
+  CHECK(bar_width != nullptr && properties_width != nullptr && properties_height != nullptr);
+  if (bar_width == nullptr || properties_width == nullptr || properties_height == nullptr) {
+    return;
+  }
+  pick_foreground(false, QColor(5, 6, 7));
+  width->setValue(3.0);
+  Q_EMIT width->editingFinished();
+  QApplication::processEvents();
+  line_untouched(drawn);
+  CHECK(!bar_width->isEnabled() && bar_width->value() == 0.0);
+  // The Properties panel still sizes it, and keeps the other side.
+  const double shown_height = properties_height->value();
+  CHECK(properties_width->isEnabled() && properties_width->value() > 100.0 && shown_height > 100.0);
+  properties_width->setValue(200.0);
+  Q_EMIT properties_width->editingFinished();
+  QApplication::processEvents();
+  const auto bounds = shape_content_of(document, *line_id).path.bounds();
+  CHECK(bounds.has_value());
+  if (bounds.has_value()) {
+    CHECK(std::abs(bounds->right - bounds->left - 200.0) < 0.6);
+    CHECK(std::abs(bounds->bottom - bounds->top - shown_height) < 0.6);
+  }
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+
+  // Line's bar shows the line and edits it.
+  require_action(window, "toolLineAction")->trigger();
+  QApplication::processEvents();
+  select_line();
+  CHECK(stroke_only->isChecked() && width->value() == 4.0);
+  depth = MainWindowTestAccess::active_session_undo_depth(window);
+  both->click();
+  QApplication::processEvents();
+  CHECK(shape_content_of(document, *line_id).fill.kind != patchy::VectorFillKind::None);
+  width->setValue(6.0);
+  Q_EMIT width->editingFinished();
+  weight->setValue(20.0);
+  Q_EMIT weight->editingFinished();
+  QApplication::processEvents();
+  const auto edited = shape_content_of(document, *line_id);
+  CHECK(edited.stroke.width == 6.0);
+  CHECK(edited.origination.size() == 1 && edited.origination.front().line_weight == 20.0);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 3);
+}
+
+// Which tool's bar a shape belongs to (GitHub #858): a rounded rectangle is the Rectangle
+// tool's, also after a turn that ends its live corner radius; a layer of two kinds belongs to
+// both their tools and the Pen; a Pen path only to the Pen; and Path Select edits every one.
+void ui_options_bar_edits_shapes_of_its_own_kind() {
+  using patchy::ui::MainWindowTestAccess;
+  VectorSettingsGuard settings_guard;
+  const auto restorers = clear_shared_shape_row_settings();
+  store_own_shape_paints(QColor(0xdc, 0x1e, 0x1e), QColor(0x1e, 0x3c, 0xdc), 3.0, false);
+  auto&& [window, canvas] = ShownWindowFixture{};
+  auto& document = MainWindowTestAccess::document(window);
+  require_action(window, "toolRectAction")->trigger();
+  QApplication::processEvents();
+  auto* radius = window.findChild<QSpinBox*>(QStringLiteral("shapeCornerRadiusSpin"));
+  auto* width = window.findChild<QDoubleSpinBox*>(QStringLiteral("vectorStrokeWidthSpin"));
+  CHECK(radius != nullptr && width != nullptr);
+  if (radius == nullptr || width == nullptr) {
+    return;
+  }
+  radius->setValue(20);
+  Q_EMIT radius->editingFinished();
+  shape_drag(*canvas, QPoint(100, 100), QPoint(300, 220));
+  const auto id = document.active_layer_id();
+  CHECK(id.has_value());
+  if (!id.has_value()) {
+    return;
+  }
+  CHECK(shape_content_of(document, *id).origination.front().kind == patchy::LiveShapeKind::RoundedRectangle);
+  double next_width = 5.0;
+  // Sets a new stroke width on `tool`'s bar and says whether the layer took it.
+  const auto tool_edits = [&](const QString& tool, patchy::LayerId layer) {
+    require_action_by_text(window, tool)->trigger();
+    MainWindowTestAccess::select_layers(window, {layer}, layer);
+    QApplication::processEvents();
+    next_width += 1.0;
+    width->setValue(next_width);
+    Q_EMIT width->editingFinished();
+    QApplication::processEvents();
+    return shape_content_of(document, layer).stroke.width == next_width;
+  };
+  const auto rect = QStringLiteral("Rect");
+  const auto ellipse = QStringLiteral("Ellipse");
+  const auto pen = QStringLiteral("Pen");
+  const auto path_select = QStringLiteral("Path Select");
+  CHECK(tool_edits(rect, *id));
+  CHECK(!tool_edits(ellipse, *id));
+  CHECK(!tool_edits(pen, *id));
+  CHECK(tool_edits(path_select, *id));
+  require_action_by_text(window, rect)->trigger();
+  QApplication::processEvents();
+  radius->setValue(30);
+  Q_EMIT radius->editingFinished();
+  QApplication::processEvents();
+  CHECK(shape_content_of(document, *id).origination.front().corner_radii.front() == 30.0);
+
+  // Turned by a free angle it is a plain path, and still the Rectangle tool's.
+  const auto angle = 0.5;
+  patchy::transform_layer_vector_data(document, *document.find_layer(*id),
+                                      {std::cos(angle), std::sin(angle), -std::sin(angle), std::cos(angle), 150.0, -40.0},
+                                      patchy::Rect::from_size(document.width(), document.height()));
+  canvas->document_changed();
+  CHECK(shape_content_of(document, *id).origination.empty());
+  CHECK(tool_edits(rect, *id));
+  CHECK(!tool_edits(ellipse, *id));
+  CHECK(!tool_edits(pen, *id));
+
+  // An ellipse added to the layer: both tools, and the Pen.
+  require_action_by_text(window, ellipse)->trigger();
+  MainWindowTestAccess::select_layers(window, {*id}, *id);
+  QApplication::processEvents();
+  const auto from = canvas->widget_position_for_document_point(QPoint(330, 260));
+  const auto to = canvas->widget_position_for_document_point(QPoint(430, 340));
+  drag(*canvas, from, to, Qt::ShiftModifier);
+  QApplication::processEvents();
+  CHECK(document.active_layer_id() == id);
+  CHECK(shape_content_of(document, *id).origination.size() == 1);
+  CHECK(tool_edits(ellipse, *id));
+  CHECK(tool_edits(rect, *id));
+  CHECK(tool_edits(pen, *id));
+  CHECK(!tool_edits(QStringLiteral("Line"), *id));
+
+  // A plain path is the Pen's.
+  auto content = shape_content_of(document, *id);
+  content.origination.clear();
+  content.drawn_kinds.clear();
+  document.find_layer(*id)->set_vector_shape(std::move(content));
+  CHECK(tool_edits(pen, *id));
+  CHECK(!tool_edits(rect, *id));
+  CHECK(!tool_edits(QStringLiteral("Custom Shape"), *id));
+  CHECK(tool_edits(path_select, *id));
+}
+
 // Shape mode has the Fill only, Stroke only and Both buttons too. They show what the selected
 // shape draws and change it as one undo step each: Stroke only sets its fill to none, Fill only
 // turns its stroke off and keeps the width, Both brings both back, and the group of a part
@@ -8960,10 +9224,10 @@ void ui_shape_mode_draw_buttons_edit_selected_shapes() {
   CHECK(stroke_width->value() == 0.0);
   CHECK(!stroke_swatch->isVisible() && !stroke_width->isVisible());  // and so did the Stroke group
 
-  // A shape with no fill and no stroke (No Fill is off this bar's menu; the Pen's Fill menu
-  // and Shape Appearance still have it) checks no button. Both then brings back the solid
-  // fill and the stroke.
-  require_action(window, "toolPenAction")->trigger();
+  // A shape with no fill and no stroke (No Fill is off this bar's menu; Path Select's Fill
+  // menu and Shape Appearance still have it) checks no button. Both then brings back the
+  // solid fill and the stroke.
+  require_action_by_text(window, QStringLiteral("Path Select"))->trigger();
   QApplication::processEvents();
   pick_paint_menu_entry(window, false, "vectorFillNoneAction");
   require_action(window, "toolRectAction")->trigger();
@@ -10012,7 +10276,8 @@ void ui_shape_fill_menu_has_no_fill_only_without_draw_mode_buttons() {
     mode->setCurrentIndex(0);  // Shape
     QApplication::processEvents();
 
-    // A drawn shape, then No Fill from the Pen's menu, which still leads with it.
+    // A drawn shape, then No Fill from Path Select's menu, which still leads with it, as the
+    // Pen's does (the Pen's sets the next shape: a rectangle is not the Pen's, GitHub #858).
     shape_drag(*canvas, QPoint(100, 100), QPoint(300, 220));
     const auto layer_id = document.active_layer_id();
     CHECK(layer_id.has_value());
@@ -10021,6 +10286,9 @@ void ui_shape_fill_menu_has_no_fill_only_without_draw_mode_buttons() {
     }
     CHECK(shape_content_of(document, *layer_id).fill.kind == patchy::VectorFillKind::Solid);
     require_action(window, "toolPenAction")->trigger();
+    QApplication::processEvents();
+    CHECK(paint_menu_entry_names(window, false) == pen_order);
+    require_action_by_text(window, QStringLiteral("Path Select"))->trigger();
     QApplication::processEvents();
     CHECK(paint_menu_entry_names(window, false) == pen_order);
     pick_paint_menu_entry(window, false, "vectorFillNoneAction");
@@ -12345,6 +12613,8 @@ std::vector<patchy::test::TestCase> vector_shape_tool_tests() {
        ui_shape_style_row_shows_in_every_mode_and_hides_size_at_normal},
       {"ui_options_bar_never_shows_pixel_widgets_in_shape_mode",
        ui_options_bar_never_shows_pixel_widgets_in_shape_mode},
+      {"ui_options_bar_leaves_shapes_of_another_kind_alone", ui_options_bar_leaves_shapes_of_another_kind_alone},
+      {"ui_options_bar_edits_shapes_of_its_own_kind", ui_options_bar_edits_shapes_of_its_own_kind},
       {"ui_shape_mode_draw_buttons_edit_selected_shapes", ui_shape_mode_draw_buttons_edit_selected_shapes},
       {"ui_shape_mode_alignment_list_edits_and_seeds", ui_shape_mode_alignment_list_edits_and_seeds},
       {"ui_shape_pixels_mode_paints_a_saved_stroke_preset", ui_shape_pixels_mode_paints_a_saved_stroke_preset},

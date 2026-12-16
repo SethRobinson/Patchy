@@ -2420,7 +2420,8 @@ private:
   // (VectorShapeContent::library_shape_id); extending a layer clears its id.
   void create_or_extend_shape_layer(std::vector<patchy::PathSubpath> subpaths,
                                     std::optional<patchy::LiveShapeParams> origination,
-                                    const QString& name_pattern, std::string library_shape_id = {});
+                                    const QString& name_pattern, std::string library_shape_id = {},
+                                    patchy::LiveShapeKind drawn_kind = patchy::LiveShapeKind::None);
   void handle_vector_path_committed(patchy::VectorPath path, bool closed, VectorPathSource source);
   // `live` (GitHub #521) keeps a Rectangle, Ellipse or Polygon component's parameters on the
   // path, so the Properties panel can still change them afterwards.
@@ -2524,10 +2525,18 @@ private:
   void pick_vector_pattern(bool for_stroke);
   [[nodiscard]] patchy::Layer* editable_active_vector_shape_layer();
   [[nodiscard]] std::vector<patchy::LayerId> editable_selected_shape_layer_ids() const;
-  // The selected shape layers the options bar shows and edits: those with a path. A Color,
-  // Gradient or Pattern fill layer is left out (GitHub #583, #754), so the bar's Fill and
-  // Stroke keep the next shape's values while one is selected.
+  // The editable selected shape layers that have a path: a Color, Gradient or Pattern fill
+  // layer is left out. What Paste Shape Attributes writes to, with any tool.
+  [[nodiscard]] std::vector<patchy::LayerId> selected_path_shape_layer_ids() const;
+  // Of those, the ones the active tool's options bar shows and edits: the shapes the tool
+  // draws (options_bar_edits_shape). With only a fill layer (GitHub #583, #754) or a shape
+  // of another kind (#858) selected there are none, and the bar keeps the next shape's
+  // values. Every edit made in the bar goes through this list.
   [[nodiscard]] std::vector<patchy::LayerId> options_bar_shape_layer_ids() const;
+  // Rectangle, Ellipse, Polygon, Line and Custom Shape edit a layer that holds a shape of
+  // their kind (shape_component_kinds), the Pen one that holds a plain path or several
+  // kinds. Path Select and Direct Select, whose bar is the selected shape's, edit every one.
+  [[nodiscard]] bool options_bar_edits_shape(const patchy::VectorShapeContent& content) const;
   [[nodiscard]] bool vector_appearance_controls_live() const;
   // Resolves a pattern id to renderable tiles: document store first, then the
   // library, then the bundled presets (the rasterizer's own fallback order).
@@ -2599,7 +2608,11 @@ private:
   // its top-left corner (live shapes stay live under an axis-aligned scale).
   void sync_vector_shape_size_spins();
   void handle_vector_shape_size_value_changed(bool width_changed, double value);
-  [[nodiscard]] bool vector_shape_size_controls_live();
+  // The size the fields hold: the bar's, or the Properties panel's while the bar's are off.
+  [[nodiscard]] QSizeF shape_size_field_values() const;
+  // True when the options bar's size fields act on the selected shape or path: not on a
+  // shape layer another tool draws (the Properties panel's fields do).
+  [[nodiscard]] bool options_bar_size_controls_live();
   // Applies the fields' size now, as a finished gesture of its own.
   bool apply_options_bar_size_to_active_shape();
   // What the size fields and the Properties panel's live-shape rows act on (GitHub #521): the

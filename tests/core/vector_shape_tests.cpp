@@ -983,6 +983,62 @@ void path_simplify_preserves_ops_groups_open_flag_and_never_grows() {
   CHECK(untouched.anchors_before == 4 && untouched.anchors_after == 4);
 }
 
+// Which kinds of shape a layer's path is made of (GitHub #858): live components say it
+// themselves; one that stops being live keeps the kind it was drawn as.
+void shape_component_kinds_survive_the_end_of_live_shapes() {
+  using Kinds = std::vector<LiveShapeKind>;
+  const auto component = [](patchy::VectorShapeContent& content, LiveShapeKind kind, int group, double left) {
+    LiveShapeParams params;
+    params.kind = kind;
+    params.index = group;
+    params.left = left;
+    params.top = 10.0;
+    params.right = left + 20.0;
+    params.bottom = 30.0;
+    if (kind == LiveShapeKind::RoundedRectangle) {
+      params.corner_radii.fill(4.0);
+    }
+    for (auto subpath : patchy::generate_live_shape_subpaths(params)) {
+      subpath.shape_group = group;
+      content.path.subpaths.push_back(std::move(subpath));
+    }
+    content.origination.push_back(params);
+  };
+  patchy::VectorShapeContent content;
+  CHECK(patchy::shape_component_kinds(content).empty());
+  component(content, LiveShapeKind::RoundedRectangle, 0, 10.0);
+  CHECK((patchy::shape_component_kinds(content) == Kinds{LiveShapeKind::Rectangle}));
+  component(content, LiveShapeKind::Ellipse, 1, 50.0);
+  CHECK((patchy::shape_component_kinds(content) == Kinds{LiveShapeKind::Rectangle, LiveShapeKind::Ellipse}));
+
+  // A point edit of the rectangle: no longer live, still drawn as one.
+  auto edited = content;
+  patchy::drop_live_shape_origination(edited, {0});
+  CHECK(edited.origination.size() == 1);
+  CHECK((patchy::shape_component_kinds(edited) == Kinds{LiveShapeKind::Rectangle, LiveShapeKind::Ellipse}));
+  // With only live components left, they alone say it.
+  std::erase_if(edited.path.subpaths, [](const PathSubpath& subpath) { return subpath.shape_group == 0; });
+  CHECK((patchy::shape_component_kinds(edited) == Kinds{LiveShapeKind::Ellipse}));
+
+  // A turn of the layer drops every live annotation.
+  patchy::Document document(96, 64, patchy::PixelFormat::rgba8());
+  Layer layer(document.allocate_layer_id(), "Shape", patchy::PixelBuffer());
+  layer.metadata()[patchy::kLayerMetadataVectorShape] = "1";
+  layer.set_vector_shape(content);
+  patchy::transform_layer_vector_data(document, layer, {0.8, 0.6, -0.6, 0.8, 20.0, 0.0},
+                                      patchy::Rect::from_size(96, 64));
+  const auto& turned = *std::as_const(layer).vector_shape();
+  CHECK(turned.origination.empty());
+  CHECK((patchy::shape_component_kinds(turned) == Kinds{LiveShapeKind::Rectangle, LiveShapeKind::Ellipse}));
+
+  // A path nothing is known about is a plain one, alone and beside a live shape.
+  auto plain = content;
+  plain.origination.clear();
+  CHECK((patchy::shape_component_kinds(plain) == Kinds{LiveShapeKind::None}));
+  plain.origination = {content.origination.back()};
+  CHECK((patchy::shape_component_kinds(plain) == Kinds{LiveShapeKind::None, LiveShapeKind::Ellipse}));
+}
+
 }  // namespace
 
 
@@ -1314,5 +1370,7 @@ std::vector<patchy::test::TestCase> vector_shape_tests() {
       {"path_delete_segment_leaves_closed_and_open_paths_open", path_delete_segment_leaves_closed_and_open_paths_open},
       {"path_merge_points_collapses_a_segment_or_a_row", path_merge_points_collapses_a_segment_or_a_row},
       {"path_components_copy_append_and_recolor", path_components_copy_append_and_recolor},
+      {"shape_component_kinds_survive_the_end_of_live_shapes",
+       shape_component_kinds_survive_the_end_of_live_shapes},
   };
 }
