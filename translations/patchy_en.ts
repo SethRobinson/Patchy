@@ -25131,14 +25131,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25164,10 +25156,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -25279,14 +25267,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25371,19 +25351,11 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -25440,10 +25412,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Grid</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -25608,10 +25576,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Select</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Filter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -25831,10 +25795,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25844,10 +25804,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -31610,10 +31566,6 @@ Y: %2
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation type="unfinished"></translation>
     </message>
@@ -32455,14 +32407,6 @@ Baked into images: %1.</source>
     </message>
     <message>
         <source>%1: preserved blending data remains protected.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -33524,10 +33468,6 @@ Patchy can download the update, replace this AppImage, and start again. You will
     </message>
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -35049,10 +34989,6 @@ Patchy can download the update, replace this AppImage, and start again. You will
     </message>
     <message>
         <source>Converted from %1 to %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -37013,10 +36949,6 @@ Locked: %1</source>
     </message>
     <message>
         <source>Re&amp;vert</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -39160,10 +39092,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39273,6 +39201,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -25138,7 +25138,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Page Set&amp;up...</source>
-        <translation>&amp;Format d&apos;impression...</translation>
+        <translation>Format d&apos;&amp;impression...</translation>
     </message>
     <message>
         <source>&amp;Print...</source>
@@ -25147,14 +25147,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>&amp;Close</source>
         <translation>&amp;Fermer</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>&amp;Tout fermer</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Préférences...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -25170,7 +25162,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Cu&amp;t</source>
-        <translation>&amp;Couper</translation>
+        <translation>Coup&amp;er</translation>
     </message>
     <message>
         <source>&amp;Copy</source>
@@ -25182,11 +25174,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation>&amp;Coller</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>&amp;Transformation manuelle...</translation>
+        <translation>Co&amp;ller</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25206,7 +25194,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Edit in &amp;Quick Mask Mode</source>
-        <translation>Modifier en mode Mas&amp;que rapide</translation>
+        <translation>Modifier &amp;en mode Masque rapide</translation>
     </message>
     <message>
         <source>&amp;Grow</source>
@@ -25230,7 +25218,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Load Layer &amp;Transparency</source>
-        <translation>Charger la &amp;transparence du calque</translation>
+        <translation>&amp;Charger la transparence du calque</translation>
     </message>
     <message>
         <source>Define Brush Tip from Selection</source>
@@ -25238,7 +25226,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>&amp;New Layer</source>
-        <translation>&amp;Nouveau calque</translation>
+        <translation>Nou&amp;veau calque</translation>
     </message>
     <message>
         <source>New &amp;Folder</source>
@@ -25278,7 +25266,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Add Layer &amp;Mask</source>
-        <translation>Ajouter un &amp;masque de fusion</translation>
+        <translation>Ajouter &amp;un masque de fusion</translation>
     </message>
     <message>
         <source>&amp;Edit Layer Mask</source>
@@ -25297,20 +25285,12 @@ Voulez-vous le remplacer ?</translation>
         <translation>&amp;Supprimer le masque de fusion</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Lier le &amp;masque de fusion</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Désactiver le masque de fusion</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>&amp;Inverser le masque de fusion</translation>
     </message>
     <message>
         <source>&amp;Apply Layer Mask</source>
-        <translation>&amp;Appliquer le masque de fusion</translation>
+        <translation>Appliquer le masque de &amp;fusion</translation>
     </message>
     <message>
         <source>Edit Layer &amp;Styles...</source>
@@ -25326,7 +25306,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>&amp;Duplicate Layer</source>
-        <translation>&amp;Dupliquer le calque</translation>
+        <translation>Dupliquer le &amp;calque</translation>
     </message>
     <message>
         <source>Duplicate Layer to Document...</source>
@@ -25389,10 +25369,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>&amp;Teinte/Saturation...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>&amp;Balance des couleurs...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>Taille de l&apos;&amp;image...</translation>
     </message>
@@ -25401,12 +25377,8 @@ Voulez-vous le remplacer ?</translation>
         <translation>Taille de la &amp;zone de travail...</translation>
     </message>
     <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Recadrer selon la sélection</translation>
-    </message>
-    <message>
         <source>Rotate &amp;Right</source>
-        <translation>Rotation &amp;horaire</translation>
+        <translation>&amp;Rotation horaire</translation>
     </message>
     <message>
         <source>Rotate &amp;Left</source>
@@ -25450,7 +25422,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>&amp;Rulers</source>
-        <translation>&amp;Règles</translation>
+        <translation>Rè&amp;gles</translation>
     </message>
     <message>
         <source>Dynamic Vector Preview</source>
@@ -25461,12 +25433,8 @@ Voulez-vous le remplacer ?</translation>
         <translation>&amp;Grille</translation>
     </message>
     <message>
-        <source>&amp;Guides</source>
-        <translation>Re&amp;pères</translation>
-    </message>
-    <message>
         <source>&amp;Snap</source>
-        <translation>&amp;Magnétisme</translation>
+        <translation>Mag&amp;nétisme</translation>
     </message>
     <message>
         <source>Lock Guides</source>
@@ -25629,10 +25597,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>&amp;Sélection</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>Filt&amp;re</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Modules externes</translation>
     </message>
@@ -25646,7 +25610,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>Ai&amp;de</translation>
+        <translation>Aid&amp;e</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -25686,7 +25650,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Scrip&amp;ts</source>
-        <translation>Scrip&amp;ts</translation>
+        <translation>S&amp;cripts</translation>
     </message>
     <message>
         <source>Script &amp;Manager...</source>
@@ -25849,12 +25813,8 @@ Voulez-vous le remplacer ?</translation>
         <translation>Ajuster le &amp;calque à la palette</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Ajuster l&apos;image à la &amp;palette</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
-        <translation>&amp;Négatif</translation>
+        <translation>Né&amp;gatif</translation>
     </message>
     <message>
         <source>&amp;Desaturate</source>
@@ -25863,10 +25823,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>Tonalité &amp;automatique</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>&amp;Contraste automatique</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -31150,7 +31106,7 @@ Y : %2
     </message>
     <message>
         <source>Ras&amp;terize Vector Mask</source>
-        <translation>Pixelliser le masque vec&amp;toriel</translation>
+        <translation>&amp;Pixelliser le masque vectoriel</translation>
     </message>
     <message>
         <source>Select a path or shape layer to define a custom shape</source>
@@ -31539,7 +31495,7 @@ Y : %2
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>Ouvrir un &amp;dossier...</translation>
+        <translation>Ouvrir &amp;un dossier...</translation>
     </message>
     <message>
         <source>Open Folder</source>
@@ -31613,7 +31569,7 @@ Y : %2
     </message>
     <message>
         <source>Layers as Sprite S&amp;heet...</source>
-        <translation>Calques en &amp;planche de sprites...</translation>
+        <translation>&amp;Calques en planche de sprites...</translation>
     </message>
     <message>
         <source>Layers as Image Se&amp;quence...</source>
@@ -31652,10 +31608,6 @@ Y : %2
         <translation>&amp;Aligner</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Répartir</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>Magnétisme</translation>
     </message>
@@ -31685,7 +31637,7 @@ Y : %2
     </message>
     <message>
         <source>Align To: &amp;Selection</source>
-        <translation>Aligner sur : &amp;Sélection</translation>
+        <translation>&amp;Aligner sur : Sélection</translation>
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
@@ -31705,7 +31657,7 @@ Y : %2
     </message>
     <message>
         <source>Distribute &amp;Top Edges</source>
-        <translation>Répartir les bords &amp;supérieurs</translation>
+        <translation>&amp;Répartir les bords supérieurs</translation>
     </message>
     <message>
         <source>Distribute &amp;Vertical Centers</source>
@@ -32508,14 +32460,6 @@ Convertis en images : %1.</translation>
         <translation>%1 : les données de fusion conservées restent protégées.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Ouvrir depuis le &amp;presse-papiers</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Exposition...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Exposition</translation>
     </message>
@@ -32740,7 +32684,7 @@ Convertis en images : %1.</translation>
     </message>
     <message>
         <source>Select &amp;Background</source>
-        <translation>Sélectionner l&apos;arrière-&amp;plan</translation>
+        <translation>Sélectionner l&apos;&amp;arrière-plan</translation>
     </message>
     <message>
         <source>Remove Bac&amp;kground</source>
@@ -32808,7 +32752,7 @@ Convertis en images : %1.</translation>
     </message>
     <message>
         <source>File &amp;Info...</source>
-        <translation>&amp;Informations sur le fichier...</translation>
+        <translation>Informations sur &amp;le fichier...</translation>
     </message>
     <message>
         <source>Strip All Metadata...</source>
@@ -33416,7 +33360,7 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     </message>
     <message>
         <source>Rotate Layer &amp;Right</source>
-        <translation>Rotation &amp;horaire du calque</translation>
+        <translation>&amp;Rotation horaire du calque</translation>
     </message>
     <message>
         <source>Rotate Layer &amp;Left</source>
@@ -33593,10 +33537,6 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Transformer le plan de travail sélectionné en groupe simple, en gardant ses calques</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Adapter la zone de travail aux plans de t&amp;ravail</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34241,7 +34181,7 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     </message>
     <message>
         <source>Blac&amp;k &amp;&amp; White...</source>
-        <translation>Noi&amp;r et blanc...</translation>
+        <translation>Noir &amp;et blanc...</translation>
     </message>
     <message>
         <source>Black &amp; White</source>
@@ -34460,7 +34400,7 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     </message>
     <message>
         <source>New &amp;Layer...</source>
-        <translation>Nouveau &amp;calque...</translation>
+        <translation>No&amp;uveau calque...</translation>
     </message>
     <message>
         <source>Add a layer, choosing its name, color, mode and opacity first</source>
@@ -34672,7 +34612,7 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     </message>
     <message>
         <source>T&amp;rim...</source>
-        <translation>&amp;Rogner...</translation>
+        <translation>R&amp;ogner...</translation>
     </message>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
@@ -34817,7 +34757,7 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
     </message>
     <message>
         <source>Add In&amp;visible Watermark...</source>
-        <translation>Ajouter un filigrane in&amp;visible...</translation>
+        <translation>Ajouter un &amp;filigrane invisible...</translation>
     </message>
     <message>
         <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
@@ -35120,10 +35060,6 @@ Patchy peut télécharger la mise à jour, remplacer cet AppImage et redémarrer
         <translation>Converti de %1 en %2</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Convertir en pro&amp;fil colorimétrique...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>Convertir en profil colorimétrique</translation>
     </message>
@@ -35420,7 +35356,7 @@ Le document ouvert garde ses modes de fusion dans les deux cas.</translation>
     </message>
     <message>
         <source>S&amp;how</source>
-        <translation>&amp;Afficher</translation>
+        <translation>A&amp;fficher</translation>
     </message>
     <message>
         <source>&amp;Selection Edges</source>
@@ -36154,7 +36090,7 @@ Le document ouvert garde ses modes de fusion dans les deux cas.</translation>
     </message>
     <message>
         <source>Send to &amp;Back</source>
-        <translation>Mettre à l&apos;a&amp;rrière-plan</translation>
+        <translation>M&amp;ettre à l&apos;arrière-plan</translation>
     </message>
     <message>
         <source>Move the selected layers to the bottom of their folder, above a Background</source>
@@ -36695,7 +36631,7 @@ Verrouillé : %1</translation>
     </message>
     <message>
         <source>&amp;Fill...</source>
-        <translation>&amp;Remplir...</translation>
+        <translation>Re&amp;mplir...</translation>
     </message>
     <message>
         <source>Customize Layers Panel...</source>
@@ -37092,10 +37028,6 @@ Verrouillé : %1</translation>
     <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Version précédente</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Masquer les panneaux</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -38197,7 +38129,7 @@ Verrouillé : %1</translation>
     </message>
     <message>
         <source>Color Ra&amp;nge...</source>
-        <translation>Plage de co&amp;uleurs...</translation>
+        <translation>Pla&amp;ge de couleurs...</translation>
     </message>
     <message>
         <source>Select by color: sampled colors, a hue, or highlights, midtones or shadows</source>
@@ -39246,10 +39178,6 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <translation>Effacer les styles de calque</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Plan de travail depuis les &amp;calques...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Copier les attributs de forme</translation>
     </message>
@@ -39360,6 +39288,74 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy travaille en RVB. Ce profil définit la signification des valeurs CMJN dans le sélecteur de couleur, le panneau Informations et les nuanciers CMJN. Image &gt; Mode &gt; Épreuve CMJN, Affichage &gt; Épreuve &gt; Couleurs d&apos;épreuve, ainsi que les enregistrements et exportations CMJN, convertissent aussi les couleurs selon ce profil.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>&amp;Préférences...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>&amp;Transformation manuelle...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Répartir</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>&amp;Lier le masque de fusion</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>&amp;Désactiver le masque de fusion</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>&amp;Balance des couleurs...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>Recadrer &amp;selon la sélection</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Repères</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>Filt&amp;re</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Ou&amp;vrir depuis le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Convertir en pro&amp;fil colorimétrique...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Plan de &amp;travail depuis les calques...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Ajuster &amp;l&apos;image à la palette</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>E&amp;xposition...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Contraste automati&amp;que</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>&amp;Adapter la zone de travail aux plans de travail</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>&amp;Masquer les panneaux</translation>
     </message>
 </context>
 <context>

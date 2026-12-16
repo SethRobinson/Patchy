@@ -25948,14 +25948,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إغلاق (&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>إغلاق الكل (&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>التفضيلات (&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>خروج (&amp;Q)</translation>
     </message>
@@ -25982,10 +25974,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>لصق (&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>تحويل حر (&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -26080,10 +26068,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>محاذاة (&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>توزيع (&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>طبقة عبر النسخ (&amp;C)</translation>
     </message>
@@ -26110,14 +26094,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>حذف قناع الطبقة (&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>ربط قناع الطبقة (&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>تعطيل قناع الطبقة (&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -26212,20 +26188,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الصبغة/التشبع (&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>توازن الألوان (&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>حجم الصورة (&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>حجم لوحة الرسم (&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>اقتصاص إلى التحديد (&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -26326,10 +26294,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Pi&amp;xel Grid</source>
         <translation>شبكة البكسلات (&amp;X)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>الخطوط الإرشادية (&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26552,10 +26516,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحديد (&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>مرشح (&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>الإضافات (&amp;P)</translation>
     </message>
@@ -26570,10 +26530,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Help</source>
         <translation>مساعدة (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>فتح من الحافظة (&amp;C)</translation>
     </message>
     <message>
         <source>New document</source>
@@ -26834,10 +26790,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Presets</source>
         <translation>الإعدادات المسبقة</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>تحويل إلى ملف تعريف ألوان (&amp;F)...</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -27464,16 +27416,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>مطابقة الطبقة مع لوحة الألوان (&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>مطابقة الصورة مع لوحة الألوان (&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Brightness/Contrast...</source>
         <translation>السطوع/التباين (&amp;B)...</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>التعريض (&amp;E)...</translation>
     </message>
     <message>
         <source>&amp;Vibrance...</source>
@@ -27524,10 +27468,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>درجة لونية تلقائية (&amp;A)</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>تباين تلقائي (&amp;C)</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>لون تلقائي (&amp;R)</translation>
     </message>
@@ -27554,10 +27494,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
         <translation>اقتصاص الحواف الشفافة أو أحادية اللون من الصورة</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>ملاءمة لوحة الرسم لألواح الرسم (&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -27754,10 +27690,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Repeat the document around itself in the window so tile seams are visible while painting</source>
         <translation>تكرار المستند حول نفسه في النافذة لتظهر خطوط التحام البلاطات أثناء الرسم</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>إخفاء اللوحات (&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -39834,10 +39766,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>حذف أنماط الطبقة</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>لوح رسم من طبقات (&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>نسخ سمات الشكل</translation>
     </message>
@@ -39948,6 +39876,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>يحرر Patchy بألوان RGB. يحدد ملف التعريف هذا معنى أرقام CMYK في منتقي الألوان ولوحة المعلومات وعينات ألوان CMYK. كما يتم تحويل الألوان عبره في صورة &gt; الوضع &gt; تجربة CMYK، وعرض &gt; تجربة &gt; تجربة الألوان، وعمليات الحفظ والتصدير بألوان CMYK.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>التفضيلات (&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>تحويل حر (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>توزيع (&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>ربط قناع الطبقة (&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>تعطيل قناع الطبقة (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>توازن الألوان (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>اقتصاص إلى التحديد (&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>الخطوط الإرشادية (&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>مرشح (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>فتح من الحافظة (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>تحويل إلى ملف تعريف ألوان (&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>لوح رسم من طبقات (&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>مطابقة الصورة مع لوحة الألوان (&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>التعريض (&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>تباين تلقائي (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>ملاءمة لوحة الرسم لألواح الرسم (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>إخفاء اللوحات (&amp;P)</translation>
     </message>
 </context>
 <context>

@@ -25063,14 +25063,6 @@ Do you want to replace it?</source>
         <translation>關閉檔案(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>全部關閉(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>偏好設定(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>結束(&amp;Q)</translation>
     </message>
@@ -25097,10 +25089,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Paste</source>
         <translation>貼上(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>任意變形(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25211,14 +25199,6 @@ Do you want to replace it?</source>
         <translation>刪除圖層遮色片(&amp;D)</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>連結圖層遮色片(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>停用圖層遮色片(&amp;D)</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>反轉圖層遮色片(&amp;I)</translation>
     </message>
@@ -25303,20 +25283,12 @@ Do you want to replace it?</source>
         <translation>色相/飽和度(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>色彩平衡(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>影像尺寸(&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>版面尺寸(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>裁切至選取範圍(&amp;C)</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
@@ -25373,10 +25345,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Grid</source>
         <translation>格線(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>參考線(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -25541,10 +25509,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Select</source>
         <translation>選取(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Filter</source>
-        <translation>濾鏡(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Plugins</source>
@@ -25763,10 +25727,6 @@ Do you want to replace it?</source>
         <translation>將圖層對應至色盤(&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>將影像對應至色盤(&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>負片效果(&amp;I)</translation>
     </message>
@@ -25777,10 +25737,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>自動色調(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>自動對比(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -31548,10 +31504,6 @@ Y：%2
         <translation>對齊(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>分佈(&amp;D)</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>靠齊</translation>
     </message>
@@ -32394,14 +32346,6 @@ Baked into images: %1.</source>
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1：保留的混合資料仍受保護。</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>從剪貼簿開啟(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>曝光度(&amp;E)...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33475,10 +33419,6 @@ Patchy 可以下載更新、取代這個 AppImage 並重新啟動。在此之前
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>將所選工作區域變為一般群組，保留其圖層</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>使版面符合工作區域(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34996,10 +34936,6 @@ Patchy 可以下載更新、取代這個 AppImage 並重新啟動。在此之前
     <message>
         <source>Converted from %1 to %2</source>
         <translation>已從 %1 轉換為 %2</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>轉換為色彩描述檔(&amp;F)...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -36968,10 +36904,6 @@ Locked: %1</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>回復(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>隱藏面板(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -39099,10 +39031,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>刪除圖層樣式</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>從圖層建立工作區域(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>拷貝形狀屬性</translation>
     </message>
@@ -39213,6 +39141,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy 以 RGB 編輯。這個描述檔決定檢色器、資訊面板和 CMYK 色票中 CMYK 數值的意義。影像 &gt; 模式 &gt; CMYK 校樣、檢視 &gt; 校樣 &gt; 校樣色彩以及 CMYK 儲存與轉存也透過它轉換色彩。</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>偏好設定(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>任意變形(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>分佈(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>連結圖層遮色片(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>停用圖層遮色片(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>色彩平衡(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>裁切至選取範圍(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>參考線(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>濾鏡(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>從剪貼簿開啟(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>轉換為色彩描述檔(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>從圖層建立工作區域(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>將影像對應至色盤(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>曝光度(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>自動對比(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>使版面符合工作區域(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>隱藏面板(&amp;P)</translation>
     </message>
 </context>
 <context>

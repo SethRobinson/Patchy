@@ -32,6 +32,7 @@ std::vector<patchy::test::TestCase> painted_pixel_outline_tests();
 std::vector<patchy::test::TestCase> layer_context_lifecycle_tests();
 std::vector<patchy::test::TestCase> layer_export_tests();
 std::vector<patchy::test::TestCase> layer_menu_commands_tests();
+std::vector<patchy::test::TestCase> menu_mnemonic_tests();
 std::vector<patchy::test::TestCase> brush_pattern_palette_tests();
 std::vector<patchy::test::TestCase> layer_panel_organization_tests();
 std::vector<patchy::test::TestCase> layer_effect_rows_tests();

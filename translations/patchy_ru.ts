@@ -25308,7 +25308,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;New</source>
-        <translation>&amp;Создать</translation>
+        <translation>Созда&amp;ть</translation>
     </message>
     <message>
         <source>&amp;Open...</source>
@@ -25320,7 +25320,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
-        <translation>Открыть недавнюю &amp;папку</translation>
+        <translation>Открыть не&amp;давнюю папку</translation>
     </message>
     <message>
         <source>&amp;Save</source>
@@ -25336,7 +25336,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Page Set&amp;up...</source>
-        <translation>Параметры &amp;страницы...</translation>
+        <translation>П&amp;араметры страницы...</translation>
     </message>
     <message>
         <source>&amp;Print...</source>
@@ -25345,14 +25345,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Close</source>
         <translation>&amp;Закрыть</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Закрыть &amp;всё</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Настройки...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -25380,11 +25372,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation>&amp;Вставить</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>Свободное &amp;трансформирование...</translation>
+        <translation>В&amp;ставить</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25392,11 +25380,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Clear Selection</source>
-        <translation>&amp;Отменить выделение</translation>
+        <translation>Отме&amp;нить выделение</translation>
     </message>
     <message>
         <source>&amp;Reselect</source>
-        <translation>&amp;Выделить снова</translation>
+        <translation>Выде&amp;лить снова</translation>
     </message>
     <message>
         <source>&amp;Inverse</source>
@@ -25428,15 +25416,15 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Load Layer &amp;Transparency</source>
-        <translation>Загрузить &amp;прозрачность слоя</translation>
+        <translation>&amp;Загрузить прозрачность слоя</translation>
     </message>
     <message>
         <source>&amp;Stroke Selection...</source>
-        <translation>&amp;Обвести выделение...</translation>
+        <translation>Обв&amp;ести выделение...</translation>
     </message>
     <message>
         <source>Remove &amp;Object...</source>
-        <translation>Удалить &amp;объект...</translation>
+        <translation>&amp;Удалить объект...</translation>
     </message>
     <message>
         <source>Define Brush Tip from Selection</source>
@@ -25464,7 +25452,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Vector Mask</source>
-        <translation>&amp;Векторная маска</translation>
+        <translation>Векторная &amp;маска</translation>
     </message>
     <message>
         <source>Smart Objects</source>
@@ -25479,10 +25467,6 @@ Do you want to replace it?</source>
         <translation>&amp;Выровнять</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Распределить</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>Слой через &amp;копирование</translation>
     </message>
@@ -25492,7 +25476,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Add Layer &amp;Mask</source>
-        <translation>Добавить слой-&amp;маску</translation>
+        <translation>&amp;Добавить слой-маску</translation>
     </message>
     <message>
         <source>&amp;Edit Layer Mask</source>
@@ -25509,14 +25493,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>&amp;Удалить маску слоя</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Связать слой и &amp;маску</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Отключить маску слоя</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -25540,7 +25516,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Duplicate Layer</source>
-        <translation>&amp;Создать дубликат слоя</translation>
+        <translation>Создать &amp;дубликат слоя</translation>
     </message>
     <message>
         <source>Duplicate Layer to Document...</source>
@@ -25580,7 +25556,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Move Layer &amp;Up</source>
-        <translation>Переместить слой &amp;вверх</translation>
+        <translation>П&amp;ереместить слой вверх</translation>
     </message>
     <message>
         <source>Move Layer &amp;Down</source>
@@ -25603,20 +25579,12 @@ Do you want to replace it?</source>
         <translation>&amp;Цветовой тон/Насыщенность...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>&amp;Цветовой баланс...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>&amp;Размер изображения...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
-        <translation>&amp;Размер холста...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Кадрировать по выделению</translation>
+        <translation>Размер &amp;холста...</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -25683,12 +25651,8 @@ Do you want to replace it?</source>
         <translation>&amp;Сетка</translation>
     </message>
     <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Направляющие</translation>
-    </message>
-    <message>
         <source>&amp;Snap</source>
-        <translation>&amp;Привязка</translation>
+        <translation>Пр&amp;ивязка</translation>
     </message>
     <message>
         <source>Lock Guides</source>
@@ -25860,7 +25824,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Layer</source>
-        <translation>&amp;Слой</translation>
+        <translation>Сло&amp;й</translation>
     </message>
     <message>
         <source>&amp;Type</source>
@@ -25871,16 +25835,12 @@ Do you want to replace it?</source>
         <translation>&amp;Выделение</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Фильтр</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Плагины</translation>
     </message>
     <message>
         <source>&amp;View</source>
-        <translation>&amp;Вид</translation>
+        <translation>Ви&amp;д</translation>
     </message>
     <message>
         <source>&amp;Window</source>
@@ -25892,7 +25852,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>&amp;Открыть папку...</translation>
+        <translation>Открыть папк&amp;у...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -25912,7 +25872,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>
-        <translation>&amp;Фотокопирование (сканер или камера на принтер)...</translation>
+        <translation>Фотокопирование (сканер или камера &amp;на принтер)...</translation>
     </message>
     <message>
         <source>Scan and &amp;Divide Photos...</source>
@@ -25920,7 +25880,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Sprite Sheet to &amp;Layers...</source>
-        <translation>Лист спрайтов в &amp;Слои...</translation>
+        <translation>&amp;Лист спрайтов в Слои...</translation>
     </message>
     <message>
         <source>&amp;Image Sequence to Layers...</source>
@@ -25952,7 +25912,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Layers as Sprite S&amp;heet...</source>
-        <translation>Слои в &amp;спрайт-лист...</translation>
+        <translation>Слои в спрайт-&amp;лист...</translation>
     </message>
     <message>
         <source>Layers as Image Se&amp;quence...</source>
@@ -25964,7 +25924,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Scrip&amp;ts</source>
-        <translation>&amp;Скрипты</translation>
+        <translation>Ск&amp;рипты</translation>
     </message>
     <message>
         <source>Script &amp;Manager...</source>
@@ -26140,11 +26100,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Align &amp;Top Edges</source>
-        <translation>Выровнять &amp;верхние края</translation>
+        <translation>Выровнять верхние &amp;края</translation>
     </message>
     <message>
         <source>Align &amp;Vertical Centers</source>
-        <translation>Выровнять &amp;вертикальные центры</translation>
+        <translation>Выровнять вертикальные &amp;центры</translation>
     </message>
     <message>
         <source>Align &amp;Bottom Edges</source>
@@ -26172,11 +26132,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Distribute &amp;Top Edges</source>
-        <translation>Распределить &amp;верхние края</translation>
+        <translation>&amp;Распределить верхние края</translation>
     </message>
     <message>
         <source>Distribute &amp;Vertical Centers</source>
-        <translation>Распределить центры по &amp;вертикали</translation>
+        <translation>Распределить &amp;центры по вертикали</translation>
     </message>
     <message>
         <source>Distribute &amp;Bottom Edges</source>
@@ -26184,7 +26144,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Distribute Horizontal &amp;Spacing</source>
-        <translation>Распределить интервалы по &amp;горизонтали</translation>
+        <translation>Распределить &amp;интервалы по горизонтали</translation>
     </message>
     <message>
         <source>Distribute Vertical S&amp;pacing</source>
@@ -26200,7 +26160,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Mode</source>
-        <translation>&amp;Режим</translation>
+        <translation>Р&amp;ежим</translation>
     </message>
     <message>
         <source>&amp;RGB Color</source>
@@ -26215,32 +26175,24 @@ Do you want to replace it?</source>
         <translation>Привести &amp;слой к палитре</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Привести изображение к &amp;палитре</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Инверсия</translation>
     </message>
     <message>
         <source>&amp;Desaturate</source>
-        <translation>&amp;Обесцветить</translation>
+        <translation>Об&amp;есцветить</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>&amp;Автотон</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>Авто&amp;контраст</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
-        <translation>&amp;Автоматическая цветовая коррекция</translation>
+        <translation>Автомати&amp;ческая цветовая коррекция</translation>
     </message>
     <message>
         <source>A&amp;uto All</source>
-        <translation>&amp;Автокоррекция всего</translation>
+        <translation>Ав&amp;токоррекция всего</translation>
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
@@ -26248,7 +26200,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Threshold</source>
-        <translation>&amp;Порог</translation>
+        <translation>По&amp;рог</translation>
     </message>
     <message>
         <source>&amp;Posterize</source>
@@ -26276,7 +26228,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Divide Scanned P&amp;hotos...</source>
-        <translation>&amp;Разделить отсканированные фото...</translation>
+        <translation>Разделить отсканированные &amp;фото...</translation>
     </message>
     <message>
         <source>Detect the photos in this image and open or save each one as its own image</source>
@@ -26300,7 +26252,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Liquify...</source>
-        <translation>&amp;Пластика...</translation>
+        <translation>П&amp;ластика...</translation>
     </message>
     <message>
         <source>Push, pull, twist, pucker, or bloat pixels with a brush</source>
@@ -26320,7 +26272,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Open Plug-ins &amp;Folder</source>
-        <translation>Открыть &amp;папку плагинов</translation>
+        <translation>&amp;Открыть папку плагинов</translation>
     </message>
     <message>
         <source>&amp;Rescan Plug-in Folders</source>
@@ -26348,7 +26300,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
-        <translation>&amp;Объединить все на вкладках</translation>
+        <translation>Объединить все &amp;на вкладках</translation>
     </message>
     <message>
         <source>&amp;Tile</source>
@@ -27516,7 +27468,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Threshold...</source>
-        <translation>&amp;Порог...</translation>
+        <translation>По&amp;рог...</translation>
     </message>
     <message>
         <source>Levels</source>
@@ -32620,14 +32572,6 @@ Y: %2
         <translation>%1: сохранённые данные наложения остаются защищёнными.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Открыть из &amp;буфера обмена</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Экспозиция...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Экспозиция</translation>
     </message>
@@ -32921,7 +32865,7 @@ Y: %2
     </message>
     <message>
         <source>File &amp;Info...</source>
-        <translation>&amp;Сведения о файле...</translation>
+        <translation>Сведения о &amp;файле...</translation>
     </message>
     <message>
         <source>Strip All Metadata...</source>
@@ -33357,7 +33301,7 @@ Patchy может скачать обновление, заменить этот
     </message>
     <message>
         <source>&amp;Flatten Image</source>
-        <translation>Выполнить &amp;сведение</translation>
+        <translation>&amp;Выполнить сведение</translation>
     </message>
     <message>
         <source>Merge every visible layer into one opaque Background layer</source>
@@ -33682,7 +33626,7 @@ Patchy может скачать обновление, заменить этот
     </message>
     <message>
         <source>&amp;Artboards to Files...</source>
-        <translation>&amp;Монтажные области в файлы...</translation>
+        <translation>Монтажные &amp;области в файлы...</translation>
     </message>
     <message>
         <source>&amp;Artboard...</source>
@@ -33711,10 +33655,6 @@ Patchy может скачать обновление, заменить этот
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Превратить выбранную монтажную область в обычную группу, сохранив её слои</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Подогнать холст под монт&amp;ажные области</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34018,7 +33958,7 @@ Patchy может скачать обновление, заменить этот
     </message>
     <message>
         <source>Ro&amp;tate &amp;&amp; Flip</source>
-        <translation>Пово&amp;рот и отражение</translation>
+        <translation>Поворот и &amp;отражение</translation>
     </message>
     <message>
         <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
@@ -34342,7 +34282,7 @@ Patchy может скачать обновление, заменить этот
     </message>
     <message>
         <source>&amp;Gradient Map...</source>
-        <translation>К&amp;арта градиента...</translation>
+        <translation>Карта &amp;градиента...</translation>
     </message>
     <message>
         <source>Photo Filter</source>
@@ -34939,7 +34879,7 @@ Patchy может скачать обновление, заменить этот
     </message>
     <message>
         <source>Add In&amp;visible Watermark...</source>
-        <translation>Добавить &amp;невидимый водяной знак...</translation>
+        <translation>Добавить невидимый водяной &amp;знак...</translation>
     </message>
     <message>
         <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
@@ -35240,10 +35180,6 @@ Patchy может скачать обновление, заменить этот
     <message>
         <source>Converted from %1 to %2</source>
         <translation>Преобразовано из %1 в %2</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Преобразовать в цветовой &amp;профиль...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -35675,7 +35611,7 @@ The open document keeps its blend modes either way.</source>
     </message>
     <message>
         <source>&amp;Target Path</source>
-        <translation>Целевой &amp;контур</translation>
+        <translation>&amp;Целевой контур</translation>
     </message>
     <message>
         <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
@@ -36819,7 +36755,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>&amp;Fill...</source>
-        <translation>&amp;Выполнить заливку...</translation>
+        <translation>Выполнить &amp;заливку...</translation>
     </message>
     <message>
         <source>Customize Layers Panel...</source>
@@ -37218,10 +37154,6 @@ Locked: %1</source>
         <translation>&amp;Восстановить</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Скрыть панели</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Прокрутить к левому верхнему углу</translation>
     </message>
@@ -37463,7 +37395,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>Trans&amp;form Selection</source>
-        <translation>Тран&amp;сформировать выделение</translation>
+        <translation>&amp;Трансформировать выделение</translation>
     </message>
     <message>
         <source>Scale, rotate or distort the selection outline without moving pixels</source>
@@ -37479,7 +37411,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>S&amp;mooth...</source>
-        <translation>С&amp;гладить...</translation>
+        <translation>Сг&amp;ладить...</translation>
     </message>
     <message>
         <source>Round off the selection&apos;s corners and drop small specks and holes</source>
@@ -37543,7 +37475,7 @@ Locked: %1</source>
     </message>
     <message>
         <source>P&amp;lace</source>
-        <translation>&amp;Поместить</translation>
+        <translation>Пом&amp;естить</translation>
     </message>
     <message>
         <source>M&amp;etadata</source>
@@ -37851,11 +37783,11 @@ Locked: %1</source>
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Отменить связь слоёв</translation>
+        <translation>Отменить &amp;связь слоёв</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
-        <translation>&amp;Выделить связанные слои</translation>
+        <translation>Вы&amp;делить связанные слои</translation>
     </message>
     <message>
         <source>Link Layers</source>
@@ -39294,7 +39226,7 @@ This cannot be undone. The files themselves are not deleted.</source>
     </message>
     <message>
         <source>Quick Mask O&amp;ptions...</source>
-        <translation>&amp;Параметры быстрой маски...</translation>
+        <translation>Параметры &amp;быстрой маски...</translation>
     </message>
     <message>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
@@ -39393,10 +39325,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Удалить стили слоя</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Монтажная область из &amp;слоёв...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Копировать атрибуты фигуры</translation>
     </message>
@@ -39414,7 +39342,7 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>Сти&amp;ли слоя</translation>
+        <translation>Ст&amp;или слоя</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -39507,6 +39435,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy редактирует в RGB. Этот профиль определяет значение чисел CMYK в палитре цветов, панели «Инфо» и образцах CMYK. Изображение &gt; Режим &gt; CMYK-цветопроба, Вид &gt; Проба &gt; Цветопроба, а также сохранение и экспорт в CMYK тоже преобразуют цвета через него.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>&amp;Настройки...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Свободное &amp;трансформирование...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Распределить</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>Связать слой и &amp;маску</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>Отключить маску &amp;слоя</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>Цветово&amp;й баланс...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>Кадр&amp;ировать по выделению</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Направляющие</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>Фи&amp;льтр</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Открыть из &amp;буфера обмена</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Преобразовать в &amp;цветовой профиль...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Монтажная &amp;область из слоёв...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Привести изображение к &amp;палитре</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>&amp;Экспозиция...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Автоко&amp;нтраст</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>Подогнать холст под монт&amp;ажные области</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>&amp;Скрыть панели</translation>
     </message>
 </context>
 <context>

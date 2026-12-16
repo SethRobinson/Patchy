@@ -25251,10 +25251,6 @@ Do you want to replace it?</source>
         <translation>選択範囲(&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>フィルター(&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>プラグイン(&amp;P)</translation>
     </message>
@@ -25311,14 +25307,6 @@ Do you want to replace it?</source>
         <translation>閉じる(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>すべて閉じる(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>環境設定(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>終了(&amp;Q)</translation>
     </message>
@@ -25345,10 +25333,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Paste</source>
         <translation>貼り付け(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>自由変形(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25461,10 +25445,6 @@ Do you want to replace it?</source>
     <message>
         <source>Snap &amp;Layer to Palette</source>
         <translation>レイヤーをパレットにスナップ(&amp;L)</translation>
-    </message>
-    <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>画像をパレットにスナップ(&amp;P)</translation>
     </message>
     <message>
         <source>Warp...</source>
@@ -25917,14 +25897,6 @@ Do you want to replace it?</source>
         <translation>レイヤーマスクを削除(&amp;D)</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>レイヤーマスクをリンク(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>レイヤーマスクを無効化(&amp;D)</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>レイヤーマスクを反転(&amp;I)</translation>
     </message>
@@ -26049,20 +26021,12 @@ Do you want to replace it?</source>
         <translation>色相・彩度(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>カラーバランス(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Desaturate</source>
         <translation>彩度を下げる(&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>自動トーン補正(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>自動コントラスト(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -26103,10 +26067,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>キャンバスサイズ(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>選択範囲で切り抜き(&amp;C)</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
@@ -28636,10 +28596,6 @@ Y: %2
     <message>
         <source>&amp;Grid</source>
         <translation>グリッド(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>ガイド(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -31548,10 +31504,6 @@ Clipped to the layer below</source>
         <translation>整列(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>分布(&amp;D)</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>スナップ</translation>
     </message>
@@ -32394,14 +32346,6 @@ Baked into images: %1.</source>
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1：保持されている描画設定データは保護されます。</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>クリップボードから開く(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>露出(&amp;E)...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33475,10 +33419,6 @@ Patchy はアップデートをダウンロードし、この AppImage を置き
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>選択したアートボードを、レイヤーを残したまま通常のグループにします</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>キャンバスをアートボードに合わせる(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34996,10 +34936,6 @@ Patchy はアップデートをダウンロードし、この AppImage を置き
     <message>
         <source>Converted from %1 to %2</source>
         <translation>%1 から %2 に変換しました</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>カラープロファイル変換(&amp;F)...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -36968,10 +36904,6 @@ Locked: %1</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>復帰(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>パネルを隠す(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -39099,10 +39031,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>レイヤースタイルを削除</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>レイヤーからアートボード(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>シェイプの属性をコピー</translation>
     </message>
@@ -39213,6 +39141,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy は RGB で編集します。このプロファイルは、カラーピッカー、情報パネル、CMYK スウォッチでの CMYK 値の意味を決めます。画像 &gt; モード &gt; CMYK 校正、表示 &gt; 校正 &gt; 色の校正、CMYK の保存と書き出しも、このプロファイルで色を変換します。</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>環境設定(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>自由変形(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>分布(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>レイヤーマスクをリンク(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>レイヤーマスクを無効化(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>カラーバランス(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>選択範囲で切り抜き(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>ガイド(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>フィルター(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>クリップボードから開く(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>カラープロファイル変換(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>レイヤーからアートボード(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>画像をパレットにスナップ(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>露出(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>自動コントラスト(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>キャンバスをアートボードに合わせる(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>パネルを隠す(&amp;P)</translation>
     </message>
 </context>
 <context>

@@ -275,7 +275,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   auto* layer_menu = menuBar()->addMenu(tr("&Layer"));
   auto* type_menu = menuBar()->addMenu(tr("&Type"));
   auto* select_menu = menuBar()->addMenu(tr("&Select"));
-  auto* filter_menu = menuBar()->addMenu(tr("&Filter"));
+  auto* filter_menu = menuBar()->addMenu(tr("Filte&r"));
   auto* plugins_menu = menuBar()->addMenu(tr("&Plugins"));
   auto* view_menu = menuBar()->addMenu(tr("&View"));
   auto* window_menu = menuBar()->addMenu(tr("&Window"));
@@ -289,7 +289,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   bind_action_text(layer_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Layer"));
   bind_action_text(type_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Type"));
   bind_action_text(select_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Select"));
-  bind_action_text(filter_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Filter"));
+  bind_action_text(filter_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Filte&r"));
   bind_action_text(plugins_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Plugins"));
   bind_action_text(view_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&View"));
   bind_action_text(window_menu->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Window"));
@@ -298,8 +298,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
 
   auto* new_action = file_menu->addAction(tr("&New"));
   auto* open_action = file_menu->addAction(tr("&Open..."));
-  auto* open_clipboard_action = file_menu->addAction(tr("Open from &Clipboard"));
-  bind_action_text(open_clipboard_action, QT_TR_NOOP("Open from &Clipboard"));
+  auto* open_clipboard_action = file_menu->addAction(tr("Open from Clip&board"));
+  bind_action_text(open_clipboard_action, QT_TR_NOOP("Open from Clip&board"));
   open_clipboard_action->setObjectName(QStringLiteral("fileOpenClipboardAction"));
   open_clipboard_action->setIcon(simple_icon(QStringLiteral("paste")));
   register_hotkey(open_clipboard_action, "file.open_clipboard",
@@ -595,11 +595,11 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   connect(scripts_menu_, &QMenu::aboutToShow, this, [this] { rebuild_scripts_menu(); });
   file_menu->addSeparator();
   auto* close_action = file_menu->addAction(tr("&Close"));
-  auto* close_all_action = file_menu->addAction(tr("Close &All"));
+  auto* close_all_action = file_menu->addAction(tr("Close All"));
   file_menu->addSeparator();
   // Preferences sits at the end of the Edit menu (issue 619's second follow-up, issue 357);
   // macOS moves it into the app menu by its role.
-  auto* preferences_action = new QAction(tr("&Preferences..."), this);
+  auto* preferences_action = new QAction(tr("Prefere&nces..."), this);
   auto* quit_action = file_menu->addAction(tr("&Quit"));
   new_action->setObjectName(QStringLiteral("fileNewAction"));
   open_action->setObjectName(QStringLiteral("fileOpenAction"));
@@ -689,7 +689,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   paste_in_place_action->setObjectName(QStringLiteral("editPasteInPlaceAction"));
   paste_in_place_action->setProperty("patchy.channelViewBlocked", true);
   bind_action_text(paste_in_place_action, QT_TR_NOOP("Paste in Place"));
-  auto* transform_action = edit_menu->addAction(tr("Free &Transform..."));
+  auto* transform_action = edit_menu->addAction(tr("Fr&ee Transform..."));
   // Warp lives in Edit > Transform with the other types (GitHub issue 299); its
   // object name and hotkey id are unchanged.
   auto* warp_transform_action = new QAction(tr("Warp"), this);
@@ -1028,8 +1028,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // Edit > Convert to Color Profile (docs/rgb-profiles.md): converts the pixels from the
   // document's RGB profile to another one. Refused in CMYK Proof and Indexed modes.
   edit_menu->addSeparator();
-  auto* convert_to_profile_action = edit_menu->addAction(tr("Convert to Color Pro&file..."));
-  bind_action_text(convert_to_profile_action, QT_TR_NOOP("Convert to Color Pro&file..."));
+  auto* convert_to_profile_action = edit_menu->addAction(tr("Con&vert to Color Profile..."));
+  bind_action_text(convert_to_profile_action, QT_TR_NOOP("Con&vert to Color Profile..."));
   convert_to_profile_action->setObjectName(QStringLiteral("editConvertToProfileAction"));
   register_hotkey(convert_to_profile_action, "edit.convert_to_profile");
   connect(convert_to_profile_action, &QAction::triggered, this, [this] { convert_to_profile_dialog(); });
@@ -1346,7 +1346,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
                    "layerArtboardFromGroupAction", "layer.artboard_from_group",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Make the selected top-level group an artboard around its content"),
                    [this] { artboard_from_group(); });
-  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from &Layers..."),
+  add_menu_command(layer_new_menu, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Artboard from Layer&s..."),
                    "layerArtboardFromLayersAction", "layer.artboard_from_layers",
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Put the selected layers on a new artboard around them"),
                    [this] { artboard_from_layers(); });
@@ -1381,8 +1381,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   mask_overlay_action_ = layer_mask_menu->addAction(tr("Show Mask &Overlay"));
   view_layer_mask_action_ = layer_mask_menu->addAction(tr("View Layer Mask"));
   layer_mask_menu->addSeparator();
-  link_layer_mask_action_ = layer_mask_menu->addAction(tr("Link Layer &Mask"));
-  disable_layer_mask_action_ = layer_mask_menu->addAction(tr("&Disable Layer Mask"));
+  link_layer_mask_action_ = layer_mask_menu->addAction(tr("&Link Layer Mask"));
+  disable_layer_mask_action_ = layer_mask_menu->addAction(tr("Di&sable Layer Mask"));
   invert_layer_mask_action_ = layer_mask_menu->addAction(tr("&Invert Layer Mask"));
   layer_mask_menu->addSeparator();
   apply_layer_mask_action_ = layer_mask_menu->addAction(tr("&Apply Layer Mask"));
@@ -1699,7 +1699,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   layer_arrange_menu->addSeparator();
   auto* layer_align_menu = layer_arrange_menu->addMenu(tr("&Align"));
   layer_align_menu->setObjectName(QStringLiteral("layerAlignMenu"));
-  auto* layer_distribute_menu = layer_arrange_menu->addMenu(tr("&Distribute"));
+  auto* layer_distribute_menu = layer_arrange_menu->addMenu(tr("D&istribute"));
   layer_distribute_menu->setObjectName(QStringLiteral("layerDistributeMenu"));
   {
     struct AlignSpec {
@@ -2423,8 +2423,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   snap_layer_to_palette_action_->setObjectName(QStringLiteral("imageSnapLayerToPaletteAction"));
   register_hotkey(snap_layer_to_palette_action_, "image.snap_layer_to_palette");
   connect(snap_layer_to_palette_action_, &QAction::triggered, this, [this] { snap_layers_to_palette(true); });
-  snap_image_to_palette_action_ = image_menu->addAction(tr("Snap Image to &Palette"));
-  bind_action_text(snap_image_to_palette_action_, QT_TR_NOOP("Snap Image to &Palette"));
+  snap_image_to_palette_action_ = image_menu->addAction(tr("Snap Image to Pal&ette"));
+  bind_action_text(snap_image_to_palette_action_, QT_TR_NOOP("Snap Image to Pal&ette"));
   snap_image_to_palette_action_->setObjectName(QStringLiteral("imageSnapImageToPaletteAction"));
   register_hotkey(snap_image_to_palette_action_, "image.snap_image_to_palette");
   connect(snap_image_to_palette_action_, &QAction::triggered, this, [this] { snap_layers_to_palette(false); });
@@ -2482,7 +2482,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(curves_action, "image.curves", QKeySequence(Qt::CTRL | Qt::Key_M));
   connect(curves_action, &QAction::triggered, this, [this] { curves_dialog(); });
   register_document_action(curves_action);
-  add_adjustment_dialog_action(QT_TR_NOOP("&Exposure..."), QStringLiteral("imageAdjustExposureAction"),
+  add_adjustment_dialog_action(QT_TR_NOOP("E&xposure..."), QStringLiteral("imageAdjustExposureAction"),
                                QStringLiteral("image.exposure"), QStringLiteral("EXP"), &MainWindow::exposure_dialog);
   adjustments_menu->addSeparator();
   add_adjustment_dialog_action(QT_TR_NOOP("&Vibrance..."), QStringLiteral("imageAdjustVibranceAction"),
@@ -2493,7 +2493,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(hue_saturation_action, "image.hue_saturation", QKeySequence(Qt::CTRL | Qt::Key_U));
   connect(hue_saturation_action, &QAction::triggered, this, [this] { hue_saturation_dialog(); });
   register_document_action(hue_saturation_action);
-  auto* color_balance_action = adjustments_menu->addAction(tr("Color &Balance..."));
+  auto* color_balance_action = adjustments_menu->addAction(tr("Color Balanc&e..."));
   color_balance_action->setObjectName(QStringLiteral("imageAdjustColorBalanceAction"));
   color_balance_action->setIcon(simple_icon(QStringLiteral("CB")));
   register_hotkey(color_balance_action, "image.color_balance", QKeySequence(Qt::CTRL | Qt::Key_B));
@@ -2532,7 +2532,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   add_adjustment_action(QT_TR_NOOP("&Auto Tone"), QStringLiteral("imageAdjustAutoToneAction"),
                         QStringLiteral("patchy.filters.auto_tone"),
                         QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L));
-  add_adjustment_action(QT_TR_NOOP("Auto &Contrast"), QStringLiteral("imageAdjustAutoContrastAction"),
+  add_adjustment_action(QT_TR_NOOP("Auto Co&ntrast"), QStringLiteral("imageAdjustAutoContrastAction"),
                         QStringLiteral("patchy.filters.auto_contrast"),
                         QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_L));
   add_adjustment_action(QT_TR_NOOP("Auto Colo&r"), QStringLiteral("imageAdjustAutoColorAction"),
@@ -2570,7 +2570,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   image_size_action->setObjectName(QStringLiteral("imageSizeAction"));
   auto* canvas_size_action = image_menu->addAction(tr("&Canvas Size..."));
   canvas_size_action->setObjectName(QStringLiteral("imageCanvasSizeAction"));
-  auto* crop_action = image_menu->addAction(tr("&Crop to Selection"));
+  auto* crop_action = image_menu->addAction(tr("Cro&p to Selection"));
   crop_action->setObjectName(QStringLiteral("imageCropToSelectionAction"));
   auto* crop_advanced_action = image_menu->addAction(tr("Crop to Selection (Advance&d)..."));
   crop_advanced_action->setObjectName(QStringLiteral("imageCropToSelectionAdvancedAction"));
@@ -2594,7 +2594,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   {
     auto* fit_artboards_action = image_menu->addAction(QString());
     fit_artboards_action->setObjectName(QStringLiteral("imageFitCanvasToArtboardsAction"));
-    bind_action_text(fit_artboards_action, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Fit Canvas to A&rtboards"));
+    bind_action_text(fit_artboards_action, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Fit Canvas to Art&boards"));
     bind_translated_status_tip(fit_artboards_action,
                                QT_TR_NOOP("Shrink or grow the canvas to just hold the artboards and the layers beside them"));
     apply_bound_translation(fit_artboards_action);
@@ -3169,7 +3169,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   show_selection_edges_action->setCheckable(true);
   show_selection_edges_action->setChecked(view_selection_edges_shown_);
   auto* target_path_action = show_menu->addAction(tr("&Target Path"));
-  view_guides_action_ = show_menu->addAction(tr("&Guides"));
+  view_guides_action_ = show_menu->addAction(tr("G&uides"));
   view_grid_action_ = show_menu->addAction(tr("&Grid"));
   // Lines between pixels from the pixel grid threshold up (GitHub issues 239 and 600; 600% by
   // default); an app-wide preference.
@@ -3262,7 +3262,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // GitHub issue 584: Tab hides the toolbars and the panel column, and shows them again.
   // Like the scroll keys below it yields to a focused field or list (canvas_key_command_yields).
   hide_panels_action_ = view_menu->addAction(QString());
-  bind_action_text(hide_panels_action_, QT_TR_NOOP("&Hide Panels"));
+  bind_action_text(hide_panels_action_, QT_TR_NOOP("Hide &Panels"));
   hide_panels_action_->setObjectName(QStringLiteral("viewHidePanelsAction"));
   hide_panels_action_->setMenuRole(QAction::NoRole);
   hide_panels_action_->setCheckable(true);

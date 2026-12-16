@@ -74,7 +74,9 @@ context name identifies the surface.
    `type="unfinished"` entries. Each run of the script needs a configured `build\<Preset>`;
    pass the same `-Preset` to the runs below.
 3. Fill the unfinished entries in every language file. Only the translation text changes;
-   the source, context and message order come from lupdate.
+   the source, context and message order come from lupdate. A menu entry's `&` letter must
+   be free in its menu in that language ([rule](ui-conventions-menus.md#menus)); Arabic,
+   Hebrew, Japanese, Korean and Chinese append the English letter, `(&C)`.
 4. Build. Changed translation inputs run the read-only catalog gate before compiling
    translations. Desktop builds also check the live UI before linking the app or
    connector. Missing translations and broken language switching fail the build.
@@ -312,6 +314,8 @@ quality. Issue 11 on GitHub tracks community translations.
   validator rather than maintaining a second set of rules.
 - `tests/ui/translation_runtime_tests.cpp`: startup versus switched UI snapshots and
   a deliberately unbound-control fixture. These tests also run in the desktop build gate.
+- `tests/ui/menu_mnemonic_tests.cpp`: `ui_translation_menu_mnemonics_do_not_clash`, two
+  entries of one menu sharing a mnemonic letter in any language.
 - `tests/translation_validator_tests.py`: broken catalogs in every language, placeholders,
   plural counts, real lupdate freshness, Unicode paths and a CMake failure-propagation
   fixture. Run through CTest as `patchy_translation_validator_tests`.

@@ -25600,14 +25600,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סגירה (&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>סגירת הכול (&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>העדפות (&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>יציאה (&amp;Q)</translation>
     </message>
@@ -25634,10 +25626,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Paste</source>
         <translation>הדבקה (&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>שינוי צורה חופשי (&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25732,10 +25720,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>יישור (&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>פיזור (&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>שכבה באמצעות העתקה (&amp;C)</translation>
     </message>
@@ -25762,14 +25746,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>מחיקת מסכת שכבה (&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>קישור מסכת שכבה (&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>השבתת מסכת שכבה (&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -25864,20 +25840,12 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גוון/רוויה (&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>איזון צבע (&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>גודל תמונה (&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>גודל קנבס (&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>חיתוך לפי הבחירה (&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -25978,10 +25946,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Pi&amp;xel Grid</source>
         <translation>רשת פיקסלים (&amp;X)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>קווי עזר (&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -26204,10 +26168,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>בחירה (&amp;S)</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>מסנן (&amp;F)</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>תוספים (&amp;P)</translation>
     </message>
@@ -26222,10 +26182,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>&amp;Help</source>
         <translation>עזרה (&amp;H)</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>פתיחה מהלוח (&amp;C)</translation>
     </message>
     <message>
         <source>New document</source>
@@ -26486,10 +26442,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Presets</source>
         <translation>ערכות</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>המרה לפרופיל צבע (&amp;F)...</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -27116,16 +27068,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצמדת השכבה ללוח הצבעים (&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>הצמדת התמונה ללוח הצבעים (&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Brightness/Contrast...</source>
         <translation>בהירות/ניגודיות (&amp;B)...</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>חשיפה (&amp;E)...</translation>
     </message>
     <message>
         <source>&amp;Vibrance...</source>
@@ -27176,10 +27120,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>טון אוטומטי (&amp;A)</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>ניגודיות אוטומטית (&amp;C)</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>צבע אוטומטי (&amp;R)</translation>
     </message>
@@ -27206,10 +27146,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
         <translation>חיתוך השוליים השקופים או החד-צבעיים של התמונה</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>התאמת הקנבס למשטחי היצירה (&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -27406,10 +27342,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Repeat the document around itself in the window so tile seams are visible while painting</source>
         <translation>שכפול המסמך סביב עצמו בחלון כך שתפרי האריחים נראים בזמן הצביעה</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>הסתרת חלוניות (&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -39246,10 +39178,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>מחיקת סגנונות שכבה</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>משטח יצירה משכבות (&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>העתקת מאפייני צורה</translation>
     </message>
@@ -39360,6 +39288,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>העריכה ב-Patchy נעשית ב-RGB. הפרופיל הזה קובע מה משמעות מספרי ה-CMYK בבורר הצבעים, בחלונית המידע ובדוגמיות CMYK. גם תמונה &gt; מצב &gt; הגהת CMYK, תצוגה &gt; הגהה &gt; הגהת צבעים, ושמירות וייצוא ב-CMYK ממירים צבעים דרכו.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>העדפות (&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>שינוי צורה חופשי (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>פיזור (&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>קישור מסכת שכבה (&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>השבתת מסכת שכבה (&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>איזון צבע (&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>חיתוך לפי הבחירה (&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>קווי עזר (&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>מסנן (&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>פתיחה מהלוח (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>המרה לפרופיל צבע (&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>משטח יצירה משכבות (&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>הצמדת התמונה ללוח הצבעים (&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>חשיפה (&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>ניגודיות אוטומטית (&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>התאמת הקנבס למשטחי היצירה (&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>הסתרת חלוניות (&amp;P)</translation>
     </message>
 </context>
 <context>

@@ -5653,6 +5653,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 #endif
   // A click on a menu separator would otherwise close the menu (GitHub issue 317).
   install_menu_separator_click_guard();
+  // A letter pressed in an open menu belongs to the menu, not to a tool hotkey (GitHub issue 857).
+  install_menu_letter_key_guard();
   // Panel and options-bar sliders drag through the same move coalescing as the dialogs' (GitHub #601).
   ensure_slider_drag_coalescing();
   // Every dialog's OK is as wide as its Cancel, also in a dialog shown without exec_dialog (GitHub #773).

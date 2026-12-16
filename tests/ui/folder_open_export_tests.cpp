@@ -1260,7 +1260,7 @@ void ui_issue_619_preferences_in_edit_and_revert_in_tab_menu() {
   CHECK(preferences->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_K));
 #endif
   CHECK(preferences->menuRole() == QAction::PreferencesRole);
-  CHECK(preferences->text() == QStringLiteral("&Preferences..."));
+  CHECK(preferences->text() == QStringLiteral("Prefere&nces..."));
   const auto* preferences_command = window.hotkey_registry().find_command(QStringLiteral("file.preferences"));
   CHECK(preferences_command != nullptr && preferences_command->action == preferences);
   // Revert has no menu-bar row: the window carries it, so F12 and Search Commands reach it.

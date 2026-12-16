@@ -25175,14 +25175,6 @@ Do you want to replace it?</source>
         <translation>닫기(&amp;C)</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>모두 닫기(&amp;A)</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>환경설정(&amp;P)...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>종료(&amp;Q)</translation>
     </message>
@@ -25209,10 +25201,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Paste</source>
         <translation>붙여넣기(&amp;P)</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>자유 변형(&amp;T)...</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25307,10 +25295,6 @@ Do you want to replace it?</source>
         <translation>정렬(&amp;A)</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>분포(&amp;D)</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>복사한 레이어(&amp;C)</translation>
     </message>
@@ -25337,14 +25321,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>레이어 마스크 삭제(&amp;D)</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>레이어 마스크 연결(&amp;M)</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>레이어 마스크 비활성화(&amp;D)</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -25431,20 +25407,12 @@ Do you want to replace it?</source>
         <translation>색조/채도(&amp;H)...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>색상 균형(&amp;B)...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>이미지 크기(&amp;I)...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>캔버스 크기(&amp;C)...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>선택 영역으로 자르기(&amp;C)</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -25509,10 +25477,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Grid</source>
         <translation>격자(&amp;G)</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>안내선(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -25697,10 +25661,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Select</source>
         <translation>선택(&amp;S)</translation>
-    </message>
-    <message>
-        <source>&amp;Filter</source>
-        <translation>필터(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Plugins</source>
@@ -26043,10 +26003,6 @@ Do you want to replace it?</source>
         <translation>레이어를 팔레트에 스냅(&amp;L)</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>이미지를 팔레트에 스냅(&amp;P)</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>반전(&amp;I)</translation>
     </message>
@@ -26057,10 +26013,6 @@ Do you want to replace it?</source>
     <message>
         <source>&amp;Auto Tone</source>
         <translation>자동 톤(&amp;A)</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>자동 대비(&amp;C)</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -32396,14 +32348,6 @@ Y: %2
         <translation>%1: 보존된 혼합 데이터는 계속 보호됩니다.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>클립보드에서 열기(&amp;C)</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>노출(&amp;E)...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>노출</translation>
     </message>
@@ -33475,10 +33419,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>선택한 대지를 레이어는 유지한 채 일반 그룹으로 바꿉니다</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>캔버스를 대지에 맞추기(&amp;R)</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34996,10 +34936,6 @@ Patchy가 업데이트를 다운로드하고 이 AppImage를 교체한 다음 �
     <message>
         <source>Converted from %1 to %2</source>
         <translation>%1에서 %2(으)로 변환했습니다</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>색상 프로파일로 변환(&amp;F)...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -36968,10 +36904,6 @@ Locked: %1</source>
     <message>
         <source>Re&amp;vert</source>
         <translation>되돌리기(&amp;V)</translation>
-    </message>
-    <message>
-        <source>&amp;Hide Panels</source>
-        <translation>패널 숨기기(&amp;H)</translation>
     </message>
     <message>
         <source>Scroll to Top-Left Corner</source>
@@ -39099,10 +39031,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>레이어 스타일 삭제</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>레이어에서 대지(&amp;L)...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>모양 속성 복사</translation>
     </message>
@@ -39213,6 +39141,74 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy는 RGB로 편집합니다. 이 프로파일은 색상 피커, 정보 패널, CMYK 견본에서 CMYK 값의 의미를 정합니다. 이미지 &gt; 모드 &gt; CMYK 교정, 보기 &gt; 교정 &gt; 색상 교정, CMYK 저장 및 내보내기도 이 프로파일로 색상을 변환합니다.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>환경설정(&amp;N)...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>자유 변형(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>분포(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>레이어 마스크 연결(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>레이어 마스크 비활성화(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>색상 균형(&amp;E)...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>선택 영역으로 자르기(&amp;P)</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>안내선(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>필터(&amp;R)</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>클립보드에서 열기(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>색상 프로파일로 변환(&amp;V)...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>레이어에서 대지(&amp;S)...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>이미지를 팔레트에 스냅(&amp;E)</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>노출(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>자동 대비(&amp;N)</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>캔버스를 대지에 맞추기(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>패널 숨기기(&amp;P)</translation>
     </message>
 </context>
 <context>

@@ -668,6 +668,11 @@ void reserve_menu_icon_column(QMenu* menu);
 // submenus, context menus, tool flyouts) stays open, the way a click on a
 // disabled item already does. Safe to call more than once.
 void install_menu_separator_click_guard();
+// Hotkeys are application-wide shortcuts, so with a menu open a letter ran its hotkey (P
+// picked the Pen tool) and never reached the menu's underlined letters (GitHub issue 857).
+// This installs one application event filter that gives an open menu, and the menu bar while
+// the keyboard is in it, the characters Qt matches against them. Safe to call more than once.
+void install_menu_letter_key_guard();
 // A translated sentence on a QAction saying why it is disabled right now
 // ("Select an editable pixel layer first"); empty or unset when it is not.
 inline constexpr char kActionDisabledReasonProperty[] = "patchy.disabledReason";
