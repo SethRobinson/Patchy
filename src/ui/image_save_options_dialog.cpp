@@ -1041,6 +1041,29 @@ void add_quality_field_controls(QSpinBox* quality, const QString& presets_object
   (void)add_quality_presets_button(quality, presets_object_name);
 }
 
+// A checkbox under the form's fields: the empty label keeps it in the field column, lined up
+// with the fields in every language and form style (GitHub issue 845).
+void add_form_check_row(QFormLayout* form, QCheckBox* check) { form->addRow(QString(), check); }
+
+// Lossless ignores the quality value, so the whole Quality row goes dead (its label, slider,
+// field, - and + and presets chevron) rather than showing a number the file will not use.
+void dim_quality_row_while_lossless(QDialog& dialog, QFormLayout* form, QWidget* quality_row, QCheckBox* lossless) {
+  QWidget* label = form->labelForField(quality_row);
+  if (label != nullptr) {
+    // The dialog sheet gives labels one color whatever their state.
+    append_themed_style(*label, QStringLiteral("QLabel:disabled { color: @text_disabled; }"));
+  }
+  const auto sync = [quality_row, label, lossless] {
+    const bool enabled = !lossless->isChecked();
+    quality_row->setEnabled(enabled);
+    if (label != nullptr) {
+      label->setEnabled(enabled);
+    }
+  };
+  QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync](bool) { sync(); });
+  sync();
+}
+
 }  // namespace
 
 ImageSaveOptions load_image_save_option_defaults() {
@@ -1254,12 +1277,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     progressive->setObjectName(QStringLiteral("jpegProgressiveCheck"));
     progressive->setToolTip(QObject::tr("Shows a rough image first while the file loads."));
     progressive->setChecked(options.jpeg_progressive);
-    content->addWidget(progressive);
+    add_form_check_row(form, progressive);
     auto* optimize = new QCheckBox(QObject::tr("Optimize coding"), &dialog);
     optimize->setObjectName(QStringLiteral("jpegOptimizeCheck"));
     optimize->setToolTip(QObject::tr("Makes the file smaller without changing the image."));
     optimize->setChecked(options.jpeg_optimize);
-    content->addWidget(optimize);
+    add_form_check_row(form, optimize);
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
@@ -1328,23 +1351,17 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
                                                QStringLiteral("webpQualitySlider"), QStringLiteral("webpQualitySpin"),
                                                0, 100, std::clamp(options.webp_quality, 0, 100),
                                                QStringLiteral("%"), 88, 8);
-    content->addLayout(form);
-
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
     lossless->setObjectName(QStringLiteral("webpLosslessCheck"));
     lossless->setChecked(options.webp_lossless);
-    content->addWidget(lossless);
+    add_form_check_row(form, lossless);
+    content->addLayout(form);
 
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
     if (frame_delay != nullptr && !for_export) finish_export_dialog_size(dialog);
 
-    // Lossless ignores the quality value, so the row goes dead rather than showing a
-    // number the file will not use.
-    auto* quality_row = quality->parentWidget();
-    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
-    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
-    sync_quality_enabled();
+    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
@@ -1447,12 +1464,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     effort_hint->setWordWrap(true);
     set_themed_style(*effort_hint, QStringLiteral("color: @hint_text;"));
     form->addRow(QString(), effort_hint);
-    content->addLayout(form);
 
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
     lossless->setObjectName(QStringLiteral("jxlLosslessCheck"));
     lossless->setChecked(options.jxl_lossless);
-    content->addWidget(lossless);
+    add_form_check_row(form, lossless);
+    content->addLayout(form);
 
     // The encoder's patch and dot tools stay off on every save (docs/legal-licensing.md);
     // files made elsewhere with them still open normally.
@@ -1466,12 +1483,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
 
     if (frame_delay != nullptr && !for_export) finish_export_dialog_size(dialog);
 
-    // Lossless ignores the quality value, so the row goes dead rather than showing a
-    // number the file will not use.
-    auto* quality_row = quality->parentWidget();
-    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
-    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
-    sync_quality_enabled();
+    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
@@ -1512,20 +1524,15 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
                                                1, 100, std::clamp(options.jp2_quality, 1, 100),
                                                QStringLiteral("%"), kQualitySpinWithButtonsWidth, 8);
     add_quality_field_controls(quality, QStringLiteral("jp2QualityPresets"));
-    content->addLayout(form);
 
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
     lossless->setObjectName(QStringLiteral("jp2LosslessCheck"));
     lossless->setChecked(options.jp2_lossless);
-    content->addWidget(lossless);
+    add_form_check_row(form, lossless);
+    content->addLayout(form);
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
-    // Lossless ignores the quality value, so the row goes dead rather than showing a
-    // number the file will not use.
-    auto* quality_row = quality->parentWidget();
-    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
-    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
-    sync_quality_enabled();
+    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
@@ -1559,12 +1566,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     speed->setToolTip(QObject::tr("Lower speed makes smaller files and takes longer to save."));
     configure_dialog_spinbox(speed, 72);
     form->addRow(QObject::tr("Speed:"), speed);
-    content->addLayout(form);
 
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
     lossless->setObjectName(QStringLiteral("avifLosslessCheck"));
     lossless->setChecked(options.avif_lossless);
-    content->addWidget(lossless);
+    add_form_check_row(form, lossless);
+    content->addLayout(form);
 
     auto* note = new QLabel(QObject::tr("AVIF stores at most 12 bits per channel, so a 16-bit document is written "
                                         "with 12-bit samples. Saving a large image can take a while."),
@@ -1574,12 +1581,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     content->addWidget(note);
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
-    // Lossless ignores the quality value, so the row goes dead rather than showing a
-    // number the file will not use.
-    auto* quality_row = quality->parentWidget();
-    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
-    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
-    sync_quality_enabled();
+    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
@@ -1623,12 +1625,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     quality_layout->addWidget(quality_slider, 1);
     quality_layout->addWidget(quality);
     form->addRow(new QLabel(QObject::tr("Quality:"), &dialog), quality_row);
-    content->addLayout(form);
 
     auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
     lossless->setObjectName(QStringLiteral("jxrLosslessCheck"));
     lossless->setChecked(options.jxr_lossless);
-    content->addWidget(lossless);
+    add_form_check_row(form, lossless);
+    content->addLayout(form);
 
     auto* note = new QLabel(
         QObject::tr("JPEG XR is written by the Windows codec. Patchy saves 8 bits per channel, so a file opened "
@@ -1639,11 +1641,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     content->addWidget(note);
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
-    // Lossless overrides the quality value in the encoder, so the slider goes dead rather
-    // than showing a number the file will not use.
-    const auto sync_quality_enabled = [quality_row, lossless] { quality_row->setEnabled(!lossless->isChecked()); };
-    QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync_quality_enabled](bool) { sync_quality_enabled(); });
-    sync_quality_enabled();
+    dim_quality_row_while_lossless(dialog, form, quality_row, lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;

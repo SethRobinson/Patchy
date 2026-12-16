@@ -795,6 +795,60 @@ void ui_flat_alpha_open_captures() {
 
 bool no_clipped_labels(QDialog& dialog);
 
+// A save options checkbox starts at the field column (the left edge of the Quality row), not
+// at the dialog's left edge (GitHub issue 845).
+void check_lined_up_with_fields(QWidget& dialog, const QWidget* field_row, const QWidget* check) {
+  CHECK(field_row != nullptr && check != nullptr);
+  if (field_row == nullptr || check == nullptr) {
+    return;
+  }
+  const int field_left = field_row->mapTo(&dialog, QPoint(0, 0)).x();
+  CHECK(field_left > 0);
+  CHECK(check->mapTo(&dialog, QPoint(0, 0)).x() == field_left);
+}
+
+// With Lossless ticked the whole Quality row is dead: its label, the field, and the presets
+// chevron when the row has one (GitHub issue 845).
+void check_quality_row_enabled(QWidget& dialog, const QSpinBox* quality, const QString& presets_name, bool enabled) {
+  CHECK(quality != nullptr);
+  if (quality == nullptr) {
+    return;
+  }
+  CHECK(quality->parentWidget()->isEnabled() == enabled);
+  CHECK(quality->isEnabled() == enabled);
+  if (!presets_name.isEmpty()) {
+    auto* presets = dialog.findChild<QToolButton*>(presets_name);
+    CHECK(presets != nullptr && presets->isEnabled() == enabled);
+  }
+  int quality_labels = 0;
+  for (auto* label : dialog.findChildren<QLabel*>()) {
+    if (label->text() == QStringLiteral("Quality:")) {
+      ++quality_labels;
+      CHECK(label->isEnabled() == enabled);
+    }
+  }
+  CHECK(quality_labels == 1);
+}
+
+// The brightest gray level a widget paints: its text when it has nothing brighter.
+int brightest_level(QWidget& widget) {
+  const auto image = widget.grab().toImage().convertToFormat(QImage::Format_RGB32);
+  int brightest = 0;
+  for (int y = 0; y < image.height(); ++y) {
+    for (int x = 0; x < image.width(); ++x) {
+      brightest = std::max(brightest, qGray(image.pixel(x, y)));
+    }
+  }
+  return brightest;
+}
+
+QLabel* find_label(QWidget& dialog, const QString& text) {
+  for (auto* label : dialog.findChildren<QLabel*>()) {
+    if (label->text() == text) return label;
+  }
+  return nullptr;
+}
+
 void ui_image_save_options_defaults_and_dialogs() {
   auto settings = patchy::ui::app_settings();
   settings.remove(QStringLiteral("saveOptions"));
@@ -859,6 +913,9 @@ void ui_image_save_options_defaults_and_dialogs() {
     CHECK(progressive != nullptr && optimize != nullptr);
     CHECK(!progressive->isChecked() && !optimize->isChecked());
     CHECK(no_clipped_labels(*dialog));
+    check_lined_up_with_fields(*dialog, quality->parentWidget(), progressive);
+    check_lined_up_with_fields(*dialog, quality->parentWidget(), optimize);
+    CHECK(optimize->mapTo(dialog, QPoint(0, 0)).y() > progressive->mapTo(dialog, QPoint(0, 0)).y());
     progressive->setChecked(true);
     optimize->setChecked(true);
     quality->setValue(82);
@@ -2085,6 +2142,39 @@ void ui_jxr_save_options_persist_quality_and_lossless() {
   settings.sync();
   CHECK(patchy::ui::load_image_save_option_defaults().jxr_quality == 100);
 
+  // The dialog: Lossless sits under the Quality field and dims the whole Quality row
+  // (GitHub issue 845).
+  patchy::ui::ImageSaveOptions seed;
+  seed.jxr_quality = 60;
+  bool saw_dialog = false;
+  QTimer::singleShot(0, guarded([&saw_dialog] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("jxrSaveOptionsDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* quality = dialog->findChild<QSpinBox*>(QStringLiteral("jxrQualitySpin"));
+    auto* lossless = dialog->findChild<QCheckBox*>(QStringLiteral("jxrLosslessCheck"));
+    CHECK(quality != nullptr && lossless != nullptr);
+    if (quality == nullptr || lossless == nullptr) {
+      dialog->reject();
+      return;
+    }
+    CHECK(quality->value() == 60);
+    CHECK(!lossless->isChecked());
+    CHECK(no_clipped_labels(*dialog));
+    check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
+    check_quality_row_enabled(*dialog, quality, QString(), true);
+    patchy::test::ui::save_widget_artifact("jxr-save-options", *dialog);
+    lossless->setChecked(true);
+    check_quality_row_enabled(*dialog, quality, QString(), false);
+    saw_dialog = true;
+    dialog->accept();
+  }));
+  const auto chosen = patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("jxr"), seed);
+  CHECK(saw_dialog);
+  CHECK(chosen.has_value() && chosen->jxr_lossless && chosen->jxr_quality == 60);
+
   settings.remove(QStringLiteral("saveOptions"));
   settings.sync();
 }
@@ -3206,8 +3296,11 @@ void ui_webp_save_options_dialog_persists_quality_and_lossless() {
     slider->setValue(64);
     CHECK(quality->value() == 64);
     CHECK(quality->isEnabled());
+    check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
+    check_quality_row_enabled(*dialog, quality, QString(), true);
     lossless->click();
     CHECK(!quality->isEnabled());
+    check_quality_row_enabled(*dialog, quality, QString(), false);
     CHECK(dialog->findChild<QComboBox*>(QStringLiteral("exportScaleCombo")) == nullptr);
     saw_dialog = true;
     dialog->accept();
@@ -3791,10 +3884,12 @@ void ui_avif_save_options_persist_and_dialog() {
       CHECK(quality->value() == 80);
       CHECK(speed->value() == 6);
       CHECK(no_clipped_labels(*dialog));
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
+      check_quality_row_enabled(*dialog, quality, QString(), true);
       patchy::test::ui::save_widget_artifact("avif-save-options", *dialog);
       speed->setValue(8);
       lossless->setChecked(true);
-      CHECK(!quality->parentWidget()->isEnabled());
+      check_quality_row_enabled(*dialog, quality, QString(), false);
       dialog->accept();
     } catch (...) {
       failure = std::current_exception();
@@ -3905,12 +4000,21 @@ void ui_jp2_save_options_persist_and_dialog() {
       CHECK(quality && lossless && presets && presets->menu());
       CHECK(lossless->isChecked());
       CHECK(quality->value() == 80);
-      CHECK(!quality->parentWidget()->isEnabled());
+      check_quality_row_enabled(*dialog, quality, QStringLiteral("jp2QualityPresetsButton"), false);
       CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
       CHECK(no_clipped_labels(*dialog));
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
       patchy::test::ui::save_widget_artifact("jp2-save-options", *dialog);
+      // Dead, the Quality label and the presets chevron paint dimmer than when live.
+      auto* quality_label = find_label(*dialog, QStringLiteral("Quality:"));
+      auto* presets_chevron = dialog->findChild<QToolButton*>(QStringLiteral("jp2QualityPresetsButton"));
+      CHECK(quality_label != nullptr && presets_chevron != nullptr);
+      const int dead_label = brightest_level(*quality_label);
+      const int dead_chevron = brightest_level(*presets_chevron);
       lossless->setChecked(false);
-      CHECK(quality->parentWidget()->isEnabled());
+      check_quality_row_enabled(*dialog, quality, QStringLiteral("jp2QualityPresetsButton"), true);
+      CHECK(brightest_level(*quality_label) > dead_label + 40);
+      CHECK(brightest_level(*presets_chevron) > dead_chevron + 40);
       for (auto* action : presets->menu()->actions()) {
         if (action->data().toInt() == 30) action->trigger();
       }
@@ -4035,10 +4139,14 @@ void ui_jxl_save_options_persist_and_dialog() {
       CHECK(effort_hint != nullptr && effort_hint->isVisible());
       CHECK(effort_hint != nullptr && effort_hint->text() == effort->toolTip());
       CHECK(no_clipped_labels(*dialog));
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), effort->parentWidget());
+      check_quality_row_enabled(*dialog, quality, QStringLiteral("jxlQualityPresetsButton"), true);
       patchy::test::ui::save_widget_artifact("jxl-save-options", *dialog);
       effort->setValue(4);
       lossless->setChecked(true);
-      CHECK(!quality->parentWidget()->isEnabled());
+      check_quality_row_enabled(*dialog, quality, QStringLiteral("jxlQualityPresetsButton"), false);
+      patchy::test::ui::save_widget_artifact("jxl-save-options-lossless", *dialog);
       dialog->accept();
     } catch (...) {
       failure = std::current_exception();

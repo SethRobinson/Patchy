@@ -44,6 +44,7 @@
 #include <QHash>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QIconEngine>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLayout>
@@ -2885,6 +2886,63 @@ ThemedQss dialog_spinbox_button_style() {
   )"));
 }
 
+namespace {
+
+// The presets chevron's icon. Disabled, it takes the disabled field text color, so it dims with
+// the spin box beside it: the style's generated disabled pixmap of the light chevron stayed
+// nearly as bright as the enabled one (GitHub issue 845).
+class FieldChevronIconEngine final : public QIconEngine {
+ public:
+  explicit FieldChevronIconEngine(QIcon base) : base_(std::move(base)) {}
+
+  void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override {
+    if (painter == nullptr) {
+      return;
+    }
+    const qreal ratio = painter->device() != nullptr ? painter->device()->devicePixelRatioF() : qreal(1.0);
+    painter->drawPixmap(rect, scaledPixmap(rect.size(), mode, state, ratio));
+  }
+
+  QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return scaledPixmap(size, mode, state, 1.0);
+  }
+
+  QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+    const qreal ratio = scale > 0.0 ? scale : qreal(1.0);
+    if (mode != QIcon::Disabled) {
+      return base_.pixmap(size, ratio, mode, state);
+    }
+    auto tinted = base_.pixmap(size, ratio, QIcon::Normal, state);
+    if (tinted.isNull()) {
+      return tinted;
+    }
+    QPainter painter(&tinted);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(QRect(QPoint(0, 0), tinted.size()), theme().spinbox_disabled_text);
+    painter.end();
+    return tinted;
+  }
+
+  QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return base_.actualSize(size, mode, state);
+  }
+
+  QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override {
+    return base_.availableSizes(mode, state);
+  }
+
+  bool isNull() override { return base_.isNull(); }
+
+  QIconEngine* clone() const override { return new FieldChevronIconEngine(base_); }
+
+  QString key() const override { return QStringLiteral("PatchyFieldChevronIcon"); }
+
+ private:
+  QIcon base_;
+};
+
+}  // namespace
+
 QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QString& button_object_name,
                                      const QString& menu_object_name, const QString& tooltip,
                                      const std::vector<SpinPreset>& presets) {
@@ -2893,7 +2951,7 @@ QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QSt
   button->setProperty("spinPresetsButton", true);
   button->setPopupMode(QToolButton::InstantPopup);
   button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-  button->setIcon(themed_svg_icon(QStringLiteral("chevron-down")));
+  button->setIcon(QIcon(new FieldChevronIconEngine(themed_svg_icon(QStringLiteral("chevron-down")))));
   button->setToolTip(tooltip);
   button->setAccessibleName(tooltip);
   auto* menu = new QMenu(button);
@@ -2964,6 +3022,9 @@ ThemedQss spin_presets_button_style() {
     }
     QToolButton[spinPresetsButton="true"]:hover {
       border-color: @button_hover_border;
+    }
+    QToolButton[spinPresetsButton="true"]:disabled {
+      background: @spinbox_disabled_bg;
     }
     QToolButton[spinPresetsButton="true"]::menu-indicator {
       image: none;

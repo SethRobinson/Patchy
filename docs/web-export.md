@@ -66,7 +66,8 @@ The dialog opens at its minimum size the first time, then at the size it last cl
   (`webExport<Format>QualityPresetsButton`/`...Menu`; `web_export_quality_presets`: Low 30,
   Medium 50, High 70, Very High 85, Maximum 100, Patchy's own list), the shared
   `make_spin_presets_button` that Preferences > Interface scale uses too. Picking one sets the
-  quality; the preset the field holds is ticked when the list opens.
+  quality; the preset the field holds is ticked when the list opens. Disabled, the chevron takes
+  `spinbox_disabled_text` and `spinbox_disabled_bg`, so it dims with its field.
 
 - JPEG: Quality 1-100 (default 80), Progressive (default on), Optimize coding (optimized Huffman
   tables, default on). JPEG has no alpha: the Transparency group (below) always fills.
@@ -140,7 +141,9 @@ writer options only when asked for. The JPEG Options dialog (Save As and Export,
 `exportForWeb/*`); `ui_jpeg_save_options_progressive_and_optimize_persist` pins that the
 remembered defaults write the plain bytes. The Quality presets chevron is
 `add_quality_presets_button` (image_save_options_dialog.hpp), shared with the JPEG, JPEG XL and
-JPEG 2000 options dialogs.
+JPEG 2000 options dialogs. In the JPEG, WebP, JPEG XL, JPEG 2000, AVIF and JPEG XR options
+dialogs each checkbox is a form row with an empty label, so it starts at the field column, and
+Lossless dims the whole Quality row, label and chevron included (`dim_quality_row_while_lossless`).
 
 ### Quantizer
 
