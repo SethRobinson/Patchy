@@ -11,6 +11,7 @@
 #include "ui/localization.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/title_button_group_box.hpp"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -51,8 +52,6 @@ namespace {
 // Frames declaring a 0 delay would rearm the timer instantly; the preview floors them
 // near a video rate instead (GIF viewers apply similar minimums).
 constexpr int kMinimumFrameDelayMs = 10;
-
-constexpr std::array<int, 5> kFrameDelayPresetsMs{50, 100, 200, 500, 1000};
 
 // The - and + buttons step a delay field by a tenth of a second.
 constexpr double kFrameDelayStepSeconds = 0.1;
@@ -166,7 +165,7 @@ QToolButton* add_delay_presets_button(QDoubleSpinBox* field, const QString& obje
   button->setAccessibleName(tooltip);
   auto* menu = new QMenu(button);
   menu->setObjectName(object_name + QStringLiteral("Menu"));
-  for (const int preset_ms : kFrameDelayPresetsMs) {
+  for (const int preset_ms : animation_frame_delay_presets_ms()) {
     auto* action = menu->addAction(field->textFromValue(preset_ms / 1000.0) + field->suffix());
     action->setData(preset_ms);
     action->setCheckable(true);
@@ -199,141 +198,6 @@ int layout_height_for_width(QLayout& root, int width) {
   const int height = root.totalHeightForWidth(width);
   return height >= 0 ? height : root.totalSizeHint().height();
 }
-
-// The info mark beside the Playback title: a plain button that paints its icon centered in
-// its own rectangle and the theme's hover fill, so it keeps the size and place
-// TitleButtonGroupBox gives it. A QToolButton picks up the app sheet's tool button rules
-// (a 26 px minimum height, padding), which made it taller than the title and pushed its
-// ring onto the frame line.
-class InfoMarkButton final : public QAbstractButton {
-public:
-  explicit InfoMarkButton(QWidget* parent) : QAbstractButton(parent) {
-    setAttribute(Qt::WA_Hover);  // repaint on enter and leave for the hover fill
-    setCursor(Qt::PointingHandCursor);
-  }
-
-  QSize sizeHint() const override { return size(); }
-
-protected:
-  void paintEvent(QPaintEvent*) override {
-    QPainter painter(this);
-    if (isEnabled() && underMouse()) {
-      painter.fillRect(rect(), theme().button_hover_bg);
-    }
-    // Fetched per paint, so a scheme change repaints it in the new ink.
-    const auto pixmap = icon().pixmap(iconSize(), devicePixelRatioF(), isEnabled() ? QIcon::Normal : QIcon::Disabled);
-    const QSize size = iconSize();
-    painter.drawPixmap(QRect(QPoint((width() - size.width()) / 2, (height() - size.height()) / 2), size), pixmap);
-  }
-};
-
-// A group box with a small button just right of its title (the Playback group's info mark,
-// GitHub issue 666). The style draws the title, so the button is placed against the title's
-// rectangle after every geometry, style or text change. The title sits above the frame's top
-// line, which runs on under it, so the button sits there too: centered on the title, and
-// moved up when needed so its bottom clears the line by a pixel (a mark reaching the line
-// covered part of it on Windows). Where the title's rectangle reaches the line (the native
-// Windows styles and QMacStyle run the line through the title, so a 12 px mark could not clear
-// it; Fusion keeps the title above it), the box takes a top margin of the title's height plus
-// one, which puts the line one clear row under the title. Where no sheet places the title (the
-// app sheet does that on macOS only), the style then draws the title inside the margin's
-// border, so it moves down with the margin and still sits on the line: the box's sheet pins
-// it to the top of the margin as well.
-// The restyle never runs away (GitHub issue 780: the margin used to follow the title's bottom
-// edge, which on Windows grew with every restyle until the stack overflowed): the margin comes
-// from the title's height, which no margin changes, a call makes at most the two restyles above,
-// and a call that arrives from inside one of them returns at once.
-// Both of the window's groups use this class so their titles match.
-class TitleButtonGroupBox final : public QGroupBox {
-public:
-  TitleButtonGroupBox(const QString& title, QWidget* parent) : QGroupBox(title, parent) {}
-
-  void set_title_button(QAbstractButton* button) {
-    button_ = button;
-    place_button();
-  }
-
-protected:
-  void resizeEvent(QResizeEvent* event) override {
-    QGroupBox::resizeEvent(event);
-    place_button();
-  }
-  void changeEvent(QEvent* event) override {
-    QGroupBox::changeEvent(event);
-    place_button();
-  }
-  bool event(QEvent* event) override {
-    const bool handled = QGroupBox::event(event);
-    if (event->type() == QEvent::Polish || event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest) {
-      place_button();
-    }
-    return handled;
-  }
-
-private:
-  struct TitleRects {
-    QRect label;
-    QRect frame;
-  };
-
-  [[nodiscard]] TitleRects title_rects() const {
-    QStyleOptionGroupBox option;
-    initStyleOption(&option);
-    return {style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, this),
-            style()->subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxFrame, this)};
-  }
-
-  // The margin that puts the frame line one clear row under a title of this height.
-  void apply_title_margin(int title_height) {
-    applied_top_margin_ = title_height + 1;
-    auto sheet = QStringLiteral("QGroupBox { margin-top: %1px; }").arg(applied_top_margin_);
-    if (title_pinned_) {
-      sheet += QStringLiteral(" QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; "
-                              "left: %1px; }")
-                   .arg(title_left_);
-    }
-    setStyleSheet(sheet);
-  }
-
-  void place_button() {
-    // setStyleSheet sends StyleChange, and so calls this again, before it returns.
-    if (placing_) return;
-    placing_ = true;
-    auto rects = title_rects();
-    // Only once polished: until then the style answers from the rules it cached for the box,
-    // so a margin set here could not be measured.
-    if (!title().isEmpty() && testAttribute(Qt::WA_WState_Polished)) {
-      const bool stale_margin = applied_top_margin_ >= 0 && applied_top_margin_ != rects.label.height() + 1;
-      if (stale_margin || (applied_top_margin_ < 0 && rects.label.bottom() >= rects.frame.top())) {
-        apply_title_margin(rects.label.height());
-        rects = title_rects();
-      }
-      // Still on the line: the style moved the title down with the margin.
-      if (applied_top_margin_ >= 0 && !title_pinned_ && rects.label.bottom() >= rects.frame.top()) {
-        title_pinned_ = true;
-        title_left_ = rects.label.left();
-        apply_title_margin(rects.label.height());
-        rects = title_rects();
-      }
-    }
-    if (button_ != nullptr) {
-      const auto size = button_->size();
-      int top = rects.label.top() + (rects.label.height() - size.height()) / 2;
-      // QRect::bottom() is the last row inside: keep one clear row between the mark and the line.
-      top = std::max(0, std::min(top, rects.frame.top() - 1 - size.height()));
-      button_->move(rects.label.right() + 1, top);
-      button_->raise();
-    }
-    placing_ = false;
-  }
-
-  QPointer<QAbstractButton> button_;
-  int applied_top_margin_ = -1;
-  // The box's own sheet also places the title (styles that draw it inside the margin's border).
-  bool title_pinned_ = false;
-  int title_left_ = 0;
-  bool placing_ = false;
-};
 
 }  // namespace
 

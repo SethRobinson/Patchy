@@ -214,6 +214,16 @@ struct SpinPreset {
 [[nodiscard]] QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QString& button_object_name,
                                                     const QString& menu_object_name, const QString& tooltip,
                                                     const std::vector<SpinPreset>& presets);
+// The same drop-down against a decimal field (the animation timing rows' frame delay, GitHub
+// issue 854). A preset is ticked when it equals the field's value at the field's decimals.
+struct DoubleSpinPreset {
+  QString text;
+  double value{0.0};
+};
+[[nodiscard]] QToolButton* make_spin_presets_button(QDoubleSpinBox* spin, QWidget* parent,
+                                                    const QString& button_object_name,
+                                                    const QString& menu_object_name, const QString& tooltip,
+                                                    const std::vector<DoubleSpinPreset>& presets);
 // The field-faced chevron button as tall as the spin box beside it (QToolButton[spinPresetsButton]).
 [[nodiscard]] ThemedQss spin_presets_button_style();
 // The chain toggle that ties fields together (Shape Appearance's Width / Height and Radius

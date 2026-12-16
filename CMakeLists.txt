@@ -1954,6 +1954,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/tile_preview_window.cpp
       src/ui/animation_preview_window.hpp
       src/ui/animation_preview_window.cpp
+      src/ui/title_button_group_box.hpp
+      src/ui/title_button_group_box.cpp
       src/ui/app_credits.hpp
       src/ui/app_credits.cpp
       src/ui/build_info.hpp

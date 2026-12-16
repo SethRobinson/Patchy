@@ -17481,6 +17481,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>يعيد Patchy وPhotoshop فتح ملف PDF بكل طبقاته. تعرض برامج PDF الأخرى الصفحة فقط، ويكون الملف أكبر.</translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>الإعدادات المسبقة لتأخير الإطار</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>مع فقد (ملف أصغر)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

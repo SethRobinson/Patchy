@@ -1977,22 +1977,31 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
 
   auto* jxl_group = make_group(&dialog, QObject::tr("JPEG XL settings"), "webExportJxlGroup");
   auto* jxl_form = make_form(jxl_group);
+  // Compression, Quality and Effort, as JPEG XL Options has them (GitHub issue 854): Lossy or
+  // Lossless as one row, the patch and dot note behind the info mark by its label, and Effort
+  // on a slider like Quality's.
+  auto* jxl_compression = make_lossless_compression_combo(jxl_group, QStringLiteral("webExportJxlCompressionCombo"),
+                                                          settings.jxl_lossless);
+  jxl_form->addRow(make_info_marked_form_label(jxl_group, QObject::tr("Compression:"),
+                                               QStringLiteral("webExportJxlCompressionLabel"),
+                                               QStringLiteral("webExportJxlNoteInfoButton"),
+                                               QObject::tr("Patchy does not use JPEG XL's patch and dot coding tools, "
+                                                           "so images with repeated text or small dots can be "
+                                                           "somewhat larger than with other encoders.")),
+                   jxl_compression);
   auto* jxl_quality = add_dialog_slider_spin_row(jxl_form, jxl_group, QObject::tr("Quality:"),
                                                  QStringLiteral("webExportJxlQualitySlider"),
                                                  QStringLiteral("webExportJxlQualitySpin"), 1, 100,
                                                  settings.jxl_quality, QString(), kQualitySpinWidth);
   add_quality_presets(jxl_quality, "webExportJxlQualityPresets");
-  auto* jxl_effort = new QSpinBox(jxl_group);
-  jxl_effort->setObjectName(QStringLiteral("webExportJxlEffortSpin"));
-  jxl_effort->setRange(1, 9);
-  jxl_effort->setValue(settings.jxl_effort);
+  auto* jxl_effort = add_dialog_slider_spin_row(jxl_form, jxl_group, QObject::tr("Effort:"),
+                                                QStringLiteral("webExportJxlEffortSlider"),
+                                                QStringLiteral("webExportJxlEffortSpin"), 1, 9, settings.jxl_effort,
+                                                QString(), kQualitySpinWidth);
   jxl_effort->setToolTip(QObject::tr("Higher effort makes smaller files and takes longer to save."));
-  configure_dialog_spinbox(jxl_effort, 76);
   with_step_buttons(jxl_effort);
-  jxl_form->addRow(QObject::tr("Effort:"), jxl_effort);
-  auto* jxl_lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), jxl_group);
-  jxl_lossless->setObjectName(QStringLiteral("webExportJxlLosslessCheck"));
-  jxl_form->addRow(QString(), jxl_lossless);
+  // The room of Quality's presets chevron, so the two fields line up.
+  reserve_quality_presets_room(jxl_effort);
   add_slow_note(jxl_form, jxl_group);
   jxl_group->setVisible(false);
   controls->addWidget(jxl_group);
@@ -2480,7 +2489,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     read.avif_lossless = avif_lossless->isChecked();
     read.jxl_quality = jxl_quality->value();
     read.jxl_effort = jxl_effort->value();
-    read.jxl_lossless = jxl_lossless->isChecked();
+    read.jxl_lossless = jxl_compression->currentData().toBool();
     read.jxl_animate = offer_animation && jxl_animate->isChecked();
     read.png_palette = png_colors_combo->currentData().toString() == QStringLiteral("palette");
     read.png_animate = offer_animation && png_animate->isChecked();
@@ -2578,7 +2587,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     avif_group->setVisible(format == WebExportFormat::Avif);
     jxl_group->setVisible(format == WebExportFormat::Jxl);
     avif_quality->parentWidget()->setEnabled(!avif_lossless->isChecked());
-    jxl_quality->parentWidget()->setEnabled(!jxl_lossless->isChecked());
+    jxl_quality->parentWidget()->setEnabled(!jxl_compression->currentData().toBool());
     // One Animation group: the selected format's checkbox and timing rows.
     bool animation_format = false;
     for (const auto& row : animation_rows) {
@@ -3030,7 +3039,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     avif_lossless->setChecked(values.avif_lossless);
     jxl_quality->setValue(values.jxl_quality);
     jxl_effort->setValue(values.jxl_effort);
-    jxl_lossless->setChecked(values.jxl_lossless);
+    jxl_compression->setCurrentIndex(values.jxl_lossless ? 1 : 0);
     jxl_animate->setChecked(values.jxl_animate);
     png_colors_combo->setCurrentIndex(values.png_palette ? 1 : 0);
     png_animate->setChecked(values.png_animate);
@@ -3241,7 +3250,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                      jxl_quality, jxl_effort}) {
     QObject::connect(spin, &QSpinBox::valueChanged, &dialog, [&](int) { on_changed(); });
   }
-  for (auto* combo : {png_colors_combo, png_rows.dither, gif_rows.dither}) {
+  for (auto* combo : {png_colors_combo, png_rows.dither, gif_rows.dither, jxl_compression}) {
     QObject::connect(combo, &QComboBox::currentIndexChanged, &dialog, [&](int) { on_changed(); });
   }
   // The default frame delay is one value: a change in one format's row shows in the others.
@@ -3285,7 +3294,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   }
   transparency_changed = [&] { on_changed(); };
   for (auto* check : {jpeg_progressive, jpeg_optimize, webp_lossless, webp_animate, gif_animate, avif_lossless,
-                      jxl_lossless, jxl_animate, png_animate, thumbnail_check,
+                      jxl_animate, png_animate, thumbnail_check,
                       trim_check}) {
     QObject::connect(check, &QCheckBox::toggled, &dialog, [&](bool) { on_changed(); });
   }
@@ -3416,9 +3425,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     for (auto* layout : controls_widget->findChildren<QLayout*>()) {
       layout->invalidate();
     }
-    const auto step_width = std::max(avif_speed->sizeHint().width(), jxl_effort->sizeHint().width());
-    avif_speed->setMinimumWidth(step_width);
-    jxl_effort->setMinimumWidth(step_width);
+    avif_speed->setMinimumWidth(avif_speed->sizeHint().width());
     int needed = preset_row->sizeHint().width();
     for (auto* group : controls_widget->findChildren<QGroupBox*>(Qt::FindDirectChildrenOnly)) {
       needed = std::max(needed, group->sizeHint().width());

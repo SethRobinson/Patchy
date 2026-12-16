@@ -2973,6 +2973,38 @@ QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QSt
   return button;
 }
 
+QToolButton* make_spin_presets_button(QDoubleSpinBox* spin, QWidget* parent, const QString& button_object_name,
+                                     const QString& menu_object_name, const QString& tooltip,
+                                     const std::vector<DoubleSpinPreset>& presets) {
+  auto* button = new QToolButton(parent);
+  button->setObjectName(button_object_name);
+  button->setProperty("spinPresetsButton", true);
+  button->setPopupMode(QToolButton::InstantPopup);
+  button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  button->setIcon(QIcon(new FieldChevronIconEngine(themed_svg_icon(QStringLiteral("chevron-down")))));
+  button->setToolTip(tooltip);
+  button->setAccessibleName(tooltip);
+  auto* menu = new QMenu(button);
+  menu->setObjectName(menu_object_name);
+  // Compared at the field's own precision, so 0.1 matches a field showing 0.10.
+  const auto steps = [spin](double value) { return std::llround(value * std::pow(10.0, spin->decimals())); };
+  for (const auto& preset : presets) {
+    auto* action = menu->addAction(preset.text);
+    action->setData(preset.value);
+    action->setCheckable(true);
+    const auto value = preset.value;
+    QObject::connect(action, &QAction::triggered, spin, [spin, value] { spin->setValue(value); });
+  }
+  QObject::connect(menu, &QMenu::aboutToShow, spin, [spin, menu, steps] {
+    spin->interpretText();
+    for (auto* action : menu->actions()) {
+      action->setChecked(steps(action->data().toDouble()) == steps(spin->value()));
+    }
+  });
+  button->setMenu(menu);
+  return button;
+}
+
 QToolButton* make_link_toggle_button(QWidget* parent, const QString& object_name, const QString& tooltip) {
   auto* button = new QToolButton(parent);
   button->setObjectName(object_name);

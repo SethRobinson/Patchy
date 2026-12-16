@@ -17298,6 +17298,14 @@ Do you want to replace it?</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy и Photoshop снова открывают PDF со всеми слоями. Другие программы для PDF показывают только страницу, а файл становится больше.</translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>Готовые значения длительности кадра</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>С потерями (файл меньшего размера)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

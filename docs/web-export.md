@@ -49,7 +49,7 @@ Animation group excepted), check boxes and notes in the field column under the f
 number fields (Quality, Speed, Effort, Colors, dither Amount, Width, Height, Scale) have the
 shared - and + buttons and step as before (`webExportStepSpin`: right padding 30 px, as
 Preferences > Interface scale); the Animation timing fields keep none (`webExportNoSpinButtons`).
-AVIF Speed and JPEG XL Effort share one width.
+JPEG XL Effort is a slider row whose field lines up with Quality's (GitHub issue 854).
 The dialog opens at its minimum size the first time, then at the size it last closed with
 (`exportForWeb/dialogSize`, bounded by the screen).
 
@@ -74,7 +74,8 @@ The dialog opens at its minimum size the first time, then at the size it last cl
 - WebP: Quality 0-100 (75), Lossless; animated through the Animation group (below).
 - AVIF: Quality 0-100 (80), Speed 0-10 (6, lower is smaller and slower), Lossless: Flat Image's
   `avif_*` options through the vendored libaom writer ([avif.md](avif.md); its codec rules apply).
-- JPEG XL: Quality 1-100 (90), Effort 1-9 (7), Lossless ([jxl.md](jxl.md); animated frames are 8-bit).
+- JPEG XL: Compression Lossy or Lossless (`webExportJxlCompressionCombo`, the patch and dot note behind
+  its label's info mark), Quality 1-100 (90), Effort 1-9 (7) ([jxl.md](jxl.md); animated frames are 8-bit).
 - PNG: Colors Full color (lossless, transparency kept) or Palette: the GIF quantizer's Colors,
   Dither and Amount below, written as an indexed PNG with one fully transparent entry (tRNS) for
   pixels under 50% alpha (`ImageSaveOptions::png_palette`, `quantized_png8_image`). Animated, PNG
@@ -92,7 +93,8 @@ The dialog opens at its minimum size the first time, then at the size it last cl
   format's own "Animation from visible layers" check and those dialogs' timing rows from the
   shared helper `create_animation_timing_controls` (image_save_options_dialog): "Default frame
   delay:" (GIF in centiseconds, 2 decimals; the others 3 decimals up to `kMaxFrameDelayMs`; a layer
-  name's `0.25s` token wins), Forever / Play count for WebP, JPEG XL and APNG (GIF loops forever,
+  name's `0.25s` token wins; a presets chevron of 0.05 to 1 s), Play count with Forever beside
+  it for WebP, JPEG XL and APNG (GIF loops forever,
   its explanation says so) and the dialogs' explanation (which names the "all" layer rules, as the
   check's tooltip does; [animation.md](animation.md#frames-and-layers-named-all)). The delay is one value
   (`animation_frame_delay_ms`): editing it in one format's row updates the others, and so is

@@ -39,6 +39,7 @@
 #include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QBuffer>
@@ -53,10 +54,12 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGroupBox>
 #include <QImage>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QList>
 #include <QListWidget>
@@ -66,6 +69,10 @@
 #include <QIODevice>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScrollArea>
+#include <QAbstractSpinBox>
+#include <QScreen>
+#include <QScrollBar>
 #include <QJSEngine>
 #include <QMenu>
 #include <QSpinBox>
@@ -1912,25 +1919,44 @@ void ui_gif_save_options_dialog_choices() {
   CHECK(defaults.gif_frame_delay_cs == 10);
   CHECK(!defaults.gif_animate);
 
-  // Save As form: animation is the default, flatten + a new delay persist for next time.
+  // Save As form (GitHub issue 854): "Single flattened image" first and the default, the
+  // Animation group shown only for the animation; flatten + a new delay persist for next time.
   bool saw_dialog = false;
   QTimer::singleShot(0, guarded([&saw_dialog] {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
+    if (dialog == nullptr) return;
     auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
     auto* flatten = dialog->findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio"));
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
-    auto* explanation = dialog->findChild<QLabel*>(QStringLiteral("gifAnimationExplanationLabel"));
-    CHECK(animation != nullptr);
-    CHECK(flatten != nullptr);
-    CHECK(delay != nullptr);
-    CHECK(explanation != nullptr);
-    CHECK(animation->isChecked());
+    auto* group = dialog->findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup"));
+    auto* info = dialog->findChild<QAbstractButton*>(QStringLiteral("gifAnimationInfoButton"));
+    CHECK(animation != nullptr && flatten != nullptr && delay != nullptr && group != nullptr && info != nullptr);
+    if (animation == nullptr || flatten == nullptr || delay == nullptr || group == nullptr || info == nullptr) {
+      dialog->reject();
+      return;
+    }
+    // The explanation is the info mark's tooltip, no longer a label in the dialog.
+    CHECK(dialog->findChild<QLabel*>(QStringLiteral("gifAnimationExplanationLabel")) == nullptr);
+    CHECK(info->toolTip().contains(QStringLiteral("\"all\"")));
+    CHECK(flatten->isChecked());
+    CHECK(!animation->isChecked());
+    CHECK(flatten->mapTo(dialog, QPoint()).y() < animation->mapTo(dialog, QPoint()).y());
+    CHECK(!group->isVisibleTo(dialog));
+    const int flat_height = dialog->height();
+    animation->click();
+    QApplication::processEvents();
+    CHECK(group->isVisibleTo(dialog));
+    CHECK(group->mapTo(dialog, QPoint()).y() > animation->mapTo(dialog, QPoint()).y());
+    CHECK(dialog->height() > flat_height);  // the dialog grew to fit the group
+    CHECK(no_clipped_labels(*dialog));
     CHECK(delay->value() == 0.10);
-    CHECK(delay->isEnabled());
     delay->setValue(0.25);
+    const int animation_height = dialog->height();
     flatten->click();
-    CHECK(!delay->isEnabled());  // the delay only applies to animations
+    QApplication::processEvents();
+    CHECK(!group->isVisibleTo(dialog));  // the delay only applies to animations
+    CHECK(dialog->height() < animation_height);  // and shrank again
     saw_dialog = true;
     dialog->accept();
   }));
@@ -1946,13 +1972,18 @@ void ui_gif_save_options_dialog_choices() {
   QTimer::singleShot(0, guarded([&saw_dialog] {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
+    if (dialog == nullptr) return;
     auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
-    CHECK(animation != nullptr);
+    CHECK(animation != nullptr && delay != nullptr);
+    if (animation == nullptr || delay == nullptr) {
+      dialog->reject();
+      return;
+    }
     CHECK(!animation->isChecked());
     CHECK(delay->value() == 0.25);
     animation->click();
-    CHECK(delay->isEnabled());
+    CHECK(delay->isVisibleTo(dialog));
     saw_dialog = true;
     dialog->accept();
   }));
@@ -1962,6 +1993,25 @@ void ui_gif_save_options_dialog_choices() {
   CHECK(saw_dialog);
   CHECK(options.has_value());
   CHECK(options->gif_animate);
+
+  // Third invocation: the animation choice is remembered too, with its group open.
+  saw_dialog = false;
+  QTimer::singleShot(0, guarded([&saw_dialog] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) return;
+    auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+    auto* group = dialog->findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup"));
+    CHECK(animation != nullptr && animation->isChecked());
+    CHECK(group != nullptr && group->isVisibleTo(dialog));
+    saw_dialog = true;
+    dialog->reject();
+  }));
+  options = patchy::ui::prompt_gif_save_options(nullptr, patchy::ui::load_image_save_option_defaults(),
+                                                /*offer_flatten_choice*/ true, /*for_export*/ false,
+                                                /*has_visible_frames*/ true);
+  CHECK(saw_dialog);
+  CHECK(!options.has_value());
 
   // With nothing visible the animation radio disables and flatten is forced.
   saw_dialog = false;
@@ -1994,6 +2044,7 @@ void ui_gif_save_options_dialog_choices() {
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
     CHECK(delay != nullptr);
     CHECK(delay->isEnabled());
+    CHECK(delay->isVisibleTo(dialog));  // no radios: the Animation group always shows
     auto* scale = dialog->findChild<QComboBox*>(QStringLiteral("exportScaleCombo"));
     CHECK(scale != nullptr);
     scale->setCurrentIndex(std::max(0, scale->findData(2)));
@@ -3391,6 +3442,155 @@ void ui_export_options_sections_do_not_clip_labels() {
   settings.sync();
 }
 
+// The visible controls under `root` whose rectangles overlap another's (one inside the other
+// counts only when neither holds the other), and those squeezed below the minimum height a
+// layout keeps for them (their own minimum, else their minimum size hint).
+QStringList overlapping_or_squeezed_controls(QWidget& root) {
+  std::vector<QWidget*> controls;
+  for (auto* widget : root.findChildren<QWidget*>()) {
+    if (!widget->isVisibleTo(&root) || widget->window() != root.window()) {
+      continue;
+    }
+    if (auto* label = qobject_cast<QLabel*>(widget); label != nullptr && label->text().isEmpty()) {
+      continue;
+    }
+    if (qobject_cast<QLabel*>(widget) != nullptr || qobject_cast<QAbstractButton*>(widget) != nullptr ||
+        qobject_cast<QAbstractSpinBox*>(widget) != nullptr || qobject_cast<QComboBox*>(widget) != nullptr ||
+        qobject_cast<QSlider*>(widget) != nullptr) {
+      controls.push_back(widget);
+    }
+  }
+  const auto name = [](const QWidget* widget) {
+    if (!widget->objectName().isEmpty()) return widget->objectName();
+    if (const auto* label = qobject_cast<const QLabel*>(widget)) return label->text().left(30);
+    if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) return button->text().left(30);
+    return QString::fromLatin1(widget->metaObject()->className());
+  };
+  QStringList problems;
+  std::vector<QRect> rects;
+  for (auto* widget : controls) {
+    rects.emplace_back(widget->mapTo(&root, QPoint()), widget->size());
+    const int minimum = widget->minimumHeight() > 0 ? widget->minimumHeight() : widget->minimumSizeHint().height();
+    if (qobject_cast<QLabel*>(widget) == nullptr && widget->height() < minimum) {
+      problems.append(QStringLiteral("%1 squeezed to %2px (needs %3px)").arg(name(widget)).arg(widget->height()).arg(minimum));
+    }
+  }
+  for (std::size_t i = 0; i < controls.size(); ++i) {
+    for (std::size_t j = i + 1; j < controls.size(); ++j) {
+      if (controls[i]->isAncestorOf(controls[j]) || controls[j]->isAncestorOf(controls[i])) {
+        continue;
+      }
+      const auto shared = rects[i].intersected(rects[j]);
+      if (shared.width() > 0 && shared.height() > 0) {
+        problems.append(QStringLiteral("%1 overlaps %2").arg(name(controls[i]), name(controls[j])));
+      }
+    }
+  }
+  return problems;
+}
+
+// GitHub issue 854: Export As JPEG XL with the animation shown, laid out for a 1366 x 768 and a
+// 1920 x 1080 screen (their available heights less a taskbar): the dialog opens no taller than
+// its screen, the body scrolls when the dialog is shorter than its content, OK and Cancel stay
+// in sight below it, and no row overlaps another or is squeezed, clipped or cut off.
+void ui_export_options_dialog_scrolls_without_overlaps() {
+  auto settings = patchy::ui::app_settings();
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.setValue(QStringLiteral("saveOptions/jxlSaveMode"), QStringLiteral("animation"));
+  settings.sync();
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto seed = patchy::ui::load_image_save_option_defaults();
+  seed.offer_animation = true;
+  seed.has_visible_frames = true;
+  bool saw_dialog = false;
+  QTimer::singleShot(0, guarded([&saw_dialog] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("jxlSaveOptionsDialog"));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) return;
+    auto* scroll = dialog->findChild<QScrollArea*>(QStringLiteral("saveOptionsBodyScroll"));
+    auto* buttons = dialog->findChild<QDialogButtonBox*>();
+    auto* group = dialog->findChild<QGroupBox*>(QStringLiteral("jxlAnimationGroup"));
+    CHECK(scroll != nullptr && buttons != nullptr && group != nullptr);
+    if (scroll == nullptr || buttons == nullptr || group == nullptr || scroll->widget() == nullptr) {
+      dialog->reject();
+      return;
+    }
+    auto* body = scroll->widget();
+    CHECK(group->isVisibleTo(dialog));
+    CHECK(body->isAncestorOf(group) && !body->isAncestorOf(buttons));
+    CHECK(dialog->findChild<QComboBox*>(QStringLiteral("exportScaleCombo")) != nullptr);
+    if (auto* screen = dialog->screen(); screen != nullptr) {
+      CHECK(dialog->height() <= screen->availableGeometry().height());
+    }
+    // The height the whole content asks for at this width, every row at its size hint.
+    const auto content_height = [&] {
+      auto* layout = body->layout();
+      const int rows = std::max(layout->totalSizeHint().height(),
+                                layout->totalHeightForWidth(scroll->viewport()->width()));
+      return dialog->height() - scroll->height() + rows;
+    };
+    const int natural = content_height();
+    for (const auto& [screen_height, shot] :
+         {std::pair<int, const char*>{768, "i854_jxl_export_animation_768"},
+          std::pair<int, const char*>{1080, "i854_jxl_export_animation_1080"}}) {
+      const int height = std::min(natural, screen_height - 40);
+      dialog->resize(dialog->width(), height);
+      QApplication::processEvents();
+      CHECK(dialog->height() == height);
+      const bool scrolls = natural > height;
+      CHECK(scroll->verticalScrollBar()->isVisible() == scrolls);
+      // The body is never squeezed: it is as tall as its rows need, scrolling instead.
+      CHECK(body->height() >= body->layout()->totalHeightForWidth(body->width()));
+      // OK and Cancel sit below the scrolling body, whole and inside the dialog.
+      const QRect buttons_rect(buttons->mapTo(dialog, QPoint()), buttons->size());
+      const QRect scroll_rect(scroll->mapTo(dialog, QPoint()), scroll->size());
+      CHECK(dialog->rect().contains(buttons_rect));
+      CHECK(scroll_rect.bottom() < buttons_rect.top());
+      const auto problems = overlapping_or_squeezed_controls(*body);
+      for (const auto& problem : problems) {
+        std::fprintf(stderr, "at %d px: %s\n", screen_height, problem.toStdString().c_str());
+      }
+      CHECK(problems.isEmpty());
+      CHECK(no_clipped_labels(*dialog));
+      if (scrolls) {
+        // The last row scrolls into sight.
+        scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+        QApplication::processEvents();
+        auto* reveal = dialog->findChild<QCheckBox*>(QStringLiteral("exportRevealCheck"));
+        if (reveal != nullptr && reveal->isVisibleTo(dialog)) {
+          const QRect in_viewport(reveal->mapTo(scroll->viewport(), QPoint()), reveal->size());
+          CHECK(scroll->viewport()->rect().contains(in_viewport));
+        }
+        patchy::test::ui::save_widget_artifact(std::string(shot) + "_end", *dialog);
+        scroll->verticalScrollBar()->setValue(0);
+        QApplication::processEvents();
+      }
+      patchy::test::ui::save_widget_artifact(shot, *dialog);
+    }
+    // Flatten hides the Animation group; the dialog's content gets shorter with it.
+    auto* flatten = dialog->findChild<QRadioButton*>(QStringLiteral("jxlFlattenRadio"));
+    CHECK(flatten != nullptr);
+    if (flatten != nullptr) {
+      flatten->click();
+      QApplication::processEvents();
+      CHECK(!group->isVisibleTo(dialog));
+      CHECK(content_height() < natural);
+      if (auto* screen = dialog->screen(); screen != nullptr) {
+        CHECK(dialog->height() <= screen->availableGeometry().height());
+      }
+      CHECK(overlapping_or_squeezed_controls(*body).isEmpty());
+    }
+    saw_dialog = true;
+    dialog->reject();
+  }));
+  (void)patchy::ui::prompt_image_save_options(&window, QStringLiteral("jxl"), seed, /*for_export*/ true,
+                                              QSize(640, 480));
+  CHECK(saw_dialog);
+  settings.remove(QStringLiteral("saveOptions"));
+  settings.sync();
+}
+
 void check_gif_webp_gif_round_trip(const char* fixture, const QString& artifact) {
   const auto input = patchy::ui::to_qstring(
       patchy::test::committed_format_fixture_path("gif", fixture));
@@ -3543,7 +3743,15 @@ void ui_webp_animation_options_and_empty_layers() {
       auto* forever_check = dialog->findChild<QCheckBox*>(QStringLiteral("webpForeverCheck"));
       auto* count = dialog->findChild<QSpinBox*>(QStringLiteral("webpPlayCountSpin"));
       CHECK(mode && delay && forever_check && count);
-      CHECK(mode->isChecked()); CHECK(delay->value() == 0.033); CHECK(count->value() == 3);
+      // GitHub issue 854: a single flattened image unless an animation was chosen before.
+      CHECK(!mode->isChecked()); CHECK(!delay->isVisibleTo(dialog));
+      mode->click();
+      QApplication::processEvents();
+      CHECK(mode->isChecked()); CHECK(delay->isVisibleTo(dialog));
+      CHECK(delay->value() == 0.033); CHECK(count->value() == 3);
+      // Forever on the Play count row, after the count (GitHub issue 854).
+      CHECK(forever_check->parentWidget() == count->parentWidget());
+      CHECK(forever_check->mapTo(dialog, QPoint()).x() > count->mapTo(dialog, QPoint()).x());
       CHECK(no_clipped_labels(*dialog));
       patchy::test::ui::save_widget_artifact("webp-animation-options", *dialog);
       forever_check->setChecked(true); CHECK(!count->isEnabled());
@@ -4124,10 +4332,35 @@ void ui_jxl_save_options_persist_and_dialog() {
       CHECK(dialog != nullptr);
       auto* quality = dialog->findChild<QSpinBox*>(QStringLiteral("jxlQualitySpin"));
       auto* effort = dialog->findChild<QSpinBox*>(QStringLiteral("jxlEffortSpin"));
-      auto* lossless = dialog->findChild<QCheckBox*>(QStringLiteral("jxlLosslessCheck"));
+      auto* effort_slider = dialog->findChild<QSlider*>(QStringLiteral("jxlEffortSlider"));
+      auto* compression = dialog->findChild<QComboBox*>(QStringLiteral("jxlCompressionCombo"));
+      auto* note = dialog->findChild<QAbstractButton*>(QStringLiteral("jxlSaveNoteInfoButton"));
       auto* mode = dialog->findChild<QRadioButton*>(QStringLiteral("jxlAnimationRadio"));
-      CHECK(quality && effort && lossless && mode);
-      CHECK(dialog->findChild<QLabel*>(QStringLiteral("jxlSaveNote")) != nullptr);
+      CHECK(quality && effort && effort_slider && compression && note && mode);
+      if (!(quality && effort && effort_slider && compression && note && mode)) {
+        dialog->reject();
+        return;
+      }
+      // GitHub issue 854: Compression (Lossy / Lossless), Quality and Effort at the top, in that
+      // order and above the mode radios; the patch and dot note behind the info mark by the
+      // Compression label; Effort on a slider like Quality's, the two fields lined up.
+      CHECK(dialog->findChild<QCheckBox*>(QStringLiteral("jxlLosslessCheck")) == nullptr);
+      CHECK(dialog->findChild<QLabel*>(QStringLiteral("jxlSaveNote")) == nullptr);
+      CHECK(note->toolTip().contains(QStringLiteral("patch and dot")));
+      CHECK(compression->count() == 2);
+      CHECK(compression->itemText(0) == QStringLiteral("Lossy (smaller file)"));
+      CHECK(compression->itemText(1) == QStringLiteral("Lossless (larger file)"));
+      CHECK(compression->currentData().toBool() == false);
+      const auto top = [dialog](const QWidget* widget) { return widget->mapTo(dialog, QPoint()).y(); };
+      CHECK(top(compression) < top(quality) && top(quality) < top(effort) && top(effort) < top(mode));
+      CHECK(effort_slider->minimum() == 1 && effort_slider->maximum() == 9);
+      effort_slider->setValue(5);
+      CHECK(effort->value() == 5);
+      effort->setValue(7);
+      // The fields end at one x: Effort keeps the room Quality's presets chevron takes.
+      CHECK(effort->mapTo(dialog, QPoint(effort->width(), 0)).x() ==
+            quality->mapTo(dialog, QPoint(quality->width(), 0)).x());
+      CHECK(!mode->isChecked());
       CHECK(quality->value() == 90);
       CHECK(effort->value() == 7);
       // GitHub issue 845: the Quality field's buttons and presets, Effort's buttons, and what
@@ -4139,13 +4372,16 @@ void ui_jxl_save_options_persist_and_dialog() {
       CHECK(effort_hint != nullptr && effort_hint->isVisible());
       CHECK(effort_hint != nullptr && effort_hint->text() == effort->toolTip());
       CHECK(no_clipped_labels(*dialog));
-      check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), compression);
       check_lined_up_with_fields(*dialog, quality->parentWidget(), effort->parentWidget());
       check_quality_row_enabled(*dialog, quality, QStringLiteral("jxlQualityPresetsButton"), true);
       patchy::test::ui::save_widget_artifact("jxl-save-options", *dialog);
       effort->setValue(4);
-      lossless->setChecked(true);
+      compression->setCurrentIndex(1);
       check_quality_row_enabled(*dialog, quality, QStringLiteral("jxlQualityPresetsButton"), false);
+      mode->click();
+      QApplication::processEvents();
+      CHECK(no_clipped_labels(*dialog));
       patchy::test::ui::save_widget_artifact("jxl-save-options-lossless", *dialog);
       dialog->accept();
     } catch (...) {
@@ -4843,5 +5079,6 @@ std::vector<patchy::test::TestCase> flat_image_format_tests() {
       {"ui_webp_save_options_dialog_persists_quality_and_lossless",
        ui_webp_save_options_dialog_persists_quality_and_lossless},
       {"ui_export_options_sections_do_not_clip_labels", ui_export_options_sections_do_not_clip_labels},
+      {"ui_export_options_dialog_scrolls_without_overlaps", ui_export_options_dialog_scrolls_without_overlaps},
   };
 }

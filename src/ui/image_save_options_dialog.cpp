@@ -10,6 +10,7 @@
 #include "ui/color_panel.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/title_button_group_box.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/web_export.hpp"
@@ -23,6 +24,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
@@ -35,7 +37,10 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QResizeEvent>
+#include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QScopeGuard>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -43,6 +48,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardItemModel>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -51,6 +57,7 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -674,12 +681,168 @@ void reset_export_options(ImageSaveOptions& options) {
   options.metadata_policy = metadata::MetadataPolicy::All;
 }
 
+// How tall a frameless options dialog may be: the available height of its owner's screen.
+int available_dialog_height(const QDialog& dialog) {
+  QScreen* screen = nullptr;
+  if (auto* parent = dialog.parentWidget(); parent != nullptr) {
+    screen = parent->window()->screen();
+  }
+  if (screen == nullptr) {
+    screen = QGuiApplication::primaryScreen();
+  }
+  return screen != nullptr ? screen->availableGeometry().height() : QWIDGETSIZE_MAX;
+}
+
+constexpr char kBodyScrollName[] = "saveOptionsBodyScroll";
+
+// The height a layout needs at `width` with every row at its size hint. QFormLayout answers
+// heightForWidth at any width but its size-hint width from its rows' minimum heights, which
+// squeezed fields and buttons; its size hint has them at full height, and the height for the
+// width adds the lines wrapped labels need.
+int layout_needed_height(QLayout& layout, int width) {
+  const int hint = layout.totalSizeHint().height();
+  return layout.hasHeightForWidth() ? std::max(hint, layout.totalHeightForWidth(width)) : hint;
+}
+
+// Polishes every child (the dialog's style sheet grows the fields with - and + buttons) and
+// drops the cached hints, so a measurement sees the sizes the shown dialog will have. A layout
+// keeps each widget's hint from before the style applied until that widget calls
+// updateGeometry (a spin box does not when its sheet makes it taller), so every child does.
+void polish_for_measuring(QWidget& root) {
+  root.ensurePolished();
+  for (auto* child : root.findChildren<QWidget*>()) {
+    child->ensurePolished();
+    child->updateGeometry();
+  }
+  for (auto* layout : root.findChildren<QLayout*>()) {
+    layout->invalidate();
+  }
+  if (root.layout() != nullptr) {
+    root.layout()->invalidate();
+  }
+}
+
+// The scrolling body is never shorter than its rows need at its width: it scrolls instead.
+// `remeasure` polishes and drops every cached hint first; a layout request (Qt already dropped
+// what changed) measures as it stands, so the requests it causes end.
+void hold_scroll_body_height(QScrollArea& scroll, bool remeasure = true) {
+  auto* body = scroll.widget();
+  if (body == nullptr || body->layout() == nullptr) {
+    return;
+  }
+  if (remeasure) {
+    polish_for_measuring(*body);
+  }
+  const int needed = layout_needed_height(*body->layout(), scroll.viewport()->width());
+  if (body->minimumHeight() != needed) {
+    body->setMinimumHeight(needed);
+  }
+}
+
+// The height the dialog's content needs at its current width, up to the screen. A dialog with a
+// scrolling body (install_scrolling_body) measures the body inside it.
+void fit_options_dialog_height(QDialog& dialog) {
+  auto* root = dialog.layout();
+  if (root == nullptr) {
+    return;
+  }
+  auto* scroll = dialog.findChild<QScrollArea*>(QLatin1String(kBodyScrollName), Qt::FindDirectChildrenOnly);
+  if (scroll != nullptr && scroll->widget() != nullptr && scroll->widget()->layout() != nullptr) {
+    hold_scroll_body_height(*scroll);
+    const int needed = dialog.height() - scroll->height() + scroll->widget()->minimumHeight();
+    dialog.resize(dialog.width(), std::min(needed, available_dialog_height(dialog)));
+    return;
+  }
+  polish_for_measuring(dialog);
+  root->activate();
+  const int needed = layout_needed_height(*root, dialog.width());
+  dialog.resize(dialog.width(), std::min(std::max(needed, dialog.minimumHeight()), available_dialog_height(dialog)));
+}
+
+// Keeps hold_scroll_body_height current as the viewport's width changes and when the body's
+// rows change (a group shown or hidden, a style applied once the dialog shows).
+class ScrollBodyHeightKeeper final : public QObject {
+public:
+  explicit ScrollBodyHeightKeeper(QScrollArea& scroll) : QObject(&scroll), scroll_(scroll) {}
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::Resize && watched == scroll_.viewport()) {
+      const auto* resize = static_cast<QResizeEvent*>(event);
+      if (resize->size().width() != resize->oldSize().width()) {
+        hold_scroll_body_height(scroll_);
+      }
+    } else if (event->type() == QEvent::LayoutRequest && watched == scroll_.widget()) {
+      hold_scroll_body_height(scroll_, /*remeasure*/ false);
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  QScrollArea& scroll_;
+};
+
+// Export As dialogs with the Size, Transparency and Metadata sections can be taller than the
+// screen (GitHub issue 854: a 1080p screen squeezed the Size notes over their fields). The body
+// goes into a scroll area that scrolls only when the dialog is shorter than its content, with
+// OK and Cancel below it, always in sight. The dialog keeps the size its layout asked for, up
+// to the screen's available height.
+void install_scrolling_body(QDialog& dialog, QVBoxLayout* content, QDialogButtonBox* buttons) {
+  auto* root = qobject_cast<QVBoxLayout*>(dialog.layout());
+  auto* body = content->parentWidget();
+  if (root == nullptr || body == nullptr || root->indexOf(body) < 0) {
+    return;
+  }
+  const QSize natural = dialog.size();
+  content->removeWidget(buttons);
+  const auto margins = content->contentsMargins();
+  // The gap the buttons had above them, now the body's bottom edge.
+  content->setContentsMargins(margins.left(), margins.top(), margins.right(), content->spacing());
+
+  auto* scroll = new QScrollArea(&dialog);
+  scroll->setObjectName(QLatin1String(kBodyScrollName));
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  scroll->setStyleSheet(QStringLiteral("QScrollArea#saveOptionsBodyScroll { background: transparent; }"
+                                       "QScrollArea#saveOptionsBodyScroll > QWidget > QWidget { background: transparent; }"));
+  if (auto* item = root->replaceWidget(body, scroll); item != nullptr) {
+    delete item;
+  }
+  scroll->setWidget(body);
+
+  auto* bar = new QWidget(&dialog);
+  bar->setObjectName(QStringLiteral("saveOptionsButtonBar"));
+  auto* bar_layout = new QVBoxLayout(bar);
+  bar_layout->setContentsMargins(margins.left(), 0, margins.right(), margins.bottom());
+  buttons->setParent(bar);
+  bar_layout->addWidget(buttons);
+  root->addWidget(bar);
+
+  const int available = available_dialog_height(dialog);
+  const bool scrolls = natural.height() > available;
+  // Room for the scroll bar when it shows, so the body keeps its width.
+  const int bar_width = scrolls ? std::max(scroll->verticalScrollBar()->sizeHint().width(),
+                                           scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent))
+                                : 0;
+  scroll->setMinimumWidth(body->minimumSizeHint().width() + bar_width);
+  dialog.resize(natural.width() + bar_width, std::min(natural.height(), available));
+  // Follow the viewport's width (a resized dialog, the scroll bar coming and going).
+  auto* keeper = new ScrollBodyHeightKeeper(*scroll);
+  scroll->viewport()->installEventFilter(keeper);
+  body->installEventFilter(keeper);
+  hold_scroll_body_height(*scroll);
+}
+
 // Export forms outgrow the branch resize() sizes; the layout decides from a sensible width.
 // Not adjustSize(): it caps a dialog at two thirds of the screen, and a tall form (BMP,
 // Proton texture) then squeezes its wrapped hints (the clipped_labels tests guard this).
 // The height comes from the layout's height-for-width so the wrapped labels get the lines
 // they need at the chosen width.
 void finish_export_dialog_size(QDialog& dialog) {
+  // Measured with the style the shown dialog will have: unpolished fields are shorter, and a
+  // dialog sized from them squeezed its rows (GitHub issue 854).
+  polish_for_measuring(dialog);
   dialog.setMinimumWidth(460);
   auto* layout = dialog.layout();
   if (layout == nullptr) {
@@ -694,8 +857,8 @@ void finish_export_dialog_size(QDialog& dialog) {
 }
 
 // Appends the shared Export section (export forms only) and the OK/Cancel buttons, then
-// lets an export form grow to fit its extra rows. Returns the section for
-// apply_export_section.
+// lets an export form grow to fit its extra rows, scrolling when that is past the screen
+// (install_scrolling_body). Returns the section for apply_export_section.
 std::optional<ExportSectionWidgets> finish_options_dialog(QVBoxLayout* content, QDialog& dialog, bool for_export,
                                                           const QString& extension, QSize document_size,
                                                           QDialogButtonBox** buttons_out = nullptr) {
@@ -709,6 +872,7 @@ std::optional<ExportSectionWidgets> finish_options_dialog(QVBoxLayout* content, 
   }
   if (for_export) {
     finish_export_dialog_size(dialog);
+    install_scrolling_body(dialog, content, buttons);
   } else if (auto* layout = dialog.layout(); layout != nullptr && layout->hasHeightForWidth()) {
     // The branch resize() heights predate longer wrapped notes (the animation explanation's
     // "all" sentence, a translation): grow to what the wrapped labels need at this width.
@@ -738,15 +902,58 @@ QString export_reveal_check_label() { return reveal_check_label(); }
 
 QString animation_keep_earlier_frames_label() { return QObject::tr("Keep earlier frames"); }
 
+const std::array<int, 5>& animation_frame_delay_presets_ms() {
+  static constexpr std::array<int, 5> presets{50, 100, 200, 500, 1000};
+  return presets;
+}
+
+QString animation_explanation_text(AnimationTimingKind kind) {
+  if (kind == AnimationTimingKind::Gif) {
+    return QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. Hidden layers "
+                       "are skipped. A layer named \"all\" is drawn in every frame instead of being one, and "
+                       "each layer inside a group named \"all\" is its own frame. A layer name ending in a "
+                       "time, like \"blink 0.25s\", overrides the default delay for that frame. The animation "
+                       "loops forever.");
+  }
+  return QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. "
+      "A layer named \"all\" is drawn in every frame instead of being one, and each layer inside a group "
+      "named \"all\" is its own frame. A name ending in a time, like \"blink 0.033s\", sets that frame's "
+      "delay. Play count includes the first play.");
+}
+
+namespace {
+
+// A preset's text in the field's own form, without trailing zeros ("0.05 s", "1 s").
+QString frame_delay_preset_text(const QDoubleSpinBox& field, int delay_ms) {
+  auto locale = field.locale();
+  locale.setNumberOptions(locale.numberOptions() | QLocale::OmitGroupSeparator);
+  auto text = locale.toString(delay_ms / 1000.0, 'f', field.decimals());
+  const auto point = locale.decimalPoint();
+  if (text.contains(point)) {
+    while (text.endsWith(QLatin1Char('0'))) text.chop(1);
+    if (text.endsWith(point)) text.chop(point.size());
+  }
+  return text + field.suffix();
+}
+
+}  // namespace
+
 AnimationTimingControls create_animation_timing_controls(QWidget* parent, AnimationTimingKind kind,
                                                          const QString& object_prefix, int delay_ms,
-                                                         int loop_count, bool keep_earlier_frames) {
+                                                         int loop_count, bool keep_earlier_frames,
+                                                         bool explanation_label) {
   AnimationTimingControls controls;
   controls.kind = kind;
   controls.controls = new QWidget(parent);
   controls.form = new QFormLayout(controls.controls);
   controls.form->setContentsMargins(0, 0, 0, 0);
-  controls.frame_delay = new QDoubleSpinBox(controls.controls);
+  // The field and its presets drop-down, as the Animation Preview's delay field has them
+  // (GitHub issue 854).
+  auto* delay_row = new QWidget(controls.controls);
+  auto* delay_layout = new QHBoxLayout(delay_row);
+  delay_layout->setContentsMargins(0, 0, 0, 0);
+  delay_layout->setSpacing(1);
+  controls.frame_delay = new QDoubleSpinBox(delay_row);
   controls.frame_delay->setObjectName(object_prefix + QStringLiteral("FrameDelaySpin"));
   controls.frame_delay->setSuffix(QObject::tr(" s"));
   if (kind == AnimationTimingKind::Gif) {
@@ -760,44 +967,52 @@ AnimationTimingControls create_animation_timing_controls(QWidget* parent, Animat
     configure_dialog_spinbox(controls.frame_delay, 110);
   }
   set_animation_timing_delay_ms(controls, delay_ms);
-  controls.form->addRow(QObject::tr("Default frame delay:"), controls.frame_delay);
-  if (kind == AnimationTimingKind::Gif) {
-    controls.explanation = new QLabel(
-        QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. Hidden layers "
-                    "are skipped. A layer named \"all\" is drawn in every frame instead of being one, and "
-                    "each layer inside a group named \"all\" is its own frame. A layer name ending in a "
-                    "time, like \"blink 0.25s\", overrides the default delay for that frame. The animation "
-                    "loops forever."),
-        parent);
-  } else {
-    controls.forever_check = new QCheckBox(QObject::tr("Forever"), controls.controls);
-    controls.forever_check->setObjectName(object_prefix + QStringLiteral("ForeverCheck"));
-    controls.form->addRow(controls.forever_check);
-    controls.plays = new QSpinBox(controls.controls);
+  std::vector<DoubleSpinPreset> presets;
+  for (const int preset_ms : animation_frame_delay_presets_ms()) {
+    presets.push_back({frame_delay_preset_text(*controls.frame_delay, preset_ms), preset_ms / 1000.0});
+  }
+  controls.delay_presets = make_spin_presets_button(
+      controls.frame_delay, delay_row, object_prefix + QStringLiteral("FrameDelayPresetsButton"),
+      object_prefix + QStringLiteral("FrameDelayPresetsMenu"), QObject::tr("Frame delay presets"), presets);
+  append_themed_style(*controls.delay_presets, spin_presets_button_style());
+  delay_layout->addWidget(controls.frame_delay);
+  delay_layout->addWidget(controls.delay_presets);
+  delay_layout->addStretch(1);
+  controls.form->addRow(QObject::tr("Default frame delay:"), delay_row);
+  if (kind != AnimationTimingKind::Gif) {
+    // Forever on the Play count row, after the count it turns off (GitHub issue 854).
+    auto* plays_row = new QWidget(controls.controls);
+    auto* plays_layout = new QHBoxLayout(plays_row);
+    plays_layout->setContentsMargins(0, 0, 0, 0);
+    plays_layout->setSpacing(12);
+    controls.plays = new QSpinBox(plays_row);
     controls.plays->setObjectName(object_prefix + QStringLiteral("PlayCountSpin"));
     controls.plays->setRange(1, 65535);
     configure_dialog_spinbox(controls.plays, 96);
-    controls.form->addRow(QObject::tr("Play count:"), controls.plays);
+    controls.forever_check = new QCheckBox(QObject::tr("Forever"), plays_row);
+    controls.forever_check->setObjectName(object_prefix + QStringLiteral("ForeverCheck"));
+    plays_layout->addWidget(controls.plays);
+    plays_layout->addWidget(controls.forever_check);
+    plays_layout->addStretch(1);
+    controls.form->addRow(QObject::tr("Play count:"), plays_row);
     auto* plays = controls.plays;
     QObject::connect(controls.forever_check, &QCheckBox::toggled, plays, [plays](bool checked) { plays->setEnabled(!checked); });
     set_animation_timing_loop_count(controls, loop_count);
-    controls.explanation = new QLabel(QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. "
-        "A layer named \"all\" is drawn in every frame instead of being one, and each layer inside a group "
-        "named \"all\" is its own frame. A name ending in a time, like \"blink 0.033s\", sets that frame's "
-        "delay. Play count includes the first play."),
-        parent);
   }
-  controls.explanation->setObjectName(object_prefix + QStringLiteral("AnimationExplanationLabel"));
-  controls.explanation->setWordWrap(true);
+  if (explanation_label) {
+    controls.explanation = new QLabel(animation_explanation_text(kind), parent);
+    controls.explanation->setObjectName(object_prefix + QStringLiteral("AnimationExplanationLabel"));
+    controls.explanation->setWordWrap(true);
+  }
   // GitHub issue 780: frames that stay on screen (animation::animation_frame_stack over the
-  // frames so far). The last row, after the timing rows.
+  // frames so far). The last row, in the field column under the timing fields (GitHub issue 854).
   controls.keep_earlier_check = new QCheckBox(animation_keep_earlier_frames_label(), controls.controls);
   controls.keep_earlier_check->setObjectName(object_prefix + QStringLiteral("KeepEarlierFramesCheck"));
   controls.keep_earlier_check->setToolTip(
       QObject::tr("Each frame is drawn together with the frames before it, so the last frame shows them all. "
                   "The layers keep their order in the stack."));
   controls.keep_earlier_check->setChecked(keep_earlier_frames);
-  controls.form->addRow(controls.keep_earlier_check);
+  controls.form->addRow(QString(), controls.keep_earlier_check);
   return controls;
 }
 
@@ -1033,6 +1248,30 @@ QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object
   return button;
 }
 
+void reserve_quality_presets_room(QSpinBox* spin) {
+  auto* row = spin->parentWidget();
+  // A hidden chevron styled like the real one, keeping its size: the same width on every
+  // platform and theme without measuring.
+  auto* stand_in = new QToolButton(row);
+  stand_in->setProperty("spinPresetsButton", true);
+  stand_in->setFocusPolicy(Qt::NoFocus);
+  append_themed_style(*stand_in, spin_presets_button_style());
+  auto policy = stand_in->sizePolicy();
+  policy.setRetainSizeWhenHidden(true);
+  stand_in->setSizePolicy(policy);
+  stand_in->hide();
+  if (auto* layout = qobject_cast<QBoxLayout*>(row->layout())) {
+    const auto index = layout->indexOf(spin);
+    layout->removeWidget(spin);
+    auto* field = new QHBoxLayout();
+    field->setContentsMargins(0, 0, 0, 0);
+    field->setSpacing(1);
+    field->addWidget(spin);
+    field->addWidget(stand_in);
+    layout->insertLayout(index < 0 ? layout->count() : index, field);
+  }
+}
+
 namespace {
 
 // A save dialog's Quality field: the - and + buttons and the presets chevron (GitHub issue 845).
@@ -1047,21 +1286,147 @@ void add_form_check_row(QFormLayout* form, QCheckBox* check) { form->addRow(QStr
 
 // Lossless ignores the quality value, so the whole Quality row goes dead (its label, slider,
 // field, - and + and presets chevron) rather than showing a number the file will not use.
-void dim_quality_row_while_lossless(QDialog& dialog, QFormLayout* form, QWidget* quality_row, QCheckBox* lossless) {
+// `lossless` answers the current choice; `connect_changes` hooks the returned sync to the
+// control that holds it.
+void dim_quality_row_while(QDialog& dialog, QFormLayout* form, QWidget* quality_row, std::function<bool()> lossless,
+                           const std::function<void(std::function<void()>)>& connect_changes) {
   QWidget* label = form->labelForField(quality_row);
   if (label != nullptr) {
     // The dialog sheet gives labels one color whatever their state.
     append_themed_style(*label, QStringLiteral("QLabel:disabled { color: @text_disabled; }"));
   }
-  const auto sync = [quality_row, label, lossless] {
-    const bool enabled = !lossless->isChecked();
+  auto sync = [quality_row, label, lossless = std::move(lossless)] {
+    const bool enabled = !lossless();
     quality_row->setEnabled(enabled);
     if (label != nullptr) {
       label->setEnabled(enabled);
     }
   };
-  QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync](bool) { sync(); });
+  connect_changes(sync);
   sync();
+  (void)dialog;
+}
+
+void dim_quality_row_while_lossless(QDialog& dialog, QFormLayout* form, QWidget* quality_row, QCheckBox* lossless) {
+  dim_quality_row_while(
+      dialog, form, quality_row, [lossless] { return lossless->isChecked(); },
+      [&dialog, lossless](std::function<void()> sync) {
+        QObject::connect(lossless, &QCheckBox::toggled, &dialog, [sync](bool) { sync(); });
+      });
+}
+
+void dim_quality_row_while_lossless(QDialog& dialog, QFormLayout* form, QWidget* quality_row, QComboBox* compression) {
+  dim_quality_row_while(
+      dialog, form, quality_row, [compression] { return compression->currentData().toBool(); },
+      [&dialog, compression](std::function<void()> sync) {
+        QObject::connect(compression, &QComboBox::currentIndexChanged, &dialog, [sync](int) { sync(); });
+      });
+}
+
+// The patch and dot note of JPEG XL Options, behind an info mark by the Compression label
+// (GitHub issue 854). The encoder's patch and dot tools stay off on every save
+// (docs/legal-licensing.md); files made elsewhere with them still open normally.
+QString jxl_patch_dot_note() {
+  return QObject::tr("Patchy does not use JPEG XL's patch and dot coding tools, so images with "
+                     "repeated text or small dots can be somewhat larger than with other encoders.");
+}
+
+// The form's slider row for a quality-like setting with the - and + buttons, as wide as the
+// Quality row above it: the room of Quality's presets chevron keeps the two fields lined up
+// (GitHub issue 854).
+QSpinBox* add_stepped_slider_row(QFormLayout* form, QWidget* parent, const QString& label,
+                                 const QString& slider_name, const QString& spin_name, int minimum, int maximum,
+                                 int value) {
+  auto* spin = add_dialog_slider_spin_row(form, parent, label, slider_name, spin_name, minimum, maximum, value,
+                                          QString(), kQualitySpinWithButtonsWidth, 8);
+  show_dialog_spin_step_buttons(spin);
+  reserve_quality_presets_room(spin);
+  return spin;
+}
+
+}  // namespace
+
+QWidget* make_info_marked_form_label(QWidget* parent, const QString& text, const QString& label_object_name,
+                                     const QString& mark_object_name, const QString& note) {
+  auto* row = new QWidget(parent);
+  auto* layout = new QHBoxLayout(row);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(4);
+  auto* label = new QLabel(text, row);
+  label->setObjectName(label_object_name);
+  layout->addWidget(label);
+  layout->addWidget(make_info_tip_mark(row, mark_object_name, note, text, /*beside_group_title*/ false), 0,
+                    Qt::AlignVCenter);
+  row->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  return row;
+}
+
+QComboBox* make_lossless_compression_combo(QWidget* parent, const QString& object_name, bool lossless) {
+  auto* combo = new QComboBox(parent);
+  combo->setObjectName(object_name);
+  combo->addItem(QObject::tr("Lossy (smaller file)"), false);
+  combo->addItem(QObject::tr("Lossless (larger file)"), true);
+  combo->setCurrentIndex(lossless ? 1 : 0);
+  combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+  combo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  return combo;
+}
+
+namespace {
+
+// The mode radios of the WebP, JPEG XL and GIF options dialogs for a document with frames to
+// offer (GitHub issue 854): "Single flattened image" first and chosen unless the remembered
+// `mode_key` says "animation", then "Animation from visible layers" beside the Animation group
+// it opens. Without visible layers the animation radio disables and flatten is forced.
+QRadioButton* add_animation_mode_radios(QVBoxLayout* content, QDialog& dialog, const QString& prefix,
+                                        const QString& mode_key, bool has_visible_frames) {
+  auto* flatten = new QRadioButton(QObject::tr("Single flattened image"), &dialog);
+  flatten->setObjectName(prefix + QStringLiteral("FlattenRadio"));
+  auto* animation = new QRadioButton(QObject::tr("Animation from visible layers"), &dialog);
+  animation->setObjectName(prefix + QStringLiteral("AnimationRadio"));
+  auto* modes = new QButtonGroup(&dialog);
+  modes->addButton(flatten);
+  modes->addButton(animation);
+  const bool animate =
+      has_visible_frames &&
+      app_settings().value(mode_key, QStringLiteral("flatten")).toString() == QStringLiteral("animation");
+  animation->setChecked(animate);
+  flatten->setChecked(!animate);
+  animation->setEnabled(has_visible_frames);
+  content->addWidget(flatten);
+  content->addWidget(animation);
+  return animation;
+}
+
+// The Animation group of the same dialogs: the timing rows, and the explanation of how layers
+// become frames behind an info mark by the title (the Animation Preview's Playback group has
+// the same mark). Object names `<prefix>AnimationGroup` and `<prefix>AnimationInfoButton`.
+QGroupBox* add_animation_group(QVBoxLayout* content, QDialog& dialog, const AnimationTimingControls& timing,
+                               const QString& prefix) {
+  auto* group = new TitleButtonGroupBox(QObject::tr("Animation"), &dialog);
+  group->setObjectName(prefix + QStringLiteral("AnimationGroup"));
+  auto* layout = new QVBoxLayout(group);
+  layout->setContentsMargins(10, 10, 10, 8);
+  layout->addWidget(timing.controls);
+  group->set_title_button(make_info_tip_mark(group, prefix + QStringLiteral("AnimationInfoButton"),
+                                             animation_explanation_text(timing.kind), QObject::tr("Animation"),
+                                             /*beside_group_title*/ true));
+  content->addWidget(group);
+  return group;
+}
+
+// The Animation group shows only while "Animation from visible layers" is chosen, and the
+// dialog takes the height its rows need each time (GitHub issue 854). Without the radios (an
+// animation-only form) it always shows.
+void show_animation_group_while_chosen(QDialog& dialog, QGroupBox* group, QRadioButton* animation_radio) {
+  if (animation_radio == nullptr) {
+    return;
+  }
+  group->setVisible(animation_radio->isChecked());
+  QObject::connect(animation_radio, &QRadioButton::toggled, &dialog, [&dialog, group](bool on) {
+    group->setVisible(on);
+    fit_options_dialog_height(dialog);
+  });
 }
 
 }  // namespace
@@ -1302,47 +1667,8 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     dialog.setObjectName(QStringLiteral("webpSaveOptionsDialog"));
     auto* content = create_options_dialog_chrome(dialog, QObject::tr("WebP Options"));
     dialog.resize(380, 170);
-    QRadioButton* animation_radio = nullptr;
-    if (options.offer_animation) {
-      animation_radio = new QRadioButton(QObject::tr("Animation from visible layers"), &dialog);
-      animation_radio->setObjectName(QStringLiteral("webpAnimationRadio"));
-      auto* flatten = new QRadioButton(QObject::tr("Single flattened image"), &dialog);
-      flatten->setObjectName(QStringLiteral("webpFlattenRadio"));
-      auto* modes = new QButtonGroup(&dialog);
-      modes->addButton(animation_radio);
-      modes->addButton(flatten);
-      const bool animate = options.has_visible_frames &&
-          app_settings().value(QStringLiteral("saveOptions/webpSaveMode"), QStringLiteral("animation")) != QStringLiteral("flatten");
-      animation_radio->setChecked(animate);
-      flatten->setChecked(!animate);
-      animation_radio->setEnabled(options.has_visible_frames);
-      content->addWidget(animation_radio);
-      content->addWidget(flatten);
-    }
-    QDoubleSpinBox* frame_delay = nullptr;
-    QCheckBox* forever_check = nullptr;
-    QSpinBox* plays = nullptr;
-    QCheckBox* keep_earlier = nullptr;
-    if (options.offer_animation || options.webp_animate) {
-      const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Webp, QStringLiteral("webp"),
-                                                           options.animation_frame_delay_ms, options.webp_loop_count,
-                                                           options.animation_keep_earlier_frames);
-      auto* animation_controls = timing.controls;
-      frame_delay = timing.frame_delay;
-      keep_earlier = timing.keep_earlier_check;
-      forever_check = timing.forever_check;
-      plays = timing.plays;
-      auto* hint = timing.explanation;
-      content->addWidget(animation_controls);
-      content->addWidget(hint);
-      if (animation_radio != nullptr) {
-        animation_controls->setEnabled(animation_radio->isChecked());
-        hint->setEnabled(animation_radio->isChecked());
-        QObject::connect(animation_radio, &QRadioButton::toggled, animation_controls, &QWidget::setEnabled);
-        QObject::connect(animation_radio, &QRadioButton::toggled, hint, &QWidget::setEnabled);
-      }
-    }
-
+    // The format's settings first, as in the other options dialogs, then what to write
+    // (GitHub issue 854).
     auto* form = new QFormLayout();
     form->setContentsMargins(0, 0, 0, 0);
     form->setHorizontalSpacing(10);
@@ -1357,21 +1683,35 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     add_form_check_row(form, lossless);
     content->addLayout(form);
 
+    QRadioButton* animation_radio = nullptr;
+    if (options.offer_animation) {
+      animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("webp"),
+                                                  QStringLiteral("saveOptions/webpSaveMode"), options.has_visible_frames);
+    }
+    std::optional<AnimationTimingControls> timing;
+    if (options.offer_animation || options.webp_animate) {
+      timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Webp, QStringLiteral("webp"),
+                                                options.animation_frame_delay_ms, options.webp_loop_count,
+                                                options.animation_keep_earlier_frames, /*explanation_label*/ false);
+      auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("webp"));
+      show_animation_group_while_chosen(dialog, group, animation_radio);
+    }
+
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
-    if (frame_delay != nullptr && !for_export) finish_export_dialog_size(dialog);
+    if (timing.has_value() && !for_export) finish_export_dialog_size(dialog);
 
     dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
-    if (frame_delay != nullptr) {
+    if (timing.has_value()) {
       options.webp_animate = animation_radio == nullptr || animation_radio->isChecked();
-      options.animation_frame_delay_ms = static_cast<int>(std::llround(frame_delay->value() * 1000));
+      options.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
-      options.webp_loop_count = forever_check->isChecked() ? 0 : plays->value();
-      options.animation_keep_earlier_frames = keep_earlier->isChecked();
+      options.webp_loop_count = animation_timing_loop_count(*timing);
+      options.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
       if (animation_radio != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/webpSaveMode"),
             options.webp_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
@@ -1390,110 +1730,69 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     dialog.setObjectName(QStringLiteral("jxlSaveOptionsDialog"));
     auto* content = create_options_dialog_chrome(dialog, QObject::tr("JPEG XL Options"));
     dialog.resize(400, 230);
-    QRadioButton* animation_radio = nullptr;
-    if (options.offer_animation) {
-      animation_radio = new QRadioButton(QObject::tr("Animation from visible layers"), &dialog);
-      animation_radio->setObjectName(QStringLiteral("jxlAnimationRadio"));
-      auto* flatten = new QRadioButton(QObject::tr("Single flattened image"), &dialog);
-      flatten->setObjectName(QStringLiteral("jxlFlattenRadio"));
-      auto* modes = new QButtonGroup(&dialog);
-      modes->addButton(animation_radio);
-      modes->addButton(flatten);
-      const bool animate = options.has_visible_frames &&
-          app_settings().value(QStringLiteral("saveOptions/jxlSaveMode"), QStringLiteral("animation")) != QStringLiteral("flatten");
-      animation_radio->setChecked(animate);
-      flatten->setChecked(!animate);
-      animation_radio->setEnabled(options.has_visible_frames);
-      content->addWidget(animation_radio);
-      content->addWidget(flatten);
-    }
-    QDoubleSpinBox* frame_delay = nullptr;
-    QCheckBox* forever_check = nullptr;
-    QSpinBox* plays = nullptr;
-    QCheckBox* keep_earlier = nullptr;
-    if (options.offer_animation || options.jxl_animate) {
-      const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Jxl, QStringLiteral("jxl"),
-                                                           options.animation_frame_delay_ms, options.jxl_loop_count,
-                                                           options.animation_keep_earlier_frames);
-      auto* animation_controls = timing.controls;
-      frame_delay = timing.frame_delay;
-      keep_earlier = timing.keep_earlier_check;
-      forever_check = timing.forever_check;
-      plays = timing.plays;
-      auto* hint = timing.explanation;
-      content->addWidget(animation_controls);
-      content->addWidget(hint);
-      if (animation_radio != nullptr) {
-        animation_controls->setEnabled(animation_radio->isChecked());
-        hint->setEnabled(animation_radio->isChecked());
-        QObject::connect(animation_radio, &QRadioButton::toggled, animation_controls, &QWidget::setEnabled);
-        QObject::connect(animation_radio, &QRadioButton::toggled, hint, &QWidget::setEnabled);
-      }
-    }
-
+    // GitHub issue 854: Compression, Quality and Effort at the top, as in the JPEG and JPEG 2000
+    // dialogs and Export for Web, then what to write.
     auto* form = new QFormLayout();
     form->setContentsMargins(0, 0, 0, 0);
     form->setHorizontalSpacing(10);
     form->setVerticalSpacing(8);
+    // Lossy or Lossless as one row (saveOptions/jxlLossless keeps its meaning). The note on the
+    // patch and dot coding tools, which the encoder keeps off on every save
+    // (docs/legal-licensing.md), sits behind the info mark by its label.
+    auto* compression = make_lossless_compression_combo(&dialog, QStringLiteral("jxlCompressionCombo"),
+                                                        options.jxl_lossless);
+    auto* compression_label =
+        make_info_marked_form_label(&dialog, QObject::tr("Compression:"), QStringLiteral("jxlCompressionLabel"),
+                                    QStringLiteral("jxlSaveNoteInfoButton"), jxl_patch_dot_note());
+    form->addRow(compression_label, compression);
     auto* quality = add_dialog_slider_spin_row(form, &dialog, QObject::tr("Quality:"),
                                                QStringLiteral("jxlQualitySlider"), QStringLiteral("jxlQualitySpin"),
                                                1, 100, std::clamp(options.jxl_quality, 1, 100),
                                                QStringLiteral("%"), kQualitySpinWithButtonsWidth, 8);
     add_quality_field_controls(quality, QStringLiteral("jxlQualityPresets"));
     const auto effort_text = QObject::tr("Higher effort makes smaller files and takes longer to save.");
-    auto* effort = new QSpinBox(&dialog);
-    effort->setObjectName(QStringLiteral("jxlEffortSpin"));
-    effort->setRange(1, 9);
-    effort->setValue(std::clamp(options.jxl_effort, 1, 9));
+    auto* effort = add_stepped_slider_row(form, &dialog, QObject::tr("Effort:"), QStringLiteral("jxlEffortSlider"),
+                                          QStringLiteral("jxlEffortSpin"), 1, 9, std::clamp(options.jxl_effort, 1, 9));
     effort->setToolTip(effort_text);
-    configure_dialog_spinbox(effort, 96);
-    show_dialog_spin_step_buttons(effort);
-    // The field and its buttons keep their width; the row's spare room stays empty.
-    auto* effort_row = new QWidget(&dialog);
-    auto* effort_layout = new QHBoxLayout(effort_row);
-    effort_layout->setContentsMargins(0, 0, 0, 0);
-    effort_layout->addWidget(effort);
-    effort_layout->addStretch(1);
     // As tall as the field: a dialog grown for its wrapped notes must not stretch the row and
     // drop the field below its label.
-    effort_row->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    form->addRow(QObject::tr("Effort:"), effort_row);
+    effort->parentWidget()->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     // What Effort does, in sight rather than only in the tooltip (GitHub issue 845).
     auto* effort_hint = new QLabel(effort_text, &dialog);
     effort_hint->setObjectName(QStringLiteral("jxlEffortHint"));
     effort_hint->setWordWrap(true);
     set_themed_style(*effort_hint, QStringLiteral("color: @hint_text;"));
     form->addRow(QString(), effort_hint);
-
-    auto* lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), &dialog);
-    lossless->setObjectName(QStringLiteral("jxlLosslessCheck"));
-    lossless->setChecked(options.jxl_lossless);
-    add_form_check_row(form, lossless);
     content->addLayout(form);
 
-    // The encoder's patch and dot tools stay off on every save (docs/legal-licensing.md);
-    // files made elsewhere with them still open normally.
-    auto* note = new QLabel(QObject::tr("Patchy does not use JPEG XL's patch and dot coding tools, so images with "
-                                        "repeated text or small dots can be somewhat larger than with other encoders."),
-                            &dialog);
-    note->setObjectName(QStringLiteral("jxlSaveNote"));
-    note->setWordWrap(true);
-    content->addWidget(note);
+    QRadioButton* animation_radio = nullptr;
+    if (options.offer_animation) {
+      animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("jxl"),
+                                                  QStringLiteral("saveOptions/jxlSaveMode"), options.has_visible_frames);
+    }
+    std::optional<AnimationTimingControls> timing;
+    if (options.offer_animation || options.jxl_animate) {
+      timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Jxl, QStringLiteral("jxl"),
+                                                options.animation_frame_delay_ms, options.jxl_loop_count,
+                                                options.animation_keep_earlier_frames, /*explanation_label*/ false);
+      auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("jxl"));
+      show_animation_group_while_chosen(dialog, group, animation_radio);
+    }
     const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
 
-    if (frame_delay != nullptr && !for_export) finish_export_dialog_size(dialog);
+    if (timing.has_value() && !for_export) finish_export_dialog_size(dialog);
 
-    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
+    dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), compression);
 
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
-    if (frame_delay != nullptr) {
+    if (timing.has_value()) {
       options.jxl_animate = animation_radio == nullptr || animation_radio->isChecked();
-      options.animation_frame_delay_ms = static_cast<int>(std::llround(frame_delay->value() * 1000));
+      options.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
-      options.jxl_loop_count = forever_check->isChecked() ? 0 : plays->value();
-      options.animation_keep_earlier_frames = keep_earlier->isChecked();
+      options.jxl_loop_count = animation_timing_loop_count(*timing);
+      options.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
       if (animation_radio != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/jxlSaveMode"),
             options.jxl_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
@@ -1501,7 +1800,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     }
     options.jxl_quality = quality->value();
     options.jxl_effort = effort->value();
-    options.jxl_lossless = lossless->isChecked();
+    options.jxl_lossless = compression->currentData().toBool();
     if (section.has_value()) {
       apply_export_section(options, *section);
     }
@@ -2296,48 +2595,26 @@ std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSa
       dialog, offer_flatten_choice ? QObject::tr("GIF Options") : QObject::tr("Animated GIF Options"));
   dialog.resize(380, offer_flatten_choice ? 280 : 230);
 
+  // Single flattened image first and chosen unless the remembered saveOptions/gifSaveMode says
+  // animation (GitHub issue 854); the Animation group shows only for the animation.
   QRadioButton* animation_radio = nullptr;
-  QRadioButton* flatten_radio = nullptr;
   if (offer_flatten_choice) {
-    animation_radio = new QRadioButton(QObject::tr("Animation from visible layers"), &dialog);
-    animation_radio->setObjectName(QStringLiteral("gifAnimationRadio"));
-    flatten_radio = new QRadioButton(QObject::tr("Single flattened image"), &dialog);
-    flatten_radio->setObjectName(QStringLiteral("gifFlattenRadio"));
-    auto* mode_group = new QButtonGroup(&dialog);
-    mode_group->addButton(animation_radio);
-    mode_group->addButton(flatten_radio);
-    // Animation is the remembered default: an opened animated GIF re-saves as an
-    // animation without extra choices.
-    const auto stored_mode =
-        app_settings().value(QStringLiteral("saveOptions/gifSaveMode"), QStringLiteral("animation")).toString();
-    const bool animate = has_visible_frames && stored_mode != QStringLiteral("flatten");
-    animation_radio->setChecked(animate);
-    flatten_radio->setChecked(!animate);
-    animation_radio->setEnabled(has_visible_frames);
-    content->addWidget(animation_radio);
-    content->addWidget(flatten_radio);
+    animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("gif"),
+                                                QStringLiteral("saveOptions/gifSaveMode"), has_visible_frames);
   }
 
   const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Gif, QStringLiteral("gif"),
                                                        std::clamp(options.gif_frame_delay_cs, 0, 0xffff) * 10, 0,
-                                                       options.animation_keep_earlier_frames);
-  auto* delay_row = timing.controls;
+                                                       options.animation_keep_earlier_frames,
+                                                       /*explanation_label*/ false);
+  auto* group = add_animation_group(content, dialog, timing, QStringLiteral("gif"));
+  show_animation_group_while_chosen(dialog, group, animation_radio);
   auto* delay_spin = timing.frame_delay;
-  content->addWidget(delay_row);
-  auto* explanation = timing.explanation;
-  content->addWidget(explanation);
   const auto section =
       finish_options_dialog(content, dialog, for_export, QStringLiteral("gif"), document_size);
-
-  const auto sync_animation_controls = [delay_row, explanation, animation_radio] {
-    const bool animate = animation_radio == nullptr || animation_radio->isChecked();
-    delay_row->setEnabled(animate);
-    explanation->setEnabled(animate);
-  };
-  if (animation_radio != nullptr) {
-    QObject::connect(animation_radio, &QRadioButton::toggled, &dialog, sync_animation_controls);
+  if (!for_export) {
+    finish_export_dialog_size(dialog);
   }
-  sync_animation_controls();
 
   if (exec_dialog(dialog) != QDialog::Accepted) {
     return std::nullopt;

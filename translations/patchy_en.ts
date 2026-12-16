@@ -17219,6 +17219,14 @@ Do you want to replace it?</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -17237,6 +17237,14 @@ Deseja substituí-lo?</translation>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>O Patchy e o Photoshop reabrem o PDF com todas as camadas. Outros programas de PDF mostram só a página, e o arquivo fica maior.</translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>Predefinições de duração do quadro</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>Com perdas (arquivo menor)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
