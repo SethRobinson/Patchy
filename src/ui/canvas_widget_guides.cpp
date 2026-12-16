@@ -820,10 +820,27 @@ CanvasWidget::RectSnapResult CanvasWidget::snapped_rects_delta_with_matches(cons
     return result;
   }
 
-  // Exact-only (Ctrl held, GitHub issue 843) accepts a line only where a feature
-  // already sits on it: the same scan, so the guide shows, but nothing pulls.
-  constexpr double kExactMatchDistance = 1e-6;
-  const auto tolerance = exact_only ? kExactMatchDistance : kSnapToleranceScreenPixels / std::max(zoom_, 0.0001);
+  // Exact-only (Ctrl held, GitHub issue 843) runs the same scan, so the guide shows,
+  // but nothing pulls. A line counts as matched where the feature sits as close to it
+  // as the drag can put it: within half a step of the positions the delta takes (a
+  // whole pixel for layers, more when zoomed out; a screen pixel for shapes). An
+  // odd-sized layer's center sits on a half pixel and never lands on a whole-pixel
+  // line exactly (the second follow-up on issue 843). The window is half-open, so a
+  // half-pixel center shows the guide on one step, not on both sides of the line: the
+  // step a snap would round to (std::lround, halves away from zero), so the guide
+  // shows where releasing Ctrl would land the layer.
+  constexpr double kExactEpsilon = 1e-6;
+  const auto zoom = std::max(zoom_, 0.0001);
+  const auto exact_half_step = (whole_pixel_delta ? std::max(1.0, 1.0 / zoom) : 1.0 / zoom) / 2.0;
+  const auto tolerance = exact_only ? exact_half_step + kExactEpsilon : kSnapToleranceScreenPixels / zoom;
+  const auto in_reach = [&](double correction, double raw) {
+    if (!exact_only) {
+      return true;
+    }
+    // `raw + correction` is the delta that puts the feature on the line.
+    return raw + correction >= 0.0 ? correction < exact_half_step - kExactEpsilon
+                                   : correction > -exact_half_step + kExactEpsilon;
+  };
   auto adjusted_x = raw_delta.x();
   auto adjusted_y = raw_delta.y();
   double best_x = exact_only ? tolerance : tolerance + 0.0001;
@@ -844,7 +861,7 @@ CanvasWidget::RectSnapResult CanvasWidget::snapped_rects_delta_with_matches(cons
   const auto consider_x = [&](double source, const SnapCandidate& target, QRectF source_span) {
     const auto correction = target.position - (source + raw_delta.x());
     const auto distance = std::abs(correction);
-    if (distance <= best_x) {
+    if (distance <= best_x && in_reach(correction, raw_delta.x())) {
       best_x = distance;
       adjusted_x = raw_delta.x() + correction;
       result.x = SnapMatch{target.kind, target.position, source_span, target.span};
@@ -854,7 +871,7 @@ CanvasWidget::RectSnapResult CanvasWidget::snapped_rects_delta_with_matches(cons
   const auto consider_y = [&](double source, const SnapCandidate& target, QRectF source_span) {
     const auto correction = target.position - (source + raw_delta.y());
     const auto distance = std::abs(correction);
-    if (distance <= best_y) {
+    if (distance <= best_y && in_reach(correction, raw_delta.y())) {
       best_y = distance;
       adjusted_y = raw_delta.y() + correction;
       result.y = SnapMatch{target.kind, target.position, source_span, target.span};

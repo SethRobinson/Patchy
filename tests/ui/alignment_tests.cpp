@@ -324,6 +324,100 @@ void ui_move_snap_ctrl_held_mid_drag_skips_snapping() {
   CHECK(mover != nullptr && mover->bounds().x == 90);
 }
 
+// The second follow-up on GitHub issue 843: an odd-sized layer's center sits on a
+// half pixel, so with Ctrl held it never lands exactly on a whole-pixel line. Its
+// guide shows on the one step a snap would land on (lround: halves away from zero)
+// and on no other, and nothing pulls the layer. Mover 35x25 at 10,100: center
+// 27.5,112.5. Targets: the canvas center 120,75; the target core 90..130 x 40..70
+// (center 110,55, bottom 70).
+void ui_move_snap_ctrl_held_shows_half_pixel_center_guides() {
+  SnapScene scene(patchy::Rect{10, 100, 35, 25});
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  const auto start = scene.canvas->widget_position_for_document_point(QPoint(22, 112));
+  const auto move_to = [&](QPoint delta, Qt::KeyboardModifiers modifiers) {
+    send_mouse(*scene.canvas, QEvent::MouseMove, start + delta, Qt::NoButton, Qt::LeftButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto press = [&] {
+    send_mouse(*scene.canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    move_to(QPoint(20, 0), Qt::ControlModifier);  // past the drag threshold, no line in reach
+    CHECK(!scene.canvas->move_snap_match_x().has_value());
+    CHECK(!scene.canvas->move_snap_match_y().has_value());
+  };
+  const auto release_and_undo = [&](QPoint delta, Qt::KeyboardModifiers modifiers) {
+    send_mouse(*scene.canvas, QEvent::MouseButtonRelease, start + delta, Qt::LeftButton, Qt::NoButton, modifiers);
+    QApplication::processEvents();
+    const auto* mover = find_layer(scene.window, "Mover");
+    const auto landed = mover != nullptr ? QPoint(mover->bounds().x, mover->bounds().y) : QPoint(-1, -1);
+    patchy::ui::MainWindowTestAccess::undo(scene.window);
+    QApplication::processEvents();
+    return landed;
+  };
+  const auto match_at = [](const std::optional<patchy::ui::CanvasWidget::SnapMatch>& match, Kind kind,
+                           double position) {
+    return match.has_value() && match->kind == kind && match->position == position;
+  };
+
+  // Center x against the canvas center: 27.5 + 93 = 120.5 shows the guide, 92 does not.
+  press();
+  move_to(QPoint(92, 0), Qt::ControlModifier);
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(92, 0));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  move_to(QPoint(93, 0), Qt::ControlModifier);
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(93, 0));
+  CHECK(match_at(scene.canvas->move_snap_match_x(), Kind::Document, 120.0));
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  save_widget_artifact("ui_move_snap_ctrl_held_half_pixel_center", *scene.canvas);
+  move_to(QPoint(94, 0), Qt::ControlModifier);
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  move_to(QPoint(93, 0), Qt::ControlModifier);
+  CHECK(release_and_undo(QPoint(93, 0), Qt::ControlModifier) == QPoint(103, 100));
+
+  // Without Ctrl the snap lands on that same step from 1.5 px away, with the guide.
+  press();
+  move_to(QPoint(91, 0), Qt::NoModifier);
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(93, 0));
+  CHECK(match_at(scene.canvas->move_snap_match_x(), Kind::Document, 120.0));
+  CHECK(release_and_undo(QPoint(91, 0), Qt::NoModifier) == QPoint(103, 100));
+
+  // Center x against another layer's center (110): 27.5 + 83 = 110.5.
+  press();
+  move_to(QPoint(82, 0), Qt::ControlModifier);
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  move_to(QPoint(83, 0), Qt::ControlModifier);
+  CHECK(match_at(scene.canvas->move_snap_match_x(), Kind::Layer, 110.0));
+  CHECK(release_and_undo(QPoint(83, 0), Qt::ControlModifier) == QPoint(93, 100));
+
+  // Center y against another layer's bottom (70), on a negative delta: 112.5 - 43 =
+  // 69.5 shows the guide, -42 and -44 do not.
+  press();
+  move_to(QPoint(0, -42), Qt::ControlModifier);
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  move_to(QPoint(0, -43), Qt::ControlModifier);
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(0, -43));
+  CHECK(match_at(scene.canvas->move_snap_match_y(), Kind::Layer, 70.0));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  save_widget_artifact("ui_move_snap_ctrl_held_half_pixel_center_bottom", *scene.canvas);
+  move_to(QPoint(0, -44), Qt::ControlModifier);
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(release_and_undo(QPoint(0, -44), Qt::ControlModifier) == QPoint(10, 56));
+
+  // Without Ctrl, from 1.5 px away, the snap lands on -43 too.
+  press();
+  move_to(QPoint(0, -41), Qt::NoModifier);
+  CHECK(scene.canvas->move_drag_delta_for_testing() == QPoint(0, -43));
+  CHECK(match_at(scene.canvas->move_snap_match_y(), Kind::Layer, 70.0));
+  CHECK(release_and_undo(QPoint(0, -41), Qt::NoModifier) == QPoint(10, 57));
+
+  // Center y against another layer's center (55): 112.5 - 58 = 54.5.
+  press();
+  move_to(QPoint(0, -57), Qt::ControlModifier);
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  move_to(QPoint(0, -58), Qt::ControlModifier);
+  CHECK(match_at(scene.canvas->move_snap_match_y(), Kind::Layer, 55.0));
+  CHECK(release_and_undo(QPoint(0, -58), Qt::ControlModifier) == QPoint(10, 42));
+}
+
 // Whole-shape drags (GitHub issue 695): Path Select, and Ctrl in a shape tool,
 // snap the moved shape's bounds like the Move tool snaps a layer.
 //
@@ -1343,6 +1437,8 @@ std::vector<patchy::test::TestCase> alignment_tests() {
        ui_move_snap_draws_alignment_guide_and_clears_on_release},
       {"ui_move_snap_shift_constraint_drops_pinned_axis_guide", ui_move_snap_shift_constraint_drops_pinned_axis_guide},
       {"ui_move_snap_ctrl_held_mid_drag_skips_snapping", ui_move_snap_ctrl_held_mid_drag_skips_snapping},
+      {"ui_move_snap_ctrl_held_shows_half_pixel_center_guides",
+       ui_move_snap_ctrl_held_shows_half_pixel_center_guides},
       {"ui_shape_drag_snap_path_select_lands_on_layer_edge_and_clears_guide",
        ui_shape_drag_snap_path_select_lands_on_layer_edge_and_clears_guide},
       {"ui_shape_drag_snap_ctrl_in_shape_tool_lands_on_layer_edge",
