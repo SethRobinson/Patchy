@@ -101,6 +101,7 @@
 #include <QEvent>
 #include <QFont>
 #include <QLabel>
+#include <QScrollArea>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -1178,7 +1179,19 @@ QStringList clipped_labels(QWidget& root) {
     };
     // A label laid out past the edge of its own window is clipped just as surely as one
     // squeezed too short, and a window sized from a bad measurement produces exactly that.
-    if (auto* top = label->window(); top != nullptr) {
+    // Inside a scroll area the edge is the scrolled content's: a label below the viewport is
+    // reached by scrolling.
+    QWidget* top = label->window();
+    for (QWidget* ancestor = label->parentWidget(); ancestor != nullptr && ancestor != top;
+         ancestor = ancestor->parentWidget()) {
+      auto* viewport = ancestor->parentWidget();
+      auto* scroll = viewport != nullptr ? qobject_cast<QScrollArea*>(viewport->parentWidget()) : nullptr;
+      if (scroll != nullptr && scroll->widget() == ancestor) {
+        top = ancestor;
+        break;
+      }
+    }
+    if (top != nullptr) {
       const QRect in_window(label->mapTo(top, QPoint(0, 0)), label->size());
       if (!top->rect().contains(in_window)) {
         clipped.append(QStringLiteral("%1 (extends outside its window: label %2x%3 at %4,%5, window %6x%7)")

@@ -42,6 +42,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QAction>
 #include <QMenu>
 #include <QPainter>
 #include <QPushButton>
@@ -52,6 +53,7 @@
 #include <QSpontaneKeyEvent>
 #include <QWheelEvent>
 #include <QTimer>
+#include <QSlider>
 #include <QToolButton>
 #include <QTreeWidget>
 
@@ -1001,8 +1003,10 @@ void ui_web_export_animation_plays_in_the_preview() {
             explanation != nullptr) {
           CHECK(delay->isVisible() && forever_check->isVisible() && explanation->isVisible());
           CHECK(!gif_delay->isVisible());
-          auto* form = qobject_cast<QFormLayout*>(delay->parentWidget()->layout());
-          auto* label = form != nullptr ? qobject_cast<QLabel*>(form->labelForField(delay)) : nullptr;
+          // The field and its presets chevron are one row of the form (GitHub issue 854).
+          auto* delay_row = delay->parentWidget();
+          auto* form = qobject_cast<QFormLayout*>(delay_row->parentWidget()->layout());
+          auto* label = form != nullptr ? qobject_cast<QLabel*>(form->labelForField(delay_row)) : nullptr;
           CHECK(label != nullptr && label->text() == QStringLiteral("Default frame delay:"));
           CHECK(forever_check->isChecked() && !plays->isEnabled());
           // "Keep earlier frames" is one value across the formats too, off by default.
@@ -1927,6 +1931,76 @@ void with_web_export_dialog(const patchy::Document& document, const std::functio
   CHECK(inspected);
 }
 
+// GitHub issue 854: Export for Web's JPEG XL settings match JPEG XL Options (Compression as Lossy
+// or Lossless, the patch and dot note behind an info mark, Effort on a slider like Quality's),
+// and the shared animation rows have the frame delay presets, Forever on the Play count row and
+// Keep earlier frames in the field column.
+void ui_web_export_jxl_compression_effort_and_animation_rows() {
+  WebExportSettingsGuard guard;
+  patchy::ui::MainWindow window;
+  const auto document = animation_fixture_document(window);
+  auto settings = patchy::ui::load_web_export_settings();
+  settings.format = WebExportFormat::Jxl;
+  settings.jxl_animate = true;
+  settings.jxl_lossless = false;
+  patchy::ui::save_web_export_settings(settings);
+  with_web_export_dialog(document, [](QDialog& dialog) {
+    QApplication::processEvents();
+    auto* group = dialog.findChild<QGroupBox*>(QStringLiteral("webExportJxlGroup"));
+    auto* compression = dialog.findChild<QComboBox*>(QStringLiteral("webExportJxlCompressionCombo"));
+    auto* note = dialog.findChild<QAbstractButton*>(QStringLiteral("webExportJxlNoteInfoButton"));
+    auto* quality = dialog.findChild<QSpinBox*>(QStringLiteral("webExportJxlQualitySpin"));
+    auto* effort = dialog.findChild<QSpinBox*>(QStringLiteral("webExportJxlEffortSpin"));
+    auto* effort_slider = dialog.findChild<QSlider*>(QStringLiteral("webExportJxlEffortSlider"));
+    CHECK(group && compression && note && quality && effort && effort_slider);
+    if (!(group && compression && note && quality && effort && effort_slider)) return;
+    CHECK(group->isVisible());
+    CHECK(dialog.findChild<QCheckBox*>(QStringLiteral("webExportJxlLosslessCheck")) == nullptr);
+    CHECK(note->toolTip().contains(QStringLiteral("patch and dot")));
+    CHECK(compression->currentData().toBool() == false);
+    const auto top = [group](const QWidget* widget) { return widget->mapTo(group, QPoint()).y(); };
+    CHECK(top(compression) < top(quality) && top(quality) < top(effort));
+    CHECK(effort->mapTo(group, QPoint(effort->width(), 0)).x() ==
+          quality->mapTo(group, QPoint(quality->width(), 0)).x());
+    effort_slider->setValue(3);
+    CHECK(effort->value() == 3);
+    // Lossless rests the Quality row.
+    CHECK(quality->isEnabled());
+    compression->setCurrentIndex(1);
+    QApplication::processEvents();
+    CHECK(!quality->isEnabled());
+    compression->setCurrentIndex(0);
+    QApplication::processEvents();
+    CHECK(quality->isEnabled());
+
+    auto* delay = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("webExportJxlFrameDelaySpin"));
+    auto* presets = dialog.findChild<QToolButton*>(QStringLiteral("webExportJxlFrameDelayPresetsButton"));
+    auto* forever_check = dialog.findChild<QCheckBox*>(QStringLiteral("webExportJxlForeverCheck"));
+    auto* plays = dialog.findChild<QSpinBox*>(QStringLiteral("webExportJxlPlayCountSpin"));
+    auto* keep = dialog.findChild<QCheckBox*>(QStringLiteral("webExportJxlKeepEarlierFramesCheck"));
+    CHECK(delay && presets && forever_check && plays && keep);
+    if (!(delay && presets && forever_check && plays && keep)) return;
+    CHECK(presets->isVisible() && presets->menu() != nullptr);
+    if (presets->menu() != nullptr) {
+      const auto actions = presets->menu()->actions();
+      CHECK(actions.size() == 5);
+      if (actions.size() == 5) {
+        CHECK(actions[0]->text() == QStringLiteral("0.05 s") && actions[4]->text() == QStringLiteral("1 s"));
+        actions[2]->trigger();
+        CHECK(delay->value() == 0.2);
+      }
+    }
+    // Forever after the play count on one row; Keep earlier frames in the field column.
+    CHECK(forever_check->parentWidget() == plays->parentWidget());
+    CHECK(forever_check->mapTo(&dialog, QPoint()).x() > plays->mapTo(&dialog, QPoint()).x());
+    CHECK(keep->mapTo(&dialog, QPoint()).x() == delay->mapTo(&dialog, QPoint()).x());
+    CHECK(keep->mapTo(&dialog, QPoint()).x() > delay->parentWidget()->parentWidget()->mapTo(&dialog, QPoint()).x());
+    CHECK(clipped_labels(*group).isEmpty());
+    patchy::test::ui::save_widget_artifact("i854_web_export_jxl_column", *group->parentWidget());
+    patchy::test::ui::save_widget_artifact("i854_web_export_jxl_dialog", dialog);
+  });
+}
+
 // The dialog opens at its smallest size the first time, and keeps its size and compare mode
 // when it is cancelled (GitHub issue 571).
 void ui_web_export_dialog_keeps_size_and_compare_mode_through_cancel() {
@@ -2566,6 +2640,7 @@ void ui_web_export_spinner_stops_when_the_shown_results_arrive() {
 
 std::vector<patchy::test::TestCase> web_export_tests() {
   return {
+      {"ui_web_export_jxl_compression_effort_and_animation_rows", ui_web_export_jxl_compression_effort_and_animation_rows},
       {"ui_web_export_defaults_and_options", ui_web_export_defaults_and_options},
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},
       {"ui_web_export_engine_drops_stale_requests", ui_web_export_engine_drops_stale_requests},

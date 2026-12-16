@@ -45,6 +45,7 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionGroupBox>
@@ -301,21 +302,28 @@ bool mentions_all_layers(const QString& text) {
 }
 
 // Opens one animation options dialog (parented to `window`, so it carries the app theme),
-// checks its explanation names the "all" rules and no label clips, captures it when
-// `capture` is set, and cancels.
+// picks the animation when the dialog offers the choice, checks its explanation (the info
+// mark by the Animation group's title, GitHub issue 854) names the "all" rules and no label
+// clips, captures it when `capture` is set, and cancels.
 void check_animation_options_dialog(patchy::ui::MainWindow& window, const QString& object_name,
-                                    const QString& label_name, const std::string& capture,
+                                    const QString& info_name, const std::string& capture,
                                     const std::function<bool(QWidget*)>& open) {
   bool saw_dialog = false;
   QTimer::singleShot(0, guarded([&] {
     auto* dialog = find_top_level_dialog(object_name);
     CHECK(dialog != nullptr);
     if (dialog == nullptr) return;
-    auto* label = dialog->findChild<QLabel*>(label_name);
-    CHECK(label != nullptr);
-    if (label != nullptr) {
-      CHECK(mentions_all_layers(label->text()));
-      CHECK(label->wordWrap());
+    for (auto* radio : dialog->findChildren<QRadioButton*>()) {
+      if (radio->objectName().endsWith(QStringLiteral("AnimationRadio")) && !radio->isChecked()) {
+        radio->click();
+        QApplication::processEvents();
+      }
+    }
+    auto* info = dialog->findChild<QAbstractButton*>(info_name);
+    CHECK(info != nullptr);
+    if (info != nullptr) {
+      CHECK(info->isVisible());
+      CHECK(mentions_all_layers(info->toolTip()));
     }
     const auto clipped = clipped_labels(*dialog);
     for (const auto& entry : clipped) {
@@ -364,14 +372,14 @@ void ui_animation_texts_explain_all_layers_in_every_language() {
     patchy::ui::ImageSaveOptions defaults;
     // Save As .gif on a layered document, then File > Export > Layers as Animated GIF.
     check_animation_options_dialog(window, QStringLiteral("gifSaveOptionsDialog"),
-                                   QStringLiteral("gifAnimationExplanationLabel"), shot("gif_save_options_all_note"),
+                                   QStringLiteral("gifAnimationInfoButton"), shot("gif_save_options_all_note"),
                                    [&](QWidget* parent) {
                                      return patchy::ui::prompt_gif_save_options(parent, defaults, true, false, true,
                                                                                 document_size)
                                          .has_value();
                                    });
     check_animation_options_dialog(window, QStringLiteral("gifSaveOptionsDialog"),
-                                   QStringLiteral("gifAnimationExplanationLabel"), shot("gif_export_options_all_note"),
+                                   QStringLiteral("gifAnimationInfoButton"), shot("gif_export_options_all_note"),
                                    [&](QWidget* parent) {
                                      return patchy::ui::prompt_gif_save_options(parent, defaults, false, true, true,
                                                                                 document_size)
@@ -382,14 +390,14 @@ void ui_animation_texts_explain_all_layers_in_every_language() {
     offered.offer_animation = true;
     offered.has_visible_frames = true;
     check_animation_options_dialog(window, QStringLiteral("webpSaveOptionsDialog"),
-                                   QStringLiteral("webpAnimationExplanationLabel"), std::string(),
+                                   QStringLiteral("webpAnimationInfoButton"), std::string(),
                                    [&](QWidget* parent) {
                                      return patchy::ui::prompt_image_save_options(parent, QStringLiteral("webp"),
                                                                                   offered, false, document_size)
                                          .has_value();
                                    });
     check_animation_options_dialog(window, QStringLiteral("jxlSaveOptionsDialog"),
-                                   QStringLiteral("jxlAnimationExplanationLabel"), std::string(),
+                                   QStringLiteral("jxlAnimationInfoButton"), std::string(),
                                    [&](QWidget* parent) {
                                      return patchy::ui::prompt_image_save_options(parent, QStringLiteral("jxl"),
                                                                                   offered, false, document_size)
@@ -1036,6 +1044,13 @@ void ui_animated_export_keeps_earlier_frames() {
       auto* dialog = find_top_level_dialog(dialog_name);
       CHECK(dialog != nullptr);
       if (dialog == nullptr) return;
+      // The Animation group shows once the animation is picked (GitHub issue 854).
+      for (auto* radio : dialog->findChildren<QRadioButton*>()) {
+        if (radio->objectName().endsWith(QStringLiteral("AnimationRadio")) && !radio->isChecked()) {
+          radio->click();
+          QApplication::processEvents();
+        }
+      }
       auto* check = dialog->findChild<QCheckBox*>(check_name);
       CHECK(check != nullptr);
       if (check != nullptr) {

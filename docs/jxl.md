@@ -79,8 +79,9 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   delay token GIF and WebP use; the loop count goes to metadata `jxl.loop_count` (0
   forever). A still multi-frame (layered) file is coalesced into one layer.
 - Export: Save As and Export offer "Animation from visible layers" when the document has
-  two or more layers, exactly as WebP does (`saveOptions/jxlSaveMode` remembers the
-  choice). `write_animated_layers` renders each visible top-level layer, applies the export
+  two or more layers, exactly as WebP does: "Single flattened image" first and chosen until
+  an animation is (`saveOptions/jxlSaveMode` remembers the choice), the timing rows in an
+  Animation group shown only for the animation ([animation.md](animation.md#save-as-and-export-as-dialogs)). `write_animated_layers` renders each visible top-level layer, applies the export
   transforms per frame, and feeds `jxl::AnimationEncoder` (ticks are milliseconds, frames
   RGBA). A layer name's time token overrides the default delay. Animated export is 8-bit:
   a 16 or 32-bit document is narrowed first (`flat_writer_needs_8bit_document`).
@@ -97,9 +98,14 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   (sets `uses_original_profile`), effort 1 to 9 (default 7). Settings keys
   `saveOptions/jxlQuality`, `jxlLossless`, `jxlEffort`; script `saveAs`/`exportAs` keys
   `quality`, `lossless`, `effort`, `animate`, `frameDelayMs`, `loopCount`, `keepEarlierFrames`, `metadata`.
-  The registry writer uses the defaults. The JPEG XL Options dialog gives Quality and Effort
-  their - and + buttons, Quality the presets chevron (`add_quality_presets_button`), and shows
-  Effort's explanation under the field (`jxlEffortHint`, GitHub issue 845).
+  The registry writer uses the defaults. The JPEG XL Options dialog starts with Compression,
+  Quality and Effort (GitHub issue 854): Compression is a combo, Lossy (smaller file) or
+  Lossless (larger file) (`make_lossless_compression_combo`, still `jxlLossless`), with the
+  patch and dot note behind the info mark by its label (`jxlSaveNoteInfoButton`); Quality and
+  Effort are slider rows with - and + buttons, Quality has the presets chevron
+  (`add_quality_presets_button`) and Effort keeps the chevron's room so the fields line up, and
+  Effort's explanation sits under the field (`jxlEffortHint`, GitHub issue 845). Export for
+  Web's JPEG XL settings have the same three rows.
 - File Info: EXIF (a 4-byte zero offset, then the TIFF stream) and XMP go in uncompressed
   `Exif` and `xml ` boxes, which switches the file to the ISOBMFF container. Without
   metadata the output is a bare codestream.

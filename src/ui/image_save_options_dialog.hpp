@@ -6,6 +6,7 @@
 #include <QSize>
 #include <QString>
 
+#include <array>
 #include <functional>
 #include <optional>
 
@@ -37,15 +38,19 @@ void populate_pdf_image_quality_combo(QComboBox& combo, const QString& current_i
 
 // The animation timing controls every animated export shows (the WebP, JPEG XL, Animated
 // PNG and GIF options dialogs and File > Export for Web, docs/web-export.md): "Default frame
-// delay:" in seconds, Forever / Play count where the format stores a play count, and the
-// explanation of layer-name delays. GIF keeps its centisecond wire range (2 decimals, up to
+// delay:" in seconds with a presets drop-down (animation_frame_delay_presets_ms), "Play count:"
+// with Forever beside it where the format stores a play count, and "Keep earlier frames" in the
+// field column (GitHub issues 780, 854). GIF keeps its centisecond wire range (2 decimals, up to
 // 655.35 s) and loops forever, so it has no play count; the others take 3 decimals up to
-// animation::kMaxFrameDelayMs. Object names are `<prefix>FrameDelaySpin`, `<prefix>ForeverCheck`,
+// animation::kMaxFrameDelayMs. Object names are `<prefix>FrameDelaySpin`,
+// `<prefix>FrameDelayPresetsButton` (menu `<prefix>FrameDelayPresetsMenu`), `<prefix>ForeverCheck`,
 // `<prefix>PlayCountSpin`, `<prefix>KeepEarlierFramesCheck` and `<prefix>AnimationExplanationLabel`.
-// `controls` holds the rows in a form; the explanation is a separate label the caller places.
-// "Keep earlier frames" (the form's last row, GitHub issue 780) is
-// ImageSaveOptions::animation_keep_earlier_frames; the Animation Preview's checkbox takes its
-// text from animation_keep_earlier_frames_label.
+// `controls` holds the rows in a form. With `explanation_label` the explanation of layer-name
+// delays (animation_explanation_text) is a separate word-wrapped label the caller places (Export
+// for Web); the save options dialogs pass false and show the text behind an info mark by their
+// Animation group's title instead. ImageSaveOptions::animation_keep_earlier_frames is the
+// checkbox's value; the Animation Preview's checkbox takes its text from
+// animation_keep_earlier_frames_label.
 // The export Metadata choices in order: None, Basic, Copyright and Contact Info, All
 // (metadata_policy_key data, a tooltip each). Export for Web and the Export section share it.
 void add_export_metadata_choices(QComboBox& combo);
@@ -56,14 +61,21 @@ struct AnimationTimingControls {
   QWidget* controls{nullptr};
   QFormLayout* form{nullptr};
   QDoubleSpinBox* frame_delay{nullptr};
+  QToolButton* delay_presets{nullptr};
   QCheckBox* forever_check{nullptr};  // null for GIF
   QSpinBox* plays{nullptr};           // null for GIF
   QCheckBox* keep_earlier_check{nullptr};
-  QLabel* explanation{nullptr};
+  QLabel* explanation{nullptr};       // null without explanation_label
 };
 [[nodiscard]] AnimationTimingControls create_animation_timing_controls(QWidget* parent, AnimationTimingKind kind,
                                                                        const QString& object_prefix, int delay_ms,
-                                                                       int loop_count, bool keep_earlier_frames);
+                                                                       int loop_count, bool keep_earlier_frames,
+                                                                       bool explanation_label = true);
+// How visible layers become frames, the "all" rules and name delays (GIF: always loops).
+[[nodiscard]] QString animation_explanation_text(AnimationTimingKind kind);
+// The frame delays (milliseconds) every delay field's presets drop-down offers: the Animation
+// Preview's fields and the animation timing rows.
+[[nodiscard]] const std::array<int, 5>& animation_frame_delay_presets_ms();
 [[nodiscard]] QString animation_keep_earlier_frames_label();
 // The default delay the controls show, in milliseconds (GIF: whole centiseconds times 10).
 [[nodiscard]] int animation_timing_delay_ms(const AnimationTimingControls& controls);
@@ -108,10 +120,24 @@ void set_transparency_choice_color(const TransparencyChoiceWidgets& widgets, QCo
 // box, which sits in a box-layout row (add_dialog_slider_spin_row's or one built alike). The
 // button is `<object_name>Button`, its menu `<object_name>Menu`.
 QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object_name);
+// Puts a hidden stand-in for that chevron after `spin` in its row (sized like the chevron), so
+// a field without presets lines up with a Quality field above it (JPEG XL Effort, GitHub issue
+// 854).
+void reserve_quality_presets_room(QSpinBox* spin);
 // Shows a dialog spin box's own - and + buttons, styled on the field itself
 // (dialog_spinbox_button_style), so the dialog's other fields keep their look. Call it after
 // configure_dialog_spinbox, which hides them.
 void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
+
+// The JPEG XL Compression row of JPEG XL Options and File > Export for Web (GitHub issue 854):
+// "Lossy (smaller file)" (item data false) and "Lossless (larger file)" (true), sized to its
+// entries.
+[[nodiscard]] QComboBox* make_lossless_compression_combo(QWidget* parent, const QString& object_name, bool lossless);
+// A form label with an info mark after it whose tooltip (and click) shows `note`: the label is
+// `label_object_name`, the mark `mark_object_name`. Pass it as the row's label widget.
+[[nodiscard]] QWidget* make_info_marked_form_label(QWidget* parent, const QString& text,
+                                                   const QString& label_object_name,
+                                                   const QString& mark_object_name, const QString& note);
 
 // "Show in Explorer when done" (Finder, file manager), the export dialogs' reveal checkbox.
 [[nodiscard]] QString export_reveal_check_label();
@@ -140,9 +166,10 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // GIF options dialog, deliberately outside image_save_options_apply_to_extension so only
 // its three call sites raise it (Save As and Export Flat Image with a 2+ layer document,
 // and the Export Layers as Animated GIF action). offer_flatten_choice shows the
-// animation-vs-single-image radios (Save As / Export form, remembered as
-// saveOptions/gifSaveMode); false is the animated-export form: no radios, gif_animate
-// always true. for_export adds the shared Export section (applied per frame when
+// single-image-vs-animation radios (Save As / Export form, remembered as
+// saveOptions/gifSaveMode; "Single flattened image" until an animation was chosen, GitHub
+// issue 854, as in the WebP and JPEG XL dialogs) and shows the Animation group only for the
+// animation; false is the animated-export form: no radios, gif_animate always true. for_export adds the shared Export section (applied per frame when
 // animating); document_size drives its Resize row. has_visible_frames false disables the
 // animation radio and forces the flattened choice. Returns options with gif_animate,
 // gif_frame_delay_cs, and the export fields set, or nullopt on cancel.

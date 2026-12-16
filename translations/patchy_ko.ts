@@ -17176,6 +17176,14 @@ Do you want to replace it?</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy와 Photoshop에서 모든 레이어와 함께 PDF를 다시 열 수 있습니다. 다른 PDF 프로그램에서는 페이지만 보이며 파일이 커집니다.</translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>프레임 지연 사전 설정</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>손실(더 작은 파일)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

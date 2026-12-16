@@ -17237,6 +17237,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, and the file is larger.</source>
         <translation>Patchy ו-Photoshop פותחים מחדש את ה-PDF עם כל השכבות. תוכנות PDF אחרות מציגות רק את העמוד, והקובץ גדול יותר.</translation>
     </message>
+    <message>
+        <source>Frame delay presets</source>
+        <translation>ערכות השהיית מסגרת</translation>
+    </message>
+    <message>
+        <source>Lossy (smaller file)</source>
+        <translation>עם אובדן (קובץ קטן יותר)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
