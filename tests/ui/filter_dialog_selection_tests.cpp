@@ -17,6 +17,7 @@
 #include "ui_test_support.hpp"
 
 #include <QAction>
+#include <QCursor>
 #include <QApplication>
 #include <QDialog>
 #include <QFocusEvent>
@@ -25,6 +26,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QRegion>
+#include <QTest>
 #include <QTimer>
 
 #include <cstdio>
@@ -605,6 +607,172 @@ void ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost() {
   checks.report();
 }
 
+// The dialog's first enabled button that is not its default (Space on the default would apply).
+QPushButton* space_key_button(QDialog& dialog) {
+  for (auto* candidate : dialog.findChildren<QPushButton*>()) {
+    if (candidate->isVisible() && candidate->isEnabled() && !candidate->isDefault()) {
+      return candidate;
+    }
+  }
+  return nullptr;
+}
+
+// GitHub issue 847 follow-up: a Space pan whose release went to another window ends at the next
+// move without the button. Before, the view kept following the bare pointer until a new press.
+void ui_filter_dialog_space_pan_lost_release_ends_at_next_hover() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::CanvasWidget* canvas = nullptr;
+  const auto original = open_navigation_document(window, canvas);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto first = canvas->selected_document_region();
+  bool drove = false;
+  DialogChecks checks;
+  when_filter_dialog_shows([&](QDialog& dialog) {
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas_preview_follows(window, original, first); }, 8000));
+    const auto warnings = count_lock_warnings(*canvas);
+    auto* button = space_key_button(dialog);
+    DIALOG_CHECK(checks, button != nullptr);
+    if (button == nullptr) {
+      dialog.reject();
+      return;
+    }
+    const auto center = canvas->widget_position_for_document_point(kNavigationCenter);
+
+    // Space held in the dialog: the main window's filter has the Hand.
+    button->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    hold_key(*button, Qt::Key_Space, Qt::NoModifier, 2);
+    auto origin = canvas_origin(*canvas);
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(40, 30), Qt::NoButton, Qt::LeftButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin == QPoint(40, 30));
+    // The release went elsewhere; the pointer moves on with the button up.
+    origin = canvas_origin(*canvas);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(90, 70), Qt::NoButton, Qt::NoButton);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(-30, -20), Qt::NoButton, Qt::NoButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) == origin);
+    // Space is still down: the open hand, ready for the next press.
+    DIALOG_CHECK(checks, QApplication::overrideCursor() != nullptr &&
+                             QApplication::overrideCursor()->shape() == Qt::OpenHandCursor);
+    send_key_event(*button, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    DIALOG_CHECK(checks, QApplication::overrideCursor() == nullptr);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(20, 10), Qt::NoButton, Qt::NoButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) == origin);
+
+    // The same with Space held on the canvas itself, and Space pressed again afterwards.
+    canvas->setFocus(Qt::MouseFocusReason);
+    QApplication::processEvents();
+    hold_key(*canvas, Qt::Key_Space, Qt::NoModifier, 2);
+    send_mouse(*canvas, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(-40, 20), Qt::NoButton, Qt::LeftButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin == QPoint(-40, 20));
+    origin = canvas_origin(*canvas);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(50, 50), Qt::NoButton, Qt::NoButton);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    hold_key(*canvas, Qt::Key_Space, Qt::NoModifier, 1);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(-60, 10), Qt::NoButton, Qt::NoButton);
+    send_key_event(*canvas, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    send_mouse(*canvas, QEvent::MouseMove, center + QPoint(30, -40), Qt::NoButton, Qt::NoButton);
+    DIALOG_CHECK(checks, canvas_origin(*canvas) == origin);
+    DIALOG_CHECK(checks, canvas->selected_document_region() == first);
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    DIALOG_CHECK(checks, *warnings == 0);
+    drove = true;
+    dialog.reject();
+  });
+  MainWindowTestAccess::apply_filter_with_dialog(window, QStringLiteral("patchy.filters.pixelate"));
+  QApplication::processEvents();
+  CHECK(drove);
+  checks.report();
+}
+
+// GitHub issue 847 follow-up (KDE): the press of a Space drag reaches the main window while the
+// filter dialog still has the keyboard, and the keyboard follows the click only afterwards. The
+// press goes through the window as the window system delivers it (QTest on the window, not
+// send_mouse to the canvas), so Qt routes the held moves and the release by its own button state.
+// The view pans while the button is held, also once the dialog takes the keyboard back, and
+// stops at the release.
+void ui_filter_dialog_space_pan_pans_while_held_when_press_reaches_window() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  patchy::ui::CanvasWidget* canvas = nullptr;
+  const auto original = open_navigation_document(window, canvas);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto first = canvas->selected_document_region();
+  bool drove = false;
+  DialogChecks checks;
+  when_filter_dialog_shows([&](QDialog& dialog) {
+    DIALOG_CHECK(checks, process_events_until([&] { return canvas_preview_follows(window, original, first); }, 8000));
+    const auto warnings = count_lock_warnings(*canvas);
+    auto* button = space_key_button(dialog);
+    DIALOG_CHECK(checks, button != nullptr && window.windowHandle() != nullptr);
+    if (button == nullptr || window.windowHandle() == nullptr) {
+      dialog.reject();
+      return;
+    }
+    dialog.activateWindow();
+    button->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    hold_key(*button, Qt::Key_Space, Qt::NoModifier, 2);
+
+    auto* handle = window.windowHandle();
+    const auto at = [&](QPoint offset) {
+      return window.mapFromGlobal(canvas->mapToGlobal(canvas->widget_position_for_document_point(kNavigationCenter))) +
+             offset;
+    };
+    const auto start = at(QPoint());
+    const auto origin_before = canvas_origin(*canvas);
+    QCursor::setPos(window.mapToGlobal(start));
+    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, start);
+    // The keyboard follows the click to the main window after the press.
+    window.activateWindow();
+    canvas->setFocus(Qt::MouseFocusReason);
+    QApplication::processEvents();
+    QTest::mouseMove(handle, start + QPoint(30, 20));
+    QTest::mouseMove(handle, start + QPoint(60, 40));
+    QApplication::processEvents();
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin_before == QPoint(60, 40));
+
+    // The dialog takes the keyboard back with the button still held: the drag keeps panning.
+    dialog.activateWindow();
+    button->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    hold_key(*button, Qt::Key_Space, Qt::NoModifier, 1);
+    QTest::mouseMove(handle, start + QPoint(20, 70));
+    QApplication::processEvents();
+    DIALOG_CHECK(checks, canvas_origin(*canvas) - origin_before == QPoint(20, 70));
+
+    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, start + QPoint(20, 70));
+    QApplication::processEvents();
+    const auto origin_after = canvas_origin(*canvas);
+    QTest::mouseMove(handle, start + QPoint(-40, -30));
+    QTest::mouseMove(handle, start + QPoint(70, 10));
+    QApplication::processEvents();
+    DIALOG_CHECK(checks, canvas_origin(*canvas) == origin_after);
+    DIALOG_CHECK(checks, QApplication::overrideCursor() != nullptr &&
+                             QApplication::overrideCursor()->shape() == Qt::OpenHandCursor);
+    send_key_event(*button, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, false);
+    QTest::mouseMove(handle, start + QPoint(10, 30));
+    QApplication::processEvents();
+    DIALOG_CHECK(checks, canvas_origin(*canvas) == origin_after);
+    DIALOG_CHECK(checks, QApplication::overrideCursor() == nullptr);
+    DIALOG_CHECK(checks, canvas->selected_document_region() == first);
+    DIALOG_CHECK(checks, !canvas->pointer_gesture_active());
+    DIALOG_CHECK(checks, *warnings == 0);
+    drove = true;
+    dialog.reject();
+  });
+  MainWindowTestAccess::apply_filter_with_dialog(window, QStringLiteral("patchy.filters.pixelate"));
+  QApplication::processEvents();
+  CHECK(drove);
+  checks.report();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> filter_dialog_selection_tests() {
@@ -617,5 +785,9 @@ std::vector<patchy::test::TestCase> filter_dialog_selection_tests() {
       {"ui_filter_dialog_space_pan_survives_canvas_focus_loss", ui_filter_dialog_space_pan_survives_canvas_focus_loss},
       {"ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost",
        ui_filter_dialog_marquee_drag_ends_when_its_release_is_lost},
+      {"ui_filter_dialog_space_pan_lost_release_ends_at_next_hover",
+       ui_filter_dialog_space_pan_lost_release_ends_at_next_hover},
+      {"ui_filter_dialog_space_pan_pans_while_held_when_press_reaches_window",
+       ui_filter_dialog_space_pan_pans_while_held_when_press_reaches_window},
   };
 }

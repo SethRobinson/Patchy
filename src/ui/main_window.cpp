@@ -6094,6 +6094,20 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
 
   auto* widget = qobject_cast<QWidget*>(watched);
   if (widget == nullptr) {
+    // A mouse event reaches the window first and then the widget Qt routes it to; only that
+    // widget's delivery counts. A press taken at the window never reaches the widget, so Qt
+    // records no widget holding the button and drops the held moves and the release: on KDE the
+    // press comes while a filter dialog still has the keyboard, and the pan then started only
+    // after the release and never ended (GitHub issue 847 follow-up).
+    switch (event->type()) {
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonRelease:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::MouseMove:
+        return false;
+      default:
+        break;
+    }
     widget = QApplication::focusWidget();
   }
 
@@ -6157,7 +6171,21 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
     }
     case QEvent::MouseMove: {
       auto* mouse_event = static_cast<QMouseEvent*>(event);
-      if (!spacebar_canvas_pan_dragging_ || (mouse_event->buttons() & Qt::LeftButton) == 0 || !target_in_window) {
+      if (!spacebar_canvas_pan_dragging_) {
+        return false;
+      }
+      if ((mouse_event->buttons() & Qt::LeftButton) == 0) {
+        // The release went to another window: the drag is over, and the view stops here.
+        spacebar_canvas_pan_dragging_ = false;
+        static_cast<void>(canvas_->end_pan());
+        if (spacebar_canvas_pan_down_) {
+          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
+        } else {
+          clear_spacebar_canvas_pan_cursor();
+        }
+        return false;
+      }
+      if (!target_in_window) {
         return false;
       }
       update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
