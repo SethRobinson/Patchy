@@ -3460,7 +3460,8 @@ void ui_shape_size_fields_resize_the_shape_live() {
   const auto id = doc.allocate_layer_id(), other = doc.allocate_layer_id();
   doc.add_layer(rectangle(id, 60, 200, {8, 8, 8, 8}, {40, 90, 200}));  // 200 x 80 at 60, 20
   doc.add_layer(rectangle(other, 330, 100, {}, {200, 60, 40}));
-  require_action_by_text(window, QStringLiteral("Line"))->trigger();  // its bar shows W [link] H
+  // Its bar shows W [link] H for any shape (a shape tool's sizes only its own kind, GitHub #858).
+  require_action_by_text(window, QStringLiteral("Path Select"))->trigger();
   select_batch_layers(window, {id});
   canvas->zoom_to_document_rect(QRect(20, 0, 420, 130));
   QApplication::processEvents();
@@ -3658,7 +3659,7 @@ void ui_shape_size_scrub_heavy_shape_timing() {
     layer.layer_style().drop_shadows = {shadow};
     doc.add_layer(std::move(layer));
   }
-  require_action_by_text(window, QStringLiteral("Line"))->trigger();
+  require_action_by_text(window, QStringLiteral("Path Select"))->trigger();
   select_batch_layers(window, {id});
   QApplication::processEvents();
   (void)process_events_until([&] { return canvas->render_settled(); }, 30000);
