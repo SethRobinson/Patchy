@@ -17184,6 +17184,14 @@ Do you want to replace it?</source>
         <source>Lossy (smaller file)</source>
         <translation>非可逆圧縮 (ファイルサイズが小さくなります)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>ファイルサイズ: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>この設定で保存したファイルの推定サイズです。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

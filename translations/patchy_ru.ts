@@ -17306,6 +17306,14 @@ Do you want to replace it?</source>
         <source>Lossy (smaller file)</source>
         <translation>С потерями (файл меньшего размера)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Размер файла: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Примерный размер сохраняемого файла с этими настройками.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

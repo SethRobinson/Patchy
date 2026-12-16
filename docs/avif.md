@@ -113,8 +113,9 @@ in [patent-research-formats.md](patent-research-formats.md). GitHub issue 120.
   anyone asks; libavif's `avifEncoderAddImage` supports it).
 - Options: `ImageSaveOptions::avif_quality` (80), `avif_lossless`, `avif_speed` (6);
   settings keys `saveOptions/avifQuality`, `avifLossless`, `avifSpeed`; the "AVIF Options"
-  dialog (`avifSaveOptionsDialog`: quality slider, Speed spin box, Lossless check, the
-  12-bit note, the shared metadata row); script `saveAs`/`exportAs` keys `quality` (0 to
+  dialog (`avifSaveOptionsDialog`: Quality slider with - and + and presets, Speed slider row
+  with - and + (GitHub issue 856), Lossless check, the 12-bit note behind
+  `avifSaveNoteInfoButton` at the left of OK, the shared metadata row); script `saveAs`/`exportAs` keys `quality` (0 to
   100), `lossless`, `speed` (0 to 10), `metadata`. The registry writer uses the defaults.
 - Speed of the generic C encoder, measured October 16, 2026 on the 24-thread dev box: the
   800x600 sample saves in about 0.15 s at speed 6 (10 KB), 0.09 s at speed 8, 0.13 s lossless;

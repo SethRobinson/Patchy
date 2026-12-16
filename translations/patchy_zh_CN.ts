@@ -17184,6 +17184,14 @@ Do you want to replace it?</source>
         <source>Lossy (smaller file)</source>
         <translation>有损(文件较小)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>文件大小: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>按当前设置保存的文件的估计大小。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

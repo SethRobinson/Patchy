@@ -54,7 +54,7 @@ Tests: core `animation_frames_*` (`tests/core/animation_frames_tests.cpp`), UI `
 
 Export for Web plays an animated GIF, WebP, JPEG XL or PNG in its preview from the encoded file's
 frames beside the source frames of `for_each_animation_export_frame`, the frame list every
-animated writer uses ([web-export.md](web-export.md#animation-playback)).
+animated writer uses ([web-export.md](web-export-engine.md#animation-playback)).
 
 ## Animation preview window
 

@@ -150,7 +150,8 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // the export flows, never Save/Save As. document_size drives the Resize row; an empty size
 // hides it. ICO/CUR never get the section (their size list defines the output).
 // `document` (optional) is what a preview can read: the DDS form's Preview Mipmaps button
-// encodes it at the dialog's current choices and is hidden without one.
+// encodes it at the dialog's current choices and is hidden without one, and the JPEG and WebP
+// forms show "File size:" by OK and Cancel, encoded in the background (GitHub issue 855).
 [[nodiscard]] std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const QString& extension,
                                                                         ImageSaveOptions options,
                                                                         bool for_export = false,
@@ -172,10 +173,12 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // animation; false is the animated-export form: no radios, gif_animate always true. for_export adds the shared Export section (applied per frame when
 // animating); document_size drives its Resize row. has_visible_frames false disables the
 // animation radio and forces the flattened choice. Returns options with gif_animate,
-// gif_frame_delay_cs, and the export fields set, or nullopt on cancel.
+// gif_frame_delay_cs, and the export fields set, or nullopt on cancel. With `document` the
+// dialog shows "File size:" for the GIF it would write, animation included (GitHub issue 855).
 [[nodiscard]] std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSaveOptions options,
                                                                       bool offer_flatten_choice, bool for_export,
                                                                       bool has_visible_frames,
-                                                                      QSize document_size = {});
+                                                                      QSize document_size = {},
+                                                                      const Document* document = nullptr);
 
 }  // namespace patchy::ui

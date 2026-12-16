@@ -6996,10 +6996,13 @@ bool MainWindow::save_document_as() {
       auto defaults = image_save_defaults_for_document();
       defaults.offer_animation = true;
       defaults.has_visible_frames = has_visible_top_level_layer(std::as_const(document()));
+      // The document lets the dialog show the File size it would write (GitHub issue 855).
       auto gif_options = extension != QStringLiteral("gif")
-          ? prompt_image_save_options(this, extension, defaults)
+          ? prompt_image_save_options(this, extension, defaults, /*for_export*/ false, QSize(),
+                                      &std::as_const(document()))
           : prompt_gif_save_options(this, defaults, /*offer_flatten_choice*/ true,
-                                    /*for_export*/ false, defaults.has_visible_frames);
+                                    /*for_export*/ false, defaults.has_visible_frames, QSize(),
+                                    &std::as_const(document()));
       if (!gif_options.has_value()) {
         return false;
       }
@@ -7627,7 +7630,7 @@ void MainWindow::export_flat_image() {
         image_options = prompt_gif_save_options(this, defaults, /*offer_flatten_choice*/ true,
                                                 /*for_export*/ true,
                                                 has_visible_top_level_layer(std::as_const(document())),
-                                                document_size);
+                                                document_size, &std::as_const(document()));
       } else {
         image_options = prompt_image_save_options(this, extension, defaults, /*for_export*/ true, document_size,
                                                   &std::as_const(document()));

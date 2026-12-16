@@ -33,6 +33,7 @@
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileDialog>
@@ -2001,6 +2002,265 @@ void ui_web_export_jxl_compression_effort_and_animation_rows() {
   });
 }
 
+// GitHub issue 856: Export for Web's AVIF Speed is a slider row like Quality's, with the - and +
+// buttons, its field's right edge lined up with Quality's, and the Speed tooltip kept.
+void ui_web_export_avif_speed_slider_row() {
+  WebExportSettingsGuard guard;
+  const auto document = textured_document(96, 64);
+  auto settings = patchy::ui::load_web_export_settings();
+  const bool avif = std::find(patchy::ui::web_export_formats().begin(), patchy::ui::web_export_formats().end(),
+                              WebExportFormat::Avif) != patchy::ui::web_export_formats().end();
+  if (avif) {
+    settings.format = WebExportFormat::Avif;
+  }
+  settings.avif_speed = 4;
+  patchy::ui::save_web_export_settings(settings);
+  with_web_export_dialog(document, [avif](QDialog& dialog) {
+    QApplication::processEvents();
+    auto* group = dialog.findChild<QGroupBox*>(QStringLiteral("webExportAvifGroup"));
+    auto* quality = dialog.findChild<QSpinBox*>(QStringLiteral("webExportAvifQualitySpin"));
+    auto* speed = dialog.findChild<QSpinBox*>(QStringLiteral("webExportAvifSpeedSpin"));
+    auto* speed_slider = dialog.findChild<QSlider*>(QStringLiteral("webExportAvifSpeedSlider"));
+    CHECK(group && quality && speed && speed_slider);
+    if (!(group && quality && speed && speed_slider)) return;
+    CHECK(speed->value() == 4 && speed_slider->value() == 4);
+    CHECK(speed->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+    CHECK(speed->toolTip().contains(QStringLiteral("Lower speed")));
+    speed_slider->setValue(9);
+    CHECK(speed->value() == 9);
+    speed->setValue(2);
+    CHECK(speed_slider->value() == 2);
+    if (!avif) return;
+    CHECK(group->isVisible());
+    const auto top = [group](const QWidget* widget) { return widget->mapTo(group, QPoint()).y(); };
+    CHECK(top(quality) < top(speed));
+    CHECK(speed->mapTo(group, QPoint(speed->width(), 0)).x() ==
+          quality->mapTo(group, QPoint(quality->width(), 0)).x());
+    CHECK(clipped_labels(*group).isEmpty());
+    patchy::test::ui::save_widget_artifact("i856_web_export_avif_column", *group->parentWidget());
+  });
+}
+
+// The File size label of the JPEG, WebP and GIF options dialogs (GitHub issue 855).
+QLabel* file_size_label(QDialog& dialog) {
+  return dialog.findChild<QLabel*>(QStringLiteral("saveOptionsFileSizeLabel"));
+}
+
+// "File size: 12.3 KB": a size, not "encoding..." or the last size marked " ..." while a new
+// encode runs.
+bool shows_a_file_size(const QLabel* label) {
+  if (label == nullptr) {
+    return false;
+  }
+  const auto text = label->text();
+  return text.startsWith(QStringLiteral("File size: ")) && !text.endsWith(QStringLiteral(" ...")) &&
+         text.contains(QRegularExpression(QStringLiteral("\\d")));
+}
+
+// The label (or AVIF's info mark) sits at the left of OK and Cancel, on their row.
+void check_left_of_ok(QDialog& dialog, const QWidget* widget) {
+  auto* buttons = dialog.findChild<QDialogButtonBox*>();
+  auto* ok = buttons != nullptr ? buttons->button(QDialogButtonBox::Ok) : nullptr;
+  CHECK(ok != nullptr && widget != nullptr);
+  if (ok == nullptr || widget == nullptr) {
+    return;
+  }
+  CHECK(widget->parentWidget() != nullptr &&
+        widget->parentWidget()->objectName() == QStringLiteral("saveOptionsButtonRow"));
+  CHECK(widget->isVisible());
+  const auto right = widget->mapTo(&dialog, QPoint(widget->width(), 0)).x();
+  CHECK(right <= buttons->mapTo(&dialog, QPoint()).x());
+  const auto center = [&dialog](const QWidget* w) { return w->mapTo(&dialog, QPoint(0, w->height() / 2)).y(); };
+  CHECK(std::abs(center(widget) - center(ok)) <= ok->height() / 2);
+}
+
+// Opens a save options dialog with `open` and runs `inspect` on it, then cancels it.
+void with_save_options_dialog(const QString& name, const std::function<void()>& open,
+                              const std::function<void(QDialog&)>& inspect) {
+  bool inspected = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = find_top_level_dialog(name);
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    inspect(*dialog);
+    inspected = true;
+    if (dialog->isVisible()) {
+      dialog->reject();
+    }
+  }));
+  open();
+  CHECK(inspected);
+}
+
+// The vertical gap between two widgets of a dialog: no blank band between Quality and Lossless,
+// or between the last rows and the button row (GitHub issue 855).
+int gap_between(QDialog& dialog, const QWidget* upper, const QWidget* lower) {
+  return lower->mapTo(&dialog, QPoint()).y() - upper->mapTo(&dialog, QPoint(0, upper->height())).y();
+}
+
+// GitHub issue 855: the JPEG, WebP and GIF options dialogs show "File size:" at the left of OK
+// and Cancel, encoded in the background with the dialog's choices: the last size marked " ..."
+// after a change until the new one lands, at once for choices encoded before, the animation
+// included. AVIF and JPEG XL have none (slow encoders); AVIF's 12-bit note is an info mark there
+// instead (GitHub issue 856). Reading the Export section for the size never writes its settings.
+void ui_save_options_file_size_follows_the_choices() {
+  auto stored = patchy::ui::app_settings();
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+  const auto photo = textured_document(480, 320);
+  patchy::ui::ImageSaveOptions seed = patchy::ui::load_image_save_option_defaults();
+
+  // JPEG Save As: a size, a new one after a Quality change, and the first again at once.
+  with_save_options_dialog(
+      QStringLiteral("jpegSaveOptionsDialog"),
+      [&] { (void)patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("jpg"), seed, false, QSize(), &photo); },
+      [&](QDialog& dialog) {
+        auto* label = file_size_label(dialog);
+        auto* quality = dialog.findChild<QSpinBox*>(QStringLiteral("jpegQualitySpin"));
+        CHECK(label != nullptr && quality != nullptr);
+        if (label == nullptr || quality == nullptr) return;
+        check_left_of_ok(dialog, label);
+        CHECK(label->toolTip().contains(QStringLiteral("Estimated")));
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        const auto first = label->text();
+        const int original = quality->value();
+        quality->setValue(original > 50 ? 20 : 90);
+        CHECK(label->text() == first + QStringLiteral(" ..."));
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        CHECK(label->text() != first);
+        quality->setValue(original);
+        CHECK(label->text() == first);
+        patchy::test::ui::save_widget_artifact("i855_jpeg_options", dialog);
+      });
+
+  // JPEG Export As: the Export section's choices count, and are not stored by the estimate.
+  with_save_options_dialog(
+      QStringLiteral("jpegSaveOptionsDialog"),
+      [&] {
+        (void)patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("jpg"), seed, true,
+                                                    QSize(photo.width(), photo.height()), &photo);
+      },
+      [&](QDialog& dialog) {
+        auto* label = file_size_label(dialog);
+        auto* trim = dialog.findChild<QCheckBox*>(QStringLiteral("exportTrimCheck"));
+        auto* scale = dialog.findChild<QComboBox*>(QStringLiteral("exportScaleCombo"));
+        CHECK(label != nullptr && trim != nullptr && scale != nullptr);
+        if (label == nullptr || trim == nullptr || scale == nullptr) return;
+        check_left_of_ok(dialog, label);
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        const auto first = label->text();
+        if (scale->count() > 1) {
+          scale->setCurrentIndex(scale->count() - 1);
+          CHECK(wait_until([&] { return shows_a_file_size(label) && label->text() != first; }));
+        }
+        trim->click();
+        QApplication::processEvents();
+      });
+  stored.sync();
+  CHECK(!stored.contains(QStringLiteral("saveOptions/exportTrim")));
+  CHECK(!stored.contains(QStringLiteral("saveOptions/exportScale")));
+
+  // WebP and GIF with frames: the size of the flattened image, then of the animation, and
+  // back. The WebP form has no blank band in either mode, also after switching back.
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto layered = animation_fixture_document(window);
+  seed.offer_animation = true;
+  seed.has_visible_frames = true;
+  with_save_options_dialog(
+      QStringLiteral("webpSaveOptionsDialog"),
+      [&] {
+        (void)patchy::ui::prompt_image_save_options(&window, QStringLiteral("webp"), seed, false, QSize(), &layered);
+      },
+      [&](QDialog& dialog) {
+        auto* label = file_size_label(dialog);
+        auto* quality = dialog.findChild<QSpinBox*>(QStringLiteral("webpQualitySpin"));
+        auto* lossless = dialog.findChild<QCheckBox*>(QStringLiteral("webpLosslessCheck"));
+        auto* flatten = dialog.findChild<QRadioButton*>(QStringLiteral("webpFlattenRadio"));
+        auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("webpAnimationRadio"));
+        auto* group = dialog.findChild<QGroupBox*>(QStringLiteral("webpAnimationGroup"));
+        auto* row = dialog.findChild<QWidget*>(QStringLiteral("saveOptionsButtonRow"));
+        CHECK(label && quality && lossless && flatten && animation && group && row);
+        if (!(label && quality && lossless && flatten && animation && group && row)) return;
+        CHECK(dialog.findChild<QToolButton*>(QStringLiteral("webpQualityPresetsButton")) != nullptr);
+        CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+        const auto check_no_bands = [&] {
+          CHECK(gap_between(dialog, quality->parentWidget(), lossless) <= 16);
+          const QWidget* last = group->isVisible() ? static_cast<QWidget*>(group) : animation;
+          CHECK(gap_between(dialog, last, row) <= 24);
+        };
+        CHECK(flatten->isChecked());
+        check_no_bands();
+        const int flat_height = dialog.height();
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        const auto flat = label->text();
+        patchy::test::ui::save_widget_artifact("i855_webp_options_flatten", dialog);
+        animation->click();
+        QApplication::processEvents();
+        CHECK(label->text() == flat + QStringLiteral(" ..."));
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        CHECK(label->text() != flat);
+        check_no_bands();
+        patchy::test::ui::save_widget_artifact("i855_webp_options_animation", dialog);
+        flatten->click();
+        QApplication::processEvents();
+        CHECK(label->text() == flat);
+        check_no_bands();
+        CHECK(std::abs(dialog.height() - flat_height) <= 2);
+        animation->click();
+        QApplication::processEvents();
+        flatten->click();
+        QApplication::processEvents();
+        check_no_bands();
+        CHECK(std::abs(dialog.height() - flat_height) <= 2);
+      });
+  with_save_options_dialog(
+      QStringLiteral("gifSaveOptionsDialog"),
+      [&] {
+        (void)patchy::ui::prompt_gif_save_options(&window, seed, true, false, true, QSize(), &layered);
+      },
+      [&](QDialog& dialog) {
+        auto* label = file_size_label(dialog);
+        auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+        CHECK(label != nullptr && animation != nullptr);
+        if (label == nullptr || animation == nullptr) return;
+        check_left_of_ok(dialog, label);
+        CHECK(wait_until([&] { return shows_a_file_size(label); }));
+        const auto flat = label->text();
+        animation->click();
+        QApplication::processEvents();
+        CHECK(wait_until([&] { return shows_a_file_size(label) && label->text() != flat; }));
+        patchy::test::ui::save_widget_artifact("i855_gif_options", dialog);
+      });
+
+  // AVIF and JPEG XL: no File size. AVIF's note is the info mark at the left of OK.
+  seed.offer_animation = false;
+  with_save_options_dialog(
+      QStringLiteral("avifSaveOptionsDialog"),
+      [&] { (void)patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("avif"), seed, false, QSize(), &photo); },
+      [&](QDialog& dialog) {
+        CHECK(file_size_label(dialog) == nullptr);
+        auto* note = dialog.findChild<QAbstractButton*>(QStringLiteral("avifSaveNoteInfoButton"));
+        check_left_of_ok(dialog, note);
+        if (note != nullptr) {
+          CHECK(note->toolTip().contains(QStringLiteral("12 bits")));
+        }
+      });
+  with_save_options_dialog(
+      QStringLiteral("jxlSaveOptionsDialog"),
+      [&] { (void)patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("jxl"), seed, false, QSize(), &photo); },
+      [&](QDialog& dialog) { CHECK(file_size_label(dialog) == nullptr); });
+  // Without a document (Export Sprite Sheet and the like) there is nothing to encode.
+  with_save_options_dialog(
+      QStringLiteral("jpegSaveOptionsDialog"),
+      [&] { (void)patchy::ui::prompt_image_save_options(nullptr, QStringLiteral("jpg"), seed); },
+      [&](QDialog& dialog) { CHECK(file_size_label(dialog) == nullptr); });
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+}
+
 // The dialog opens at its smallest size the first time, and keeps its size and compare mode
 // when it is cancelled (GitHub issue 571).
 void ui_web_export_dialog_keeps_size_and_compare_mode_through_cancel() {
@@ -2641,6 +2901,8 @@ void ui_web_export_spinner_stops_when_the_shown_results_arrive() {
 std::vector<patchy::test::TestCase> web_export_tests() {
   return {
       {"ui_web_export_jxl_compression_effort_and_animation_rows", ui_web_export_jxl_compression_effort_and_animation_rows},
+      {"ui_web_export_avif_speed_slider_row", ui_web_export_avif_speed_slider_row},
+      {"ui_save_options_file_size_follows_the_choices", ui_save_options_file_size_follows_the_choices},
       {"ui_web_export_defaults_and_options", ui_web_export_defaults_and_options},
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},
       {"ui_web_export_engine_drops_stale_requests", ui_web_export_engine_drops_stale_requests},

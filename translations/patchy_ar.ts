@@ -17489,6 +17489,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Lossy (smaller file)</source>
         <translation>مع فقد (ملف أصغر)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>حجم الملف: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>الحجم التقديري للملف المحفوظ بهذه الإعدادات.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

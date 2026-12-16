@@ -3344,6 +3344,14 @@ void ui_webp_save_options_dialog_persists_quality_and_lossless() {
       return;
     }
     CHECK(quality->value() == 42);
+    // GitHub issue 855: the - and + buttons and the presets chevron, as JPEG Options has them.
+    auto* presets = dialog->findChild<QToolButton*>(QStringLiteral("webpQualityPresetsButton"));
+    CHECK(presets != nullptr && presets->menu() != nullptr);
+    CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+    if (presets != nullptr && presets->menu() != nullptr && !presets->menu()->actions().isEmpty()) {
+      presets->menu()->actions().front()->trigger();
+      CHECK(quality->value() != 42);
+    }
     slider->setValue(64);
     CHECK(quality->value() == 64);
     CHECK(quality->isEnabled());
@@ -4088,9 +4096,30 @@ void ui_avif_save_options_persist_and_dialog() {
       auto* speed = dialog->findChild<QSpinBox*>(QStringLiteral("avifSpeedSpin"));
       auto* lossless = dialog->findChild<QCheckBox*>(QStringLiteral("avifLosslessCheck"));
       CHECK(quality && speed && lossless);
-      CHECK(dialog->findChild<QLabel*>(QStringLiteral("avifSaveNote")) != nullptr);
+      // GitHub issue 856: Quality has the - and + buttons and presets, Speed a slider row with
+      // its field lined up under Quality's, and the 12-bit note is an info mark by OK.
+      CHECK(dialog->findChild<QToolButton*>(QStringLiteral("avifQualityPresetsButton")) != nullptr);
+      CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+      auto* speed_slider = dialog->findChild<QSlider*>(QStringLiteral("avifSpeedSlider"));
+      CHECK(speed_slider != nullptr);
+      CHECK(speed->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+      CHECK(speed->toolTip().contains(QStringLiteral("Lower speed")));
+      CHECK(speed->mapTo(dialog, QPoint(speed->width(), 0)).x() ==
+            quality->mapTo(dialog, QPoint(quality->width(), 0)).x());
+      CHECK(quality->mapTo(dialog, QPoint()).y() < speed->mapTo(dialog, QPoint()).y());
+      CHECK(dialog->findChild<QLabel*>(QStringLiteral("avifSaveNote")) == nullptr);
+      auto* note = dialog->findChild<QAbstractButton*>(QStringLiteral("avifSaveNoteInfoButton"));
+      CHECK(note != nullptr && note->toolTip().contains(QStringLiteral("12 bits")));
+      // No blank band between Lossless and the button row the mark sits on.
+      if (note != nullptr) {
+        CHECK(note->mapTo(dialog, QPoint()).y() - lossless->mapTo(dialog, QPoint(0, lossless->height())).y() <= 24);
+      }
       CHECK(quality->value() == 80);
       CHECK(speed->value() == 6);
+      if (speed_slider != nullptr) {
+        speed_slider->setValue(2);
+        CHECK(speed->value() == 2);
+      }
       CHECK(no_clipped_labels(*dialog));
       check_lined_up_with_fields(*dialog, quality->parentWidget(), lossless);
       check_quality_row_enabled(*dialog, quality, QString(), true);

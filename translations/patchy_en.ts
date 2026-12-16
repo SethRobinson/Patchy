@@ -17227,6 +17227,14 @@ Do you want to replace it?</source>
         <source>Lossy (smaller file)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -198,11 +198,11 @@ constexpr std::size_t kCachedResults = 12;
   return static_cast<int>(std::clamp<long long>(std::llround(source * percent / 100.0), 1, kMaxOutputPixels));
 }
 
-[[nodiscard]] QString data_size_text(std::size_t bytes) {
+}  // namespace
+
+QString web_export_data_size_text(std::size_t bytes) {
   return QLocale().formattedDataSize(static_cast<qint64>(bytes), 1, QLocale::DataSizeTraditionalFormat);
 }
-
-}  // namespace
 
 // The encoded file read back for display: Qt's readers for JPEG, WebP, PNG and GIF, Patchy's
 // own for AVIF and JPEG XL (Qt has no plug-in for them). The first frame of an animation.
@@ -697,6 +697,53 @@ WebExportJob web_export_job(const WebExportSettings& settings, WebExportFormat f
       break;
   }
   job.signature = signature;
+  return job;
+}
+
+WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions& options) {
+  WebExportJob job;
+  job.format = format;
+  job.geometry.export_scale = options.export_scale;
+  job.geometry.export_trim_transparent = options.export_trim_transparent;
+  job.geometry.export_width = options.export_width;
+  job.geometry.export_height = options.export_height;
+  job.options = options;
+  // A save writes the document's own profile; only Export for Web converts to sRGB.
+  job.convert_to_srgb = false;
+  job.animate = (format == WebExportFormat::Webp && options.webp_animate) ||
+                (format == WebExportFormat::Gif && options.gif_animate) ||
+                (format == WebExportFormat::Jxl && options.jxl_animate) ||
+                (format == WebExportFormat::Png && options.apng_animate);
+  job.size_only = true;
+  // Every option a JPEG, WebP or GIF writer reads (equal signatures give equal bytes).
+  job.signature =
+      QStringLiteral("size|") + web_export_format_key(format) + QLatin1Char('|') +
+      geometry_signature(job.geometry, false) + QLatin1Char('|') + metadata_policy_key(options.metadata_policy) +
+      QStringLiteral("|f%1%2k%3%4")
+          .arg(options.export_fill_transparent ? 1 : 0)
+          .arg(options.export_background_color.name(QColor::HexArgb))
+          .arg(options.export_cmyk ? 1 : 0)
+          .arg(options.export_black_ink_only ? 1 : 0) +
+      QStringLiteral("|j%1p%2o%3t%4.%5")
+          .arg(options.jpeg_quality)
+          .arg(options.jpeg_progressive ? 1 : 0)
+          .arg(options.jpeg_optimize ? 1 : 0)
+          .arg(options.jpeg_exif_thumbnail ? 1 : 0)
+          .arg(options.jpeg_exif_thumbnail_without_metadata ? 1 : 0) +
+      QStringLiteral("|w%1l%2|c%3d%4a%5")
+          .arg(options.webp_quality)
+          .arg(options.webp_lossless ? 1 : 0)
+          .arg(options.palette_colors)
+          .arg(options.palette_dither ? 1 : 0)
+          .arg(options.palette_dither_amount) +
+      QStringLiteral("|n%1d%2.%3l%4.%5.%6k%7")
+          .arg(job.animate ? 1 : 0)
+          .arg(options.animation_frame_delay_ms)
+          .arg(options.gif_frame_delay_cs)
+          .arg(options.webp_loop_count)
+          .arg(options.jxl_loop_count)
+          .arg(options.apng_loop_count)
+          .arg(options.animation_keep_earlier_frames ? 1 : 0);
   return job;
 }
 
@@ -1257,6 +1304,11 @@ WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, 
     options.export_fill_transparent = job.options.export_fill_transparent;
     options.export_background_color = job.options.export_background_color;
     bytes = encode_flat_image_bytes(source, extension, options, &result.notices);
+  }
+  if (job.size_only) {
+    // The File size of the save options dialogs needs only the bytes.
+    result.bytes = std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes));
+    return result;
   }
   if (job.animate) {
     // Every frame of the file as written, and the source frames the writer encoded, both
@@ -1960,14 +2012,15 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                                                   QStringLiteral("webExportAvifQualitySpin"), 0, 100,
                                                   settings.avif_quality, QString(), kQualitySpinWidth);
   add_quality_presets(avif_quality, "webExportAvifQualityPresets");
-  auto* avif_speed = new QSpinBox(avif_group);
-  avif_speed->setObjectName(QStringLiteral("webExportAvifSpeedSpin"));
-  avif_speed->setRange(0, 10);
-  avif_speed->setValue(settings.avif_speed);
+  // Speed on a slider like Quality's, as AVIF Options has it (GitHub issue 856).
+  auto* avif_speed = add_dialog_slider_spin_row(avif_form, avif_group, QObject::tr("Speed:"),
+                                                QStringLiteral("webExportAvifSpeedSlider"),
+                                                QStringLiteral("webExportAvifSpeedSpin"), 0, 10, settings.avif_speed,
+                                                QString(), kQualitySpinWidth);
   avif_speed->setToolTip(QObject::tr("Lower speed makes smaller files and takes longer to save."));
-  configure_dialog_spinbox(avif_speed, 76);
   with_step_buttons(avif_speed);
-  avif_form->addRow(QObject::tr("Speed:"), avif_speed);
+  // The room of Quality's presets chevron, so the two fields line up.
+  reserve_quality_presets_room(avif_speed);
   auto* avif_lossless = new QCheckBox(QObject::tr("Lossless (larger file)"), avif_group);
   avif_lossless->setObjectName(QStringLiteral("webExportAvifLosslessCheck"));
   avif_form->addRow(QString(), avif_lossless);
@@ -2557,7 +2610,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
       const bool waiting = !cached.has_value() && !errors.contains(job.signature) && !unvisited_slow;
       QString text;
       if (cached.has_value() && cached->bytes != nullptr) {
-        text = data_size_text(cached->bytes->size());
+        text = web_export_data_size_text(cached->bytes->size());
         last_sizes[format] = text;
       } else if (errors.contains(job.signature)) {
         text = QObject::tr("failed");
@@ -2816,7 +2869,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
           pane->setProperty("webExportFrameIndex", QVariant());
           pane->set_images(cached->original, cached->decoded);
         }
-        pane->set_labels({}, QObject::tr("%1: %2").arg(label, data_size_text(cached->bytes->size())));
+        pane->set_labels({}, QObject::tr("%1: %2").arg(label, web_export_data_size_text(cached->bytes->size())));
       } else {
         pane->set_labels({}, QObject::tr("%1: encoding...").arg(label));
       }
@@ -2874,7 +2927,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
         main_pane->set_images(cached->original, cached->decoded);
         original_pane->set_images(cached->original, {});
       }
-      const auto size_text = data_size_text(cached->bytes->size());
+      const auto size_text = web_export_data_size_text(cached->bytes->size());
       // In 2 x 2 the result's tag names its quality, like the tiles below it.
       const auto quality_label = web_export_quality_label(current, format);
       const auto result_label = compare_mode() == WebExportCompare::Quad && !quality_label.isEmpty()
@@ -2895,7 +2948,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
                       .arg(height)
                       .arg(format_label, size_text)
                       .arg(percent)
-                      .arg(data_size_text(raw));
+                      .arg(web_export_data_size_text(raw));
       if (cached->frames.size() > 1) {
         long long total_ms = 0;
         for (int index = 0; index < static_cast<int>(cached->frame_delays_ms.size()); ++index) {
@@ -3413,8 +3466,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   }
   dialog.resize(size);
   // Widths that need the polished style sheet, measured once the dialog shows (its children
-  // are polished by then): Speed and Effort one width, and the settings column as wide as its
-  // widest section needs (fields with their - and + buttons), from 328 (GitHub issue 571's
+  // are polished by then): the settings column as wide as its widest section needs (fields with their - and + buttons), from 328 (GitHub issue 571's
   // narrower column) up to the first design's 410. A first open then shrinks to the new minimum.
   const bool first_open = !app_settings().contains(QLatin1String(kDialogSizeKey));
   OnFirstShow measure_on_show(dialog, [&] {
@@ -3425,7 +3477,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     for (auto* layout : controls_widget->findChildren<QLayout*>()) {
       layout->invalidate();
     }
-    avif_speed->setMinimumWidth(avif_speed->sizeHint().width());
     int needed = preset_row->sizeHint().width();
     for (auto* group : controls_widget->findChildren<QGroupBox*>(Qt::FindDirectChildrenOnly)) {
       needed = std::max(needed, group->sizeHint().width());

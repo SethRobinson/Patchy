@@ -17245,6 +17245,14 @@ Sostituirlo?</translation>
         <source>Lossy (smaller file)</source>
         <translation>Con perdita (file più piccolo)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Dimensione file: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Dimensione stimata del file salvato con queste impostazioni.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

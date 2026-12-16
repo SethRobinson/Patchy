@@ -114,7 +114,7 @@ void save_web_export_settings(const WebExportSettings& settings);
 
 // GIF and PNG (full color and palette) of at least this many output pixels encode only once
 // their row has been selected, as AVIF and JPEG XL always do (GitHub issue 571: seconds each
-// on a large photo, docs/web-export.md "Preview engine").
+// on a large photo, docs/web-export-engine.md "Preview engine").
 inline constexpr std::int64_t kWebExportDeferredPixels = 3'000'000;
 // One frame's output pixels at these settings (the size fields or the Pixel art factor,
 // before any trim).
@@ -182,12 +182,21 @@ struct WebExportJob {
   ImageSaveOptions options;
   bool convert_to_srgb{true};
   bool animate{false};
+  // Only the bytes: no decode back, no frames (web_export_size_job).
+  bool size_only{false};
   // Identifies the output: equal signatures give equal bytes.
   QString signature;
 };
 
 [[nodiscard]] WebExportJob web_export_job(const WebExportSettings& settings, WebExportFormat format,
                                           QSize document_size);
+// The size-only job behind "File size:" in the JPEG, WebP and GIF save options dialogs (GitHub
+// issue 855): `format` written with the dialog's `options` exactly as the save writes it (the
+// Export section's transforms, the animation when chosen, the metadata policy), without an sRGB
+// conversion. The engine returns only its bytes.
+[[nodiscard]] WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions& options);
+// A byte count as Export for Web shows it ("120.4 KB"), shared with the save options dialogs.
+[[nodiscard]] QString web_export_data_size_text(std::size_t bytes);
 
 struct WebExportResult {
   std::shared_ptr<const std::vector<std::uint8_t>> bytes;

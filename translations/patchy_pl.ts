@@ -17306,6 +17306,14 @@ Czy chcesz go zastąpić?</translation>
         <source>Lossy (smaller file)</source>
         <translation>Stratny (mniejszy plik)</translation>
     </message>
+    <message>
+        <source>File size: %1</source>
+        <translation>Rozmiar pliku: %1</translation>
+    </message>
+    <message>
+        <source>Estimated size of the saved file at these settings.</source>
+        <translation>Szacowany rozmiar zapisanego pliku przy tych ustawieniach.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
