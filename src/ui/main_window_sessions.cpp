@@ -1863,7 +1863,9 @@ void MainWindow::rebuild_window_document_entries(QMenu* window_menu) {
       continue;
     }
     ++number;
-    auto* action = new QAction(QStringLiteral("&%1 %2").arg(number).arg(session_display_title(*target_session)),
+    // One digit each: a tenth document's "&10" would answer to 1 beside the first one's.
+    const auto label = number < 10 ? QStringLiteral("&%1 %2") : QStringLiteral("%1 %2");
+    auto* action = new QAction(label.arg(number).arg(escape_qaction_ampersands(session_display_title(*target_session))),
                                window_menu);
     action->setObjectName(QStringLiteral("windowDocument%1Action").arg(number));
     action->setProperty(kCommandSearchDataEntryProperty, true);

@@ -25237,19 +25237,19 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Open &amp;Recent File</source>
-        <translation>Ab&amp;rir arquivo recente</translation>
+        <translation>Abrir ar&amp;quivo recente</translation>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
-        <translation>Abrir &amp;pasta recente</translation>
+        <translation>Abr&amp;ir pasta recente</translation>
     </message>
     <message>
         <source>&amp;Save</source>
-        <translation>&amp;Salvar</translation>
+        <translation>Sal&amp;var</translation>
     </message>
     <message>
         <source>Save &amp;As...</source>
-        <translation>S&amp;alvar como...</translation>
+        <translation>Salvar c&amp;omo...</translation>
     </message>
     <message>
         <source>&amp;Flat Image...</source>
@@ -25266,14 +25266,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>&amp;Close</source>
         <translation>Fe&amp;char</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Fech&amp;ar tudo</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Preferências...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -25301,11 +25293,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Paste</source>
-        <translation>&amp;Colar</translation>
-    </message>
-    <message>
-        <source>Free &amp;Transform...</source>
-        <translation>&amp;Transformação livre...</translation>
+        <translation>Col&amp;ar</translation>
     </message>
     <message>
         <source>Select &amp;All</source>
@@ -25329,11 +25317,11 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Grow</source>
-        <translation>&amp;Aumentar</translation>
+        <translation>Aume&amp;ntar</translation>
     </message>
     <message>
         <source>Simi&amp;lar</source>
-        <translation>Seme&amp;lhante</translation>
+        <translation>Semel&amp;hante</translation>
     </message>
     <message>
         <source>&amp;Expand...</source>
@@ -25369,7 +25357,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>New &amp;Folder</source>
-        <translation>&amp;Nova pasta</translation>
+        <translation>N&amp;ova pasta</translation>
     </message>
     <message>
         <source>New &amp;Adjustment Layer</source>
@@ -25400,12 +25388,8 @@ Deseja substituí-lo?</translation>
         <translation>&amp;Alinhar</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Distribuir</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
-        <translation>&amp;Camada via cópia</translation>
+        <translation>Camada &amp;via cópia</translation>
     </message>
     <message>
         <source>Layer Via Cu&amp;t</source>
@@ -25430,14 +25414,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>Excluir máscara &amp;de camada</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Vincular &amp;máscara de camada</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Desativar máscara de camada</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -25469,7 +25445,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Merge &amp;Visible to New Layer (Copy)</source>
-        <translation>Mesclar &amp;visível para nova camada (Copiar)</translation>
+        <translation>Mesclar visível &amp;para nova camada (Copiar)</translation>
     </message>
     <message>
         <source>Merge &amp;Down</source>
@@ -25485,7 +25461,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Fill With &amp;Background Color</source>
-        <translation>&amp;Preencher com a cor de fundo</translation>
+        <translation>Preencher com a cor de &amp;fundo</translation>
     </message>
     <message>
         <source>&amp;Clear Layer / Selection</source>
@@ -25505,7 +25481,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Move Layer &amp;Down</source>
-        <translation>Mover cama&amp;da para baixo</translation>
+        <translation>Mover camada para &amp;baixo</translation>
     </message>
     <message>
         <source>&amp;Adjustments</source>
@@ -25524,20 +25500,12 @@ Deseja substituí-lo?</translation>
         <translation>&amp;Matiz/Saturação...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>Equilí&amp;brio de cores...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>Tamanho da &amp;imagem...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>&amp;Tamanho da tela...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Cortar para seleção</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -25581,7 +25549,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Actual Pixels</source>
-        <translation>Pixels re&amp;ais</translation>
+        <translation>&amp;Pixels reais</translation>
     </message>
     <message>
         <source>Seamless &amp;Tile Preview</source>
@@ -25601,11 +25569,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Grid</source>
-        <translation>&amp;Grade</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Guias</translation>
+        <translation>G&amp;rade</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -25769,7 +25733,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;Arquivo</translation>
+        <translation>A&amp;rquivo</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
@@ -25792,10 +25756,6 @@ Deseja substituí-lo?</translation>
         <translation>&amp;Selecionar</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Filtro</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Plug-ins</translation>
     </message>
@@ -25813,7 +25773,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>&amp;Abrir pasta...</translation>
+        <translation>A&amp;brir pasta...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -25841,7 +25801,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Sprite Sheet to &amp;Layers...</source>
-        <translation>Fo&amp;lha de sprites para camadas...</translation>
+        <translation>&amp;Folha de sprites para camadas...</translation>
     </message>
     <message>
         <source>&amp;Image Sequence to Layers...</source>
@@ -25865,7 +25825,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Multi-Page PDF...</source>
-        <translation>&amp;PDF de várias páginas...</translation>
+        <translation>PDF de &amp;várias páginas...</translation>
     </message>
     <message>
         <source>&amp;Documents to Folder...</source>
@@ -26077,7 +26037,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
-        <translation>&amp;Alinhar a: Tela</translation>
+        <translation>Alinhar a: &amp;Tela</translation>
     </message>
     <message>
         <source>Distribute &amp;Left Edges</source>
@@ -26136,10 +26096,6 @@ Deseja substituí-lo?</translation>
         <translation>Ajustar camada à pa&amp;leta</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Ajustar imagem à &amp;paleta</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Inverter</translation>
     </message>
@@ -26152,10 +26108,6 @@ Deseja substituí-lo?</translation>
         <translation>Tom &amp;automático</translation>
     </message>
     <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>&amp;Contraste automático</translation>
-    </message>
-    <message>
         <source>Auto Colo&amp;r</source>
         <translation>Co&amp;r automática</translation>
     </message>
@@ -26165,7 +26117,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
-        <translation>&amp;Brilho/Contraste...</translation>
+        <translation>Bril&amp;ho/Contraste...</translation>
     </message>
     <message>
         <source>&amp;Threshold</source>
@@ -26197,7 +26149,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Divide Scanned P&amp;hotos...</source>
-        <translation>&amp;Dividir fotos digitalizadas...</translation>
+        <translation>Dividir &amp;fotos digitalizadas...</translation>
     </message>
     <message>
         <source>Detect the photos in this image and open or save each one as its own image</source>
@@ -26265,7 +26217,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Float A&amp;ll in Windows</source>
-        <translation>F&amp;lutuar tudo em janelas</translation>
+        <translation>Flutuar &amp;tudo em janelas</translation>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
@@ -32515,14 +32467,6 @@ Y: %2
         <translation>%1: os dados de mesclagem preservados continuam protegidos.</translation>
     </message>
     <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Abrir da área de &amp;transferência</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Exposição...</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Exposição</translation>
     </message>
@@ -32747,11 +32691,11 @@ Y: %2
     </message>
     <message>
         <source>Select &amp;Background</source>
-        <translation>Selecionar plano de &amp;fundo</translation>
+        <translation>Sele&amp;cionar plano de fundo</translation>
     </message>
     <message>
         <source>Remove Bac&amp;kground</source>
-        <translation>Remover plano de fun&amp;do</translation>
+        <translation>&amp;Remover plano de fundo</translation>
     </message>
     <message>
         <source>Hide the background with a layer mask on the active layer</source>
@@ -32815,7 +32759,7 @@ Y: %2
     </message>
     <message>
         <source>File &amp;Info...</source>
-        <translation>&amp;Informações do arquivo...</translation>
+        <translation>In&amp;formações do arquivo...</translation>
     </message>
     <message>
         <source>Strip All Metadata...</source>
@@ -33246,7 +33190,7 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
     </message>
     <message>
         <source>&amp;Flatten Image</source>
-        <translation>Achatar &amp;imagem</translation>
+        <translation>Ac&amp;hatar imagem</translation>
     </message>
     <message>
         <source>Merge every visible layer into one opaque Background layer</source>
@@ -33602,10 +33546,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
         <translation>Transformar a prancheta selecionada em um grupo comum, mantendo as camadas</translation>
     </message>
     <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Ajustar tela às p&amp;ranchetas</translation>
-    </message>
-    <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
         <translation>Reduzir ou ampliar a tela para conter apenas as pranchetas e as camadas ao lado</translation>
     </message>
@@ -33907,7 +33847,7 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
     </message>
     <message>
         <source>Ro&amp;tate &amp;&amp; Flip</source>
-        <translation>Gi&amp;rar e inverter</translation>
+        <translation>Girar &amp;e inverter</translation>
     </message>
     <message>
         <source>Shows the desktop&apos;s own title bar and window frame instead of Patchy&apos;s window controls in the menu bar. On by default where the desktop shows application menus in a global menu bar. Takes effect the next time Patchy starts.</source>
@@ -34248,7 +34188,7 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
     </message>
     <message>
         <source>Blac&amp;k &amp;&amp; White...</source>
-        <translation>P&amp;reto e branco...</translation>
+        <translation>Preto e &amp;branco...</translation>
     </message>
     <message>
         <source>Black &amp; White</source>
@@ -35127,10 +35067,6 @@ O Patchy pode baixar a atualização, substituir este AppImage e iniciar novamen
         <translation>Convertido de %1 para %2</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Converter em per&amp;fil de cor...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>Converter em perfil de cor</translation>
     </message>
@@ -35427,7 +35363,7 @@ O documento aberto mantém os modos de mesclagem nos dois casos.</translation>
     </message>
     <message>
         <source>S&amp;how</source>
-        <translation>Mo&amp;strar</translation>
+        <translation>&amp;Mostrar</translation>
     </message>
     <message>
         <source>&amp;Selection Edges</source>
@@ -35599,7 +35535,7 @@ O documento aberto mantém os modos de mesclagem nos dois casos.</translation>
     </message>
     <message>
         <source>Screen &amp;Mode</source>
-        <translation>Modo de &amp;tela</translation>
+        <translation>Modo &amp;de tela</translation>
     </message>
     <message>
         <source>&amp;Standard</source>
@@ -37101,10 +37037,6 @@ Bloqueado: %1</translation>
         <translation>Re&amp;verter</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Ocultar painéis</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Rolar até o canto superior esquerdo</translation>
     </message>
@@ -37130,7 +37062,7 @@ Bloqueado: %1</translation>
     </message>
     <message>
         <source>Patchy &amp;Help</source>
-        <translation>&amp;Ajuda do Patchy</translation>
+        <translation>Ajuda do &amp;Patchy</translation>
     </message>
     <message>
         <source>%1 is no longer on disk</source>
@@ -37733,11 +37665,11 @@ Bloqueado: %1</translation>
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Desvincular camadas</translation>
+        <translation>Desvincular &amp;camadas</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
-        <translation>Selecionar ca&amp;madas vinculadas</translation>
+        <translation>&amp;Selecionar camadas vinculadas</translation>
     </message>
     <message>
         <source>Link Layers</source>
@@ -38204,7 +38136,7 @@ Bloqueado: %1</translation>
     </message>
     <message>
         <source>Color Ra&amp;nge...</source>
-        <translation>I&amp;ntervalo de cores...</translation>
+        <translation>Inter&amp;valo de cores...</translation>
     </message>
     <message>
         <source>Select by color: sampled colors, a hue, or highlights, midtones or shadows</source>
@@ -39253,10 +39185,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Excluir estilos de camada</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Prancheta a partir das &amp;camadas...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Copiar atributos da forma</translation>
     </message>
@@ -39274,7 +39202,7 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>E&amp;stilos de camada</translation>
+        <translation>Estilos de &amp;camada</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -39367,6 +39295,74 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>O Patchy edita em RGB. Este perfil define o que os valores CMYK significam no seletor de cores, no painel Informações e nas amostras CMYK. Imagem &gt; Modo &gt; Prova CMYK, Visualizar &gt; Prova &gt; Cores de prova e os salvamentos e exportações em CMYK também convertem as cores por ele.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>Pr&amp;eferências...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Transformação &amp;livre...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Distribuir</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>&amp;Vincular máscara de camada</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>Desativar máscara de &amp;camada</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>E&amp;quilíbrio de cores...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>&amp;Cortar para seleção</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Guias</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>&amp;Filtro</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Abrir &amp;da área de transferência</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Converter em per&amp;fil de cor...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Prancheta a partir &amp;das camadas...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Ajustar imagem à &amp;paleta</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>E&amp;xposição...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Contrast&amp;e automático</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>A&amp;justar tela às pranchetas</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>O&amp;cultar painéis</translation>
     </message>
 </context>
 <context>

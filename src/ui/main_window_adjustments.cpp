@@ -153,7 +153,7 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
                  [this] { new_curves_adjustment_layer(); });
   add_adjustment(QT_TR_NOOP("&Hue/Saturation..."), QStringLiteral("HueSaturationAdjustment"),
                  AdjustmentKind::HueSaturation, [this] { new_hue_saturation_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("Color &Balance..."), QStringLiteral("ColorBalanceAdjustment"),
+  add_adjustment(QT_TR_NOOP("Color Balanc&e..."), QStringLiteral("ColorBalanceAdjustment"),
                  AdjustmentKind::ColorBalance, [this] { new_color_balance_adjustment_layer(); });
   // No ellipsis: Invert has no settings, so no dialog opens.
   add_adjustment(QT_TR_NOOP("&Invert"), QStringLiteral("InvertAdjustment"), AdjustmentKind::Invert,
@@ -162,7 +162,7 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
                  [this] { new_posterize_adjustment_layer(); });
   add_adjustment(QT_TR_NOOP("&Threshold..."), QStringLiteral("ThresholdAdjustment"), AdjustmentKind::Threshold,
                  [this] { new_threshold_adjustment_layer(); });
-  add_adjustment(QT_TR_NOOP("&Exposure..."), QStringLiteral("ExposureAdjustment"), AdjustmentKind::Exposure,
+  add_adjustment(QT_TR_NOOP("E&xposure..."), QStringLiteral("ExposureAdjustment"), AdjustmentKind::Exposure,
                  [this] { new_exposure_adjustment_layer(); });
   add_adjustment(QT_TR_NOOP("&Vibrance..."), QStringLiteral("VibranceAdjustment"), AdjustmentKind::Vibrance,
                  [this] { new_vibrance_adjustment_layer(); });

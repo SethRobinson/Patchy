@@ -25324,7 +25324,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Open &amp;Recent File</source>
-        <translation>Otwórz &amp;ostatni plik</translation>
+        <translation>Otwórz ostatni &amp;plik</translation>
     </message>
     <message>
         <source>Open Recent &amp;Folder</source>
@@ -25332,7 +25332,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Save</source>
-        <translation>&amp;Zapisz</translation>
+        <translation>Z&amp;apisz</translation>
     </message>
     <message>
         <source>Save &amp;As...</source>
@@ -25353,14 +25353,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>&amp;Close</source>
         <translation>&amp;Zamknij</translation>
-    </message>
-    <message>
-        <source>Close &amp;All</source>
-        <translation>Zamknij &amp;wszystko</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Preferencje...</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -25391,16 +25383,12 @@ Czy chcesz go zastąpić?</translation>
         <translation>Wk&amp;lej</translation>
     </message>
     <message>
-        <source>Free &amp;Transform...</source>
-        <translation>Przeksz&amp;tałcanie swobodne...</translation>
-    </message>
-    <message>
         <source>Select &amp;All</source>
         <translation>Zaznacz &amp;wszystko</translation>
     </message>
     <message>
         <source>&amp;Clear Selection</source>
-        <translation>&amp;Wyczyść zaznaczenie</translation>
+        <translation>Wy&amp;czyść zaznaczenie</translation>
     </message>
     <message>
         <source>&amp;Reselect</source>
@@ -25416,7 +25404,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Grow</source>
-        <translation>&amp;Podobne sąsiadujące</translation>
+        <translation>Podob&amp;ne sąsiadujące</translation>
     </message>
     <message>
         <source>Simi&amp;lar</source>
@@ -25440,11 +25428,11 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Stroke Selection...</source>
-        <translation>&amp;Obrysuj zaznaczenie...</translation>
+        <translation>O&amp;brysuj zaznaczenie...</translation>
     </message>
     <message>
         <source>Remove &amp;Object...</source>
-        <translation>Usuń &amp;obiekt...</translation>
+        <translation>&amp;Usuń obiekt...</translation>
     </message>
     <message>
         <source>Define Brush Tip from Selection</source>
@@ -25487,10 +25475,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>&amp;Wyrównaj</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Rozmieść</translation>
-    </message>
-    <message>
         <source>Layer Via &amp;Copy</source>
         <translation>Warstwa przez &amp;kopiowanie</translation>
     </message>
@@ -25519,14 +25503,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>&amp;Usuń maskę warstwy</translation>
     </message>
     <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Połącz &amp;maskę z warstwą</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>&amp;Wyłącz maskę warstwy</translation>
-    </message>
-    <message>
         <source>&amp;Invert Layer Mask</source>
         <translation>&amp;Odwróć maskę warstwy</translation>
     </message>
@@ -25548,7 +25524,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Duplicate Layer</source>
-        <translation>&amp;Powiel warstwę</translation>
+        <translation>P&amp;owiel warstwę</translation>
     </message>
     <message>
         <source>Duplicate Layer to Document...</source>
@@ -25576,7 +25552,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Clear Layer / Selection</source>
-        <translation>&amp;Wyczyść warstwę/zaznaczenie</translation>
+        <translation>Wyczyść warstwę/&amp;zaznaczenie</translation>
     </message>
     <message>
         <source>Flip Layer &amp;Horizontal</source>
@@ -25600,7 +25576,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Levels...</source>
-        <translation>&amp;Poziomy...</translation>
+        <translation>Poz&amp;iomy...</translation>
     </message>
     <message>
         <source>&amp;Curves...</source>
@@ -25611,20 +25587,12 @@ Czy chcesz go zastąpić?</translation>
         <translation>&amp;Barwa/Nasycenie...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>&amp;Balans kolorów...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
-        <translation>&amp;Rozmiar obrazu...</translation>
+        <translation>Roz&amp;miar obrazu...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>&amp;Rozmiar płótna...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Przytnij do zaznaczenia</translation>
     </message>
     <message>
         <source>Crop to Selection (Advance&amp;d)...</source>
@@ -25632,7 +25600,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
-        <translation>Obróć &amp;w prawo</translation>
+        <translation>&amp;Obróć w prawo</translation>
     </message>
     <message>
         <source>Rotate &amp;Left</source>
@@ -25660,7 +25628,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Fit on Screen</source>
-        <translation>&amp;Dopasuj do ekranu</translation>
+        <translation>Dop&amp;asuj do ekranu</translation>
     </message>
     <message>
         <source>Fi&amp;ll Screen</source>
@@ -25691,10 +25659,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>&amp;Siatka</translation>
     </message>
     <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Prowadnice</translation>
-    </message>
-    <message>
         <source>&amp;Snap</source>
         <translation>&amp;Przyciągaj</translation>
     </message>
@@ -25704,7 +25668,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Snap &amp;To</source>
-        <translation>Przyciągaj &amp;do</translation>
+        <translation>Pr&amp;zyciągaj do</translation>
     </message>
     <message>
         <source>Guides</source>
@@ -25868,7 +25832,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Layer</source>
-        <translation>&amp;Warstwa</translation>
+        <translation>W&amp;arstwa</translation>
     </message>
     <message>
         <source>&amp;Type</source>
@@ -25879,28 +25843,24 @@ Czy chcesz go zastąpić?</translation>
         <translation>&amp;Zaznaczenie</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Filtr</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Wtyczki</translation>
     </message>
     <message>
         <source>&amp;View</source>
-        <translation>&amp;Widok</translation>
+        <translation>Wi&amp;dok</translation>
     </message>
     <message>
         <source>&amp;Window</source>
-        <translation>&amp;Okno</translation>
+        <translation>O&amp;kno</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;Pomoc</translation>
+        <translation>Po&amp;moc</translation>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>Otwórz fol&amp;der...</translation>
+        <translation>O&amp;twórz folder...</translation>
     </message>
     <message>
         <source>I&amp;mport</source>
@@ -25912,7 +25872,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>From &amp;Scanner or Camera...</source>
-        <translation>Z &amp;skanera lub aparatu...</translation>
+        <translation>&amp;Z skanera lub aparatu...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
@@ -25920,7 +25880,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>
-        <translation>&amp;Kserokopia (skaner lub aparat do drukarki)...</translation>
+        <translation>Kserokopia (skaner lub &amp;aparat do drukarki)...</translation>
     </message>
     <message>
         <source>Scan and &amp;Divide Photos...</source>
@@ -25948,7 +25908,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>E&amp;xport</source>
-        <translation>E&amp;ksport</translation>
+        <translation>Ekspo&amp;rt</translation>
     </message>
     <message>
         <source>&amp;Multi-Page PDF...</source>
@@ -25972,7 +25932,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Scrip&amp;ts</source>
-        <translation>&amp;Skrypty</translation>
+        <translation>Skr&amp;ypty</translation>
     </message>
     <message>
         <source>Script &amp;Manager...</source>
@@ -26000,7 +25960,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Deselect La&amp;yers</source>
-        <translation>Usuń zaznaczenie &amp;warstw</translation>
+        <translation>Usuń z&amp;aznaczenie warstw</translation>
     </message>
     <message>
         <source>Define Custom Shape from Path</source>
@@ -26140,11 +26100,11 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Align &amp;Horizontal Centers</source>
-        <translation>Wyrównaj środki w &amp;poziomie</translation>
+        <translation>&amp;Wyrównaj środki w poziomie</translation>
     </message>
     <message>
         <source>Align &amp;Right Edges</source>
-        <translation>Wyrównaj &amp;prawe krawędzie</translation>
+        <translation>Wyrównaj prawe &amp;krawędzie</translation>
     </message>
     <message>
         <source>Align &amp;Top Edges</source>
@@ -26164,7 +26124,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
-        <translation>Wyrównaj do: &amp;Płótno</translation>
+        <translation>Wy&amp;równaj do: Płótno</translation>
     </message>
     <message>
         <source>Distribute &amp;Left Edges</source>
@@ -26176,7 +26136,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Distribute &amp;Right Edges</source>
-        <translation>Rozłóż &amp;prawe krawędzie</translation>
+        <translation>&amp;Rozłóż prawe krawędzie</translation>
     </message>
     <message>
         <source>Distribute &amp;Top Edges</source>
@@ -26192,11 +26152,11 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Distribute Horizontal &amp;Spacing</source>
-        <translation>Wyrównaj odstępy w &amp;poziomie</translation>
+        <translation>Wyrównaj &amp;odstępy w poziomie</translation>
     </message>
     <message>
         <source>Distribute Vertical S&amp;pacing</source>
-        <translation>Wyrównaj odstępy w p&amp;ionie</translation>
+        <translation>&amp;Wyrównaj odstępy w pionie</translation>
     </message>
     <message>
         <source>Replace the smart object with a folder holding the layers of its contents</source>
@@ -26223,10 +26183,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Dopasuj &amp;warstwę do palety</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Dopasuj obraz do &amp;palety</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Odwróć</translation>
     </message>
@@ -26236,11 +26192,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
-        <translation>&amp;Automatyczny ton</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>Automatyczny &amp;kontrast</translation>
+        <translation>Automatyczny &amp;ton</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -26252,7 +26204,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
-        <translation>&amp;Jasność/Kontrast...</translation>
+        <translation>Jas&amp;ność/Kontrast...</translation>
     </message>
     <message>
         <source>&amp;Threshold</source>
@@ -26260,7 +26212,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Posterize</source>
-        <translation>&amp;Posteryzuj</translation>
+        <translation>Poster&amp;yzuj</translation>
     </message>
     <message>
         <source>Open Canvas Size prefilled with the selection so the crop can be adjusted before it is applied</source>
@@ -26352,11 +26304,11 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Float A&amp;ll in Windows</source>
-        <translation>Wszystkie w o&amp;sobnych oknach</translation>
+        <translation>&amp;Wszystkie w osobnych oknach</translation>
     </message>
     <message>
         <source>&amp;Consolidate All to Tabs</source>
-        <translation>&amp;Zbierz wszystkie na kartach</translation>
+        <translation>Zbierz wszystkie &amp;na kartach</translation>
     </message>
     <message>
         <source>&amp;Tile</source>
@@ -26364,7 +26316,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Ca&amp;scade</source>
-        <translation>Ka&amp;skadowo</translation>
+        <translation>&amp;Kaskadowo</translation>
     </message>
     <message>
         <source>1280 x 720 (HD)</source>
@@ -27524,7 +27476,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Threshold...</source>
-        <translation>&amp;Próg...</translation>
+        <translation>P&amp;róg...</translation>
     </message>
     <message>
         <source>Levels</source>
@@ -32401,7 +32353,7 @@ Y: %2
     </message>
     <message>
         <source>&amp;Delete Vector Mask</source>
-        <translation>&amp;Usuń maskę wektorową</translation>
+        <translation>Usuń &amp;maskę wektorową</translation>
     </message>
     <message>
         <source>D&amp;isable Vector Mask</source>
@@ -32597,7 +32549,7 @@ Y: %2
     </message>
     <message>
         <source>Layers as Animated &amp;WebP...</source>
-        <translation>Warstwy jako animowany &amp;WebP...</translation>
+        <translation>Warstwy &amp;jako animowany WebP...</translation>
     </message>
     <message>
         <source>Export Animated WebP</source>
@@ -32626,14 +32578,6 @@ Y: %2
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1: zachowane dane mieszania pozostają chronione.</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Otwórz ze &amp;schowka</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Ekspozycja...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33690,7 +33634,7 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     </message>
     <message>
         <source>&amp;Artboards to Files...</source>
-        <translation>&amp;Obszary robocze do plików...</translation>
+        <translation>Obszary &amp;robocze do plików...</translation>
     </message>
     <message>
         <source>&amp;Artboard...</source>
@@ -33719,10 +33663,6 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Zamień wybrany obszar roboczy w zwykłą grupę, zachowując jego warstwy</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Dopasuj płótno do obszarów &amp;roboczych</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34802,7 +34742,7 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     </message>
     <message>
         <source>T&amp;rim...</source>
-        <translation>P&amp;rzytnij...</translation>
+        <translation>Prz&amp;ytnij...</translation>
     </message>
     <message>
         <source>Crop away the transparent or single-color edges of the image</source>
@@ -34947,7 +34887,7 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     </message>
     <message>
         <source>Add In&amp;visible Watermark...</source>
-        <translation>Dodaj nie&amp;widoczny znak wodny...</translation>
+        <translation>Dodaj ni&amp;ewidoczny znak wodny...</translation>
     </message>
     <message>
         <source>Hide a short message that anyone can read in the active layer&apos;s pixels with Adobe TrustMark</source>
@@ -35248,10 +35188,6 @@ Patchy może pobrać aktualizację, zastąpić ten plik AppImage i uruchomić si
     <message>
         <source>Converted from %1 to %2</source>
         <translation>Przekonwertowano z %1 na %2</translation>
-    </message>
-    <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>Konwertuj na pro&amp;fil kolorów...</translation>
     </message>
     <message>
         <source>Convert to Color Profile</source>
@@ -35555,7 +35491,7 @@ Otwarty dokument w obu przypadkach zachowuje swoje tryby mieszania.</translation
     </message>
     <message>
         <source>&amp;Selection Edges</source>
-        <translation>&amp;Krawędzie zaznaczenia</translation>
+        <translation>Krawędzie &amp;zaznaczenia</translation>
     </message>
     <message>
         <source>Show &amp;Extras Options...</source>
@@ -35683,7 +35619,7 @@ Otwarty dokument w obu przypadkach zachowuje swoje tryby mieszania.</translation
     </message>
     <message>
         <source>&amp;Target Path</source>
-        <translation>Ścieżka &amp;docelowa</translation>
+        <translation>Ś&amp;cieżka docelowa</translation>
     </message>
     <message>
         <source>%1: Shift+click draws a line, %PICK_KEY%+click picks a color, %ALT%+right-drag changes size and softness.</source>
@@ -35723,7 +35659,7 @@ Otwarty dokument w obu przypadkach zachowuje swoje tryby mieszania.</translation
     </message>
     <message>
         <source>Screen &amp;Mode</source>
-        <translation>Tryb &amp;ekranu</translation>
+        <translation>&amp;Tryb ekranu</translation>
     </message>
     <message>
         <source>&amp;Standard</source>
@@ -36278,7 +36214,7 @@ Otwarty dokument w obu przypadkach zachowuje swoje tryby mieszania.</translation
     </message>
     <message>
         <source>Bring to &amp;Front</source>
-        <translation>Przenieś na &amp;wierzch</translation>
+        <translation>Przenieś &amp;na wierzch</translation>
     </message>
     <message>
         <source>Move the selected layers to the top of their folder</source>
@@ -36639,7 +36575,7 @@ Zablokowano: %1</translation>
     </message>
     <message>
         <source>A&amp;nimation Preview</source>
-        <translation>Podgląd a&amp;nimacji</translation>
+        <translation>Podgląd anima&amp;cji</translation>
     </message>
     <message>
         <source>Preview the layers as animation frames</source>
@@ -37226,10 +37162,6 @@ Zablokowano: %1</translation>
         <translation>&amp;Przywróć</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Ukryj panele</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Przewiń do lewego górnego rogu</translation>
     </message>
@@ -37603,7 +37535,7 @@ Zablokowano: %1</translation>
     </message>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
-        <translation>&amp;Ukryj i zablokuj</translation>
+        <translation>Ukryj &amp;i zablokuj</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -37859,7 +37791,7 @@ Zablokowano: %1</translation>
     </message>
     <message>
         <source>U&amp;nlink Layers</source>
-        <translation>&amp;Rozłącz warstwy</translation>
+        <translation>Ro&amp;złącz warstwy</translation>
     </message>
     <message>
         <source>Select Lin&amp;ked Layers</source>
@@ -39302,7 +39234,7 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
     </message>
     <message>
         <source>Quick Mask O&amp;ptions...</source>
-        <translation>O&amp;pcje szybkiej maski...</translation>
+        <translation>Opcj&amp;e szybkiej maski...</translation>
     </message>
     <message>
         <source>Choose which areas Quick Mask tints, and the tint&apos;s color and opacity</source>
@@ -39401,10 +39333,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Usuń style warstwy</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Obszar roboczy z &amp;warstw...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Skopiuj atrybuty kształtu</translation>
     </message>
@@ -39422,7 +39350,7 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>&amp;Style warstwy</translation>
+        <translation>S&amp;tyle warstwy</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -39515,6 +39443,74 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy edytuje w RGB. Ten profil określa znaczenie wartości CMYK w próbniku kolorów, panelu Informacje i próbkach CMYK. Obraz &gt; Tryb &gt; Próba CMYK, Widok &gt; Próba &gt; Próba kolorów oraz zapisy i eksporty CMYK także konwertują kolory przez ten profil.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>P&amp;referencje...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Przekształcanie &amp;swobodne...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Rozmieść</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>&amp;Połącz maskę z warstwą</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>&amp;Wyłącz maskę warstwy</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>Ba&amp;lans kolorów...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>&amp;Przytnij do zaznaczenia</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Prowadnice</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>&amp;Filtr</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Otwórz ze s&amp;chowka</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>Konwertuj na pro&amp;fil kolorów...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Obszar &amp;roboczy z warstw...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Dopa&amp;suj obraz do palety</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>&amp;Ekspozycja...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>A&amp;utomatyczny kontrast</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>Dopasuj płótno do &amp;obszarów roboczych</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>&amp;Ukryj panele</translation>
     </message>
 </context>
 <context>

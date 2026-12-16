@@ -25156,14 +25156,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>S&amp;chließen</translation>
     </message>
     <message>
-        <source>Close &amp;All</source>
-        <translation>&amp;Alle schließen</translation>
-    </message>
-    <message>
-        <source>&amp;Preferences...</source>
-        <translation>&amp;Voreinstellungen...</translation>
-    </message>
-    <message>
         <source>&amp;Quit</source>
         <translation>&amp;Beenden</translation>
     </message>
@@ -25192,16 +25184,12 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>&amp;Einfügen</translation>
     </message>
     <message>
-        <source>Free &amp;Transform...</source>
-        <translation>Frei &amp;transformieren...</translation>
-    </message>
-    <message>
         <source>Select &amp;All</source>
         <translation>&amp;Alles auswählen</translation>
     </message>
     <message>
         <source>&amp;Clear Selection</source>
-        <translation>Auswahl &amp;aufheben</translation>
+        <translation>Au&amp;swahl aufheben</translation>
     </message>
     <message>
         <source>&amp;Reselect</source>
@@ -25257,7 +25245,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>New F&amp;ill Layer</source>
-        <translation>Neue &amp;Füllebene</translation>
+        <translation>Neue Fülle&amp;bene</translation>
     </message>
     <message>
         <source>Layer Mask</source>
@@ -25285,7 +25273,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>Add Layer &amp;Mask</source>
-        <translation>Ebenen&amp;maske hinzufügen</translation>
+        <translation>Ebenenmaske &amp;hinzufügen</translation>
     </message>
     <message>
         <source>&amp;Edit Layer Mask</source>
@@ -25302,14 +25290,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>&amp;Delete Layer Mask</source>
         <translation>Ebenenmaske &amp;löschen</translation>
-    </message>
-    <message>
-        <source>Link Layer &amp;Mask</source>
-        <translation>Ebenen&amp;maske verknüpfen</translation>
-    </message>
-    <message>
-        <source>&amp;Disable Layer Mask</source>
-        <translation>Ebenenmaske &amp;deaktivieren</translation>
     </message>
     <message>
         <source>&amp;Invert Layer Mask</source>
@@ -25349,7 +25329,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>&amp;Rename Layer...</source>
-        <translation>&amp;Ebene umbenennen...</translation>
+        <translation>Ebene &amp;umbenennen...</translation>
     </message>
     <message>
         <source>&amp;Fill Layer / Selection</source>
@@ -25377,7 +25357,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>Move Layer &amp;Down</source>
-        <translation>&amp;Ebene nach unten verschieben</translation>
+        <translation>Ebene &amp;nach unten verschieben</translation>
     </message>
     <message>
         <source>&amp;Adjustments</source>
@@ -25385,7 +25365,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>&amp;Levels...</source>
-        <translation>&amp;Tonwertkorrektur...</translation>
+        <translation>Ton&amp;wertkorrektur...</translation>
     </message>
     <message>
         <source>&amp;Curves...</source>
@@ -25396,20 +25376,12 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>&amp;Farbton/Sättigung...</translation>
     </message>
     <message>
-        <source>Color &amp;Balance...</source>
-        <translation>Farb&amp;balance...</translation>
-    </message>
-    <message>
         <source>&amp;Image Size...</source>
         <translation>B&amp;ildgröße...</translation>
     </message>
     <message>
         <source>&amp;Canvas Size...</source>
         <translation>Arbeitsflä&amp;chengröße...</translation>
-    </message>
-    <message>
-        <source>&amp;Crop to Selection</source>
-        <translation>&amp;Auf Auswahl freistellen</translation>
     </message>
     <message>
         <source>Rotate &amp;Right</source>
@@ -25466,10 +25438,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>&amp;Grid</source>
         <translation>&amp;Raster</translation>
-    </message>
-    <message>
-        <source>&amp;Guides</source>
-        <translation>&amp;Hilfslinien</translation>
     </message>
     <message>
         <source>&amp;Snap</source>
@@ -25636,10 +25604,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Au&amp;swahl</translation>
     </message>
     <message>
-        <source>&amp;Filter</source>
-        <translation>&amp;Filter</translation>
-    </message>
-    <message>
         <source>&amp;Plugins</source>
         <translation>&amp;Plug-ins</translation>
     </message>
@@ -25665,7 +25629,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>From &amp;Scanner or Camera...</source>
-        <translation>Von &amp;Scanner oder Kamera...</translation>
+        <translation>&amp;Von Scanner oder Kamera...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
@@ -25677,7 +25641,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>Scan and &amp;Divide Photos...</source>
-        <translation>Fotos scannen un&amp;d aufteilen...</translation>
+        <translation>&amp;Fotos scannen und aufteilen...</translation>
     </message>
     <message>
         <source>Sprite Sheet to &amp;Layers...</source>
@@ -25856,10 +25820,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Ebene an Pa&amp;lette anpassen</translation>
     </message>
     <message>
-        <source>Snap Image to &amp;Palette</source>
-        <translation>Bild an &amp;Palette anpassen</translation>
-    </message>
-    <message>
         <source>&amp;Invert</source>
         <translation>&amp;Umkehren</translation>
     </message>
@@ -25869,11 +25829,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>&amp;Auto Tone</source>
-        <translation>&amp;Auto-Farbton</translation>
-    </message>
-    <message>
-        <source>Auto &amp;Contrast</source>
-        <translation>Auto-&amp;Kontrast</translation>
+        <translation>Auto-Farbto&amp;n</translation>
     </message>
     <message>
         <source>Auto Colo&amp;r</source>
@@ -25881,7 +25837,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>A&amp;uto All</source>
-        <translation>Alle A&amp;uto-Korrekturen</translation>
+        <translation>A&amp;lle Auto-Korrekturen</translation>
     </message>
     <message>
         <source>&amp;Brightness/Contrast...</source>
@@ -25889,7 +25845,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>&amp;Threshold</source>
-        <translation>&amp;Schwellenwert</translation>
+        <translation>S&amp;chwellenwert</translation>
     </message>
     <message>
         <source>&amp;Posterize</source>
@@ -31065,7 +31021,7 @@ Y: %2
     </message>
     <message>
         <source>&amp;Gradient...</source>
-        <translation>&amp;Verlauf...</translation>
+        <translation>V&amp;erlauf...</translation>
     </message>
     <message>
         <source>&amp;Pattern...</source>
@@ -31137,7 +31093,7 @@ Y: %2
     </message>
     <message>
         <source>&amp;Reveal All</source>
-        <translation>&amp;Alle einblenden</translation>
+        <translation>Alle &amp;einblenden</translation>
     </message>
     <message>
         <source>&amp;Hide All</source>
@@ -31542,11 +31498,11 @@ Y: %2
     </message>
     <message>
         <source>Deselect La&amp;yers</source>
-        <translation>Ebenen&amp;auswahl aufheben</translation>
+        <translation>Ebenenaus&amp;wahl aufheben</translation>
     </message>
     <message>
         <source>Open Fol&amp;der...</source>
-        <translation>Or&amp;dner öffnen...</translation>
+        <translation>O&amp;rdner öffnen...</translation>
     </message>
     <message>
         <source>Open Folder</source>
@@ -31659,10 +31615,6 @@ Y: %2
         <translation>&amp;Ausrichten</translation>
     </message>
     <message>
-        <source>&amp;Distribute</source>
-        <translation>&amp;Verteilen</translation>
-    </message>
-    <message>
         <source>Snap</source>
         <translation>Ausrichten</translation>
     </message>
@@ -31692,7 +31644,7 @@ Y: %2
     </message>
     <message>
         <source>Align To: &amp;Selection</source>
-        <translation>Ausrichten an: &amp;Auswahl</translation>
+        <translation>Au&amp;srichten an: Auswahl</translation>
     </message>
     <message>
         <source>Align To: &amp;Canvas</source>
@@ -31782,7 +31734,7 @@ Y: %2
     </message>
     <message>
         <source>&amp;Stroke Selection...</source>
-        <translation>&amp;Kontur füllen...</translation>
+        <translation>Ko&amp;ntur füllen...</translation>
     </message>
     <message>
         <source>Nothing to stroke</source>
@@ -32319,7 +32271,7 @@ Y: %2
     </message>
     <message>
         <source>Fi&amp;ll Screen</source>
-        <translation>Bildschirm fü&amp;llen</translation>
+        <translation>Bildschirm &amp;füllen</translation>
     </message>
     <message>
         <source>Zoom In</source>
@@ -32513,14 +32465,6 @@ In Bilder umgewandelt: %1.</translation>
     <message>
         <source>%1: preserved blending data remains protected.</source>
         <translation>%1: Erhaltene Mischdaten bleiben geschützt.</translation>
-    </message>
-    <message>
-        <source>Open from &amp;Clipboard</source>
-        <translation>Aus &amp;Zwischenablage öffnen</translation>
-    </message>
-    <message>
-        <source>&amp;Exposure...</source>
-        <translation>&amp;Belichtung...</translation>
     </message>
     <message>
         <source>Exposure</source>
@@ -33246,7 +33190,7 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
     </message>
     <message>
         <source>&amp;Flatten Image</source>
-        <translation>Auf &amp;Hintergrundebene reduzieren</translation>
+        <translation>Auf Hintergrundebene &amp;reduzieren</translation>
     </message>
     <message>
         <source>Merge every visible layer into one opaque Background layer</source>
@@ -33600,10 +33544,6 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
     <message>
         <source>Turn the selected artboard into a plain group, keeping its layers</source>
         <translation>Die ausgewählte Zeichenfläche in eine einfache Gruppe umwandeln und ihre Ebenen behalten</translation>
-    </message>
-    <message>
-        <source>Fit Canvas to A&amp;rtboards</source>
-        <translation>Arbeitsfläche an Zeichenfl&amp;ächen anpassen</translation>
     </message>
     <message>
         <source>Shrink or grow the canvas to just hold the artboards and the layers beside them</source>
@@ -34248,7 +34188,7 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
     </message>
     <message>
         <source>Blac&amp;k &amp;&amp; White...</source>
-        <translation>Sch&amp;warzweiß...</translation>
+        <translation>Schwar&amp;zweiß...</translation>
     </message>
     <message>
         <source>Black &amp; White</source>
@@ -35127,10 +35067,6 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
         <translation>Von %1 in %2 umgewandelt</translation>
     </message>
     <message>
-        <source>Convert to Color Pro&amp;file...</source>
-        <translation>In Farb&amp;profil umwandeln...</translation>
-    </message>
-    <message>
         <source>Convert to Color Profile</source>
         <translation>In Farbprofil umwandeln</translation>
     </message>
@@ -35423,7 +35359,7 @@ Das geöffnete Dokument behält seine Füllmethoden in beiden Fällen.</translat
     </message>
     <message>
         <source>&amp;Extras</source>
-        <translation>&amp;Extras</translation>
+        <translation>E&amp;xtras</translation>
     </message>
     <message>
         <source>S&amp;how</source>
@@ -36153,7 +36089,7 @@ Das geöffnete Dokument behält seine Füllmethoden in beiden Fällen.</translat
     </message>
     <message>
         <source>Bring to &amp;Front</source>
-        <translation>In den &amp;Vordergrund</translation>
+        <translation>&amp;In den Vordergrund</translation>
     </message>
     <message>
         <source>Move the selected layers to the top of their folder</source>
@@ -37101,10 +37037,6 @@ Fixiert: %1</translation>
         <translation>&amp;Zurück zur letzten Version</translation>
     </message>
     <message>
-        <source>&amp;Hide Panels</source>
-        <translation>&amp;Bedienfelder ausblenden</translation>
-    </message>
-    <message>
         <source>Scroll to Top-Left Corner</source>
         <translation>Zur linken oberen Ecke blättern</translation>
     </message>
@@ -37426,11 +37358,11 @@ Fixiert: %1</translation>
     </message>
     <message>
         <source>P&amp;lace</source>
-        <translation>P&amp;latzieren</translation>
+        <translation>&amp;Platzieren</translation>
     </message>
     <message>
         <source>M&amp;etadata</source>
-        <translation>M&amp;etadaten</translation>
+        <translation>Met&amp;adaten</translation>
     </message>
     <message>
         <source>When you finish drawing a new outline, select the object inside it, grow that a few pixels and apply the Feather, before you drag</source>
@@ -37478,7 +37410,7 @@ Fixiert: %1</translation>
     </message>
     <message>
         <source>&amp;Hide &amp;&amp; Lock</source>
-        <translation>Ausblenden und &amp;fixieren</translation>
+        <translation>Ausblenden und fixie&amp;ren</translation>
     </message>
     <message>
         <source>Blending Options...</source>
@@ -37697,7 +37629,7 @@ Fixiert: %1</translation>
     </message>
     <message>
         <source>&amp;Reverse</source>
-        <translation>&amp;Umkehren</translation>
+        <translation>U&amp;mkehren</translation>
     </message>
     <message>
         <source>Reverse the order of the selected layers within their folder</source>
@@ -38878,7 +38810,7 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
     </message>
     <message>
         <source>D&amp;uplicate Document</source>
-        <translation>Dokument d&amp;uplizieren</translation>
+        <translation>&amp;Dokument duplizieren</translation>
     </message>
     <message>
         <source>Open a copy of this document in a new tab, with its layers and history, to save under a new name</source>
@@ -39253,10 +39185,6 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <translation>Ebenenstile löschen</translation>
     </message>
     <message>
-        <source>Artboard from &amp;Layers...</source>
-        <translation>Zeichenfläche aus &amp;Ebenen...</translation>
-    </message>
-    <message>
         <source>Copy Shape Attributes</source>
         <translation>Formattribute kopieren</translation>
     </message>
@@ -39274,7 +39202,7 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     </message>
     <message>
         <source>Layer &amp;Styles</source>
-        <translation>Ebenen&amp;stile</translation>
+        <translation>Ebenens&amp;tile</translation>
     </message>
     <message>
         <source>Artboard from Layers</source>
@@ -39367,6 +39295,74 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Patchy edits in RGB. This profile sets what CMYK numbers mean in the color picker, the Info panel and CMYK swatches. Image &gt; Mode &gt; CMYK Proof, View &gt; Proof &gt; Proof Colors, and CMYK saves and exports also convert colors through it.</source>
         <translation>Patchy bearbeitet in RGB. Dieses Profil legt fest, was CMYK-Werte im Farbwähler, im Info-Bedienfeld und in CMYK-Farbfeldern bedeuten. Auch Bild &gt; Modus &gt; CMYK-Proof, Ansicht &gt; Proof &gt; Farbproof sowie CMYK-Speichern und -Exporte rechnen Farben darüber um.</translation>
+    </message>
+    <message>
+        <source>Prefere&amp;nces...</source>
+        <translation>&amp;Voreinstellungen...</translation>
+    </message>
+    <message>
+        <source>Fr&amp;ee Transform...</source>
+        <translation>Frei &amp;transformieren...</translation>
+    </message>
+    <message>
+        <source>D&amp;istribute</source>
+        <translation>&amp;Verteilen</translation>
+    </message>
+    <message>
+        <source>&amp;Link Layer Mask</source>
+        <translation>Ebenenmaske &amp;verknüpfen</translation>
+    </message>
+    <message>
+        <source>Di&amp;sable Layer Mask</source>
+        <translation>Ebenenmaske &amp;deaktivieren</translation>
+    </message>
+    <message>
+        <source>Color Balanc&amp;e...</source>
+        <translation>Farb&amp;balance...</translation>
+    </message>
+    <message>
+        <source>Cro&amp;p to Selection</source>
+        <translation>&amp;Auf Auswahl freistellen</translation>
+    </message>
+    <message>
+        <source>G&amp;uides</source>
+        <translation>&amp;Hilfslinien</translation>
+    </message>
+    <message>
+        <source>Filte&amp;r</source>
+        <translation>Filte&amp;r</translation>
+    </message>
+    <message>
+        <source>Open from Clip&amp;board</source>
+        <translation>Aus &amp;Zwischenablage öffnen</translation>
+    </message>
+    <message>
+        <source>Con&amp;vert to Color Profile...</source>
+        <translation>In Farb&amp;profil umwandeln...</translation>
+    </message>
+    <message>
+        <source>Artboard from Layer&amp;s...</source>
+        <translation>Zei&amp;chenfläche aus Ebenen...</translation>
+    </message>
+    <message>
+        <source>Snap Image to Pal&amp;ette</source>
+        <translation>Bild an &amp;Palette anpassen</translation>
+    </message>
+    <message>
+        <source>E&amp;xposure...</source>
+        <translation>Bel&amp;ichtung...</translation>
+    </message>
+    <message>
+        <source>Auto Co&amp;ntrast</source>
+        <translation>Auto-&amp;Kontrast</translation>
+    </message>
+    <message>
+        <source>Fit Canvas to Art&amp;boards</source>
+        <translation>Arbeitsfläche an Zeichenfl&amp;ächen anpassen</translation>
+    </message>
+    <message>
+        <source>Hide &amp;Panels</source>
+        <translation>Be&amp;dienfelder ausblenden</translation>
     </message>
 </context>
 <context>

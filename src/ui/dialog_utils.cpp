@@ -51,6 +51,7 @@
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
@@ -4977,6 +4978,46 @@ void install_menu_separator_click_guard() {
   }
   app->setProperty(kInstalledProperty, true);
   app->installEventFilter(new MenuSeparatorClickGuard(app));
+}
+
+namespace {
+
+class MenuLetterKeyGuard final : public QObject {
+ public:
+  explicit MenuLetterKeyGuard(QObject* parent) : QObject(parent) {}
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() != QEvent::ShortcutOverride ||
+        (qobject_cast<QMenu*>(watched) == nullptr && qobject_cast<QMenuBar*>(watched) == nullptr)) {
+      return false;
+    }
+    // The keys QMenu and QMenuBar look up as mnemonics: one character, alone or with Shift or
+    // Alt. Accepting the override skips the shortcuts and sends the press on to the menu.
+    auto* key_event = static_cast<QKeyEvent*>(event);
+    const auto modifiers = key_event->modifiers() & ~Qt::KeypadModifier;
+    const auto text = key_event->text();
+    if ((modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier && modifiers != Qt::AltModifier) ||
+        text.size() != 1 || !text.front().isPrint()) {
+      return false;
+    }
+    event->accept();
+    return true;
+  }
+};
+
+}  // namespace
+
+void install_menu_letter_key_guard() {
+  auto* app = QCoreApplication::instance();
+  if (app == nullptr) {
+    return;
+  }
+  static const char kInstalledProperty[] = "patchyMenuLetterKeyGuard";
+  if (app->property(kInstalledProperty).toBool()) {
+    return;
+  }
+  app->setProperty(kInstalledProperty, true);
+  app->installEventFilter(new MenuLetterKeyGuard(app));
 }
 
 namespace {
