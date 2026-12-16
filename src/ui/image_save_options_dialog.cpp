@@ -95,11 +95,12 @@ QVBoxLayout* create_options_dialog_chrome(QDialog& dialog, const QString& title)
 
 // OK and Cancel at the bottom. `leading` (the File size label, AVIF's info mark; GitHub issues
 // 855, 856) goes at the left of their row, in a `saveOptionsButtonRow` widget with them.
-QDialogButtonBox* add_dialog_buttons(QVBoxLayout* content, QDialog& dialog, QWidget* leading = nullptr) {
+QDialogButtonBox* add_dialog_buttons(QVBoxLayout* content, QDialog& dialog, std::vector<QWidget*> leading = {}) {
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-  if (leading == nullptr) {
+  std::erase(leading, nullptr);
+  if (leading.empty()) {
     content->addWidget(buttons);
     return buttons;
   }
@@ -108,8 +109,10 @@ QDialogButtonBox* add_dialog_buttons(QVBoxLayout* content, QDialog& dialog, QWid
   auto* layout = new QHBoxLayout(row);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(10);
-  leading->setParent(row);
-  layout->addWidget(leading, 0, Qt::AlignVCenter);
+  for (auto* widget : leading) {
+    widget->setParent(row);
+    layout->addWidget(widget, 0, Qt::AlignVCenter);
+  }
   layout->addStretch(1);
   layout->addWidget(buttons);
   content->addWidget(row);
@@ -892,12 +895,12 @@ void finish_export_dialog_size(QDialog& dialog) {
 std::optional<ExportSectionWidgets> finish_options_dialog(QVBoxLayout* content, QDialog& dialog, bool for_export,
                                                           const QString& extension, QSize document_size,
                                                           QDialogButtonBox** buttons_out = nullptr,
-                                                          QWidget* button_row_leading = nullptr) {
+                                                          std::vector<QWidget*> button_row_leading = {}) {
   std::optional<ExportSectionWidgets> section;
   if (for_export) {
     section = add_export_options_section(content, dialog, extension, document_size);
   }
-  auto* buttons = add_dialog_buttons(content, dialog, button_row_leading);
+  auto* buttons = add_dialog_buttons(content, dialog, std::move(button_row_leading));
   if (buttons_out != nullptr) {
     *buttons_out = buttons;
   }
@@ -915,20 +918,21 @@ std::optional<ExportSectionWidgets> finish_options_dialog(QVBoxLayout* content, 
 constexpr int kFileSizeDebounceMs = 200;
 constexpr char kFileSizeLabelName[] = "saveOptionsFileSizeLabel";
 
-// "File size:" at the left of OK and Cancel in the JPEG, WebP and GIF options dialogs (GitHub
-// issue 855). Export for Web's preview engine encodes the document in the background with the
-// dialog's choices (web_export_size_job: the writers a save uses, so the number is the file the
-// save writes, the animation and the Export section included), one encode at a time and the
-// newest choices first. A change shows the last size marked " ..." until the new one lands, or
-// at once when those choices were encoded before. The engine flattens the document once per
-// Size choice; closing the dialog drops whatever is still running.
+// "File size:" at the left of OK and Cancel in the JPEG, WebP, GIF, PNG, JPEG 2000, AVIF and
+// JPEG XL options dialogs (GitHub issues 855 and 856). Export for Web's preview engine encodes
+// the document in the background with the dialog's choices (web_export_size_job: the writers a
+// save uses, so the number is the file the save writes, the animation and the Export section
+// included), one encode at a time and the newest choices first. A change shows the last size
+// marked " ..." until the new one lands, or at once when those choices were encoded before.
+// Nothing waits for an encode: one that closing the dialog leaves running finishes on its
+// worker, and its result is dropped.
 class FileSizeEstimate final : public QObject {
 public:
-  FileSizeEstimate(QDialog& dialog, QLabel& label, const Document& document, WebExportFormat format,
+  FileSizeEstimate(QDialog& dialog, QLabel& label, const Document& document, const QString& extension,
                    std::function<ImageSaveOptions()> read)
       : QObject(&dialog),
         label_(label),
-        format_(format),
+        extension_(extension),
         read_(std::move(read)),
         engine_(std::make_shared<const Document>(document)) {
     debounce_.setSingleShot(true);
@@ -951,7 +955,7 @@ public:
       debounce_.stop();
       engine_.close();
     });
-    current_job_ = web_export_size_job(format_, read_());
+    current_job_ = web_export_size_job(extension_, read_());
     show(QObject::tr("encoding..."));
     engine_.request({current_job_});
   }
@@ -989,7 +993,7 @@ private:
     if (closed_) {
       return;
     }
-    auto job = web_export_size_job(format_, read_());
+    auto job = web_export_size_job(extension_, read_());
     if (job.signature == current_job_.signature) {
       return;
     }
@@ -1007,7 +1011,7 @@ private:
   void show(const QString& size) { label_.setText(QObject::tr("File size: %1").arg(size)); }
 
   QLabel& label_;
-  WebExportFormat format_;
+  QString extension_;
   std::function<ImageSaveOptions()> read_;
   WebExportPreviewEngine engine_;
   QTimer debounce_;
@@ -1029,12 +1033,12 @@ QLabel* make_file_size_label(QDialog& dialog, const Document* document) {
 }
 
 // Starts the estimate once the dialog has every control (the Export section included).
-void start_file_size_estimate(QDialog& dialog, QLabel* label, const Document* document, WebExportFormat format,
+void start_file_size_estimate(QDialog& dialog, QLabel* label, const Document* document, const QString& extension,
                               std::function<ImageSaveOptions()> read) {
   if (label == nullptr || document == nullptr) {
     return;
   }
-  auto* estimate = new FileSizeEstimate(dialog, *label, *document, format, std::move(read));
+  auto* estimate = new FileSizeEstimate(dialog, *label, *document, extension, std::move(read));
   estimate->watch(dialog);
 }
 
@@ -1807,8 +1811,8 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     add_form_check_row(form, optimize);
     auto* size_label = make_file_size_label(dialog, document);
     const auto section =
-        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, size_label);
-    start_file_size_estimate(dialog, size_label, document, WebExportFormat::Jpeg, [&, base = options] {
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("jpg"), [&, base = options] {
       auto current = base;
       current.jpeg_quality = quality->value();
       current.jpeg_progressive = progressive->isChecked();
@@ -1870,8 +1874,8 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
 
     auto* size_label = make_file_size_label(dialog, document);
     const auto section =
-        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, size_label);
-    start_file_size_estimate(dialog, size_label, document, WebExportFormat::Webp, [&, base = options] {
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("webp"), [&, base = options] {
       auto current = base;
       current.webp_quality = quality->value();
       current.webp_lossless = lossless->isChecked();
@@ -1966,7 +1970,25 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("jxl"));
       show_animation_group_while_chosen(dialog, group, animation_radio);
     }
-    const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
+    auto* size_label = make_file_size_label(dialog, document);
+    const auto section =
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("jxl"), [&, base = options] {
+      auto current = base;
+      current.jxl_quality = quality->value();
+      current.jxl_effort = effort->value();
+      current.jxl_lossless = compression->currentData().toBool();
+      if (timing.has_value()) {
+        current.jxl_animate = animation_radio == nullptr || animation_radio->isChecked();
+        current.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
+        current.jxl_loop_count = animation_timing_loop_count(*timing);
+        current.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
+      }
+      if (section.has_value()) {
+        apply_export_section(current, *section, /*persist*/ false);
+      }
+      return current;
+    });
 
     if (timing.has_value() && !for_export) finish_export_dialog_size(dialog);
 
@@ -2017,7 +2039,18 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     lossless->setChecked(options.jp2_lossless);
     add_form_check_row(form, lossless);
     content->addLayout(form);
-    const auto section = finish_options_dialog(content, dialog, for_export, extension, document_size);
+    auto* size_label = make_file_size_label(dialog, document);
+    const auto section =
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("jp2"), [&, base = options] {
+      auto current = base;
+      current.jp2_quality = quality->value();
+      current.jp2_lossless = lossless->isChecked();
+      if (section.has_value()) {
+        apply_export_section(current, *section, /*persist*/ false);
+      }
+      return current;
+    });
 
     dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
@@ -2066,8 +2099,19 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
                                     QObject::tr("AVIF stores at most 12 bits per channel, so a 16-bit document is "
                                                 "written with 12-bit samples. Saving a large image can take a while."),
                                     QObject::tr("AVIF Options"), /*beside_group_title*/ false);
+    auto* size_label = make_file_size_label(dialog, document);
     const auto section =
-        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, note);
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {note, size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("avif"), [&, base = options] {
+      auto current = base;
+      current.avif_quality = quality->value();
+      current.avif_speed = speed->value();
+      current.avif_lossless = lossless->isChecked();
+      if (section.has_value()) {
+        apply_export_section(current, *section, /*persist*/ false);
+      }
+      return current;
+    });
 
     dim_quality_row_while_lossless(dialog, form, quality->parentWidget(), lossless);
 
@@ -2741,7 +2785,16 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     QDialog dialog(parent);
     dialog.setObjectName(QStringLiteral("exportScaleOptionsDialog"));
     auto* content = create_options_dialog_chrome(dialog, QObject::tr("Export Options"));
-    const auto section = finish_options_dialog(content, dialog, /*for_export*/ true, extension, document_size);
+    // PNG has no options of its own; its File size follows the Export section (GitHub issue 855).
+    const bool png = extension.compare(QStringLiteral("png"), Qt::CaseInsensitive) == 0;
+    auto* size_label = png ? make_file_size_label(dialog, document) : nullptr;
+    const auto section =
+        finish_options_dialog(content, dialog, /*for_export*/ true, extension, document_size, nullptr, {size_label});
+    start_file_size_estimate(dialog, size_label, document, QStringLiteral("png"), [&, base = options] {
+      auto current = base;
+      apply_export_section(current, *section, /*persist*/ false);
+      return current;
+    });
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
@@ -2802,8 +2855,8 @@ std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSa
   auto* delay_spin = timing.frame_delay;
   auto* size_label = make_file_size_label(dialog, document);
   const auto section = finish_options_dialog(content, dialog, for_export, QStringLiteral("gif"), document_size,
-                                             nullptr, size_label);
-  start_file_size_estimate(dialog, size_label, document, WebExportFormat::Gif, [&, base = options] {
+                                             nullptr, {size_label});
+  start_file_size_estimate(dialog, size_label, document, QStringLiteral("gif"), [&, base = options] {
     auto current = base;
     current.gif_animate = animation_radio == nullptr || animation_radio->isChecked();
     current.gif_frame_delay_cs =

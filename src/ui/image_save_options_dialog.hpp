@@ -150,8 +150,9 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // the export flows, never Save/Save As. document_size drives the Resize row; an empty size
 // hides it. ICO/CUR never get the section (their size list defines the output).
 // `document` (optional) is what a preview can read: the DDS form's Preview Mipmaps button
-// encodes it at the dialog's current choices and is hidden without one, and the JPEG and WebP
-// forms show "File size:" by OK and Cancel, encoded in the background (GitHub issue 855).
+// encodes it at the dialog's current choices and is hidden without one, and the JPEG, WebP,
+// JPEG 2000, AVIF, JPEG XL and (for_export) PNG forms show "File size:" by OK and Cancel,
+// encoded in the background (GitHub issues 855 and 856).
 [[nodiscard]] std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const QString& extension,
                                                                         ImageSaveOptions options,
                                                                         bool for_export = false,
