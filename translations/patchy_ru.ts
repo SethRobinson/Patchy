@@ -17114,10 +17114,6 @@ Do you want to replace it?</source>
         <translation>PDF шифруется по AES-256. Patchy нигде не хранит пароль, и без него никто не сможет открыть файл, поэтому сохраните его в надёжном месте.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Доступно для одной страницы всего холста.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Введите пароль для открытия PDF.</translation>
     </message>
@@ -17313,6 +17309,18 @@ Do you want to replace it?</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>Примерный размер сохраняемого файла с этими настройками.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Параметры</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>В выбранных документах используется %n отсутствующий шрифт.</numerusform>
+            <numerusform>В выбранных документах используются %n отсутствующих шрифта.</numerusform>
+            <numerusform>В выбранных документах используется %n отсутствующих шрифтов.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

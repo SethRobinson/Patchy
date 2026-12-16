@@ -2473,21 +2473,6 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     QDialog#patchyPreferencesDialog QWidget#preferencesSavedMetadataCopyrightRow {
       background: transparent;
     }
-    QDialog#patchyPreferencesDialog QWidget#preferencesSavedMetadataModesRow QRadioButton {
-      background: transparent;
-      spacing: 7px;
-    }
-    QDialog#patchyPreferencesDialog QWidget#preferencesSavedMetadataModesRow QRadioButton::indicator {
-      width: 11px;
-      height: 11px;
-      border-radius: 6px;
-      background: @dlg_grid_bg;
-      border: 1px solid @dlg_grid_border;
-    }
-    QDialog#patchyPreferencesDialog QWidget#preferencesSavedMetadataModesRow QRadioButton::indicator:checked {
-      background: @accent_pressed_bg;
-      border-color: @dlg_focus_border;
-    }
     /* The interface-scale field is only as wide as its widest value (the row is tight in the
        longer languages): its edit area already stops at the + button, so the right padding
        only has to clear the - button. */

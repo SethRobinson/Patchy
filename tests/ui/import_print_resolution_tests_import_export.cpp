@@ -1939,7 +1939,7 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
   CHECK(*seen == 1);
 
   // Back on the document with the group: the group source is offered and gates the
-  // list off and the ungrouped checkbox on.
+  // list away and the ungrouped checkbox on.
   patchy::ui::MainWindowTestAccess::activate_session(window, 0);
   QApplication::processEvents();
   CHECK(&patchy::ui::MainWindowTestAccess::document(window) ==
@@ -1962,13 +1962,12 @@ void ui_multipage_pdf_dialog_lists_documents_and_groups() {
     CHECK(groups->isEnabled());
     groups->setChecked(true);
     QApplication::processEvents();
-    CHECK(!list->isEnabled());
-    // The whole order control (Move Up/Down, Auto Sort, Reverse) grays out with it.
+    CHECK(!list->isVisibleTo(dialog));
+    // The whole order control (Move Up/Down, Auto Sort, Reverse) hides with it.
     for (const auto* button_name : {"multiPagePdfMoveUpButton", "multiPagePdfMoveDownButton",
                                     "multiPagePdfAutoSortButton", "multiPagePdfReverseButton"}) {
       auto* button = dialog->findChild<QPushButton*>(QLatin1String(button_name));
-      CHECK(button != nullptr);
-      CHECK(button != nullptr && !button->isEnabled());
+      CHECK(button != nullptr && !button->isVisibleTo(dialog));
     }
     CHECK(ungrouped->isEnabled());
     CHECK(groups->text().contains(QStringLiteral("1")));

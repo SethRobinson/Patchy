@@ -16,6 +16,7 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -26,6 +27,7 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QStyleOptionButton>
@@ -153,13 +155,20 @@ private:
   }
 };
 
-// Keeps PDF Options as tall as its content wants at its width, up to the screen's available
-// height (and the dialog's maximum): past that the body scrolls, with the summary and the
+std::optional<bool> g_compositor_places_for_testing;
+
+// Keeps PDF Options as tall as its content wants at its width, up to the height the screen has
+// room for (and the dialog's maximum): past that the body scrolls, with the summary and the
 // buttons in view. A section that hides (Security unticked) gives its height back. It stands in
-// for keep_dialog_tall_enough_for_wrapped_text, whose minimum would be the whole content.
+// for keep_dialog_tall_enough_for_wrapped_text, whose minimum would be the whole content, and it
+// never raises the dialog's minimum height: a pinned minimum undid the size a Wayland compositor
+// gave the dialog and left Save under the panel (GitHub issue 832, follow-up 3).
 class PdfOptionsHeightFit final : public QObject {
 public:
-  PdfOptionsHeightFit(QDialog& dialog, QScrollArea& scroll) : QObject(&dialog), dialog_(dialog), scroll_(scroll) {
+  PdfOptionsHeightFit(QDialog& dialog, QScrollArea& scroll)
+      : QObject(&dialog), dialog_(dialog), scroll_(scroll),
+        compositor_places_(g_compositor_places_for_testing.value_or(
+            QGuiApplication::platformName().startsWith(QLatin1String("wayland"), Qt::CaseInsensitive))) {
     dialog.installEventFilter(this);
     if (auto* body = scroll.widget(); body != nullptr) {
       body->installEventFilter(this);
@@ -175,17 +184,20 @@ public:
     layout->activate();
     const int width = dialog_.width();
     const int wanted = layout->totalHeightForWidth(width);
-    const int target = std::min({wanted, height_bound(), dialog_.maximumHeight()});
+    const int bound = height_bound();
+    const int target = std::min({wanted, bound, dialog_.maximumHeight()});
     if (target > 0) {
-      if (dialog_.minimumHeight() != target) {
-        dialog_.setMinimumHeight(target);
-      }
-      // Grow to the content; shrink only when the content did (a section hid), so a dialog
-      // the user made taller stays so.
-      if (dialog_.height() < target || (wanted < last_wanted_ && dialog_.height() > target)) {
+      const int height = dialog_.height();
+      // Grow to the content unless the user made the dialog shorter than it asked to be; shrink
+      // when the content did (a section hid), so a dialog the user made taller stays so; and
+      // while it opens, never past the screen.
+      const bool follows = last_target_ == 0 || height >= last_target_;
+      if ((height < target && follows) || (height > target && wanted < last_wanted_) ||
+          (height > bound && !settled_)) {
         dialog_.resize(width, target);
       }
       last_wanted_ = wanted;
+      last_target_ = target;
     }
     fitting_ = false;
   }
@@ -197,9 +209,31 @@ protected:
       // A row of the body showed or hid: the area's height follows it (the dialog then gets
       // its own layout request).
       scroll_.updateGeometry();
-    } else if (watched == &dialog_ &&
-               (type == QEvent::LayoutRequest || type == QEvent::Resize || type == QEvent::Show)) {
-      fit();
+    } else if (watched == &dialog_) {
+      if (type == QEvent::Show) {
+        fit();
+        shown_height_ = dialog_.height();
+        // The window frame is known once the window system has answered.
+        QTimer::singleShot(0, this, [this] {
+          fit();
+          settled_ = true;
+        });
+      } else if (type == QEvent::Resize) {
+        if (shown_height_ > 0 && !fitting_) {
+          // Before the first paint this is the compositor's answer to the size asked for (its
+          // work area less the window frame, which no application can ask about); after it, the
+          // user's own resize.
+          shown_height_ = painted_ ? std::max(shown_height_, dialog_.height()) : dialog_.height();
+        }
+        fit();
+      } else if (type == QEvent::Paint && !painted_) {
+        // The height on screen: the one asked for before can be taller, measured before the
+        // style reached the rows.
+        painted_ = true;
+        shown_height_ = dialog_.height();
+      } else if (type == QEvent::LayoutRequest) {
+        fit();
+      }
     }
     return false;
   }
@@ -216,17 +250,27 @@ private:
     if (screen == nullptr) {
       return QWIDGETSIZE_MAX;
     }
-    // The window frame is known once shown; before that the style's title bar stands in.
+    // The window frame is known once shown; before that the style's title bar stands in (and on
+    // Wayland for good, where the compositor draws a frame it says nothing about).
     const int frame = dialog_.isVisible() && dialog_.frameGeometry().height() > dialog_.height()
                           ? dialog_.frameGeometry().height() - dialog_.height()
                           : dialog_.style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, &dialog_) + 8;
-    return std::max(1, screen->availableGeometry().height() - frame);
+    const int room = std::max(1, screen->availableGeometry().height() - frame - unreported_panel_allowance(*screen));
+    // A Wayland window cannot learn where it is or move itself, and KWin leaves a window that
+    // grows where it was, its bottom under the panel: past the height it was shown at, the body
+    // scrolls instead.
+    return compositor_places_ && shown_height_ > 0 ? std::min(room, shown_height_) : room;
   }
 
   QDialog& dialog_;
   QScrollArea& scroll_;
+  const bool compositor_places_;
   int last_wanted_{0};
+  int last_target_{0};
+  int shown_height_{0};
   bool fitting_{false};
+  bool painted_{false};
+  bool settled_{false};
 };
 
 QString pdf_preset_label(const QString& id) {
@@ -292,6 +336,10 @@ bool names_substitute_font(const std::string& notice) {
 }
 
 }  // namespace
+
+void set_pdf_options_compositor_places_for_testing(std::optional<bool> places) {
+  g_compositor_places_for_testing = places;
+}
 
 std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
                                                               const PdfOptionsDialogContext& context) {
@@ -396,15 +444,17 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   documents_radio->setObjectName(QStringLiteral("multiPagePdfDocumentsRadio"));
   documents_radio->setVisible(documents_available);
   source_layout->addWidget(documents_radio);
-  // The shared ordered checklist: Move Up/Down, Auto Sort (numbering-aware), Reverse.
+  // The shared ordered checklist: Move Up/Down, Auto Sort (numbering-aware), Reverse. It belongs
+  // to the choice above it, so it starts where that choice's text does and shows only while it is
+  // picked (GitHub issue 832, follow-up 3).
   const auto order = build_document_order_controls(source_group, QStringLiteral("multiPagePdf"), context.documents,
                                                    context.active_session_id);
   auto* list = order.list;
-  order.row->setVisible(documents_available);
-  source_layout->addWidget(order.row);
+  add_indented(*source_layout, order.row, radio_text_indent(*documents_radio));
   body_layout->addWidget(source_group);
 
-  auto* options_group = new QGroupBox(QObject::tr("PDF Options"), body);
+  auto* options_group = new QGroupBox(QObject::tr("Options"), body);
+  options_group->setObjectName(QStringLiteral("multiPagePdfOptionsGroup"));
   auto* options_layout = new QVBoxLayout(options_group);
   auto* editable = new QCheckBox(QObject::tr("Keep layers as editable objects"), options_group);
   editable->setObjectName(QStringLiteral("multiPagePdfEditableCheck"));
@@ -437,10 +487,10 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
                   "substitute font, so it can look different from the canvas. Checked, that text is "
                   "written as an image of the layer's pixels instead."));
   missing_fonts->setChecked(settings.value(QLatin1String(kMissingFontsKey), false).toBool());
-  missing_fonts->setVisible(context.layered);
   options_layout->addWidget(missing_fonts);
-  // The document's missing fonts, with the way to replace them before the save (GitHub
-  // issue 831): text in a replaced font is real text that looks like the canvas.
+  // The missing fonts of the documents the pages come from, with the way to replace the current
+  // document's before the save (GitHub issue 831): text in a replaced font is real text that
+  // looks like the canvas. Nothing missing: neither the check nor this row shows (issue 832).
   auto* missing_fonts_row_widget = new QWidget(options_group);
   missing_fonts_row_widget->setObjectName(QStringLiteral("multiPagePdfMissingFontsRow"));
   auto* missing_fonts_row = new QHBoxLayout(missing_fonts_row_widget);
@@ -454,30 +504,57 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   resolve_fonts->setToolTip(QObject::tr("Opens Type > Resolve Missing Fonts, to replace each missing font with an "
                                         "installed one before the PDF is saved."));
   resolve_fonts->setAutoDefault(false);
-  resolve_fonts->setVisible(static_cast<bool>(context.resolve_missing_fonts));
   missing_fonts_row->addWidget(resolve_fonts);
   options_layout->addWidget(missing_fonts_row_widget);
-  int missing_font_count = context.missing_font_count;
-  const auto show_missing_font_count = [&] {
+  int active_missing_font_count = context.missing_font_count;
+  // Each open document's missing families, asked for once, when its page is first picked.
+  QHash<std::int64_t, QStringList> document_missing_fonts;
+  const auto show_missing_fonts = [&] {
+    const bool by_documents = documents_radio->isChecked();
+    int count = active_missing_font_count;
+    bool active_written = true;
+    if (by_documents && context.document_missing_fonts) {
+      QSet<QString> families;
+      active_written = false;
+      for (const auto session_id : selected_session_ids(*list)) {
+        active_written = active_written || session_id == context.active_session_id;
+        auto found = document_missing_fonts.constFind(session_id);
+        if (found == document_missing_fonts.constEnd()) {
+          found = document_missing_fonts.insert(session_id, context.document_missing_fonts(session_id));
+        }
+        for (const auto& family : *found) {
+          families.insert(family);
+        }
+      }
+      count = static_cast<int>(families.size());
+    }
     missing_fonts_count->setText(
-        QObject::tr("This document uses %n missing font(s).", nullptr, missing_font_count));
-    missing_fonts_row_widget->setVisible(missing_font_count > 0);
+        by_documents ? QObject::tr("The selected documents use %n missing font(s).", nullptr, count)
+                     : QObject::tr("This document uses %n missing font(s).", nullptr, count));
+    // Resolve Missing Fonts works on the current document.
+    resolve_fonts->setVisible(static_cast<bool>(context.resolve_missing_fonts) && active_written &&
+                              active_missing_font_count > 0);
+    missing_fonts->setVisible(context.layered && count > 0);
+    missing_fonts_row_widget->setVisible(context.layered && count > 0);
   };
-  show_missing_font_count();
   // Layers for reopening: the layered document rides in the file in Photoshop's form
   // (docs/pdf-photoshop-layers.md, "Writing"). Unlike the editable objects above it changes
   // nothing other PDF programs see.
   auto* reopen = new QCheckBox(QObject::tr("Keep layers for reopening in Patchy or Photoshop"), options_group);
   reopen->setObjectName(QStringLiteral("multiPagePdfReopenLayersCheck"));
-  reopen->setChecked(settings.value(QLatin1String(kReopenLayersKey), false).toBool());
-  reopen->setVisible(context.layered);
+  // Within Photoshop's limits the box keeps the last answer; past them it stays off, disabled, with
+  // the reason under it.
+  const bool reopen_possible = context.reopen_layers_unavailable.isEmpty();
+  reopen->setChecked(reopen_possible && settings.value(QLatin1String(kReopenLayersKey), false).toBool());
+  reopen->setEnabled(reopen_possible);
   options_layout->addWidget(reopen);
   const QString reopen_text =
       QObject::tr("Patchy and Photoshop reopen the PDF with all its layers. Other PDF programs show only the page, "
                   "and the file is larger.");
-  auto* reopen_note = add_check_note(*options_layout, *reopen, reopen_text,
+  auto* reopen_note = add_check_note(*options_layout, *reopen,
+                                     reopen_possible ? reopen_text : context.reopen_layers_unavailable,
                                      QStringLiteral("multiPagePdfReopenLayersNote"), options_group);
-  reopen_note->setVisible(context.layered);
+  reopen_note->setEnabled(reopen_possible);
 
   auto* searchable_text = new QCheckBox(pdf_searchable_text_label(), options_group);
   searchable_text->setObjectName(QStringLiteral("multiPagePdfSearchableTextCheck"));
@@ -604,18 +681,21 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     const bool by_groups = groups_radio->isChecked();
     const bool by_artboards = artboards_radio->isChecked();
     const bool by_documents = documents_radio->isChecked();
-    sync_document_order_controls(order, by_documents);
+    order.row->setVisible(by_documents);
     ungrouped->setEnabled(by_groups);
     hidden_groups->setEnabled(by_groups);
     editable_note->setEnabled(editable->isChecked());
     missing_fonts->setEnabled(editable->isChecked());
-    // Layers for reopening need one page of the whole canvas within Photoshop's limits.
-    const bool reopen_available = canvas_radio->isChecked() && context.reopen_layers_unavailable.isEmpty();
-    reopen->setEnabled(reopen_available);
-    reopen_note->setEnabled(reopen_available);
-    reopen_note->setText(reopen_available || !context.reopen_layers_unavailable.isEmpty()
-                             ? (reopen_available ? reopen_text : context.reopen_layers_unavailable)
-                             : QObject::tr("Available for one page of the whole canvas."));
+    show_missing_fonts();
+    // Layers for reopening are one page of the whole canvas: under another choice the row hides
+    // and keeps its answer for when the canvas is picked again (GitHub issue 832, follow-up 3).
+    const bool reopen_applies = context.layered && canvas_radio->isChecked();
+    reopen->setVisible(reopen_applies);
+    reopen_note->setVisible(reopen_applies);
+    // Nothing left to choose (a flat image): no empty section.
+    const auto option_rows = options_group->findChildren<QWidget*>(Qt::FindDirectChildrenOnly);
+    options_group->setVisible(
+        std::ranges::any_of(option_rows, [](const QWidget* row) { return !row->isHidden(); }));
     // The image settings stay editable under every preset (GitHub issue 832); Quality is a
     // level of the lossy codecs only.
     const auto preset_id = preset->currentData().toString();
@@ -763,8 +843,15 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     sync();
   });
   QObject::connect(resolve_fonts, &QPushButton::clicked, &dialog, [&] {
-    missing_font_count = context.resolve_missing_fonts();
-    show_missing_font_count();
+    active_missing_font_count = context.resolve_missing_fonts();
+    document_missing_fonts.remove(context.active_session_id);
+    sync();
+  });
+  QObject::connect(documents_radio, &QRadioButton::toggled, &dialog, [scroll, row = order.row](bool checked) {
+    if (checked) {
+      // The list can open below the scrolled part on a short screen (after the re-fit).
+      QTimer::singleShot(0, scroll, [scroll, row] { scroll->ensureWidgetVisible(row); });
+    }
   });
   QObject::connect(password_check, &QCheckBox::toggled, &dialog, sync);
   QObject::connect(password_check, &QCheckBox::toggled, &dialog,
@@ -801,7 +888,8 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   choice.options.downsample_ppi = downsample->currentData().toInt();
   const auto chosen_preset = preset->currentData().toString();
   static_cast<void>(apply_pdf_preset(chosen_preset, choice.options));
-  choice.options.photoshop_layers = context.layered && reopen->isEnabled() && reopen->isChecked();
+  const bool reopen_applies = context.layered && reopen_possible && choice.source == MultiPagePdfSource::Canvas;
+  choice.options.photoshop_layers = reopen_applies && reopen->isChecked();
   if (password_check->isChecked()) {
     choice.options.open_password = password->text();
   }
@@ -830,7 +918,7 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
     store_pdf_image_compression(compression->currentData().toString(), quality->currentData().toString());
     store_pdf_downsample_ppi(choice.options.downsample_ppi);
   }
-  if (context.layered && reopen->isEnabled()) {
+  if (reopen_applies) {
     settings.setValue(QLatin1String(kReopenLayersKey), reopen->isChecked());
   }
   choice.options.keep_original_image_data = settings.value(QLatin1String(kKeepOriginalKey), true).toBool();

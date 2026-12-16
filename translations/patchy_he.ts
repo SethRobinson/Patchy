@@ -17055,10 +17055,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>ה-PDF מוצפן ב-AES-256. Patchy אינו שומר את הסיסמה בשום מקום, ובלעדיה איש אינו יכול לפתוח את הקובץ, לכן שמרו אותה במקום בטוח.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>זמין לעמוד אחד של כל משטח הציור.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>הזינו את הסיסמה שבה ייפתח ה-PDF.</translation>
     </message>
@@ -17252,6 +17248,17 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>הגודל המשוער של הקובץ השמור בהגדרות אלה.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>אפשרויות</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>המסמכים שנבחרו משתמשים בגופן חסר אחד (%n).</numerusform>
+            <numerusform>המסמכים שנבחרו משתמשים ב-%n גופנים חסרים.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

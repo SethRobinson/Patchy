@@ -338,6 +338,19 @@ int MainWindow::active_document_missing_font_count() const {
   return static_cast<int>(document_missing_fonts(std::as_const(document())).size());
 }
 
+QStringList MainWindow::session_missing_font_keys(std::int64_t session_id) const {
+  QStringList keys;
+  for (const auto& candidate : sessions_) {
+    if (candidate != nullptr && candidate->session_id == session_id) {
+      for (const auto& font : document_missing_fonts(std::as_const(candidate->document))) {
+        keys << text_font_replacement_key(font.family);
+      }
+      break;
+    }
+  }
+  return keys;
+}
+
 int MainWindow::resolve_missing_fonts(const QHash<QString, QString>& replacements, int* skipped_locked) {
   if (skipped_locked != nullptr) {
     *skipped_locked = 0;

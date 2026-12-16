@@ -258,7 +258,7 @@ can still exceed a 1366x768 screen at 125%, and then the window grows to that ir
 minimum. Platform-neutral (a short Windows screen gets the same floors); only the panel
 allowance is Wayland-specific.
 `ui_right_dock_floors_fit_the_screen_height` covers it on the offscreen platform's 600 px
-screen. See [right-docks.md](right-docks.md).
+screen. See [right-docks.md](right-docks.md). A dialog with a scrolling body has the same problem and its own rules: [pdf-options.md](pdf-options.md#height).
 
 ## A resize that the compositor undoes (GitHub issue 775)
 

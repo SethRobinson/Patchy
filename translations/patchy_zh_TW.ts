@@ -16996,10 +16996,6 @@ Do you want to replace it?</source>
         <translation>PDF 使用 AES-256 加密。Patchy 不會在任何地方儲存密碼，沒有密碼任何人都無法開啟該檔案，請妥善保管。</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>適用於整個畫布的單頁。</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>請輸入用於開啟 PDF 的密碼。</translation>
     </message>
@@ -17191,6 +17187,16 @@ Do you want to replace it?</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>以目前設定儲存的檔案估計大小。</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>選項</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>所選文件使用了 %n 種遺失的字體。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

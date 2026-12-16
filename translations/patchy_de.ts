@@ -17055,10 +17055,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die PDF-Datei wird mit AES-256 verschlüsselt. Patchy speichert das Kennwort nirgends, und ohne es kann niemand die Datei öffnen. Bewahren Sie es also sicher auf.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Verfügbar für eine Seite der gesamten Arbeitsfläche.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Geben Sie das Kennwort ein, mit dem die PDF-Datei geöffnet wird.</translation>
     </message>
@@ -17252,6 +17248,17 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>Geschätzte Größe der gespeicherten Datei mit diesen Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Optionen</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>Die ausgewählten Dokumente verwenden %n fehlende Schriftart.</numerusform>
+            <numerusform>Die ausgewählten Dokumente verwenden %n fehlende Schriftarten.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -16996,10 +16996,6 @@ Do you want to replace it?</source>
         <translation>PDF는 AES-256으로 암호화됩니다. Patchy는 암호를 어디에도 저장하지 않으며, 암호가 없으면 아무도 파일을 열 수 없으니 안전한 곳에 보관하세요.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>전체 캔버스의 한 페이지에서 사용할 수 있습니다.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>PDF를 열 때 사용할 암호를 입력하세요.</translation>
     </message>
@@ -17191,6 +17187,16 @@ Do you want to replace it?</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>이 설정으로 저장한 파일의 예상 크기입니다.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>옵션</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>선택한 문서에서 누락된 글꼴 %n개를 사용합니다.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

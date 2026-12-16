@@ -5,6 +5,7 @@
 #include "ui/pdf_export.hpp"
 
 #include <QString>
+#include <QStringList>
 
 #include <cstdint>
 #include <functional>
@@ -15,7 +16,7 @@ class QWidget;
 
 namespace patchy::ui {
 
-// PDF Options, the one dialog every interactive PDF save shows (docs/pdf.md): Save As and
+// PDF Options, the one dialog every interactive PDF save shows (docs/pdf-options.md): Save As and
 // Export Flat Image to .pdf, and File > Export > Multi-Page PDF, each after the file name
 // is chosen. It picks which pages go into the file and how. The writing itself is
 // write_pdf_document_file / write_multipage_pdf_file (pdf_export.hpp); MainWindow resolves
@@ -71,12 +72,15 @@ struct PdfOptionsDialogContext {
   // Why the active document cannot keep its layers for reopening (32-bit, larger than
   // Photoshop's 30000 pixels), shown in place of that option's note; empty when it can.
   QString reopen_layers_unavailable;
-  // How many font families the active document's text needs and cannot draw. Above zero a
-  // line under the missing-fonts check names the count beside a Resolve Missing Fonts button
-  // (GitHub issue 831), which calls resolve_missing_fonts (set it, or the button hides): it
-  // runs Type > Resolve Missing Fonts and answers the count left after it.
+  // How many font families the active document's text needs and cannot draw. Above zero the
+  // missing-fonts check shows (GitHub issue 832), and a line under it names the count beside a
+  // Resolve Missing Fonts button (issue 831), which calls resolve_missing_fonts (set it, or the
+  // button hides): it runs Type > Resolve Missing Fonts and answers the count left after it.
   int missing_font_count{0};
   std::function<int()> resolve_missing_fonts;
+  // The same families for one open document (compared as text), for the OpenDocuments source,
+  // which counts them over the selected documents. Unset, missing_font_count stands in.
+  std::function<QStringList(std::int64_t session_id)> document_missing_fonts;
   // The editable check's starting state; nullopt takes the remembered one
   // (exportOptions/multiPagePdfEditableLayers).
   std::optional<bool> editable_default;
@@ -90,6 +94,10 @@ struct PdfOptionsDialogContext {
 // nullopt when cancelled.
 [[nodiscard]] std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
                                                                            const PdfOptionsDialogContext& context);
+
+// Tests: makes the next dialog size itself as on Wayland, where it never grows past the height it
+// was shown at (PdfOptionsHeightFit); nullopt asks the platform again.
+void set_pdf_options_compositor_places_for_testing(std::optional<bool> places);
 
 // The PDF fields of `options` (quality, editable layers, pass-through, missing fonts,
 // pages and the group choices) from the dialog's answer, for the single-document writers.

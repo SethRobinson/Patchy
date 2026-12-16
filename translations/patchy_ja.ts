@@ -16996,10 +16996,6 @@ Do you want to replace it?</source>
         <translation>PDF は AES-256 で暗号化されます。Patchy はパスワードをどこにも保存しません。パスワードがないと誰もファイルを開けないので、安全な場所に控えてください。</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>カンバス全体の 1 ページで使用できます。</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>PDF を開くためのパスワードを入力してください。</translation>
     </message>
@@ -17191,6 +17187,16 @@ Do you want to replace it?</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>この設定で保存したファイルの推定サイズです。</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>オプション</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>選択したドキュメントでは、見つからないフォントが %n 個使われています。</numerusform>
+        </translation>
     </message>
 </context>
 <context>

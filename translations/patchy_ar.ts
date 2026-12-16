@@ -17291,10 +17291,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>يُشفَّر ملف PDF بمعيار AES-256. لا يحتفظ Patchy بكلمة المرور في أي مكان، ودونها لا يمكن لأحد فتح الملف، لذا احفظها في مكان آمن.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>متاح لصفحة واحدة من اللوحة كاملة.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>أدخل كلمة المرور التي سيُفتح بها ملف PDF.</translation>
     </message>
@@ -17496,6 +17492,21 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>الحجم التقديري للملف المحفوظ بهذه الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>خيارات</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>لا تستخدم المستندات المحددة أي خط مفقود (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة خطا مفقودا واحدا (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة خطين مفقودين (%n).</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خطوط مفقودة.</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خطا مفقودا.</numerusform>
+            <numerusform>تستخدم المستندات المحددة %n خط مفقود.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

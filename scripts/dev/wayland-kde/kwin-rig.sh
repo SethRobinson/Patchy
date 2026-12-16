@@ -3,6 +3,7 @@
 # in a rootless podman container (an image with kwin, python3-dbus and qt6-qttools; docs/linux-testing.md,
 # "Foreign drags and the KDE rig"), driven from the host through org_kde_kwin_fake_input.
 #   kwin-rig.sh start [image]       starts KWin; socket $OUT/rt/kwin-rig (default image localhost/patchy-226-kde-py)
+#   kwin-rig.sh panel [height]      docks a panel (44 px) at the bottom, so the work area is smaller than the output
 #   kwin-rig.sh launch <exe|flatpak> [file]   starts Patchy on it: a host binary, "flatpak" for the installed
 #                                   Flatpak, or BUILD=<dir> flatpak for a build dir run on the SDK's Qt
 #   kwin-rig.sh drive               kwin-input.py with stdin commands (move, rel, rpress, kcdown 56, ...)
@@ -40,6 +41,10 @@ case "$1" in
             --no-lockscreen --no-global-shortcuts > /rig/kwin.log 2>&1"' >/dev/null
     for _ in $(seq 30); do [ -S "$SOCKET" ] && break; sleep 1; done
     ls -la "$SOCKET"
+    ;;
+  panel)
+    setsid nohup python3 "$HERE/kwin-panel.py" "$SOCKET" "${2:-44}" > "$OUT/panel.log" 2>&1 < /dev/null &
+    sleep 1; cat "$OUT/panel.log"  # it ends with the compositor
     ;;
   launch)
     rm -rf "$OUT/settings"; mkdir -p "$OUT/settings"

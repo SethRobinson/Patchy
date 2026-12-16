@@ -17114,10 +17114,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Plik PDF jest szyfrowany algorytmem AES-256. Patchy nigdzie nie przechowuje hasła, a bez niego nikt nie otworzy pliku, więc zapisz je w bezpiecznym miejscu.</translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation>Dostępne dla jednej strony całego obszaru roboczego.</translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation>Wpisz hasło, którym będzie otwierany plik PDF.</translation>
     </message>
@@ -17313,6 +17309,18 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation>Szacowany rozmiar zapisanego pliku przy tych ustawieniach.</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opcje</translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation>
+            <numerusform>Wybrane dokumenty używają %n brakującej czcionki.</numerusform>
+            <numerusform>Wybrane dokumenty używają %n brakujących czcionek.</numerusform>
+            <numerusform>Wybrane dokumenty używają %n brakujących czcionek.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

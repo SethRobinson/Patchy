@@ -167,17 +167,6 @@ std::optional<RotateCanvasSettings> request_rotate_canvas_settings(QWidget* pare
       font-size: 11px;
       spacing: 7px;
     }
-    QDialog#patchyRotateCanvasDialog QRadioButton::indicator {
-      width: 11px;
-      height: 11px;
-      border-radius: 6px;
-      background: @dlg_grid_bg;
-      border: 1px solid @dlg_grid_border;
-    }
-    QDialog#patchyRotateCanvasDialog QRadioButton::indicator:checked {
-      background: @accent_pressed_bg;
-      border-color: @dlg_focus_border;
-    }
     QDialog#patchyRotateCanvasDialog QPushButton {
       background: @dlg_raised_bg;
       border: 1px solid @dlg_action_border;
@@ -287,27 +276,10 @@ std::optional<TrimSettings> request_trim_settings(QWidget* parent, bool has_tran
     QDialog#patchyTrimDialog QCheckBox:disabled {
       color: @text_disabled;
     }
-    QDialog#patchyTrimDialog QRadioButton::indicator {
-      width: 11px;
-      height: 11px;
-      border-radius: 6px;
-      background: @dlg_grid_bg;
-      border: 1px solid @dlg_grid_border;
-    }
-    QDialog#patchyTrimDialog QRadioButton::indicator:checked {
-      background: @accent_pressed_bg;
-      border-color: @dlg_focus_border;
-    }
-    QDialog#patchyTrimDialog QCheckBox::indicator {
-      width: 11px;
-      height: 11px;
-      background: @dlg_grid_bg;
-      border: 1px solid @dlg_grid_border;
-    }
-    QDialog#patchyTrimDialog QCheckBox::indicator:checked {
-      background: @accent_pressed_bg;
-      border-color: @dlg_focus_border;
-      image: url(@icon(checkmark));
+    /* The disabled field's fill reads as a dark hole on this dialog's lighter surface. */
+    QDialog#patchyTrimDialog QRadioButton::indicator:disabled {
+      background: transparent;
+      border-color: @text_disabled;
     }
     QDialog#patchyTrimDialog QPushButton {
       background: @dlg_raised_bg;

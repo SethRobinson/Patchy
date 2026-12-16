@@ -9,6 +9,7 @@
 #include "formats/pdf_file.hpp"
 #include "formats/pdf_photoshop_layers.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/multipage_pdf_export_dialog.hpp"
@@ -36,6 +37,7 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStyle>
 #include <QStyleOptionButton>
@@ -389,11 +391,10 @@ void ui_pdf_options_reopen_layers_and_open_password() {
     CHECK(reopen_note->text().contains(QStringLiteral("Photoshop")));
     groups->setChecked(true);
     QApplication::processEvents();
-    CHECK(!reopen->isEnabled());
-    CHECK(reopen_note->text().contains(QStringLiteral("whole canvas")));
+    CHECK(!reopen->isVisible() && !reopen_note->isVisible());
     canvas->setChecked(true);
     QApplication::processEvents();
-    CHECK(reopen->isEnabled());
+    CHECK(reopen->isVisible() && reopen->isEnabled() && reopen_note->isVisible());
     reopen->setChecked(true);
 
     CHECK(!password->isEnabled() && !confirm->isEnabled());
@@ -426,6 +427,7 @@ void ui_pdf_options_reopen_layers_and_open_password() {
   }
 
   // A document Photoshop could not keep layers for says why, and the option stays off.
+  // Off and disabled, also where the last answer was on, which stays stored.
   auto context = save_as_context();
   context.reopen_layers_unavailable = QStringLiteral("Not available for a 32-bit document.");
   saw = false;
@@ -433,14 +435,15 @@ void ui_pdf_options_reopen_layers_and_open_password() {
     auto* reopen = child<QCheckBox>(dialog, "multiPagePdfReopenLayersCheck");
     auto* reopen_note = child<QLabel>(dialog, "multiPagePdfReopenLayersNote");
     if (reopen != nullptr && reopen_note != nullptr) {
-      CHECK(!reopen->isEnabled());
-      CHECK(reopen_note->text().contains(QStringLiteral("32-bit")));
+      CHECK(reopen->isVisible() && !reopen->isEnabled() && !reopen->isChecked());
+      CHECK(reopen_note->isVisible() && reopen_note->text().contains(QStringLiteral("32-bit")));
     }
     saw = true;
     dialog.accept();
   });
   const auto deep_choice = patchy::ui::run_pdf_options_dialog(nullptr, context);
   CHECK(saw && deep_choice.has_value() && !deep_choice->options.photoshop_layers);
+  CHECK(patchy::ui::app_settings().value(QStringLiteral("saveOptions/pdfKeepLayersForReopening")).toBool());
 }
 
 // Images (832 follow-up): Compression, Quality and Downsampling in one form with their combos
@@ -609,18 +612,20 @@ void ui_pdf_options_missing_font_line_offers_resolve_before_saving() {
     CHECK(count->text().startsWith(QStringLiteral("This document uses 1 missing font")));
     button->click();
     QApplication::processEvents();
-    CHECK(!row->isVisible());
+    CHECK(!row->isVisible() && !check->isVisible());
     saw = true;
     dialog.accept();
   });
   CHECK(patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
   CHECK(saw && calls == 2);
 
-  // Nothing missing: no line.
+  // Nothing missing: no line and no check box (issue 832, follow-up 3).
   saw = false;
   when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
     auto* row = child<QWidget>(dialog, "multiPagePdfMissingFontsRow");
+    auto* check = child<QCheckBox>(dialog, "multiPagePdfMissingFontsCheck");
     CHECK(row != nullptr && !row->isVisible());
+    CHECK(check != nullptr && !check->isVisible());
     saw = true;
     dialog.reject();
   });
@@ -1423,10 +1428,378 @@ void ui_pdf_options_editing_an_image_setting_switches_to_custom() {
   CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, save_as_context()).has_value() && saw);
 }
 
+// Keep layers for reopening shows for the whole canvas only. Another page choice hides it, box and
+// note, without writing the layers or losing the answer (GitHub issue 832, follow-up 3).
+void ui_pdf_options_reopen_layers_hide_without_the_whole_canvas() {
+  PdfOptionSettings restore;
+  auto settings = patchy::ui::app_settings();
+  settings.setValue(QStringLiteral("saveOptions/pdfKeepLayersForReopening"), true);
+  auto context = save_as_context();
+  context.artboard_count = 2;
+  context.documents = {{QStringLiteral("One"), 1}, {QStringLiteral("Two"), 2}};
+  context.active_session_id = 1;
+  bool saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    auto* reopen = child<QCheckBox>(dialog, "multiPagePdfReopenLayersCheck");
+    auto* note = child<QLabel>(dialog, "multiPagePdfReopenLayersNote");
+    auto* canvas = child<QRadioButton>(dialog, "multiPagePdfCanvasRadio");
+    if (reopen == nullptr || note == nullptr || canvas == nullptr) {
+      dialog.reject();
+      return;
+    }
+    CHECK(reopen->isVisible() && reopen->isChecked() && note->isVisible());
+    for (const auto* name :
+         {"multiPagePdfDocumentsRadio", "multiPagePdfArtboardsRadio", "multiPagePdfGroupsRadio"}) {
+      auto* other = child<QRadioButton>(dialog, name);
+      canvas->setChecked(true);
+      QApplication::processEvents();
+      CHECK(reopen->isVisible() && reopen->isEnabled() && reopen->isChecked() && note->isVisible());
+      if (other != nullptr) {
+        other->setChecked(true);
+      }
+      QApplication::processEvents();
+      CHECK(!reopen->isVisible() && !note->isVisible());
+    }
+    save_whole_pdf_options("ui_pdf_options_832_fu3_groups", dialog);
+    saw = true;
+    dialog.accept();
+  });
+  const auto groups = patchy::ui::run_pdf_options_dialog(nullptr, context);
+  CHECK(saw && groups.has_value());
+  if (groups.has_value()) {
+    CHECK(groups->source == patchy::ui::MultiPagePdfSource::TopLevelGroups);
+    CHECK(!groups->options.photoshop_layers);
+  }
+  CHECK(settings.value(QStringLiteral("saveOptions/pdfKeepLayersForReopening")).toBool());
+  saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw](QDialog& dialog) {
+    saw = true;
+    dialog.accept();
+  });
+  const auto canvas = patchy::ui::run_pdf_options_dialog(nullptr, context);
+  CHECK(saw && canvas.has_value() && canvas->options.photoshop_layers);
+}
+
+// The document list and its buttons belong to One page per open document: hidden under the other
+// choices, and starting where that choice's text does, on the mirrored side in a right-to-left
+// language. Order and selection survive the hiding (GitHub issue 832, follow-up 3).
+void ui_pdf_options_document_list_shows_under_its_choice_only() {
+  PdfOptionSettings restore;
+  const auto direction = QApplication::layoutDirection();
+  for (const bool right_to_left : {false, true}) {
+    QApplication::setLayoutDirection(right_to_left ? Qt::RightToLeft : Qt::LeftToRight);
+    auto context = save_as_context();
+    context.documents = {{QStringLiteral("One"), 1}, {QStringLiteral("Two"), 2}, {QStringLiteral("Three"), 3}};
+    context.active_session_id = 1;
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw, right_to_left](QDialog& dialog) {
+      auto* pages = child<QGroupBox>(dialog, "multiPagePdfPagesGroup");
+      auto* documents = child<QRadioButton>(dialog, "multiPagePdfDocumentsRadio");
+      auto* canvas = child<QRadioButton>(dialog, "multiPagePdfCanvasRadio");
+      auto* list = child<QListWidget>(dialog, "multiPagePdfDocumentsList");
+      auto* reverse = child<QPushButton>(dialog, "multiPagePdfReverseButton");
+      if (pages == nullptr || documents == nullptr || canvas == nullptr || list == nullptr || reverse == nullptr) {
+        dialog.reject();
+        return;
+      }
+      const auto controls_visible = [&](bool visible) {
+        CHECK(list->isVisibleTo(&dialog) == visible);
+        for (const auto* name : {"multiPagePdfSelectAllButton", "multiPagePdfMoveUpButton", "multiPagePdfMoveDownButton",
+                                 "multiPagePdfAutoSortButton", "multiPagePdfReverseButton"}) {
+          auto* button = child<QPushButton>(dialog, name);
+          CHECK(button != nullptr && button->isVisibleTo(&dialog) == visible);
+        }
+      };
+      CHECK(canvas->isChecked() && documents->isVisible());
+      controls_visible(false);
+      if (!right_to_left) {
+        save_whole_pdf_options("ui_pdf_options_832_fu3_export_canvas", dialog);
+      }
+      documents->setChecked(true);
+      QApplication::processEvents();
+      controls_visible(true);
+      const int indent = radio_text_offset(*documents);
+      const QRect radio(documents->mapTo(pages, QPoint(0, 0)), documents->size());
+      const auto* row = list->parentWidget();
+      const QRect rect(row->mapTo(pages, QPoint(0, 0)), row->size());
+      CHECK(rect.top() > radio.top());
+      CHECK(right_to_left ? radio.right() - rect.right() == indent : rect.left() - radio.left() == indent);
+      reverse->click();
+      list->item(0)->setSelected(false);
+      save_whole_pdf_options(right_to_left ? "ui_pdf_options_832_fu3_documents_rtl" : "ui_pdf_options_832_fu3_documents",
+                             dialog);
+      canvas->setChecked(true);
+      QApplication::processEvents();
+      controls_visible(false);
+      documents->setChecked(true);
+      QApplication::processEvents();
+      controls_visible(true);
+      saw = true;
+      dialog.accept();
+    });
+    const auto choice = patchy::ui::run_pdf_options_dialog(nullptr, context);
+    CHECK(saw && choice.has_value());
+    if (choice.has_value()) {
+      CHECK((choice->session_ids == std::vector<std::int64_t>{2, 1}));
+    }
+  }
+  QApplication::setLayoutDirection(direction);
+}
+
+// The missing-font rows of Export Multi-Page PDF follow the documents that will be written: one
+// family counts once however many of them use it, the current document's count stands for the
+// other page choices, and Resolve Missing Fonts, which works on the current document, hides while
+// that document has nothing to resolve or is not written (GitHub issue 832, follow-up 3).
+void ui_pdf_options_missing_fonts_follow_the_selected_documents() {
+  PdfOptionSettings restore;
+  auto context = save_as_context();
+  context.documents = {{QStringLiteral("Plain"), 1}, {QStringLiteral("A"), 2}, {QStringLiteral("A and B"), 3}};
+  context.active_session_id = 1;
+  context.default_source = patchy::ui::MultiPagePdfSource::OpenDocuments;
+  int asked = 0;
+  context.document_missing_fonts = [&asked](std::int64_t session_id) {
+    ++asked;
+    return session_id == 2   ? QStringList{QStringLiteral("a")}
+           : session_id == 3 ? QStringList{QStringLiteral("a"), QStringLiteral("b")}
+                             : QStringList{};
+  };
+  context.resolve_missing_fonts = [] { return 0; };
+  for (const int active_missing : {0, 1}) {
+    context.missing_font_count = active_missing;
+    context.active_session_id = active_missing == 0 ? 1 : 2;
+    asked = 0;
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw, active_missing](QDialog& dialog) {
+      auto* check = child<QCheckBox>(dialog, "multiPagePdfMissingFontsCheck");
+      auto* count = child<QLabel>(dialog, "multiPagePdfMissingFontsCountLabel");
+      auto* resolve = child<QPushButton>(dialog, "multiPagePdfResolveMissingFontsButton");
+      auto* list = child<QListWidget>(dialog, "multiPagePdfDocumentsList");
+      auto* canvas = child<QRadioButton>(dialog, "multiPagePdfCanvasRadio");
+      if (check == nullptr || count == nullptr || resolve == nullptr || list == nullptr || canvas == nullptr) {
+        dialog.reject();
+        return;
+      }
+      CHECK(check->isVisible() && count->isVisible());
+      CHECK(count->text().startsWith(QStringLiteral("The selected documents use 2 missing font")));
+      CHECK(resolve->isVisible() == (active_missing > 0));
+      if (active_missing > 0) {
+        save_whole_pdf_options("ui_pdf_options_832_fu3_documents_missing_fonts", dialog);
+      }
+      list->item(2)->setSelected(false);
+      QApplication::processEvents();
+      CHECK(count->text().startsWith(QStringLiteral("The selected documents use 1 missing font")));
+      list->item(1)->setSelected(false);
+      QApplication::processEvents();
+      CHECK(!check->isVisible() && !count->isVisible());
+      list->item(2)->setSelected(true);
+      QApplication::processEvents();
+      CHECK(check->isVisible() && !resolve->isVisible());
+      canvas->setChecked(true);
+      QApplication::processEvents();
+      CHECK(check->isVisible() == (active_missing > 0));
+      CHECK(count->isVisible() == (active_missing > 0));
+      if (active_missing > 0) {
+        CHECK(count->text().startsWith(QStringLiteral("This document uses 1 missing font")));
+        CHECK(resolve->isVisible());
+      }
+      saw = true;
+      dialog.reject();
+    });
+    CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+    CHECK(saw);
+    CHECK(asked == 3);  // once per document
+  }
+}
+
+// A flat image has nothing to choose in Options, so the section is not there; recognized text
+// alone brings it back. The section says Options, the window already says PDF (GitHub issue 832,
+// follow-up 3).
+void ui_pdf_options_section_hides_when_it_is_empty() {
+  PdfOptionSettings restore;
+  for (const bool recognized_text : {false, true}) {
+    auto context = save_as_context();
+    context.top_level_group_count = 0;
+    context.layered = false;
+    context.recognized_text_available = recognized_text;
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw, recognized_text](QDialog& dialog) {
+      auto* options = child<QGroupBox>(dialog, "multiPagePdfOptionsGroup");
+      auto* groups = child<QRadioButton>(dialog, "multiPagePdfGroupsRadio");
+      auto* canvas = child<QRadioButton>(dialog, "multiPagePdfCanvasRadio");
+      if (options == nullptr || groups == nullptr || canvas == nullptr) {
+        dialog.reject();
+        return;
+      }
+      CHECK(options->title() == QStringLiteral("Options"));
+      CHECK(options->isVisible() == recognized_text);
+      for (const auto* name : {"multiPagePdfImagesGroup", "multiPagePdfSecurityGroup", "multiPagePdfPagesGroup"}) {
+        auto* group = child<QGroupBox>(dialog, name);
+        CHECK(group != nullptr && group->isVisible());
+      }
+      // The two choices this document does not have read as disabled.
+      CHECK(!groups->isEnabled() && canvas->isEnabled());
+      CHECK(groups->palette().color(QPalette::Disabled, QPalette::WindowText) !=
+            canvas->palette().color(QPalette::Active, QPalette::WindowText));
+      save_whole_pdf_options(recognized_text ? "ui_pdf_options_832_fu3_flat_recognized_text"
+                                             : "ui_pdf_options_832_fu3_flat",
+                             dialog);
+      saw = true;
+      dialog.accept();
+    });
+    const auto choice = patchy::ui::run_pdf_options_dialog(nullptr, context);
+    CHECK(saw && choice.has_value());
+    if (choice.has_value()) {
+      CHECK(!choice->options.photoshop_layers && !choice->options.editable_layers);
+    }
+  }
+}
+
+// Answers the dialog's show the way a Wayland compositor does: with the height its work area has
+// room for, before the first paint.
+class CompositorAnswer final : public QObject {
+public:
+  explicit CompositorAnswer(int height) : height_(height) { qApp->installEventFilter(this); }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::Show && watched->objectName() == QStringLiteral("multiPagePdfExportDialog")) {
+      auto* dialog = static_cast<QDialog*>(watched);
+      QMetaObject::invokeMethod(
+          dialog, [dialog, height = height_] { dialog->resize(dialog->width(), height); }, Qt::QueuedConnection);
+    }
+    return false;
+  }
+
+private:
+  int height_;
+};
+
+// Save and Cancel stay on screen (GitHub issue 832, follow-up 3): the dialog takes the height the
+// window system answers with instead of growing back, the body scrolls, ticking the password
+// choice does not push it past that height where the window cannot move itself (Wayland), and its
+// minimum height leaves the window system room. A dialog the user made shorter stays so.
+void ui_pdf_options_height_fit_keeps_save_in_view() {
+  PdfOptionSettings restore;
+  const auto restore_platform =
+      qScopeGuard([] { patchy::ui::set_pdf_options_compositor_places_for_testing(std::nullopt); });
+  patchy::ui::set_pdf_options_compositor_places_for_testing(true);
+  constexpr int kAnswer = 420;
+  auto context = save_as_context();
+  context.hidden_group_count = 1;
+  context.missing_font_count = 2;
+  context.resolve_missing_fonts = [] { return 2; };
+  const auto buttons_in_view = [](QDialog& dialog) {
+    auto* save = child<QPushButton>(dialog, "multiPagePdfExportButton");
+    CHECK(save != nullptr && save->isVisible() &&
+          dialog.rect().contains(QRect(save->mapTo(&dialog, QPoint(0, 0)), save->size())));
+  };
+  const auto settle = [] {
+    for (int round = 0; round < 5; ++round) {
+      QApplication::processEvents();
+    }
+  };
+  bool saw = false;
+  {
+    CompositorAnswer answer(kAnswer);
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&](QDialog& dialog) {
+      auto* scroll = child<QScrollArea>(dialog, "multiPagePdfBodyScroll");
+      auto* password = child<QCheckBox>(dialog, "multiPagePdfPasswordCheck");
+      if (scroll == nullptr || password == nullptr) {
+        dialog.reject();
+        return;
+      }
+      settle();
+      CHECK(dialog.height() == kAnswer);
+      CHECK(dialog.minimumHeight() < kAnswer);
+      CHECK(scroll->verticalScrollBar()->maximum() > 0);
+      buttons_in_view(dialog);
+      patchy::test::ui::save_widget_artifact("ui_pdf_options_832_fu3_short_screen", dialog);
+      password->setChecked(true);
+      settle();
+      CHECK(dialog.height() == kAnswer);
+      buttons_in_view(dialog);
+      // The fields it opened are scrolled into view.
+      auto* edit = child<QLineEdit>(dialog, "multiPagePdfPasswordEdit");
+      CHECK(edit != nullptr && !edit->visibleRegion().isEmpty());
+      password->setChecked(false);
+      settle();
+      CHECK(dialog.height() == kAnswer);
+      saw = true;
+      dialog.reject();
+    });
+    CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+  }
+  CHECK(saw);
+
+  // With room for everything it still never grows past the height it was first seen at.
+  saw = false;
+  auto flat = save_as_context();
+  flat.layered = false;
+  flat.top_level_group_count = 0;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&](QDialog& dialog) {
+    auto* scroll = child<QScrollArea>(dialog, "multiPagePdfBodyScroll");
+    auto* password = child<QCheckBox>(dialog, "multiPagePdfPasswordCheck");
+    if (scroll == nullptr || password == nullptr) {
+      dialog.reject();
+      return;
+    }
+    settle();
+    CHECK(scroll->verticalScrollBar()->maximum() == 0);
+    const int shown = dialog.height();
+    password->setChecked(true);
+    settle();
+    CHECK(dialog.height() == shown);
+    CHECK(scroll->verticalScrollBar()->maximum() > 0);
+    buttons_in_view(dialog);
+    saw = true;
+    dialog.reject();
+  });
+  CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, flat).has_value());
+  CHECK(saw);
+
+  // Elsewhere the dialog grows with its content, up to the screen less the title bar.
+  patchy::ui::set_pdf_options_compositor_places_for_testing(false);
+  saw = false;
+  when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&](QDialog& dialog) {
+    settle();
+    if (auto* screen = dialog.screen(); screen != nullptr) {
+      CHECK(dialog.frameGeometry().height() <= screen->availableGeometry().height());
+    }
+    buttons_in_view(dialog);
+    dialog.resize(dialog.width(), 300);
+    settle();
+    CHECK(dialog.height() == 300);
+    buttons_in_view(dialog);
+    saw = true;
+    dialog.reject();
+  });
+  CHECK(!patchy::ui::run_pdf_options_dialog(nullptr, context).has_value());
+  CHECK(saw);
+
+  // Room for a panel only where the window system may hide one.
+  const QRect screen(0, 0, 1366, 768);
+  const QRect without_panel(0, 0, 1366, 724);
+  for (const auto& platform : {QStringLiteral("wayland"), QStringLiteral("wayland-egl"), QStringLiteral("xcb")}) {
+    CHECK(patchy::ui::unreported_panel_allowance(platform, screen, screen) >= 48);
+    CHECK(patchy::ui::unreported_panel_allowance(platform, screen, without_panel) == 0);
+  }
+  for (const auto& platform : {QStringLiteral("windows"), QStringLiteral("cocoa"), QStringLiteral("offscreen")}) {
+    CHECK(patchy::ui::unreported_panel_allowance(platform, screen, screen) == 0);
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> pdf_export_options_ui_tests() {
   return {
+      {"ui_pdf_options_reopen_layers_hide_without_the_whole_canvas",
+       ui_pdf_options_reopen_layers_hide_without_the_whole_canvas},
+      {"ui_pdf_options_document_list_shows_under_its_choice_only",
+       ui_pdf_options_document_list_shows_under_its_choice_only},
+      {"ui_pdf_options_missing_fonts_follow_the_selected_documents",
+       ui_pdf_options_missing_fonts_follow_the_selected_documents},
+      {"ui_pdf_options_section_hides_when_it_is_empty", ui_pdf_options_section_hides_when_it_is_empty},
+      {"ui_pdf_options_height_fit_keeps_save_in_view", ui_pdf_options_height_fit_keeps_save_in_view},
       {"ui_pdf_options_presets_set_quality_and_downsampling", ui_pdf_options_presets_set_quality_and_downsampling},
       {"ui_pdf_options_reopen_layers_and_open_password", ui_pdf_options_reopen_layers_and_open_password},
       {"ui_pdf_options_fits_a_short_screen", ui_pdf_options_fits_a_short_screen},

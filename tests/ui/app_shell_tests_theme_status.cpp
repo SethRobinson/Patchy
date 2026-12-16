@@ -14,6 +14,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/splash_dialog.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/theme_file.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -21,13 +22,17 @@
 #include "test_harness.hpp"
 #include <patchy_version.hpp>
 #include <QApplication>
+#include <QCheckBox>
 #include <QFile>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFileInfo>
 #include <QImage>
 #include <QPalette>
+#include <QRadioButton>
 #include <QStatusBar>
+#include <QStyle>
+#include <QStyleOptionButton>
 #include <QTabBar>
 #include <QToolTip>
 #include <QDialog>
@@ -1185,10 +1190,123 @@ void ui_session_commit_cancel_icons_read_in_both_schemes() {
   }
 }
 
+// Radio buttons look like the check boxes in every theme: the same outline, round, a dot in the
+// chosen one, and a disabled one dims its text and its indicator (GitHub issue 832, where a
+// disabled page choice read like an enabled one). Sheets of the four states are captured per theme.
+void ui_radio_buttons_dim_and_outline_in_every_theme() {
+  ColorSchemeRestorer restore_active;
+  struct Entry {
+    QString name;
+    std::function<bool()> apply;
+  };
+  std::vector<Entry> themes{{QStringLiteral("dark"),
+                             [] {
+                               ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+                               return true;
+                             }},
+                            {QStringLiteral("light"), [] {
+                               ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Light);
+                               return true;
+                             }}};
+  for (const auto& file : patchy::ui::bundled_theme_file_names()) {
+    themes.push_back({QFileInfo(file).completeBaseName(), [file] {
+                        const auto id = patchy::ui::kBundledThemeIdPrefix + file;
+                        const auto loaded = patchy::ui::load_theme_by_id(id);
+                        if (!loaded.theme) {
+                          return false;
+                        }
+                        patchy::ui::ThemeManager::instance().set_custom_theme(id, *loaded.theme, /*persist=*/false);
+                        QApplication::processEvents();
+                        return true;
+                      }});
+  }
+  for (const auto& entry : themes) {
+    CHECK(entry.apply());
+    const auto& palette = patchy::ui::theme();
+    QWidget sheet;
+    sheet.setStyleSheet(patchy::ui::photoshop_style());
+    auto* rows = new QVBoxLayout(&sheet);
+    const auto add = [&](const QString& text, bool checked, bool enabled) {
+      // A parent each: radios of one parent are one exclusive set.
+      auto* holder = new QWidget(&sheet);
+      auto* layout = new QVBoxLayout(holder);
+      layout->setContentsMargins(0, 0, 0, 0);
+      auto* radio = new QRadioButton(text, holder);
+      radio->setChecked(checked);
+      radio->setEnabled(enabled);
+      layout->addWidget(radio);
+      rows->addWidget(holder);
+      return radio;
+    };
+    auto* off = add(QStringLiteral("Choice"), false, true);
+    auto* on = add(QStringLiteral("Choice"), true, true);
+    auto* off_disabled = add(QStringLiteral("Choice"), false, false);
+    auto* on_disabled = add(QStringLiteral("Choice"), true, false);
+    rows->addWidget(new QCheckBox(QStringLiteral("Check box"), &sheet));
+    sheet.show();
+    QApplication::processEvents();
+    const QImage image = sheet.grab().toImage().convertToFormat(QImage::Format_RGB32);
+    save_widget_artifact("ui_radio_buttons_" + entry.name.toStdString(), sheet);
+
+    const auto indicator = [&](const QRadioButton& radio) {
+      QStyleOptionButton option;
+      option.initFrom(&radio);
+      const auto rect = radio.style()->subElementRect(QStyle::SE_RadioButtonIndicator, &option, &radio);
+      return QRect(radio.mapTo(&sheet, rect.topLeft()), rect.size());
+    };
+    const auto near = [&](QPoint point, const QColor& want, const char* what) {
+      const QColor got = image.pixelColor(point);
+      const int delta = std::max({std::abs(got.red() - want.red()), std::abs(got.green() - want.green()),
+                                  std::abs(got.blue() - want.blue())});
+      if (delta > 12) {
+        fprintf(stderr, "  %s: %s is %s, want %s\n", qPrintable(entry.name), what,
+                qPrintable(got.name(QColor::HexRgb)), qPrintable(want.name(QColor::HexRgb)));
+      }
+      CHECK(delta <= 12);
+    };
+    const QRect round = indicator(*off);
+    CHECK(round.width() == 14 && round.height() == 14);
+    // Inside, the outline at the middle of the top edge, and the surface left in the corner.
+    near(round.center(), palette.checkbox_indicator_bg, "an unchosen radio's inside");
+    near(QPoint(round.center().x(), round.top()), palette.checkbox_indicator_border, "its outline");
+    const QColor surface = image.pixelColor(round.topLeft() - QPoint(2, 0));
+    near(round.topLeft(), surface, "its corner");
+    // The chosen one: a dot on the accent.
+    const QRect chosen = indicator(*on);
+    near(chosen.center(), palette.text_on_accent, "the dot");
+    near(chosen.center() - QPoint(4, 0), palette.accent, "the ring round the dot");
+    // Disabled: the disabled field's fill and outline, the dot still there when chosen.
+    const QRect plain = indicator(*off_disabled);
+    near(plain.center(), palette.field_bg_disabled, "a disabled radio's inside");
+    near(QPoint(plain.center().x(), plain.top()), palette.field_border_disabled, "a disabled outline");
+    near(indicator(*on_disabled).center(), palette.text_disabled, "a disabled dot");
+
+    // The label's strongest ink against its surface: dimmed when disabled.
+    const auto label_contrast = [&](const QRadioButton& radio) {
+      double strongest = 1.0;
+      const QRect box(radio.mapTo(&sheet, QPoint(0, 0)), radio.size());
+      for (int y = box.top(); y <= box.bottom(); ++y) {
+        for (int x = indicator(radio).right() + 3; x <= box.right(); ++x) {
+          strongest = std::max(strongest, contrast_ratio(image.pixelColor(x, y), surface));
+        }
+      }
+      return strongest;
+    };
+    const double enabled_ink = label_contrast(*off);
+    const double disabled_ink = label_contrast(*off_disabled);
+    if (disabled_ink >= enabled_ink * 0.8) {
+      fprintf(stderr, "  %s: disabled label contrast %.2f, enabled %.2f\n", qPrintable(entry.name), disabled_ink,
+              enabled_ink);
+    }
+    CHECK(disabled_ink < enabled_ink * 0.8);
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> app_shell_tests_part4() {
   return {
+      {"ui_radio_buttons_dim_and_outline_in_every_theme", ui_radio_buttons_dim_and_outline_in_every_theme},
       {"ui_theme_palettes_define_every_role", ui_theme_palettes_define_every_role},
       {"ui_theme_adjacent_roles_stay_distinguishable", ui_theme_adjacent_roles_stay_distinguishable},
       {"ui_theme_text_roles_contrast_with_their_backgrounds", ui_theme_text_roles_contrast_with_their_backgrounds},

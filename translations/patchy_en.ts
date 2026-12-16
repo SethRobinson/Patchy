@@ -17037,10 +17037,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Available for one page of the whole canvas.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Enter the password to open the PDF with.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17234,6 +17230,17 @@ Do you want to replace it?</source>
     <message>
         <source>Estimated size of the saved file at these settings.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>The selected documents use %n missing font(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>

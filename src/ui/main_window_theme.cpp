@@ -1167,6 +1167,44 @@ QString photoshop_style_template() {
       background: @field_bg_disabled;
       border-color: @field_border_disabled;
     }
+    /* Radio buttons match the check boxes: the same outline, round, with a dot for the
+       chosen one, and dimmed as a whole when disabled (GitHub issue 832, where a disabled
+       choice looked like one that refuses the click). The dot is a gradient stop, so it
+       stays sharp at every display scale. */
+    QRadioButton {
+      color: @text_secondary;
+      background: transparent;
+      border: none;
+    }
+    QRadioButton::indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 7px;
+      background: @checkbox_indicator_bg;
+      border: 1px solid @checkbox_indicator_border;
+    }
+    QRadioButton::indicator:hover {
+      border-color: @checkbox_accent_border;
+    }
+    QRadioButton::indicator:checked {
+      background: qradialgradient(cx: 0.5, cy: 0.5, radius: 0.5, fx: 0.5, fy: 0.5,
+                                  stop: 0 @text_on_accent, stop: 0.42 @text_on_accent,
+                                  stop: 0.54 @accent, stop: 1 @accent);
+      border-color: @checkbox_accent_border;
+    }
+    QRadioButton:disabled {
+      color: @text_disabled;
+    }
+    QRadioButton::indicator:disabled {
+      background: @field_bg_disabled;
+      border-color: @field_border_disabled;
+    }
+    QRadioButton::indicator:checked:disabled {
+      background: qradialgradient(cx: 0.5, cy: 0.5, radius: 0.5, fx: 0.5, fy: 0.5,
+                                  stop: 0 @text_disabled, stop: 0.42 @text_disabled,
+                                  stop: 0.54 @field_bg_disabled, stop: 1 @field_bg_disabled);
+      border-color: @field_border_disabled;
+    }
     QTabWidget::pane {
       border-top: 1px solid @tab_pane_border;
     }

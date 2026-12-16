@@ -1327,6 +1327,18 @@ int frameless_window_edge_width() {
 #endif
 }
 
+int unreported_panel_allowance(const QString& platform, const QRect& screen, const QRect& available) {
+  const bool may_hide_a_panel = platform.startsWith(QLatin1String("wayland"), Qt::CaseInsensitive) ||
+                                platform.compare(QLatin1String("xcb"), Qt::CaseInsensitive) == 0;
+  // GNOME's top bar is about 32 logical px, Plasma's panel 44 (its floating form about 60).
+  constexpr int kPanelAllowance = 64;
+  return may_hide_a_panel && available.height() >= screen.height() ? kPanelAllowance : 0;
+}
+
+int unreported_panel_allowance(const QScreen& screen) {
+  return unreported_panel_allowance(QGuiApplication::platformName(), screen.geometry(), screen.availableGeometry());
+}
+
 void close_open_popup_widgets() {
   // Bounded: a popup that refuses to close (or reopens itself) must not hang the caller.
   for (int pass = 0; pass < 16; ++pass) {

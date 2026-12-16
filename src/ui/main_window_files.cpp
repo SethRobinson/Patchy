@@ -7293,6 +7293,9 @@ std::optional<MultiPagePdfExportChoice> MainWindow::prompt_pdf_options(bool expo
     show_resolve_missing_fonts_dialog(false);
     return active_document_missing_font_count();
   };
+  context.document_missing_fonts = [this](std::int64_t session_id) {
+    return session_missing_font_keys(session_id);
+  };
   return run_pdf_options_dialog(this, context);
 }
 

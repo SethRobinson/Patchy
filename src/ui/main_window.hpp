@@ -3759,6 +3759,9 @@ private:
   void show_resolve_missing_fonts_dialog(bool on_open = false);
   // How many families the dialog above would list for the active document (0 without one).
   [[nodiscard]] int active_document_missing_font_count() const;
+  // One open document's missing families as text_font_replacement_key writes them, so families
+  // of several documents compare; empty for a session that is not open.
+  [[nodiscard]] QStringList session_missing_font_keys(std::int64_t session_id) const;
   // The replacement pass behind the dialog: keys are text_font_replacement_key(missing),
   // values the installed family. Returns the number of layers changed; locked layers are
   // skipped and counted in `skipped_locked`.
