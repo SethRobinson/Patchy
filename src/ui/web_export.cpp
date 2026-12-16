@@ -700,9 +700,17 @@ WebExportJob web_export_job(const WebExportSettings& settings, WebExportFormat f
   return job;
 }
 
-WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions& options) {
+WebExportJob web_export_size_job(const QString& extension, const ImageSaveOptions& options) {
   WebExportJob job;
-  job.format = format;
+  job.extension = extension;
+  for (const auto format : {WebExportFormat::Jpeg, WebExportFormat::Webp, WebExportFormat::Png, WebExportFormat::Gif,
+                            WebExportFormat::Avif, WebExportFormat::Jxl}) {
+    if (extension == web_export_extension(format)) {
+      job.format = format;
+    }
+  }
+  job.as_saved = extension != QStringLiteral("jpg") && extension != QStringLiteral("webp") &&
+                 extension != QStringLiteral("gif");
   job.geometry.export_scale = options.export_scale;
   job.geometry.export_trim_transparent = options.export_trim_transparent;
   job.geometry.export_width = options.export_width;
@@ -710,14 +718,14 @@ WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions&
   job.options = options;
   // A save writes the document's own profile; only Export for Web converts to sRGB.
   job.convert_to_srgb = false;
-  job.animate = (format == WebExportFormat::Webp && options.webp_animate) ||
-                (format == WebExportFormat::Gif && options.gif_animate) ||
-                (format == WebExportFormat::Jxl && options.jxl_animate) ||
-                (format == WebExportFormat::Png && options.apng_animate);
+  job.animate = (job.format == WebExportFormat::Webp && options.webp_animate) ||
+                (job.format == WebExportFormat::Gif && options.gif_animate) ||
+                (job.format == WebExportFormat::Jxl && options.jxl_animate) ||
+                (job.format == WebExportFormat::Png && options.apng_animate);
   job.size_only = true;
-  // Every option a JPEG, WebP or GIF writer reads (equal signatures give equal bytes).
+  // Every option one of these writers reads (equal signatures give equal bytes).
   job.signature =
-      QStringLiteral("size|") + web_export_format_key(format) + QLatin1Char('|') +
+      QStringLiteral("size|") + extension + QLatin1Char('|') +
       geometry_signature(job.geometry, false) + QLatin1Char('|') + metadata_policy_key(options.metadata_policy) +
       QStringLiteral("|f%1%2k%3%4")
           .arg(options.export_fill_transparent ? 1 : 0)
@@ -736,6 +744,16 @@ WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions&
           .arg(options.palette_colors)
           .arg(options.palette_dither ? 1 : 0)
           .arg(options.palette_dither_amount) +
+      QStringLiteral("|2k%1l%2|av%3s%4l%5|xl%6e%7l%8|pp%9")
+          .arg(options.jp2_quality)
+          .arg(options.jp2_lossless ? 1 : 0)
+          .arg(options.avif_quality)
+          .arg(options.avif_speed)
+          .arg(options.avif_lossless ? 1 : 0)
+          .arg(options.jxl_quality)
+          .arg(options.jxl_effort)
+          .arg(options.jxl_lossless ? 1 : 0)
+          .arg(options.png_palette ? 1 : 0) +
       QStringLiteral("|n%1d%2.%3l%4.%5.%6k%7")
           .arg(job.animate ? 1 : 0)
           .arg(options.animation_frame_delay_ms)
@@ -1175,10 +1193,17 @@ void start_next_web_export_job(const std::shared_ptr<WebExportPreviewEngine::Sta
       WebExportResult encoded;
       PreparedSources sources;
       try {
-        sources = prepared_sources(*state, job);
-        encoded = WebExportPreviewEngine::encode(*sources.narrowed, job, sources.prepared);
-        encoded.original = encoded.original_frames.empty() ? sources.prepared_image : encoded.original_frames.front();
-        encoded.notices.insert(encoded.notices.begin(), sources.notices.begin(), sources.notices.end());
+        if (job.as_saved) {
+          // The save's own call on the source, at its own depth: nothing to narrow or prepare.
+          encoded.bytes = std::make_shared<const std::vector<std::uint8_t>>(
+              encode_flat_image_bytes(*state->source, job.extension, job.options, &encoded.notices));
+        } else {
+          sources = prepared_sources(*state, job);
+          encoded = WebExportPreviewEngine::encode(*sources.narrowed, job, sources.prepared);
+          encoded.original =
+              encoded.original_frames.empty() ? sources.prepared_image : encoded.original_frames.front();
+          encoded.notices.insert(encoded.notices.begin(), sources.notices.begin(), sources.notices.end());
+        }
       } catch (const std::exception& error) {
         encoded.error = QString::fromUtf8(error.what());
         encoded.original = sources.prepared_image;
@@ -1284,7 +1309,7 @@ std::shared_ptr<const Document> WebExportPreviewEngine::prepare(const Document& 
 WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, const WebExportJob& job,
                                                const std::shared_ptr<const Document>& prepared) {
   WebExportResult result;
-  const auto extension = web_export_extension(job.format);
+  const auto extension = job.extension.isEmpty() ? web_export_extension(job.format) : job.extension;
   std::vector<std::uint8_t> bytes;
   if (job.animate) {
     // The animated writers read the layers: the whole document with every option.

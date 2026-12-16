@@ -184,17 +184,24 @@ struct WebExportJob {
   bool animate{false};
   // Only the bytes: no decode back, no frames (web_export_size_job).
   bool size_only{false};
+  // A size-only job's writer; `format` then only says what the options mean, and is unused for
+  // a format Export for Web does not list (JPEG 2000). Empty: web_export_extension(format).
+  QString extension;
+  // Encodes the document itself instead of the 8-bit prepared one: PNG, JPEG 2000, AVIF and
+  // JPEG XL keep more than 8 bits per channel, so their size comes from the save's own call.
+  bool as_saved{false};
   // Identifies the output: equal signatures give equal bytes.
   QString signature;
 };
 
 [[nodiscard]] WebExportJob web_export_job(const WebExportSettings& settings, WebExportFormat format,
                                           QSize document_size);
-// The size-only job behind "File size:" in the JPEG, WebP and GIF save options dialogs (GitHub
-// issue 855): `format` written with the dialog's `options` exactly as the save writes it (the
-// Export section's transforms, the animation when chosen, the metadata policy), without an sRGB
-// conversion. The engine returns only its bytes.
-[[nodiscard]] WebExportJob web_export_size_job(WebExportFormat format, const ImageSaveOptions& options);
+// The size-only job behind "File size:" in the save options dialogs (GitHub issues 855, 856):
+// a file of `extension` ("jpg", "webp", "gif", "png", "jp2", "avif", "jxl") written with the
+// dialog's `options` exactly as the save writes it (the Export section's transforms, the
+// animation when chosen, the metadata policy), without an sRGB conversion. The engine returns
+// only its bytes.
+[[nodiscard]] WebExportJob web_export_size_job(const QString& extension, const ImageSaveOptions& options);
 // A byte count as Export for Web shows it ("120.4 KB"), shared with the save options dialogs.
 [[nodiscard]] QString web_export_data_size_text(std::size_t bytes);
 

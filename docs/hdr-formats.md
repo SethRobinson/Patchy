@@ -65,7 +65,8 @@ tinyexr or OpenJPEG, or their filter-table rows. Registry and filter wiring rule
   GitHub issue 845) offers Lossless (on by default) or Quality 1 to 100: 9/7 irreversible with
   OpenJPEG's fixed-quality target at `jp2_quality_psnr_db` = 20 + 0.3 x quality dB (Quality 30
   gives 29 dB, 80 gives 44, 100 gives 50), the same depth and alpha as lossless; alpha is coded
-  lossy too. Settings keys `saveOptions/jp2Lossless`, `saveOptions/jp2Quality` (default 80);
+  lossy too. Its File size runs this writer in the background
+  ([web-export-engine.md](web-export-engine.md#preview-engine)). Settings keys `saveOptions/jp2Lossless`, `saveOptions/jp2Quality` (default 80);
   script keys `lossless` and `quality`. A lossy target is per component peak, so it means the same
   at 16 bits. `jp2_lossy_save_follows_its_quality_and_lossless_stays_byte_identical`,
   `ui_jp2_save_options_persist_and_dialog`.

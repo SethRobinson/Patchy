@@ -105,7 +105,8 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   Effort are slider rows with - and + buttons, Quality has the presets chevron
   (`add_quality_presets_button`) and Effort keeps the chevron's room so the fields line up, and
   Effort's explanation sits under the field (`jxlEffortHint`, GitHub issue 845). Export for
-  Web's JPEG XL settings have the same three rows.
+  Web's JPEG XL settings have the same three rows. The dialog's File size is encoded in the
+  background ([web-export-engine.md](web-export-engine.md#preview-engine)).
 - File Info: EXIF (a 4-byte zero offset, then the TIFF stream) and XMP go in uncompressed
   `Exif` and `xml ` boxes, which switches the file to the ISOBMFF container. Without
   metadata the output is a bare codestream.

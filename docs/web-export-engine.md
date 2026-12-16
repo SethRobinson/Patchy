@@ -33,18 +33,28 @@ speedups above. Below the threshold they encode in the background as before. Eac
    `avif::read_avif` and `jxl::read_jxl` for the other two (an animation shows frame 1). A
    `size_only` job stops before this step and returns only the bytes.
 
-The save options dialogs reuse the engine for "File size:" (GitHub issue 855; `FileSizeEstimate`
-in image_save_options_dialog.cpp). The JPEG and WebP forms of `prompt_image_save_options` and
-`prompt_gif_save_options`, given the document, put `saveOptionsFileSizeLabel` at the left of OK and
-Cancel (`saveOptionsButtonRow`), copy the document once and keep one engine per dialog.
-`web_export_size_job` turns the dialog's `ImageSaveOptions` into a size-only job: the Export
-section's geometry (read with `apply_export_section(..., persist false)`, so nothing is stored until
-OK), the metadata policy, the animation when chosen, no sRGB conversion; the bytes are what the
-save writes. Every input of the dialog (checks, radios, spin boxes, combos, the background swatch's
-color property) triggers a new signature; a cached one shows at once, otherwise the last size shows
+The save options dialogs reuse the engine for "File size:" (GitHub issues 855 and 856;
+`FileSizeEstimate` in image_save_options_dialog.cpp). Given the document, `prompt_gif_save_options`
+and the JPEG, WebP, JPEG 2000, AVIF, JPEG XL and Export As PNG forms of
+`prompt_image_save_options` put `saveOptionsFileSizeLabel` at the left of OK and Cancel
+(`saveOptionsButtonRow`, after AVIF's info mark), copy the document once and keep one engine per
+dialog. Save As PNG has no options dialog, so no size. `web_export_size_job` turns the dialog's
+`ImageSaveOptions` and the file extension into a size-only job: the Export section's geometry
+(read with `apply_export_section(..., persist false)`, so nothing is stored until OK), the
+metadata policy, the animation when chosen, no sRGB conversion; the bytes are what the save
+writes. JPEG, WebP and GIF encode the prepared 8-bit stand-in above; PNG, JPEG 2000, AVIF and
+JPEG XL keep more than 8 bits per channel, so their job (`as_saved`) runs the save's own
+`encode_flat_image_bytes` call on the source document, JPEG 2000 being no `WebExportFormat`. An
+option a writer reads must be in the job's signature, or changing it shows the old size.
+
+Every input of the dialog (checks, radios, spin boxes, combos, the background swatch's color
+property) triggers a new signature; a cached one shows at once, otherwise the last size shows
 with " ..." and the request goes out after 200 ms. Results of older signatures are ignored, and the
-dialog's `finished` closes the engine. AVIF and JPEG XL have no File size (slow encoders), nor does
-a prompt without a document (Export Sprite Sheet, Export Layers, image sequences).
+dialog's `finished` closes the engine without waiting: an encoder cannot be interrupted, so a
+slow AVIF or JPEG XL encode finishes on its worker and is dropped, and a newer choice waits for it
+(" ..." meanwhile). On a noisy 3580 x 5370 photo (32-thread laptop, December 2026) PNG, JPEG 2000 and AVIF at
+speed 6 took 16 to 24 s each, and AVIF at speed 2 about 6 minutes. A prompt without a document (Export Sprite Sheet, Export Layers, image
+sequences) has no File size.
 
 Results are cached by signature (format, geometry, metadata and the format's options; at most 12),
 so equal settings never encode twice and switching back is instant. The dialog shows a result only
