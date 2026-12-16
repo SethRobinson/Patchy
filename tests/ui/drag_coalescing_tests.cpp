@@ -820,6 +820,8 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"!panning_ && (event->buttons() & Qt::RightButton) != 0 && (event->buttons() & Qt::LeftButton) == 0",
        "not a drag"},
       {"hand_zoom_pending_", "not a drag"},
+      {"panning_ && !handling_tablet_event_ && event->buttons() == Qt::NoButton",
+       "not a drag: ends a pan whose release went to another window (GitHub #847)"},
       {"panning_", "coalesced"},
       {"rotating_view_", "coalesced"},
       {"transient_read_dragging_", "cheap"},

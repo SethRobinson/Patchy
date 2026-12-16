@@ -246,6 +246,8 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
     // Another application took over mid-drag, and the release may never arrive here: stop
     // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
     end_drag_edge_scroll();
+    // Nor does a pan go on once the button is no longer this application's (GitHub issue 847).
+    (void)end_pan();
   }
   if (event->type() == QEvent::UpdateRequest && !navigation_frame_window_.isNull() &&
       watched == navigation_frame_window_.data()) {
@@ -2449,6 +2451,12 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     last_mouse_position_ = event->pos();
     event->accept();
     return;
+  }
+  if (panning_ && !handling_tablet_event_ && event->buttons() == Qt::NoButton) {
+    // A pan whose release went to another window (GitHub issue 847 follow-up) ends at the first
+    // move without a button, and this move is a hover: the view never follows the pointer. A
+    // move made from a tablet event is left to the pen's own release (canvas_widget_pen.cpp).
+    (void)end_pan();
   }
   if (panning_) {
     clear_move_hover_outline();
