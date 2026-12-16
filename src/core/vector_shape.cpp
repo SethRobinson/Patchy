@@ -293,9 +293,47 @@ void drop_live_shape_origination(VectorShapeContent& content, const std::vector<
     return;
   }
   content.library_shape_id.clear();
+  record_drawn_kinds(content);
   std::erase_if(content.origination, [&groups](const LiveShapeParams& params) {
     return std::find(groups.begin(), groups.end(), params.index) != groups.end();
   });
+}
+
+std::vector<LiveShapeKind> shape_component_kinds(const VectorShapeContent& content) {
+  std::vector<LiveShapeKind> kinds;
+  bool plain = false;
+  for (const auto& subpath : content.path.subpaths) {
+    const auto entry = std::find_if(content.origination.begin(), content.origination.end(),
+                                    [&subpath](const LiveShapeParams& params) {
+                                      return params.index == subpath.shape_group && params.raw_descriptor.empty() &&
+                                             params.kind != LiveShapeKind::None && params.kind != LiveShapeKind::Custom;
+                                    });
+    if (entry == content.origination.end()) {
+      plain = true;
+    } else {
+      kinds.push_back(entry->kind == LiveShapeKind::RoundedRectangle ? LiveShapeKind::Rectangle : entry->kind);
+    }
+  }
+  if (plain) {
+    if (content.drawn_kinds.empty()) {
+      kinds.push_back(LiveShapeKind::None);
+    } else {
+      kinds.insert(kinds.end(), content.drawn_kinds.begin(), content.drawn_kinds.end());
+    }
+  }
+  std::sort(kinds.begin(), kinds.end());
+  kinds.erase(std::unique(kinds.begin(), kinds.end()), kinds.end());
+  return kinds;
+}
+
+void record_drawn_kinds(VectorShapeContent& content, const std::vector<LiveShapeKind>& added) {
+  auto kinds = shape_component_kinds(content);
+  for (const auto kind : added) {
+    kinds.push_back(kind == LiveShapeKind::RoundedRectangle ? LiveShapeKind::Rectangle : kind);
+  }
+  std::sort(kinds.begin(), kinds.end());
+  kinds.erase(std::unique(kinds.begin(), kinds.end()), kinds.end());
+  content.drawn_kinds = std::move(kinds);
 }
 
 void mark_layer_vector_block_dirty(Layer& layer) {

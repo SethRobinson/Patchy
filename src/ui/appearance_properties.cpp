@@ -990,6 +990,7 @@ VectorShapeContent assemble_shape_appearance(const VectorShapeContent& original,
         subpath.op = op;
       }
       content.library_shape_id = settings.path_shape->id;  // the picker shows it next time
+      content.drawn_kinds = {LiveShapeKind::Custom};
     }
     if (moved || settings.path_shape) {
       fit_vector_path_to_box(content.path, *settings.path_box);

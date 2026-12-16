@@ -544,7 +544,7 @@ bool points_near(const patchy::ui::CanvasWidget& canvas, patchy::ui::CanvasWidge
 // The Polygon tool in Shape mode on a quiet canvas.
 void use_polygon_tool(patchy::ui::MainWindow& window, patchy::ui::CanvasWidget& canvas, int sides, int inset) {
   use_rectangle_tool(window, canvas);
-  canvas.set_tool(patchy::ui::CanvasTool::Polygon);
+  require_action(window, "toolPolygonAction")->trigger();  // the window's tool too: its bar follows it
   auto* sides_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
   auto* inset_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonStarInsetSpin"));
   CHECK(sides_spin != nullptr && inset_spin != nullptr);

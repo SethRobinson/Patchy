@@ -422,7 +422,8 @@ void MainWindow::create_shape_layer_from_drag(const LiveShapeParams& params) {
 
 void MainWindow::create_or_extend_shape_layer(std::vector<PathSubpath> subpaths,
                                               std::optional<LiveShapeParams> origination,
-                                              const QString& name_pattern, std::string library_shape_id) {
+                                              const QString& name_pattern, std::string library_shape_id,
+                                              LiveShapeKind drawn_kind) {
   auto& doc = document();
   if (subpaths.empty()) {
     return;
@@ -442,6 +443,7 @@ void MainWindow::create_or_extend_shape_layer(std::vector<PathSubpath> subpaths,
             to_qrect(layer_bounds_with_effects(std::as_const(*layer), std::as_const(*layer).bounds()));
         auto content = *layer->vector_shape();
         content.library_shape_id.clear();  // the outline is no longer one library shape
+        record_drawn_kinds(content, {origination.has_value() ? origination->kind : drawn_kind});
         const auto group = content.path.next_shape_group();
         const auto op = combine_op_for_index(combine_index);
         if (!content.parts.empty()) {
@@ -509,6 +511,9 @@ void MainWindow::create_or_extend_shape_layer(std::vector<PathSubpath> subpaths,
     content.origination = {std::move(*origination)};
   }
   content.library_shape_id = std::move(library_shape_id);
+  if (drawn_kind != LiveShapeKind::None) {
+    content.drawn_kinds = {drawn_kind};
+  }
   // A pattern default picked from the library must land in the document store
   // before the rasterize (and before the writer's Patt collection).
   ensure_vector_fill_patterns(doc, content, pattern_library());
@@ -609,7 +614,10 @@ void MainWindow::handle_vector_path_committed(VectorPath path, bool closed,
     if (source == VectorPathSource::CustomShape && custom_shape_combo_ != nullptr)
       library_shape_id = custom_shape_combo_->currentData().toString().toStdString();
     create_or_extend_shape_layer(std::move(path.subpaths), std::nullopt, name_pattern,
-                                 std::move(library_shape_id));
+                                 std::move(library_shape_id),
+                                 source == VectorPathSource::CustomShape ? LiveShapeKind::Custom
+                                 : source == VectorPathSource::Polygon   ? LiveShapeKind::Polygon
+                                                                         : LiveShapeKind::None);
     return;
   }
   add_subpaths_to_work_path(std::move(path.subpaths));
@@ -840,8 +848,9 @@ void MainWindow::refresh_vector_tool_options_visibility() {
   }
   const bool shape_mode = effective_mode == VectorToolMode::Shape;
   if (shape_mode) {
-    // Photoshop-style: with a shape layer selected the bar reflects (and
-    // edits) that layer, and its appearance sticks as the next-shape default.
+    // With a shape layer of this tool's kind selected the bar reflects (and edits) that
+    // layer, and its appearance sticks as the next-shape default. A shape of another kind
+    // leaves the bar on the next shape's values (GitHub #858).
     sync_shape_appearance_options_from_active_layer();
   }
   sync_vector_shape_size_spins();
@@ -864,11 +873,50 @@ std::vector<LayerId> MainWindow::editable_selected_shape_layer_ids() const {
   return ids;
 }
 
-std::vector<LayerId> MainWindow::options_bar_shape_layer_ids() const {
+std::vector<LayerId> MainWindow::selected_path_shape_layer_ids() const {
   auto ids = editable_selected_shape_layer_ids();
   std::erase_if(ids, [this](LayerId id) {
     const auto* layer = std::as_const(document()).find_layer(id);
     return !shape_has_stroke_path(*std::as_const(*layer).vector_shape());
+  });
+  return ids;
+}
+
+namespace {
+
+// The shape kind a tool draws; None for the Pen, which draws plain paths. Empty for a tool
+// whose options bar is not about shapes of one kind (Path Select, Direct Select, and every
+// tool without shape controls).
+std::optional<LiveShapeKind> shape_kind_of_tool(CanvasTool tool) {
+  switch (tool) {
+    case CanvasTool::Rectangle: return LiveShapeKind::Rectangle;
+    case CanvasTool::Ellipse: return LiveShapeKind::Ellipse;
+    case CanvasTool::Polygon: return LiveShapeKind::Polygon;
+    case CanvasTool::Line: return LiveShapeKind::Line;
+    case CanvasTool::CustomShape: return LiveShapeKind::Custom;
+    case CanvasTool::Pen: return LiveShapeKind::None;
+    default: return std::nullopt;
+  }
+}
+
+}  // namespace
+
+bool MainWindow::options_bar_edits_shape(const VectorShapeContent& content) const {
+  const auto drawn = shape_kind_of_tool(current_tool_);
+  if (!drawn.has_value()) {
+    return true;
+  }
+  const auto kinds = shape_component_kinds(content);
+  // A layer of several kinds belongs to each tool that draws one of them, so a shape just
+  // added to a selected layer still takes the bar's edits, and to the Pen.
+  return std::find(kinds.begin(), kinds.end(), *drawn) != kinds.end() ||
+         (*drawn == LiveShapeKind::None && kinds.size() > 1);
+}
+
+std::vector<LayerId> MainWindow::options_bar_shape_layer_ids() const {
+  auto ids = selected_path_shape_layer_ids();
+  std::erase_if(ids, [this](LayerId id) {
+    return !options_bar_edits_shape(*std::as_const(document()).find_layer(id)->vector_shape());
   });
   return ids;
 }
@@ -2955,7 +3003,7 @@ bool MainWindow::sync_shape_bar_state() {
   const bool size_live =
       draw_modes && has_active_document() &&
       (current_vector_tool_mode_ == VectorToolMode::Pixels ? pending_pixels && current_tool_ != CanvasTool::Polygon
-                                                           : vector_shape_size_controls_live());
+                                                           : options_bar_size_controls_live());
   const bool changed =
       options.shown_fill != draws_fill || options.shown_stroke != draws_stroke || options.size_live != size_live;
   options.shown_fill = draws_fill;
@@ -3002,8 +3050,15 @@ patchy::Layer* MainWindow::editable_active_vector_shape_layer() {
   return layer;
 }
 
-bool MainWindow::vector_shape_size_controls_live() {
-  return path_component_target().has_value();
+bool MainWindow::options_bar_size_controls_live() {
+  const auto target = path_component_target();
+  if (!target.has_value()) {
+    return false;
+  }
+  // A path or a vector mask is sized by its picked components, whatever drew them.
+  const auto* layer =
+      target->shape_layer.has_value() ? std::as_const(document()).find_layer(*target->shape_layer) : nullptr;
+  return layer == nullptr || layer->vector_shape() == nullptr || options_bar_edits_shape(*layer->vector_shape());
 }
 
 std::optional<MainWindow::PathComponentTarget> MainWindow::path_component_target() {
@@ -3442,6 +3497,7 @@ bool MainWindow::rotate_path_component_target(const PathComponentTarget& target,
       }
     } else {
       auto content = *std::as_const(*layer).vector_shape();
+      record_drawn_kinds(content);
       content.origination = turn(content.path, content.origination);
       layer->set_vector_shape(std::move(content));
       layer->metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPatchy;
@@ -4019,7 +4075,7 @@ void MainWindow::set_vector_stroke_dash_preset_from_combo(StrokeDashPreset prese
         (sets_join && property.key == "stroke.join"))
       edits->append(property.capture(settings));
   settings.edits = std::move(edits);
-  commit_shape_appearance_edit(editable_selected_shape_layer_ids(), settings);
+  commit_shape_appearance_edit(options_bar_shape_layer_ids(), settings);
   refresh_vector_stroke_dash_combo();
 }
 
@@ -4046,7 +4102,7 @@ void MainWindow::apply_vector_stroke_style_preset(const StrokeStylePreset& prese
           property.key == "stroke.dashes" || property.key == "stroke.dash_offset")
         edits->append(property.capture(settings));
     settings.edits = std::move(edits);
-    commit_shape_appearance_edit(editable_selected_shape_layer_ids(), settings);
+    commit_shape_appearance_edit(options_bar_shape_layer_ids(), settings);
   }
   refresh_vector_stroke_dash_combo();
   statusBar()->showMessage(tr("Stroke preset: %1").arg(preset.name));
@@ -4056,10 +4112,10 @@ void MainWindow::refresh_vector_stroke_dash_combo() {
   // A selected shape shows its own stroke (the first one; the combo marks a mixed selection
   // itself); otherwise the line settings new shapes get.
   if (has_active_document() && vector_appearance_controls_live()) {
-    for (const auto id : editable_selected_shape_layer_ids()) {
+    for (const auto id : options_bar_shape_layer_ids()) {
       const auto* layer = std::as_const(document()).find_layer(id);
       const auto* content = layer != nullptr ? std::as_const(*layer).vector_shape() : nullptr;
-      if (content != nullptr && shape_has_stroke_path(*content)) {
+      if (content != nullptr) {
         refresh_vector_stroke_dash_combo(content->stroke);
         return;
       }
@@ -4107,7 +4163,8 @@ void MainWindow::sync_shape_appearance_options_from_active_layer() {
   }
   // Only a shape with a path shows in the bar. A fill layer (GitHub #583 for its stroke,
   // #754 for its fill) leaves the bar on the next shape's values, as no selection does: its
-  // gradient or pattern must not become the fill of the shape drawn next.
+  // gradient or pattern must not become the fill of the shape drawn next. So does a shape
+  // another tool draws (GitHub #858).
   const auto ids = options_bar_shape_layer_ids();
   const auto* layer = ids.empty() ? nullptr : std::as_const(document()).find_layer(ids.front());
   if (layer == nullptr) {
@@ -4299,7 +4356,7 @@ void MainWindow::paste_shape_attributes() {
   if (!has_active_document() || canvas_ == nullptr || preview_dialog_edit_locked() ||
       !shape_attributes_clipboard_.has_value())
     return;
-  const auto ids = options_bar_shape_layer_ids();
+  const auto ids = selected_path_shape_layer_ids();  // a command, not a bar edit: any tool, any kind
   if (ids.empty()) {
     show_status_error(tr("Select the shape layers to paste the attributes on"));
     refresh_combine_shapes_action_states();
@@ -4782,7 +4839,7 @@ void MainWindow::apply_selected_line_arrowhead(bool at_end, bool on) {
   for (const auto& property : shape_appearance_properties())
     if (property.key == key) edits->append(property.capture(settings));
   settings.edits = std::move(edits);
-  commit_shape_appearance_edit(editable_selected_shape_layer_ids(), settings);
+  commit_shape_appearance_edit(options_bar_shape_layer_ids(), settings);
 }
 
 void MainWindow::sync_line_options_from_selection(const std::vector<LayerId>& ids) {
@@ -4904,6 +4961,9 @@ void MainWindow::sync_vector_shape_size_spins() {
     bounds = path_component_target_bounds(*target);
   }
   const bool live = bounds.has_value();
+  // The Properties panel sizes whatever is selected; the bar only a shape its tool draws
+  // (GitHub #858).
+  const bool bar_live = live && options_bar_size_controls_live();
   const double width = live ? bounds->right - bounds->left : 0.0;
   const double height = live ? bounds->bottom - bounds->top : 0.0;
   for (auto* spin : {vector_shape_width_spin_, vector_shape_height_spin_,
@@ -4911,9 +4971,13 @@ void MainWindow::sync_vector_shape_size_spins() {
     if (spin == nullptr) {
       continue;
     }
+    const bool on_bar = spin == vector_shape_width_spin_ || spin == vector_shape_height_spin_;
+    const bool shows = on_bar ? bar_live : live;
     QSignalBlocker blocker(spin);
-    spin->setValue(spin == vector_shape_width_spin_ || spin == properties_shape_width_spin_ ? width : height);
-    spin->setEnabled(live);
+    spin->setValue(!shows ? 0.0
+                   : spin == vector_shape_width_spin_ || spin == properties_shape_width_spin_ ? width
+                                                                                              : height);
+    spin->setEnabled(shows);
   }
   for (auto* spin : {properties_shape_x_spin_, properties_shape_y_spin_}) {
     if (spin == nullptr) {
@@ -4932,8 +4996,9 @@ void MainWindow::sync_vector_shape_size_spins() {
     link_button->setChecked(linked);
     // The options-bar link also keeps a new custom shape in its own proportions while
     // it is drawn, so it stays usable for the Custom Shape tool without a shape layer.
-    link_button->setEnabled(live || (link_button == vector_shape_link_size_button_ &&
-                                     current_tool_ == CanvasTool::CustomShape));
+    link_button->setEnabled(link_button == vector_shape_link_size_button_
+                                ? bar_live || current_tool_ == CanvasTool::CustomShape
+                                : live);
   }
   if (canvas_ != nullptr) {
     canvas_->set_custom_shape_keep_proportions(linked);
@@ -4953,6 +5018,16 @@ void MainWindow::sync_vector_shape_size_spins() {
   refresh_properties_live_shape_panel();
 }
 
+QSizeF MainWindow::shape_size_field_values() const {
+  // The bar's fields read 0 while the tool does not size the selected shape (GitHub #858):
+  // the Properties panel, where the edit was made, then has the size.
+  if (!vector_shape_width_spin_->isEnabled() && properties_shape_width_spin_ != nullptr &&
+      properties_shape_height_spin_ != nullptr) {
+    return {properties_shape_width_spin_->value(), properties_shape_height_spin_->value()};
+  }
+  return {vector_shape_width_spin_->value(), vector_shape_height_spin_->value()};
+}
+
 void MainWindow::handle_vector_shape_size_value_changed(bool width_changed, double value) {
   if (vector_shape_width_spin_ == nullptr || vector_shape_height_spin_ == nullptr) {
     return;
@@ -4960,8 +5035,9 @@ void MainWindow::handle_vector_shape_size_value_changed(bool width_changed, doub
   const bool linked = (vector_shape_link_size_button_ != nullptr && vector_shape_link_size_button_->isChecked()) ||
                       (properties_shape_link_size_button_ != nullptr &&
                        properties_shape_link_size_button_->isChecked());
-  double width = width_changed ? value : vector_shape_width_spin_->value();
-  double height = width_changed ? vector_shape_height_spin_->value() : value;
+  const auto shown = shape_size_field_values();
+  double width = width_changed ? value : shown.width();
+  double height = width_changed ? shown.height() : value;
   if (linked && vector_shape_size_ratio_ > 0.0) {
     if (width_changed) {
       height = value / vector_shape_size_ratio_;
@@ -5089,10 +5165,11 @@ void MainWindow::schedule_vector_shape_size_apply() {
     edit->written = layer_revisions(doc, edit->layer_ids);
     shape_size_edit_ = edit;
   }
+  const auto size = shape_size_field_values();
   const ShapeSizeBox box{
       properties_shape_x_spin_ != nullptr ? properties_shape_x_spin_->value() : edit->from.left,
       properties_shape_y_spin_ != nullptr ? properties_shape_y_spin_->value() : edit->from.top,
-      vector_shape_width_spin_->value(), vector_shape_height_spin_->value()};
+      size.width(), size.height()};
   if (edit->pass_open) {
     edit->recorded = box;
   } else {
@@ -5465,10 +5542,17 @@ void MainWindow::apply_solid_color_to_shape_paint(QColor color, bool debounce, b
   // A Solid fill takes the color, else a Solid stroke behind a None fill. Gradient
   // and pattern fills, and outline-only shapes, are deliberately left alone: the
   // paint KIND is an explicit options-bar choice (Seth, October 2026).
-  const bool to_fill = current_vector_fill_.kind == VectorFillKind::Solid;
-  const bool to_stroke = !to_fill && current_vector_fill_.kind == VectorFillKind::None &&
-                         current_vector_stroke_enabled_ &&
-                         current_vector_stroke_paint_.kind == VectorFillKind::Solid;
+  // The bar's own paints decide, except for the Eyedropper tool's pick (fill_layers_too):
+  // it has no bar, whose paints may belong to a shape of another kind (GitHub #858), so the
+  // first selected shape decides.
+  const auto picked = fill_layers_too ? editable_selected_shape_layer_ids() : std::vector<LayerId>{};
+  const auto* shown = picked.empty() ? nullptr : std::as_const(document()).find_layer(picked.front())->vector_shape();
+  const auto& shown_fill = shown != nullptr ? shown->fill : current_vector_fill_;
+  const auto& shown_stroke = shown != nullptr ? shown->stroke.content : current_vector_stroke_paint_;
+  const bool stroke_on = shown != nullptr ? shown->stroke.enabled : current_vector_stroke_enabled_;
+  const bool to_fill = shown_fill.kind == VectorFillKind::Solid;
+  const bool to_stroke =
+      !to_fill && shown_fill.kind == VectorFillKind::None && stroke_on && shown_stroke.kind == VectorFillKind::Solid;
   if (!to_fill && !to_stroke) return;
   if (!debounce) finish_pending_shape_appearance_edit();
   auto& target = to_fill ? current_vector_fill_ : current_vector_stroke_paint_;
@@ -6062,7 +6146,7 @@ void MainWindow::refresh_combine_shapes_action_states() {
   }
   if (layer_paste_shape_attributes_action_ != nullptr) {
     layer_paste_shape_attributes_action_->setEnabled(can_edit && shape_attributes_clipboard_.has_value() &&
-                                                     !options_bar_shape_layer_ids().empty());
+                                                     !selected_path_shape_layer_ids().empty());
   }
   // Two or more shape layers, or two or more components of the targeted path (GitHub #521).
   const bool enabled =

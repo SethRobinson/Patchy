@@ -332,6 +332,11 @@ struct VectorShapeContent {
   // geometry edit clears it (drop_live_shape_origination); the picker also checks that
   // the path still is that shape fitted to its bounds before showing it.
   std::string library_shape_id;
+  // What the components that are no longer live were drawn as (GitHub #858): a rectangle
+  // turned by a free angle or edited by its points, a Custom Shape stamp, which never is
+  // live. Sorted, without repeats, RoundedRectangle as Rectangle, None for a plain path.
+  // Read it through shape_component_kinds. Session only, like library_shape_id.
+  std::vector<LiveShapeKind> drawn_kinds;
   // Empty for an ordinary single-appearance PSD shape. When nonempty, these
   // independent paints replace the top-level fill/stroke during rendering.
   std::vector<VectorShapePart> parts;
@@ -407,7 +412,17 @@ void mark_layer_vector_block_dirty(Layer& layer);
 // A direct geometry edit invalidates the live-shape annotation of the touched
 // shape groups (Photoshop's keyShapeInvalidated rule); the path itself stays.
 // It also clears library_shape_id (the outline is no longer that library shape).
+// The kinds it drops stay known in drawn_kinds.
 void drop_live_shape_origination(VectorShapeContent& content, const std::vector<int>& groups);
+// The kinds of shape a layer's path is made of, sorted and without repeats: each live
+// component's kind (a rounded rectangle counts as Rectangle). A component that is not live
+// adds the drawn_kinds, or None (a plain path: the Pen's, an imported one) when nothing is
+// known. Empty for a layer without a path. The shape tools' options bars ask it which of
+// them a selected shape belongs to (GitHub #858).
+[[nodiscard]] std::vector<LiveShapeKind> shape_component_kinds(const VectorShapeContent& content);
+// Keeps shape_component_kinds in drawn_kinds, plus `added`: called before an edit that
+// replaces components or drops their live parameters.
+void record_drawn_kinds(VectorShapeContent& content, const std::vector<LiveShapeKind>& added = {});
 // The rasterize / merge-target semantic: drops the vector fields, every
 // patchy.vector.* key, and the preserved PSD vector blocks so the layer
 // becomes a plain pixel layer everywhere, resave included (the

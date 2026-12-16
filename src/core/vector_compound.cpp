@@ -260,6 +260,8 @@ VectorShapeContent combine_vector_appearances(std::span<const Layer* const> laye
       throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Expected an editable vector layer"));
     }
     const auto& source = *layer->vector_shape();
+    const auto kinds = shape_component_kinds(source);
+    result.drawn_kinds.insert(result.drawn_kinds.end(), kinds.begin(), kinds.end());
     std::map<std::int32_t, std::int32_t> groups;
     for (auto path : source.path.subpaths) {
       if (!groups.contains(path.shape_group)) {
@@ -310,6 +312,9 @@ VectorShapeContent combine_vector_appearances(std::span<const Layer* const> laye
       result.parts.push_back(std::move(part));
     }
   }
+  std::sort(result.drawn_kinds.begin(), result.drawn_kinds.end());
+  result.drawn_kinds.erase(std::unique(result.drawn_kinds.begin(), result.drawn_kinds.end()),
+                           result.drawn_kinds.end());
   if (!result.parts.empty()) {
     result.fill = result.parts.front().fill;
     result.stroke = result.parts.front().stroke;
