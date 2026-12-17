@@ -21,6 +21,7 @@
 #include <QPen>
 #include <QPixmap>
 #include <QRegularExpression>
+#include <QSpontaneKeyEvent>
 #include <QTransform>
 
 #include <algorithm>
@@ -78,6 +79,27 @@ struct Scene {
   }
 
   [[nodiscard]] Qt::CursorShape shape() const { return canvas->cursor().shape(); }
+
+  // The canvas's cursor again by the route without a mouse move (focus, zoom, window activation).
+  // That one reads the live keyboard, where offscreen keeps the keys a test sent: they are let
+  // go of first, as cleanup_after_visual_test does.
+  void refresh() {
+    if (QApplication::keyboardModifiers() != Qt::NoModifier) {
+      QWidget sink;
+      QKeyEvent release(QEvent::KeyRelease, Qt::Key_unknown, Qt::NoModifier);
+      QSpontaneKeyEvent::setSpontaneous(&release);
+      QApplication::instance()->notify(&sink, &release);
+    }
+    canvas->refresh_tool_cursor();
+  }
+
+  // The view a tool's own drag may have panned, zoomed or turned.
+  void reset_view() {
+    canvas->set_view_rotation(0.0);
+    canvas->set_zoom(1.0);
+    canvas->center_document_in_view();
+    QApplication::processEvents();
+  }
 
   void select(QRect rect) {
     CanvasWidget::SelectionSnapshot snapshot;
@@ -171,7 +193,7 @@ void ui_crop_hover_cursor_matches_press() {
   const auto expect_at = [&](QPoint point, Qt::CursorShape expected) {
     scene.hover(point);
     CHECK(scene.shape() == expected);
-    canvas.refresh_tool_cursor();  // the route without a mouse move
+    scene.refresh();
     CHECK(scene.shape() == expected);
   };
 
@@ -298,13 +320,16 @@ void ui_selection_hover_cursor_follows_keys_and_selection_changes() {
   Scene scene;
   auto& canvas = *scene.canvas;
   const QRect selection(60, 60, 160, 140);
-  const auto inside = scene.at(140, 130);
   for (const auto* tool : {"toolMarqueeAction", "toolEllipticalMarqueeAction", "toolLassoAction",
                            "toolPolygonalLassoAction", "toolMagneticLassoAction", "toolMagicWandAction",
                            "toolPatchAction", "toolContentAwareMoveAction"}) {
+    scene.reset_view();
+    const auto inside = scene.at(140, 130);
     scene.pick(QString::fromLatin1(tool));
     scene.select(selection);
     scene.hover(inside);
+    CHECK(scene.shape() == Qt::SizeAllCursor);
+    scene.refresh();
     CHECK(scene.shape() == Qt::SizeAllCursor);
     for (const auto& [key, bit] : {std::pair{Qt::Key_Shift, Qt::ShiftModifier}, std::pair{Qt::Key_Alt, Qt::AltModifier}}) {
       // Shift and Alt change the selection's shape instead.
@@ -315,6 +340,7 @@ void ui_selection_hover_cursor_follows_keys_and_selection_changes() {
       send_key_release(canvas, key, bit);
       CHECK(scene.shape() == Qt::SizeAllCursor);
     }
+    scene.refresh();
     canvas.clear_selection();
     CHECK(scene.shape() == Qt::BitmapCursor);
     canvas.select_all();
@@ -322,10 +348,9 @@ void ui_selection_hover_cursor_follows_keys_and_selection_changes() {
     scene.select(selection);
     canvas.zoom_at_widget_point(QPointF(inside), 1.25);
     CHECK(scene.shape() == Qt::SizeAllCursor);
-    canvas.set_zoom(1.0);
-    canvas.center_document_in_view();
-    QApplication::processEvents();
   }
+  scene.reset_view();
+  const auto inside = scene.at(140, 130);
 
   // Patch refuses a locked layer, so its cursor promises no drag there.
   scene.pick(QStringLiteral("toolPatchAction"));
@@ -427,10 +452,11 @@ void ui_guide_hover_cursor_matches_press_in_every_tool() {
   auto& canvas = *scene.canvas;
   constexpr int kGuideX = 150;
   scene.add_vertical_guide(kGuideX);
-  const auto on_guide = scene.at(kGuideX, 160);
   int grabs = 0;
   int kept = 0;
   for (const auto& tool : palette_tool_actions(scene.window)) {
+    scene.reset_view();
+    const auto on_guide = scene.at(kGuideX, 160);
     scene.pick(tool);
     scene.hover(on_guide);
     send_key_press(canvas, Qt::Key_Control);
@@ -462,6 +488,8 @@ void ui_guide_hover_cursor_matches_press_in_every_tool() {
   CHECK(grabs > 25);
   CHECK(kept > 8);
 
+  scene.reset_view();
+  const auto on_guide = scene.at(kGuideX, 160);
   canvas.set_guides_locked(true);
   scene.pick(QStringLiteral("toolMoveAction"));
   scene.hover(on_guide);
