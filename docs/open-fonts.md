@@ -2,17 +2,18 @@
 
 Free fonts from Google Fonts, downloaded on the user's click into Patchy's own font store (GitHub issue 844). Desktop only. Binding limits: "Missing fonts and font downloads" in [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads), claim record [patent-research-font-replacement.md](patent-research-font-replacement.md), license terms [legal-licensing.md](legal-licensing.md#google-fonts-catalog). Read them before changing what is offered, when something downloads, or what a download holds.
 
-Built: the list, the downloads, the Download Fonts window, the Missing Fonts dialog's offer, the P mark. Planned: a prepared table of stand-ins for more fonts, and the Google Fonts index in Find Matching Font.
+Built: the list, the stand-ins, the downloads, the Download Fonts window, the Missing Fonts dialog's offer, the P mark. Planned: the Google Fonts index in Find Matching Font.
 
 ## Where it lives
 
 - `src/ui/open-fonts/catalog.tsv` (embedded by `open_fonts.qrc`, about 0.3 MB in the program): every family's name, license, file names, sizes and SHA-256, pinned to one commit of `github.com/google/fonts`. Written by `scripts/dev/make-open-font-catalog.py`, never by hand.
-- `src/ui/open_font_catalog.*`: reads the list on first use; `find_family` looks a name up.
+- `src/ui/open-fonts/stand-ins.tsv` (same resource, about 0.06 MB): a missing font's name and the open families that look most like it ("Stand-ins" below).
+- `src/ui/open_font_catalog.*`: reads both on first use; `find_family` and `stand_ins` look a name up.
 - `src/ui/open_font_download.*`: `FontDownloader`, one family after another through `start_model_download`.
 - `src/ui/open_font_download_dialog.*`: the Download Fonts window.
 - `src/ui/user_fonts.*`: the store and `is_patchy_only_family`.
 - `open_font_offers` (`main_window_missing_fonts.cpp`): what the Missing Fonts dialog offers.
-- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_font_picker_marks_fonts_only_patchy_has`). Downloads in tests come from files on disk: `set_catalog_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses.
+- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_missing_fonts_dialog_uses_a_measured_stand_in`, `ui_font_picker_marks_fonts_only_patchy_has`). Downloads in tests come from files on disk: `set_catalog_for_testing` and `set_stand_ins_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses.
 
 ## Names
 
@@ -23,9 +24,21 @@ A name matches by `font_substitute_key` (letters and digits, case ignored), then
 The Missing Fonts dialog shows one line above its "Don't show" box, naming the fonts, with Download Fonts... beside it. For each missing font, by name only:
 
 1. the font itself when the list has it ("Used in this document");
-2. else the first font of the hand-written substitute table ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#substitute-table)) that the list has, best match kind first. Nothing is offered when a substitute at least as close is installed, for a symbol font, or for an installed font that lacks the glyphs.
+2. else the first font of the hand-written substitute table ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#substitute-table)) that the list has, best match kind first;
+3. else the closest measured stand-in.
+
+Nothing is offered when a substitute at least as close is installed, for a symbol font, or for an installed font that lacks the glyphs.
 
 Opening a document contacts no server. After a download the dialog opens again on what is still missing, with the new fonts as suggestions; a layer whose own font arrived keeps its saved pixels and is no longer marked. Unattended automation never sees the dialog, so it never downloads.
+
+## Stand-ins
+
+`stand-ins.tsv` gives about 3,900 font names one to three catalog families each, closest first, with a closeness (0 is the same drawing). It was made ahead of time by drawing fonts and comparing them with each other: no user document is ever involved, at run time only the name is looked up, and the list holds no width, size or spacing. Limits: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
+
+- **Lookup** (`open_fonts::stand_ins`): the name as it is, then without its face words, each also without a maker's or format's mark at its end (Std, Pro, LT, MT, BT, ITC and the like), so "HelveticaNeueLTStd-Bd" finds "Helvetica Neue LT". A mark is dropped only when the shorter name is listed. A face with a design of its own (Arial Black) has its own line.
+- **Use.** `installed_text_font_substitutes` puts an installed stand-in after the hand-written pairs and before the same-type default, so the dialog's suggestion, Replace All Missing Fonts, an edit session and the drawn text agree. The Missing Fonts dialog offers the closest one when none is installed.
+- **What is in it.** Text faces up to closeness 45, serifs among serifs up to 55, scripts only ever matched with scripts and up to 75. Left out: fonts for Chinese, Japanese, Korean and Indic scripts, symbol and math fonts, fonts the catalog has itself, and everything with nothing close. Never a stand-in: families of Asian scripts, families over 20 MB, and fonts drawn with an effect.
+- **A wrong pair** is corrected in the hand-written table, which wins. The list itself is generated by a tool kept outside this repository; which fonts it looked at is not recorded here.
 
 ## The window
 
@@ -50,4 +63,4 @@ A family Patchy registered from its store that the system did not list before is
 
 ## Updating the list
 
-Clone `github.com/google/fonts` (`--depth 1`), run the script, check its counts, then run `ui_open_font_catalog_`. It refuses a file that differs from git's own blob id: a Windows checkout gives the license texts CRLF line ends, whose checksum no download would match. Families with no license file in their folder are left out unless `LICENSE_ELSEWHERE` pins the project's own copy (Tinos, M PLUS Rounded 1c). An added font keeps working after the list moves to another commit.
+Clone `github.com/google/fonts` (`--depth 1`), run the script, check its counts, then run `ui_open_font_catalog_`. A family the new list lacks leaves the stand-ins too (`ui_open_font_stand_ins_are_in_the_catalog`). It refuses a file that differs from git's own blob id: a Windows checkout gives the license texts CRLF line ends, whose checksum no download would match. Families with no license file in their folder are left out unless `LICENSE_ELSEWHERE` pins the project's own copy (Tinos, M PLUS Rounded 1c). An added font keeps working after the list moves to another commit.

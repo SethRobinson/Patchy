@@ -67,8 +67,9 @@ struct TextFontSubstitute {
   FontClass same_type{FontClass::unknown};
 };
 // Installed stand-ins for `family` that draw `demanded` (empty: availability only), best first:
-// the table's metric pairs, its newer releases, its look-alikes, then one installed default of the
-// same font type (text_font_class). Empty when none applies.
+// the table's metric pairs, its newer releases, its look-alikes, then the open fonts measured as
+// looking like it (open_fonts::stand_ins), then one installed default of the same font type
+// (text_font_class). Empty when none applies.
 std::vector<TextFontSubstitute> installed_text_font_substitutes(const QString& family,
                                                                 const QString& demanded = QString());
 // A family's font type: the table's column, then a symbol font's name words, then (Linux) the

@@ -189,8 +189,8 @@ MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
 }
 
 // The open fonts to offer for the document's missing fonts (docs/open-fonts.md): the font itself
-// when the list has it, else the first font of the hand-written substitute table the list has,
-// unless a substitute as close as that one is installed already. By name only: the document's text,
+// when the list has it, else the first font of the hand-written substitute table the list has, else
+// the closest measured stand-in; nothing when one as close is installed already. By name only: the document's text,
 // layout and pixels are never looked at (docs/legal-constraints-scanning.md, "Missing fonts and font
 // downloads").
 std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFont>& fonts) {
@@ -214,13 +214,16 @@ std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFon
       }
       continue;
     }
-    const auto substitutes = find_font_substitutes(font.family.toStdString());
-    if (!substitutes.has_value() || substitutes->entry->font_class == FontClass::symbol) {
-      continue;
+    if (text_font_class(font.family) == FontClass::symbol) {
+      continue;  // a text font would turn its pictures into letters
     }
+    const auto substitutes = find_font_substitutes(font.family.toStdString());
+    bool settled = false;
     for (const auto match :
          {FontSubstituteMatch::metric, FontSubstituteMatch::newer_release, FontSubstituteMatch::lookalike}) {
-      bool settled = false;
+      if (settled || !substitutes.has_value() || substitutes->entry == nullptr) {
+        break;
+      }
       for (const auto& candidate : substitutes->entry->candidates) {
         if (candidate.match != match) {
           continue;
@@ -240,8 +243,18 @@ std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFon
           break;
         }
       }
-      if (settled) {
-        break;
+    }
+    // Else the open font measured as looking most like it, unless one of those is here already.
+    const auto measured = settled ? std::vector<open_fonts::StandIn>{} : open_fonts::stand_ins(font.family);
+    const bool have_one = std::ranges::any_of(measured, [](const open_fonts::StandIn& stand_in) {
+      return available_text_family_match(stand_in.family).has_value();
+    });
+    if (!have_one) {
+      for (const auto& stand_in : measured) {
+        if (const auto* family = open_fonts::find_family(stand_in.family); family != nullptr) {
+          add(*family, QObject::tr("Stands in for %1 (similar design)").arg(font.family));
+          break;
+        }
       }
     }
   }

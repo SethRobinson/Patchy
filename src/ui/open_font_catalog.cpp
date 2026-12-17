@@ -98,6 +98,36 @@ const Loaded& current() {
   return built_in;
 }
 
+using StandInTable = QHash<QByteArray, std::vector<StandIn>>;
+
+StandInTable stand_in_table(const QByteArray& text) {
+  StandInTable table;
+  for (auto& [name, families] : parse_stand_ins(text)) {
+    const auto key = QByteArray::fromStdString(name_key(name));
+    if (!key.isEmpty() && !table.contains(key)) {
+      table.insert(key, std::move(families));
+    }
+  }
+  return table;
+}
+
+std::optional<StandInTable>& testing_stand_ins() {
+  static std::optional<StandInTable> replaced;
+  return replaced;
+}
+
+const StandInTable& current_stand_ins() {
+  if (testing_stand_ins().has_value()) {
+    return *testing_stand_ins();
+  }
+  static const StandInTable built_in = [] {
+    init_open_fonts_resource();
+    QFile file(QStringLiteral(":/open-fonts/stand-ins.tsv"));
+    return file.open(QIODevice::ReadOnly) ? stand_in_table(file.readAll()) : StandInTable{};
+  }();
+  return built_in;
+}
+
 }  // namespace
 
 QString license_id(License license) {
@@ -207,6 +237,64 @@ const CatalogFamily* find_family(const QString& name) {
     return family;
   }
   return lookup(font_substitute_key(split_font_family_and_style(name.trimmed().toStdString()).family));
+}
+
+std::vector<std::pair<QString, std::vector<StandIn>>> parse_stand_ins(const QByteArray& text) {
+  std::vector<std::pair<QString, std::vector<StandIn>>> entries;
+  for (const auto& raw : text.split('\n')) {
+    if (raw.isEmpty() || raw.startsWith('#')) {
+      continue;
+    }
+    const auto fields = QString::fromUtf8(raw).split(QLatin1Char('\t'));
+    std::vector<StandIn> families;
+    for (qsizetype i = 1; i + 1 < fields.size(); i += 2) {
+      bool ok = false;
+      const int closeness = fields[i + 1].trimmed().toInt(&ok);
+      if (ok && closeness >= 0 && !fields[i].isEmpty()) {
+        families.push_back(StandIn{fields[i], closeness});
+      }
+    }
+    if (!fields[0].isEmpty() && !families.empty()) {
+      entries.emplace_back(fields[0], std::move(families));
+    }
+  }
+  return entries;
+}
+
+std::vector<StandIn> stand_ins(const QString& name) {
+  const auto& table = current_stand_ins();
+  const auto utf8 = name.trimmed().toStdString();
+  for (const auto& form : {utf8, split_font_family_and_style(utf8).family}) {
+    auto key = QByteArray::fromStdString(font_substitute_key(form));
+    if (const auto found = table.constFind(key); found != table.constEnd()) {
+      return *found;
+    }
+    // Marks a maker or a format adds to a family's name. Each is dropped only when the shorter name
+    // is in the list, so a family whose own name ends that way is never cut to another one unseen.
+    static constexpr const char* kMarks[] = {"std", "pro", "com", "otf", "ttf", "ot", "tt", "ps", "mt", "lt", "bt", "itc"};
+    for (bool dropped = true; dropped;) {
+      dropped = false;
+      for (const auto* mark : kMarks) {
+        if (key.size() > static_cast<qsizetype>(qstrlen(mark)) + 3 && key.endsWith(mark)) {
+          key.chop(static_cast<qsizetype>(qstrlen(mark)));
+          dropped = true;
+          if (const auto found = table.constFind(key); found != table.constEnd()) {
+            return *found;
+          }
+          break;
+        }
+      }
+    }
+  }
+  return {};
+}
+
+void set_stand_ins_for_testing(const QByteArray& text) {
+  if (text.isEmpty()) {
+    testing_stand_ins().reset();
+  } else {
+    testing_stand_ins() = stand_in_table(text);
+  }
 }
 
 void set_catalog_for_testing(std::vector<CatalogFamily> families) {

@@ -15,6 +15,7 @@
 #include <QUrl>
 
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace patchy::ui::open_fonts {
@@ -49,7 +50,22 @@ struct CatalogFamily {
 // trailing face words ("Montserrat-SemiBold"). nullptr when the list has none.
 [[nodiscard]] const CatalogFamily* find_family(const QString& name);
 
+// Open families that can stand in for a font the list does not have (docs/open-fonts.md,
+// "Stand-ins"), closest first. Read from a second built-in list (src/ui/open-fonts/stand-ins.tsv)
+// by the font's name alone; it holds names and the closeness, never a width, a size or a spacing.
+// The name is looked up as it is, then without its face words, then without the maker's and format
+// marks at its end ("HelveticaNeueLTStd-Bd" finds "Helvetica Neue LT").
+struct StandIn {
+  QString family;    // a name of the catalog
+  int closeness{0};  // 0: the same drawing; larger is further
+};
+[[nodiscard]] std::vector<StandIn> stand_ins(const QString& name);
+// Reads that list's text: a name, then pairs of a family and its closeness, tab separated.
+[[nodiscard]] std::vector<std::pair<QString, std::vector<StandIn>>> parse_stand_ins(const QByteArray& text);
+
 // Tests: replaces the list (an empty vector brings the built-in one back).
 void set_catalog_for_testing(std::vector<CatalogFamily> families);
+// The same for the stand-ins, as the list's text (empty brings the built-in list back).
+void set_stand_ins_for_testing(const QByteArray& text);
 
 }  // namespace patchy::ui::open_fonts

@@ -237,6 +237,60 @@ void ui_open_font_catalog_skips_unusable_entries() {
   CHECK(open_fonts::parse_catalog({}).empty());
 }
 
+QStringList stand_in_names(const char* name) {
+  QStringList names;
+  for (const auto& stand_in : open_fonts::stand_ins(QString::fromUtf8(name))) {
+    names.push_back(stand_in.family);
+  }
+  return names;
+}
+
+// The built-in stand-ins: every one can be downloaded, none is offered for a font the list itself
+// has, and the names documents use reach them.
+void ui_open_font_stand_ins_are_in_the_catalog() {
+  QFile file(QStringLiteral(":/open-fonts/stand-ins.tsv"));
+  CHECK(!open_fonts::stand_ins(QStringLiteral("Helvetica")).empty());  // registers the resource
+  CHECK(file.open(QIODevice::ReadOnly));
+  const auto entries = open_fonts::parse_stand_ins(file.readAll());
+  CHECK(entries.size() > 3000U);
+  QSet<QString> seen;
+  for (const auto& [name, families] : entries) {
+    CHECK(!seen.contains(name));
+    seen.insert(name);
+    CHECK(!families.empty() && families.size() <= 3U);
+    int last = 0;
+    for (const auto& stand_in : families) {
+      const auto* family = open_fonts::find_family(stand_in.family);
+      CHECK(family != nullptr && family->family == stand_in.family);
+      CHECK(stand_in.closeness >= last && stand_in.closeness <= 75);
+      last = stand_in.closeness;
+    }
+  }
+  CHECK(stand_in_names("Trajan").first() == QStringLiteral("Castoro Titling"));
+  CHECK(stand_in_names("Cooper Black").first() == QStringLiteral("Caprasimo"));
+  CHECK(stand_in_names("Comic Sans MS").first() == QStringLiteral("Comic Relief"));
+  // Face words and the marks of a maker or a format.
+  CHECK(stand_in_names("Trajan-Bold") == stand_in_names("Trajan"));
+  CHECK(stand_in_names("TrajanPro-Regular") == stand_in_names("Trajan"));
+  CHECK(!stand_in_names("HelveticaNeueLTStd-Bd").isEmpty());
+  // A face that is a design of its own keeps its own.
+  CHECK(stand_in_names("Arial Black") != stand_in_names("Arial"));
+  for (const auto* name : {"PatchyDefinitelyMissingFont123456", "Wingdings", "Webdings", "Std", ""}) {
+    CHECK(stand_in_names(name).isEmpty());
+  }
+}
+
+void ui_open_font_stand_ins_skip_unusable_lines() {
+  const auto parsed = open_fonts::parse_stand_ins(
+      "# note\nTesta Sans\tOne\t12\tTwo\t30\nNothing\nBad\tOne\tx\n\tOne\t5\nHalf\tOne\t7\tTwo\n");
+  CHECK(parsed.size() == 2U);
+  if (parsed.size() == 2U) {
+    CHECK(parsed[0].first == QStringLiteral("Testa Sans") && parsed[0].second.size() == 2U &&
+          parsed[0].second[1].family == QStringLiteral("Two") && parsed[0].second[1].closeness == 30);
+    CHECK(parsed[1].first == QStringLiteral("Half") && parsed[1].second.size() == 1U);
+  }
+}
+
 // One family failing never stops the others, says why, keeps nothing, and can be tried again.
 void ui_open_font_download_reports_each_failure_and_goes_on() {
   FontServer server;
@@ -603,6 +657,57 @@ void ui_missing_fonts_dialog_offers_open_fonts() {
   CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "Zobster-Regular");
 }
 
+// A missing font neither list names is looked up among the stand-ins: the closest one is offered, and
+// once it is here the dialog suggests it and replaces the font with it.
+void ui_missing_fonts_dialog_uses_a_measured_stand_in() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  FontServer server;
+  const CatalogReset catalog_reset;
+  const auto stand_in = server.family("Qobster", "qobster", {lobster_as("Qobster")});
+  open_fonts::set_catalog_for_testing({stand_in});
+  open_fonts::set_stand_ins_for_testing("Testa Grotesk LT\tNot In The List\t10\tQobster\t21\n");
+  const auto stand_in_reset = qScopeGuard([] { open_fonts::set_stand_ins_for_testing({}); });
+
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto id = document.add_layer(text_layer_in(document, "Title", "TestaGroteskLTStd-Roman", 40)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Stand-in"));
+  QApplication::processEvents();
+
+  bool resolved = false;
+  when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& dialog) {
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [](QDialog& fonts) {
+      CHECK(child<QCheckBox>(fonts, "openFontPick", 0).text() == QStringLiteral("Qobster"));
+      CHECK(child<QLabel>(fonts, "openFontReason", 0).text() ==
+            QStringLiteral("Stands in for TestaGroteskLTStd-Roman (similar design)"));
+      auto& close = child<QPushButton>(fonts, QStringLiteral("openFontCloseButton"));
+      child<QPushButton>(fonts, QStringLiteral("openFontDownloadButton")).click();
+      CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+      close.click();
+    });
+    child<QPushButton>(dialog, QStringLiteral("missingFontsDownloadButton")).click();
+    CHECK(!dialog.isVisible());
+    when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& again) {
+      CHECK(again.findChild<QPushButton*>(QStringLiteral("missingFontsDownloadButton")) == nullptr);
+      CHECK(child<QLabel>(again, "missingFontSuggestion", 0).text() == QStringLiteral("Qobster (similar design)"));
+      resolved = true;
+      child<QPushButton>(again, QStringLiteral("missingFontsResolveButton")).click();
+    });
+  });
+  auto* action = window.findChild<QAction*>(QStringLiteral("typeResolveMissingFontsAction"));
+  CHECK(action != nullptr);
+  if (action == nullptr) {
+    return;
+  }
+  action->trigger();
+  process_events_for(300);
+  CHECK(resolved);
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+  CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "Qobster");
+}
+
 // Registering a font refills every font combo. With a layer in a missing font selected, the options
 // bar's combo took that for a pick and applied another family to the layer.
 void ui_adding_a_font_never_edits_the_selected_layer() {
@@ -727,6 +832,9 @@ std::vector<patchy::test::TestCase> open_font_tests() {
   return {
       {"ui_open_font_catalog_finds_families_by_name", ui_open_font_catalog_finds_families_by_name},
       {"ui_open_font_catalog_skips_unusable_entries", ui_open_font_catalog_skips_unusable_entries},
+      {"ui_open_font_stand_ins_are_in_the_catalog", ui_open_font_stand_ins_are_in_the_catalog},
+      {"ui_open_font_stand_ins_skip_unusable_lines", ui_open_font_stand_ins_skip_unusable_lines},
+      {"ui_missing_fonts_dialog_uses_a_measured_stand_in", ui_missing_fonts_dialog_uses_a_measured_stand_in},
       {"ui_open_font_download_reports_each_failure_and_goes_on",
        ui_open_font_download_reports_each_failure_and_goes_on},
       {"ui_open_font_download_without_a_connection_fails_once",
