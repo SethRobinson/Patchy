@@ -5,6 +5,7 @@
 // Download button is clicked.
 
 #include "ui/open_font_catalog.hpp"
+#include "ui/object_selection_model_download.hpp"
 
 #include <QString>
 
@@ -23,9 +24,13 @@ struct OpenFontOffer {
 // Runs the window and returns how many families were added to Patchy.
 int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOffer>& offers);
 
+// What to tell the user about a failed download, translated; empty for none.
+[[nodiscard]] QString font_download_failure_text(ModelDownloadFailure failure);
+
 // Opens a file, folder or web address with the system's program for it (QDesktopServices).
 // Tests replace it; an empty function brings the real one back.
 using OpenFontLinkOpener = std::function<bool(const class QUrl&)>;
 void set_open_font_link_opener_for_testing(OpenFontLinkOpener opener);
+bool open_open_font_link(const class QUrl& url);
 
 }  // namespace patchy::ui

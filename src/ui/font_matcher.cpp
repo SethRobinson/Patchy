@@ -154,6 +154,21 @@ std::optional<patchy::FontMatchInk> render_font_match_text(const FontMatchFace& 
   return std::move(inks->front());
 }
 
+std::optional<patchy::FontMatchTarget> prepare_font_match_target(const FontMatchRequest& request, QString& error) {
+  const QImage pixels = request.selection.convertToFormat(QImage::Format_RGBA8888);
+  if (pixels.isNull()) {
+    error = QObject::tr("There is nothing in the selection to compare.");
+    return std::nullopt;
+  }
+  const auto ink = patchy::font_match_ink_from_rgba(pixels.constBits(), pixels.width(), pixels.height(),
+                                                    static_cast<std::size_t>(pixels.bytesPerLine()));
+  auto target = patchy::font_match_prepare_target(ink, request.settings);
+  if (!target.has_value()) {
+    error = QObject::tr("The selection holds no text to compare: select one line of text.");
+  }
+  return target;
+}
+
 FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atomic<bool>& cancel,
                                 const std::function<void(int, int)>& progress, const std::function<void()>& pump) {
   FontMatchOutcome outcome;
@@ -162,16 +177,8 @@ FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atom
     outcome.error = QObject::tr("Type the text the selection shows.");
     return outcome;
   }
-  const QImage pixels = request.selection.convertToFormat(QImage::Format_RGBA8888);
-  if (pixels.isNull()) {
-    outcome.error = QObject::tr("There is nothing in the selection to compare.");
-    return outcome;
-  }
-  const auto ink = patchy::font_match_ink_from_rgba(pixels.constBits(), pixels.width(), pixels.height(),
-                                                    static_cast<std::size_t>(pixels.bytesPerLine()));
-  const auto target = patchy::font_match_prepare_target(ink, request.settings);
+  const auto target = prepare_font_match_target(request, outcome.error);
   if (!target.has_value()) {
-    outcome.error = QObject::tr("The selection holds no text to compare: select one line of text.");
     return outcome;
   }
 
@@ -335,7 +342,7 @@ FontMatchOutcome run_font_match(const FontMatchRequest& request, const std::atom
       continue;
     }
     previous = &result;
-    outcome.candidates.push_back({face.family, face.style, result.cost, result.pixel_size, result.tracking});
+    outcome.candidates.push_back({face.family, face.style, result.cost, result.pixel_size, result.tracking, -1});
   }
   return outcome;
 }

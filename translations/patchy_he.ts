@@ -17379,6 +17379,71 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>לא הורדו: %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>רשימת Google Fonts יורדת... %1 מתוך %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>רשימת Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>לחפש גם ב-Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>מחיקת הרשימה</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>הורדת הרשימה (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>החיפוש נעשה ברשימה שנמצאת במחשב הזה. התמונה והטקסט לא נשלחים לשום מקום.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>רישיונות</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>מוצא גופנים שאין לך. הרשימה יורדת פעם אחת, מ-%1. התמונה והטקסט לא נשלחים לשום מקום.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts, לא מותקן</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>רשימת Google Fonts פגומה. יש למחוק אותה ולהוריד אותה שוב.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>ברשימת Google Fonts יש רק את האותיות A עד Z, ספרות וסימני פיסוק נפוצים.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>לא ניתן היה למחוק את רשימת Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>לחיצה על חיפוש גופנים תחפש גם ב-Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>הרשימה אינה זמינה כרגע בכתובת שלה.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>לא ניתן היה לשמור את הרשימה. כדאי לבדוק את המקום הפנוי בדיסק.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43026,6 +43091,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>אפשרות findMatchingFonts לא חוקית: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>רשימת Google Fonts אינה במחשב הזה. אפשר להוריד אותה ב-טקסט &gt; חיפוש גופן תואם.</translation>
     </message>
 </context>
 <context>

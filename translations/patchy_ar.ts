@@ -17627,6 +17627,71 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>لم يتم تنزيلها: %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>جارٍ تنزيل قائمة Google Fonts... %1 من %2 م.ب</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>قائمة Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>البحث أيضًا في Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>حذف القائمة</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>تنزيل القائمة (%1 م.ب)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>يتم البحث في قائمة محفوظة على هذا الكمبيوتر. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>التراخيص</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>يعثر على خطوط ليست لديك. تُنزَّل القائمة مرة واحدة من %1. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts، غير مثبت</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>قائمة Google Fonts تالفة. احذفها ونزّلها مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>تحتوي قائمة Google Fonts على الأحرف من A إلى Z والأرقام وعلامات الترقيم الشائعة فقط.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>تعذر حذف قائمة Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>اضغط على البحث عن الخطوط للبحث أيضًا في Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>القائمة غير متوفرة على عنوانها حاليًا.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>تعذر حفظ القائمة. تحقق من المساحة الخالية على القرص.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43638,6 +43703,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>خيار findMatchingFonts غير صالح: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>قائمة Google Fonts ليست على هذا الكمبيوتر. احصل عليها من نص &gt; البحث عن خط مطابق.</translation>
     </message>
 </context>
 <context>

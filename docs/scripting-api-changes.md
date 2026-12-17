@@ -17,6 +17,11 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-17 (addition): `findMatchingFonts` takes `openFonts` (default false) and every match has `installed`:
+the Google Fonts families that are not installed, from the list the user downloaded in Find Matching Font
+([open-fonts.md](open-fonts.md#the-google-fonts-list), GitHub issue 844). Permanent identifiers. Pinned by
+`ui_script_find_matching_fonts_reads_the_google_fonts_list`.
+
 2026-12-15 (addition): `doc.saveAs` and `doc.exportAs` to a JPEG 2000 file (.jp2, .j2k, .j2c, .jpc, .jpx,
 .jpf) take `lossless` (default true, the file every save wrote before) and `quality` (1..100, default 80,
 for `lossless: false`): a lossy 9/7 file ([hdr-formats.md](hdr-formats.md), GitHub issue 845). Permanent

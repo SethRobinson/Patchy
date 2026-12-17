@@ -775,10 +775,10 @@ Ranks the installed fonts (bundled and user-added ones included, each style on i
 
 | Member | Meaning |
 | --- | --- |
-| `layer.findMatchingFonts(text, options?)` | Compares against the layer rendered on its own. Returns `{matches, fontsTried, fontsSkipped}`: each match is `{family, style, difference, size, pixelSize, tracking}`, best first. `difference` is 0 for an identical drawing; `size` is in points at the document's resolution and `pixelSize` in pixels, from fitting the font's ink to the line's; `tracking` is the letter spacing (a fraction of the size) that matched best. `fontsSkipped` counts fonts missing a character of the text. |
+| `layer.findMatchingFonts(text, options?)` | Compares against the layer rendered on its own. Returns `{matches, fontsTried, fontsSkipped}`: each match is `{family, style, difference, size, pixelSize, tracking, installed}`, best first. `difference` is 0 for an identical drawing; `size` is in points at the document's resolution and `pixelSize` in pixels, from fitting the font's ink to the line's; `tracking` is the letter spacing (a fraction of the size) that matched best. `fontsSkipped` counts fonts missing a character of the text. |
 | `doc.findMatchingFonts(text, options?)` | The same over the image as composited. |
 
-Options: `rect` (`{x, y, width, height}`, the line to compare; default the whole layer or image, so pass the line's box); `count` (1 to 200, default 20); `families` (an array of family names as `app.listFonts()` gives them: only those are compared). An unknown option throws. Throws when the area holds no ink or the text is empty.
+Options: `rect` (`{x, y, width, height}`, the line to compare; default the whole layer or image, so pass the line's box); `count` (1 to 200, default 20); `families` (an array of family names as `app.listFonts()` gives them: only those are compared); `openFonts` (default false: true also compares the Google Fonts families that are not installed, from the list the user downloads once in Type > Find Matching Font; without that list it throws, and a script never downloads it). `installed` is false for a match found that way: add the font before text can use it. An unknown option throws. Throws when the area holds no ink or the text is empty.
 
 ```js
 const doc = app.activeDocument;

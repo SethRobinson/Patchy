@@ -361,7 +361,7 @@ public:
   // docs/font-matching.md): the match runs on workers while the call waits and keeps the
   // watchdog fed. Error text, empty on success.
   QString find_matching_fonts(std::int64_t session_id, std::optional<LayerId> layer, std::optional<QRect> rect,
-                              FontMatchRequest request, FontMatchOutcome& outcome);
+                              FontMatchRequest request, bool open_fonts, FontMatchOutcome& outcome);
 
   // Palette-mode write constraint for script pixel writes (setPixels/fill are
   // tool-like writes and snap; filters deliberately stay advisory, matching the

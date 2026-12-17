@@ -3,7 +3,8 @@
 // Type > Find Matching Font... (GitHub issue 844, docs/font-matching.md): the user types what one
 // selected line of raster text says, Patchy ranks the installed fonts by how closely each one's
 // rendering of that text matches the selection, and a pick sets the Type tool's font and size.
-// The text field can be filled by text recognition, only when the user presses Read Text.
+// The text field can be filled by text recognition, only when the user presses Read Text. With the
+// optional Google Fonts index (ui/open_font_index.hpp) it also ranks fonts that are not installed.
 
 #include "ui/font_matcher.hpp"
 
@@ -26,12 +27,17 @@ struct FindMatchingFontContext {
   QString read_text_unavailable;  // why Read Text is off, for its tooltip
   // Pixel size to points in the document's resolution.
   std::function<double(int)> points_for_pixels;
+  // Offers the download of one Google Fonts family and returns the name Patchy lists it under, or
+  // an empty one when it was not added.
+  // Unset: the dialog has no Google Fonts search.
+  std::function<QString(QWidget* parent, const QString& family)> add_open_font;
 };
 
 struct FindMatchingFontChoice {
   QString family;
   QString style;
   int pixel_size = 0;
+  bool open_font = false;  // from Google Fonts: `style` is named as the index names it
 };
 
 // Shows the dialog. Unset when closed without picking a font.

@@ -44,7 +44,7 @@ Decision of 2026-11-05 (PR #648): keep the Flatpak libraries bundled and publish
 
 ## Google Fonts catalog
 
-Terms for the planned font downloads and index (GitHub issue 844), read 2026-12-17; binding feature rules: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
+Terms for the font downloads and the letter-picture index (GitHub issue 844), read 2026-12-17; binding feature rules: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
 
 - **The fonts.** `github.com/google/fonts` (read at commit `214da10a`) states that its fonts are licensed with permission to redistribute under each font's license: SIL OFL 1.1 for nearly all, Apache-2.0 for some, the Ubuntu Font License for the Ubuntu fonts. Only families under `ofl`, `apache` and `ufl` are offered. Files are fetched whole and unmodified and kept with that family's own license file, which the user can open. 544 of the 1,855 OFL families with Latin letters declare a Reserved Font Name; it restricts modified versions only, so never subset, convert or rename a font file.
 - **The letter-picture index.** The OFL FAQ says artwork made with a font is not under the OFL and that a changed format counts as a modification; it does not address a set of letter pictures. The index therefore ships as its own download, outside Patchy's MIT license, under the OFL 1.1 with every source font's copyright notice and the Apache and Ubuntu texts beside it, and is never named after a font.

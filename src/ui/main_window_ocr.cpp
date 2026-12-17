@@ -22,10 +22,13 @@
 #include "ui/object_selection_model_download.hpp"
 #include "ui/ocr_model_download.hpp"
 #include "ui/ocr_recognition.hpp"
+#include "ui/open_font_catalog.hpp"
+#include "ui/open_font_download_dialog.hpp"
 #include "ui/pdf_import.hpp"
 #include "ui/recognize_text_dialog.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/unit_spin_box.hpp"
+#include "ui/user_fonts.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -301,6 +304,27 @@ void MainWindow::find_matching_font() {
     const auto* session = session_with_id(session_id);
     return session != nullptr ? text_pixels_to_points(pixels, session->document) : static_cast<double>(pixels);
   };
+  context.add_open_font = [this](QWidget* parent, const QString& family) {
+    const auto* found = open_fonts::find_family(family);
+    if (found == nullptr) {
+      return QString();
+    }
+    const auto offered = *found;
+    // Added before, when only a name differs from the list's: nothing to download.
+    if (const auto here = user_fonts::open_font_listed_family(offered.folder); !here.isEmpty()) {
+      // Kept again if "Remove Added Fonts" marked it for the next launch.
+      if (const auto record = user_fonts::read_open_font_record(user_fonts::open_font_folder_path(offered.folder))) {
+        (void)user_fonts::add_open_font_folder(offered.folder, *record);
+      }
+      return here;
+    }
+    if (run_open_font_download_dialog(parent, {{offered, QString()}}) == 0) {
+      return QString();
+    }
+    refresh_after_fonts_added();
+    const auto added = user_fonts::open_font_listed_family(offered.folder);
+    return added.isEmpty() ? family : added;
+  };
   const auto picked = request_find_matching_font(this, context);
   if (!picked.has_value()) {
     return;
@@ -310,7 +334,10 @@ void MainWindow::find_matching_font() {
     type_tool_action_->trigger();
   }
   show_text_family_in_options_bar(picked->family);
-  refresh_text_style_combo(picked->family, picked->style);
+  // A font just added may name a style its own way: then the one with its bold and italic.
+  refresh_text_style_combo(picked->family, picked->style,
+                           picked->open_font && picked->style.contains(QLatin1String("Bold")),
+                           picked->open_font && picked->style.contains(QLatin1String("Italic")));
   if (text_size_spin_ != nullptr && session_with_id(session_id) != nullptr) {
     text_size_spin_->setValue(text_pixels_to_points(picked->pixel_size, session_with_id(session_id)->document));
   }

@@ -256,6 +256,7 @@ add_library(patchy_core
   src/core/color_range.cpp
   src/core/color_replace.cpp
   src/core/font_match.cpp
+  src/core/font_match_index.cpp
   src/core/color_match_stroke.cpp
   src/core/background_eraser.cpp
   src/core/rect_utils.cpp
@@ -1992,6 +1993,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/open_font_catalog.cpp
       src/ui/open_font_download.hpp
       src/ui/open_font_download.cpp
+      src/ui/open_font_index.hpp
+      src/ui/open_font_index.cpp
       src/ui/open_font_download_dialog.hpp
       src/ui/open_font_download_dialog.cpp
       src/ui/warp_text_dialog.hpp

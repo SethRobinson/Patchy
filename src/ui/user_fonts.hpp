@@ -68,6 +68,9 @@ struct OpenFontRecord {
 [[nodiscard]] QString open_fonts_directory();
 [[nodiscard]] QString open_font_folder_path(const QString& folder);
 [[nodiscard]] std::optional<OpenFontRecord> read_open_font_record(const QString& folder_path);
+// The name the font lists show for a downloaded family registered in this session, which is the
+// font's own and can differ from the catalog's ("Fjord" for Fjord One); empty when it is not here.
+[[nodiscard]] QString open_font_listed_family(const QString& folder);
 
 // Registers a finished download's files where they are and writes its record. Every file must
 // register; when one does not, nothing is recorded and `invalid_names` says which. A folder that

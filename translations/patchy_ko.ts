@@ -17317,6 +17317,71 @@ Do you want to replace it?</source>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>다운로드하지 못함: %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Google Fonts 목록 다운로드 중... %1/%2MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Google Fonts 목록</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Google Fonts도 검색</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>목록 삭제</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>목록 다운로드(%1MB)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>이 컴퓨터에 있는 목록을 검색합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>라이선스</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>가지고 있지 않은 글꼴을 찾습니다. 목록은 %1에서 한 번만 다운로드합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts, 설치되지 않음</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Google Fonts 목록이 손상되었습니다. 삭제한 후 다시 다운로드하세요.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>Google Fonts 목록에는 A~Z 문자, 숫자, 일반 문장 부호만 있습니다.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Google Fonts 목록을 삭제할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>글꼴 찾기를 누르면 Google Fonts도 검색합니다.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>지금은 해당 주소에서 목록을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>목록을 저장할 수 없습니다. 디스크 여유 공간을 확인하세요.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -42873,6 +42938,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>잘못된 findMatchingFonts 옵션: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Google Fonts 목록이 이 컴퓨터에 없습니다. 문자 &gt; 일치하는 글꼴 찾기에서 받으세요.</translation>
     </message>
 </context>
 <context>

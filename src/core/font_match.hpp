@@ -89,6 +89,12 @@ struct FontMatchScore {
                                                              const FontMatchInk& candidate,
                                                              const FontMatchSettings& settings);
 
+// The cost of a candidate line already laid out on the target's grid (grid_width x grid_height
+// values, without the margin), whose ink box has this width / height: the same blur, correlation
+// and ratio penalty as font_match_score. Empty when the line has no ink.
+[[nodiscard]] std::optional<double> font_match_grid_cost(const FontMatchTarget& target, const std::vector<double>& inner,
+                                                         double ratio, const FontMatchSettings& settings);
+
 // Area resampling of the box `box` of `ink` to `out_width` x `out_height` (exposed for tests).
 [[nodiscard]] std::vector<double> font_match_resample(const FontMatchInk& ink, const FontMatchBox& box,
                                                       int out_width, int out_height);

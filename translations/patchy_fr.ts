@@ -17379,6 +17379,71 @@ Voulez-vous le remplacer ?</translation>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>Non téléchargées : %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Téléchargement de la liste Google Fonts... %1 sur %2 Mo</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Liste Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Chercher aussi dans Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Supprimer la liste</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>Télécharger la liste (%1 Mo)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Cherche dans une liste enregistrée sur cet ordinateur. Votre image et votre texte ne sont envoyés nulle part.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Trouve des polices que vous n’avez pas. La liste est téléchargée une seule fois, depuis %1. Votre image et votre texte ne sont envoyés nulle part.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts, non installée</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>La liste Google Fonts est endommagée. Supprimez-la et téléchargez-la à nouveau.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>La liste Google Fonts ne contient que les lettres de A à Z, les chiffres et la ponctuation courante.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>La liste Google Fonts n’a pas pu être supprimée.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Cliquez sur Chercher les polices pour chercher aussi dans Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>La liste n’est pas disponible à son adresse pour le moment.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>La liste n’a pas pu être enregistrée. Vérifiez l’espace disque disponible.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43026,6 +43091,10 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Option findMatchingFonts non valide : %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>La liste Google Fonts n’est pas sur cet ordinateur. Téléchargez-la dans Texte &gt; Trouver une police correspondante.</translation>
     </message>
 </context>
 <context>

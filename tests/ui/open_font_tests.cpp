@@ -2,14 +2,21 @@
 // its failures, the store, the Download Fonts window, the Missing Fonts dialog's offer, and the P
 // mark in the font picker. Every download comes from files on disk or a server in this process.
 #include "core/layer_metadata.hpp"
+#include "font_index_writer.hpp"
+#include "ocr_page_fixture.hpp"
+#include "ocr_test_support.hpp"
+#include "scripting_test_support.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/canvas_widget.hpp"
+#include "ui/font_matcher.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/main_window.hpp"
 #include "ui/open_font_catalog.hpp"
 #include "ui/open_font_download.hpp"
 #include "ui/open_font_download_dialog.hpp"
+#include "ui/open_font_index.hpp"
 #include "ui/user_fonts.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -26,13 +33,19 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontComboBox>
 #include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QHostAddress>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListView>
+#include <QListWidget>
+#include <QPainter>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QRegion>
 #include <QSet>
 #include <QStatusBar>
 #include <QTcpServer>
@@ -41,7 +54,11 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <string>
 #include <utility>
@@ -828,6 +845,413 @@ void ui_font_picker_marks_fonts_only_patchy_has() {
   user_fonts::clear_user_font_store();
 }
 
+// A fixture font drawn into an index style under another family's name, as the index maker does:
+// four times the index's size, averaged down.
+patchy::test::IndexStyle index_style_of(const char* fixture, const char* family) {
+  const auto id = QFontDatabase::addApplicationFont(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/") +
+                                                    QString::fromLatin1(fixture));
+  CHECK(id >= 0);
+  QFont font(QFontDatabase::applicationFontFamilies(id).value(0));
+  font.setPixelSize(96);
+  font.setHintingPreference(QFont::PreferNoHinting);
+  patchy::test::IndexStyle style;
+  style.family = family;
+  style.name = "Regular";
+  const QFontMetricsF metrics(font);
+  for (int i = 0; i < 95; ++i) {
+    auto& letter = style.letters[static_cast<std::size_t>(i)];
+    const QString text(QChar(32 + i));
+    letter.advance = static_cast<std::int16_t>(std::lround(metrics.horizontalAdvance(text) * 1000.0 / 96.0));
+    QImage image(480, 384, QImage::Format_Grayscale8);
+    image.fill(0);
+    {
+      QPainter painter(&image);
+      painter.setRenderHint(QPainter::TextAntialiasing);
+      painter.setFont(font);
+      painter.setPen(Qt::white);
+      painter.drawText(QPointF(192, 192), text);  // the pen at 48, 48 index pixels
+    }
+    const auto value = [&image](int x, int y) {
+      int sum = 0;
+      for (int dy = 0; dy < 4; ++dy) {
+        for (int dx = 0; dx < 4; ++dx) {
+          sum += image.constScanLine(y * 4 + dy)[x * 4 + dx];
+        }
+      }
+      return static_cast<std::uint8_t>(std::lround(sum / 16.0 / 17.0));
+    };
+    QRect ink;
+    QRect picture;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        if (image.constScanLine(y)[x] >= 128) {
+          ink |= QRect(x, y, 1, 1);
+        }
+        if (y % 4 == 0 && x % 4 == 0 && value(x / 4, y / 4) > 0) {
+          picture |= QRect(x / 4, y / 4, 1, 1);
+        }
+      }
+    }
+    if (ink.isEmpty() || picture.isEmpty()) {
+      continue;
+    }
+    letter.ink = {static_cast<std::int16_t>(ink.left() - 192), static_cast<std::int16_t>(ink.top() - 192),
+                  static_cast<std::int16_t>(ink.right() + 1 - 192), static_cast<std::int16_t>(ink.bottom() + 1 - 192)};
+    letter.left = static_cast<std::int8_t>(picture.left() - 48);
+    letter.top = static_cast<std::int8_t>(picture.top() - 48);
+    letter.width = static_cast<std::uint8_t>(picture.width());
+    letter.height = static_cast<std::uint8_t>(picture.height());
+    for (int y = picture.top(); y <= picture.bottom(); ++y) {
+      for (int x = picture.left(); x <= picture.right(); ++x) {
+        letter.values.push_back(value(x, y));
+      }
+    }
+  }
+  return style;
+}
+
+// Two blocks: "Kobster" is drawn from Lobster, the others from designs nothing like it.
+QByteArray small_index() {
+  static const QByteArray bytes = [] {
+    const auto file = patchy::test::font_index_file(
+        {patchy::test::font_index_block({index_style_of("oswald/Oswald-Regular.ttf", "Zswald"),
+                                         index_style_of("lobster/Lobster-Regular.ttf", "Kobster")}),
+         patchy::test::font_index_block({index_style_of("liberation/LiberationMono-Regular.ttf", "Zono"),
+                                         index_style_of("caveat/Caveat-Regular.ttf", "Zaveat")})},
+        4);
+    return QByteArray(reinterpret_cast<const char*>(file.data()), static_cast<qsizetype>(file.size()));
+  }();
+  return bytes;
+}
+
+QFont lobster(int pixel_size) {
+  QFont font(QStringLiteral("Lobster"));
+  font.setPixelSize(pixel_size);
+  return font;
+}
+
+QImage lobster_line(const QString& text, int pixel_size) {
+  const auto font = lobster(pixel_size);
+  const QFontMetrics metrics(font);
+  QImage image(metrics.horizontalAdvance(text) + pixel_size, metrics.height() + 20, QImage::Format_RGBA8888);
+  image.fill(QColor(240, 230, 200));
+  QPainter painter(&image);
+  painter.setRenderHint(QPainter::TextAntialiasing);
+  painter.setFont(font);
+  painter.setPen(QColor(90, 20, 20));
+  painter.drawText(pixel_size / 2, 10 + metrics.ascent(), text);
+  return image;
+}
+
+void ui_open_font_index_ranks_fonts_that_are_not_installed() {
+  const auto index = patchy::ui::OpenFontIndex::from_bytes(small_index());
+  CHECK(index != nullptr && index->header().styles == 4);
+  std::atomic<bool> cancel{false};
+  patchy::ui::FontMatchRequest request;
+  request.text = QStringLiteral("  Fresh   Bakery ");
+  for (const int size : {24, 60}) {
+    request.selection = lobster_line(QStringLiteral("Fresh Bakery"), size);
+    std::atomic<int> calls{0};
+    const auto found = index->match(request, cancel, [&calls](int, int) { ++calls; });
+    CHECK(found.error.isEmpty() && found.candidates.size() == 4U && found.faces_tried == 4 && calls == 4);
+    const auto& best = found.candidates.front();
+    CHECK(best.family == QStringLiteral("Kobster") && best.style == QStringLiteral("Regular") && best.is_open_font());
+    CHECK(best.cost < 0.06 && found.candidates[1].cost > best.cost * 3.0);
+    CHECK(std::abs(best.pixel_size - size) <= std::max(2.0, size * 0.08));
+    const auto drawn = index->draw(found.candidates, request.text, 50);
+    CHECK(drawn.size() == 4U && std::all_of(drawn.begin(), drawn.end(),
+                                            [](const auto& ink) { return ink.has_value() && ink->height == 50; }));
+  }
+  // An installed style is compared from its own font instead, however its style is written.
+  request.faces = {{QStringLiteral("kobster"), QStringLiteral("Normal")}, {QStringLiteral("Zono"), QStringLiteral("Bold")}};
+  auto found = index->match(request, cancel);
+  CHECK(found.candidates.size() == 3U && found.candidates.front().family != QStringLiteral("Kobster"));
+  request.faces.clear();
+  request.open_families = QStringList{QStringLiteral("ZONO")};
+  found = index->match(request, cancel);
+  CHECK(found.candidates.size() == 1U && found.candidates.front().family == QStringLiteral("Zono"));
+  request.open_families.reset();
+
+  // Merged with the installed fonts' ranking: the closest first, whichever it comes from.
+  patchy::ui::FontMatchOutcome installed;
+  installed.candidates.resize(2);
+  installed.candidates[0].family = QStringLiteral("Near");
+  installed.candidates[1].family = QStringLiteral("Far");
+  installed.candidates[1].cost = 9.0;
+  installed.faces_tried = 2;
+  const auto merged = patchy::ui::merge_font_matches(installed, index->match(request, cancel), 3);
+  CHECK(merged.candidates.size() == 3U && merged.faces_tried == 6);
+  CHECK(merged.candidates[0].family == QStringLiteral("Near") && merged.candidates[1].family == QStringLiteral("Kobster"));
+
+  // Letters the index has no pictures of are no error: the installed fonts' result stands.
+  request.text = QStringLiteral("Fr\u00e9sh");
+  found = index->match(request, cancel);
+  CHECK(found.error.isEmpty() && found.candidates.empty() && found.faces_tried == 0);
+  request.text = QStringLiteral("Fresh Bakery");
+  cancel = true;
+  CHECK(index->match(request, cancel).cancelled);
+  cancel = false;
+
+  QString error;
+  CHECK(patchy::ui::OpenFontIndex::from_bytes(small_index().chopped(1), &error) == nullptr && !error.isEmpty());
+  auto damaged = small_index();
+  damaged[static_cast<qsizetype>(index->header().blocks[1].offset)] = 'x';
+  const auto broken = patchy::ui::OpenFontIndex::from_bytes(damaged);
+  CHECK(broken != nullptr);
+  CHECK(!broken->match(request, cancel).error.isEmpty());
+}
+
+void set_index_folder(const QString& folder) {
+#ifdef Q_OS_WIN
+  // qputenv goes through the ANSI code page.
+  CHECK(_wputenv_s(L"PATCHY_FONT_INDEX_DIR", reinterpret_cast<const wchar_t*>(folder.utf16())) == 0);
+#else
+  if (folder.isEmpty()) {
+    qunsetenv("PATCHY_FONT_INDEX_DIR");
+  } else {
+    qputenv("PATCHY_FONT_INDEX_DIR", folder.toUtf8());
+  }
+#endif
+}
+
+// Serves the small index and one catalog family for it; the index is stored in a folder of its own.
+struct IndexSetup {
+  FontServer server;
+  QTemporaryDir store;
+  CatalogReset catalog;
+  SettingsGroupRestorer settings{QStringLiteral("fontMatch")};
+
+  IndexSetup() {
+    set_index_folder(store.path() + QLatin1Char('/') +
+                     QString::fromUtf8(patchy::test::utf8_string(patchy::test::kUnicodeDirName)));
+    patchy::ui::set_open_font_index_files_for_testing(
+        {server.file(QStringLiteral("index.bin"), small_index()),
+         server.file(QStringLiteral("index-licenses.txt"), QByteArrayLiteral("The licenses.\n"))});
+    // The font names itself otherwise than the catalog, as some do.
+    open_fonts::set_catalog_for_testing({server.family("Kobster", "kobster", {lobster_as("Hobster")})});
+  }
+  ~IndexSetup() {
+    (void)patchy::ui::delete_open_font_index(nullptr);
+    patchy::ui::set_open_font_index_files_for_testing({});
+    set_index_folder(QString());
+  }
+};
+
+// A document with one picture on it, `line` of it selected.
+void open_line(MainWindow& window, const QImage& picture, const QRect& line) {
+  show_window(window);
+  MainWindowTestAccess::create_document(window, picture.width() + 40, picture.height() + 40);
+  add_ocr_scan_layer(window, picture, QPoint(20, 20));
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  CHECK(canvas != nullptr);
+  auto snapshot = canvas->capture_selection_snapshot();
+  snapshot.selection = QRegion(line.translated(20, 20).adjusted(-8, -8, 8, 8));
+  snapshot.display_region = snapshot.selection;
+  snapshot.mask_bounds = QRect();
+  snapshot.mask_alpha = QImage();
+  canvas->apply_selection_snapshot(snapshot);
+  QApplication::processEvents();
+}
+
+void open_lobster_line(MainWindow& window) {
+  patchy::test::ui::OcrTestPage page(480, 120);
+  const QRect ink = page.draw(QStringLiteral("Fresh Bakery"), 20, 20, lobster(60));
+  open_line(window, page.image, ink);
+}
+
+QListWidgetItem* row_of(QListWidget& list, const QString& family) {
+  for (int row = 0; row < list.count(); ++row) {
+    if (list.item(row)->text().startsWith(family)) {
+      return list.item(row);
+    }
+  }
+  return nullptr;
+}
+
+// The whole way: the list is downloaded once, its fonts appear in the results, the picked one is
+// downloaded and becomes the Type tool's font, and the list can be deleted again.
+void ui_find_matching_font_searches_google_fonts() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  (void)small_index();
+  IndexSetup setup;
+  QList<QUrl> opened;
+  patchy::ui::set_open_font_link_opener_for_testing([&opened](const QUrl& url) {
+    opened.push_back(url);
+    return true;
+  });
+  const auto reset = qScopeGuard([] { patchy::ui::set_open_font_link_opener_for_testing({}); });
+  MainWindow window;
+  open_lobster_line(window);
+  CHECK(!listed("Hobster"));
+  auto* action = window.findChild<QAction*>(QStringLiteral("typeFindMatchingFontAction"));
+  CHECK(action != nullptr);
+
+  int seen = 0;
+  int offers = 0;
+  when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
+    ++seen;
+    auto& check = child<QCheckBox>(dialog, QStringLiteral("findMatchingFontGoogleFontsCheck"));
+    auto& button = child<QPushButton>(dialog, QStringLiteral("findMatchingFontGoogleFontsButton"));
+    auto& note = child<QLabel>(dialog, QStringLiteral("findMatchingFontGoogleFontsNote"));
+    auto& status = child<QLabel>(dialog, QStringLiteral("findMatchingFontStatusLabel"));
+    auto& list = child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList"));
+    auto& use = child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton"));
+    CHECK(!check.isEnabled() && !check.isChecked() && button.text().startsWith(QStringLiteral("Download List")));
+    CHECK(note.text().contains(QStringLiteral("downloaded once")));
+    save_widget_artifact("ui_find_matching_font_google_fonts_offer", dialog);
+
+    // A list that cannot be fetched leaves everything as it was.
+    const auto served = patchy::ui::open_font_index_files().front().url.toLocalFile();
+    CHECK(QFile::rename(served, served + QStringLiteral(".away")));
+    button.click();
+    CHECK(!check.isEnabled() && !status.text().isEmpty() && !patchy::ui::open_font_index_present());
+    CHECK(QFile::rename(served + QStringLiteral(".away"), served));
+    button.click();
+    CHECK(check.isEnabled() && check.isChecked() && patchy::ui::open_font_index_present());
+    CHECK(button.text() == QStringLiteral("Delete List"));
+    Q_EMIT note.linkActivated(patchy::ui::open_font_index_license_url().toString());
+
+    child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(QStringLiteral("Fresh Bakery"));
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
+    auto* open_row = row_of(list, QStringLiteral("Kobster"));
+    CHECK(open_row != nullptr);
+    CHECK(open_row->text().contains(QStringLiteral("Google Fonts, not installed")) && !open_row->icon().isNull());
+    list.setCurrentItem(open_row);
+    process_events_for(30);
+    save_widget_artifact("ui_find_matching_font_google_fonts_results", dialog);
+    // Declined, the results stay.
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
+      ++offers;
+      offer.reject();
+    });
+    use.click();
+    CHECK(dialog.isVisible() && list.count() > 0 && !listed("Hobster"));
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
+      ++offers;
+      auto& close = child<QPushButton>(offer, QStringLiteral("openFontCloseButton"));
+      child<QPushButton>(offer, QStringLiteral("openFontDownloadButton")).click();
+      CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+      close.click();
+    });
+    use.click();
+  });
+  action->trigger();
+  CHECK(seen == 1 && offers == 2);
+  CHECK(listed("Hobster") && user_fonts::is_patchy_only_family(QStringLiteral("Hobster")));
+  CHECK(child<QFontComboBox>(window, QStringLiteral("textFontCombo")).currentFont().family() ==
+        QStringLiteral("Hobster"));
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Hobster")));
+  CHECK(opened.size() == 1 && opened.front().isLocalFile());
+
+  // Picked again, it is not offered for download again, and the list can go.
+  when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
+    ++seen;
+    child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(QStringLiteral("Fresh Bakery"));
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
+    auto* row = row_of(child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList")), QStringLiteral("Kobster"));
+    CHECK(row != nullptr);
+    child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList")).setCurrentItem(row);
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontGoogleFontsButton")).click();
+    CHECK(!patchy::ui::open_font_index_present());
+    CHECK(!child<QCheckBox>(dialog, QStringLiteral("findMatchingFontGoogleFontsCheck")).isEnabled());
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton")).click();
+  });
+  action->trigger();
+  CHECK(seen == 2 && offers == 2);
+  CHECK(!QFileInfo::exists(patchy::ui::open_font_index_folder()));
+  user_fonts::clear_user_font_store();
+}
+
+void ui_script_find_matching_fonts_reads_the_google_fonts_list() {
+  using patchy::test::ui::scripting_support::backlog_contains;
+  using patchy::test::ui::scripting_support::run_script;
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  (void)small_index();
+  IndexSetup setup;
+  MainWindow window;
+  open_lobster_line(window);
+  // A script never downloads it.
+  CHECK(run_script(window,
+                   QStringLiteral("try { app.activeDocument.findMatchingFonts('Fresh Bakery', {openFonts: true}); } "
+                                  "catch (e) { console.log('absent=' + e.message); }")));
+  CHECK(backlog_contains(window, QStringLiteral("absent=")) && !patchy::ui::open_font_index_present());
+  const auto& files = patchy::ui::open_font_index_files();
+  write_file(QDir(patchy::ui::open_font_index_folder()).filePath(files.front().name), small_index());
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var rect = {x: 30, y: 25, width: 470, height: 110};
+    var options = {rect: rect, openFonts: true, families: ['Kobster', 'Zono', 'Oswald']};
+    var found = app.activeDocument.findMatchingFonts('Fresh Bakery', options).matches;
+    console.log('first=' + found[0].family + '|' + found[0].installed);
+    var plain = app.activeDocument.findMatchingFonts('Fresh Bakery', {rect: rect, families: ['Kobster', 'Oswald']}).matches;
+    console.log('plain=' + (plain.length > 0 && plain.every(function (m) { return m.installed && m.family === 'Oswald'; })));
+  )JS")));
+  CHECK(backlog_contains(window, QStringLiteral("first=Kobster|false")));
+  CHECK(backlog_contains(window, QStringLiteral("plain=true")));
+}
+
+// The published list and a real download: a line in a font this computer lacks is found, the font
+// is fetched from Google Fonts and becomes the Type tool's font. Needs the list (Download List, or
+// PATCHY_FONT_INDEX_DIR); run it after making a new one.
+void ui_find_matching_font_google_fonts_live() {
+  if (qEnvironmentVariable("PATCHY_OPEN_FONT_LIVE") != QStringLiteral("1")) {
+    patchy::test::skip("set PATCHY_OPEN_FONT_LIVE=1 to download from the real hosts");
+  }
+  if (!patchy::ui::open_font_index_present()) {
+    patchy::test::skip("the Google Fonts list is not downloaded");
+  }
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const SettingsGroupRestorer settings{QStringLiteral("fontMatch")};
+  const auto index = patchy::ui::OpenFontIndex::load();
+  CHECK(index != nullptr);
+  const auto family = QStringLiteral("Fjord One");  // its font calls itself Fjord
+  patchy::ui::FontMatchRequest request;
+  request.text = QStringLiteral("Harbour Lights");
+  request.selection = lobster_line(request.text, 60);
+  request.open_families = QStringList{family};
+  const std::atomic<bool> cancel{false};
+  const auto one = index->match(request, cancel);
+  CHECK(one.candidates.size() == 1U);
+  const auto ink = index->draw(one.candidates, request.text, 60).front();
+  CHECK(ink.has_value());
+  QImage picture(ink->width + 60, ink->height + 60, QImage::Format_RGBA8888);
+  picture.fill(Qt::white);
+  for (int y = 0; y < ink->height; ++y) {
+    for (int x = 0; x < ink->width; ++x) {
+      const int value = 255 - static_cast<int>(std::lround(ink->at(x, y) * 255.0));
+      picture.setPixelColor(x + 30, y + 30, QColor(value, value, value));
+    }
+  }
+  MainWindow window;
+  open_line(window, picture, QRect(30, 30, ink->width, ink->height));
+  when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
+    child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(request.text);
+    QElapsedTimer clock;
+    clock.start();
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
+    std::printf("searched in %lld ms: %s\n", static_cast<long long>(clock.elapsed()),
+                child<QLabel>(dialog, QStringLiteral("findMatchingFontStatusLabel")).text().toUtf8().constData());
+    auto& list = child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList"));
+    process_events_for(30);
+    save_widget_artifact("ui_find_matching_font_google_fonts_live", dialog);
+    CHECK(list.count() > 0 && list.item(0)->text().startsWith(family));
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
+      auto& close = child<QPushButton>(offer, QStringLiteral("openFontCloseButton"));
+      child<QPushButton>(offer, QStringLiteral("openFontDownloadButton")).click();
+      CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }, 60000));
+      close.click();
+    });
+    list.setCurrentRow(0);
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton")).click();
+    if (dialog.isVisible()) {
+      dialog.reject();
+    }
+  });
+  window.findChild<QAction*>(QStringLiteral("typeFindMatchingFontAction"))->trigger();
+  CHECK(listed("Fjord"));
+  CHECK(child<QFontComboBox>(window, QStringLiteral("textFontCombo")).currentFont().family() == QStringLiteral("Fjord"));
+  user_fonts::clear_user_font_store();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> open_font_tests() {
@@ -847,6 +1271,11 @@ std::vector<patchy::test::TestCase> open_font_tests() {
       {"ui_open_font_dialog_downloads_and_sums_up", ui_open_font_dialog_downloads_and_sums_up},
       {"ui_missing_fonts_dialog_offers_open_fonts", ui_missing_fonts_dialog_offers_open_fonts},
       {"ui_open_font_download_live", ui_open_font_download_live},
+      {"ui_find_matching_font_google_fonts_live", ui_find_matching_font_google_fonts_live},
+      {"ui_open_font_index_ranks_fonts_that_are_not_installed", ui_open_font_index_ranks_fonts_that_are_not_installed},
+      {"ui_script_find_matching_fonts_reads_the_google_fonts_list",
+       ui_script_find_matching_fonts_reads_the_google_fonts_list},
+      {"ui_find_matching_font_searches_google_fonts", ui_find_matching_font_searches_google_fonts},
       {"ui_adding_a_font_never_edits_the_selected_layer", ui_adding_a_font_never_edits_the_selected_layer},
       {"ui_font_picker_marks_fonts_only_patchy_has", ui_font_picker_marks_fonts_only_patchy_has},
   };

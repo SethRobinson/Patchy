@@ -104,11 +104,10 @@ int blur_margin(double sigma) {
   return sigma > 0.0 ? static_cast<int>(std::ceil(sigma * 2.0)) + 1 : 0;
 }
 
-// The box resampled to the grid, padded by `margin`, blurred, mean removed, scaled to unit
-// length. Empty when the grid is flat.
-std::vector<double> comparison_grid(const FontMatchInk& ink, const FontMatchBox& box, int grid_width,
-                                    int grid_height, int margin, double sigma) {
-  const auto inner = font_match_resample(ink, box, grid_width, grid_height);
+// A line on the grid, padded by `margin`, blurred, mean removed, scaled to unit length. Empty when
+// the grid is flat.
+std::vector<double> normalized_grid(const std::vector<double>& inner, int grid_width, int grid_height, int margin,
+                                    double sigma) {
   const int width = grid_width + 2 * margin;
   const int height = grid_height + 2 * margin;
   std::vector<double> grid(static_cast<std::size_t>(width) * height, 0.0);
@@ -135,6 +134,12 @@ std::vector<double> comparison_grid(const FontMatchInk& ink, const FontMatchBox&
     v *= scale;
   }
   return grid;
+}
+
+// The same of the box resampled to the grid.
+std::vector<double> comparison_grid(const FontMatchInk& ink, const FontMatchBox& box, int grid_width,
+                                    int grid_height, int margin, double sigma) {
+  return normalized_grid(font_match_resample(ink, box, grid_width, grid_height), grid_width, grid_height, margin, sigma);
 }
 
 }  // namespace
@@ -305,6 +310,23 @@ std::optional<FontMatchTarget> font_match_prepare_target(const FontMatchInk& sel
   }
   target.ratio = static_cast<double>(box->width()) / static_cast<double>(box->height());
   return target;
+}
+
+std::optional<double> font_match_grid_cost(const FontMatchTarget& target, const std::vector<double>& inner,
+                                           double ratio, const FontMatchSettings& settings) {
+  if (inner.size() != static_cast<std::size_t>(target.grid_width) * target.grid_height || !(ratio > 0.0)) {
+    return std::nullopt;
+  }
+  const auto grid = normalized_grid(inner, target.grid_width, target.grid_height, target.margin, settings.blur_sigma);
+  if (grid.empty() || grid.size() != target.grid.size()) {
+    return std::nullopt;
+  }
+  double correlation = 0.0;
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    correlation += grid[i] * target.grid[i];
+  }
+  const double stretch = std::log(ratio / target.ratio);
+  return (1.0 - correlation) + settings.aspect_weight * stretch * stretch;
 }
 
 std::optional<FontMatchScore> font_match_score(const FontMatchTarget& target, const FontMatchInk& candidate,

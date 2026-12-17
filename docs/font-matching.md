@@ -7,6 +7,7 @@ Type > Find Matching Font... (GitHub issue 844) ranks the installed fonts by how
 - `src/core/font_match.{hpp,cpp}`: the scorer (ink from pixels, ink box, area resample, blur, cost). Qt-free and deterministic.
 - `src/ui/font_matcher.{hpp,cpp}`: the candidate faces, each face's rendering of the text, and the worker-thread run that ranks them.
 - `src/ui/find_matching_font_dialog.{hpp,cpp}`: the dialog. `MainWindow::find_matching_font` (`main_window_ocr.cpp`) builds its context and applies the pick.
+- `src/core/font_match_index.*`, `src/ui/open_font_index.*`: the optional Google Fonts list ([open-fonts.md](open-fonts.md#the-google-fonts-list)).
 - `src/ui/script_font_match.cpp`: `doc.findMatchingFonts` and `layer.findMatchingFonts` ([scripting guide](../scripts/bundled/scripting-guide.md)).
 - Tests: `tests/core/font_match_tests.cpp` (`font_match_`), `tests/ui/font_match_tests.cpp` (`ui_font_match_`, `ui_find_matching_font_`, `ui_script_find_matching_fonts_ranks_the_drawn_font_first`); the dialog is in `ui_offscreen_dialog_sweep_is_themed_in_both_schemes`.
 
@@ -15,6 +16,8 @@ Type > Find Matching Font... (GitHub issue 844) ranks the installed fonts by how
 - It needs a selection (its bounding box is the line); without one the status bar says to select a line first. Quick Mask refuses it.
 - The dialog shows the selection, a Text field, Read Text, "Compare all layers" (shown when there is an active layer; off compares the active layer alone; stored as `fontMatch/allLayers`), Find Fonts (Stop while running), a progress bar, and the result list: each row is the typed text drawn in that face with its best letter spacing, its name, and the fitted size in points.
 - Read Text runs text recognition once over the selection with the user's stored engine and language ([ocr.md](ocr.md)) and fills the field with the first line read. It is off, with the reason as its tooltip, when no engine can run. Nothing recognizes unasked.
+- "Also search Google Fonts" (stored as `fontMatch/googleFonts`) is off limits until Download List has fetched the list; the line under it says where it comes from, then opens its licenses. Its fonts then rank among the installed ones, marked "Google Fonts, not installed"; their rows are drawn from the list's small pictures, so they look softer. Text with characters outside printable ASCII is compared with the installed fonts alone, and the status line says so.
+- Use Font on such a row opens the Download Fonts window for that one family; closed without adding it, the results stay.
 - Use Font (or a double-click) switches to the Type tool and sets the options bar's family, style and size; nothing in the document changes.
 
 ## Scoring

@@ -58,6 +58,14 @@ internal static class UninstallPatchy
         "ppocr_te_rec.yml",
         "ppocr_LICENSE.txt"
     };
+    // Find Matching Font's downloaded Google Fonts list (docs/open-fonts.md): the same app-data
+    // folder plus "font-index". Keep the names in sync with open_font_index_files() in
+    // src/ui/open_font_index.cpp.
+    private const string DownloadedFontIndexRelativePath = @"RTsoft\Patchy\font-index";
+    private static readonly string[] DownloadedFontIndexFileNames = {
+        "patchy-font-index-1.bin",
+        "patchy-font-index-1-licenses.txt"
+    };
 
     private static readonly string[] LegacyInstalledRelativePaths = {
         "patchy.exe",
@@ -282,18 +290,22 @@ internal static class UninstallPatchy
         }
     }
 
-    // Deletes the downloaded model files by their full names, then the ai-models folder only
+    // Deletes the downloaded model and font list files by their full names, then each folder only
     // when nothing else is left in it (Directory.Delete without recursion), in both places a
     // download has lived: %LOCALAPPDATA% (current) and %APPDATA% (through 1.19). The rest of
     // the user's Patchy data (fonts, scripts, settings) stays.
     private static void RemoveDownloadedModels()
     {
-        RemoveDownloadedModelsUnder(Environment.SpecialFolder.LocalApplicationData);
-        RemoveDownloadedModelsUnder(Environment.SpecialFolder.ApplicationData);
+        RemoveDownloadedFilesUnder(Environment.SpecialFolder.LocalApplicationData, DownloadedModelsRelativePath,
+            DownloadedModelFileNames);
+        RemoveDownloadedFilesUnder(Environment.SpecialFolder.ApplicationData, DownloadedModelsRelativePath,
+            DownloadedModelFileNames);
+        RemoveDownloadedFilesUnder(Environment.SpecialFolder.LocalApplicationData, DownloadedFontIndexRelativePath,
+            DownloadedFontIndexFileNames);
     }
 
     // One folder's pass. Each runs in its own try/catch, so a failure in one never skips the other.
-    private static void RemoveDownloadedModelsUnder(Environment.SpecialFolder root)
+    private static void RemoveDownloadedFilesUnder(Environment.SpecialFolder root, string relativePath, string[] fileNames)
     {
         try
         {
@@ -302,18 +314,18 @@ internal static class UninstallPatchy
             {
                 return;
             }
-            string modelsDirectory = Path.Combine(rootDirectory, DownloadedModelsRelativePath);
-            foreach (string fileName in DownloadedModelFileNames)
+            string directory = Path.Combine(rootDirectory, relativePath);
+            foreach (string fileName in fileNames)
             {
-                string modelPath = Path.Combine(modelsDirectory, fileName);
-                if (File.Exists(modelPath))
+                string path = Path.Combine(directory, fileName);
+                if (File.Exists(path))
                 {
-                    File.Delete(modelPath);
+                    File.Delete(path);
                 }
             }
-            if (Directory.Exists(modelsDirectory) && Directory.GetFileSystemEntries(modelsDirectory).Length == 0)
+            if (Directory.Exists(directory) && Directory.GetFileSystemEntries(directory).Length == 0)
             {
-                Directory.Delete(modelsDirectory, false);
+                Directory.Delete(directory, false);
             }
         }
         catch (Exception)

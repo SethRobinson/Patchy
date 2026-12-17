@@ -17317,6 +17317,71 @@ Do you want to replace it?</source>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>未下载：%1。</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>正在下载 Google Fonts 列表... %1 / %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Google Fonts 列表</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>同时搜索 Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>删除列表</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>下载列表（%1 MB）</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>搜索保存在此电脑上的列表。您的图片和文字不会发送到任何地方。</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>许可证</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>查找您没有的字体。列表只需从 %1 下载一次。您的图片和文字不会发送到任何地方。</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts，未安装</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Google Fonts 列表已损坏。请将其删除并重新下载。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>Google Fonts 列表仅包含字母 A 至 Z、数字和常用标点。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>无法删除 Google Fonts 列表。</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>点按“查找字体”即可同时搜索 Google Fonts。</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>目前无法在其地址找到该列表。</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>无法保存列表。请检查可用磁盘空间。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -42873,6 +42938,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>无效的 findMatchingFonts 选项：%1。</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>此电脑上没有 Google Fonts 列表。请在“文字 &gt; 查找匹配字体”中获取。</translation>
     </message>
 </context>
 <context>

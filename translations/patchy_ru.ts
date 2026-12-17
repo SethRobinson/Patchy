@@ -17441,6 +17441,71 @@ Do you want to replace it?</source>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>Не скачано: %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Загрузка списка Google Fonts... %1 из %2 МБ</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Список Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Искать также в Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Удалить список</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>Скачать список (%1 МБ)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Поиск идёт по списку на этом компьютере. Изображение и текст никуда не отправляются.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Лицензии</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Находит шрифты, которых у вас нет. Список скачивается один раз с %1. Изображение и текст никуда не отправляются.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts, не установлен</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Список Google Fonts повреждён. Удалите его и скачайте снова.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>В списке Google Fonts есть только буквы от A до Z, цифры и обычные знаки препинания.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Не удалось удалить список Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Нажмите «Найти шрифты», чтобы искать также в Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>Сейчас список недоступен по своему адресу.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>Не удалось сохранить список. Проверьте свободное место на диске.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43179,6 +43244,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Недопустимый параметр findMatchingFonts: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Списка Google Fonts нет на этом компьютере. Скачайте его в меню Текст &gt; Найти похожий шрифт.</translation>
     </message>
 </context>
 <context>

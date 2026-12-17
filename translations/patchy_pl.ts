@@ -17441,6 +17441,71 @@ Czy chcesz go zastąpić?</translation>
         <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
         <translation>Niepobrane: %1.</translation>
     </message>
+    <message>
+        <source>Downloading the Google Fonts list... %1 of %2 MB</source>
+        <translation>Pobieranie listy Google Fonts... %1 z %2 MB</translation>
+    </message>
+    <message>
+        <source>Google Fonts List</source>
+        <translation>Lista Google Fonts</translation>
+    </message>
+    <message>
+        <source>Also search Google Fonts</source>
+        <translation>Szukaj także w Google Fonts</translation>
+    </message>
+    <message>
+        <source>Delete List</source>
+        <extracomment>Buttons of Find Matching Font: the list is the one-time download that lets it search fonts that are not installed.</extracomment>
+        <translation>Usuń listę</translation>
+    </message>
+    <message>
+        <source>Download List (%1 MB)</source>
+        <translation>Pobierz listę (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
+        <translation>Przeszukuje listę zapisaną na tym komputerze. Obraz i tekst nie są nigdzie wysyłane.</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <extracomment>A link that opens the licenses of the Google Fonts list.</extracomment>
+        <translation>Licencje</translation>
+    </message>
+    <message>
+        <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
+        <translation>Znajduje czcionki, których nie masz. Lista jest pobierana raz, z %1. Obraz i tekst nie są nigdzie wysyłane.</translation>
+    </message>
+    <message>
+        <source>Google Fonts, not installed</source>
+        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
+        <translation>Google Fonts, niezainstalowana</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is damaged. Delete it and download it again.</source>
+        <translation>Lista Google Fonts jest uszkodzona. Usuń ją i pobierz ponownie.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
+        <translation>Lista Google Fonts zawiera tylko litery od A do Z, cyfry i podstawowe znaki interpunkcyjne.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list could not be deleted.</source>
+        <translation>Nie udało się usunąć listy Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Press Find Fonts to search Google Fonts too.</source>
+        <translation>Naciśnij Znajdź czcionki, aby szukać także w Google Fonts.</translation>
+    </message>
+    <message>
+        <source>The list is not at its address right now.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.</extracomment>
+        <translation>Lista nie jest teraz dostępna pod swoim adresem.</translation>
+    </message>
+    <message>
+        <source>The list could not be saved. Check the free disk space.</source>
+        <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
+        <translation>Nie udało się zapisać listy. Sprawdź ilość wolnego miejsca na dysku.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43179,6 +43244,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Invalid findMatchingFonts option: %1.</source>
         <translation>Nieprawidłowa opcja findMatchingFonts: %1.</translation>
+    </message>
+    <message>
+        <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation>Listy Google Fonts nie ma na tym komputerze. Pobierz ją w menu Tekst &gt; Znajdź pasującą czcionkę.</translation>
     </message>
 </context>
 <context>

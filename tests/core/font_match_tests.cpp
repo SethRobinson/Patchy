@@ -4,12 +4,17 @@
 // shape does not, a wider drawing of the same shapes pays the ratio penalty, and a score is
 // the same number every time.
 #include "core/font_match.hpp"
+#include "core/font_match_index.hpp"
+#include "font_index_writer.hpp"
 #include "test_groups.hpp"
 #include "test_harness.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <span>
+#include <string>
 #include <vector>
 
 namespace {
@@ -199,6 +204,183 @@ void font_match_resample_keeps_the_mean() {
   }
 }
 
+// Letters for an index, from a shape in em units (y down from the baseline): 96 samples an em,
+// averaged down to 24 pixels an em, the way the index is made.
+template <typename Shape>
+patchy::test::IndexStyle index_style(const char* family, const std::string& letters, const Shape& on) {
+  patchy::test::IndexStyle style;
+  style.family = family;
+  style.name = "Regular";
+  style.letters[0].advance = 300;  // the space
+  for (const char c : letters) {
+    auto& letter = style.letters[static_cast<std::size_t>(c - 32)];
+    letter.advance = 700;
+    letter.left = 0;
+    letter.top = -24;
+    letter.width = 17;
+    letter.height = 24;
+    int box[4] = {1000, 1000, -1000, -1000};
+    for (int y = 0; y < 24; ++y) {
+      for (int x = 0; x < 17; ++x) {
+        int hits = 0;
+        for (int sy = 0; sy < 4; ++sy) {
+          for (int sx = 0; sx < 4; ++sx) {
+            const int px = x * 4 + sx;
+            const int py = (y - 24) * 4 + sy;
+            if (on(c, (px + 0.5) / 96.0, (py + 0.5) / 96.0)) {
+              ++hits;
+              box[0] = std::min(box[0], px);
+              box[1] = std::min(box[1], py);
+              box[2] = std::max(box[2], px + 1);
+              box[3] = std::max(box[3], py + 1);
+            }
+          }
+        }
+        letter.values.push_back(static_cast<std::uint8_t>(hits * 15 / 16));
+      }
+    }
+    for (std::size_t side = 0; side < 4; ++side) {
+      letter.ink[side] = static_cast<std::int16_t>(box[side]);
+    }
+  }
+  return style;
+}
+
+// Upright stems and rings, and the same letters slanted.
+bool upright_letter(char c, double u, double v) {
+  if (c == 'l') {
+    return u > 0.1 && u < 0.25 && v > -0.9;
+  }
+  if (c == 'o') {
+    const double r = std::hypot(u - 0.35, v + 0.3);
+    return r < 0.28 && r > 0.16;
+  }
+  return (u > 0.08 && u < 0.2 && v > -0.7) || (u > 0.45 && u < 0.57 && v > -0.7) ||
+         (u > 0.08 && u < 0.57 && v > -0.42 && v < -0.3);
+}
+bool slanted_letter(char c, double u, double v) { return upright_letter(c, u + v * 0.3, v); }
+
+// The line as a picture of its own, drawn from the shapes at `em` pixels, `tracking` em apart, each
+// letter moved by its nudge.
+template <typename Shape>
+FontMatchInk shape_line(const std::string& text, double em, double tracking, const Shape& on,
+                        const std::vector<double>& nudges = {}) {
+  FontMatchInk ink;
+  ink.width = static_cast<int>((static_cast<double>(text.size()) * (0.7 + tracking) + 1.0) * em);
+  ink.height = static_cast<int>(1.5 * em);
+  for (int y = 0; y < ink.height; ++y) {
+    for (int x = 0; x < ink.width; ++x) {
+      int hits = 0;
+      for (int s = 0; s < 16; ++s) {
+        const int column = s % 4;
+        const int row = s / 4;
+        const double v = (y + (row + 0.5) / 4) / em - 1.2;
+        double pen = 0.3;
+        bool inside = false;
+        for (std::size_t i = 0; i < text.size(); ++i) {
+          pen += i < nudges.size() ? nudges[i] : 0.0;
+          const double u = (x + (column + 0.5) / 4) / em - pen;
+          inside = inside || (text[i] != ' ' && v < 0 && u > 0 && u < 0.7 && on(text[i], u, v));
+          pen += (text[i] == ' ' ? 0.3 : 0.7) + tracking;
+        }
+        hits += inside ? 1 : 0;
+      }
+      ink.values.push_back(static_cast<float>(hits / 16.0));
+    }
+  }
+  return ink;
+}
+
+void font_index_finds_the_style_a_line_is_drawn_in() {
+  const std::string letters = "loH";
+  const auto raw = patchy::test::font_index_block(
+      {index_style("Slanted", letters, slanted_letter), index_style("Upright", letters, upright_letter)});
+  const auto styles = patchy::read_font_index_block(raw);
+  CHECK(styles.size() == 2U);
+  CHECK(styles[0].family == "Slanted" && styles[1].family == "Upright" && styles[1].name == "Regular");
+  const std::vector<double> trackings{0.0, -0.03, 0.05, 0.12, 0.25};
+  const FontMatchSettings settings;
+  for (const double em : {20.0, 37.0, 110.0}) {
+    for (const double tracking : {0.0, 0.12}) {
+      const auto target = patchy::font_match_prepare_target(shape_line("Hol loH", em, tracking, upright_letter), settings);
+      CHECK(target.has_value());
+      const auto same = patchy::score_font_index_style(styles[1], 24, "Hol loH", *target, settings, trackings);
+      const auto other = patchy::score_font_index_style(styles[0], 24, "Hol loH", *target, settings, trackings);
+      CHECK(same.has_value() && other.has_value());
+      CHECK(same->cost < 0.04 && other->cost > same->cost * 3.0);
+      // At 20 pixels the ink box's whole pixels are wider than the smallest spacing step.
+      CHECK(std::abs(same->tracking - tracking) <= (em < 30.0 ? 0.05 : 0.0));
+      CHECK(std::abs(same->em_pixels - em) <= std::max(1.5, em * 0.04));
+      const auto again = patchy::score_font_index_style(styles[1], 24, "Hol loH", *target, settings, trackings);
+      CHECK(again->cost == same->cost);
+    }
+  }
+  // Only whole printable ASCII lines whose every letter the style has.
+  const auto target = patchy::font_match_prepare_target(shape_line("Hol", 40, 0.0, upright_letter), settings);
+  CHECK(!patchy::score_font_index_style(styles[1], 24, "Hole", *target, settings, trackings).has_value());
+  CHECK(!patchy::score_font_index_style(styles[1], 24, "H\xc3\xb6l", *target, settings, trackings).has_value());
+  CHECK(!patchy::score_font_index_style(styles[1], 24, "   ", *target, settings, trackings).has_value());
+  CHECK(!patchy::font_index_can_compose("") && !patchy::font_index_can_compose("caf\xc3\xa9") &&
+        patchy::font_index_can_compose("Hol ~"));
+  const auto drawn = patchy::draw_font_index_line(styles[1], 24, "Hol", 0.0, 80);
+  CHECK(drawn.has_value() && drawn->height == 80 && drawn->width > 80 &&
+        drawn->values.size() == static_cast<std::size_t>(drawn->width) * 80U);
+}
+
+void font_index_applies_kerning() {
+  auto plain = index_style("Plain", "lo", upright_letter);
+  auto kerned = plain;
+  kerned.family = "Kerned";
+  kerned.kerning = {{'l', 'o', -250}, {'o', 'l', 120}};
+  const auto raw = patchy::test::font_index_block({plain, kerned});
+  const auto styles = patchy::read_font_index_block(raw);
+  CHECK(styles.size() == 2U);
+  const FontMatchSettings settings;
+  const std::vector<double> none{0.0};
+  const auto target = patchy::font_match_prepare_target(
+      shape_line("lolo", 60, 0.0, upright_letter, {0.0, -0.25, 0.12, -0.25}), settings);
+  CHECK(target.has_value());
+  const auto with = patchy::score_font_index_style(styles[1], 24, "lolo", *target, settings, none);
+  const auto without = patchy::score_font_index_style(styles[0], 24, "lolo", *target, settings, none);
+  CHECK(with.has_value() && without.has_value() && with->cost < 0.04 && without->cost > with->cost * 3.0);
+}
+
+// The index is a download: a short or altered file is refused and never read out of bounds.
+void font_index_refuses_damaged_files() {
+  auto style = index_style("Upright", "loH", upright_letter);
+  style.kerning = {{'l', 'o', -50}};
+  const auto raw = patchy::test::font_index_block({style});
+  const auto file = patchy::test::font_index_file({raw, raw}, 2);
+  const auto header = patchy::read_font_index_header(file);
+  CHECK(header.has_value() && header->pixels_per_em == 24 && header->styles == 2 && header->blocks.size() == 2U);
+  CHECK(header->commit == std::string(40, 'c') && header->blocks[1].raw_size == raw.size());
+  CHECK(header->blocks[1].offset + header->blocks[1].packed_size == file.size());
+  for (std::size_t size = 0; size < file.size(); ++size) {
+    CHECK(!patchy::read_font_index_header(std::span<const std::uint8_t>(file).first(size)).has_value());
+  }
+  auto longer = file;
+  longer.push_back(0);
+  CHECK(!patchy::read_font_index_header(longer).has_value());
+  auto later = file;
+  later[4] = 2;  // another version
+  CHECK(!patchy::read_font_index_header(later).has_value());
+  for (std::size_t size = 0; size < raw.size(); ++size) {
+    CHECK(patchy::read_font_index_block(std::span<const std::uint8_t>(raw).first(size)).empty());
+  }
+  // Any one byte changed: either refused or still safe to compose from.
+  const FontMatchSettings settings;
+  const std::vector<double> none{0.0};
+  const auto target = patchy::font_match_prepare_target(shape_line("lo", 40, 0.0, upright_letter), settings);
+  CHECK(target.has_value());
+  for (std::size_t at = 0; at < raw.size(); ++at) {
+    auto bad = raw;
+    bad[at] = static_cast<std::uint8_t>(bad[at] ^ 0xffU);
+    for (const auto& read : patchy::read_font_index_block(bad)) {
+      (void)patchy::score_font_index_style(read, 24, "lo", *target, settings, none);
+    }
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> font_match_tests() {
@@ -209,5 +391,8 @@ std::vector<patchy::test::TestCase> font_match_tests() {
       {"font_match_a_wider_drawing_pays_the_ratio_penalty", font_match_a_wider_drawing_pays_the_ratio_penalty},
       {"font_match_scores_are_deterministic_and_need_ink", font_match_scores_are_deterministic_and_need_ink},
       {"font_match_resample_keeps_the_mean", font_match_resample_keeps_the_mean},
+      {"font_index_finds_the_style_a_line_is_drawn_in", font_index_finds_the_style_a_line_is_drawn_in},
+      {"font_index_applies_kerning", font_index_applies_kerning},
+      {"font_index_refuses_damaged_files", font_index_refuses_damaged_files},
   };
 }

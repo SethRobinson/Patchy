@@ -52,6 +52,12 @@ QHash<QByteArray, QString>& session_hashes() {
 }
 
 // Families drawn from the store that the system did not list before (compared without case).
+// The first family of every downloaded font file registered in this session, by its store name.
+QHash<QString, QString>& open_font_file_families() {
+  static QHash<QString, QString> families;
+  return families;
+}
+
 QSet<QString>& patchy_only_families() {
   static QSet<QString> families;
   return families;
@@ -363,6 +369,7 @@ RegisterOutcome register_stored_font(const QString& path, const QString& store_n
     outcome.families = installed;
     outcome.ok = true;
     session_hashes().insert(hash, store_name);
+    open_font_file_families().insert(store_name, installed.front());
     return outcome;
   }
 #endif
@@ -373,6 +380,7 @@ RegisterOutcome register_stored_font(const QString& path, const QString& store_n
   outcome.families = QFontDatabase::applicationFontFamilies(font_id);
   outcome.ok = true;
   session_hashes().insert(hash, store_name);
+  open_font_file_families().insert(store_name, outcome.families.value(0));
   note_patchy_only_families(outcome.families, before);
   return outcome;
 }
@@ -456,6 +464,23 @@ std::optional<OpenFontRecord> read_open_font_record(const QString& folder_path) 
   }
   return record;
 #endif
+}
+
+QString open_font_listed_family(const QString& folder) {
+#ifndef Q_OS_WASM
+  if (const auto path = open_font_folder_path(folder); !path.isEmpty()) {
+    if (const auto record = read_open_font_record(path); record.has_value()) {
+      for (const auto& name : record->font_files) {
+        if (const auto family = open_font_file_families().value(open_font_store_name(folder, name)); !family.isEmpty()) {
+          return family;
+        }
+      }
+    }
+  }
+#else
+  Q_UNUSED(folder);
+#endif
+  return {};
 }
 
 AddFontsResult add_open_font_folder(const QString& folder, const OpenFontRecord& record) {

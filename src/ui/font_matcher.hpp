@@ -36,6 +36,8 @@ struct FontMatchRequest {
   QImage selection;  // the selected pixels (any format; read as straight-alpha RGBA8)
   QString text;      // what the line says, as typed
   std::vector<FontMatchFace> faces;
+  // Limits a search of the Google Fonts index (ui/open_font_index.hpp) to these families.
+  std::optional<QStringList> open_families;
   int max_results = 20;
   patchy::FontMatchSettings settings;
 };
@@ -48,6 +50,11 @@ struct FontMatchCandidate {
   double pixel_size = 0.0;
   // The letter spacing (a fraction of the size) that matched best.
   double tracking = 0.0;
+  // For a font of the Google Fonts index (ui/open_font_index.hpp), which is not installed: the
+  // index block that holds it. -1 for an installed font.
+  int open_font_block = -1;
+
+  [[nodiscard]] bool is_open_font() const noexcept { return open_font_block >= 0; }
 };
 
 struct FontMatchOutcome {
@@ -71,6 +78,10 @@ struct FontMatchOutcome {
 [[nodiscard]] std::optional<patchy::FontMatchInk> render_font_match_text(const FontMatchFace& face,
                                                                          const QString& text, int pixel_size,
                                                                          double tracking);
+
+// The selection as the scorer compares it. Empty with a translated `error` when it holds no text.
+[[nodiscard]] std::optional<patchy::FontMatchTarget> prepare_font_match_target(const FontMatchRequest& request,
+                                                                               QString& error);
 
 // Runs the whole match and returns when every face is scored or `cancel` is set. Call it on the
 // GUI thread: the faces draw there, one after another, while worker threads score them.

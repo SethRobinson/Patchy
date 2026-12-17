@@ -42,7 +42,7 @@ OpenFontLinkOpener& link_opener() {
   return opener;
 }
 
-bool open_link(const QUrl& url) { return link_opener() ? link_opener()(url) : QDesktopServices::openUrl(url); }
+bool open_link(const QUrl& url) { return open_open_font_link(url); }
 
 QString size_text(qint64 bytes) { return QLocale().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat); }
 
@@ -99,6 +99,28 @@ public:
 };
 
 }  // namespace
+
+QString font_download_failure_text(ModelDownloadFailure failure) {
+  switch (failure) {
+    case ModelDownloadFailure::connection:
+      return failure_text(DownloadFailure::connection);
+    case ModelDownloadFailure::damaged:
+      return failure_text(DownloadFailure::damaged);
+    case ModelDownloadFailure::unavailable:
+      //: Find Matching Font: the list of Google Fonts could not be downloaded, the server does not have the file.
+      return QObject::tr("The list is not at its address right now.");
+    case ModelDownloadFailure::disk:
+      //: Find Matching Font: the list of Google Fonts could not be downloaded.
+      return QObject::tr("The list could not be saved. Check the free disk space.");
+    case ModelDownloadFailure::none:
+      break;
+  }
+  return {};
+}
+
+bool open_open_font_link(const QUrl& url) {
+  return link_opener() ? link_opener()(url) : QDesktopServices::openUrl(url);
+}
 
 void set_open_font_link_opener_for_testing(OpenFontLinkOpener opener) { link_opener() = std::move(opener); }
 
