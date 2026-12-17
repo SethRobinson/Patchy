@@ -17542,6 +17542,14 @@ Czy chcesz go zastąpić?</translation>
         <translation>Brak dobrego dopasowania: to tylko najbliższe czcionki. Sprawdź tekst i zaznaczenie.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>Opcje PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Używa własnej palety dokumentu. Kolory: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>Obszar roboczy „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
     </message>

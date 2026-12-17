@@ -17479,6 +17479,14 @@ Do you want to replace it?</source>
         <translation>Ninguna coincide bien: estas son solo las fuentes más parecidas. Compruebe el texto y la selección.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>Opciones de PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Usa la paleta propia del documento. Colores: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>La mesa de trabajo &quot;%1&quot; está oculta, por lo que esta capa no se muestra.</translation>
     </message>

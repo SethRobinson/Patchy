@@ -17479,6 +17479,14 @@ Sostituirlo?</translation>
         <translation>Nessuna buona corrispondenza: questi sono solo i font più simili. Controlla il testo e la selezione.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>Opzioni PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Usa la tavolozza propria del documento. Colori: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>La tavola da disegno &quot;%1&quot; è nascosta, quindi questo livello non viene mostrato.</translation>
     </message>

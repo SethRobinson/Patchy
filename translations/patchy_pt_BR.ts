@@ -17479,6 +17479,14 @@ Deseja substituí-lo?</translation>
         <translation>Nenhuma boa correspondência: estas são apenas as fontes mais próximas. Verifique o texto e a seleção.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>Opções PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Usa a paleta do próprio documento. Cores: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>A prancheta &quot;%1&quot; está oculta, por isso esta camada não aparece.</translation>
     </message>

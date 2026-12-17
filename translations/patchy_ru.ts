@@ -8489,7 +8489,7 @@ RGB: %2, %3, %4</translation>
     </message>
     <message>
         <source>Type:</source>
-        <translation>Текст:</translation>
+        <translation>Тип:</translation>
     </message>
     <message>
         <source>Color...</source>
@@ -17540,6 +17540,14 @@ Do you want to replace it?</source>
     <message>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Близкого совпадения нет: это лишь самые похожие шрифты. Проверьте текст и выделение.</translation>
+    </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>Параметры PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Используется собственная палитра документа. Цвета: %1.</translation>
     </message>
     <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>

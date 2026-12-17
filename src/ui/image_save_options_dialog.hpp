@@ -133,6 +133,20 @@ void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
 // "Lossy (smaller file)" (item data false) and "Lossless (larger file)" (true), sized to its
 // entries.
 [[nodiscard]] QComboBox* make_lossless_compression_combo(QWidget* parent, const QString& object_name, bool lossless);
+// The Type row of PNG Options (File > Export As PNG) and File > Export for Web (GitHub issue
+// 855): "Full color" (item data "full") and "Palette" ("palette").
+[[nodiscard]] QComboBox* make_png_type_combo(QWidget* parent, const QString& object_name, bool palette);
+// The Colors (2 to 256) and Dither (None or Diffusion, with its Amount) rows of a quantized
+// palette: PNG Options and Export for Web's PNG and GIF settings. Object names are
+// `<prefix>ColorsSlider`, `<prefix>ColorsSpin`, `<prefix>DitherCombo` (item data "none",
+// "diffusion") and `<prefix>DitherAmountSpin`. Amount is enabled only with Diffusion.
+struct PaletteColorRows {
+  QSpinBox* colors{nullptr};
+  QComboBox* dither{nullptr};
+  QSpinBox* amount{nullptr};
+};
+[[nodiscard]] PaletteColorRows add_palette_color_rows(QFormLayout* form, QWidget* parent, const QString& prefix,
+                                                      int colors, bool dither, int amount);
 // A form label with an info mark after it whose tooltip (and click) shows `note`: the label is
 // `label_object_name`, the mark `mark_object_name`. Pass it as the row's label widget.
 [[nodiscard]] QWidget* make_info_marked_form_label(QWidget* parent, const QString& text,
@@ -150,7 +164,8 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // the export flows, never Save/Save As. document_size drives the Resize row; an empty size
 // hides it. ICO/CUR never get the section (their size list defines the output).
 // `document` (optional) is what a preview can read: the DDS form's Preview Mipmaps button
-// encodes it at the dialog's current choices and is hidden without one, and the JPEG, WebP,
+// encodes it at the dialog's current choices and is hidden without one, PNG Options locks its
+// Type to Palette for a Palette mode document, and the JPEG, WebP,
 // JPEG 2000, AVIF, JPEG XL and (for_export) PNG forms show "File size:" by OK and Cancel,
 // encoded in the background (GitHub issues 855 and 856).
 [[nodiscard]] std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const QString& extension,

@@ -17416,6 +17416,14 @@ Do you want to replace it?</source>
         <translation>よく一致するフォントがありません。これらは最も近いフォントです。テキストと選択範囲を確認してください。</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>PNG オプション</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>ドキュメント自体のパレットを使用します。色数: %1。</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>アートボード「%1」が非表示のため、このレイヤーは表示されません。</translation>
     </message>

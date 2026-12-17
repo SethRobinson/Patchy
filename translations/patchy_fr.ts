@@ -17479,6 +17479,14 @@ Voulez-vous le remplacer ?</translation>
         <translation>Aucune bonne correspondance : ce ne sont que les polices les plus proches. Vérifiez le texte et la sélection.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>Options PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Utilise la palette propre au document. Couleurs : %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>Le plan de travail « %1 » est masqué, ce calque ne s&apos;affiche donc pas.</translation>
     </message>

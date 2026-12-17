@@ -17479,6 +17479,14 @@ Each item&apos;s own View setting still applies.</source>
         <translation>אין התאמה קרובה: אלה רק הגופנים הדומים ביותר. כדאי לבדוק את הטקסט ואת הבחירה.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>אפשרויות PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>נעשה שימוש בלוח הצבעים של המסמך עצמו. צבעים: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>משטח היצירה &quot;%1&quot; מוסתר, ולכן השכבה הזו אינה מוצגת.</translation>
     </message>

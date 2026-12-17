@@ -17416,6 +17416,14 @@ Do you want to replace it?</source>
         <translation>沒有接近的相符字型：這些只是最相似的字型。請檢查文字和選取範圍。</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>PNG 選項</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>使用文件自身的調色盤。顏色數: %1。</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>工作區域「%1」已隱藏，因此不會顯示此圖層。</translation>
     </message>

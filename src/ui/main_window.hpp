@@ -3498,6 +3498,14 @@ private:
   QListWidgetItem* make_layer_list_item(const LayerListRowSpec& row, std::optional<LayerId> active);
   QWidget* make_layer_list_row_widget(const LayerListRowSpec& row, std::optional<LayerId> active,
                                       LayerEditTarget edit_target, std::optional<LayerId> session_layer);
+  // One spec per row the panel shows for the active document, in list order, the items still
+  // null. `included` holds the layers an active filter lists; null means no filter.
+  [[nodiscard]] std::vector<LayerListRowSpec> layer_list_row_specs(const std::set<LayerId>* included);
+  // Brings the rows in line with session().collapsed_layer_groups after folders opened or
+  // closed: removes and adds only those folders' child rows and turns their arrows, so every
+  // other row keeps its widget. False, changing nothing, when the rows no longer match the
+  // layer tree or a filter is on (a full refresh_layer_list is due).
+  bool update_layer_rows_for_folder_toggle();
   // Adds the rows for freshly duplicated layers without rebuilding the panel; false when
   // the copies need a full refresh_layer_list instead (GitHub issue 402).
   bool insert_duplicated_layer_rows(const std::vector<LayerId>& copy_ids_top_to_bottom);

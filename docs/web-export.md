@@ -190,6 +190,23 @@ object keyed like the settings above (`name`, `format`, that format's keys, `fra
 percent, `trim`, `convertToSrgb`); the keys are persisted identifiers. Reset returns every option
 to its first-use default and keeps the compare mode and reveal choice.
 
+## PNG Options
+
+Export As PNG (File > Export > Flat Image, Export Layer As, sprite sheets and image sequences) opens
+PNG Options: Type (Full color or Palette) and, for Palette, Colors and Dither, above the shared Export
+section (GitHub issue 855, `prompt_png_export_options` in `src/ui/image_save_options_dialog.cpp`). The
+rows are Export for Web's (`make_png_type_combo`, `add_palette_color_rows`) with the same ranges, and
+the [File size](web-export-engine.md#preview-engine) follows them. Save As PNG has no dialog and
+writes full color (Seth, December 17, 2026).
+
+The last choice is kept as `saveOptions/pngColors` (`full`, `palette`; default `full`),
+`saveOptions/pngPaletteColors` (256), `saveOptions/pngDither` (`none`, `diffusion`) and
+`saveOptions/pngDitherAmount` (100), apart from the `exportForWeb/` ones. Only the dialog reads them,
+never `load_image_save_option_defaults`: Save, `--export` and scripts stay full color. A Palette mode
+document is always written with its own palette, so Type shows Palette, disabled, with a note giving
+its color count, and nothing is remembered. A 16-bit document saved as Palette becomes 8-bit.
+Test: `ui_png_options_type_palette_and_memory`.
+
 ## Scripting
 
 `doc.exportAs(path, options)` and `doc.saveAs` take `progressive`, `optimizeCoding` and

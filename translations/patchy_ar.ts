@@ -17731,6 +17731,14 @@ Each item&apos;s own View setting still applies.</source>
         <translation>لا يوجد تطابق قريب: هذه مجرد أقرب الخطوط. تحقق من النص والتحديد.</translation>
     </message>
     <message>
+        <source>PNG Options</source>
+        <translation>خيارات PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>يستخدم لوحة ألوان المستند نفسه. الألوان: %1.</translation>
+    </message>
+    <message>
         <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>لوح الرسم &quot;%1&quot; مخفي، لذلك لا تظهر هذه الطبقة.</translation>
     </message>

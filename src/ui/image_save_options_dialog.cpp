@@ -1533,6 +1533,54 @@ QComboBox* make_lossless_compression_combo(QWidget* parent, const QString& objec
   return combo;
 }
 
+QComboBox* make_png_type_combo(QWidget* parent, const QString& object_name, bool palette) {
+  auto* combo = new QComboBox(parent);
+  combo->setObjectName(object_name);
+  combo->addItem(QObject::tr("Full color"), QStringLiteral("full"));
+  combo->addItem(QObject::tr("Palette"), QStringLiteral("palette"));
+  combo->setCurrentIndex(palette ? 1 : 0);
+  combo->setToolTip(
+      QObject::tr("Palette writes up to 256 colors, much smaller for flat graphics, logos and screenshots."));
+  return combo;
+}
+
+PaletteColorRows add_palette_color_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors,
+                                        bool dither, int amount) {
+  PaletteColorRows rows;
+  rows.colors = add_dialog_slider_spin_row(form, parent, QObject::tr("Colors:"), prefix + QStringLiteral("ColorsSlider"),
+                                           prefix + QStringLiteral("ColorsSpin"), 2, 256, colors);
+  rows.colors->parentWidget()->setToolTip(
+      QObject::tr("The most colors the palette may hold. An image with fewer colors keeps them exactly."));
+  auto* dither_row = new QWidget(parent);
+  auto* dither_layout = new QHBoxLayout(dither_row);
+  dither_layout->setContentsMargins(0, 0, 0, 0);
+  dither_layout->setSpacing(8);
+  rows.dither = new QComboBox(dither_row);
+  rows.dither->setObjectName(prefix + QStringLiteral("DitherCombo"));
+  rows.dither->addItem(QObject::tr("None"), QStringLiteral("none"));
+  rows.dither->addItem(QObject::tr("Diffusion"), QStringLiteral("diffusion"));
+  rows.dither->setCurrentIndex(dither ? 1 : 0);
+  rows.dither->setToolTip(QObject::tr("Diffusion mixes neighboring palette colors so gradients band less. "
+                                      "It usually makes the file larger."));
+  dither_layout->addWidget(rows.dither, 1);
+  auto* amount_label = new QLabel(QObject::tr("Amount:"), dither_row);
+  dither_layout->addWidget(amount_label);
+  auto* amount_spin = new UnitIntSpinBox(SpinUnit::Percent, dither_row);
+  amount_spin->setObjectName(prefix + QStringLiteral("DitherAmountSpin"));
+  amount_spin->setRange(0, 100);
+  amount_spin->setValue(amount);
+  configure_dialog_spinbox(amount_spin, 76);
+  rows.amount = amount_spin;
+  dither_layout->addWidget(amount_spin);
+  form->addRow(QObject::tr("Dither:"), dither_row);
+  const auto sync_amount = [combo = rows.dither, amount_spin] {
+    amount_spin->setEnabled(combo->currentData().toString() == QStringLiteral("diffusion"));
+  };
+  QObject::connect(rows.dither, &QComboBox::currentIndexChanged, amount_spin, [sync_amount](int) { sync_amount(); });
+  sync_amount();
+  return rows;
+}
+
 namespace {
 
 // The mode radios of the WebP, JPEG XL and GIF options dialogs for a document with frames to
@@ -1760,6 +1808,103 @@ void save_image_save_option_defaults(const ImageSaveOptions& options) {
   settings.setValue(QStringLiteral("saveOptions/ddsCompression"), dds_compression_key(options.dds_compression));
   settings.setValue(QStringLiteral("saveOptions/ddsMipmapMode"), dds_mipmap_choice_key(options.dds_mipmaps));
 }
+
+namespace {
+
+// PNG Options, the dialog of every Export As PNG (docs/web-export.md, "PNG Options"): Type and,
+// for Palette, Export for Web's Colors and Dither rows, above the Export section. The last choice
+// is kept under saveOptions/png* and read only here, so Save, Save As, the command line and
+// scripts keep writing full color whatever was exported last.
+std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, ImageSaveOptions options,
+                                                          QSize document_size, const Document* document) {
+  const auto stored = app_settings();
+  // A Palette mode document is always written with its own colors (indexed_png8_image).
+  const int own_colors = document != nullptr && document->palette_editing().has_value()
+                             ? static_cast<int>(document->palette_editing()->palette.colors.size())
+                             : 0;
+  QDialog dialog(parent);
+  // The name it had as a section-only dialog, which tests and automation look up.
+  dialog.setObjectName(QStringLiteral("exportScaleOptionsDialog"));
+  auto* content = create_options_dialog_chrome(dialog, QObject::tr("PNG Options"));
+  auto* form = new QFormLayout();
+  form->setContentsMargins(0, 0, 0, 0);
+  form->setHorizontalSpacing(10);
+  form->setVerticalSpacing(8);
+  auto* type = make_png_type_combo(
+      &dialog, QStringLiteral("pngTypeCombo"),
+      own_colors > 0 ||
+          stored.value(QStringLiteral("saveOptions/pngColors")).toString() == QStringLiteral("palette"));
+  type->setEnabled(own_colors == 0);
+  form->addRow(QObject::tr("Type:"), type);
+  const auto rows = add_palette_color_rows(
+      form, &dialog, QStringLiteral("png"),
+      std::clamp(stored.value(QStringLiteral("saveOptions/pngPaletteColors"), 256).toInt(), 2, 256),
+      stored.value(QStringLiteral("saveOptions/pngDither")).toString() == QStringLiteral("diffusion"),
+      std::clamp(stored.value(QStringLiteral("saveOptions/pngDitherAmount"), 100).toInt(), 0, 100));
+  for (auto* spin : {rows.colors, rows.amount}) {
+    configure_dialog_spinbox(spin, kQualitySpinWithButtonsWidth);
+    show_dialog_spin_step_buttons(spin);
+  }
+  auto* note = new QLabel(own_colors > 0
+                              ? QObject::tr("Uses the document's own palette. Colors: %1.").arg(own_colors)
+                              : QObject::tr("Pixels under 50% opacity become transparent."),
+                          &dialog);
+  note->setObjectName(QStringLiteral("pngPaletteNote"));
+  note->setWordWrap(true);
+  set_themed_style(*note, QStringLiteral("QLabel { color: @hint_text; } QLabel:disabled { color: @text_disabled; }"));
+  form->addRow(QString(), note);
+  content->addLayout(form);
+
+  const auto quantizes = [type, own_colors] {
+    return own_colors == 0 && type->currentData().toString() == QStringLiteral("palette");
+  };
+  const auto show_rows = [&] {
+    const bool palette = quantizes();
+    form->setRowVisible(rows.colors->parentWidget(), palette);
+    form->setRowVisible(rows.dither->parentWidget(), palette);
+    form->setRowVisible(note, palette || own_colors > 0);
+  };
+  show_rows();
+  auto* size_label = make_file_size_label(dialog, document);
+  const auto section = finish_options_dialog(content, dialog, /*for_export*/ true, QStringLiteral("png"),
+                                             document_size, nullptr, {size_label});
+  QObject::connect(type, &QComboBox::currentIndexChanged, &dialog, [&](int) {
+    show_rows();
+    fit_options_dialog_height(dialog);
+  });
+  if (own_colors == 0) {
+    // Filled pixels are opaque, so nothing is cut.
+    note->setEnabled(!section->fill_transparency->isChecked());
+    QObject::connect(section->fill_transparency, &QRadioButton::toggled, note,
+                     [note](bool fill) { note->setEnabled(!fill); });
+  }
+  const auto read = [&, base = options](bool persist) {
+    auto current = base;
+    current.png_palette = quantizes();
+    if (current.png_palette) {
+      current.palette_colors = rows.colors->value();
+      current.palette_dither = rows.dither->currentData().toString() == QStringLiteral("diffusion");
+      current.palette_dither_amount = rows.amount->value();
+    }
+    apply_export_section(current, *section, persist);
+    return current;
+  };
+  start_file_size_estimate(dialog, size_label, document, QStringLiteral("png"), [&] { return read(false); });
+
+  if (exec_dialog(dialog) != QDialog::Accepted) {
+    return std::nullopt;
+  }
+  if (own_colors == 0) {
+    auto settings = app_settings();
+    settings.setValue(QStringLiteral("saveOptions/pngColors"), type->currentData().toString());
+    settings.setValue(QStringLiteral("saveOptions/pngPaletteColors"), rows.colors->value());
+    settings.setValue(QStringLiteral("saveOptions/pngDither"), rows.dither->currentData().toString());
+    settings.setValue(QStringLiteral("saveOptions/pngDitherAmount"), rows.amount->value());
+  }
+  return read(true);
+}
+
+}  // namespace
 
 std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const QString& extension,
                                                           ImageSaveOptions options, bool for_export,
@@ -2780,21 +2925,17 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     return options;
   }
 
+  // Export As PNG (GitHub issue 855); Save and Save As write full color without a dialog.
+  if (for_export && extension.compare(QStringLiteral("png"), Qt::CaseInsensitive) == 0) {
+    return prompt_png_export_options(parent, std::move(options), document_size, document);
+  }
+
   // Formats with no format-specific options still get the shared Export section.
   if (for_export && !is_ico_extension(extension) && !is_cur_extension(extension)) {
     QDialog dialog(parent);
     dialog.setObjectName(QStringLiteral("exportScaleOptionsDialog"));
     auto* content = create_options_dialog_chrome(dialog, QObject::tr("Export Options"));
-    // PNG has no options of its own; its File size follows the Export section (GitHub issue 855).
-    const bool png = extension.compare(QStringLiteral("png"), Qt::CaseInsensitive) == 0;
-    auto* size_label = png ? make_file_size_label(dialog, document) : nullptr;
-    const auto section =
-        finish_options_dialog(content, dialog, /*for_export*/ true, extension, document_size, nullptr, {size_label});
-    start_file_size_estimate(dialog, size_label, document, QStringLiteral("png"), [&, base = options] {
-      auto current = base;
-      apply_export_section(current, *section, /*persist*/ false);
-      return current;
-    });
+    const auto section = finish_options_dialog(content, dialog, /*for_export*/ true, extension, document_size);
     if (exec_dialog(dialog) != QDialog::Accepted) {
       return std::nullopt;
     }
