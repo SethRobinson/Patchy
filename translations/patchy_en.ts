@@ -17460,6 +17460,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -17415,6 +17415,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>よく一致するフォントがありません。これらは最も近いフォントです。テキストと選択範囲を確認してください。</translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>PNG オプション</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>ドキュメント自体のパレットを使用します。色数: %1。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

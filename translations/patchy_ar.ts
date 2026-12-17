@@ -17730,6 +17730,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>لا يوجد تطابق قريب: هذه مجرد أقرب الخطوط. تحقق من النص والتحديد.</translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>خيارات PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>يستخدم لوحة ألوان المستند نفسه. الألوان: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

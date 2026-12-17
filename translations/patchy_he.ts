@@ -17478,6 +17478,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>אין התאמה קרובה: אלה רק הגופנים הדומים ביותר. כדאי לבדוק את הטקסט ואת הבחירה.</translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>אפשרויות PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>נעשה שימוש בלוח הצבעים של המסמך עצמו. צבעים: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -175,7 +175,7 @@ struct ImageSaveOptions {
   // "0.25s" token in a layer name overrides it per frame. Persists as
   // saveOptions/gifFrameDelayCs.
   int gif_frame_delay_cs{10};
-  // GIF and palette PNG (File > Export for Web, docs/web-export.md; scripts pass `colors`,
+  // GIF and palette PNG (File > Export for Web and PNG Options, docs/web-export.md; scripts pass `colors`,
   // `dither`, `ditherAmount` and `pngColors`): the color count (2..256, one slot reserved
   // for transparency when needed), Floyd-Steinberg error diffusion and its amount (0..100),
   // and PNG written as an indexed palette image (tRNS for transparency, cut at 50% alpha).

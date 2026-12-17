@@ -2326,7 +2326,8 @@ void ui_save_options_file_size_png_jp2_avif_jxl() {
     };
   };
 
-  // Export As PNG: the Export section alone decides the file.
+  // Export As PNG, the Export section's choices (the Type and palette ones:
+  // ui_png_options_type_palette_and_memory).
   const auto bigger_pixels = [](QDialog& dialog) {
     auto* scale = dialog.findChild<QComboBox*>(QStringLiteral("exportScaleCombo"));
     CHECK(scale != nullptr && scale->count() > 1);
@@ -2433,6 +2434,181 @@ void ui_save_options_file_size_png_jp2_avif_jxl() {
 
 // A slow encode holds nothing up: the dialog opens, takes changes and closes while the encode
 // runs on, and its late result finds no dialog (GitHub issue 856).
+// GitHub issue 855: Export As PNG's dialog is PNG Options, with Export for Web's Type, Colors and
+// Dither rows. Palette writes an indexed PNG of at most that many colors, the File size follows
+// the rows, and the choice is remembered for the next Export As but never reaches Save or scripts.
+void ui_png_options_type_palette_and_memory() {
+  auto stored = patchy::ui::app_settings();
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+  const auto photo = textured_document(480, 320);
+  const auto seed = patchy::ui::load_image_save_option_defaults();
+  const auto png = QStringLiteral("png");
+  const auto dialog_name = QStringLiteral("exportScaleOptionsDialog");
+  const QTemporaryDir folder;
+  struct Rows {
+    QComboBox* type;
+    QSpinBox* colors;
+    QComboBox* dither;
+    QSpinBox* amount;
+    QLabel* note;
+    [[nodiscard]] bool complete() const { return type && colors && dither && amount && note; }
+  };
+  const auto find_rows = [](QDialog& dialog) {
+    const Rows rows{dialog.findChild<QComboBox*>(QStringLiteral("pngTypeCombo")),
+                    dialog.findChild<QSpinBox*>(QStringLiteral("pngColorsSpin")),
+                    dialog.findChild<QComboBox*>(QStringLiteral("pngDitherCombo")),
+                    dialog.findChild<QSpinBox*>(QStringLiteral("pngDitherAmountSpin")),
+                    dialog.findChild<QLabel*>(QStringLiteral("pngPaletteNote"))};
+    CHECK(rows.complete());
+    return rows;
+  };
+  const auto prompt = [&](const patchy::Document& document, const std::function<void(QDialog&)>& inspect) {
+    std::optional<patchy::ui::ImageSaveOptions> chosen;
+    with_save_options_dialog(
+        dialog_name,
+        [&] {
+          chosen = patchy::ui::prompt_image_save_options(nullptr, png, seed, /*for_export*/ true,
+                                                         QSize(document.width(), document.height()), &document);
+        },
+        inspect);
+    return chosen;
+  };
+  const auto written = [&](const patchy::Document& document, const patchy::ui::ImageSaveOptions& options) {
+    const auto path = folder.filePath(QStringLiteral("written.png"));
+    patchy::ui::write_flat_image_file(document, path, png, options);
+    return QImage(path);
+  };
+
+  // Full color first: no palette rows, and a truecolor file.
+  auto chosen = prompt(photo, [&](QDialog& dialog) {
+    const auto rows = find_rows(dialog);
+    if (!rows.complete()) return;
+    bool titled = false;
+    for (const auto* label : dialog.findChildren<QLabel*>()) {
+      titled = titled || label->text() == QStringLiteral("PNG Options");
+    }
+    CHECK(titled);
+    CHECK(rows.type->isEnabled() && rows.type->currentData().toString() == QStringLiteral("full"));
+    CHECK(!rows.colors->isVisible() && !rows.dither->isVisible() && !rows.amount->isVisible());
+    CHECK(!rows.note->isVisible());
+    CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)); }));
+    CHECK(clipped_labels(dialog).isEmpty());
+    patchy::test::ui::save_widget_artifact("i855_png_options_full_color", dialog);
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && !chosen->png_palette);
+  if (chosen.has_value()) {
+    const auto image = written(photo, *chosen);
+    CHECK(!image.isNull() && image.format() != QImage::Format_Indexed8);
+  }
+
+  // Palette: the rows open, every one of them moves the File size, and so does going back.
+  QString palette;
+  chosen = prompt(photo, [&](QDialog& dialog) {
+    const auto rows = find_rows(dialog);
+    auto* label = file_size_label(dialog);
+    CHECK(label != nullptr);
+    if (!rows.complete() || label == nullptr) return;
+    CHECK(wait_until([&] { return shows_a_file_size(label); }));
+    const auto full = label->text();
+    const int full_height = dialog.height();
+    const auto changes_the_size = [&](const std::function<void()>& change) {
+      const auto before = label->text();
+      change();
+      CHECK(label->text() == before + QStringLiteral(" ..."));
+      CHECK(wait_until([&] { return shows_a_file_size(label); }));
+      CHECK(label->text() != before);
+    };
+    changes_the_size([&] { rows.type->setCurrentIndex(1); });
+    QApplication::processEvents();
+    CHECK(rows.colors->isVisible() && rows.dither->isVisible() && rows.amount->isVisible() && rows.note->isVisible());
+    CHECK(rows.colors->minimum() == 2 && rows.colors->maximum() == 256 && rows.colors->value() == 256);
+    CHECK(!rows.amount->isEnabled() && rows.amount->value() == 100);
+    CHECK(dialog.height() > full_height);
+    changes_the_size([&] { rows.colors->setValue(64); });
+    changes_the_size([&] { rows.dither->setCurrentIndex(1); });
+    CHECK(rows.amount->isEnabled());
+    changes_the_size([&] { rows.amount->setValue(60); });
+    palette = label->text();
+    CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+    patchy::test::ui::save_widget_artifact("i855_png_options_palette", dialog);
+    rows.type->setCurrentIndex(0);
+    QApplication::processEvents();
+    CHECK(label->text() == full);
+    CHECK(std::abs(dialog.height() - full_height) <= 2);
+    rows.type->setCurrentIndex(1);
+    CHECK(label->text() == palette);
+    auto* fill = dialog.findChild<QRadioButton*>(QStringLiteral("exportFillTransparencyRadio"));
+    auto* keep = dialog.findChild<QRadioButton*>(QStringLiteral("exportKeepTransparencyRadio"));
+    CHECK(fill != nullptr && keep != nullptr);
+    if (fill != nullptr && keep != nullptr) {
+      fill->click();
+      CHECK(!rows.note->isEnabled());
+      keep->click();
+      CHECK(rows.note->isEnabled());
+    }
+    CHECK(wait_until([&] { return label->text() == palette; }));
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && chosen->png_palette && chosen->palette_colors == 64 && chosen->palette_dither &&
+        chosen->palette_dither_amount == 60);
+  if (chosen.has_value()) {
+    CHECK(palette == saved_file_size_label(photo, png, *chosen));
+    const auto image = written(photo, *chosen);
+    CHECK(image.format() == QImage::Format_Indexed8);
+    CHECK(image.colorCount() > 2 && image.colorCount() <= 64);
+  }
+
+  // Remembered, for a Cancel too (which stores nothing), and only by this dialog.
+  for (int pass = 0; pass < 2; ++pass) {
+    (void)prompt(photo, [&](QDialog& dialog) {
+      const auto rows = find_rows(dialog);
+      if (!rows.complete()) return;
+      CHECK(rows.type->currentData().toString() == QStringLiteral("palette"));
+      CHECK(rows.colors->isVisible() && rows.colors->value() == 64);
+      CHECK(rows.dither->currentData().toString() == QStringLiteral("diffusion"));
+      CHECK(rows.amount->isEnabled() && rows.amount->value() == 60);
+      CHECK(clipped_labels(dialog).isEmpty());
+      rows.colors->setValue(8);
+      rows.dither->setCurrentIndex(0);
+    });
+  }
+  const auto defaults = patchy::ui::load_image_save_option_defaults();
+  CHECK(!defaults.png_palette && defaults.palette_colors == 256 && !defaults.palette_dither);
+
+  // A Palette mode document keeps its own colors: Type shows Palette, locked, and the remembered
+  // choice stays as it was.
+  auto indexed = textured_document(64, 48);
+  patchy::DocumentPaletteEditing editing;
+  editing.palette.colors = {patchy::RgbColor{0, 0, 0}, patchy::RgbColor{255, 255, 255}, patchy::RgbColor{200, 40, 40}};
+  editing.palette_revision = 1;
+  indexed.palette_editing() = editing;
+  stored.setValue(QStringLiteral("saveOptions/pngColors"), QStringLiteral("full"));
+  stored.sync();
+  chosen = prompt(indexed, [&](QDialog& dialog) {
+    const auto rows = find_rows(dialog);
+    if (!rows.complete()) return;
+    CHECK(!rows.type->isEnabled() && rows.type->currentData().toString() == QStringLiteral("palette"));
+    CHECK(!rows.colors->isVisible() && !rows.dither->isVisible());
+    CHECK(rows.note->isVisible() && rows.note->text().contains(QStringLiteral("3")));
+    CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)); }));
+    CHECK(clipped_labels(dialog).isEmpty());
+    patchy::test::ui::save_widget_artifact("i855_png_options_palette_mode", dialog);
+    dialog.accept();
+  });
+  CHECK(chosen.has_value());
+  if (chosen.has_value()) {
+    const auto image = written(indexed, *chosen);
+    CHECK(image.format() == QImage::Format_Indexed8 && image.colorCount() == 3);
+  }
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/pngColors")).toString() == QStringLiteral("full"));
+  CHECK(stored.value(QStringLiteral("saveOptions/pngPaletteColors")).toInt() == 64);
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+}
+
 void ui_save_options_file_size_close_while_encoding() {
   auto stored = patchy::ui::app_settings();
   stored.remove(QStringLiteral("saveOptions"));
@@ -3130,6 +3306,7 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_web_export_avif_speed_slider_row", ui_web_export_avif_speed_slider_row},
       {"ui_save_options_file_size_follows_the_choices", ui_save_options_file_size_follows_the_choices},
       {"ui_save_options_file_size_png_jp2_avif_jxl", ui_save_options_file_size_png_jp2_avif_jxl},
+      {"ui_png_options_type_palette_and_memory", ui_png_options_type_palette_and_memory},
       {"ui_save_options_file_size_close_while_encoding", ui_save_options_file_size_close_while_encoding},
       {"ui_web_export_defaults_and_options", ui_web_export_defaults_and_options},
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},
