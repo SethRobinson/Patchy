@@ -365,6 +365,17 @@ private:
   QSize size_;
 };
 
+// A folder arrow's look and tooltip for an open or a closed folder.
+void show_folder_disclosure_state(QToolButton& disclosure, bool expanded) {
+  disclosure.setChecked(expanded);
+  disclosure.setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+  disclosure.setToolTip(
+      expanded ? resolve_modifier_names(QObject::tr(
+                     "Collapse folder (%ALT%-click includes nested folders, %CTRL%+%ALT%-click all folders)"))
+               : resolve_modifier_names(QObject::tr(
+                     "Expand folder (%ALT%-click includes nested folders, %CTRL%+%ALT%-click all folders)")));
+}
+
 // The eye's in-place update (set_layer_visibility) dims or restores a row's badges
 // without rebuilding the row.
 void set_layer_row_badges_dimmed(QWidget* row, bool dimmed) {
@@ -2127,18 +2138,11 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
     auto* disclosure = new QToolButton(row);
     disclosure->setObjectName(QStringLiteral("layerFolderDisclosureButton"));
     disclosure->setCheckable(true);
-    disclosure->setChecked(group_expanded);
-    disclosure->setArrowType(group_expanded ? Qt::DownArrow : Qt::RightArrow);
     disclosure->setToolButtonStyle(Qt::ToolButtonIconOnly);
     disclosure->setFixedSize(kLayerDisclosureSlotWidth, kLayerFolderDisclosureHeight);
     // An empty folder toggles too (GitHub issue 229): a new folder can be closed before
     // anything goes in, and a PSD's closed empty folder can be opened.
-    disclosure->setToolTip(
-        group_expanded
-            ? resolve_modifier_names(QObject::tr(
-                  "Collapse folder (%ALT%-click includes nested folders, %CTRL%+%ALT%-click all folders)"))
-            : resolve_modifier_names(QObject::tr(
-                  "Expand folder (%ALT%-click includes nested folders, %CTRL%+%ALT%-click all folders)")));
+    show_folder_disclosure_state(*disclosure, group_expanded);
     record_click_modifiers(disclosure);
     QObject::connect(disclosure, &QToolButton::clicked, row,
                      [parent, disclosure, id = layer.id(),
@@ -3902,7 +3906,9 @@ void MainWindow::toggle_layer_folder_expanded(LayerId id, bool include_nested) {
     }
   }
 
-  refresh_layer_list();
+  if (!update_layer_rows_for_folder_toggle()) {
+    refresh_layer_list();
+  }
   statusBar()->showMessage(include_nested
                                ? (was_collapsed ? tr("Folder and nested folders expanded")
                                                 : tr("Folder and nested folders collapsed"))
@@ -3925,7 +3931,9 @@ void MainWindow::toggle_all_layer_folders_expanded(LayerId reference_id) {
     collect_layer_group_ids(document().layers(), collapsed_groups);
   }
 
-  refresh_layer_list();
+  if (!update_layer_rows_for_folder_toggle()) {
+    refresh_layer_list();
+  }
   statusBar()->showMessage(was_collapsed ? tr("All folders expanded") : tr("All folders collapsed"));
 }
 
@@ -5070,10 +5078,6 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   const auto& list_filter = session().layer_filter;
   const bool filter_active = !filter_text.isEmpty() || list_filter.active();
   const auto* background_layer = document_background_layer();
-  std::optional<LayerId> background_id;
-  if (background_layer != nullptr) {
-    background_id = background_layer->id();
-  }
   // A selection change from outside the panel rebuilds before it selects its rows, so
   // Selected only lists the layer about to become active rather than the one leaving.
   const auto filter_active_id =
@@ -5116,41 +5120,13 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   // for the 622-row Affinity card template; batched, the item and insert
   // passes cost ~10 ms and the whole rebuild ~0.4 s, all of it genuine widget
   // construction and QSS polish). Pass 3 attaches the row widgets.
-  std::vector<LayerListRowSpec> pending_rows;
-  std::function<void(const std::vector<Layer>&, int, bool, LayerLockFlags)> append_layers =
-      [&](const std::vector<Layer>& layers, int depth, bool ancestors_visible, LayerLockFlags ancestor_lock_flags) {
-    for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
-      if (filter_active && !filter_included_ids.contains(it->id())) {
-        continue;
-      }
-      const auto effective_visible = ancestors_visible && it->visible();
-      const auto effective_lock_flags = ancestor_lock_flags | layer_lock_flags(*it);
-      const auto is_group = it->kind() == LayerKind::Group;
-      // While filtering, shown groups are force-expanded for display only
-      // (session collapse state untouched) so matches inside collapsed
-      // folders get rows and the expand arrow matches what is shown.
-      const auto group_expanded =
-          !is_group || filter_active || !collapsed_groups.contains(it->id());
-      const auto sibling_index = static_cast<std::size_t>(std::distance(layers.begin(), it.base())) - 1U;
-      const auto row_clipped =
-          !is_group && it->clipped() && effective_clip_base(layers, sibling_index) != nullptr;
-      const auto item_started = std::chrono::steady_clock::now();
-      // The Background (core background_layer, GitHub issue 274) shows one lock badge.
-      const auto background_row = depth == 0 && background_id.has_value() && it->id() == *background_id;
-      LayerListRowSpec row{nullptr, &*it, depth, ancestors_visible, group_expanded,
-                           ancestor_lock_flags, row_clipped, background_row};
-      row.item = make_layer_list_item(row, active);
-      pending_rows.push_back(row);
-      item_ms += phase_ms(item_started);
-      if (is_group && group_expanded) {
-        // Folders pass on their editing locks, not Prevent Auto-Nesting.
-        append_layers(it->children(), depth + 1, effective_visible, effective_lock_flags & kLayerLockAll);
-      }
-    }
-  };
   const auto build_started = std::chrono::steady_clock::now();
   layer_list_arrow_column_ = layer_list_needs_arrow_column(doc);
-  append_layers(doc.layers(), 0, true, kLayerLockNone);
+  auto pending_rows = layer_list_row_specs(filter_active ? &filter_included_ids : nullptr);
+  for (auto& pending : pending_rows) {
+    pending.item = make_layer_list_item(pending, active);
+  }
+  item_ms += phase_ms(build_started);
   const auto insert_started = std::chrono::steady_clock::now();
   const auto session_layer = live_text_session_layer_id();
   for (const auto& pending : pending_rows) {
@@ -5237,6 +5213,217 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   refresh_layer_filter_controls();
 }
 
+std::vector<MainWindow::LayerListRowSpec> MainWindow::layer_list_row_specs(const std::set<LayerId>* included) {
+  std::vector<LayerListRowSpec> rows;
+  const auto& collapsed_groups = session().collapsed_layer_groups;
+  std::optional<LayerId> background_id;
+  if (const auto* background = document_background_layer(); background != nullptr) {
+    background_id = background->id();
+  }
+  const auto append = [&](auto&& self, const std::vector<Layer>& layers, int depth, bool ancestors_visible,
+                          LayerLockFlags ancestor_lock_flags) -> void {
+    for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
+      if (included != nullptr && !included->contains(it->id())) {
+        continue;
+      }
+      const auto is_group = it->kind() == LayerKind::Group;
+      // While filtering, shown groups are force-expanded for display only
+      // (session collapse state untouched) so matches inside collapsed
+      // folders get rows and the expand arrow matches what is shown.
+      const auto group_expanded = !is_group || included != nullptr || !collapsed_groups.contains(it->id());
+      const auto sibling_index = static_cast<std::size_t>(std::distance(layers.begin(), it.base())) - 1U;
+      const auto row_clipped =
+          !is_group && it->clipped() && effective_clip_base(layers, sibling_index) != nullptr;
+      // The Background (core background_layer, GitHub issue 274) shows one lock badge.
+      const auto background_row = depth == 0 && background_id.has_value() && it->id() == *background_id;
+      rows.push_back(LayerListRowSpec{nullptr, &*it, depth, ancestors_visible, group_expanded, ancestor_lock_flags,
+                                      row_clipped, background_row});
+      if (is_group && group_expanded) {
+        // Folders pass on their editing locks, not Prevent Auto-Nesting.
+        self(self, it->children(), depth + 1, ancestors_visible && it->visible(),
+             (ancestor_lock_flags | layer_lock_flags(*it)) & kLayerLockAll);
+      }
+    }
+  };
+  append(append, std::as_const(document()).layers(), 0, true, kLayerLockNone);
+  return rows;
+}
+
+// Opening or closing a folder changes no other row (the issue 859 follow-up): a full rebuild
+// constructs, attaches and paints a widget for every layer in the document, so closing one
+// page folder of an imported PDF cost as much as opening the whole panel.
+bool MainWindow::update_layer_rows_for_folder_toggle() {
+  if (layer_list_ == nullptr || updating_layer_list_ || panel_refresh_deferral_depth_ > 0 || !has_active_document() ||
+      layer_list_filter_active()) {
+    return false;
+  }
+  const auto started = std::chrono::steady_clock::now();
+  const auto& doc = std::as_const(document());
+  if (layer_list_needs_arrow_column(doc) != layer_list_arrow_column_) {
+    return false;
+  }
+  const auto item_id = [](const QListWidgetItem& item) {
+    return static_cast<LayerId>(item.data(kLayerIdRole).toULongLong());
+  };
+  auto rows = layer_list_row_specs(nullptr);
+  std::set<LayerId> wanted;
+  for (const auto& row : rows) {
+    wanted.insert(row.layer->id());
+  }
+  // The rows that stay have to come in the tree's order at the tree's depth, and a row that
+  // goes has to name a layer still in the document: then nothing but folders opening and
+  // closing happened since the panel was built.
+  std::set<LayerId> shown;
+  std::size_t next = 0;
+  for (int index = 0; index < layer_list_->count(); ++index) {
+    auto* item = layer_list_->item(index);
+    const auto id = item_id(*item);
+    if (!wanted.contains(id)) {
+      if (doc.find_layer(id) == nullptr) {
+        return false;
+      }
+      continue;
+    }
+    while (next < rows.size() && rows[next].layer->id() != id) {
+      ++next;
+    }
+    if (next == rows.size() || item->data(kLayerDepthRole).toInt() != rows[next].depth) {
+      return false;
+    }
+    rows[next].item = item;
+    ++next;
+    shown.insert(id);
+  }
+
+  const auto elapsed_ms = [&started] {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+  };
+  const auto active = doc.active_layer_id();
+  const auto selected = selected_layer_ids();
+  const auto scroll_value = layer_list_->verticalScrollBar() != nullptr ? layer_list_->verticalScrollBar()->value() : 0;
+  const auto horizontal_scroll_value =
+      layer_list_->horizontalScrollBar() != nullptr ? layer_list_->horizontalScrollBar()->value() : 0;
+  updating_layer_list_ = true;
+  if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_); list != nullptr) {
+    list->cancel_inline_rename();
+  }
+  QSignalBlocker blocker(layer_list_);
+  layer_list_->setUpdatesEnabled(false);
+
+  // Whole runs at a time, from the bottom up.
+  int removed = 0;
+  for (int last = layer_list_->count() - 1; last >= 0; --last) {
+    if (wanted.contains(item_id(*layer_list_->item(last)))) {
+      continue;
+    }
+    int first = last;
+    while (first > 0 && !wanted.contains(item_id(*layer_list_->item(first - 1)))) {
+      --first;
+    }
+    layer_list_->model()->removeRows(first, last - first + 1);
+    removed += last - first + 1;
+    last = first;
+  }
+  const double removed_ms = elapsed_ms();
+  // The rebuild's pass order: every new item in before the first new widget. A run of rows goes
+  // in with one insert, since each one updates every row widget there is; assigning an item
+  // copies its data and flags without a dataChanged per role.
+  std::vector<const LayerListRowSpec*> added;
+  for (std::size_t index = 0; index < rows.size(); ++index) {
+    auto& row = rows[index];
+    if (row.item == nullptr) {
+      const auto run_end = std::find_if(rows.begin() + static_cast<std::ptrdiff_t>(index), rows.end(),
+                                        [](const LayerListRowSpec& other) { return other.item != nullptr; });
+      const auto run = static_cast<int>(std::distance(rows.begin(), run_end)) - static_cast<int>(index);
+      layer_list_->model()->insertRows(static_cast<int>(index), run);
+      for (auto missing = rows.begin() + static_cast<std::ptrdiff_t>(index); missing != run_end; ++missing) {
+        const std::unique_ptr<QListWidgetItem> fresh(make_layer_list_item(*missing, active));
+        missing->item = layer_list_->item(static_cast<int>(std::distance(rows.begin(), missing)));
+        *missing->item = *fresh;
+        added.push_back(&*missing);
+      }
+    } else if (row.item->data(kLayerIsGroupRole).toBool() &&
+               row.item->data(kLayerGroupExpandedRole).toBool() != row.group_expanded) {
+      row.item->setData(kLayerGroupExpandedRole, row.group_expanded);
+      row.item->setToolTip(layer_list_item_tooltip(row));
+      if (auto* widget = layer_list_->itemWidget(row.item); widget != nullptr) {
+        if (auto* disclosure = widget->findChild<QToolButton*>(QStringLiteral("layerFolderDisclosureButton"));
+            disclosure != nullptr) {
+          show_folder_disclosure_state(*disclosure, row.group_expanded);
+        }
+      }
+    }
+  }
+  // Rows still waiting for their widget (build_deferred_layer_rows) take the arrow with it.
+  for (auto& waiting : deferred_layer_rows_) {
+    waiting.group_expanded = !session().collapsed_layer_groups.contains(waiting.layer_id);
+  }
+  const double inserted_ms = elapsed_ms();
+
+  // The selection: what was selected and still shows, with the active layer's row current. An
+  // active layer without a row leaves nothing selected, as after a rebuild.
+  if (auto* selection_model = layer_list_->selectionModel(); selection_model != nullptr) {
+    QItemSelection selection;
+    QModelIndex current;
+    for (const auto& row : rows) {
+      const auto index = layer_list_->indexFromItem(row.item);
+      const auto id = row.layer->id();
+      if (active.has_value() && *active == id) {
+        current = index;
+        selection.select(index, index);
+      } else if (shown.contains(id) && std::ranges::find(selected, id) != selected.end()) {
+        selection.select(index, index);
+      }
+    }
+    if (current.isValid()) {
+      selection_model->setCurrentIndex(current, QItemSelectionModel::NoUpdate);
+      selection_model->select(selection, QItemSelectionModel::ClearAndSelect);
+    } else {
+      selection_model->clear();
+    }
+  }
+
+  // Their widgets: those in and near the view now, the rest on later event-loop turns
+  // (build_deferred_layer_rows), so a large folder opens as fast as a small one.
+  const auto set_scroll = [](QScrollBar* scroll_bar, int value) {
+    if (scroll_bar != nullptr) {
+      scroll_bar->setValue(std::clamp(value, scroll_bar->minimum(), scroll_bar->maximum()));
+    }
+  };
+  layer_list_->doItemsLayout();
+  set_scroll(layer_list_->verticalScrollBar(), scroll_value);
+  const double laid_out_ms = elapsed_ms();
+  for (const auto* row : added) {
+    deferred_layer_rows_.push_back({QPersistentModelIndex(layer_list_->indexFromItem(row->item)), row->layer->id(),
+                                    row->depth, row->ancestors_visible, row->group_expanded,
+                                    row->ancestor_lock_flags, row->row_clipped, row->background_row});
+  }
+  deferred_layer_rows_generation_ = layer_list_rebuild_count_;
+  updating_layer_list_ = false;
+  if (canvas_ != nullptr) {
+    canvas_->set_selected_layer_ids(selected_layer_ids());
+  }
+  // That pass restyles every row and sizes the list when it builds any; else it is done here.
+  const auto rows_waiting = deferred_layer_rows_.size();
+  build_deferred_layer_rows(false);
+  if (deferred_layer_rows_.size() == rows_waiting) {
+    restyle_layer_rows(layer_list_);
+    if (auto* list = dynamic_cast<LayerListWidget*>(layer_list_); list != nullptr) {
+      list->refresh_row_widths();
+    }
+  }
+  set_scroll(layer_list_->verticalScrollBar(), scroll_value);
+  set_scroll(layer_list_->horizontalScrollBar(), horizontal_scroll_value);
+  layer_list_->setUpdatesEnabled(true);
+  layer_list_->viewport()->update();
+  std::ostringstream detail;
+  detail << "rows=" << layer_list_->count() << " added=" << added.size() << " removed=" << removed
+         << " deferred=" << deferred_layer_rows_.size() << " removed_at=" << removed_ms
+         << " inserted_at=" << inserted_ms << " laid_out_at=" << laid_out_ms;
+  log_ui_profile("update_layer_rows_for_folder_toggle", elapsed_ms(), detail.str());
+  return true;
+}
+
 void MainWindow::build_deferred_layer_rows(bool all_rows) {
   if (deferred_layer_rows_.empty()) {
     return;
@@ -5290,11 +5477,17 @@ void MainWindow::build_deferred_layer_rows(bool all_rows) {
       ++built_rows;
     };
     // The rows in view always; then, on the passes after the first, the rest in list order.
+    // Found before the first is built: a row's place in the view asks for the list's layout, which
+    // every built row marks stale, and no row changes its height here.
+    std::vector<DeferredLayerRow*> in_view;
     for (auto& waiting : deferred_layer_rows_) {
       auto* item = waiting.index.isValid() ? layer_list_->itemFromIndex(waiting.index) : nullptr;
       if (waiting.layer_id != 0 && item != nullptr && layer_list_->visualItemRect(item).intersects(near_view)) {
-        build(waiting);
+        in_view.push_back(&waiting);
       }
+    }
+    for (auto* waiting : in_view) {
+      build(*waiting);
     }
     scan_ms = elapsed_ms();
     if (all_rows) {

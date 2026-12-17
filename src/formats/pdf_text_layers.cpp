@@ -18,7 +18,7 @@ constexpr double kBaselineSlackEm = 0.02;
 // (kRunJoinAlongEm), then up to a word gap. A wider gap is a tab or a column.
 constexpr double kKerningEm = 0.15;
 constexpr double kWordGapEm = 0.5;
-// Lines of one block: their left edges and their steps agree this closely, and a step lies
+// Lines of one block: their edges (or centers) and their steps agree this closely, and a step lies
 // between overprinting and the space between paragraphs (one and a half line spacing is 1.7
 // to 1.85 em).
 constexpr double kLineSlackEm = 0.02;
@@ -212,10 +212,78 @@ std::size_t visible_characters(const RunLine& line) {
   return count;
 }
 
+// The last letter of a line that can_join: its piece, the byte after it and its place among the
+// piece's characters. Nothing for a line of spaces.
+struct LastLetter {
+  std::size_t piece{0};
+  std::size_t bytes{0};
+  std::size_t characters{0};
+};
+
+std::optional<LastLetter> last_letter(const RunLine& line) {
+  for (std::size_t piece = line.pieces.size(); piece > 0; --piece) {
+    const auto& utf8 = line.pieces[piece - 1].run.utf8;
+    std::optional<LastLetter> found;
+    std::size_t characters = 0;
+    for (std::size_t index = 0; index < utf8.size();) {
+      const bool space = is_space(next_code_point(utf8, index));
+      ++characters;
+      if (!space) {
+        found = LastLetter{piece - 1, index, characters};
+      }
+    }
+    if (found.has_value()) {
+      return found;
+    }
+  }
+  return std::nullopt;
+}
+
+// Where a line's last letter ends, in text-space units of the piece it is in.
+double letter_end(const TextRun& run, const LastLetter& letter) {
+  return letter.characters < run.character_starts.size() ? run.character_starts[letter.characters]
+                                                         : run.intended_width;
+}
+
+// Where a line has the point its block lines up on, along its baseline in ems of its first run.
+// The spaces at its end do not count: a word processor leaves them out of the alignment.
+double alignment_point(const RunLine& line, LineAlign align) {
+  if (align == LineAlign::Left) {
+    return 0.0;
+  }
+  const auto letter = last_letter(line);
+  if (!letter.has_value()) {
+    return 0.0;
+  }
+  const auto& piece = line.pieces[letter->piece];
+  const double end = piece.start + letter_end(piece.run, *letter) / em_units(piece.run) * piece.scale;
+  return align == LineAlign::Center ? end / 2.0 : end;
+}
+
+void drop_spaces_at_end(RunLine& line) {
+  const auto letter = last_letter(line);
+  if (!letter.has_value()) {
+    return;
+  }
+  line.pieces.resize(letter->piece + 1);
+  auto& run = line.pieces.back().run;
+  run.intended_width = letter_end(run, *letter);
+  run.utf8.resize(letter->bytes);
+  run.character_starts.resize(std::min(run.character_starts.size(), letter->characters));
+  std::erase_if(run.steps, [&run](const TextRun::Step& step) { return step.utf8_start >= run.utf8.size(); });
+}
+
+// How far `line` stands off the alignment of `first`, in ems of the first one's first run;
+// `place` is where it sits in the first one's glyph space.
+double off_alignment(const RunLine& first, const RunLine& line, const Placement& place, LineAlign align) {
+  return place.along + alignment_point(line, align) * place.scale - alignment_point(first, align);
+}
+
 // The distance from a line's baseline to the next one's in document pixels, when the two could
-// be lines of one paragraph: the same font, size and left edge, a line apart. A line of one
-// character is a mark of its own (a column of numbers, vertical writing).
-std::optional<double> line_step(const RunLine& line, const RunLine& next) {
+// be lines of one paragraph: the same font and size, the same left edge, center or right edge,
+// a line apart. A line of one character is a mark of its own (a column of numbers, vertical
+// writing).
+std::optional<double> line_step(const RunLine& line, const RunLine& next, LineAlign align) {
   const TextRun& first = line.pieces.front().run;
   const TextRun& other = next.pieces.front().run;
   if (!can_join(first) || !can_join(other) || !same_layer_look(first, other)) {
@@ -232,8 +300,12 @@ std::optional<double> line_step(const RunLine& line, const RunLine& next) {
   const double em = em_pixels(font);
   const double to_pixels = em_pixels(first);
   const double step = -place->across * to_pixels;
-  if (std::abs(place->along) * to_pixels > kLineSlackEm * em || step < kMinimumStepEm * em ||
-      step > kMaximumStepEm * em) {
+  if (std::abs(off_alignment(line, next, *place, align)) * to_pixels > kLineSlackEm * em ||
+      step < kMinimumStepEm * em || step > kMaximumStepEm * em) {
+    return std::nullopt;
+  }
+  // Two lines with one left edge are left aligned, whatever else they share.
+  if (align != LineAlign::Left && std::abs(place->along) * to_pixels <= kLineSlackEm * em) {
     return std::nullopt;
   }
   return step;
@@ -241,7 +313,8 @@ std::optional<double> line_step(const RunLine& line, const RunLine& next) {
 
 // Whether lines [from, to] stand evenly under the first: none further than the slack from
 // where one leading puts it.
-bool evenly_spaced(std::span<const RunLine> lines, std::size_t from, std::size_t to, double slack_pixels) {
+bool evenly_spaced(std::span<const RunLine> lines, std::size_t from, std::size_t to, double slack_pixels,
+                   LineAlign align) {
   const TextRun& first = lines[from].pieces.front().run;
   const double to_pixels = em_pixels(first);
   const auto last = placement_in(first, lines[to].pieces.front().run);
@@ -251,7 +324,8 @@ bool evenly_spaced(std::span<const RunLine> lines, std::size_t from, std::size_t
   const double leading = last->across / static_cast<double>(to - from);
   for (std::size_t index = from + 1; index <= to; ++index) {
     const auto place = placement_in(first, lines[index].pieces.front().run);
-    if (!place.has_value() || std::abs(place->along) * to_pixels > slack_pixels ||
+    if (!place.has_value() ||
+        std::abs(off_alignment(lines[from], lines[index], *place, align)) * to_pixels > slack_pixels ||
         std::abs(place->across - leading * static_cast<double>(index - from)) * to_pixels > slack_pixels) {
       return false;
     }
@@ -259,8 +333,58 @@ bool evenly_spaced(std::span<const RunLine> lines, std::size_t from, std::size_t
   return true;
 }
 
-TextBlock make_block(std::span<RunLine> lines) {
+// Lines [from, to] of the page, and what they line up on where there are several.
+struct LineRange {
+  std::size_t from{0};
+  std::size_t to{0};
+  LineAlign align{LineAlign::Left};
+};
+
+// Joins the single lines among `ranges` that follow each other evenly and share `align`. Lines
+// an earlier pass joined stay as they are.
+std::vector<LineRange> join_lines(std::span<const RunLine> lines, const std::vector<LineRange>& ranges,
+                                  LineAlign align) {
+  const auto single = [&ranges](std::size_t index) { return ranges[index].from == ranges[index].to; };
+  // steps[i] is the step from range i to the next, where the two could be one paragraph.
+  std::vector<std::optional<double>> steps(ranges.size());
+  for (std::size_t index = 0; index + 1 < ranges.size(); ++index) {
+    if (single(index) && single(index + 1)) {
+      steps[index] = line_step(lines[ranges[index].from], lines[ranges[index + 1].from], align);
+    }
+  }
+  std::vector<LineRange> joined;
+  for (std::size_t from = 0; from < ranges.size();) {
+    // A stretch of such lines can hold several paragraphs: the space between them is wider
+    // than the one between their lines, so only the stretch's smallest step joins.
+    std::size_t stretch_end = from;
+    double smallest = 0.0;
+    while (stretch_end < ranges.size() && steps[stretch_end].has_value()) {
+      smallest = stretch_end == from ? *steps[stretch_end] : std::min(smallest, *steps[stretch_end]);
+      ++stretch_end;
+    }
+    while (from <= stretch_end && from < ranges.size()) {
+      const double slack = kLineSlackEm * em_pixels(dominant_run(lines[ranges[from].from]));
+      std::size_t to = from;
+      while (to < stretch_end && *steps[to] <= smallest + slack &&
+             evenly_spaced(lines, ranges[from].from, ranges[to + 1].to, slack, align)) {
+        ++to;
+      }
+      joined.push_back(to > from ? LineRange{ranges[from].from, ranges[to].to, align} : ranges[from]);
+      from = to + 1;
+    }
+  }
+  return joined;
+}
+
+TextBlock make_block(std::span<RunLine> lines, LineAlign align) {
   TextBlock block;
+  block.align = align;
+  if (align != LineAlign::Left) {
+    for (auto& line : lines) {
+      drop_spaces_at_end(line);
+    }
+    block.anchor = alignment_point(lines.front(), align);
+  }
   if (lines.size() > 1) {
     const auto last = placement_in(lines.front().pieces.front().run, lines.back().pieces.front().run);
     block.leading = -last->across / static_cast<double>(lines.size() - 1);
@@ -442,33 +566,22 @@ void TextBlockBuilder::add(const TextRun& run) {
 }
 
 std::vector<TextBlock> TextBlockBuilder::take() {
-  std::vector<TextBlock> blocks;
   std::vector<RunLine> lines = std::exchange(lines_, {});
   const std::span<RunLine> all(lines);
-  // steps[i] is the step from line i to the next, where the two could be one paragraph.
-  std::vector<std::optional<double>> steps(lines.size());
-  for (std::size_t index = 0; index + 1 < lines.size(); ++index) {
-    steps[index] = line_step(lines[index], lines[index + 1]);
+  std::vector<LineRange> ranges;
+  ranges.reserve(lines.size());
+  for (std::size_t index = 0; index < lines.size(); ++index) {
+    ranges.push_back({index, index, LineAlign::Left});
   }
-  for (std::size_t from = 0; from < lines.size();) {
-    // A stretch of such lines can hold several paragraphs: the space between them is wider
-    // than the one between their lines, so only the stretch's smallest step joins.
-    std::size_t stretch_end = from;
-    double smallest = 0.0;
-    while (stretch_end < lines.size() && steps[stretch_end].has_value()) {
-      smallest = stretch_end == from ? *steps[stretch_end] : std::min(smallest, *steps[stretch_end]);
-      ++stretch_end;
-    }
-    while (from <= stretch_end && from < lines.size()) {
-      const double slack = kLineSlackEm * em_pixels(dominant_run(lines[from]));
-      std::size_t to = from;
-      while (to < stretch_end && *steps[to] <= smallest + slack && evenly_spaced(all, from, to + 1, slack)) {
-        ++to;
-      }
-      if (to > from || !lines[from].blank()) {
-        blocks.push_back(make_block(all.subspan(from, to - from + 1)));
-      }
-      from = to + 1;
+  // Left edges first: centers and right edges only join lines that are still on their own, so
+  // the full lines of a justified paragraph never pull its indented first line in.
+  for (const auto align : {LineAlign::Left, LineAlign::Center, LineAlign::Right}) {
+    ranges = join_lines(all, ranges, align);
+  }
+  std::vector<TextBlock> blocks;
+  for (const auto& range : ranges) {
+    if (range.to > range.from || !lines[range.from].blank()) {
+      blocks.push_back(make_block(all.subspan(range.from, range.to - range.from + 1), range.align));
     }
   }
   return blocks;

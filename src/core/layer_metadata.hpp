@@ -168,7 +168,9 @@ inline constexpr const char* kLayerMetadataXcfStoredTextBox = "patchy.xcf.stored
 // the story under the standard patchy.text.* keys plus these markers, and
 // MainWindow::render_pending_pdf_text_layers renders post-open and drops them.
 // xfrm is the run's full text-rendering matrix ("a b c d e f", the PDF/QTransform
-// six-number order), which PDF needs because a Tm may rotate or shear a run.
+// six-number order), which PDF needs because a Tm may rotate or shear a run. Its origin is
+// where the first line starts on its baseline, or, for a paragraph that is centered or right
+// aligned, that line's middle or end.
 // intended_width is the advance width the PDF laid the run out at, in document
 // pixels: the render pass compares it against the substituted font's measured width
 // and sets tracking so the run keeps its authored extent.

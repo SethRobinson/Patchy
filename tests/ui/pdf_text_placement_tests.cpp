@@ -28,6 +28,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDoubleSpinBox>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFont>
 #include <QFontInfo>
@@ -35,16 +36,19 @@
 #include <QFontMetricsF>
 #include <QImage>
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QStringList>
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
+#include <QToolButton>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -776,6 +780,197 @@ void ui_pdf_local_writer_document_imports_as_paragraphs_if_available() {
   CHECK(bounds.y + bounds.height >= 1295 && bounds.y + bounds.height <= 1301);
 }
 
+// Centered and right aligned lines are one layer that hangs from their shared center or right
+// edge (the issue 859 follow-up): the font that stands in keeps every line on it, and so does
+// Photoshop, whose anchor for such a layer is that point.
+void ui_pdf_import_keeps_aligned_lines_on_their_center_and_right_edge() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  // Codes 32 to 66: the space is 1000, A and B are 600.
+  std::string widths = "1000";
+  for (int code = 33; code <= 64; ++code) {
+    widths += " 0";
+  }
+  widths += " 600 600";
+  struct Case {
+    const char* name;
+    const char* content;
+    int justification;
+    double anchor;  // pixels
+  };
+  // 25 pt at 144 ppi is a 50 px em. The lines are 85, 55 and 100 pt wide, on baselines 100, 162
+  // and 224 px down: around x = 200 pt (400 px), then up to x = 360 pt (720 px).
+  const std::array<Case, 2> cases{{
+      {"centered", "BT /F1 25 Tf 157.5 150 Td (AA BB) Tj 15 -31 Td (B A) Tj -22.5 -31 Td (ABAB A) Tj ET", 2, 400.0},
+      {"right", "BT /F1 25 Tf 275 150 Td (AA BB) Tj 30 -31 Td (B A) Tj -45 -31 Td (ABAB A) Tj ET", 1, 720.0},
+  }};
+  for (const auto& wanted : cases) {
+    const auto stem = std::string("ui_pdf_text_") + wanted.name;
+    const auto path = write_text_pdf((stem + ".pdf").c_str(), "PatchyNoSuchFontQQ", 32, widths, wanted.content);
+    patchy::ui::MainWindow window;
+    show_window(window);
+    import_editable_at_144(window, path);
+    const auto& opened = MainWindowTestAccess::document(window);
+    const std::string text = "AA BB\nB A\nABAB A";
+    const auto* layer = text_layer_named(std::as_const(opened).layers(), text);
+    CHECK(layer != nullptr);
+    if (layer == nullptr) {
+      return;
+    }
+    CHECK(patchy::ui::qimage_from_document(opened, false)
+              .save(QStringLiteral("test-artifacts/%1.png").arg(QString::fromStdString(stem))));
+    const auto image = patchy::ui::qimage_from_pixel_buffer(layer->pixels()).convertToFormat(QImage::Format_ARGB32);
+    const std::array<std::pair<int, double>, 3> lines{{{100, 170.0}, {162, 110.0}, {224, 200.0}}};
+    for (const auto& [baseline, width] : lines) {
+      const int top = baseline - 45 - layer->bounds().y;
+      int left = image.width();
+      int right = -1;
+      int feet = -1;
+      for (int y = std::max(0, top); y < std::min(image.height(), top + 60); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+          if (qAlpha(image.pixel(x, y)) > 110) {
+            left = std::min(left, x);
+            right = std::max(right, x + 1);
+            feet = std::max(feet, y + 1);
+          }
+        }
+      }
+      CHECK(right > left);
+      const double start = layer->bounds().x + left;
+      const double end = layer->bounds().x + right;
+      std::cout << "[INFO] " << wanted.name << " baseline " << baseline << " ink " << start << " to " << end << '\n';
+      CHECK(feet + layer->bounds().y >= baseline - 1 && feet + layer->bounds().y <= baseline + 1);
+      // The ink stops a side bearing short of the line's ends.
+      const double line_start = wanted.justification == 2 ? wanted.anchor - width / 2.0 : wanted.anchor - width;
+      CHECK(start >= line_start - 3.0 && start <= line_start + 8.0);
+      CHECK(end <= line_start + width + 3.0 && end >= line_start + width - 8.0);
+    }
+
+    const auto psd = QStringLiteral("test-artifacts/%1.psd").arg(QString::fromStdString(stem));
+    QFile::remove(psd);
+    CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
+    const auto reopened = patchy::psd::DocumentIo::read_file(patchy::ui::to_filesystem_path(psd));
+    const auto* saved = text_layer_named(reopened.layers(), text);
+    CHECK(saved != nullptr);
+    if (saved != nullptr) {
+      const auto matrix = QString::fromStdString(text_metadata(*saved, patchy::kLayerMetadataPsdTextTransform))
+                              .split(QLatin1Char(' '), Qt::SkipEmptyParts);
+      CHECK(matrix.size() == 6);
+      if (matrix.size() == 6) {
+        CHECK(std::abs(matrix[4].toDouble() - wanted.anchor) <= 1.5);
+        CHECK(std::abs(matrix[5].toDouble() - 100.0) <= 1.0);
+      }
+      const auto paragraphs = patchy::psd::text_paragraph_runs_from_layer(*saved);
+      CHECK(paragraphs.size() == 3);
+      for (const auto& paragraph : paragraphs) {
+        CHECK(paragraph.justification == wanted.justification);
+      }
+    }
+  }
+}
+
+// Word's centered, right aligned, left aligned and justified paragraphs, for the shots and for
+// the Photoshop check of the saved PSD.
+void ui_pdf_local_word_paragraphs_import_with_their_alignment_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-859-centered-paragraphs.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::TimesNewRomanFaces);
+  ensure_artifact_dir();
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1500, 1000);
+  import_editable_at_144(window, QString::fromStdString(fixture_path.string()));
+  process_events_for(300);
+  const auto& opened = MainWindowTestAccess::document(window);
+  CHECK(patchy::ui::qimage_from_document(opened, false).save(QStringLiteral("test-artifacts/ui_pdf_859_word_page.png")));
+  if (auto* dock = window.findChild<QWidget*>(QStringLiteral("layersDock")); dock != nullptr) {
+    save_widget_artifact("ui_pdf_859_word_layers_panel", *dock);
+  }
+  save_widget_artifact("ui_pdf_859_word_window", window);
+  const auto psd = QStringLiteral("test-artifacts/ui_pdf_859_word.psd");
+  QFile::remove(psd);
+  CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
+  std::vector<int> justifications;
+  for (const auto& layer : std::as_const(opened).layers()) {
+    if (patchy::layer_is_text(layer)) {
+      const auto paragraphs = patchy::psd::text_paragraph_runs_from_layer(layer);
+      justifications.insert(justifications.begin(), paragraphs.empty() ? 0 : paragraphs.front().justification);
+    }
+  }
+  CHECK(justifications == (std::vector<int>{2, 2, 1, 0, 0, 0}));
+}
+
+// Issue 859's follow-up: opening and closing a page folder of that document touches only the
+// folder's own rows. The timings are printed for comparison, never checked.
+void ui_pdf_local_writer_document_folders_toggle_in_place_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-859-scramble-doc.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::TimesNewRomanFaces);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1500, 1000);
+  import_editable_at_144(window, QString::fromStdString(fixture_path.string()), QStringLiteral("layers"));
+  process_events_for(300);
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  const auto folder_row = [layer_list](int wanted) -> QListWidgetItem* {
+    for (int row = 0; row < layer_list->count(); ++row) {
+      if (layer_list->itemWidget(layer_list->item(row)) != nullptr &&
+          layer_list->itemWidget(layer_list->item(row))
+                  ->findChild<QToolButton*>(QStringLiteral("layerFolderDisclosureButton")) != nullptr &&
+          wanted-- == 0) {
+        return layer_list->item(row);
+      }
+    }
+    return nullptr;
+  };
+  // Every folder open first, as in the report.
+  for (int folder = 0; folder < 3; ++folder) {
+    auto* item = folder_row(folder);
+    CHECK(item != nullptr);
+    if (!item->data(Qt::UserRole + 3).toBool()) {
+      layer_list->itemWidget(item)->findChild<QToolButton*>(QStringLiteral("layerFolderDisclosureButton"))->click();
+      process_events_for(200);
+    }
+  }
+  const int all_rows = layer_list->count();
+  const auto rebuilds = MainWindowTestAccess::layer_list_rebuild_count(window);
+  for (int round = 0; round < 3; ++round) {
+    for (int folder = 0; folder < 3; ++folder) {
+      for (const bool open : {false, true}) {
+        const int rows_before = layer_list->count();
+        auto* button = layer_list->itemWidget(folder_row(folder))
+                           ->findChild<QToolButton*>(QStringLiteral("layerFolderDisclosureButton"));
+        QElapsedTimer timer;
+        timer.start();
+        button->click();
+        while (layer_list->count() == rows_before && timer.elapsed() < 5000) {
+          QApplication::processEvents();
+        }
+        const double rows_ms = static_cast<double>(timer.nsecsElapsed()) / 1e6;
+        QApplication::processEvents();
+        const double shown_ms = static_cast<double>(timer.nsecsElapsed()) / 1e6;
+        process_events_for(60);
+        std::cout << "[PERF_FOLDER_TOGGLE] folder=" << folder << (open ? " expand" : " collapse")
+                  << " rows=" << rows_before << "->" << layer_list->count() << " rows_ms=" << rows_ms
+                  << " shown_ms=" << shown_ms << '\n';
+      }
+    }
+  }
+  CHECK(layer_list->count() == all_rows);
+  CHECK(MainWindowTestAccess::layer_list_rebuild_count(window) == rebuilds);
+  // What every toggle cost before: a rebuild of all the rows.
+  for (int round = 0; round < 3; ++round) {
+    QElapsedTimer timer;
+    timer.start();
+    MainWindowTestAccess::refresh_layer_ui(window);
+    QApplication::processEvents();
+    std::cout << "[PERF_FOLDER_TOGGLE] full rebuild rows=" << layer_list->count()
+              << " shown_ms=" << static_cast<double>(timer.nsecsElapsed()) / 1e6 << '\n';
+  }
+}
+
 #endif  // PATCHY_HAVE_QT_PDF
 
 // The Character panel's Baseline shift field (GitHub issue 778): points, positive up. It sets
@@ -944,6 +1139,8 @@ std::vector<patchy::test::TestCase> pdf_text_placement_ui_tests() {
        ui_pdf_import_keeps_each_word_where_the_file_starts_it},
       {"ui_pdf_import_keeps_paragraph_lines_where_the_file_puts_them",
        ui_pdf_import_keeps_paragraph_lines_where_the_file_puts_them},
+      {"ui_pdf_import_keeps_aligned_lines_on_their_center_and_right_edge",
+       ui_pdf_import_keeps_aligned_lines_on_their_center_and_right_edge},
       {"ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available",
        ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available},
       {"ui_pdf_import_names_monotype_faces_by_their_family", ui_pdf_import_names_monotype_faces_by_their_family},
@@ -951,6 +1148,10 @@ std::vector<patchy::test::TestCase> pdf_text_placement_ui_tests() {
        ui_pdf_local_times_new_roman_faces_are_not_missing_if_available},
       {"ui_pdf_local_writer_document_imports_as_paragraphs_if_available",
        ui_pdf_local_writer_document_imports_as_paragraphs_if_available},
+      {"ui_pdf_local_word_paragraphs_import_with_their_alignment_if_available",
+       ui_pdf_local_word_paragraphs_import_with_their_alignment_if_available},
+      {"ui_pdf_local_writer_document_folders_toggle_in_place_if_available",
+       ui_pdf_local_writer_document_folders_toggle_in_place_if_available},
 #endif
       {"ui_text_character_panel_baseline_shift_raises_the_selection",
        ui_text_character_panel_baseline_shift_raises_the_selection},
