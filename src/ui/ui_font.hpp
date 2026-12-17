@@ -70,6 +70,11 @@ struct UiFontCandidate {
 // is worse than either alone. `language_code` is a LocalizationManager catalog code.
 [[nodiscard]] QStringList wasm_cjk_fallback_families(const QString& language_code);
 
+// The bundled families to offer for text whose font the web build lacks, best first: the ones
+// that have the text's own script when it is Chinese, Japanese, Korean, Hebrew or Arabic, else
+// Noto Sans. Every bundled fallback is in the list once.
+[[nodiscard]] QStringList wasm_missing_font_fallback_families(const QString& text, const QString& language_code);
+
 // The bundled family that draws a Hebrew or Arabic interface (wasm only): Noto Sans, the
 // web interface font, has neither script. Liberation Sans carries Hebrew and Noto Naskh
 // Arabic carries Arabic; both already ship in the web build. Empty for other languages.

@@ -1,5 +1,6 @@
 #include "ui/ui_font.hpp"
 
+#include <QChar>
 #include <QFileInfo>
 #include <QFontDatabase>
 
@@ -98,6 +99,60 @@ QStringList wasm_script_fallback_families(const QString& language_code) {
     return {QStringLiteral("Noto Naskh Arabic")};
   }
   return {};
+}
+
+QStringList wasm_missing_font_fallback_families(const QString& text, const QString& language_code) {
+  bool cjk = false;
+  bool hangul = false;
+  bool hebrew = false;
+  bool arabic = false;
+  for (const auto code : text.toUcs4()) {
+    switch (QChar::script(code)) {
+      case QChar::Script_Han:
+      case QChar::Script_Hiragana:
+      case QChar::Script_Katakana:
+      case QChar::Script_Bopomofo:
+        cjk = true;
+        break;
+      case QChar::Script_Hangul:
+        hangul = true;
+        break;
+      case QChar::Script_Hebrew:
+        hebrew = true;
+        break;
+      case QChar::Script_Arabic:
+        arabic = true;
+        break;
+      default:
+        break;
+    }
+  }
+  QStringList families;
+  const auto add = [&families](const QStringList& more) {
+    for (const auto& family : more) {
+      if (!families.contains(family)) {
+        families.push_back(family);
+      }
+    }
+  };
+  if (cjk) {
+    add(wasm_cjk_fallback_families(language_code));
+  } else if (hangul) {
+    add(wasm_cjk_fallback_families(QStringLiteral("ko")));
+  }
+  const auto hebrew_families = wasm_script_fallback_families(QStringLiteral("he"));
+  const auto arabic_families = wasm_script_fallback_families(QStringLiteral("ar"));
+  if (hebrew) {
+    add(hebrew_families);
+  }
+  if (arabic) {
+    add(arabic_families);
+  }
+  add({QStringLiteral("Noto Sans")});
+  add(hebrew_families);
+  add(arabic_families);
+  add(wasm_cjk_fallback_families(language_code));
+  return families;
 }
 
 QStringList register_hebrew_fallback_fonts_if_needed(const QStringList& font_files) {

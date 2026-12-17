@@ -737,6 +737,41 @@ void ui_export_documents_dialog_round_trip() {
         QFileInfo(temp.path()).absoluteFilePath());
 }
 
+// The order the web build uses, where QCollator knows neither case nor numbers; on the names
+// people use it agrees with the collator of the desktop builds.
+void ui_natural_name_order_without_a_collator() {
+  using patchy::ui::compare_names_naturally;
+  const QStringList ordered{
+      QString(),
+      QStringLiteral("alpha"),
+      QStringLiteral("B2.png"),
+      QStringLiteral("b10.png"),
+      QStringLiteral("Core Mellow"),
+      QStringLiteral("Core Mellow Cn"),
+      QStringLiteral("\u00C9clair 2"),
+      QStringLiteral("eclair 10"),
+      QStringLiteral("Font 2"),
+      QStringLiteral("Font 10"),
+      QStringLiteral("Font 10 Bold"),
+      QStringLiteral("page 99999999999999999998"),
+      QStringLiteral("Page 99999999999999999999"),
+      QStringLiteral("Zeta"),
+      QStringLiteral("\u65E5\u672C"),
+  };
+  const auto collator = patchy::ui::natural_name_collator();
+  for (qsizetype a = 0; a < ordered.size(); ++a) {
+    for (qsizetype b = 0; b < ordered.size(); ++b) {
+      const int expected = a == b ? 0 : (a < b ? -1 : 1);
+      CHECK(compare_names_naturally(ordered.at(a), ordered.at(b)) == expected);
+      const int native = collator.compare(ordered.at(a), ordered.at(b));
+      CHECK((native > 0) - (native < 0) == expected);
+    }
+  }
+  CHECK(compare_names_naturally(QStringLiteral("FONT 2"), QStringLiteral("font 2")) == 0);
+  CHECK(compare_names_naturally(QStringLiteral("page 002"), QStringLiteral("page 10")) < 0);
+  CHECK(compare_names_naturally(QStringLiteral("resume"), QStringLiteral("r\u00E9sum\u00E9")) < 0);
+}
+
 // The shared list's Auto Sort (numbering-aware, stable, case-insensitive) and
 // Reverse, driven through the Export Multi-Page PDF dialog that hosts it.
 void ui_document_order_auto_sort_and_reverse() {
@@ -1400,6 +1435,7 @@ std::vector<patchy::test::TestCase> folder_open_export_tests() {
        ui_export_documents_to_folder_writes_layered_psd_and_aseprite},
       {"ui_export_documents_to_folder_pdf_layer_choice", ui_export_documents_to_folder_pdf_layer_choice},
       {"ui_export_documents_dialog_round_trip", ui_export_documents_dialog_round_trip},
+      {"ui_natural_name_order_without_a_collator", ui_natural_name_order_without_a_collator},
       {"ui_document_order_auto_sort_and_reverse", ui_document_order_auto_sort_and_reverse},
   };
 }

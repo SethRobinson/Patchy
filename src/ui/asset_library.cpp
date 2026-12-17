@@ -1,10 +1,10 @@
 #include "ui/asset_library.hpp"
 
 #include "ui/background_workers.hpp"
+#include "ui/document_order_list.hpp"
 #include "ui/localization.hpp"
 
 #include <QBuffer>
-#include <QCollator>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -959,9 +959,7 @@ bool AssetLibrary::sort_category_by_name(const QString& category_id, QString* er
     return false;
   }
   const auto before = categories_;
-  QCollator collator;
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
-  collator.setNumericMode(true);
+  const auto collator = natural_name_collator();
   std::stable_sort(target->assets.begin(), target->assets.end(), [&collator](const AssetEntry& left, const AssetEntry& right) {
     return collator.compare(left.name, right.name) < 0;
   });

@@ -147,6 +147,28 @@ void ui_wasm_cjk_fallback_order_follows_the_language() {
   }
 }
 
+// What the web build offers for a missing font: Noto Sans unless the text needs another script.
+void ui_wasm_missing_font_fallback_follows_the_text() {
+  using patchy::ui::wasm_missing_font_fallback_families;
+  const auto first = [](const QString& text, const char* language) {
+    return wasm_missing_font_fallback_families(text, QString::fromLatin1(language)).value(0);
+  };
+  for (const auto* language : {"en", "ja", "ko", "zh_CN", "he", ""}) {
+    CHECK(first(QStringLiteral("Grand Opening 2026"), language) == QStringLiteral("Noto Sans"));
+    CHECK(first(QString(), language) == QStringLiteral("Noto Sans"));
+  }
+  CHECK(first(QStringLiteral("2026\u5E74 Sale"), "en") == QStringLiteral("Noto Sans JP"));
+  CHECK(first(QStringLiteral("\u4EF7\u683C"), "zh_CN") == QStringLiteral("Noto Sans SC"));
+  CHECK(first(QStringLiteral("\uD55C\uAE00"), "en") == QStringLiteral("NanumGothic"));
+  CHECK(first(QStringLiteral("\u05E9\u05DC\u05D5\u05DD"), "en") == QStringLiteral("Liberation Sans"));
+  CHECK(first(QStringLiteral("\u0645\u0631\u062D\u0628\u0627"), "en") == QStringLiteral("Noto Naskh Arabic"));
+  for (const auto& text : {QString(), QStringLiteral("abc"), QStringLiteral("\u5E74\u05E9\u0645\uD55C")}) {
+    auto families = wasm_missing_font_fallback_families(text, QStringLiteral("en"));
+    CHECK(families.size() == 7);
+    CHECK(families.removeDuplicates() == 0);
+  }
+}
+
 // Noto Sans has no Hebrew and no Arabic: the web interface names the bundled family that
 // does, ahead of the CJK fallbacks, and the named family really covers the catalog.
 void ui_wasm_script_fallback_covers_hebrew_and_arabic() {
@@ -335,6 +357,7 @@ std::vector<patchy::test::TestCase> font_coverage_tests() {
       {"ui_bundled_web_fonts_cover_every_catalog_character", ui_bundled_web_fonts_cover_every_catalog_character},
       {"ui_bundled_web_fonts_cover_modern_korean_in_both_weights", ui_bundled_web_fonts_cover_modern_korean_in_both_weights},
       {"ui_wasm_cjk_fallback_order_follows_the_language", ui_wasm_cjk_fallback_order_follows_the_language},
+      {"ui_wasm_missing_font_fallback_follows_the_text", ui_wasm_missing_font_fallback_follows_the_text},
       {"ui_wasm_script_fallback_covers_hebrew_and_arabic", ui_wasm_script_fallback_covers_hebrew_and_arabic},
       {"ui_windows_ui_font_adds_the_languages_cjk_family", ui_windows_ui_font_adds_the_languages_cjk_family},
       {"ui_windows_ui_font_leads_with_an_arabic_family", ui_windows_ui_font_leads_with_an_arabic_family},

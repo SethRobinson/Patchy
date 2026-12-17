@@ -17,11 +17,88 @@
 
 namespace patchy::ui {
 
-QCollator natural_name_collator() {
-  QCollator collator;
-  collator.setNumericMode(true);
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
-  return collator;
+namespace {
+
+QString folded_without_marks(const QString& name) {
+  QString folded;
+  folded.reserve(name.size());
+  for (const auto character : name.normalized(QString::NormalizationForm_D).toCaseFolded()) {
+    if (character.category() != QChar::Mark_NonSpacing) {
+      folded.append(character);
+    }
+  }
+  return folded;
+}
+
+// The digit run at `start`, its leading zeros dropped; `start` moves past the run.
+QString take_digit_run(const QString& text, qsizetype& start) {
+  QString digits;
+  for (; start < text.size() && text.at(start).isDigit(); ++start) {
+    const auto value = text.at(start).digitValue();
+    if (value != 0 || !digits.isEmpty()) {
+      digits.append(QChar(u'0' + value));
+    }
+  }
+  return digits;
+}
+
+}  // namespace
+
+int compare_names_naturally(const QString& a, const QString& b) {
+  const auto left = folded_without_marks(a);
+  const auto right = folded_without_marks(b);
+  qsizetype i = 0;
+  qsizetype j = 0;
+  while (i < left.size() && j < right.size()) {
+    const bool left_digit = left.at(i).isDigit();
+    const bool right_digit = right.at(j).isDigit();
+    if (left_digit && right_digit) {
+      const auto left_run = take_digit_run(left, i);
+      const auto right_run = take_digit_run(right, j);
+      if (left_run.size() != right_run.size()) {
+        return left_run.size() < right_run.size() ? -1 : 1;
+      }
+      if (const int order = left_run.compare(right_run); order != 0) {
+        return order < 0 ? -1 : 1;
+      }
+      continue;
+    }
+    // Any digit sorts where the ASCII digits are, whatever its script.
+    const char16_t left_code = left_digit ? u'0' : left.at(i).unicode();
+    const char16_t right_code = right_digit ? u'0' : right.at(j).unicode();
+    if (left_code != right_code) {
+      return left_code < right_code ? -1 : 1;
+    }
+    ++i;
+    ++j;
+  }
+  if (i < left.size() || j < right.size()) {
+    return j < right.size() ? -1 : 1;
+  }
+  const int accents = a.normalized(QString::NormalizationForm_C).toCaseFolded().compare(
+      b.normalized(QString::NormalizationForm_C).toCaseFolded());
+  return accents == 0 ? 0 : (accents < 0 ? -1 : 1);
+}
+
+#ifdef Q_OS_WASM
+NaturalNameCollator::NaturalNameCollator() = default;
+
+int NaturalNameCollator::compare(const QString& a, const QString& b) const {
+  return compare_names_naturally(a, b);
+}
+#else
+NaturalNameCollator::NaturalNameCollator() {
+  collator_.setNumericMode(true);
+  collator_.setCaseSensitivity(Qt::CaseInsensitive);
+}
+
+int NaturalNameCollator::compare(const QString& a, const QString& b) const {
+  return collator_.compare(a, b);
+}
+#endif
+
+NaturalNameCollator natural_name_collator() {
+  return {};
 }
 
 QStringList natural_sorted_titles(QStringList titles) {

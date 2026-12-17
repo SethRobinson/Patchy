@@ -926,6 +926,13 @@ QString render_substitute_for_missing_family(const QString& display_family) {
     if (const auto substitutes = installed_text_font_substitutes(display_family); !substitutes.empty()) {
       substitute = substitutes.front().family;
     }
+#ifdef Q_OS_WASM
+    // The browser has no fallback of its own: without this the Chinese, Japanese and Korean
+    // families that follow (below) would draw plain Latin text too.
+    if (substitute.isEmpty()) {
+      substitute = default_text_family();
+    }
+#endif
   }
   const QMutexLocker lock(&cache_mutex);
   cache.insert(key, substitute);
@@ -1131,6 +1138,15 @@ QString substituted_text_family(const QString& family, const QString& demanded) 
   if (const auto substitutes = installed_text_font_substitutes(family, demanded); !substitutes.empty()) {
     return substitutes.front().face_family;
   }
+#ifdef Q_OS_WASM
+  // The bundled font that has the text's script, since the browser has no fallback to ask.
+  for (const auto& fallback : wasm_missing_font_fallback_families(
+           demanded, LocalizationManager::instance().current_language())) {
+    if (const auto bundled = available_text_family_match(fallback); bundled.has_value() && !cannot_draw(*bundled)) {
+      return *bundled;
+    }
+  }
+#endif
   QFont probe;
   probe.setFamilies(render_text_families_for_display_family(family));
   const auto resolved = QFontInfo(probe).family().trimmed();

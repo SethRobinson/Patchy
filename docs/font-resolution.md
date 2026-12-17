@@ -128,7 +128,9 @@ Font lookup, style matching, fallback coverage and system-font registration live
   the runs into the Photoshop-layout columns. Test: `ui_script_text_size_survives_low_zoom_reedit`.
 - On wasm, `available_text_family_match` also resolves common system families through the bundled
   metric-compatible alias table, and every text render appends the bundled CJK families in the UI
-  language's order (`wasm_cjk_fallback_families`). See [fonts.md](fonts.md).
+  language's order (`wasm_cjk_fallback_families`). Qt has no fallback of its own there, so a missing
+  family without a substitute draws in Noto Sans ahead of those, and the suggestion and the edit use
+  the bundled family with the text's script (`wasm_missing_font_fallback_families`). See [fonts.md](fonts.md).
 - **Font names compare with every non-ASCII character kept** (`photoshop_font_names_match`, the
   reader's, writer's and registry matcher): ASCII case, spaces and punctuation are ignored, and a
   name with nothing left to compare matches nothing. Dropping non-ASCII bytes compacted every

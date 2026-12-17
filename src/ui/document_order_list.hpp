@@ -37,8 +37,24 @@ struct DocumentOrderControls {
 };
 
 // Numeric-aware, case-insensitive: "Page 2" sorts before "Page 10". Shared with the
-// image-sequence file ordering (sorted_sequence_paths).
-[[nodiscard]] QCollator natural_name_collator();
+// image-sequence file ordering (sorted_sequence_paths). QCollator everywhere but in the web
+// build, whose Qt has no ICU: its QCollator compares code points, so compare_names_naturally
+// answers there.
+class NaturalNameCollator {
+ public:
+  NaturalNameCollator();
+  [[nodiscard]] int compare(const QString& a, const QString& b) const;
+
+ private:
+#ifndef Q_OS_WASM
+  QCollator collator_;
+#endif
+};
+[[nodiscard]] NaturalNameCollator natural_name_collator();
+
+// The same order without a collator: case ignored, digit runs as numbers, accents only between
+// names that are otherwise equal. Letters of other scripts keep their code point order.
+[[nodiscard]] int compare_names_naturally(const QString& a, const QString& b);
 
 // Stable natural sort of titles (ties keep their input order).
 [[nodiscard]] QStringList natural_sorted_titles(QStringList titles);
