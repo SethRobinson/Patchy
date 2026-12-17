@@ -5477,11 +5477,17 @@ void MainWindow::build_deferred_layer_rows(bool all_rows) {
       ++built_rows;
     };
     // The rows in view always; then, on the passes after the first, the rest in list order.
+    // Found before the first is built: a row's place in the view asks for the list's layout, which
+    // every built row marks stale, and no row changes its height here.
+    std::vector<DeferredLayerRow*> in_view;
     for (auto& waiting : deferred_layer_rows_) {
       auto* item = waiting.index.isValid() ? layer_list_->itemFromIndex(waiting.index) : nullptr;
       if (waiting.layer_id != 0 && item != nullptr && layer_list_->visualItemRect(item).intersects(near_view)) {
-        build(waiting);
+        in_view.push_back(&waiting);
       }
+    }
+    for (auto* waiting : in_view) {
+      build(*waiting);
     }
     scan_ms = elapsed_ms();
     if (all_rows) {
