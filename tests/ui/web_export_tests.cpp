@@ -2289,7 +2289,8 @@ void check_file_size_matches_the_save(const patchy::Document& document, const QS
         CHECK(wait_until([&] { return shows_a_file_size(label); }));
         second = label->text();
         CHECK(second != first);
-        CHECK(clipped_labels(dialog).isEmpty());
+        // The label asks for a new layout when its text changes; that comes with the next events.
+        CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
         if (artifact != nullptr) {
           patchy::test::ui::save_widget_artifact(artifact, dialog);
         }
