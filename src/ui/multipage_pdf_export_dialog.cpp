@@ -671,6 +671,10 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   buttons->addButton(QDialogButtonBox::Cancel);
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  // The same space above the buttons whatever is over them, twice the rows' own: at that the
+  // last section's frame nearly touched Save (GitHub issue 832, follow-up 4).
+  constexpr int kButtonRowGap = 12;
+  layout->addSpacing(std::max(0, kButtonRowGap - layout->spacing()));
   layout->addWidget(buttons);
 
   // The wrapped notes need as many lines as the dialog's width and font give them (GitHub
