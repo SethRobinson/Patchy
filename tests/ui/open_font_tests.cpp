@@ -1,6 +1,6 @@
 // Open font downloads (GitHub issue 844, docs/open-fonts.md): the built-in list, the downloader and
 // its failures, the store, the Download Fonts window, the Missing Fonts dialog's offer, and the P
-// mark in the font picker. Every download here comes from files on disk or a closed local port.
+// mark in the font picker. Every download comes from files on disk or a server in this process.
 #include "core/layer_metadata.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
@@ -28,12 +28,15 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QLabel>
 #include <QListView>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QSet>
 #include <QStatusBar>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
@@ -303,8 +306,20 @@ void ui_open_font_download_without_a_connection_fails_once() {
   FontServer server;
   auto first = server.family("Offline One", "offline1", {QByteArray(100, 'a')});
   auto second = server.family("Offline Two", "offline2", {QByteArray(100, 'b')});
+  // A server that hangs up on every connection. (A closed port is no substitute: a host that drops
+  // packets to it leaves each try waiting for its timeout.)
+  QTcpServer hangs_up;
+  int connections = 0;
+  QObject::connect(&hangs_up, &QTcpServer::newConnection, &hangs_up, [&] {
+    while (auto* socket = hangs_up.nextPendingConnection()) {
+      ++connections;
+      socket->abort();
+      socket->deleteLater();
+    }
+  });
+  CHECK(hangs_up.listen(QHostAddress::LocalHost));
   for (auto* family : {&first, &second}) {
-    family->license_file.url = QUrl(QStringLiteral("http://127.0.0.1:1/OFL.txt"));  // a closed port
+    family->license_file.url = QUrl(QStringLiteral("http://127.0.0.1:%1/OFL.txt").arg(hangs_up.serverPort()));
   }
   FontDownloader downloader({first, second});
   bool second_tried = false;
@@ -317,7 +332,7 @@ void ui_open_font_download_without_a_connection_fails_once() {
     CHECK(result.state == DownloadState::failed && result.failure == DownloadFailure::connection);
     CHECK(!result.error.isEmpty());
   }
-  CHECK(!second_tried);
+  CHECK(connections >= 1 && !second_tried);
 }
 
 // Cancel keeps what was added, marks the rest, and leaves nothing half-done on disk.
