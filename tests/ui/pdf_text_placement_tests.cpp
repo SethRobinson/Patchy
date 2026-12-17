@@ -80,7 +80,8 @@ const patchy::Layer* text_layer_named(const std::vector<patchy::Layer>& layers, 
 }
 
 // A text layer's metadata value, or "" when it has none.
-std::string text_metadata(const patchy::Layer& layer, const char* key) {
+// Only the Windows parts of this file ask for it.
+[[maybe_unused]] std::string text_metadata(const patchy::Layer& layer, const char* key) {
   const auto found = layer.metadata().find(key);
   return found == layer.metadata().end() ? std::string() : found->second;
 }

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -38,8 +39,10 @@ struct IndexStyle {
 using IndexBytes = std::vector<std::uint8_t>;
 
 inline void put_number(IndexBytes& out, std::uint32_t value, int size) {
+  const auto at = out.size();
+  out.resize(at + static_cast<std::size_t>(size));
   for (int i = 0; i < size; ++i) {
-    out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+    out[at + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(value >> (8 * i));
   }
 }
 inline void put_signed16(IndexBytes& out, std::int16_t value) { put_number(out, static_cast<std::uint16_t>(value), 2); }
