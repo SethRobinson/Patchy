@@ -32378,10 +32378,6 @@ Baked into images: %1.</source>
         <translation>切り抜き枠をカンバスに戻す (Esc)</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>切り抜き: ハンドルをドラッグして切り抜くかカンバスを広げます (%ALT% で中心基準)。内側をドラッグすると新しい枠、外側をドラッグすると回転します。Enter で切り抜き、Esc で枠をリセットします。</translation>
-    </message>
-    <message>
         <source>Ratio</source>
         <translation>比率</translation>
     </message>
@@ -34601,10 +34597,6 @@ Patchy はアップデートをダウンロードし、この AppImage を置き
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
         <translation>ゆがんだ範囲をボックスでドラッグするか 4 つの角をクリックし、角または辺をその縁に合わせてドラッグします。矢印は結果の上側を示します。Enter で長方形に補正します。</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>遠近法の切り抜き: ボックスをドラッグするか 4 つの角をクリックし、角または辺を範囲の縁に合わせてドラッグします。内側をドラッグすると移動、角のすぐ外側をドラッグすると回転します (Shift で 15 度単位)。矢印は結果の上側を示します。Enter で切り抜いて補正、Esc で角を消去します。</translation>
     </message>
     <message>
         <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
@@ -39215,6 +39207,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Hide &amp;Panels</source>
         <translation>パネルを隠す(&amp;P)</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>切り抜き: ハンドルをドラッグして切り抜くかカンバスを広げます (%ALT% で中心基準)。内側をドラッグすると新しい枠、外側をドラッグすると回転します。Enter または枠内のダブルクリックで切り抜き、Esc で枠をリセットします。</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>遠近法の切り抜き: ボックスをドラッグするか 4 つの角をクリックし、角または辺を範囲の縁に合わせてドラッグします。内側をドラッグすると移動、角のすぐ外側をドラッグすると回転します (Shift で 15 度単位)。矢印は結果の上側を示します。Enter または内側のダブルクリックで切り抜いて補正、Esc で角を消去します。</translation>
     </message>
 </context>
 <context>

@@ -294,12 +294,14 @@ const char* tool_activation_hint_source(CanvasTool tool) {
              "arrows nudge, Delete removes, %CTRL%+T transforms the selected points.");
     case CanvasTool::Crop:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the "
-             "center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc "
+             "center), drag inside to lay out a new box, drag outside it to rotate. Enter or a "
+             "double-click inside the box crops, Esc "
              "resets the box.");
     case CanvasTool::PerspectiveCrop:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Perspective Crop: drag a box or click four corners, then drag the corners "
              "or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it "
-             "(Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc "
+             "(Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click "
+             "inside crops and straightens, Esc "
              "clears the corners.");
     case CanvasTool::Ruler:
       return QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to "
