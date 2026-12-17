@@ -2961,6 +2961,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/drag_coalescing_tests.cpp
       tests/ui/drag_edge_scroll_tests.cpp
       tests/ui/space_hand_cursor_tests.cpp
+      tests/ui/tool_hover_cursor_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
       tests/ui/layer_row_options_tests.cpp

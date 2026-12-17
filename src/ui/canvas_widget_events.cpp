@@ -352,6 +352,8 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
                                                            : Qt::ControlModifier;
       const auto modifiers = event->type() == QEvent::KeyPress ? (key_event->modifiers() | bit)
                                                                : (key_event->modifiers() & ~bit);
+      hover_modifier_override_ = modifiers;
+      const auto reset_hover_modifiers = qScopeGuard([this] { hover_modifier_override_.reset(); });
       // The Shift+click line preview (GitHub issue 445) shows and hides with the key alone.
       set_stroke_connect_preview_modifiers(modifiers);
       if (transforming_layer_ && !warping_layer_) {
@@ -392,11 +394,7 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
         // shows with a stationary pointer; a gesture in progress keeps its cursor.
         if (crop_session_active_ && !crop_straightening_ && !crop_dragging_out_ && !crop_rotating_ &&
             crop_drag_handle_ == TransformHandle::None) {
-          if ((modifiers & Qt::ControlModifier) != 0) {
-            setCursor(Qt::CrossCursor);
-          } else {
-            update_tool_cursor();
-          }
+          apply_crop_hover_cursor(last_mouse_position_, modifiers);
         }
       } else if (key_event->key() == Qt::Key_Control && shape_tool_active()) {
         // Ctrl is a shape tool's temporary Path Select (GitHub issue 312): the arrow and the
@@ -418,7 +416,11 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
       } else if (key_event->key() == Qt::Key_Control && tool_ == CanvasTool::Move) {
         // With Auto-Select off, Ctrl held over artwork previews the layer a
         // click would select (GitHub issue 73); refresh the outline from the
-        // folded modifiers at the last pointer position, no motion needed.
+        // folded modifiers at the last pointer position, no motion needed. The four-way
+        // cursor gives way with it: a Ctrl press selects. A move in progress keeps it.
+        if (!pointer_gesture_active()) {
+          update_tool_cursor();
+        }
         update_move_hover_outline(last_mouse_position_, modifiers);
       } else if (key_event->key() == tool_modifier_key(ToolModifierRole::ToningSwap, tool_) &&
                  alt_swapped_toning_tool(tool_) != tool_) {
@@ -454,12 +456,6 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
           retouch_cursor_modifier_override_ = modifiers;
           update_tool_cursor();
           retouch_cursor_modifier_override_.reset();
-          // Released inside the selection: a plain press there drags the outline again.
-          if (!selection_temporary_move_held(modifiers) &&
-              marquee_resize_handle_at(last_mouse_position_) == TransformHandle::None &&
-              can_move_selection_at(document_position(last_mouse_position_), modifiers)) {
-            setCursor(Qt::SizeAllCursor);
-          }
         }
       } else if (key_event->key() == tool_modifier_key(ToolModifierRole::ColorPick, tool_) &&
                  (tool_uses_alt_left_for_color_pick(tool_) || tool_ == CanvasTool::Eyedropper) && !painting_ &&
@@ -473,22 +469,28 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
         update_tool_cursor();
         alt_color_pick_cursor_override_.reset();
       } else {
-        const auto mode = selection_operation(modifiers);
-        // Over a marquee resize handle the resize cursor stays whatever the
-        // modifier: Alt there mirrors, it does not subtract (GitHub issue 66).
-        // The Options-bar badge still follows the combine mode.
-        const auto handle = tool_ == CanvasTool::Marquee || tool_ == CanvasTool::EllipticalMarquee
-                                ? marquee_resize_handle_at(last_mouse_position_)
-                                : TransformHandle::None;
-        if (handle != TransformHandle::None) {
-          set_transform_cursor_for_handle(handle);
-        } else {
-          apply_selection_cursor_for_mode(mode);
+        // The resize handles, the inside of a selection and the mode badge, as a hover at the
+        // same spot shows them. The Options-bar badge follows the combine mode everywhere.
+        if (tool_has_selection_temporary_move(tool_) && !pointer_gesture_active()) {
+          update_tool_cursor();
         }
         if (selection_mode_changed_callback_) {
-          selection_mode_changed_callback_(mode);
+          selection_mode_changed_callback_(selection_operation(modifiers));
         }
       }
+    }
+    // Ctrl over a ruler guide makes the press a guide drag with most tools, and over a
+    // gradient handle the tool's own.
+    if (!key_event->isAutoRepeat() && key_event->key() == Qt::Key_Control && pointer_inside_ &&
+        !pointer_gesture_active() && !color_picking_ &&
+        (guide_at_widget_position(last_mouse_position_) >= 0 ||
+         gradient_fill_handle_press_part_at(QPointF(last_mouse_position_), Qt::NoModifier).kind !=
+             GradientHandlePartKind::None)) {
+      hover_modifier_override_ = event->type() == QEvent::KeyPress
+                                     ? (key_event->modifiers() | Qt::ControlModifier)
+                                     : (key_event->modifiers() & ~Qt::ControlModifier);
+      update_tool_cursor();
+      hover_modifier_override_.reset();
     }
   }
   return QWidget::eventFilter(watched, event);
@@ -797,6 +799,65 @@ void CanvasWidget::resizeEvent(QResizeEvent* event) {
   sync_scroll_bars();
 }
 
+bool CanvasWidget::mask_target_refuses_tool(CanvasTool tool) const noexcept {
+  if (!quick_mask_active_ && layer_edit_target_ != LayerEditTarget::SmartFilterMask) {
+    return false;
+  }
+  switch (tool) {
+    case CanvasTool::Move:
+    case CanvasTool::Marquee:
+    case CanvasTool::EllipticalMarquee:
+    case CanvasTool::Lasso:
+    case CanvasTool::PolygonLasso:
+    case CanvasTool::MagneticLasso:
+    case CanvasTool::MagicWand:
+    case CanvasTool::QuickSelect:
+    case CanvasTool::ObjectSelect:
+    case CanvasTool::SelectionBrush:
+    case CanvasTool::Clone:
+    case CanvasTool::PatternStamp:
+    case CanvasTool::Healing:
+    case CanvasTool::SpotHealing:
+    case CanvasTool::PatchTool:
+    case CanvasTool::ContentAwareMove:
+    case CanvasTool::Smudge:
+    case CanvasTool::MixerBrush:
+    case CanvasTool::Dodge:
+    case CanvasTool::Burn:
+    case CanvasTool::Sponge:
+    case CanvasTool::BlurBrush:
+    case CanvasTool::SharpenBrush:
+    case CanvasTool::ColorReplace:
+    case CanvasTool::BackgroundEraser:
+    case CanvasTool::MagicEraser:
+    case CanvasTool::Text:
+    case CanvasTool::TypeMask:
+    case CanvasTool::Pen:
+    case CanvasTool::AddAnchor:
+    case CanvasTool::DeleteAnchor:
+    case CanvasTool::ConvertPoint:
+    case CanvasTool::PathSelect:
+    case CanvasTool::DirectSelect:
+    case CanvasTool::Crop:
+    case CanvasTool::PerspectiveCrop:
+    case CanvasTool::RedEye:
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool CanvasWidget::channel_view_refuses_tool(CanvasTool tool) const noexcept {
+  if (layer_edit_target_ != LayerEditTarget::DocumentChannel && !is_component_preview(layer_edit_target_)) {
+    return false;
+  }
+  return tool == CanvasTool::Move || tool == CanvasTool::Clone || tool == CanvasTool::Healing ||
+         tool == CanvasTool::SpotHealing || uses_patch_drag(tool) || tool == CanvasTool::PatternStamp ||
+         tool == CanvasTool::Smudge || tool == CanvasTool::MixerBrush || is_local_adjustment_tool(tool) ||
+         tool == CanvasTool::MagicEraser || is_type_tool(tool) || tool == CanvasTool::Crop ||
+         tool == CanvasTool::PerspectiveCrop || tool == CanvasTool::RedEye;
+}
+
 void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   if (processing_render_wait_active_) {
     // A blocking processing wait is live (undo snapshot or accurate-patch
@@ -1103,7 +1164,8 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   if (tool_ == CanvasTool::Crop && crop_session_active_ && event->button() == Qt::LeftButton) {
     // Handles adjust, the interior of a custom box moves it, a press on the
     // canvas inside the default frame lays out a new box, and a press off the
-    // box rotates it (a mere click keeps the pending rect alive).
+    // box rotates it (a mere click keeps the pending rect alive); the hover
+    // cursor asks the same crop_press_target_at.
     handle_crop_session_press(event);
     event->accept();
     return;
@@ -1159,67 +1221,14 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   const auto document_point = document_position(event->pos());
   const auto document_point_f = stroke_position_f(event->position());
   const auto effective_tool = effective_tool_for_input();
-  const auto quick_mask_tool_is_unavailable = [](CanvasTool tool) {
-    switch (tool) {
-      case CanvasTool::Move:
-      case CanvasTool::Marquee:
-      case CanvasTool::EllipticalMarquee:
-      case CanvasTool::Lasso:
-      case CanvasTool::PolygonLasso:
-      case CanvasTool::MagneticLasso:
-      case CanvasTool::MagicWand:
-      case CanvasTool::QuickSelect:
-      case CanvasTool::ObjectSelect:
-      case CanvasTool::SelectionBrush:
-      case CanvasTool::Clone:
-      case CanvasTool::PatternStamp:
-      case CanvasTool::Healing:
-      case CanvasTool::SpotHealing:
-      case CanvasTool::PatchTool:
-      case CanvasTool::ContentAwareMove:
-      case CanvasTool::Smudge:
-      case CanvasTool::MixerBrush:
-      case CanvasTool::Dodge:
-      case CanvasTool::Burn:
-      case CanvasTool::Sponge:
-      case CanvasTool::BlurBrush:
-      case CanvasTool::SharpenBrush:
-      case CanvasTool::ColorReplace:
-      case CanvasTool::BackgroundEraser:
-      case CanvasTool::MagicEraser:
-      case CanvasTool::Text:
-      case CanvasTool::TypeMask:
-      case CanvasTool::Pen:
-      case CanvasTool::AddAnchor:
-      case CanvasTool::DeleteAnchor:
-      case CanvasTool::ConvertPoint:
-      case CanvasTool::PathSelect:
-      case CanvasTool::DirectSelect:
-      case CanvasTool::Crop:
-      case CanvasTool::PerspectiveCrop:
-      case CanvasTool::RedEye:
-        return true;
-      default:
-        return false;
-    }
-  };
-  if (quick_mask_active_ && event->button() == Qt::LeftButton &&
-      quick_mask_tool_is_unavailable(effective_tool)) {
-    report_status_error(tr("This tool is unavailable in Quick Mask mode"));
-    event->accept();
-    return;
-  }
-  if (layer_edit_target_ == LayerEditTarget::SmartFilterMask &&
-      event->button() == Qt::LeftButton &&
-      quick_mask_tool_is_unavailable(effective_tool)) {
-    report_status_error(tr("This tool is unavailable while editing a Smart Filter mask"));
+  if (event->button() == Qt::LeftButton && mask_target_refuses_tool(effective_tool)) {
+    report_status_error(quick_mask_active_ ? tr("This tool is unavailable in Quick Mask mode")
+                                           : tr("This tool is unavailable while editing a Smart Filter mask"));
     event->accept();
     return;
   }
   if (event->button() == Qt::LeftButton) {
-    const auto guide_index = guide_at_widget_position(event->pos());
-    const auto guide_drag_allowed = tool_ == CanvasTool::Move || event->modifiers().testFlag(Qt::ControlModifier);
-    if (guide_index >= 0 && guide_drag_allowed) {
+    if (const auto guide_index = guide_press_index_at(event->pos(), event->modifiers()); guide_index >= 0) {
       begin_guide_drag(guide_index, event->pos());
       event->accept();
       return;
@@ -1245,14 +1254,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   }
   const bool channel_view_active = layer_edit_target_ == LayerEditTarget::DocumentChannel ||
                                    CanvasWidget::is_component_preview(layer_edit_target_);
-  if (event->button() == Qt::LeftButton && channel_view_active &&
-      (effective_tool == CanvasTool::Move || effective_tool == CanvasTool::Clone ||
-       effective_tool == CanvasTool::Healing || effective_tool == CanvasTool::SpotHealing ||
-       uses_patch_drag(effective_tool) || effective_tool == CanvasTool::PatternStamp ||
-       effective_tool == CanvasTool::Smudge || effective_tool == CanvasTool::MixerBrush ||
-       is_local_adjustment_tool(effective_tool) || effective_tool == CanvasTool::MagicEraser ||
-       is_type_tool(effective_tool) || effective_tool == CanvasTool::Crop ||
-       effective_tool == CanvasTool::PerspectiveCrop || effective_tool == CanvasTool::RedEye)) {
+  if (event->button() == Qt::LeftButton && channel_view_refuses_tool(effective_tool)) {
     report_status_error(tr("This tool is unavailable while viewing a document channel"));
     event->accept();
     return;
@@ -1872,8 +1874,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     // A press inside the existing selection starts the heal drag; Shift/Alt
     // (a non-Replace combine mode) forces outline drawing instead, Photoshop
     // style. Everything else falls through to the shared lasso outline press.
-    if (selection_operation(event->modifiers()) == SelectionMode::Replace && !selection_.isEmpty() &&
-        selection_.contains(document_point)) {
+    if (patch_press_drags_at(document_point, event->modifiers())) {
       if (!can_begin_pixel_edit(/*report=*/true)) {
         return;
       }
@@ -2351,6 +2352,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     active_pen_input_sample_.reset();
   }
   pointer_inside_ = true;
+  // Every hover cursor below reads this event's modifiers, not the live keyboard's.
+  hover_modifier_override_ = event->modifiers();
+  const auto reset_hover_modifiers = qScopeGuard([this] { hover_modifier_override_.reset(); });
   if (preview_point_drag_ >= 0 && move_preview_point_handle(event, false)) {
     event->accept();
     return;
@@ -2723,16 +2727,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
 
   if (tool_ == CanvasTool::Crop && crop_session_active_) {
     clear_move_hover_outline();
-    const auto crop_handle = crop_handle_at(event->pos());
-    if (crop_straighten_armed_ || event->modifiers().testFlag(Qt::ControlModifier)) {
-      // Straighten: a press draws a line, wherever it lands.
-      setCursor(Qt::CrossCursor);
-    } else if (crop_handle == TransformHandle::None) {
-      // Off the box a drag rotates it; hint that with the nearest corner's rotate cursor.
-      setCursor(transform_rotate_cursor_at(event->pos(), QRectF(crop_rect_), crop_angle_, false));
-    } else {
-      set_crop_handle_cursor(crop_handle, false);
-    }
+    apply_crop_hover_cursor(event->pos(), event->modifiers());
     last_mouse_position_ = event->pos();
     return;
   }
@@ -3180,14 +3175,13 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     }
     emit_info_for_widget_position(event->pos());
   } else {
-    const auto guide_index = guide_at_widget_position(event->pos());
-    const auto guide_drag_allowed = tool_ == CanvasTool::Move || event->modifiers().testFlag(Qt::ControlModifier);
-    if (guide_index >= 0 && !guides_locked_ && guide_drag_allowed) {
+    // A hover: only the cursor is left to say what a press would do (update_tool_cursor).
+    last_mouse_position_ = event->pos();
+    if (guide_press_index_at(event->pos(), event->modifiers()) >= 0) {
       clear_move_hover_outline();
-      const auto orientation = document_->guides()[static_cast<std::size_t>(guide_index)].orientation;
-      setCursor(orientation == GuideOrientation::Vertical ? Qt::SplitHCursor : Qt::SplitVCursor);
+      update_tool_cursor();
     } else {
-      if (tool_ == CanvasTool::Move) {
+      if (tool_ == CanvasTool::Move && !mask_target_refuses_tool(tool_) && !channel_view_refuses_tool(tool_)) {
         if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
           const auto handle = transform_handle_at(event->pos(), *rect, 0.0, TransformHitZones::EdgesAndCorners);
           if (handle != TransformHandle::None) {
@@ -3206,38 +3200,11 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
           }
         }
       }
-      if (const auto handle = marquee_resize_handle_at(event->pos());
-          handle != TransformHandle::None) {
-        // Signal that grabbing here resizes the committed marquee (with any
-        // modifier: Alt mirrors, it does not subtract).
-        set_transform_cursor_for_handle(handle);
-      } else if (selection_temporary_move_held(event->modifiers()) &&
-                 selection_temporary_move_available(event->pos())) {
-        // The temporary Move key on a selection tool (GitHub issue 753): a press here moves.
-        setCursor(Qt::SizeAllCursor);
-      } else if (can_move_selection_at(document_point, event->modifiers())) {
-        // Signal that grabbing here drags the selection outline.
-        setCursor(Qt::SizeAllCursor);
-      } else if (uses_patch_drag(tool_) &&
-                 selection_operation(event->modifiers()) == SelectionMode::Replace &&
-                 !selection_.isEmpty() && selection_.contains(document_point)) {
-        // Signal that grabbing here drags the patch region to its source.
-        setCursor(Qt::SizeAllCursor);
-      } else {
-        // The idle tool cursor reads last_mouse_position_ (the marquee and
-        // crop handle checks), so it must already be this event's position.
-        last_mouse_position_ = event->pos();
-        if (tool_ == CanvasTool::Text) {
-          text_ctrl_cursor_override_ = event->modifiers().testFlag(Qt::ControlModifier);
-        }
-        if (tool_has_ctrl_temporary_move(tool_) || tool_has_selection_temporary_move(tool_)) {
-          // The move's own modifiers decide the temporary Move cursor, not the global state.
-          retouch_cursor_modifier_override_ = event->modifiers();
-        }
-        update_tool_cursor();
-        text_ctrl_cursor_override_.reset();
-        retouch_cursor_modifier_override_.reset();
+      if (tool_ == CanvasTool::Text) {
+        text_ctrl_cursor_override_ = event->modifiers().testFlag(Qt::ControlModifier);
       }
+      update_tool_cursor();
+      text_ctrl_cursor_override_.reset();
       update_move_hover_outline(event->pos(), event->modifiers());
     }
   }

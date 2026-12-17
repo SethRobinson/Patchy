@@ -1374,6 +1374,17 @@ void CanvasWidget::set_gradient_fill_handle_hover(GradientHandlePart part) {
   }
 }
 
+CanvasWidget::GradientHandlePart CanvasWidget::gradient_fill_handle_press_part_at(
+    QPointF widget_point, Qt::KeyboardModifiers modifiers) const {
+  // Ctrl, Alt and Meta presses are the tool's (Alt picks a color with the Gradient tool), so
+  // the hover shows the tool's cursor with one held too.
+  if ((modifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) != 0 || !gradient_handles_enabled() ||
+      gradient_fill_handle_layer() == nullptr) {
+    return GradientHandlePart{};
+  }
+  return gradient_fill_handle_part_at(widget_point);
+}
+
 bool CanvasWidget::press_gradient_fill_handle(QMouseEvent* event) {
   if ((event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) != 0) {
     return false;
@@ -1588,19 +1599,13 @@ bool CanvasWidget::move_gradient_fill_handle(QMouseEvent* event) {
   if (event->buttons() != Qt::NoButton || drawing_shape_) {
     return false;
   }
-  // Under another tool Ctrl, Alt and Meta presses are that tool's (press_gradient_fill_handle
-  // lets them through), so the hover shows that tool's cursor too.
-  const bool tool_modifier_held =
-      tool_ != CanvasTool::Gradient &&
-      (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) != 0;
-  const auto part = gradient_fill_handle_layer() != nullptr && !tool_modifier_held
-                        ? gradient_fill_handle_part_at(event->position())
-                        : GradientHandlePart{};
+  const auto part = gradient_fill_handle_press_part_at(event->position(), event->modifiers());
   const bool was_hovering = gradient_handle_hover_.kind != PartKind::None;
   set_gradient_fill_handle_hover(part);
   if (part.kind == PartKind::None) {
     if (was_hovering || gradient_handle_cursor_ != GradientHandleCursor::None) {
       gradient_handle_cursor_ = GradientHandleCursor::None;
+      last_mouse_position_ = event->pos();  // the cursor is asked for here, not for the handle just left
       update_tool_cursor();
     }
     return false;

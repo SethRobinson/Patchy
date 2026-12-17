@@ -328,6 +328,7 @@ void CanvasWidget::reselect() {
   selection_mask_alpha_ = last_cleared_selection_mask_alpha_;
   marquee_shape_ = last_cleared_marquee_shape_;
   refresh_info_display();
+  refresh_selection_hover_cursor();
   if (status_callback_) {
     status_callback_(tr("Reselected previous selection"));
   }
@@ -1893,6 +1894,7 @@ void CanvasWidget::set_selection_from_region(QRegion selection) {
   marquee_shape_.reset();
   refresh_info_display();
   follow_selection_into_crop_session();
+  refresh_selection_hover_cursor();
 }
 
 void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds, QImage mask_alpha) {
@@ -1917,6 +1919,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
     selection_mask_alpha_ = QImage();
     refresh_info_display();
     follow_selection_into_crop_session();
+    refresh_selection_hover_cursor();
     return;
   }
   selection_mask_bounds_ = mask_bounds;
@@ -1927,6 +1930,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
   selection_mask_alpha_ = std::move(mask_alpha);
   refresh_info_display();
   follow_selection_into_crop_session();
+  refresh_selection_hover_cursor();
 }
 
 void CanvasWidget::update_selection_square_constraint(Qt::KeyboardModifiers modifiers) {
@@ -1974,7 +1978,24 @@ bool CanvasWidget::can_move_selection_at(QPoint document_point, Qt::KeyboardModi
                               tool_ == CanvasTool::Lasso || tool_ == CanvasTool::PolygonLasso ||
                               tool_ == CanvasTool::MagneticLasso || tool_ == CanvasTool::MagicWand;
   return selection_tool && !polygon_lassoing_ && !magnetic_lassoing_ && !selection_.isEmpty() &&
+         !mask_target_refuses_tool(tool_) && selection_operation(modifiers) == SelectionMode::Replace &&
+         selection_.contains(document_point);
+}
+
+bool CanvasWidget::patch_press_drags_at(QPoint document_point, Qt::KeyboardModifiers modifiers) const {
+  // Shift/Alt (a non-Replace combine mode) draws the outline instead, Photoshop style.
+  return uses_patch_drag(tool_) && !polygon_lassoing_ && !selection_.isEmpty() && !mask_target_refuses_tool(tool_) &&
+         !channel_view_refuses_tool(tool_) && !editing_grayscale_target() &&
          selection_operation(modifiers) == SelectionMode::Replace && selection_.contains(document_point);
+}
+
+void CanvasWidget::refresh_selection_hover_cursor() {
+  // What a press does inside the old or the new selection changed, with no mouse move to say
+  // so. Gestures set their own cursor, and their release refreshes it.
+  if (pointer_inside_ && (tool_ == CanvasTool::Move || tool_has_selection_temporary_move(tool_)) &&
+      !pointer_gesture_active() && !polygon_lassoing_ && !magnetic_lassoing_) {
+    refresh_tool_cursor();
+  }
 }
 
 void CanvasWidget::apply_selection_move(QPoint delta) {
@@ -2153,6 +2174,7 @@ void CanvasWidget::apply_selection_snapshot(const SelectionSnapshot& snapshot) {
     apply_grayscale_to_selection(selection);
   }
   refresh_info_display();
+  refresh_selection_hover_cursor();
   update();
 }
 

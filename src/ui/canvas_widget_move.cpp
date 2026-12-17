@@ -1292,10 +1292,11 @@ void CanvasWidget::update_move_hover_outline(QPoint widget_position, Qt::Keyboar
   }
 }
 
-bool CanvasWidget::move_press_drags_at(QPoint widget_position) const {
-  // Same order as mousePressEvent's Move branch (Ctrl and Shift gestures aside):
-  // artboard label, selected artboard, passive box interior on the pasteboard,
-  // Auto-Select off (the selection moves from anywhere), then the hit layer.
+bool CanvasWidget::move_press_drags_at(QPoint widget_position, Qt::KeyboardModifiers modifiers) const {
+  // Same order as mousePressEvent's Move branch (Shift's layer clicks aside): artboard
+  // label, selected artboard, the artboard under the pointer, the edit targets that refuse
+  // the tool, Ctrl (it selects layers), passive box interior on the pasteboard, Auto-Select
+  // off (the selection moves from anywhere), then the hit layer.
   if (document_ == nullptr || edit_locked_) {
     return false;
   }
@@ -1304,25 +1305,36 @@ bool CanvasWidget::move_press_drags_at(QPoint widget_position) const {
   }
   const auto& document = std::as_const(*document_);
   const auto document_point = document_position(widget_position);
-  if (const auto id = selected_root_artboard_id(); id.has_value()) {
+  const bool ctrl = modifiers.testFlag(Qt::ControlModifier);
+  if (const auto id = selected_root_artboard_id(); id.has_value() && !ctrl) {
     const auto* artboard = document.find_layer(*id);
     if (artboard != nullptr && artboard->visible() && artboard->artboard().has_value() &&
         artboard->artboard()->rect.contains(document_point.x(), document_point.y())) {
       return true;
     }
   }
-  // Auto-Select on an artboard's empty area selects and drags the artboard (GitHub
-  // issue 259); the idle cursor has no event, so Ctrl is not read here.
-  if (move_artboard_target_at(widget_position, Qt::NoModifier).has_value()) {
+  // Auto-Select (or Ctrl) on an artboard's empty area selects and drags the artboard
+  // (GitHub issue 259).
+  if (move_artboard_target_at(widget_position, modifiers).has_value()) {
     return true;
+  }
+  if (mask_target_refuses_tool(CanvasTool::Move) || channel_view_refuses_tool(CanvasTool::Move)) {
+    return false;
+  }
+  if (ctrl) {
+    return false;  // a click selects the layer, a drag draws the layer selection rectangle
   }
   auto passive_handle = TransformHandle::None;
   if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
     passive_handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
   }
-  // Inside the pixel selection the press moves the selected pixels (GitHub issue 532).
+  // Inside the pixel selection the press moves the selected pixels (GitHub issue 532), unless
+  // the layer's position is locked: begin_free_transform refuses that, the Background aside.
   if (move_press_floats_selection(document_point)) {
-    return true;
+    const auto* target = move_float_target_layer();
+    return target != nullptr &&
+           (!layer_effectively_locks_position(*target) ||
+            background_layer(document.layers(), document.width(), document.height()) == target);
   }
   const auto movable_under = [&](const Layer* root) {
     std::vector<LayerId> ids;
